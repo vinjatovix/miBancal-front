@@ -1,5 +1,6 @@
 import type { anomalyMessages } from '../messages/anomaly';
 import type { bedsMessages } from '../messages/beds';
+import type { consentMessages } from '../messages/consent';
 import type { coreMessages } from '../messages/core';
 import type { designSystemMessages } from '../messages/designSystem';
 import type { familyMessages } from '../messages/family';
@@ -12,6 +13,7 @@ import type { pwaMessages } from '../messages/pwa';
 import type { themeMessages } from '../messages/theme';
 
 export type Dictionary = typeof coreMessages &
+  typeof consentMessages &
   typeof familyMessages &
   typeof anomalyMessages &
   typeof gardenInputMessages &

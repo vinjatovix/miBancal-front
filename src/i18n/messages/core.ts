@@ -257,7 +257,21 @@ export const coreMessages = {
       'La nueva contraseña debe ser diferente de la anterior',
     locations_section: 'Ubicaciones',
     locations_description: 'Gestiona los lugares geográficos de tu huerto.',
-    locations_link: 'Gestionar mis ubicaciones'
+    locations_link: 'Gestionar mis ubicaciones',
+    legal_section: 'Información legal',
+    legal_description: 'Condiciones del servicio y tratamiento de tus datos.'
+  },
+  legal: {
+    nav: {
+      group: 'Legal',
+      links_label: 'Documentos legales',
+      notice: 'Aviso legal',
+      privacy: 'Política de privacidad',
+      terms: 'Términos de uso'
+    },
+    new_tab: '(se abre en una pestaña nueva)',
+    page_title: '{document} · MiBancal',
+    table_region: 'Tabla del documento'
   },
   common: {
     resources: {

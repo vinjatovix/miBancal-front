@@ -59,3 +59,27 @@
 .account-dropdown__item--button {
   font-family: inherit;
 }
+
+.account-dropdown__separator {
+  height: 1px;
+  background-color: var(--color-border-decor);
+  border: none;
+  margin: var(--space-xs) 0;
+}
+
+.account-dropdown__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.account-dropdown__group-label {
+  padding: var(--space-xs) var(--space-md);
+  font: var(--type-label-lg);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}

@@ -1,5 +1,6 @@
 import { getMessages } from '../src/i18n/core/registry.ts';
 import { glossaryMessages } from '../src/i18n/messages/glossary.ts';
+import '../src/i18n/messages/consent.ts';
 import '../src/i18n/messages/features.ts';
 import { TECHNICAL_TERMS } from '../src/i18n/glossary/technicalTerms.ts';
 import { formatFinding, type Finding } from './findings.ts';

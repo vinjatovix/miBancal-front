@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -813,5 +813,98 @@ describe('Login Page - Alerts & Navigation Integration', () => {
     expect(screen.getByTestId('register-state').textContent).toBe(
       JSON.stringify({ from: '/plants', scrollY: 180 })
     );
+  });
+});
+
+describe('Login Page - Legal compliance and privacy notice (US4)', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    clearStoredToken();
+    vi.restoreAllMocks();
+  });
+
+  it('does not render the detailed privacy notice region on login', () => {
+    renderWithProviders(<TestApp />, { route: '/login' });
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Información básica sobre protección de datos'
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it('exposes the layered privacy information through the sso legend with legal links', () => {
+    renderWithProviders(<TestApp />, { route: '/login' });
+
+    const group = screen.getByRole('group', {
+      name: 'Continuar con Google o GitHub'
+    });
+
+    expect(
+      within(group).getByText(/al continuar con google o github/i)
+    ).toBeInTheDocument();
+    expect(
+      within(group).getByRole('link', {
+        name: 'Términos de Uso (se abre en una pestaña nueva)'
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(group).getByRole('link', {
+        name: 'Política de Privacidad (se abre en una pestaña nueva)'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('maintains strict DOM order: separator -> sso group with legend -> sso buttons', () => {
+    const { container } = renderWithProviders(<TestApp />, {
+      route: '/login'
+    });
+
+    const separator = container.querySelector('.auth-sso-separator');
+    const group = screen.getByRole('group', {
+      name: 'Continuar con Google o GitHub'
+    });
+    const buttons = container.querySelector('.auth-sso-buttons');
+
+    if (!separator || !buttons) {
+      throw new Error('Separator or buttons not found');
+    }
+
+    const sepToGroup =
+      separator.compareDocumentPosition(group) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    const groupToButtons =
+      group.compareDocumentPosition(buttons) & Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(Boolean(sepToGroup)).toBe(true);
+    expect(Boolean(groupToButtons)).toBe(true);
+  });
+
+  it('preserves typed credentials and includes target blank when clicking legal links in the sso legend', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TestApp />, { route: '/login' });
+
+    const emailInput = screen.getByLabelText(/Correo electrónico/i);
+    const passwordInput = screen.getByLabelText(/^Contraseña/i);
+    await user.type(emailInput, 'user@example.com');
+    await user.type(passwordInput, 'Secret123!');
+
+    const group = screen.getByRole('group', {
+      name: 'Continuar con Google o GitHub'
+    });
+    const termsLink = within(group).getByRole('link', {
+      name: 'Términos de Uso (se abre en una pestaña nueva)'
+    });
+    const privacyLink = within(group).getByRole('link', {
+      name: 'Política de Privacidad (se abre en una pestaña nueva)'
+    });
+
+    expect(termsLink).toHaveAttribute('target', '_blank');
+    expect(privacyLink).toHaveAttribute('target', '_blank');
+
+    await user.click(termsLink);
+
+    expect(emailInput).toHaveValue('user@example.com');
+    expect(passwordInput).toHaveValue('Secret123!');
   });
 });

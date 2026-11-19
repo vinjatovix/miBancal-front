@@ -241,6 +241,9 @@ export default function LocationFormFields({
         <p className="location-form-fields__map-instructions">
           {t('location.form.map_instructions')}
         </p>
+        <p className="location-form-fields__map-instructions">
+          {t('location.form.map_purpose')}
+        </p>
         <Suspense
           fallback={
             <div className="location-form-fields__map-fallback">

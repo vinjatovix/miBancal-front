@@ -37,3 +37,4 @@ node_modules/
 dist/
 build/
 .idea/
+.playwright-mcp/

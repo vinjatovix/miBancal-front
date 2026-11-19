@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -457,11 +457,11 @@ describe('AccountDropdown', () => {
 
     it.each([
       ['ArrowDown', 1, /Crear cuenta/i],
-      ['ArrowDown, wraps to first', 2, /Iniciar sesión/i],
-      ['ArrowUp, wraps to last', -1, /Crear cuenta/i],
+      ['ArrowDown, wraps to first', 5, /Iniciar sesión/i],
+      ['ArrowUp, wraps to last', -1, /Términos de uso/i],
       ['ArrowDown, then ArrowUp', [1, -1], /Iniciar sesión/i],
       ['ArrowDown, then Home', [1, 'Home'], /Iniciar sesión/i],
-      ['End', 'End', /Crear cuenta/i]
+      ['End', 'End', /Términos de uso/i]
     ])('moves focus correctly on %s', (_label, actions, expectedName) => {
       const triggerRef = { current: document.createElement('button') };
       renderWithProviders(
@@ -547,6 +547,83 @@ describe('AccountDropdown', () => {
       );
 
       fireEvent.keyDown(window, { key: ' ' });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Legal group navigation', () => {
+    it.each([
+      ['unauthenticated', undefined],
+      ['authenticated', VALID_TEST_TOKEN]
+    ])(
+      'renders Legal group with three legal menu items (%s)',
+      (_state, token) => {
+        const triggerRef = { current: document.createElement('button') };
+        renderWithProviders(
+          <AccountDropdown
+            isOpen={true}
+            onClose={vi.fn()}
+            triggerRef={triggerRef}
+          />,
+          token ? { initialToken: token } : undefined
+        );
+
+        const legalGroup = screen.getByRole('group', { name: 'Legal' });
+        expect(legalGroup).toBeInTheDocument();
+
+        const items = within(legalGroup).getAllByRole('menuitem');
+        expect(items).toHaveLength(3);
+        expect(items[0]).toHaveTextContent('Aviso legal');
+        expect(items[0]).toHaveAttribute('href', '/legal');
+        expect(items[1]).toHaveTextContent('Política de privacidad');
+        expect(items[1]).toHaveAttribute('href', '/privacidad');
+        expect(items[2]).toHaveTextContent('Términos de uso');
+        expect(items[2]).toHaveAttribute('href', '/terminos');
+      }
+    );
+
+    it('navigates with arrows down into the legal items', () => {
+      const triggerRef = { current: document.createElement('button') };
+      renderWithProviders(
+        <AccountDropdown
+          isOpen={true}
+          onClose={vi.fn()}
+          triggerRef={triggerRef}
+        />
+      );
+
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      expect(document.activeElement).toHaveTextContent('Aviso legal');
+
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      expect(document.activeElement).toHaveTextContent(
+        'Política de privacidad'
+      );
+
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      expect(document.activeElement).toHaveTextContent('Términos de uso');
+    });
+
+    it('navigates to legal route and calls onClose when clicking a legal item', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      const triggerRef = { current: document.createElement('button') };
+
+      renderWithProviders(
+        <AccountDropdown
+          isOpen={true}
+          onClose={onClose}
+          triggerRef={triggerRef}
+        />
+      );
+
+      const legalGroup = screen.getByRole('group', { name: 'Legal' });
+      const privacyItem = within(legalGroup).getByRole('menuitem', {
+        name: 'Política de privacidad'
+      });
+      await user.click(privacyItem);
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });

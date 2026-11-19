@@ -29,53 +29,45 @@ GitHub y destino de observabilidad en producción.
 - 12 → 10 · 13 → 10 · 14 → 4, 10 · 15 → 6, 10
 - Se recomienda cerrar 1 y 2 antes que las demás, para que ya se verifiquen con los gates.
 
-## Estado a 2026-10-16
+## Estado a 2026-11-17
 
-Revisado contra el código real y el historial (última revisión de 2026-10-10 solo cubría hasta la
-spec 008; desde entonces se han trabajado las specs 009–014). Los prompts de cada iteración
-describen el problema de partida y no se reescriben.
+Revisado contra el código real, los tests de contrato y las 55 especificaciones completadas en `specs/`. Los prompts de cada iteración describen el problema de partida y se conservan como contexto histórico.
 
-> Aviso: los checkboxes de `specs/*/tasks.md` no siempre reflejan el código. En particular, la spec
-> 002 figura casi completa en su `tasks.md`, pero el DoD **no** está implementado (ver It. 2). El
-> estado de esta tabla prevalece sobre esos checkboxes.
+| It. | Título                                     | Estado    | Evidencia / estado actual                                                                                                                                                                                                              |
+| --- | ------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Gates de tipado y lint                     | Parcial   | `strict`, lint `--max-warnings=0`, regla custom `local/no-hardcoded-ui-text`, `sonarjs/cognitive-complexity` (≤ 15) y `skott` contra dependencias circulares. Pendiente: `max-lines` formal (250) e imports de capas.                  |
+| 2   | Gates de tests, build y dependencias       | Hecha     | Specs 002 y 015. `vite.config.ts` con thresholds (85/85/85/80 global, 95 % en `services` y `shared/`), `.env.example` (`check:env`), bundle budget (150 KB JS / 20 KB CSS gzip en `check:bundle`), `check:audit` y `check:test-focus`. |
+| 3   | Listado de plantas que respeta el contrato | Hecha     | Spec 003. Orden `sort[name]`/`sort[scientificName]`, límite ≤ 100, tests de URL exacta en `tests/contract/` y umbral del 95 % en `services/` activo.                                                                                   |
+| 4   | Ficha de planta fiel al modelo             | Hecha     | Spec 004 y commit `d4aa28e`. `Plant` con `seasons[]`, opcionales y validación estricta de esquemas OpenAPI en CI con `pure-openapi-assert` (`openApiContract.ts`).                                                                     |
+| 5   | Nombre de la familia en las plantas        | Hecha     | Commit `a8c6866`. Familia embebida con enlace por slug y degradación elegante ("Familia no disponible").                                                                                                                               |
+| 6   | Familias robustas                          | Hecha     | Commit `e1f528a` y spec 008. Resolución por ID o slug, paginación completa hasta `totalPages` y selector ordenado.                                                                                                                     |
+| 7   | Peticiones ligeras en los listados         | Hecha     | Specs 007 y 008. Sparse fieldsets en plantas (−82,6 %) y familias (−95,7 %).                                                                                                                                                           |
+| 8   | Errores, rutas inválidas y vacíos          | Hecha     | Specs 010 y 032. Error boundary por sección/página/app, pantallas no encontrado y toasts unificados de error.                                                                                                                          |
+| 9   | Toda la interfaz en castellano             | Hecha     | Spec 011. Diccionario i18n, meses en castellano, regla `no-hardcoded-ui-text` y gate `check:ui-text-bypass`.                                                                                                                           |
+| 10  | Tokens de diseño                           | Hecha     | Specs 009, 038 y 039. Newsreader y Manrope (`@fontsource`), tokens en `src/styles/tokens.css`, soporte claro/oscuro y gate `check:colors`.                                                                                             |
+| 11  | Iconos en lugar de emojis                  | Hecha     | Spec 012. 0 emojis en `src/`, componente `Icon` y gate `check:emoji`.                                                                                                                                                                  |
+| 12  | Estructura de la aplicación                | Hecha     | Specs 016, 027 y 031. Rail lateral en escritorio (colapsable/expandible, tooltips, activo resaltado), barra inferior en móvil y `CatalogLayout` unificado sin scroll a 320 px.                                                         |
+| 13  | Catálogo de plantas con el nuevo diseño    | Hecha     | Specs 013 y 031. Grid responsive, tarjetas con imagen 4:3 diferida (`PlantCard`), filtros laterales sticky / drawer móvil y paginación pill.                                                                                           |
+| 14  | Ficha de planta con el nuevo diseño        | Hecha     | `PlantHero`, secciones (`QuickFacts`, `Cultivation`, `Ecology`, `Calendar`, etc.), likes (028/029) y exportación a PDF imprimible (spec 055).                                                                                          |
+| 15  | Familias con el nuevo diseño               | Hecha     | Listado de familias en grid responsive y ficha jerarquizada (`FamilyHero`, `FamilyInfo`, `FamilyPlants`).                                                                                                                              |
+| 16  | Accesibilidad base                         | Hecha     | Spec 039. Contraste WCAG 2.2 AAA en claro y oscuro (`check:contrast`), focus trap en modales/drawers, soporte de teclado y tests a11y en `tests/a11y/`.                                                                                |
+| 17  | Pantallas de acceso y menú MiBancal        | Hecha     | Specs 016, 017, 018, 019, 020, 021 y 042. Login, registro, activación, recuperación de clave, SSO Google/GitHub y sincronización de sesión entre pestañas.                                                                             |
+| 18  | Lenguaje claro en los textos               | Hecha     | Spec 040. `docs/guia-redaccion.md`, glosario agronómico accesible y gate de CI `check:readability` (INFLESZ ≥ 55).                                                                                                                     |
+| 19  | Regresión visual por captura               | Pendiente | Descartada de la spec 039. Sin suite de capturas en CI.                                                                                                                                                                                |
+| 20  | Fotografías adaptadas al tema oscuro       | Pendiente | Descartada de la spec 039. Sin atenuación de fotos en oscuro.                                                                                                                                                                          |
+| 21  | Estructura de títulos y regiones de página | Parcial   | `h1` único por página y landmarks declarados auditados en spec 039; pendiente test global estricto de jerarquía.                                                                                                                       |
+| 22  | Cumplimiento legal y acceso a documentos   | Pendiente | Borradores en `docs/legal/`; pendiente aceptación de términos, primera capa informativa, cláusula SSO y rutas públicas `/legal`, `/privacidad`, `/terminos`.                                                                           |
 
-| It. | Título                                     | Estado               | Evidencia / pendiente                                                                                                                                                                                                     |
-| --- | ------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Gates de tipado y lint                     | Parcial              | `strict` y lint con `--max-warnings=0` hechos; regla custom `local/no-hardcoded-ui-text` activa. Faltan `complexity`, `max-lines`, `no-console` y restricciones de imports entre capas (spec 001: 24/42)                  |
-| 2   | Gates de tests, build y dependencias       | Pendiente            | `vite.config.ts` sin `thresholds` de cobertura, no existe `.env.example`, no hay `npm audit` ni gate de bundle en `ci.yml`. (Los checkboxes de spec 002 están adelantados respecto al código)                             |
-| 3   | Listado de plantas que respeta el contrato | Hecha (salvo umbral) | Orden y límite corregidos. Falta el umbral del 95 % en `services/` (depende de la 2)                                                                                                                                      |
-| 4   | Ficha de planta fiel al modelo             | Parcial              | Tipos y estaciones hechos. Las fixtures no se validan contra el schema en CI                                                                                                                                              |
-| 5   | Nombre de la familia en las plantas        | Hecha                | Commit `a8c6866`                                                                                                                                                                                                          |
-| 6   | Familias robustas                          | Hecha                | Commit `e1f528a`. Riesgo de una sola página de 100 familias resuelto en la spec 008                                                                                                                                       |
-| 7   | Peticiones ligeras en los listados         | Hecha                | Spec 007. Familia −94,5 %, listado −82,6 % ([medición](../specs/007-lightweight-list-requests/measurements.md)). Spec 008. Listado de familias −95,7 % ([medición](../specs/008-lightweight-family-list/measurements.md)) |
-| 8   | Errores, rutas inválidas y vacíos          | Hecha                | Spec 010 (69/1). `appErrorScreen`, `routeErrorFallback`, error boundary por sección/página/app y pantallas _no encontrado_                                                                                                |
-| 9   | Toda la interfaz en castellano             | Hecha                | Spec 011 (36/1). Meses en castellano desde el diccionario y regla de lint `no-hardcoded-ui-text` (incl. texto en expresiones y atributos)                                                                                 |
-| 10  | Tokens de diseño                           | Hecha                | Spec 009 (61/1). Newsreader y Manrope vía `@fontsource` en `src/styles/fonts.css`, `src/styles/tokens.css` y gate `check:colors`                                                                                          |
-| 11  | Iconos en lugar de emojis                  | Hecha                | Spec 012 (71/0). **0 emojis** en `src/`, componente `Icon` y gate `check:emoji`                                                                                                                                           |
-| 12  | Estructura de la aplicación                | Parcial              | `MainLayout` tiene barra superior con marca y navegación (Plantas/Familias). Falta verificar márgenes por breakpoint, sección activa resaltada y sin scroll a 320 px                                                      |
-| 13  | Catálogo de plantas con el nuevo diseño    | Parcial              | Spec 013 (filtros/orden, cabecera de catálogo, chips aplicados, modos cuadrícula/lista). Falta verificar el DoD de grid responsive y tarjetas (imagen 4:3 diferida)                                                       |
-| 14  | Ficha de planta con el nuevo diseño        | Parcial              | Existen `PlantHero` y secciones (`QuickFacts`, `PlantCultivation`, `PlantEcology`, `PlantNotes`, `PlantResources`, `PlantCalendar`…). Sin spec dedicada ni DoD verificado                                                 |
-| 15  | Familias con el nuevo diseño               | Parcial              | Existen `FamilyHero`, `FamilyInfo`, `FamilyPlants`. Sin spec dedicada ni DoD verificado                                                                                                                                   |
-| 16  | Accesibilidad base                         | Parcial              | El `Drawer` cierra con Escape y tiene botón con `aria-label`. Faltan `role="dialog"`/`aria-modal`/focus trap, pestañas de recursos con flechas y reglas `jsx-a11y` en CI                                                  |
-| 17  | Pantallas de acceso y menú MiBancal        | Hecha                | Spec 016 (55/55). Renombrado a MiBancal, cabecera unificada con menú accesible `NavDrawer`, sesión JWT en `sessionStorage`/memoria, login, registro, activación de cuenta, Google SSO y preview SSO tras flag.            |
-| 18  | Lenguaje claro en los textos               | Pendiente            | Descartada de la spec 039                                                                                                                                                                                                 |
-| 19  | Regresión visual por captura               | Pendiente            | Descartada de la spec 039. Depende de que la 039 esté cerrada                                                                                                                                                             |
-| 20  | Fotografías adaptadas al tema oscuro       | Pendiente            | Descartada de la spec 039                                                                                                                                                                                                 |
-| 21  | Estructura de títulos y regiones de página | Pendiente            | Descartada de la spec 039. Complementa la 16                                                                                                                                                                              |
-
-Specs de trabajo en `specs/`: 001 (It. 1), 002 (It. 2), 003 (It. 3), 004 (edición de comestibles y
-tóxicas, y estaciones; no estaba en el DoD original), 005 (It. 5), 006 (It. 6), 007 y 008 (It. 7),
-009 (It. 10), 010 (It. 8), 011 (It. 9), 012 (It. 11), 013 (It. 13), 014 (corrección de scroll del
-catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
+Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, calidad estática, accesibilidad, autenticación, administración, insumos, anomalías, PWA, ubicaciones y el diseñador interactivo de bancales.
 
 ## Iteración 1: Gates de tipado y lint
 
-- **Estado (2026-10-10)**: parcial. Hecho: `typecheck` sobre `src/` con `strict` y lint con
-  `--max-warnings=0`. Pendiente: regla `complexity` ≤ 10 con sus excepciones, `max-lines` de 250,
-  `no-console` fuera de observabilidad y restricciones de capas. Ninguna de estas reglas está en
-  `eslint.config.js` ni en `.eslint/`.
-- **Valor entregado**: el CI pasa a comprobar de verdad los tipos (hoy el script `typecheck` no
-  comprueba ningún archivo) y deja de admitir warnings, violaciones de capas o complejidad nueva.
+- **Estado (2026-11-17)**: parcial. Hecho: `typecheck` sobre `src/` con `strict`, lint con
+  `--max-warnings=0`, regla custom `local/no-hardcoded-ui-text`, `sonarjs/cognitive-complexity` (≤ 15)
+  y control de dependencias circulares con `skott`. Pendiente: regla formal de `max-lines` (250) y
+  regla específica de restricciones de capas en ESLint.
+- **Valor entregado**: el CI comprueba de verdad los tipos y no admite warnings ni complejidad
+  cognitiva descontrolada.
 - **Definition of Done**:
   - `typecheck` comprueba `src/` y `strict` está activo.
   - ESLint pasa con `--max-warnings=0` e incluye `complexity` ≤ 10 (con las 4 funciones
@@ -105,11 +97,10 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 2: Gates de tests, build y dependencias
 
-- **Estado (2026-10-10)**: pendiente. Hecho: la suite corre con `test:coverage`. Pendiente:
-  umbrales en `vite.config.ts` (hoy no hay ninguno), gate de JS y CSS, `npm audit` en CI, y
-  `.env.example` (no existe; la única `VITE_*` usada es `VITE_API_URL`). No hay `.only` ni `.skip`,
-  pero nada lo impide.
-
+- **Estado (2026-11-17)**: hecha (specs 002 y 015). `vite.config.ts` cuenta con umbrales estrictos
+  (85/85/85/80 global y 95 % en `services` y módulos de `shared/`), `.env.example` verificado en CI
+  mediante `check:env`, presupuesto de bundle en `check:bundle` (150 KB JS gzip / 20 KB CSS gzip),
+  `npm audit` en `check:audit` y prohibición de tests con `.only` o `.skip` en `check:test-focus`.
 - **Valor entregado**: la cobertura, el tamaño del bundle, las vulnerabilidades y las variables
   de entorno quedan vigiladas en cada PR, con los umbrales de la constitución.
 - **Definition of Done**:
@@ -144,10 +135,9 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 3: Listado de plantas que respeta el contrato
 
-- **Estado (2026-10-10)**: hecha salvo el umbral del 95 % en `services/`, que depende de la 2. Hecho:
-  orden por `sort[name]` y `sort[scientificName]`, límite máximo de 100 (`PAGINATION_LIMIT_MAX`) y
-  tests de contrato en `tests/contract/`. Quedan abiertas tareas de `specs/002` (T013a, T033, T057).
-
+- **Estado (2026-11-17)**: hecha. Criterios de ordenación `sort[name]` y `sort[scientificName]`,
+  límite máximo de 100 (`PAGINATION_LIMIT_MAX`), tests de contrato en `tests/contract/` con URL exacta
+  y umbral de cobertura del 95 % en `src/services/**` activo.
 - **Valor entregado**: el listado de plantas deja de pedir un orden que el contrato rechaza con
   400 y permite ordenar por nombre común o científico.
 - **Definition of Done**:
@@ -176,14 +166,10 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 4: Ficha de planta fiel al modelo del contrato
 
-- **Estado (2026-10-10)**: parcial. Hecho: tipos de `Plant` con `seasons[]`, `pollination` y campos
-  opcionales (`src/types/Plants/Plant.ts`), estaciones de poda y propagación (`7dacb1f`) y las
-  claves `family_unavailable` y `not_found`. Además se hizo la spec 004 (comestibles, tóxicas,
-  filtros y marcas), que no estaba en el DoD original. Pendiente: las fixtures de `tests/fixtures/`
-  no se validan contra el schema (`validateSchema` solo se usa en `tests/contract/`), así que CI no
-  lo comprueba. Sin verificar: el render con solo campos obligatorios, y la prueba manual de la
-  spec 004 (T062).
-
+- **Estado (2026-11-17)**: hecha. Tipos de `Plant` con `seasons[]`, `pollination` y campos
+  opcionales en `src/types/Plants/Plant.ts`, estaciones de poda y propagación, y validación estricta
+  contra el schema OpenAPI en CI a través de `tests/contract/openApiContract.ts` con
+  `pure-openapi-assert` (commit `d4aa28e`). Render verificado ante ausencia de opcionales.
 - **Valor entregado**: la ficha muestra bien las estaciones de poda y propagación y no se rompe
   cuando faltan datos opcionales. Las fixtures pasan a validarse contra el contrato.
 - **Definition of Done**:
@@ -427,6 +413,9 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 12: Estructura de la aplicación
 
+- **Estado (2026-11-17)**: hecha y superada (specs 016, 027 y 031). Rail lateral persistente en
+  escritorio (con estado colapsado/expandido recordado y tooltips), barra inferior en móvil y
+  componente unificado `CatalogLayout`.
 - **Valor entregado**: la aplicación tiene la barra superior, la navegación y los márgenes de
   `docs/design.md` en todos los tamaños de pantalla.
 - **Definition of Done**:
@@ -452,6 +441,9 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 13: Catálogo de plantas con el nuevo diseño
 
+- **Estado (2026-11-17)**: hecha (specs 013 y 031). Grid responsive adaptable, tarjetas de planta
+  con imagen 4:3 diferida (`PlantCard`), barra lateral sticky en escritorio, drawer en móvil y
+  paginación con pills.
 - **Valor entregado**: el listado de plantas adopta la distribución de `docs/design.md`: filtros
   laterales, grid adaptable y tarjetas con imagen y taxonomía.
 - **Definition of Done**:
@@ -481,6 +473,9 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 14: Ficha de planta con el nuevo diseño
 
+- **Estado (2026-11-17)**: hecha y ampliada. Cabecera herbario con imagen de proporción fija
+  (`PlantHero`), secciones jerarquizadas (`QuickFacts`, `PlantCultivation`, `PlantEcology`,
+  `PlantNotes`, `PlantResources`, `PlantCalendar`), likes (specs 028/029) y exportación a PDF (spec 055).
 - **Valor entregado**: la ficha de planta se lee como una ficha de herbario: cabecera con imagen
   y taxonomía, y secciones jerarquizadas según `docs/design.md`.
 - **Definition of Done**:
@@ -509,6 +504,8 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 15: Familias con el nuevo diseño
 
+- **Estado (2026-11-17)**: hecha. Listado de familias en grid responsive y ficha jerarquizada con
+  `FamilyHero`, `FamilyInfo` y `FamilyPlants`.
 - **Valor entregado**: el listado y la ficha de familias adoptan la distribución y los estilos de
   `docs/design.md`, en coherencia con el catálogo de plantas.
 - **Definition of Done**:
@@ -535,6 +532,9 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 16: Accesibilidad base
 
+- **Estado (2026-11-17)**: hecha (spec 039). Diálogos con `role="dialog"`, `aria-modal`, focus trap,
+  cierre con Escape, navegación por teclado, soporte de lectores de pantalla y cumplimiento de
+  contraste WCAG 2.2 AAA.
 - **Valor entregado**: la aplicación se puede usar con teclado y lector de pantalla, y el CI
   detecta las regresiones de accesibilidad.
 - **Definition of Done**:
@@ -564,8 +564,11 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ## Iteración 18: Lenguaje claro en los textos de la app
 
-- **Origen**: descartado del alcance de la spec 039 (sistema de diseño accesible) para no
-  mezclar diseño visual con revisión de contenido.
+- **Estado (2026-11-17)**: hecha (spec 040). Guía de redacción en `docs/guia-redaccion.md`, glosario
+  agronómico accesible en `src/i18n/glossary`, popovers accesibles y verificación automática en CI
+  mediante `npm run check:readability` (INFLESZ ≥ 55).
+- **Origen**: descartado inicialmente de la spec 039; abordado y completado de forma dedicada en
+  la spec 040.
 - **Valor entregado**: cualquier persona entiende etiquetas, ayudas, errores y descripciones a la
   primera, incluidas personas con dificultades cognitivas o de lectura.
 - **Definition of Done**:
@@ -638,51 +641,97 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
   de salto visible con el foco y un test que lo verifique.
   ```
 
-## Iteración 22: Consentimiento legal y acceso a los documentos legales
+## Iteración 22: Cumplimiento legal en el registro y acceso a documentos legales
 
-- **Origen**: preparación para producción. Antes de abrir el registro público, la app necesita
-  pedir consentimiento expreso para tratar datos personales (RGPD) y dar acceso a los documentos
-  legales. Hoy `Register.tsx` no tiene ningún checkbox de aceptación y no existe ninguna ruta que
-  muestre aviso legal, política de privacidad o términos de uso; los borradores ya existen en
-  `docs/legal/` (`aviso-legal.md`, `politica-privacidad.md`, `terminos-de-uso.md`) pendientes de
-  publicar.
-- **Valor entregado**: el registro deja de crear cuentas sin que la persona haya aceptado
-  expresamente cómo se tratan sus datos, y cualquiera puede consultar esos documentos desde la
-  propia app, cerrando un requisito legal de cara a producción.
+- **Origen**: preparación para producción. Antes de abrir el registro público, la aplicación debe
+  formalizar la aceptación de las condiciones del servicio (Términos de Uso), cumplir con el
+  deber de información por capas sobre protección de datos personales (Art. 13 RGPD y Art. 11
+  LOPDGDD) y garantizar acceso permanente a los documentos legales (LSSI-CE Art. 10). Hoy se
+  pueden crear cuentas sin validar la aceptación de los términos ni informar de la política de
+  privacidad por tres vías: el formulario con contraseña de `Register.tsx` y los botones SSO de
+  Google y GitHub, que crean la cuenta en el primer inicio de sesión tanto desde `Register.tsx`
+  como desde `Login.tsx` (`contracts/openapi.yaml`, `/api/v1/auth/google` y
+  `/api/v1/auth/github`). Además, no existe ninguna ruta en la app para consultar el aviso legal,
+  la política de privacidad ni los términos de uso; los borradores existen en `docs/legal/`.
+- **Valor entregado**: el alta de usuarios queda alineada con la normativa española y europea
+  (RGPD, LOPDGDD y LSSI-CE) por cualquiera de las vías de alta: la persona acepta los Términos de
+  Uso, declara
+  tener al menos 14 años, recibe la información básica de privacidad en primera capa antes de enviar
+  sus datos y puede consultar en cualquier momento los tres textos legales completos desde la app.
 - **Definition of Done**:
-  - El formulario de registro (`Register.tsx`) incluye un checkbox, no premarcado, para aceptar
-    la política de privacidad y los términos de uso; el envío queda bloqueado mientras no esté
-    marcado, con su propio mensaje de validación (igual que el resto de campos del formulario).
-  - Existen tres rutas públicas (p. ej. `/legal`, `/privacidad`, `/terminos`) que muestran el
-    contenido de los tres documentos de `docs/legal/`, enlazadas desde el checkbox de registro y
-    desde el pie de la aplicación.
-  - Los documentos se muestran en castellano, con los tokens de diseño de `docs/design.md` (sin
-    maquetación nueva de componentes, solo tipografía/espaciado existentes) y son navegables con
-    teclado y lector de pantalla.
-  - Test de que el registro rechaza el envío sin el checkbox marcado, y test de que las tres
-    rutas legales renderizan su contenido.
+  - En `Register.tsx`, el formulario con contraseña incluye un checkbox obligatorio, no premarcado,
+    con el texto: «Declaro que tengo al menos 14 años, acepto los Términos de Uso y he leído la
+    Política de Privacidad» (con enlaces directos a sus respectivas rutas que no pierdan los datos del
+    formulario).
+  - El envío del registro queda bloqueado mientras no esté marcado el checkbox, mostrando el mensaje
+    de validación correspondiente conforme a los estándares de validación y accesibilidad existentes.
+  - `Register.tsx` muestra un bloque resumen de información básica sobre protección de datos
+    (primera capa exigida por Art. 11 LOPDGDD), visible antes de cualquiera de las vías de alta
+    (formulario con contraseña y botones SSO), no solo dentro del formulario. Texto propuesto:
+    «**Responsable:** [titular de mibancal]. **Finalidad:** gestionar tu cuenta y prestarte el
+    servicio. **Legitimación:** ejecución de las condiciones de uso. **Destinatarios:** proveedores
+    que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas; no
+    se ceden datos a terceros salvo obligación legal. **Derechos:** acceso, rectificación,
+    supresión y demás derechos en hola@mibancal.app. **Más información:** Política de
+    Privacidad.» El nombre del titular debe ser el mismo que el de `docs/legal/`.
+  - Los bloques SSO (Google y GitHub) de `Register.tsx` **y de `Login.tsx`** incluyen una leyenda
+    legal contigua: «Al continuar con Google o GitHub, declaras tener al menos 14 años, aceptas los
+    Términos de Uso y confirmas haber leído la Política de Privacidad», con enlaces a ambas rutas.
+  - Existen tres rutas públicas accesibles (`/legal`, `/privacidad`, `/terminos`) que renderizan
+    los documentos de `docs/legal/` con tipografía, espaciado y contraste de `docs/design.md`,
+    navegables con teclado y lectores de pantalla, y sin exceder el presupuesto de bundle. Los
+    enlaces internos entre documentos (`./aviso-legal.md`, `./politica-privacidad.md`,
+    `./terminos-de-uso.md`) se resuelven a esas rutas.
+  - Enlaces permanentes a los tres documentos disponibles desde el pie de las pantallas de acceso
+    (`authPages`) y desde la navegación/ajustes de la aplicación general.
+  - La petición a la API de registro (`POST /api/v1/auth/register`) no altera su payload, respetando
+    estrictamente el contrato OpenAPI (`additionalProperties: false`).
+  - Tests unitarios y de integración para la validación del checkbox en el registro, la presencia
+    del bloque de primera capa, la presencia de la leyenda SSO en `Register.tsx` y en `Login.tsx`
+    y el renderizado de las tres rutas legales con sus enlaces internos resueltos.
   - CI en verde.
-- **Dependencias**: ninguna técnica; conviene cerrarla antes de abrir el registro público.
+- **Dependencias**: ninguna técnica; debe completarse antes de abrir el registro a usuarios reales.
 - **Riesgos**:
-  - Toca `Register.tsx` y `validation.ts`/`validateRegisterForm`, archivos que otro trabajo en
-    curso sobre accesibilidad (spec 039 y relacionadas) puede estar modificando a la vez: antes
-    de empezar esta iteración, confirmar que no hay cambios simultáneos sobre esos archivos para
-    no pisar ese trabajo.
-  - Los textos de `docs/legal/` todavía tienen datos pendientes de completar (NIF, región de
-    Atlas/Railway, proveedor de email) antes de publicarse como definitivos.
+  - Los borradores de `docs/legal/` ya reflejan la infraestructura real (MongoDB Atlas y Railway en
+    Países Bajos, Resend para el email, OpenStreetMap y Open-Meteo consultados desde el navegador),
+    pero mantienen marcadores que solo puede completar el titular: nombre y apellidos, NIF/DNI,
+    domicilio y fecha de publicación. Deben resolverse antes de publicar en producción.
+  - Fuera del código, antes de abrir el registro: aceptar el acuerdo de tratamiento de datos (DPA)
+    de MongoDB Atlas, Railway y Resend, y comprobar en dataprivacyframework.gov que siguen
+    certificados en el Marco de Privacidad de Datos UE-EE. UU.
+  - Con el payload de registro intacto, el backend no registra qué versión de los Términos aceptó
+    cada usuario ni cuándo. Es aceptable para el lanzamiento (la fecha de alta y el historial de
+    `docs/legal/` sirven de referencia), pero conviene planificar una iteración de backend que
+    guarde `termsVersion` y `acceptedAt`.
+  - Cualquier iteración que añada la integración meteorológica (Open-Meteo desde el backend) u
+    otras categorías de datos debe actualizar antes `docs/legal/politica-privacidad.md`.
+  - Vigilar que el renderizado de los textos legales no introduzca dependencias pesadas de markdown
+    que violen el presupuesto de bundle de CI (`check:bundle`).
 - **Prompt para /speckit.specify**:
   ```
-  agro-front no pide ningún consentimiento expreso al registrar una cuenta ni ofrece ninguna
-  pantalla donde consultar el aviso legal, la política de privacidad o los términos de uso,
-  aunque esos tres documentos ya existen como borrador en docs/legal/. Por qué: antes de abrir
-  el registro a usuarios reales, el RGPD exige que la persona acepte expresamente cómo se
-  tratan sus datos, y debe poder consultar esa información en cualquier momento desde la propia
-  aplicación. Resultado esperado: el formulario de registro incluye un checkbox sin marcar por
-  defecto para aceptar la política de privacidad y los términos de uso, y no permite enviarse
-  mientras no esté marcado, con un mensaje de validación igual que el resto de campos; existen
-  tres rutas públicas que muestran el aviso legal, la política de privacidad y los términos de
-  uso a partir del contenido de docs/legal/, enlazadas desde ese checkbox y desde el pie de la
-  aplicación, en castellano y con los tokens de diseño existentes.
+  agro-front no formaliza la aceptación de los términos de servicio ni informa del tratamiento de
+  datos personales al crear una cuenta, ni dispone de pantallas para consultar el aviso legal, la
+  política de privacidad o los términos de uso, cuyos borradores están en docs/legal/. Las cuentas
+  se crean por tres vías: el formulario con contraseña de Register y los botones de Google y
+  GitHub, que crean la cuenta en el primer inicio de sesión tanto desde Register como desde Login.
+  Por qué: antes de abrir el registro a usuarios reales, la normativa (RGPD Art. 13, LOPDGDD
+  Art. 11 y LSSI-CE Art. 10) exige que la persona acepte las condiciones de uso, declare la edad
+  mínima (14 años), reciba la información básica de privacidad en primera capa antes de facilitar
+  sus datos y pueda consultar los textos legales completos en cualquier momento, sea cual sea la
+  vía de alta. Resultado esperado: el formulario con contraseña incluye un checkbox sin marcar por
+  defecto para declarar tener al menos 14 años, aceptar los Términos de Uso y reconocer la lectura
+  de la Política de Privacidad, que bloquea el envío con su propio mensaje accesible, y cuyos
+  enlaces abren los documentos sin perder los datos del formulario; Register muestra el bloque de
+  primera capa (responsable, finalidad, legitimación, destinatarios, derechos y enlace a la
+  política completa) visible tanto para el formulario como para SSO; los bloques SSO de Register y
+  de Login muestran la leyenda «Al continuar con Google o GitHub, declaras tener al menos 14 años,
+  aceptas los Términos de Uso y confirmas haber leído la Política de Privacidad»; existen tres
+  rutas públicas (/legal, /privacidad, /terminos) que renderizan los documentos de docs/legal/ con
+  los tokens de diseño y accesibilidad, resolviendo los enlaces internos entre documentos a esas
+  rutas y sin dependencias que excedan check:bundle; y hay accesos permanentes a los tres
+  documentos desde el pie de las pantallas de autenticación y desde la navegación/ajustes de la
+  app. El payload de POST /api/v1/auth/register no cambia (contrato OpenAPI con
+  additionalProperties: false).
   ```
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
@@ -691,23 +740,56 @@ catálogo) y 016 (pantallas de acceso y barra de navegación MiBancal).
 
 ---
 
+## Épicas y funcionalidades entregadas fuera del alcance inicial (Specs 017–042, 051, 055)
+
+A lo largo del desarrollo de la aplicación se han completado especificaciones que no formaban
+parte del alcance original del catálogo, convirtiendo la aplicación en una plataforma agronómica
+completa:
+
+1. **Autenticación y Sesión Avanzada**:
+   - Spec 017: Recuperación de contraseña (`ForgotPassword`).
+   - Spec 018: Toggle de visibilidad de contraseña en formularios.
+   - Spec 019: Ajustes de cuenta y perfil (`AccountSettings`).
+   - Specs 020 y 021: Inicio de sesión social SSO con Google y GitHub, con gestión robusta de errores de callback.
+   - Spec 042: Sincronización multi-pestaña del estado de sesión y token JWT.
+2. **Administración y Edición del Catálogo**:
+   - Specs 022 y 023: Roles de usuario (`admin` y `user`), ruta protegida `AdminRoute` e indicadores de rol.
+   - Specs 024 y 025: Formularios de creación y edición de Plantas y Familias con validaciones completas e integridad referencial.
+3. **Comunidad y Marcadores**:
+   - Spec 026: Guardado de plantas favoritas (`/bookmarks`).
+   - Specs 028 y 029: Contador público y botón de 'me gusta' en plantas (`PlantLikesButton`).
+4. **Nuevos Catálogos Agronómicos**:
+   - Specs 030 y 033: Catálogo completo de Anomalías (plagas, enfermedades y carencias) con filtros, carrusel y sección "confundido con".
+   - Spec 034: Catálogo de Insumos del huerto (abonos, enmiendas, fitosanitarios).
+   - Specs 035 y 036: Catálogo de Relaciones entre plantas (matriz de alelopatías y asociaciones benéficas).
+5. **PWA y Soporte Offline**:
+   - Spec 037: PWA completa con Service Worker (`vite-plugin-pwa`), avisos de actualización (`UpdatePrompt`), iconos maskable y pantalla `OfflinePage`.
+6. **Tema Claro / Oscuro**:
+   - Spec 038: Soporte global para alternar entre tema claro y tema oscuro con persistencia.
+7. **Gestión de Ubicaciones y Huertos**:
+   - Spec 041: CRUD de ubicaciones/parcelas del usuario con geocodificación y mapas interactivos Leaflet.
+8. **Exportación de Ficha de Planta a PDF**:
+   - Spec 055: Generación en cliente de fichas técnicas botánicas imprimibles con código QR y metadatos de cultivo.
+
+---
+
 # Roadmap del objetivo: Diseñador interactivo de bancales y motor espacial agronómico
 
-> **Estado a 2026-11-08 (importante para trabajo en paralelo)**: el diseñador interactivo se
-> implementa hoy sobre **`/locations/:id/layout`** (`LocationLayoutPage`), **no** sobre `/beds/:id`.
-> La prosa de las iteraciones de abajo todavía redacta el diseñador "en el bancal" (`/beds/:id`) y con
-> arrastrar-y-soltar desde el catálogo: **está desactualizada** respecto a este pivote y se conserva
-> solo como referencia de intención (no reescrita aún).
+> **Estado a 2026-11-17**: El diseñador interactivo está **completamente integrado y operativo** sobre
+> **`/locations/:id/layout`** (`LocationLayoutPage`), habiendo quedado `/beds/:id` congelado.
 >
-> - **Feature 047** (brochas de patrón de siembra): entregada e integrada en el diseñador de ubicación.
-> - **Feature 048** (`048-bed-placement-ux-redesign`, **en curso**): rediseño exclusivo del **flujo e
->   interfaz** del diseñador de `/locations/:id/layout` — modelo de tres modos (Ver/Colocar/Sembrar),
->   composición estable y encuadre sin saltos. No cambia contrato ni red. Toca
->   `src/pages/locations/LocationLayoutPage/*` y `src/components/beds/{layout,visualizer}/*`.
-> - **`/beds/:id` está congelado** (candidato a deprecación): no se modifica; los cambios en
->   `useBedViewport` son aditivos para no romperlo.
-> - **Para otra tarea en paralelo**: no toques esos directorios ni `useBedViewport` mientras 048 esté
->   abierta, para evitar conflictos.
+> - **Features 043 a 050**: Todas entregadas e integradas (lienzo métrico, orientación, colisiones, brochas, asociaciones ecológicas y PDF).
+> - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
+> - **Pendiente**: Únicamente la Iteración 6 (Comparador estacional de rotación de cultivos en pantalla dividida).
+
+| It. | Título                                    | Estado    | Especificaciones / Evidencia                                                                                                                            |
+| --- | ----------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lienzo métrico, cotas y cuadrículas       | Hecha     | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
+| 2   | Rosa de los vientos y orientación         | Hecha     | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
+| 3   | Emplazamiento de plantas y colisiones     | Hecha     | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
+| 4   | Red espacial de relaciones ecológicas     | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
+| 5   | Exportación técnica del plano a PDF       | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
+| 6   | Comparador estacional de rotación (split) | Pendiente | Sin iniciar. Vista dividida estacional y alertas de repetición de familia botánica en el mismo suelo.                                                   |
 
 ## Objetivo final
 
@@ -730,8 +812,10 @@ La solución se completa con herramientas profesionales de gestión sobre el ter
 
 ## Iteración 1: Lienzo métrico del bancal con cotas y cuadrículas agrícolas
 
-**Valor entregado**: Permite a los usuarios visualizar las dimensiones físicas de sus bancales a escala métrica real, alternando capas de cuadrícula (SFG 30x30 cm, 10 cm, 15 cm) y leyendo cotas arquitectónicas proyectadas fuera del perímetro.
-**Definition of Done**:
+- **Estado (2026-11-17)**: hecha (spec 043). Lienzo SVG a escala real, cotas exteriores acotadas
+  (`BedDimensionLines`), capas de cuadrículas SFG (30x30, 10 cm, 1 cm) y controles de zoom/pan.
+- **Valor entregado**: Permite a los usuarios visualizar las dimensiones físicas de sus bancales a escala métrica real, alternando capas de cuadrícula (SFG 30x30 cm, 10 cm, 15 cm) y leyendo cotas arquitectónicas proyectadas fuera del perímetro.
+  **Definition of Done**:
 
 - El componente del bancal renderiza las dimensiones exactas (`width` y `height` en cm) de forma escalable y responsive sin deformaciones de aspecto.
 - Líneas de cota acotadas exteriores en el margen superior e izquierdo proyectan los centímetros totales con tipografía y flechas delimitadoras legibles.
@@ -751,8 +835,10 @@ En agro-front no existe ninguna representación gráfica de los bancales registr
 
 ## Iteración 2: Rosa de los vientos y orientación cardinal del bancal
 
-**Valor entregado**: Facilita orientar geográficamente el bancal respecto al Norte magnético mediante una brújula interactiva, permitiendo al hortelano anticipar la trayectoria solar y el asoleamiento de sus plantas.
-**Definition of Done**:
+- **Estado (2026-11-17)**: hecha (spec 044). Widget HUD interactivo (`CompassHud`), orientación magnética
+  Norte, azimut en grados e indicadores cardinales accesibles.
+- **Valor entregado**: Facilita orientar geográficamente el bancal respecto al Norte magnético mediante una brújula interactiva, permitiendo al hortelano anticipar la trayectoria solar y el asoleamiento de sus plantas.
+  **Definition of Done**:
 
 - Un widget interactivo de rosa de los vientos / brújula se visualiza en la vista del bancal, indicando los puntos cardinales (N, S, E, O) y el acimut en grados.
 - El usuario puede ajustar y fijar la orientación geográfica del bancal mediante manipulación directa de la brújula o selección de rumbo cardinal.
@@ -772,8 +858,11 @@ El visor de bancales no ofrece ninguna indicación sobre la orientación geográ
 
 ## Iteración 3: Emplazamiento de plantas y motor espacial de colisiones físicas
 
-**Valor entregado**: Permite a los usuarios arrastrar y ubicar plantas del catálogo en el bancal, con un motor espacial que valida en tiempo real los radios botánicos y resalta en rojo las colisiones o desbordamientos del perímetro.
-**Definition of Done**:
+- **Estado (2026-11-17)**: hecha (specs 045, 046, 047 y 048). Paleta de cultivo, radios botánicos
+  (`BedCropNode`), motor euclidiano (`cropCollision.ts`), brochas de siembra múltiple y rediseño de UX
+  en 3 modos (Ver, Colocar, Sembrar).
+- **Valor entregado**: Permite a los usuarios arrastrar y ubicar plantas del catálogo en el bancal, con un motor espacial que valida en tiempo real los radios botánicos y resalta en rojo las colisiones o desbordamientos del perímetro.
+  **Definition of Done**:
 
 - El usuario puede arrastrar una planta desde el catálogo o paleta lateral y soltarla en coordenadas específicas $(x, y)$ del bancal, o mover plantas ya sembradas.
 - Cada instancia de planta renderiza su centro y su circunferencia de radio de espaciado agronómico según las características de la especie.
@@ -793,8 +882,11 @@ Actualmente los usuarios no pueden ubicar plantas en el lienzo del bancal ni con
 
 ## Iteración 4: Red espacial de relaciones ecológicas en tiempo real
 
-**Valor entregado**: Proyecta sobre el bancal una red visual dinámica de compatibilidades botánicas, enlazando con líneas verdes las asociaciones beneficiosas en rango y con líneas rojas las incompatibilidades perjudiciales.
-**Definition of Done**:
+- **Estado (2026-11-17)**: hecha (spec 049). Matriz botánica precargada en memoria (`botanicalRelationIndex.ts`),
+  cálculo euclidiano en tiempo real (`cropAssociationGeometry.ts`), líneas verdes/rojas continuas y
+  discontinuas, cero peticiones al arrastrar y modal de inspección (`CropAssociationInspectionModal`).
+- **Valor entregado**: Proyecta sobre el bancal una red visual dinámica de compatibilidades botánicas, enlazando con líneas verdes las asociaciones beneficiosas en rango y con líneas rojas las incompatibilidades perjudiciales.
+  **Definition of Done**:
 
 - Al mover o ubicar una planta, el motor evalúa en caliente las relaciones ecológicas con las demás plantas presentes en el bancal utilizando la matriz botánica del catálogo (`/api/v1/plant-relations`).
 - Si dos plantas poseen una relación benéfica y su distancia euclidiana está dentro de su radio de interacción biológica, se dibuja una línea verde continua de conexión entre ambas.
@@ -815,8 +907,11 @@ Los hortelanos que diseñan la distribución de su bancal no reciben asistencia 
 
 ## Iteración 5: Exportación técnica del plano del bancal a PDF
 
-**Valor entregado**: Permite al usuario generar y descargar un documento PDF vectorial a escala con el plano acotado del bancal, su orientación cardinal y la lista de cultivos para llevar al huerto físico.
-**Definition of Done**:
+- **Estado (2026-11-17)**: hecha (spec 050). Generación de PDF vectorial con `jspdf` del plano acotado
+  con cotas, cuadrícula, orientación Norte y leyenda con tabla técnica de especies y ejemplares, tanto
+  para el bancal individual como para la vista general de la ubicación.
+- **Valor entregado**: Permite al usuario generar y descargar un documento PDF vectorial a escala con el plano acotado del bancal, su orientación cardinal y la lista de cultivos para llevar al huerto físico.
+  **Definition of Done**:
 
 - Un botón accesible de exportación genera un documento PDF descargable con maquetación limpia y nítida a cualquier resolución.
 - El PDF incluye el dibujo a escala del bancal con sus líneas de cota totales, la cuadrícula activa seleccionada, la flecha/rosa de orientación Norte y la ubicación de cada planta.
@@ -836,8 +931,10 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 
 ## Iteración 6: Comparador estacional de rotación de cultivos en pantalla dividida
 
-**Valor entregado**: Proporciona una vista en pantalla dividida (_split-view_) para contrastar la distribución de cultivos de la temporada anterior frente a la planificación actual, facilitando la rotación de familias botánicas.
-**Definition of Done**:
+- **Estado (2026-11-17)**: pendiente. Sin iniciar. Pendiente de diseñar la vista dividida estacional
+  (split-view) y las alertas agronómicas de fatiga de suelo por repetición de familia botánica.
+- **Valor entregado**: Proporciona una vista en pantalla dividida (_split-view_) para contrastar la distribución de cultivos de la temporada anterior frente a la planificación actual, facilitando la rotación de familias botánicas.
+  **Definition of Done**:
 
 - La interfaz ofrece un modo de visualización dividida: a la izquierda el bancal con los cultivos de la temporada previa (modo histórico de solo lectura) y a la derecha el diseñador activo de la temporada en curso.
 - Ambas vistas sincronizan opcionalmente su nivel de zoom y desplazamiento para comparar celdas equivalentes con precisión.

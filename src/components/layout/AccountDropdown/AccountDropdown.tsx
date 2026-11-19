@@ -7,6 +7,7 @@ import { t } from '../../../i18n/core/t';
 import { isPrivateRoute } from '../../../shared/auth/isPrivateRoute';
 import { useAuth } from '../../../shared/auth/useAuth';
 import Icon from '../../../shared/components/Icon/Icon';
+import { AccountDropdownLegalGroup } from './AccountDropdownLegalGroup';
 import './accountDropdown.css';
 
 export interface AccountDropdownProps {
@@ -212,6 +213,8 @@ export default function AccountDropdown({
           </Link>
         </>
       )}
+
+      <AccountDropdownLegalGroup onClose={onClose} />
     </div>
   );
 }

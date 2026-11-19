@@ -1,3 +1,4 @@
+import { LegalLinks } from '../components/legal/LegalLinks/LegalLinks';
 import { t } from '../i18n/core/t';
 import { CONTACT_EMAIL } from '../shared/constants/contact';
 
@@ -23,6 +24,10 @@ export default function Home() {
         {t('app.info.email')}{' '}
         <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </p>
+
+      <hr />
+
+      <LegalLinks />
     </section>
   );
 }

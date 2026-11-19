@@ -1,16 +1,16 @@
 # Aviso Legal
 
-**Última actualización:** [fecha de publicación]
+**Última actualización:** 18 de noviembre de 2026
 
-En cumplimiento del artículo 10 de la Ley 34/2002, de Servicios de la Sociedad de la
-Información y Comercio Electrónico (LSSI-CE), se facilita la siguiente información:
+mibancal es gratuito y no tiene ninguna actividad económica: no cobra a sus usuarios ni
+muestra publicidad. Aun así, por transparencia, se facilita la siguiente información sobre
+su titular:
 
 ## 1. Datos del titular
 
-- **Titular:** [Nombre y apellidos]
-- **NIF/DNI:** [a completar]
+- **Titular:** Pablo Jacobo Viña Rebolledo
 - **País de residencia:** España
-- **Email de contacto:** hola@mibancal.app
+- **Email de contacto:** [hola@mibancal.app](mailto:hola@mibancal.app)
 - **Dominio:** mibancal.app
 
 mibancal es un proyecto personal sin ánimo de lucro. No está constituido como empresa ni
@@ -45,7 +45,8 @@ autor original cuando la licencia lo exige. mibancal no reclama derechos de auto
 estas imágenes y las utiliza conforme a los términos de la licencia de cada fuente.
 
 Si eres titular de los derechos de alguna imagen y consideras que su uso no respeta tu
-licencia, contacta con nosotros en hola@mibancal.app y la retiraremos o corregiremos la
+licencia, contacta con nosotros en
+[hola@mibancal.app](mailto:hola@mibancal.app) y la retiraremos o corregiremos la
 atribución a la mayor brevedad.
 
 ## 5. Exclusión de responsabilidad

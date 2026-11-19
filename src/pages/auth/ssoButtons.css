@@ -1,3 +1,31 @@
+.auth-sso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.auth-sso-legend {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-fg);
+  text-align: center;
+}
+
+.auth-sso-legend a {
+  color: var(--color-fg-link);
+  text-decoration: underline;
+}
+
+.auth-sso-legend a:hover {
+  text-decoration: none;
+}
+
 .auth-sso-buttons {
   display: flex;
   flex-direction: column;
