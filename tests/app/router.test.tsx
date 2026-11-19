@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {
   createMemoryRouter,
   RouterProvider,
@@ -274,5 +275,124 @@ describe('router', () => {
         name: t('notFound.title')
       })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/legal', 'Aviso Legal', false],
+    ['/legal', 'Aviso Legal', true],
+    ['/privacidad', 'Política de Privacidad', false],
+    ['/privacidad', 'Política de Privacidad', true],
+    ['/terminos', 'Términos de Uso', false],
+    ['/terminos', 'Términos de Uso', true]
+  ])(
+    'renders %s with heading %s (authenticated: %s)',
+    async (path, expectedHeading, isAuthenticated) => {
+      clearStoredToken();
+      if (isAuthenticated) {
+        setStoredToken(VALID_TEST_TOKEN);
+      }
+
+      renderRoute(path);
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: expectedHeading })
+      ).toBeInTheDocument();
+
+      clearStoredToken();
+    }
+  );
+
+  it('renders not found page for unknown subroute of legal /legal/otra', async () => {
+    clearStoredToken();
+
+    renderRoute('/legal/otra');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: t('notFound.title')
+      })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/login', true],
+    ['/register', true],
+    ['/activate', false],
+    ['/forgot-password', false],
+    ['/reset-password', false],
+    ['/reset-password?token=sample-token', false]
+  ])(
+    'renders legal footer nav in auth route %s (opens in new tab: %s)',
+    async (path, expectedNewTab) => {
+      clearStoredToken();
+
+      renderRoute(path);
+
+      const nav = await screen.findByRole('navigation', {
+        name: 'Documentos legales'
+      });
+      const links = within(nav).getAllByRole('link');
+
+      expect(links).toHaveLength(3);
+      if (expectedNewTab) {
+        expect(links[0]).toHaveAttribute('target', '_blank');
+        expect(links[1]).toHaveAttribute('target', '_blank');
+        expect(links[2]).toHaveAttribute('target', '_blank');
+      } else {
+        expect(links[0]).not.toHaveAttribute('target');
+        expect(links[1]).not.toHaveAttribute('target');
+        expect(links[2]).not.toHaveAttribute('target');
+      }
+    }
+  );
+
+  it('keeps legal footer opening in new tab when register displays success screen', async () => {
+    const user = userEvent.setup();
+    clearStoredToken();
+    stubFetchOk({ message: 'ok' });
+
+    renderRoute('/register');
+
+    const emailInput = await screen.findByLabelText(/Correo electrónico/i);
+    await user.type(emailInput, 'user@example.com');
+    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'usuario');
+    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
+    await user.type(
+      screen.getByLabelText(/Repetir contraseña/i),
+      'Password123!'
+    );
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /declaro que tengo al menos 14 años/i
+      })
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(
+      await screen.findByText('Revisa tu correo para activar la cuenta')
+    ).toBeInTheDocument();
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Documentos legales'
+    });
+    const links = within(nav).getAllByRole('link');
+    expect(links).toHaveLength(3);
+    expect(links[0]).toHaveAttribute('target', '_blank');
+  });
+
+  it('does not render legal footer on /auth/github/callback', async () => {
+    clearStoredToken();
+
+    renderRoute('/auth/github/callback');
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('navigation', {
+          name: 'Documentos legales'
+        })
+      ).not.toBeInTheDocument();
+    });
   });
 });

@@ -5,6 +5,7 @@ import { t } from '../../i18n/core/t';
 import { useAuth } from '../../shared/auth/useAuth';
 import { validateUpdatePasswordForm } from '../../shared/auth/validation';
 import { useToast } from '../../shared/toast/useToast';
+import { LegalLinks } from '../../components/legal/LegalLinks/LegalLinks';
 import PasswordField from '../auth/components/PasswordField';
 import PasswordStrengthBar from '../auth/components/PasswordStrengthBar';
 import {
@@ -123,6 +124,19 @@ export default function AccountSettings() {
           <Link to="/settings/locations" className="settings-locations-link">
             {t('settings.locations_link')}
           </Link>
+        </section>
+
+        <section
+          className="settings-section settings-legal-section"
+          aria-labelledby="legal-heading"
+        >
+          <h2 id="legal-heading" className="settings-section-title">
+            {t('settings.legal_section')}
+          </h2>
+          <p className="settings-section-description">
+            {t('settings.legal_description')}
+          </p>
+          <LegalLinks />
         </section>
 
         <section

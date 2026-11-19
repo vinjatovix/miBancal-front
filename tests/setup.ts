@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { beforeEach, vi } from 'vitest';
 
+import '../src/i18n/messages/consent';
 import '../src/i18n/messages/features';
 
 if (typeof window !== 'undefined') {

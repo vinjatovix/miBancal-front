@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -563,4 +563,37 @@ describe('AccountSettings Page', () => {
       ).toBeInTheDocument();
     }
   );
+
+  it('renders legal section with heading, description, and three legal links opening in same tab', () => {
+    renderWithProviders(<TestSettingsApp />, { route: '/settings' });
+
+    const legalHeading = screen.getByRole('heading', {
+      level: 2,
+      name: t('settings.legal_section')
+    });
+    expect(legalHeading).toBeInTheDocument();
+
+    const legalDescription = screen.getByText(t('settings.legal_description'));
+    expect(legalDescription).toBeInTheDocument();
+
+    const legalSection = legalHeading.closest('section');
+    if (!legalSection) {
+      throw new Error('Legal section not found');
+    }
+
+    const links = within(legalSection).getAllByRole('link');
+    expect(links).toHaveLength(3);
+
+    expect(links[0]).toHaveTextContent('Aviso legal');
+    expect(links[0]).toHaveAttribute('href', '/legal');
+    expect(links[0]).not.toHaveAttribute('target');
+
+    expect(links[1]).toHaveTextContent('Política de privacidad');
+    expect(links[1]).toHaveAttribute('href', '/privacidad');
+    expect(links[1]).not.toHaveAttribute('target');
+
+    expect(links[2]).toHaveTextContent('Términos de uso');
+    expect(links[2]).toHaveAttribute('href', '/terminos');
+    expect(links[2]).not.toHaveAttribute('target');
+  });
 });

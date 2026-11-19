@@ -7,7 +7,9 @@ import Home from '../pages/Home';
 import NotFoundPage from '../pages/NotFoundPage';
 import OfflinePage from '../pages/OfflinePage';
 import RouteErrorFallback from '../pages/RouteErrorFallback';
+import { authRoutes } from './authRoutes';
 import { LayoutErrorFallback } from './LayoutErrorFallback';
+import { legalRoutes } from './legalRoutes';
 
 function withLazyFallbacks(routeObjects: RouteObject[]): RouteObject[] {
   return routeObjects.map((route) => {
@@ -283,47 +285,7 @@ export function createRoutes(isDevTools = IS_DEV_TOOLS): RouteObject[] {
                 };
               }
             },
-            {
-              path: '/login',
-              lazy: async () => ({
-                Component: (await import('../pages/auth/Login')).default
-              })
-            },
-            {
-              path: '/register',
-              lazy: async () => ({
-                Component: (await import('../pages/auth/Register')).default
-              })
-            },
-            {
-              path: '/activate',
-              lazy: async () => ({
-                Component: (await import('../pages/auth/Activate')).default
-              })
-            },
-            {
-              path: '/forgot-password',
-              lazy: async () => ({
-                Component: (
-                  await import('../pages/auth/ForgotPassword/ForgotPassword')
-                ).default
-              })
-            },
-            {
-              path: '/reset-password',
-              lazy: async () => ({
-                Component: (
-                  await import('../pages/auth/ResetPassword/ResetPassword')
-                ).default
-              })
-            },
-            {
-              path: '/auth/github/callback',
-              lazy: async () => ({
-                Component: (await import('../pages/auth/GitHubCallback'))
-                  .default
-              })
-            },
+            ...authRoutes(),
             {
               path: '/admin',
               lazy: async () => {
@@ -368,6 +330,7 @@ export function createRoutes(isDevTools = IS_DEV_TOOLS): RouteObject[] {
                 };
               }
             },
+            ...legalRoutes(),
             ...devChildren,
             { path: '/offline', element: <OfflinePage /> },
             { path: '*', element: <NotFoundPage /> }

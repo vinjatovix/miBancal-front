@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "id": "GHSA-fc5q-39xc-vjpf",
+    "justification": "Dependencia transitiva de vite-plugin-pwa (workbox-build) usada únicamente en tiempo de build; no se ejecuta en runtime del cliente.",
+    "issue": "https://github.com/advisories/GHSA-fc5q-39xc-vjpf"
+  }
+]

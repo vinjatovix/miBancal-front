@@ -1,12 +1,19 @@
 # Términos de Uso
 
-**Última actualización:** [fecha de publicación]
+**Última actualización:** 18 de noviembre de 2026
 
 ## 1. Aceptación
 
-Al registrarte y utilizar mibancal (mibancal.app) aceptas estos Términos de Uso, el
-[Aviso Legal](./aviso-legal.md) y la [Política de Privacidad](./politica-privacidad.md).
-Si no estás de acuerdo, no debes usar el servicio.
+Al crear tu cuenta en mibancal (mibancal.app), ya sea marcando la casilla del formulario de
+registro o continuando con Google o GitHub, declaras tener al menos 14 años y aceptas estos
+Términos de Uso y el [Aviso Legal](./aviso-legal.md). El tratamiento de tus datos personales
+se explica en la [Política de Privacidad](./politica-privacidad.md), que declaras haber
+leído. Si no estás de acuerdo, no debes usar el servicio.
+
+Estos términos se formalizan en español. Puedes consultarlos, guardarlos o imprimirlos en
+cualquier momento desde la propia aplicación. Conservamos las versiones anteriores y puedes
+solicitarnos la que estaba vigente cuando te registraste escribiendo a
+[hola@mibancal.app](mailto:hola@mibancal.app).
 
 ## 2. Descripción del servicio
 
@@ -16,13 +23,12 @@ enfermedades) y relaciones ecológicas entre especies (compañerismo de cultivo)
 
 ## 3. Registro de cuenta
 
-- Debes proporcionar un email y nombre de usuario reales y mantenerlos actualizados.
-- Eres responsable de la confidencialidad de tu contraseña y de toda actividad realizada
-  desde tu cuenta.
-- El servicio no está dirigido a menores de 14 años sin el consentimiento de su madre,
-  padre o tutor legal.
+- Debes tener al menos 14 años para crear una cuenta.
+- Debes facilitar un email real y mantener actualizados los datos de tu cuenta.
+- Eres responsable de la confidencialidad de tus credenciales (tu contraseña o el acceso a
+  tu cuenta de Google o GitHub) y de toda actividad realizada desde tu cuenta.
 - Puedes solicitar la eliminación de tu cuenta en cualquier momento escribiendo a
-  hola@mibancal.app.
+  [hola@mibancal.app](mailto:hola@mibancal.app).
 
 ## 4. Uso aceptable
 
@@ -70,4 +76,4 @@ país de residencia cuando sea de aplicación imperativa.
 
 ## 10. Contacto
 
-Para cualquier duda sobre estos términos: hola@mibancal.app
+Para cualquier duda sobre estos términos: [hola@mibancal.app](mailto:hola@mibancal.app)

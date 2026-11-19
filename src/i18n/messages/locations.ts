@@ -3,7 +3,7 @@ import { registerMessages } from '../core/registry';
 export const locationsMessages = {
   location: {
     title: 'Mis ubicaciones',
-    subtitle: 'Guarda los lugares de tu huerto y sus coordenadas.',
+    subtitle: 'Guarda los lugares de tu huerto y su ubicación aproximada.',
     loading: 'Cargando ubicaciones...',
     list_error: 'No se han podido cargar tus ubicaciones.',
     empty: 'Todavía no tienes ninguna ubicación.',
@@ -31,8 +31,8 @@ export const locationsMessages = {
     form: {
       title_create: 'Nueva ubicación',
       title_edit: 'Editar ubicación',
-      subtitle_create: 'Añade un lugar y fija sus coordenadas en el mapa.',
-      subtitle_edit: 'Modifica los datos y coordenadas de esta ubicación.',
+      subtitle_create: 'Añade un lugar y sitúalo en el mapa.',
+      subtitle_edit: 'Modifica los datos y la ubicación de este lugar.',
       name: 'Nombre',
       name_placeholder: 'Ej. Huerto de casa',
       search_place: 'Buscar municipio o lugar',
@@ -45,7 +45,9 @@ export const locationsMessages = {
       geolocation_error: 'No se ha podido obtener tu ubicación actual.',
       geolocation_not_supported: 'Tu navegador no admite geolocalización.',
       map_instructions:
-        'Haz clic en el mapa o arrastra el marcador para fijar las coordenadas exactas.',
+        'Haz clic en el mapa o arrastra el marcador para situar tu huerto. No hace falta que sea exacto: basta con tu localidad o región aproximada.',
+      map_purpose:
+        'Solo usamos la ubicación para situar tu huerto y, cuando esté disponible, para la predicción del tiempo de tu zona.',
       map_label: 'Mapa interactivo de selección de coordenadas',
       latitude: 'Latitud',
       latitude_placeholder: 'Ej. 40.4168',

@@ -9,7 +9,6 @@ import {
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useReportedNavigate } from '../../shared/observability/useReportedNavigate';
 
-import { GITHUB_CLIENT_ID, GOOGLE_CLIENT_ID } from '../../config/env';
 import { t } from '../../i18n/core/t';
 import { useAuth } from '../../shared/auth/useAuth';
 import { validateRegisterForm } from '../../shared/auth/validation';
@@ -18,12 +17,14 @@ import { normalizeScrollY } from '../../shared/scroll/normalizeScrollY';
 import { useToast } from '../../shared/toast/useToast';
 import type { LoginNavigationState } from '../../types/auth';
 import './authPages.css';
-import './ssoButtons.css';
-import GitHubAuthButton from './components/GitHubAuthButton';
-import GoogleAuthButton from './components/GoogleAuthButton';
 import PasswordField from './components/PasswordField';
 import PasswordStrengthBar from './components/PasswordStrengthBar';
+import { PrivacyNotice } from './components/PrivacyNotice';
 import RegisterSuccess from './components/RegisterSuccess';
+import { RegisterSubmit } from './components/RegisterSubmit';
+import { SsoSection } from './components/SsoSection';
+import { TermsAcceptanceField } from './components/TermsAcceptanceField';
+import { useTermsAcceptance } from './hooks/useTermsAcceptance';
 import { resolveAuthErrorText } from './utils/authErrorText';
 import { resolveRedirectDestination } from './utils/destination';
 import { classifySsoError } from './utils/ssoError';
@@ -52,6 +53,8 @@ export default function Register() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isFormValid = Object.keys(validateRegisterForm(formData)).length === 0;
+  const terms = useTermsAcceptance();
+  const showSubmitHint = isFormValid && !terms.accepted;
 
   const destination = resolveRedirectDestination(location.state);
   const scrollY = normalizeScrollY(navState?.scrollY);
@@ -72,15 +75,6 @@ export default function Register() {
       });
     }
   }, [location.pathname, navState, navigate, showErrorToast]);
-
-  const ssoButtonsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = ssoButtonsRef.current;
-    if (!node) return;
-    const handleInteract = (): void => dismissAll();
-    node.addEventListener('click', handleInteract);
-    return () => node.removeEventListener('click', handleInteract);
-  }, [dismissAll]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -138,6 +132,11 @@ export default function Register() {
 
     if (Object.keys(errors).length > 0) return;
 
+    if (!terms.accepted) {
+      terms.markTouched();
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const id = crypto.randomUUID();
@@ -172,8 +171,6 @@ export default function Register() {
   if (isSubmitted) {
     return <RegisterSuccess />;
   }
-
-  const hasSso = Boolean(GOOGLE_CLIENT_ID || GITHUB_CLIENT_ID);
 
   return (
     <div className="auth-container">
@@ -247,29 +244,26 @@ export default function Register() {
           error={getFieldErrorText('repeatPassword')}
         />
 
-        <button
-          type="submit"
-          className="auth-submit-button"
-          disabled={!isFormValid || isSubmitting}
-        >
-          {t('auth.register_submit')}
-        </button>
+        <TermsAcceptanceField
+          id="reg-terms"
+          checked={terms.accepted}
+          showError={terms.showError}
+          onChange={terms.setAccepted}
+          onBlur={terms.markTouched}
+        />
+
+        <PrivacyNotice />
+
+        <RegisterSubmit
+          showHint={showSubmitHint}
+          disabled={!isFormValid || !terms.accepted || isSubmitting}
+        />
       </form>
 
-      {hasSso && (
-        <>
-          <div className="auth-sso-separator">
-            <span>{t('auth.sso_separator')}</span>
-          </div>
-          <div ref={ssoButtonsRef} className="auth-sso-buttons">
-            <GoogleAuthButton
-              onCredential={handleGoogleCredential}
-              disabled={isSubmitting}
-            />
-            <GitHubAuthButton disabled={isSubmitting} />
-          </div>
-        </>
-      )}
+      <SsoSection
+        onGoogleCredential={handleGoogleCredential}
+        disabled={isSubmitting}
+      />
 
       <div className="auth-footer">
         <Link to="/login" state={location.state} className="auth-footer-link">

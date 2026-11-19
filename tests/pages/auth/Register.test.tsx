@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +26,7 @@ import {
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import { t } from '../../../src/i18n/core/t';
+import { LEGAL_OWNER_NAME } from '../../../src/shared/legal/legalIdentity';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
 
@@ -31,6 +38,26 @@ function TestApp() {
       <Route path="/register" element={<Register />} />
     </Routes>
   );
+}
+
+async function fillRegistrationForm(
+  user: ReturnType<typeof userEvent.setup>,
+  options: { acceptTerms?: boolean } = { acceptTerms: true }
+): Promise<void> {
+  await user.type(
+    screen.getByLabelText(/Correo electrónico/i),
+    'hortelano@example.com'
+  );
+  await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
+  await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
+  await user.type(screen.getByLabelText(/Repetir contraseña/i), 'Password123!');
+  if (options.acceptTerms) {
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /declaro que tengo al menos 14 años/i
+      })
+    );
+  }
 }
 
 describe('Register Page', () => {
@@ -83,20 +110,11 @@ describe('Register Page', () => {
     expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeDisabled();
   });
 
-  it('enables submit button when all fields are valid', async () => {
+  it('enables submit button when all fields are valid and terms are accepted', async () => {
     const user = userEvent.setup();
     renderWithProviders(<TestApp />, { route: '/register' });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
 
     expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeEnabled();
   });
@@ -222,16 +240,7 @@ describe('Register Page', () => {
 
     renderWithProviders(<TestApp />, { route: '/register' });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
 
     const submitButton = screen.getByRole('button', { name: 'Crear cuenta' });
     expect(submitButton).toBeEnabled();
@@ -353,16 +362,7 @@ describe('Register Page', () => {
 
     renderWithProviders(<TestApp />, { route: '/register' });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(
@@ -382,16 +382,7 @@ describe('Register Page', () => {
       route: '/register'
     });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     const toastAlert = await screen.findByRole('alert');
@@ -516,16 +507,7 @@ describe('Register Page - SSO Error Handling & Placement', () => {
       route: '/register'
     });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     const alert = await screen.findByRole('alert');
@@ -561,16 +543,7 @@ describe('Register Page - SSO Error Handling & Placement', () => {
       }
     });
 
-    await user.type(
-      screen.getByLabelText(/Correo electrónico/i),
-      'hortelano@example.com'
-    );
-    await user.type(screen.getByLabelText(/Nombre de usuario/i), 'hortelano');
-    await user.type(screen.getByLabelText(/^Contraseña/i), 'Password123!');
-    await user.type(
-      screen.getByLabelText(/Repetir contraseña/i),
-      'Password123!'
-    );
+    await fillRegistrationForm(user);
     const submitButton = screen.getByRole('button', { name: 'Crear cuenta' });
     await user.click(submitButton);
 
@@ -650,6 +623,292 @@ describe('Register Page - SSO Error Handling & Placement', () => {
 
     expect(screen.getByTestId('login-state').textContent).toBe(
       JSON.stringify({ from: '/plants/tomate', scrollY: 420 })
+    );
+  });
+});
+
+describe('Register Page - Legal terms acceptance (US1)', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    clearStoredToken();
+    vi.restoreAllMocks();
+  });
+
+  it('renders terms checkbox unchecked and required by default', () => {
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeRequired();
+  });
+
+  it('disables submit button and shows accessible hint when form is valid but terms are unaccepted, then enables button when checked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: false });
+
+    const submitButton = screen.getByRole('button', { name: 'Crear cuenta' });
+    expect(submitButton).toBeDisabled();
+    expect(submitButton).toHaveAccessibleDescription(
+      'Para crear la cuenta, marca la casilla de aceptación de las condiciones.'
+    );
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+    await user.click(checkbox);
+
+    expect(document.getElementById('register-submit-hint')).toBeInTheDocument();
+    expect(submitButton).toHaveAccessibleDescription('');
+    expect(submitButton).toBeEnabled();
+  });
+
+  it('shows required error when checkbox is toggled or blurred without checking, and hides error when checked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+
+    await user.click(checkbox);
+    await user.click(checkbox);
+
+    expect(
+      screen.getByText('Debes marcar esta casilla para crear la cuenta.')
+    ).toBeInTheDocument();
+
+    await user.click(checkbox);
+
+    expect(
+      screen.queryByText('Debes marcar esta casilla para crear la cuenta.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not call register API when pressing Enter in an input field while terms are unaccepted', async () => {
+    const user = userEvent.setup();
+    const registerSpy = vi.spyOn(authServiceModule, 'register');
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: false });
+    const emailInput = screen.getByLabelText(/Correo electrónico/i);
+    await user.type(emailInput, '{Enter}');
+
+    expect(registerSpy).not.toHaveBeenCalled();
+  });
+
+  it('sends exact payload keys matching OpenAPI specification without terms or additional fields', async () => {
+    const user = userEvent.setup();
+    const registerSpy = vi
+      .spyOn(authServiceModule, 'register')
+      .mockResolvedValueOnce(undefined);
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: true });
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(registerSpy).toHaveBeenCalledTimes(1);
+    const sentPayload = registerSpy.mock.calls[0][0];
+    const payloadKeys = Object.keys(sentPayload).sort();
+    expect(payloadKeys).toEqual([
+      'email',
+      'id',
+      'password',
+      'repeatPassword',
+      'username'
+    ]);
+  });
+
+  it('preserves form fields and checked terms after 409 conflict error', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authServiceModule, 'register').mockRejectedValueOnce(
+      new ApiError('Username already in use', 409)
+    );
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: true });
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(
+      await screen.findByText(
+        'El nombre de usuario ya está en uso. Por favor, elige otro.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', {
+        name: /declaro que tengo al menos 14 años/i
+      })
+    ).toBeChecked();
+    expect(screen.getByLabelText(/Correo electrónico/i)).toHaveValue(
+      'hortelano@example.com'
+    );
+    expect(screen.getByLabelText(/Nombre de usuario/i)).toHaveValue(
+      'hortelano'
+    );
+  });
+
+  it('does not toggle checkbox or modify form data or write to storage when clicking a terms link in the label', async () => {
+    const user = userEvent.setup();
+    const storageSpy = vi.spyOn(Storage.prototype, 'setItem');
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: false });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+    const checkboxRow = checkbox.closest('.auth-checkbox-row');
+    if (!(checkboxRow instanceof HTMLElement)) {
+      throw new Error('Checkbox row not found or not an HTMLElement');
+    }
+    const termsLink = within(checkboxRow).getByRole('link', {
+      name: 'Términos de Uso (se abre en una pestaña nueva)'
+    });
+    await user.click(termsLink);
+
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getByLabelText(/Correo electrónico/i)).toHaveValue(
+      'hortelano@example.com'
+    );
+    expect(storageSpy).not.toHaveBeenCalled();
+
+    storageSpy.mockRestore();
+  });
+
+  it('resets terms acceptance to unchecked when unmounting and remounting', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<TestApp />, {
+      route: '/register'
+    });
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
+
+    unmount();
+
+    renderWithProviders(<TestApp />, { route: '/register' });
+    const remountedCheckbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+    expect(remountedCheckbox).not.toBeChecked();
+  });
+});
+
+describe('Register Page - Basic privacy notice (US3)', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    clearStoredToken();
+    vi.restoreAllMocks();
+  });
+
+  it('renders privacy notice region with matching controller owner and accessible link', () => {
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    const region = screen.getByRole('region', {
+      name: 'Información básica sobre protección de datos'
+    });
+    expect(region).toBeInTheDocument();
+
+    const expectedController = `${LEGAL_OWNER_NAME}, titular de mibancal.`;
+    expect(within(region).getByText(expectedController)).toBeInTheDocument();
+
+    const privacyLink = within(region).getByRole('link', {
+      name: 'Política de Privacidad (se abre en una pestaña nueva)'
+    });
+    expect(privacyLink).toHaveAttribute('href', '/privacidad');
+    expect(privacyLink).toHaveAttribute('target', '_blank');
+  });
+
+  it('maintains strict DOM reading order: checkbox -> privacy region -> submit button -> sso group with legend -> sso buttons', () => {
+    const { container } = renderWithProviders(<TestApp />, {
+      route: '/register'
+    });
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /declaro que tengo al menos 14 años/i
+    });
+    const region = screen.getByRole('region', {
+      name: 'Información básica sobre protección de datos'
+    });
+    const submitButton = screen.getByRole('button', { name: 'Crear cuenta' });
+    const ssoGroup = screen.getByRole('group', {
+      name: 'Continuar con Google o GitHub'
+    });
+    const ssoButtons = container.querySelector('.auth-sso-buttons');
+
+    if (!ssoButtons) {
+      throw new Error('SSO buttons not found');
+    }
+
+    const checkboxToRegion =
+      checkbox.compareDocumentPosition(region) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    const regionToSubmit =
+      region.compareDocumentPosition(submitButton) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    const submitToGroup =
+      submitButton.compareDocumentPosition(ssoGroup) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    const groupToButtons =
+      ssoGroup.compareDocumentPosition(ssoButtons) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(Boolean(checkboxToRegion)).toBe(true);
+    expect(Boolean(regionToSubmit)).toBe(true);
+    expect(Boolean(submitToGroup)).toBe(true);
+    expect(Boolean(groupToButtons)).toBe(true);
+
+    expect(ssoGroup).toHaveAccessibleDescription(
+      'Al continuar con Google o GitHub, declaras tener al menos 14 años, aceptas los Términos de Uso (se abre en una pestaña nueva) y confirmas haber leído la Política de Privacidad (se abre en una pestaña nueva)'
+    );
+
+    const checkboxLabel = checkbox.closest('label') ?? checkbox.parentElement!;
+    expect(
+      within(checkboxLabel).getByRole('link', {
+        name: 'Términos de Uso (se abre en una pestaña nueva)'
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(region).getByRole('link', {
+        name: 'Política de Privacidad (se abre en una pestaña nueva)'
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(ssoGroup).getByRole('link', {
+        name: 'Términos de Uso (se abre en una pestaña nueva)'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('preserves form fields and accepted terms when clicking a link in the sso legend', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TestApp />, { route: '/register' });
+
+    await fillRegistrationForm(user, { acceptTerms: true });
+
+    const ssoGroup = screen.getByRole('group', {
+      name: 'Continuar con Google o GitHub'
+    });
+    const termsLink = within(ssoGroup).getByRole('link', {
+      name: 'Términos de Uso (se abre en una pestaña nueva)'
+    });
+    expect(termsLink).toHaveAttribute('target', '_blank');
+
+    await user.click(termsLink);
+
+    expect(
+      screen.getByRole('checkbox', {
+        name: /declaro que tengo al menos 14 años/i
+      })
+    ).toBeChecked();
+    expect(screen.getByLabelText(/Correo electrónico/i)).toHaveValue(
+      'hortelano@example.com'
     );
   });
 });

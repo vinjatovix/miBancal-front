@@ -9,7 +9,6 @@ import {
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useReportedNavigate } from '../../shared/observability/useReportedNavigate';
 
-import { GOOGLE_CLIENT_ID, GITHUB_CLIENT_ID } from '../../config/env';
 import { t } from '../../i18n/core/t';
 import { useAuth } from '../../shared/auth/useAuth';
 import { validateLoginForm } from '../../shared/auth/validation';
@@ -18,10 +17,8 @@ import { normalizeScrollY } from '../../shared/scroll/normalizeScrollY';
 import { useToast } from '../../shared/toast/useToast';
 import type { LoginNavigationState } from '../../types/auth';
 import './authPages.css';
-import GoogleAuthButton from './components/GoogleAuthButton';
 import PasswordField from './components/PasswordField';
-import './ssoButtons.css';
-import GitHubAuthButton from './components/GitHubAuthButton';
+import { SsoSection } from './components/SsoSection';
 import { resolveAuthErrorText } from './utils/authErrorText';
 import { resolveRedirectDestination } from './utils/destination';
 import { classifySsoError } from './utils/ssoError';
@@ -78,15 +75,6 @@ export default function Login() {
     }
   }, [location.pathname, navState, navigate, showErrorToast]);
 
-  const ssoButtonsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = ssoButtonsRef.current;
-    if (!node) return;
-    const handleInteract = (): void => dismissAll();
-    node.addEventListener('click', handleInteract);
-    return () => node.removeEventListener('click', handleInteract);
-  }, [dismissAll]);
-
   if (isAuthenticated) {
     return <Navigate to={destination} replace state={restoreScrollState} />;
   }
@@ -118,8 +106,6 @@ export default function Login() {
 
   const emailErrorText = resolveAuthErrorText(fieldErrors.email);
   const passwordErrorText = resolveAuthErrorText(fieldErrors.password);
-
-  const hasSso = Boolean(GOOGLE_CLIENT_ID || GITHUB_CLIENT_ID);
 
   return (
     <div className="auth-container">
@@ -174,20 +160,10 @@ export default function Login() {
         </button>
       </form>
 
-      {hasSso && (
-        <>
-          <div className="auth-sso-separator">
-            <span>{t('auth.sso_separator')}</span>
-          </div>
-          <div ref={ssoButtonsRef} className="auth-sso-buttons">
-            <GoogleAuthButton
-              onCredential={handleGoogleCredential}
-              disabled={isLoading}
-            />
-            <GitHubAuthButton disabled={isLoading} />
-          </div>
-        </>
-      )}
+      <SsoSection
+        onGoogleCredential={handleGoogleCredential}
+        disabled={isLoading}
+      />
 
       <div className="auth-footer">
         <Link
