@@ -21,6 +21,10 @@ export default function LocationCard({
   onEdit,
   onDelete
 }: LocationCardProps) {
+  const { latitude, longitude } = location;
+  const hasCoordinates =
+    typeof latitude === 'number' && typeof longitude === 'number';
+
   return (
     <article className="location-card" aria-label={location.name}>
       <header className="location-card__header">
@@ -31,7 +35,9 @@ export default function LocationCard({
         <div className="location-card__detail-item">
           <span>{t('location.card.coordinates')}:</span>
           <strong>
-            {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}°
+            {hasCoordinates
+              ? `${latitude.toFixed(4)}°, ${longitude.toFixed(4)}°`
+              : t('location.card.coordinates_missing')}
           </strong>
         </div>
       </div>

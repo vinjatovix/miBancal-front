@@ -22,6 +22,7 @@ export const locationsMessages = {
     },
     card: {
       coordinates: 'Coordenadas',
+      coordinates_missing: 'Sin coordenadas',
       latitude: 'Latitud',
       longitude: 'Longitud',
       edit: 'Editar',

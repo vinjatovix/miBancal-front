@@ -11,6 +11,7 @@ import type { plantMessages } from '../messages/plant';
 import type { plantRelationsMessages } from '../messages/plantRelations';
 import type { pwaMessages } from '../messages/pwa';
 import type { themeMessages } from '../messages/theme';
+import type { weatherMessages } from '../messages/weather';
 
 export type Dictionary = typeof coreMessages &
   typeof consentMessages &
@@ -24,7 +25,8 @@ export type Dictionary = typeof coreMessages &
   typeof glossaryMessages &
   typeof designSystemMessages &
   typeof locationsMessages &
-  typeof bedsMessages;
+  typeof bedsMessages &
+  typeof weatherMessages;
 
 type Join<K, P> = K extends string
   ? P extends string

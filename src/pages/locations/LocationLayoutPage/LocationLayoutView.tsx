@@ -23,6 +23,10 @@ import { CancelConfirmModal } from '../../../shared/components/Modal/CancelConfi
 import { UnsavedChangesGuard } from '../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
+import type { WeatherCoordinates } from '../../../types/Weather/Weather';
+import LocationViewTabs from './components/LocationViewTabs';
+import WeatherPanel from './components/weather/WeatherPanel';
+import { useWeatherViewState } from './hooks/useWeatherViewState';
 import LocationLayoutContextPanel from './components/LocationLayoutContextPanel';
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
 import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
@@ -52,6 +56,7 @@ export interface LocationLayoutViewProps {
   readonly id: string;
   readonly etag: string;
   readonly layout: LocationLayoutResponse;
+  readonly coordinates: WeatherCoordinates | null;
 }
 
 type LayoutPlacement = ReturnType<typeof useLayoutPlantPlacement>;
@@ -149,9 +154,12 @@ function duplicateSelection(
 export default function LocationLayoutView({
   id,
   etag,
-  layout
+  layout,
+  coordinates
 }: LocationLayoutViewProps): JSX.Element {
   const queryClient = useQueryClient();
+  const weatherView = useWeatherViewState();
+  const isClima = weatherView.activeTab === 'clima';
   const editor = useLayoutEditor(id, etag, layout);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
@@ -413,113 +421,143 @@ export default function LocationLayoutView({
             {t('bed.layout.subtitle')}
           </p>
         </div>
-        <Button
-          variant="primary"
-          onClick={() => bedActions.setIsCreateOpen(true)}
-        >
-          {t('bed.layout.new_bed')}
-        </Button>
+        {!isClima && (
+          <Button
+            variant="primary"
+            onClick={() => bedActions.setIsCreateOpen(true)}
+          >
+            {t('bed.layout.new_bed')}
+          </Button>
+        )}
       </header>
 
-      <div className="location-layout-page__top-stack">
-        <LocationLayoutTopBar
-          mode={editor.mode}
-          onModeChange={handleModeChange}
-          isPlanting={isPlanting}
-          isPosition={isPosition}
-          toolMode={placement.toolMode}
-          onSelectToolMode={placement.setToolMode}
-          isSavingPlacement={placement.isSaving}
-          hasPlantingChanges={placement.hasChanges}
-          pendingPlantingCount={placement.pendingCount}
-          onSavePlanting={() => void placement.save()}
-          onDiscardPlanting={() => setIsDiscardPlantingOpen(true)}
-          hasPositionChanges={editor.dirty}
-          isSavingPosition={editor.saving}
-          onSavePosition={editor.save}
-          onDiscardPosition={editor.promptDiscard}
-          gridSnapEnabled={editor.gridSnapEnabled}
-          onToggleGridSnap={editor.toggleGridSnap}
-          neighborSnapEnabled={editor.neighborSnapEnabled}
-          onToggleNeighborSnap={editor.toggleNeighborSnap}
-          onExportPdf={() => setIsExportOpen(true)}
-          exportDisabled={editor.placedBeds.length === 0}
-          isMobile={isMobile}
-        />
+      <LocationViewTabs
+        activeTab={weatherView.activeTab}
+        onChange={weatherView.setActiveTab}
+      />
 
-        {isPosition && isMobile && selectedBed && (
-          <LayoutSelectedBedActionBar
-            bedName={selectedBed.name}
-            onRotate={() => editor.rotateBedBy(selectedBed.id, 90)}
-            onUnplace={editor.unplaceSelected}
-            onEdit={() => bedActions.setIsEditOpen(true)}
-            onDelete={() => bedActions.setIsDeleteOpen(true)}
-            onDeselect={bedActions.handleDeselectBed}
-            disabled={editor.saving}
-          />
-        )}
-
-        {isPlanting && placement.toolMode === 'select' && (
-          <LayoutSelectionActionBar
-            count={placement.selectedCropCount}
-            onDuplicate={() => placement.duplicateSelectedCrops()}
-            onDelete={() => placement.deleteSelectedCrops()}
-            onClear={placement.clearSelection}
-            disabled={placement.isSaving}
-          />
-        )}
-
-        {isPlanting && placement.toolMode === 'brush' && (
-          <LayoutBrushPatternBar
-            activePattern={placement.brushPattern}
-            onSelectPattern={placement.setBrushPattern}
-            disabled={placement.isSaving}
+      <div
+        id="location-view-panel-plano"
+        role="tabpanel"
+        aria-labelledby="location-view-tab-plano"
+        hidden={isClima}
+        className="location-layout-page__view-panel"
+      >
+        <div className="location-layout-page__top-stack">
+          <LocationLayoutTopBar
+            mode={editor.mode}
+            onModeChange={handleModeChange}
+            isPlanting={isPlanting}
+            isPosition={isPosition}
+            toolMode={placement.toolMode}
+            onSelectToolMode={placement.setToolMode}
+            isSavingPlacement={placement.isSaving}
+            hasPlantingChanges={placement.hasChanges}
+            pendingPlantingCount={placement.pendingCount}
+            onSavePlanting={() => void placement.save()}
+            onDiscardPlanting={() => setIsDiscardPlantingOpen(true)}
+            hasPositionChanges={editor.dirty}
+            isSavingPosition={editor.saving}
+            onSavePosition={editor.save}
+            onDiscardPosition={editor.promptDiscard}
+            gridSnapEnabled={editor.gridSnapEnabled}
+            onToggleGridSnap={editor.toggleGridSnap}
+            neighborSnapEnabled={editor.neighborSnapEnabled}
+            onToggleNeighborSnap={editor.toggleNeighborSnap}
+            onExportPdf={() => setIsExportOpen(true)}
+            exportDisabled={editor.placedBeds.length === 0}
             isMobile={isMobile}
           />
+
+          {isPosition && isMobile && selectedBed && (
+            <LayoutSelectedBedActionBar
+              bedName={selectedBed.name}
+              onRotate={() => editor.rotateBedBy(selectedBed.id, 90)}
+              onUnplace={editor.unplaceSelected}
+              onEdit={() => bedActions.setIsEditOpen(true)}
+              onDelete={() => bedActions.setIsDeleteOpen(true)}
+              onDeselect={bedActions.handleDeselectBed}
+              disabled={editor.saving}
+            />
+          )}
+
+          {isPlanting && placement.toolMode === 'select' && (
+            <LayoutSelectionActionBar
+              count={placement.selectedCropCount}
+              onDuplicate={() => placement.duplicateSelectedCrops()}
+              onDelete={() => placement.deleteSelectedCrops()}
+              onClear={placement.clearSelection}
+              disabled={placement.isSaving}
+            />
+          )}
+
+          {isPlanting && placement.toolMode === 'brush' && (
+            <LayoutBrushPatternBar
+              activePattern={placement.brushPattern}
+              onSelectPattern={placement.setBrushPattern}
+              disabled={placement.isSaving}
+              isMobile={isMobile}
+            />
+          )}
+        </div>
+
+        <div className="location-layout-page__workspace">
+          <LocationLayoutWorkspace
+            editor={editor}
+            viewport={viewport}
+            visibility={visibility}
+            placement={placement}
+            bedActions={bedActions}
+            layout={layout}
+            cropsByBed={placement.effectiveCropsByBed}
+            selectedBedId={selectedBedId}
+            associationLinks={associationLinks}
+            associationFilterMode={associationFilterMode}
+            showAssociations={showAssociations}
+            onSelectAssociationLink={setInspectedLink}
+            onInspectCrop={setInspectedCropId}
+            isMobile={isMobile}
+            {...workspaceActions}
+            onFitToView={handleFitToView}
+            isFullscreen={fullscreen.isFullscreen}
+            onToggleFullscreen={fullscreen.toggleFullscreen}
+            layersProps={layersProps}
+          />
+
+          <LocationLayoutContextPanel
+            mode={editor.mode}
+            isPlanting={isPlanting}
+            isPosition={isPosition}
+            selectedBed={selectedBed}
+            editor={editor}
+            placement={placement}
+            isMobile={isMobile}
+          />
+        </div>
+
+        {editor.placedBeds.length === 0 && (
+          <LocationLayoutEmptyState
+            hasUnplacedBeds={editor.unplacedBeds.length > 0}
+            onPlaceFirstBed={() => handleModeChange('position')}
+            onCreateNewBed={() => bedActions.setIsCreateOpen(true)}
+          />
         )}
       </div>
 
-      <div className="location-layout-page__workspace">
-        <LocationLayoutWorkspace
-          editor={editor}
-          viewport={viewport}
-          visibility={visibility}
-          placement={placement}
-          bedActions={bedActions}
-          layout={layout}
-          cropsByBed={placement.effectiveCropsByBed}
-          selectedBedId={selectedBedId}
-          associationLinks={associationLinks}
-          associationFilterMode={associationFilterMode}
-          showAssociations={showAssociations}
-          onSelectAssociationLink={setInspectedLink}
-          onInspectCrop={setInspectedCropId}
-          isMobile={isMobile}
-          {...workspaceActions}
-          onFitToView={handleFitToView}
-          isFullscreen={fullscreen.isFullscreen}
-          onToggleFullscreen={fullscreen.toggleFullscreen}
-          layersProps={layersProps}
-        />
-
-        <LocationLayoutContextPanel
-          mode={editor.mode}
-          isPlanting={isPlanting}
-          isPosition={isPosition}
-          selectedBed={selectedBed}
-          editor={editor}
-          placement={placement}
-          isMobile={isMobile}
+      <div
+        id="location-view-panel-clima"
+        role="tabpanel"
+        aria-labelledby="location-view-tab-clima"
+        hidden={!isClima}
+        className="location-layout-page__view-panel location-layout-page__view-panel--weather"
+      >
+        <WeatherPanel
+          coordinates={coordinates}
+          active={isClima}
+          viewState={weatherView}
+          locationId={id}
         />
       </div>
-
-      {editor.placedBeds.length === 0 && (
-        <LocationLayoutEmptyState
-          hasUnplacedBeds={editor.unplacedBeds.length > 0}
-          onPlaceFirstBed={() => handleModeChange('position')}
-          onCreateNewBed={() => bedActions.setIsCreateOpen(true)}
-        />
-      )}
 
       <LocationLayoutDialogs
         locationId={id}

@@ -6,3 +6,4 @@ import './beds';
 import './plant';
 import './plantRelations';
 import './glossary';
+import './weather';
