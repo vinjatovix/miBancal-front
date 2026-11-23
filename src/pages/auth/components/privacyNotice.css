@@ -17,7 +17,7 @@
 }
 
 .privacy-notice__summary::before {
-  content: '▸';
+  content: '\25B8';
   font: var(--type-body-sm);
   transition: transform 150ms ease;
 }

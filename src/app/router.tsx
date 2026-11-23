@@ -274,7 +274,8 @@ export function createRoutes(isDevTools = IS_DEV_TOOLS): RouteObject[] {
                   import('../pages/locations/LocationLayoutPage/LocationLayoutPage'),
                   import('../i18n/messages/beds'),
                   import('../i18n/messages/locations'),
-                  import('../i18n/messages/plantRelations')
+                  import('../i18n/messages/plantRelations'),
+                  import('../i18n/messages/weather')
                 ]);
                 return {
                   Component: () => (

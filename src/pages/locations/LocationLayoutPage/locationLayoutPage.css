@@ -649,3 +649,19 @@
     }
   }
 }
+
+.location-layout-page__view-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.location-layout-page__view-panel[hidden] {
+  display: none;
+}
+
+.location-layout-page__view-panel--weather {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}

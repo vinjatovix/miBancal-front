@@ -6,6 +6,7 @@ import { Loader } from '../../../shared/components/Loader/Loader';
 import { NotFound } from '../../../shared/components/NotFound/NotFound';
 import { ApiError } from '../../../shared/errors/ApiError';
 import LocationLayoutView from './LocationLayoutView';
+import { useLocationCoordinates } from './hooks/useLocationCoordinates';
 import { useLocationLayout } from './hooks/useLocationLayout';
 
 import './locationLayoutPage.css';
@@ -26,6 +27,7 @@ function LayoutNotFound(): JSX.Element {
 export default function LocationLayoutPage(): JSX.Element {
   const { id = '' } = useParams<{ readonly id: string }>();
   const { query, etag } = useLocationLayout(id);
+  const { coordinates } = useLocationCoordinates(id);
 
   if (!id) {
     return <LayoutNotFound />;
@@ -55,5 +57,12 @@ export default function LocationLayoutPage(): JSX.Element {
     return <LayoutNotFound />;
   }
 
-  return <LocationLayoutView id={id} etag={etag} layout={layout} />;
+  return (
+    <LocationLayoutView
+      id={id}
+      etag={etag}
+      layout={layout}
+      coordinates={coordinates}
+    />
+  );
 }

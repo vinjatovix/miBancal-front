@@ -211,6 +211,14 @@
   --color-role-collab-bg: #caebd1;
   --color-role-collab-text: #1b522b;
   --color-tick-green: #22c55e;
+  --color-weather-series-et0: #2f7a55;
+  --color-weather-series-vpd: #b3261e;
+  --color-weather-series-relativeHumidity: #0f7c91;
+  --color-weather-series-precipitationProbability: #3c5bbf;
+  --color-weather-series-precipitationHours: #a8306f;
+  --color-weather-series-wind: #5d6661;
+  --color-weather-series-solarRadiation: #b85309;
+  --color-weather-series-leafWetness: #5f7a10;
   --color-toast-close-hover: color-mix(
     in srgb,
     var(--color-on-surface) 12%,
@@ -398,6 +406,14 @@
   --color-role-collab-bg: #1b4329;
   --color-role-collab-text: #caebd1;
   --color-tick-green: #4ade80;
+  --color-weather-series-et0: #a3d1b6;
+  --color-weather-series-vpd: #f28b82;
+  --color-weather-series-relativeHumidity: #78d9ec;
+  --color-weather-series-precipitationProbability: #b0c4ff;
+  --color-weather-series-precipitationHours: #ff8bcb;
+  --color-weather-series-wind: #d7dbd8;
+  --color-weather-series-solarRadiation: #ff9f5a;
+  --color-weather-series-leafWetness: #c6e36b;
   --color-toast-close-hover: color-mix(
     in srgb,
     var(--color-on-surface) 12%,

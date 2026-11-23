@@ -140,6 +140,31 @@ describe('LocationFormModal - edit mode', () => {
     });
   });
 
+  it('precarga campos de coordenadas vacíos cuando la ubicación no tiene coordenadas', async () => {
+    const existing = buildLocation({
+      id: 'loc-1',
+      name: 'Sin coordenadas',
+      latitude: null,
+      longitude: null
+    });
+    mockedGetLocationForEdit.mockResolvedValue({
+      location: existing,
+      etag: '"1"'
+    });
+
+    renderLocationFormModal({
+      isOpen: true,
+      locationIdToEdit: 'loc-1',
+      onClose: vi.fn()
+    });
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Sin coordenadas')).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Latitud')).toHaveValue('');
+    expect(screen.getByLabelText('Longitud')).toHaveValue('');
+  });
+
   it('muestra estado de error si falla la carga del detalle para edición', async () => {
     mockedGetLocationForEdit.mockRejectedValue(new Error('Fetch failed'));
 

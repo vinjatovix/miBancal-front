@@ -59,8 +59,14 @@ export function LocationFormBody({
     locationToEdit
       ? {
           name: locationToEdit.name,
-          latitude: String(locationToEdit.latitude),
-          longitude: String(locationToEdit.longitude)
+          latitude:
+            locationToEdit.latitude != null
+              ? String(locationToEdit.latitude)
+              : '',
+          longitude:
+            locationToEdit.longitude != null
+              ? String(locationToEdit.longitude)
+              : ''
         }
       : EMPTY_VALUES
   );
