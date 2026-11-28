@@ -3,6 +3,7 @@ import { lookup } from './t';
 
 export type ValueGroup =
   | 'anomaly.categoryValues'
+  | 'anomaly.remedyPurposeValues'
   | 'anomaly.statusValues'
   | 'gardenInput.categoryValues'
   | 'gardenInput.actionValues'

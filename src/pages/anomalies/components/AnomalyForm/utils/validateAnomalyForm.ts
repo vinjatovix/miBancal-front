@@ -7,12 +7,15 @@ import { isAnomalySlug } from '../../../../../shared/utils/isAnomalySlug';
 import {
   ANOMALY_CONFUSED_SLUG_MAX_LENGTH,
   ANOMALY_MAX_CONFUSED_SLUGS,
+  ANOMALY_MAX_REMEDIES,
   ANOMALY_MAX_RESOURCES,
   ANOMALY_NAME_MAX_LENGTH,
   ANOMALY_RESOURCE_URL_MAX_LENGTH,
   ANOMALY_TEXT_MAX_LENGTH,
   type AnomalyFormMode,
-  type AnomalyFormState
+  type AnomalyFormState,
+  type AnomalyRemedyFormItem,
+  type SupportResourceFormItem
 } from '../types';
 import { splitLines } from './anomalyFormLines';
 
@@ -115,9 +118,81 @@ function validateConfusedWith(state: AnomalyFormState, errors: Errors) {
   }
 }
 
+function validateRemedyDuplicates(
+  remedies: readonly AnomalyRemedyFormItem[],
+  errors: Errors
+): boolean {
+  const seen = new Set<string>();
+  for (const remedy of remedies) {
+    if (seen.has(remedy.input)) {
+      errors.remedies = t('anomaly.form.validation.remedy_duplicate');
+      return true;
+    }
+    seen.add(remedy.input);
+  }
+  return false;
+}
+
+function validateRemedyResource(
+  res: SupportResourceFormItem,
+  errors: Errors
+): boolean {
+  const url = res.url.trim();
+  if (!isValidResourceUrl(url)) {
+    errors.remedies = t('anomaly.form.validation.invalid_remedy_resource_url');
+    return true;
+  }
+  if (res.title.trim().length > ANOMALY_NAME_MAX_LENGTH) {
+    errors.remedies = t(
+      'anomaly.form.validation.remedy_resource_title_too_long'
+    );
+    return true;
+  }
+  if (res.source.trim().length > ANOMALY_NAME_MAX_LENGTH) {
+    errors.remedies = t(
+      'anomaly.form.validation.remedy_resource_source_too_long'
+    );
+    return true;
+  }
+  return false;
+}
+
+function validateRemedyResources(
+  remedies: readonly AnomalyRemedyFormItem[],
+  errors: Errors
+): boolean {
+  for (const remedy of remedies) {
+    for (const res of remedy.resources) {
+      if (validateRemedyResource(res, errors)) return true;
+    }
+  }
+  return false;
+}
+
+function validateRemedies(
+  state: AnomalyFormState,
+  errors: Errors,
+  activeInputSlugs?: ReadonlySet<string>
+) {
+  if (state.remedies.length > ANOMALY_MAX_REMEDIES) {
+    errors.remedies = t('anomaly.form.validation.remedies_max');
+    return;
+  }
+  if (validateRemedyDuplicates(state.remedies, errors)) return;
+  if (
+    activeInputSlugs &&
+    state.remedies.some((r) => !activeInputSlugs.has(r.input))
+  ) {
+    errors.remedies = t('anomaly.form.validation.remedy_inactive');
+    return;
+  }
+  validateRemedyResources(state.remedies, errors);
+}
+
 export function validateAnomalyForm(
   state: AnomalyFormState,
-  mode: AnomalyFormMode
+  mode: AnomalyFormMode,
+  activeInputSlugs?: ReadonlySet<string>
 ): Errors {
   const errors: Errors = {};
   if (mode === 'create') validateSlug(state, errors);
@@ -127,5 +202,6 @@ export function validateAnomalyForm(
   validateLists(state, errors);
   validateResources(state, errors);
   validateConfusedWith(state, errors);
+  validateRemedies(state, errors, activeInputSlugs);
   return errors;
 }

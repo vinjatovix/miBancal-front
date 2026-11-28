@@ -19,6 +19,10 @@ export const anomalyMessages = {
       disease: 'Enfermedad',
       disorder: 'Desorden'
     },
+    remedyPurposeValues: {
+      preventive: 'Preventivo',
+      curative: 'Curativo'
+    },
     statusValues: {
       ACTIVE: 'Activa',
       DELETED: 'Eliminada'
@@ -83,6 +87,10 @@ export const anomalyMessages = {
       videos: 'Vídeos',
       articles: 'Artículos'
     },
+    remedies: {
+      title: 'Remedios del catálogo',
+      sources_count: 'Fuentes ({count})'
+    },
     form: {
       title_create: 'Nueva anomalía',
       title_edit: 'Editar anomalía',
@@ -94,7 +102,40 @@ export const anomalyMessages = {
         images: 'Fotografías',
         videos: 'Vídeos (ej. YouTube)',
         articles: 'Artículos y referencias',
-        confused_with: 'Diagnóstico diferencial'
+        confused_with: 'Diagnóstico diferencial',
+        remedies: 'Remedios catalogados'
+      },
+      remedies: {
+        title: 'Remedios catalogados',
+        empty: 'No hay remedios vinculados a esta anomalía.',
+        add_button: 'Vincular remedio',
+        select_placeholder: 'Selecciona un insumo activo...',
+        select_label: 'Insumo del catálogo',
+        priority_badge: '#{priority}',
+        move_up: 'Subir prioridad de {name}',
+        move_down: 'Bajar prioridad de {name}',
+        remove: 'Eliminar remedio {name}',
+        purposes_legend: 'Propósitos agronómicos',
+        purpose_preventive: 'Preventivo',
+        purpose_curative: 'Curativo',
+        inactive_badge: 'Inactivo / Retirado',
+        sources_summary: 'Fuentes acreditadas ({count})',
+        add_source: 'Añadir fuente acreditada',
+        source_url: 'URL de la fuente',
+        source_url_placeholder: 'https://...',
+        source_type: 'Tipo de recurso',
+        source_title: 'Título (opcional)',
+        source_title_placeholder: 'Ej. Ficha técnica de eficacia',
+        source_org: 'Organismo o entidad (opcional)',
+        source_org_placeholder: 'Ej. INIA / Estación Agronómica',
+        remove_source: 'Eliminar fuente',
+        source_types: {
+          article: 'Artículo',
+          video: 'Vídeo',
+          image: 'Fotografía'
+        },
+        max_reached: 'Se ha alcanzado el límite de 200 remedios.',
+        all_added: 'Todos los insumos activos ya están vinculados.'
       },
       fields: {
         name: 'Nombre común',
@@ -158,6 +199,16 @@ export const anomalyMessages = {
         confused_slug_self: 'La anomalía no puede confundirse consigo misma.',
         confused_slug_max: 'No se pueden añadir más de 200 identificadores.',
         resources_max: 'No se pueden añadir más de 200 recursos en total.',
+        remedy_inactive:
+          'Debes retirar los remedios inactivos antes de guardar.',
+        remedies_max: 'No se pueden añadir más de 200 remedios.',
+        remedy_duplicate: 'El insumo ya está vinculado a esta anomalía.',
+        invalid_remedy_resource_url:
+          'La URL de la fuente debe comenzar por http:// o https:// y tener como máximo 2048 caracteres.',
+        remedy_resource_title_too_long:
+          'El título de la fuente no puede superar los 200 caracteres.',
+        remedy_resource_source_too_long:
+          'El organismo de la fuente no puede superar los 200 caracteres.',
         summary:
           'Revisa el formulario: hay errores o faltan datos obligatorios.'
       },

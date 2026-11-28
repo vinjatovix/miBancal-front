@@ -15,7 +15,8 @@ describe('anomalyListQuery', () => {
     const keys = ANOMALY_FILTER_QUERY_KEYS;
 
     expect(keys).toEqual({
-      category: 'filter[category][eq]'
+      category: 'filter[category][eq]',
+      remedy: 'filter[remedy][eq]'
     });
   });
 

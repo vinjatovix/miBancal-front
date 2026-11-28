@@ -81,10 +81,36 @@ describe('getAnomalyList', () => {
       `${ANOMALIES_URL}?filter[category][eq]=disorder&pagination[page]=1&pagination[limit]=25&sort[slug]=desc&fields[anomalies]=slug,name,scientificName,category,status,deletedAt,resources`
     );
   });
+
+  it('añade el filtro de remedio con su clave tipada', async () => {
+    const fetchMock = stubFetchOk(page(1, 1, []));
+
+    await getAnomalyList({
+      ...request,
+      filters: { remedy: 'caldo-bordeles' }
+    });
+
+    expect(lastRequest(fetchMock).url).toBe(
+      `${ANOMALIES_URL}?filter[remedy][eq]=caldo-bordeles&pagination[page]=1&pagination[limit]=25&sort[name]=asc&fields[anomalies]=slug,name,scientificName,category,status,deletedAt,resources`
+    );
+  });
+
+  it('permite especificar campos personalizados en el sparse fieldset', async () => {
+    const fetchMock = stubFetchOk(page(1, 1, []));
+
+    await getAnomalyList({
+      ...request,
+      fields: ['id', 'slug', 'name', 'category']
+    });
+
+    expect(lastRequest(fetchMock).url).toBe(
+      `${ANOMALIES_URL}?pagination[page]=1&pagination[limit]=25&sort[name]=asc&fields[anomalies]=id,slug,name,category`
+    );
+  });
 });
 
 describe('getAnomalyBySlug', () => {
-  it('pide la ficha por slug', async () => {
+  it('pide la ficha por slug incluyendo remedies', async () => {
     const anomaly = buildAnomaly();
     const fetchMock = stubFetchOk(anomaly);
 
@@ -92,7 +118,7 @@ describe('getAnomalyBySlug', () => {
 
     expect(result).toEqual(anomaly);
     expect(lastRequest(fetchMock)).toEqual({
-      url: `${ANOMALIES_URL}/pulgon-verde`,
+      url: `${ANOMALIES_URL}/pulgon-verde?include=remedies`,
       init: { headers: JSON_HEADERS }
     });
   });

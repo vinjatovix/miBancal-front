@@ -1516,6 +1516,30 @@ const fit_screenGlyph = (
   </>
 );
 
+const imageGlyph = (
+  <>
+    <rect
+      x="4"
+      y="6"
+      width="28"
+      height="24"
+      rx="3"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+    />
+    <circle cx="12" cy="14" r="2.5" fill="currentColor" />
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="m6 26 8-8 6 6 5-5 5 5"
+    />
+  </>
+);
+
 export const ICON_GLYPHS = {
   admin_panel_settings: admin_panel_settingsGlyph,
   arrow_forward: arrow_forwardGlyph,
@@ -1526,8 +1550,8 @@ export const ICON_GLYPHS = {
   bolt: boltGlyph,
   books: menu_bookGlyph,
   calendar_today: calendar_todayGlyph,
-  check: checkGlyph,
   check_circle: check_circleGlyph,
+  check: checkGlyph,
   chevron_down: chevron_downGlyph,
   chevron_left: chevron_leftGlyph,
   chevron_right: chevron_rightGlyph,
@@ -1553,12 +1577,13 @@ export const ICON_GLYPHS = {
   error: errorGlyph,
   explore: exploreGlyph,
   extension: extensionGlyph,
-  favorite: favoriteGlyph,
   favorite_filled: favorite_filledGlyph,
+  favorite: favoriteGlyph,
   fit_screen: fit_screenGlyph,
   grain: grainGlyph,
   herb: ecoGlyph,
   hourglass_top: hourglass_topGlyph,
+  image: imageGlyph,
   info: infoGlyph,
   label: labelGlyph,
   layers: layersGlyph,
@@ -1574,8 +1599,8 @@ export const ICON_GLYPHS = {
   microscope: microscopeGlyph,
   movie: movieGlyph,
   pending_actions: hourglass_topGlyph,
-  person: personGlyph,
   person_add: person_addGlyph,
+  person: personGlyph,
   plant_relations: plant_relationsGlyph,
   potted_plant: potted_plantGlyph,
   psychiatry: psychiatryGlyph,
@@ -1600,11 +1625,11 @@ export const ICON_GLYPHS = {
   sync_alt: sync_altGlyph,
   tag: labelGlyph,
   thermostat: thermostatGlyph,
-  thumb_up: thumb_upGlyph,
   thumb_up_filled: thumb_up_filledGlyph,
+  thumb_up: thumb_upGlyph,
   tick: tickGlyph,
-  visibility: visibilityGlyph,
   visibility_off: visibility_offGlyph,
+  visibility: visibilityGlyph,
   warning: warningGlyph,
   water_drop: water_dropGlyph,
   yard: yardGlyph,

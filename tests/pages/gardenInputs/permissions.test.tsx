@@ -23,6 +23,13 @@ import {
 } from '../../fixtures/gardenInputs/gardenInputFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
 
+vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyList: vi.fn().mockResolvedValue({
+    data: [],
+    pagination: { page: 1, limit: 100, totalPages: 0, totalItems: 0 }
+  })
+}));
+
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInputList: vi.fn(),
   getGardenInput: vi.fn(),
@@ -149,10 +156,10 @@ describe('Garden Inputs Editorial Permissions', () => {
       await screen.findByRole('heading', { level: 1 });
 
       expect(
-        screen.getByRole('button', { name: 'Editar' })
+        await screen.findByRole('button', { name: 'Editar' })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Eliminar' })
+        await screen.findByRole('button', { name: 'Eliminar' })
       ).toBeInTheDocument();
     }
   );

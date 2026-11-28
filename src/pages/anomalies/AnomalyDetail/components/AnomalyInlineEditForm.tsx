@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react';
+import { useMemo, useState, type SubmitEvent } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
@@ -9,13 +9,16 @@ import type { Anomaly } from '../../../../types/Anomaly/Anomaly';
 import { AnomalyFormActions } from '../../components/AnomalyForm/AnomalyFormActions';
 import { AnomalyFormFeedback } from '../../components/AnomalyForm/AnomalyFormFeedback';
 import { AnomalyFormFields } from '../../components/AnomalyForm/AnomalyFormFields';
+import { AnomalyRemediesSection } from '../../components/AnomalyForm/components/AnomalyRemediesSection';
 import { useAnomalyFormState } from '../../components/AnomalyForm/hooks/useAnomalyFormState';
+import { useAnomalyRemediesHandlers } from '../../components/AnomalyForm/hooks/useAnomalyRemediesHandlers';
 import {
   anomalyToFormState,
   formStateToUpdateAnomalyRequest
 } from '../../components/AnomalyForm/utils/anomalyFormMappers';
 import { focusFirstFormError } from '../../components/AnomalyForm/utils/focusFirstFormError';
 import { resolveAnomalySubmitError } from '../../components/AnomalyForm/utils/resolveAnomalySubmitError';
+import { useActiveGardenInputs } from '../../hooks/useActiveGardenInputs';
 import { useUpdateAnomaly } from '../../hooks/useUpdateAnomaly';
 
 import '../../components/AnomalyForm/anomalyForm.css';
@@ -46,6 +49,19 @@ export function AnomalyInlineEditForm({
   );
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const updateMutation = useUpdateAnomaly();
+  const { options: activeInputs, isLoading: isActiveInputsLoading } =
+    useActiveGardenInputs();
+  const activeInputSlugs = useMemo(
+    () =>
+      isActiveInputsLoading
+        ? undefined
+        : new Set(activeInputs.map((input) => input.slug)),
+    [activeInputs, isActiveInputsLoading]
+  );
+  const remediesHandlers = useAnomalyRemediesHandlers(
+    values.remedies,
+    setField
+  );
 
   const handleCancel = () => {
     if (isDirty) {
@@ -59,7 +75,7 @@ export function AnomalyInlineEditForm({
     event.preventDefault();
     dismissAll();
 
-    if (!validate()) {
+    if (!validate(activeInputSlugs)) {
       setValidationSummary(t('anomaly.form.validation.summary'));
       focusFirstFormError();
       return;
@@ -135,6 +151,14 @@ export function AnomalyInlineEditForm({
           setField={setField}
         />
       </fieldset>
+
+      <AnomalyRemediesSection
+        remedies={values.remedies}
+        activeInputs={activeInputs}
+        activeInputSlugs={activeInputSlugs}
+        error={errors.remedies}
+        {...remediesHandlers}
+      />
 
       <AnomalyFormActions
         isPending={updateMutation.isPending}

@@ -116,7 +116,9 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
   zoom_out:
     '<circle cx="15" cy="15" r="9" fill="none" stroke="currentColor" strokeWidth="2.5"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" d="m21.5 21.5 8 8M11 15h8"/>',
   fit_screen:
-    '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M12 6H6v6M24 6h6v6M6 24v6h6M30 24v6h-6"/><rect x="12" y="12" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2"/>'
+    '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M12 6H6v6M24 6h6v6M6 24v6h6M30 24v6h-6"/><rect x="12" y="12" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2"/>',
+  image:
+    '<rect x="4" y="6" width="28" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="2.5"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="m6 26 8-8 6 6 5-5 5 5"/>'
 };
 
 export const TWEMOJI_MAPPING: Record<string, string> = {

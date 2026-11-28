@@ -1,6 +1,7 @@
 import type {
   AnomalyCategory,
-  AnomalyTextListField
+  AnomalyTextListField,
+  RemedyPurpose
 } from '../../../../types/Anomaly/Anomaly';
 import type {
   ArticleResourceFormItem,
@@ -13,6 +14,21 @@ export type {
   ImageResourceFormItem,
   VideoResourceFormItem
 };
+
+export interface SupportResourceFormItem {
+  readonly id: string;
+  readonly url: string;
+  readonly type: 'article' | 'video' | 'image';
+  readonly title: string;
+  readonly source: string;
+}
+
+export interface AnomalyRemedyFormItem {
+  readonly id: string;
+  readonly input: string;
+  readonly purposes: RemedyPurpose[];
+  readonly resources: SupportResourceFormItem[];
+}
 
 type AnomalyFormTextLists = {
   [Field in AnomalyTextListField]: string;
@@ -28,6 +44,7 @@ export interface AnomalyFormState extends AnomalyFormTextLists {
   videoResources: VideoResourceFormItem[];
   articleResources: ArticleResourceFormItem[];
   confusedWithInput: string;
+  remedies: AnomalyRemedyFormItem[];
 }
 
 export type AnomalyFormMode = 'create' | 'edit';
@@ -38,3 +55,4 @@ export const ANOMALY_RESOURCE_URL_MAX_LENGTH = 2048;
 export const ANOMALY_CONFUSED_SLUG_MAX_LENGTH = 120;
 export const ANOMALY_MAX_RESOURCES = 200;
 export const ANOMALY_MAX_CONFUSED_SLUGS = 200;
+export const ANOMALY_MAX_REMEDIES = 200;

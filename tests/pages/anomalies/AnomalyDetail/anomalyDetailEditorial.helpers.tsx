@@ -7,14 +7,20 @@ import {
   getAnomalyForEdit,
   updateAnomaly
 } from '../../../../src/services/anomalies.service';
+import { getGardenInputList } from '../../../../src/services/gardenInputs.service';
 import { clearStoredToken } from '../../../../src/shared/auth/session';
 import { buildAnomaly } from '../../../fixtures/anomalies/buildAnomaly';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+
+vi.mock('../../../../src/services/gardenInputs.service', () => ({
+  getGardenInputList: vi.fn()
+}));
 
 export const mockedGetAnomalyBySlug = vi.mocked(getAnomalyBySlug);
 export const mockedGetAnomalyForEdit = vi.mocked(getAnomalyForEdit);
 export const mockedUpdateAnomaly = vi.mocked(updateAnomaly);
 export const mockedDeleteAnomaly = vi.mocked(deleteAnomaly);
+export const mockedGetGardenInputList = vi.mocked(getGardenInputList);
 
 export const ETAG = '"v1"';
 
@@ -25,6 +31,10 @@ export function resetEditorialMocks(): void {
   const anomaly = buildAnomaly();
   mockedGetAnomalyBySlug.mockResolvedValue(anomaly);
   mockedGetAnomalyForEdit.mockResolvedValue({ anomaly, etag: ETAG });
+  mockedGetGardenInputList.mockResolvedValue({
+    data: [],
+    pagination: { page: 1, limit: 100, totalItems: 0, totalPages: 0 }
+  });
 }
 
 export function renderEditorialDetail(initialToken?: string) {

@@ -30,8 +30,16 @@ function isDraft(value: unknown): value is AnomalyFormState {
   const confusedValid =
     record.confusedWithInput === undefined ||
     typeof record.confusedWithInput === 'string';
+  const remediesValid =
+    record.remedies === undefined || Array.isArray(record.remedies);
 
-  return imagesValid && videosValid && articlesValid && confusedValid;
+  return (
+    imagesValid &&
+    videosValid &&
+    articlesValid &&
+    confusedValid &&
+    remediesValid
+  );
 }
 
 export function saveAnomalyDraft(state: AnomalyFormState): void {
@@ -68,7 +76,8 @@ export function loadAnomalyDraft(): AnomalyFormState | null {
       confusedWithInput:
         typeof parsed.confusedWithInput === 'string'
           ? parsed.confusedWithInput
-          : ''
+          : '',
+      remedies: Array.isArray(parsed.remedies) ? parsed.remedies : []
     };
   } catch {
     return null;

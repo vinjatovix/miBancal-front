@@ -29,11 +29,14 @@ export function useAnomalyFormState(
     []
   );
 
-  const validate = useCallback((): boolean => {
-    const nextErrors = validateAnomalyForm(values, mode);
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }, [values, mode]);
+  const validate = useCallback(
+    (activeInputSlugs?: ReadonlySet<string>): boolean => {
+      const nextErrors = validateAnomalyForm(values, mode, activeInputSlugs);
+      setErrors(nextErrors);
+      return Object.keys(nextErrors).length === 0;
+    },
+    [values, mode]
+  );
 
   return { values, errors, isDirty, setField, validate, setErrors };
 }
