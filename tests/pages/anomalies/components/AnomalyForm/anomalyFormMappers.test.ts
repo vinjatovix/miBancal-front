@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AnomalyFormState } from '../../../../../src/pages/anomalies/components/AnomalyForm/types';
+import type { RemedyPurpose } from '../../../../../src/types/Anomaly/Anomaly';
 import {
   anomalyToFormState,
   formStateToCreateAnomalyRequest,
@@ -24,12 +25,13 @@ function validState(
 
 describe('anomalyFormMappers', () => {
   describe('initialAnomalyFormState', () => {
-    it('initializes resources as empty arrays and confusedWithInput as empty string', () => {
+    it('initializes resources and remedies as empty arrays and confusedWithInput as empty string', () => {
       const state = initialAnomalyFormState();
 
       expect(state.images).toEqual([]);
       expect(state.videoResources).toEqual([]);
       expect(state.articleResources).toEqual([]);
+      expect(state.remedies).toEqual([]);
       expect(state.confusedWithInput).toBe('');
       expect(state.name).toBe('');
       expect(state.slug).toBe('');
@@ -75,10 +77,11 @@ describe('anomalyFormMappers', () => {
       expect(state.confusedWithInput).toBe('pulgon-negro\nmosca-blanca');
     });
 
-    it('sets empty defaults when resources and confusedWith are undefined', () => {
+    it('sets empty defaults when resources, confusedWith and remedies are undefined', () => {
       const anomaly = buildAnomaly({
         resources: undefined,
-        confusedWith: undefined
+        confusedWith: undefined,
+        remedies: undefined
       });
 
       const state = anomalyToFormState(anomaly);
@@ -86,7 +89,51 @@ describe('anomalyFormMappers', () => {
       expect(state.images).toEqual([]);
       expect(state.videoResources).toEqual([]);
       expect(state.articleResources).toEqual([]);
+      expect(state.remedies).toEqual([]);
       expect(state.confusedWithInput).toBe('');
+    });
+
+    it('maps remedies from string inputs and embedded remedy summaries', () => {
+      const anomaly = buildAnomaly({
+        remedies: [
+          {
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: [
+              {
+                type: 'article',
+                url: 'https://example.com/caldo',
+                title: 'Estudio',
+                source: 'INIA'
+              }
+            ]
+          },
+          {
+            input: {
+              id: 'input-2',
+              slug: 'jabon-potasico',
+              name: 'Jabón potásico',
+              category: 'defense'
+            },
+            purposes: ['curative']
+          }
+        ]
+      });
+
+      const state = anomalyToFormState(anomaly);
+
+      expect(state.remedies).toHaveLength(2);
+      expect(state.remedies[0].input).toBe('caldo-bordeles');
+      expect(state.remedies[0].purposes).toEqual(['preventive']);
+      expect(state.remedies[0].resources).toHaveLength(1);
+      expect(state.remedies[0].resources[0].url).toBe(
+        'https://example.com/caldo'
+      );
+      expect(state.remedies[0].resources[0].title).toBe('Estudio');
+      expect(state.remedies[0].resources[0].source).toBe('INIA');
+      expect(state.remedies[1].input).toBe('jabon-potasico');
+      expect(state.remedies[1].purposes).toEqual(['curative']);
+      expect(state.remedies[1].resources).toEqual([]);
     });
   });
 
@@ -144,6 +191,62 @@ describe('anomalyFormMappers', () => {
 
       expect(request).not.toHaveProperty('resources');
       expect(request).not.toHaveProperty('confusedWith');
+      expect(request).not.toHaveProperty('remedies');
+    });
+
+    it('maps remedies to creation payload when remedies are provided', () => {
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article',
+                url: 'https://example.com/art',
+                title: 'Fuente',
+                source: 'Org'
+              },
+              {
+                id: 'res-2',
+                type: 'image',
+                url: '   ',
+                title: '',
+                source: ''
+              }
+            ]
+          },
+          {
+            id: 'r-2',
+            input: 'jabon-potasico',
+            purposes: ['curative'],
+            resources: []
+          }
+        ]
+      });
+
+      const request = formStateToCreateAnomalyRequest(state, 'fixed-id');
+
+      expect(request.remedies).toEqual([
+        {
+          input: 'caldo-bordeles',
+          purposes: ['preventive'],
+          resources: [
+            {
+              type: 'article',
+              url: 'https://example.com/art',
+              title: 'Fuente',
+              source: 'Org'
+            }
+          ]
+        },
+        {
+          input: 'jabon-potasico',
+          purposes: ['curative']
+        }
+      ]);
     });
 
     it('generates random UUID when id is not provided', () => {
@@ -230,6 +333,124 @@ describe('anomalyFormMappers', () => {
       expect(patch.resources).toBeNull();
       expect(patch.confusedWith).toBeNull();
     });
+
+    it('omits remedies when remedy list is unchanged', () => {
+      const initial = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: []
+          }
+        ]
+      });
+      const state = { ...initial };
+
+      const patch = formStateToUpdateAnomalyRequest(state, initial);
+
+      expect(patch).not.toHaveProperty('remedies');
+    });
+
+    it('sends null for remedies when existing remedies are completely cleared', () => {
+      const initial = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: []
+          }
+        ]
+      });
+      const state = {
+        ...initial,
+        remedies: []
+      };
+
+      const patch = formStateToUpdateAnomalyRequest(state, initial);
+
+      expect(patch.remedies).toBeNull();
+    });
+
+    it('sends updated remedies array when remedy priority order changes', () => {
+      const initial = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: []
+          },
+          {
+            id: 'r-2',
+            input: 'jabon-potasico',
+            purposes: ['curative'],
+            resources: []
+          }
+        ]
+      });
+      const state = {
+        ...initial,
+        remedies: [initial.remedies[1], initial.remedies[0]]
+      };
+
+      const patch = formStateToUpdateAnomalyRequest(state, initial);
+
+      expect(patch.remedies).toEqual([
+        { input: 'jabon-potasico', purposes: ['curative'] },
+        { input: 'caldo-bordeles', purposes: ['preventive'] }
+      ]);
+    });
+
+    it('sends updated remedies array when purposes or resources change', () => {
+      const initial = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: []
+          }
+        ]
+      });
+      const state = {
+        ...initial,
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive', 'curative'] as RemedyPurpose[],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article' as const,
+                url: 'https://example.com/art',
+                title: 'Estudio',
+                source: 'INIA'
+              }
+            ]
+          }
+        ]
+      };
+
+      const patch = formStateToUpdateAnomalyRequest(state, initial);
+
+      expect(patch.remedies).toEqual([
+        {
+          input: 'caldo-bordeles',
+          purposes: ['preventive', 'curative'],
+          resources: [
+            {
+              type: 'article',
+              url: 'https://example.com/art',
+              title: 'Estudio',
+              source: 'INIA'
+            }
+          ]
+        }
+      ]);
+    });
   });
 
   describe('normalizeAnomalyApiErrors', () => {
@@ -247,6 +468,16 @@ describe('anomalyFormMappers', () => {
         confusedWith: 'slug repetido'
       });
       expect(unmappedErrors).toEqual(['error general']);
+    });
+
+    it('maps remedies error as known field error', () => {
+      const { fieldErrors } = normalizeAnomalyApiErrors({
+        remedies: 'Insumo inactivo'
+      });
+
+      expect(fieldErrors).toEqual({
+        remedies: 'Insumo inactivo'
+      });
     });
   });
 });

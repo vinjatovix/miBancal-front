@@ -74,8 +74,10 @@ export const gardenInputMessages = {
       active_ingredients: 'Principios activos',
       nutrients: 'Nutrientes aportados',
       targets: 'Indicado para',
+      indicated_anomalies_title: 'Indicado contra',
       recipes_title: 'Recetas de elaboración',
-      recipes_empty: 'Este insumo no tiene recetas registradas todavía.',
+      recipes_commercial_guidance:
+        'Al tratarse de un producto comercial o de formulación industrial, consulta la dosis y el modo de aplicación en la etiqueta del fabricante.',
       deleted_badge: 'Eliminado',
       delete_error: 'Error al eliminar el insumo.',
       delete_etag_error: 'No se ha podido obtener la versión actual del insumo.'

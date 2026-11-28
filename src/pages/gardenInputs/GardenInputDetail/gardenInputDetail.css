@@ -19,7 +19,7 @@
   color: var(--color-on-surface);
 }
 
-.garden-input-detail__no-recipes {
+.garden-input-detail__commercial-notice {
   margin: 0;
   font: var(--type-body-md);
   color: var(--color-on-surface-variant);

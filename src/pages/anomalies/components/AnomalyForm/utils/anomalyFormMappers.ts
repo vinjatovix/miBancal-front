@@ -8,6 +8,21 @@ import {
 } from '../../../../../types/Anomaly/Anomaly';
 import type { AnomalyFormState } from '../types';
 import { uniqueLines } from './anomalyFormLines';
+import {
+  anomalyRemediesToFormState,
+  changedRemedies,
+  formStateToAnomalyRemedies
+} from './anomalyRemedyMappers';
+
+export {
+  anomalyRemediesToFormState,
+  changedRemedies,
+  formStateToAnomalyRemedies
+};
+export {
+  type NormalizedAnomalyErrors,
+  normalizeAnomalyApiErrors
+} from './anomalyApiErrors';
 
 export function initialAnomalyFormState(): AnomalyFormState {
   return {
@@ -20,6 +35,7 @@ export function initialAnomalyFormState(): AnomalyFormState {
     videoResources: [],
     articleResources: [],
     confusedWithInput: '',
+    remedies: [],
     symptoms: '',
     damage: '',
     causes: '',
@@ -73,6 +89,7 @@ export function anomalyToFormState(anomaly: Anomaly): AnomalyFormState {
     videoResources,
     articleResources,
     confusedWithInput: (anomaly.confusedWith ?? []).join('\n'),
+    remedies: anomalyRemediesToFormState(anomaly.remedies),
     ...listTexts
   };
 }
@@ -142,6 +159,7 @@ export function formStateToCreateAnomalyRequest(
 ): CreateAnomalyRequest {
   const resources = buildResourcesFromState(state);
   const confusedWith = uniqueLines(state.confusedWithInput);
+  const remedies = formStateToAnomalyRemedies(state.remedies);
 
   return {
     id: id || crypto.randomUUID(),
@@ -152,6 +170,7 @@ export function formStateToCreateAnomalyRequest(
     description: nonEmpty(state.description),
     ...(resources.length > 0 ? { resources } : {}),
     ...(confusedWith.length > 0 ? { confusedWith } : {}),
+    ...(remedies.length > 0 ? { remedies } : {}),
     ...createdLists(state)
   };
 }
@@ -237,48 +256,7 @@ export function formStateToUpdateAnomalyRequest(
     ...changedScalars(state, initial),
     ...changedLists(state, initial),
     ...changedResources(state, initial),
-    ...changedConfusedWith(state, initial)
+    ...changedConfusedWith(state, initial),
+    ...changedRemedies(state, initial)
   };
-}
-
-export interface NormalizedAnomalyErrors {
-  fieldErrors: Record<string, string>;
-  unmappedErrors: string[];
-}
-
-const KNOWN_ANOMALY_FORM_FIELDS: ReadonlySet<string> = new Set([
-  'slug',
-  'name',
-  'scientificName',
-  'category',
-  'description',
-  'resources',
-  'confusedWith',
-  'images',
-  'videoResources',
-  'articleResources',
-  'confusedWithInput',
-  ...ANOMALY_TEXT_LIST_FIELDS
-]);
-
-function errorFieldKey(key: string): string {
-  return key.split(/[.[]/)[0];
-}
-
-export function normalizeAnomalyApiErrors(
-  errors: Record<string, string>
-): NormalizedAnomalyErrors {
-  const fieldErrors: Record<string, string> = {};
-  const unmappedErrors: string[] = [];
-
-  for (const [key, message] of Object.entries(errors)) {
-    const field = errorFieldKey(key);
-    if (KNOWN_ANOMALY_FORM_FIELDS.has(field)) {
-      fieldErrors[field] = message;
-    } else {
-      unmappedErrors.push(message);
-    }
-  }
-
-  return { fieldErrors, unmappedErrors };
 }

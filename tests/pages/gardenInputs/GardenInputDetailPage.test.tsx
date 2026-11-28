@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GardenInputDetailPage from '../../../src/pages/gardenInputs/GardenInputDetail/GardenInputDetailPage';
+import { getAnomalyList } from '../../../src/services/anomalies.service';
 import {
   getGardenInput,
   getGardenInputWithMeta
@@ -15,17 +16,26 @@ import {
 } from '../../fixtures/gardenInputs/gardenInputFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
 
+vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyList: vi.fn()
+}));
+
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInput: vi.fn(),
   getGardenInputWithMeta: vi.fn()
 }));
 
+const mockedGetAnomalyList = vi.mocked(getAnomalyList);
 const mockedGetGardenInput = vi.mocked(getGardenInput);
 const mockedGetGardenInputWithMeta = vi.mocked(getGardenInputWithMeta);
 
 describe('GardenInputDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedGetAnomalyList.mockResolvedValue({
+      data: [],
+      pagination: { page: 1, limit: 100, totalItems: 0, totalPages: 0 }
+    });
     mockedGetGardenInputWithMeta.mockResolvedValue({
       gardenInput: buildGardenInput(),
       etag: 'W/"test-etag"'
@@ -53,6 +63,86 @@ describe('GardenInputDetailPage', () => {
     expect(screen.getByText('Defensa')).toBeInTheDocument();
   });
 
+  it('renders indicated anomalies section between hero and recipes when treated anomalies exist', async () => {
+    const input = buildGardenInput({
+      slug: 'caldo-bordeles',
+      name: 'Caldo bordelés'
+    });
+    mockedGetGardenInput.mockResolvedValue(input);
+    mockedGetAnomalyList.mockResolvedValue({
+      data: [
+        {
+          id: 'a-1',
+          slug: 'oidio',
+          name: 'Oídio',
+          category: 'disease',
+          status: 'ACTIVE'
+        }
+      ],
+      pagination: { page: 1, limit: 100, totalItems: 1, totalPages: 1 }
+    });
+
+    renderWithProviders(<GardenInputDetailPage />, {
+      route: '/garden-inputs/caldo-bordeles',
+      path: '/garden-inputs/:slug'
+    });
+
+    const heroHeading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Caldo bordelés'
+    });
+    const indicatedHeading = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Indicado contra'
+    });
+    const recipesHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Recetas de elaboración'
+    });
+    const anomalyLink = screen.getByRole('link', { name: /Oídio/i });
+
+    expect(indicatedHeading).toBeInTheDocument();
+    expect(anomalyLink).toHaveAttribute('href', '/anomalies/oidio');
+    expect(
+      heroHeading.compareDocumentPosition(indicatedHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      indicatedHeading.compareDocumentPosition(recipesHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('omits indicated anomalies section when input has no treated anomalies', async () => {
+    const input = buildGardenInput({
+      slug: 'compost-maduro',
+      name: 'Compost maduro'
+    });
+    mockedGetGardenInput.mockResolvedValue(input);
+    mockedGetAnomalyList.mockResolvedValue({
+      data: [],
+      pagination: { page: 1, limit: 100, totalItems: 0, totalPages: 0 }
+    });
+
+    const { queryClient } = renderWithProviders(<GardenInputDetailPage />, {
+      route: '/garden-inputs/compost-maduro',
+      path: '/garden-inputs/:slug'
+    });
+
+    await screen.findByRole('heading', { level: 1, name: 'Compost maduro' });
+
+    await waitFor(() => {
+      expect(mockedGetAnomalyList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: { remedy: 'compost-maduro' }
+        })
+      );
+      expect(queryClient.isFetching()).toBe(0);
+    });
+
+    expect(screen.queryByText('Indicado contra')).not.toBeInTheDocument();
+  });
+
   it('renders collapsible recipe cards for each recipe', async () => {
     const recipe = buildRecipe({ name: 'Receta de ortiga concentrada' });
     const input = buildGardenInput({ recipes: [recipe] });
@@ -67,19 +157,25 @@ describe('GardenInputDetailPage', () => {
     expect(recipeTitle).toBeInTheDocument();
   });
 
-  it('renders empty recipes notice when input has no recipes', async () => {
+  it('renders commercial guidance notice and preserves heading when input has no recipes', async () => {
     const input = buildGardenInput({ recipes: [] });
     mockedGetGardenInput.mockResolvedValue(input);
 
     renderWithProviders(<GardenInputDetailPage />, {
-      route: '/garden-inputs/purin-ortiga',
+      route: '/garden-inputs/caolin',
       path: '/garden-inputs/:slug'
     });
 
-    const emptyNotice = await screen.findByText(
-      'Este insumo no tiene recetas registradas todavía.'
+    const heading = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Recetas de elaboración'
+    });
+    const commercialNotice = await screen.findByText(
+      'Al tratarse de un producto comercial o de formulación industrial, consulta la dosis y el modo de aplicación en la etiqueta del fabricante.'
     );
-    expect(emptyNotice).toBeInTheDocument();
+
+    expect(heading).toBeInTheDocument();
+    expect(commercialNotice).toBeInTheDocument();
   });
 
   it('renders NotFound view when api returns 404', async () => {

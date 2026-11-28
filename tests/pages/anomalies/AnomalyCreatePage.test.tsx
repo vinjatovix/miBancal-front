@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 
@@ -12,6 +12,22 @@ import { renderWithProviders } from '../../test-utils/renderWithProviders';
 
 vi.mock('../../../src/services/anomalies.service', () => ({
   createAnomaly: vi.fn()
+}));
+
+vi.mock('../../../src/services/gardenInputs.service', () => ({
+  getGardenInputList: vi.fn().mockResolvedValue({
+    data: [
+      {
+        id: 'inp-1',
+        slug: 'caldo-bordeles',
+        name: 'Caldo bordelés',
+        category: 'defense',
+        actions: ['fungicide'],
+        status: 'active'
+      }
+    ],
+    pagination: { page: 1, limit: 100, totalItems: 1, totalPages: 1 }
+  })
 }));
 
 const mockedCreateAnomaly = vi.mocked(createAnomaly);
@@ -161,6 +177,55 @@ describe('AnomalyCreatePage', () => {
       }
     ]);
     expect(sent.confusedWith).toEqual(['pulgon-negro', 'mosca-blanca']);
+  });
+
+  it('creates anomaly including remedies with purposes and sources', async () => {
+    mockedCreateAnomaly.mockResolvedValue({
+      anomaly: buildAnomaly(),
+      etag: '"v1"'
+    });
+    const user = userEvent.setup();
+    renderCreatePage();
+
+    await fillRequired(user);
+    const selectInput = await screen.findByLabelText('Insumo del catálogo');
+    await waitFor(() => {
+      expect(
+        screen.getByRole('option', { name: 'Caldo bordelés' })
+      ).toBeInTheDocument();
+    });
+    await user.selectOptions(selectInput, 'caldo-bordeles');
+    await user.click(screen.getByRole('button', { name: 'Vincular remedio' }));
+
+    await user.click(screen.getByLabelText('Preventivo'));
+    await user.click(
+      screen.getByRole('button', { name: 'Añadir fuente acreditada' })
+    );
+    await user.type(
+      screen.getByLabelText('URL de la fuente'),
+      'https://example.com/estudio'
+    );
+    await user.type(
+      screen.getByLabelText('Título (opcional)'),
+      'Estudio INIA'
+    );
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('ANOMALY DETAIL')).toBeInTheDocument();
+    const sent = mockedCreateAnomaly.mock.calls[0][0];
+    expect(sent.remedies).toEqual([
+      {
+        input: 'caldo-bordeles',
+        purposes: ['preventive'],
+        resources: [
+          {
+            type: 'article',
+            url: 'https://example.com/estudio',
+            title: 'Estudio INIA'
+          }
+        ]
+      }
+    ]);
   });
 
   it('avisa del slug duplicado (409) sin perder el formulario', async () => {

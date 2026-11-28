@@ -4,18 +4,27 @@ import type { SortDirection } from './listQuery';
 
 export type AnomalyFilterParams = {
   category?: AnomalyCategory;
+  remedy?: string;
 };
 
 export const ANOMALY_FILTER_QUERY_KEYS: Record<
   keyof AnomalyFilterParams,
   string
 > = {
-  category: 'filter[category][eq]'
+  category: 'filter[category][eq]',
+  remedy: 'filter[remedy][eq]'
 };
 
 export const ANOMALY_FIELDS_QUERY_KEY = 'fields[anomalies]';
 
-type AnomalyField =
+export const ANOMALY_INCLUDE_QUERY_KEY = 'include';
+
+export const ANOMALY_INCLUDES = {
+  remedies: 'remedies'
+} as const;
+
+export type AnomalyField =
+  | 'id'
   | 'slug'
   | 'name'
   | 'scientificName'
@@ -52,6 +61,7 @@ export type AnomalyListRequest = {
   readonly filters: AnomalyFilterParams;
   readonly pagination: PaginationParams;
   readonly sort: AnomalySort;
+  readonly fields?: readonly AnomalyField[];
 };
 
 export function anomalySortQueryKey(field: AnomalySortField): string {

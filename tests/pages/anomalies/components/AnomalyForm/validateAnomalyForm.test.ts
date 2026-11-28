@@ -204,4 +204,190 @@ describe('validateAnomalyForm', () => {
       'No se pueden añadir más de 200 identificadores.'
     );
   });
+
+  describe('remedies validation', () => {
+    it('accepts valid remedies with active slugs and valid sources', () => {
+      const activeSlugs = new Set(['caldo-bordeles', 'jabon-potasico']);
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article',
+                url: 'https://example.com/caldo',
+                title: 'Estudio de eficacia',
+                source: 'INIA'
+              }
+            ]
+          },
+          {
+            id: 'r-2',
+            input: 'jabon-potasico',
+            purposes: ['curative'],
+            resources: []
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit', activeSlugs);
+
+      expect(errors.remedies).toBeUndefined();
+    });
+
+    it('rejects when remedies list exceeds 200 items', () => {
+      const remedies = Array.from({ length: 201 }, (_, i) => ({
+        id: `r-${i}`,
+        input: `insumo-${i}`,
+        purposes: [],
+        resources: []
+      }));
+      const state = validState({ remedies });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.remedies).toBe('No se pueden añadir más de 200 remedios.');
+    });
+
+    it('rejects duplicate remedy input slugs', () => {
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: ['preventive'],
+            resources: []
+          },
+          {
+            id: 'r-2',
+            input: 'caldo-bordeles',
+            purposes: ['curative'],
+            resources: []
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.remedies).toBe(
+        'El insumo ya está vinculado a esta anomalía.'
+      );
+    });
+
+    it('rejects remedy when input slug is not in activeInputSlugs set', () => {
+      const activeSlugs = new Set(['caldo-bordeles']);
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: [],
+            resources: []
+          },
+          {
+            id: 'r-2',
+            input: 'insumo-inactivo',
+            purposes: [],
+            resources: []
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit', activeSlugs);
+
+      expect(errors.remedies).toBe(
+        'Debes retirar los remedios inactivos antes de guardar.'
+      );
+    });
+
+    it.each([
+      '',
+      '   ',
+      'ftp://example.com/source',
+      'javascript:alert(1)',
+      `https://example.com/${'x'.repeat(2048)}`
+    ])('rejects invalid remedy resource URL: %s', (url) => {
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: [],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article',
+                url,
+                title: '',
+                source: ''
+              }
+            ]
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.remedies).toBe(
+        'La URL de la fuente debe comenzar por http:// o https:// y tener como máximo 2048 caracteres.'
+      );
+    });
+
+    it('rejects remedy resource when title exceeds 200 characters', () => {
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: [],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article',
+                url: 'https://example.com/art',
+                title: 't'.repeat(201),
+                source: ''
+              }
+            ]
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.remedies).toBe(
+        'El título de la fuente no puede superar los 200 caracteres.'
+      );
+    });
+
+    it('rejects remedy resource when source entity exceeds 200 characters', () => {
+      const state = validState({
+        remedies: [
+          {
+            id: 'r-1',
+            input: 'caldo-bordeles',
+            purposes: [],
+            resources: [
+              {
+                id: 'res-1',
+                type: 'article',
+                url: 'https://example.com/art',
+                title: 'Estudio',
+                source: 's'.repeat(201)
+              }
+            ]
+          }
+        ]
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.remedies).toBe(
+        'El organismo de la fuente no puede superar los 200 caracteres.'
+      );
+    });
+  });
 });

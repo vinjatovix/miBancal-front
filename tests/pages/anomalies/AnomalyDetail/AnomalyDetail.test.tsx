@@ -93,6 +93,130 @@ describe('AnomalyDetail (public reading)', () => {
     expect(screen.getByTestId('section-tratamiento')).toBeInTheDocument();
   });
 
+  it('renders catalog remedies before free-text prevention and treatment, and before natural enemies', async () => {
+    const remedy = {
+      input: {
+        id: 'input-1',
+        slug: 'leche-desnatada',
+        name: 'Leche desnatada',
+        category: 'defense' as const,
+        actions: ['fungicide' as const]
+      },
+      purposes: ['preventive' as const, 'curative' as const]
+    };
+    mockedGetAnomalyBySlug.mockResolvedValue(
+      buildAnomaly({
+        remedies: [remedy],
+        treatment: ['Tratamiento manual'],
+        prevention: ['Prevención básica'],
+        naturalEnemies: ['Mariquitas']
+      })
+    );
+
+    renderDetail();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Pulgón verde' })
+    ).toBeInTheDocument();
+
+    const remediesHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Remedios del catálogo'
+    });
+    const preventionHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Prevención'
+    });
+    const treatmentHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Tratamiento'
+    });
+    const naturalEnemiesHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Enemigos naturales'
+    });
+
+    expect(remediesHeading).toBeInTheDocument();
+    expect(preventionHeading).toBeInTheDocument();
+    expect(treatmentHeading).toBeInTheDocument();
+    expect(naturalEnemiesHeading).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Leche desnatada' })
+    ).toHaveAttribute('href', '/garden-inputs/leche-desnatada');
+    expect(screen.getByText('Preventivo')).toBeInTheDocument();
+    expect(screen.getByText('Curativo')).toBeInTheDocument();
+    expect(
+      remediesHeading.compareDocumentPosition(preventionHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      preventionHeading.compareDocumentPosition(treatmentHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      treatmentHeading.compareDocumentPosition(naturalEnemiesHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['empty', []],
+    ['undefined', undefined]
+  ])(
+    'omits catalog remedies section when remedies is %s',
+    async (_, remedies) => {
+      mockedGetAnomalyBySlug.mockResolvedValue(
+        buildAnomaly({
+          remedies
+        })
+      );
+
+      renderDetail();
+
+      await screen.findByRole('heading', { level: 1 });
+
+      expect(
+        screen.queryByText('Remedios del catálogo')
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('renders catalog remedies without empty state notification when description and lists are empty', async () => {
+    mockedGetAnomalyBySlug.mockResolvedValue({
+      id: 'id-1',
+      version: 1,
+      slug: 'pulgon-verde',
+      name: 'Pulgón verde',
+      category: 'pest',
+      status: 'ACTIVE',
+      remedies: [
+        {
+          input: {
+            id: 'input-1',
+            slug: 'leche-desnatada',
+            name: 'Leche desnatada',
+            category: 'defense',
+            actions: ['fungicide']
+          }
+        }
+      ]
+    });
+
+    renderDetail();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Remedios del catálogo'
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Esta ficha todavía no tiene descripción ni recomendaciones registradas.'
+      )
+    ).not.toBeInTheDocument();
+  });
+
   it('notifies that there is no data when description and lists are empty', async () => {
     mockedGetAnomalyBySlug.mockResolvedValue({
       id: 'id-1',

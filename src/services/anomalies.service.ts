@@ -11,6 +11,8 @@ import { apiFetch, apiFetchWithMeta } from './api';
 import {
   ANOMALY_FIELDS_QUERY_KEY,
   ANOMALY_FILTER_QUERY_KEYS,
+  ANOMALY_INCLUDE_QUERY_KEY,
+  ANOMALY_INCLUDES,
   ANOMALY_LIST_FIELDS,
   anomalySortQueryKey,
   type AnomalyFilterParams,
@@ -46,21 +48,25 @@ function addPagination(
 export function getAnomalyList({
   filters,
   pagination,
-  sort
+  sort,
+  fields = ANOMALY_LIST_FIELDS
 }: AnomalyListRequest): Promise<PaginatedResponse<AnomalyListItem>> {
   const query = addPagination(
     addFilters(QueryBuilder.create(), filters),
     pagination
   )
     .add(anomalySortQueryKey(sort.field), sort.direction)
-    .add(ANOMALY_FIELDS_QUERY_KEY, ANOMALY_LIST_FIELDS.join(','))
+    .add(ANOMALY_FIELDS_QUERY_KEY, fields.join(','))
     .build();
 
   return apiFetch(`${ANOMALIES_PATH}?${query}`);
 }
 
 export function getAnomalyBySlug(slug: string): Promise<Anomaly> {
-  return apiFetch<Anomaly>(`${ANOMALIES_PATH}/${slug}`);
+  const query = QueryBuilder.create()
+    .add(ANOMALY_INCLUDE_QUERY_KEY, ANOMALY_INCLUDES.remedies)
+    .build();
+  return apiFetch<Anomaly>(`${ANOMALIES_PATH}/${slug}?${query}`);
 }
 
 export interface AnomalyWithMeta {

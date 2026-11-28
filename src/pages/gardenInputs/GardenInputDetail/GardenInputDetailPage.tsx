@@ -15,6 +15,7 @@ import { useGardenInputForEdit } from '../hooks/useGardenInputForEdit';
 import GardenInputDeleteDialog from './components/GardenInputDeleteDialog';
 import { GardenInputDetailEditView } from './components/GardenInputDetailEditView';
 import GardenInputHero from './components/GardenInputHero';
+import { GardenInputIndicatedAnomalies } from './components/GardenInputIndicatedAnomalies';
 import { GardenInputResources } from './components/GardenInputResources';
 import RecipeCard from './components/RecipeCard';
 
@@ -99,14 +100,18 @@ export default function GardenInputDetailPage() {
         />
       </SectionErrorBoundary>
 
+      <SectionErrorBoundary section="gardenInput.indicatedAnomalies">
+        <GardenInputIndicatedAnomalies inputSlug={gardenInput.slug} />
+      </SectionErrorBoundary>
+
       <section className="garden-input-detail__recipes">
         <h2 className="garden-input-detail__recipes-heading">
           {t('gardenInput.detail.recipes_title')}
         </h2>
 
         {recipes.length === 0 ? (
-          <p className="garden-input-detail__no-recipes">
-            {t('gardenInput.detail.recipes_empty')}
+          <p className="garden-input-detail__commercial-notice">
+            {t('gardenInput.detail.recipes_commercial_guidance')}
           </p>
         ) : (
           <div className="garden-input-detail__recipes-list">

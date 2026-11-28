@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react';
+import { useMemo, useState, type SubmitEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useReportedNavigate } from '../../shared/observability/useReportedNavigate';
 
@@ -9,7 +9,9 @@ import { useToast } from '../../shared/toast/useToast';
 import { AnomalyFormActions } from './components/AnomalyForm/AnomalyFormActions';
 import { AnomalyFormFeedback } from './components/AnomalyForm/AnomalyFormFeedback';
 import { AnomalyFormFields } from './components/AnomalyForm/AnomalyFormFields';
+import { AnomalyRemediesSection } from './components/AnomalyForm/components/AnomalyRemediesSection';
 import { useAnomalyFormState } from './components/AnomalyForm/hooks/useAnomalyFormState';
+import { useAnomalyRemediesHandlers } from './components/AnomalyForm/hooks/useAnomalyRemediesHandlers';
 import {
   clearAnomalyDraft,
   loadAnomalyDraft,
@@ -21,6 +23,7 @@ import {
 } from './components/AnomalyForm/utils/anomalyFormMappers';
 import { focusFirstFormError } from './components/AnomalyForm/utils/focusFirstFormError';
 import { resolveAnomalySubmitError } from './components/AnomalyForm/utils/resolveAnomalySubmitError';
+import { useActiveGardenInputs } from './hooks/useActiveGardenInputs';
 import { useCreateAnomaly } from './hooks/useCreateAnomaly';
 
 import './anomalyCreatePage.css';
@@ -46,6 +49,19 @@ export default function AnomalyCreatePage() {
       'create',
       restoredDraft !== null
     );
+  const { options: activeInputs, isLoading: isActiveInputsLoading } =
+    useActiveGardenInputs();
+  const activeInputSlugs = useMemo(
+    () =>
+      isActiveInputsLoading
+        ? undefined
+        : new Set(activeInputs.map((input) => input.slug)),
+    [activeInputs, isActiveInputsLoading]
+  );
+  const remediesHandlers = useAnomalyRemediesHandlers(
+    values.remedies,
+    setField
+  );
 
   const leaveTo = (path: string) => {
     clearAnomalyDraft();
@@ -65,7 +81,7 @@ export default function AnomalyCreatePage() {
     event.preventDefault();
     dismissAll();
 
-    if (!validate()) {
+    if (!validate(activeInputSlugs)) {
       setValidationSummary(t('anomaly.form.validation.summary'));
       focusFirstFormError();
       return;
@@ -131,6 +147,14 @@ export default function AnomalyCreatePage() {
             setField={setField}
           />
         </fieldset>
+
+        <AnomalyRemediesSection
+          remedies={values.remedies}
+          activeInputs={activeInputs}
+          activeInputSlugs={activeInputSlugs}
+          error={errors.remedies}
+          {...remediesHandlers}
+        />
 
         <AnomalyFormActions
           isPending={createMutation.isPending}

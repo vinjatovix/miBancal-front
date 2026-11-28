@@ -1,7 +1,33 @@
 import type {
   Anomaly,
-  AnomalyListItem
+  AnomalyListItem,
+  AnomalyRemedyView,
+  RemedySummary
 } from '../../../src/types/Anomaly/Anomaly';
+
+export function buildRemedySummary(
+  overrides: Partial<RemedySummary> = {}
+): RemedySummary {
+  return {
+    id: 'e2213da0-0b61-482a-bc91-239121a22111',
+    slug: 'leche-desnatada',
+    name: 'Leche desnatada',
+    category: 'defense',
+    actions: ['fungicide'],
+    ...overrides
+  };
+}
+
+export function buildAnomalyRemedyView(
+  overrides: Partial<AnomalyRemedyView> = {}
+): AnomalyRemedyView {
+  return {
+    input: buildRemedySummary(),
+    purposes: ['preventive', 'curative'],
+    resources: [],
+    ...overrides
+  };
+}
 
 export function buildAnomaly(overrides: Partial<Anomaly> = {}): Anomaly {
   return {

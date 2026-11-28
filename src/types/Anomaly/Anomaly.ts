@@ -1,3 +1,7 @@
+import type {
+  GardenInputAction,
+  GardenInputCategory
+} from '../GardenInput/GardenInput';
 import type { Metadata } from '../Metadata';
 import type { SupportResource } from '../SupportResource';
 
@@ -6,6 +10,34 @@ export const ANOMALY_CATEGORIES = ['pest', 'disease', 'disorder'] as const;
 export type AnomalyCategory = (typeof ANOMALY_CATEGORIES)[number];
 
 export type AnomalyStatus = 'ACTIVE' | 'DELETED';
+
+export interface RemedySummary {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly category: GardenInputCategory;
+  readonly actions?: GardenInputAction[];
+}
+
+export type RemedyPurpose = 'preventive' | 'curative';
+
+export interface AnomalyRemedy {
+  input: string;
+  purposes?: RemedyPurpose[];
+  resources?: SupportResource[];
+}
+
+export interface AnomalyRemedyView {
+  readonly input: string | RemedySummary;
+  readonly purposes?: RemedyPurpose[];
+  readonly resources?: SupportResource[];
+}
+
+export function isRemedySummary(
+  input: string | RemedySummary
+): input is RemedySummary {
+  return typeof input === 'object' && input !== null && 'slug' in input;
+}
 
 export const ANOMALY_TEXT_LIST_FIELDS = [
   'symptoms',
@@ -33,6 +65,7 @@ export interface Anomaly extends AnomalyTextLists {
   description?: string;
   resources?: SupportResource[];
   confusedWith?: string[];
+  remedies?: AnomalyRemedyView[];
   status: AnomalyStatus;
   deletedAt?: string;
   metadata?: Metadata;
@@ -59,6 +92,7 @@ export interface CreateAnomalyRequest extends AnomalyTextLists {
   description?: string;
   resources?: SupportResource[];
   confusedWith?: string[];
+  remedies?: AnomalyRemedy[];
 }
 
 type NullableAnomalyTextLists = {
@@ -72,4 +106,5 @@ export interface UpdateAnomalyRequest extends NullableAnomalyTextLists {
   description?: string | null;
   resources?: SupportResource[] | null;
   confusedWith?: string[] | null;
+  remedies?: AnomalyRemedy[] | null;
 }
