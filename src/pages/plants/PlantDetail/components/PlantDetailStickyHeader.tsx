@@ -3,11 +3,11 @@ import { useContext } from 'react';
 import { t } from '../../../../i18n/core/t';
 import { AuthContext } from '../../../../shared/auth/authContextDef';
 import {
+  ActionButton,
   DeleteButton,
   EditButton
 } from '../../../../shared/components/ActionButtons';
 import Badge from '../../../../shared/components/Badge/Badge';
-import Button from '../../../../shared/components/Button/Button';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Plant } from '../../../../types/Plants/Plant';
 import PlantSafetyIndicators from '../../components/PlantSafetyIndicators/PlantSafetyIndicators';
@@ -45,15 +45,12 @@ export const PlantDetailStickyHeader = ({
         {!isEditing && (
           <div className="plant-detail__sticky-actions">
             {onExport && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="save"
+              <ActionButton
+                icon="description"
                 onClick={onExport}
-                aria-label={t('plant.export.button_label')}
-              >
-                {t('plant.export.button_short')}
-              </Button>
+                ariaLabel={t('plant.export.button_label')}
+                label={t('plant.export.button_short')}
+              />
             )}
             {isEditor && onEdit && (
               <EditButton

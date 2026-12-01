@@ -1,8 +1,9 @@
 import { t } from '../../../i18n/core/t';
 import Icon from '../Icon/Icon';
+import type { IconName } from '../Icon/iconPaths';
 import './actionButtons.css';
 
-export interface ActionButtonProps {
+export interface BaseActionButtonProps {
   readonly onClick?: () => void;
   readonly ariaLabel?: string;
   readonly label?: string;
@@ -12,68 +13,83 @@ export interface ActionButtonProps {
   readonly className?: string;
 }
 
-export interface DeleteButtonProps extends ActionButtonProps {
+export interface ActionButtonProps extends BaseActionButtonProps {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly variant?: 'default' | 'danger';
+}
+
+export interface DeleteButtonProps extends BaseActionButtonProps {
   readonly isDeleting?: boolean;
   readonly loadingLabel?: string;
 }
 
-export function EditButton({
+export function ActionButton({
+  icon,
   onClick,
   ariaLabel,
   label,
   disabled,
   iconOnly = false,
   size = 'md',
+  variant = 'default',
   className = ''
 }: ActionButtonProps) {
-  const defaultLabel = t('common.edit');
-  const finalLabel = label ?? defaultLabel;
-  const sizeClass = size === 'sm' ? 'action-btn--sm' : '';
+  const classes = [
+    'action-btn',
+    variant === 'danger' && 'action-btn--danger',
+    size === 'sm' && 'action-btn--sm',
+    iconOnly && 'action-btn--icon-only',
+    className
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <button
       type="button"
-      className={`action-btn ${sizeClass} ${iconOnly ? 'action-btn--icon-only' : ''} ${className}`.trim()}
+      className={classes}
       onClick={onClick}
       disabled={disabled}
-      aria-label={ariaLabel ?? finalLabel}
-      title={iconOnly ? (ariaLabel ?? finalLabel) : undefined}
+      aria-label={ariaLabel ?? label}
+      title={iconOnly ? (ariaLabel ?? label) : undefined}
     >
-      <Icon name="edit_note" decorative />
-      {!iconOnly && <span>{finalLabel}</span>}
+      <Icon name={icon} decorative />
+      {!iconOnly && <span>{label}</span>}
     </button>
   );
 }
 
+export function EditButton({ label, ...props }: BaseActionButtonProps) {
+  return (
+    <ActionButton
+      {...props}
+      icon="edit_note"
+      label={label ?? t('common.edit')}
+    />
+  );
+}
+
 export function DeleteButton({
-  onClick,
-  ariaLabel,
   label,
-  disabled,
+  ariaLabel,
   isDeleting,
   loadingLabel,
-  iconOnly = false,
-  size = 'md',
-  className = ''
+  disabled,
+  ...props
 }: DeleteButtonProps) {
-  const defaultLabel = t('common.delete');
   const finalLabel = isDeleting
     ? (loadingLabel ?? t('common.deleting'))
-    : (label ?? defaultLabel);
-  const isDisabled = disabled || isDeleting;
-  const sizeClass = size === 'sm' ? 'action-btn--sm' : '';
+    : (label ?? t('common.delete'));
 
   return (
-    <button
-      type="button"
-      className={`action-btn action-btn--danger ${sizeClass} ${iconOnly ? 'action-btn--icon-only' : ''} ${className}`.trim()}
-      onClick={onClick}
-      disabled={isDisabled}
-      aria-label={ariaLabel ?? finalLabel}
-      title={iconOnly ? (ariaLabel ?? finalLabel) : undefined}
-    >
-      <Icon name="delete" decorative />
-      {!iconOnly && <span>{finalLabel}</span>}
-    </button>
+    <ActionButton
+      {...props}
+      icon="delete"
+      variant="danger"
+      label={finalLabel}
+      ariaLabel={isDeleting ? finalLabel : ariaLabel}
+      disabled={disabled || isDeleting}
+    />
   );
 }
