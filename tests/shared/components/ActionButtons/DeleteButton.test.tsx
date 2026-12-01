@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { DeleteButton } from '../../../../src/shared/components/ActionButtons';
 
 describe('DeleteButton', () => {
-  it('renders default label, icon and danger class', () => {
+  it('renders the default label with the danger variant', () => {
     render(<DeleteButton />);
 
-    const button = screen.getByRole('button', { name: 'Eliminar' });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('action-btn--danger');
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toHaveClass(
+      'action-btn--danger'
+    );
   });
 
   it('renders custom label when provided', () => {
@@ -32,9 +32,9 @@ describe('DeleteButton', () => {
   it('displays loading label and disables button when isDeleting is true', () => {
     render(<DeleteButton isDeleting />);
 
-    const button = screen.getByRole('button', { name: 'Eliminando...' });
-    expect(button).toBeInTheDocument();
-    expect(button).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Eliminando...' })
+    ).toBeDisabled();
   });
 
   it('displays custom loading label when isDeleting is true', () => {
@@ -45,12 +45,20 @@ describe('DeleteButton', () => {
     ).toBeInTheDocument();
   });
 
+  it('announces the loading label instead of ariaLabel while deleting', () => {
+    render(<DeleteButton isDeleting ariaLabel="Eliminar planta" />);
+
+    expect(
+      screen.getByRole('button', { name: 'Eliminando...' })
+    ).toBeDisabled();
+  });
+
   it('hides visible label in iconOnly mode while keeping accessible name', () => {
     render(<DeleteButton iconOnly ariaLabel="Eliminar elemento" />);
 
     const button = screen.getByRole('button', { name: 'Eliminar elemento' });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('action-btn--icon-only');
+    expect(button).toHaveAttribute('title', 'Eliminar elemento');
+    expect(screen.queryByText('Eliminar')).not.toBeInTheDocument();
   });
 
   it('applies compact size class when size is sm', () => {

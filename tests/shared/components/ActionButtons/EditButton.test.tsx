@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EditButton } from '../../../../src/shared/components/ActionButtons';
 
 describe('EditButton', () => {
-  it('renders default label and icon', () => {
+  it('renders the default label', () => {
     render(<EditButton />);
 
     expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
@@ -31,8 +31,8 @@ describe('EditButton', () => {
     render(<EditButton iconOnly ariaLabel="Editar elemento" />);
 
     const button = screen.getByRole('button', { name: 'Editar elemento' });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('action-btn--icon-only');
+    expect(button).toHaveAttribute('title', 'Editar elemento');
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument();
   });
 
   it('applies compact size class when size is sm', () => {
