@@ -1,5 +1,7 @@
 import { t } from '../../../../../i18n/core/t';
-import type { PlantFormState } from '../types';
+import type { PlantFormState, PlantFormValidationContext } from '../types';
+import { validatePlantAnomalies } from './validatePlantAnomalies';
+import { validatePlantThermal } from './validatePlantThermal';
 
 function isValidNumber(
   value: string,
@@ -164,9 +166,13 @@ function validateNotes(state: PlantFormState, errors: Record<string, string>) {
 }
 
 export function validatePlantForm(
-  state: PlantFormState
+  state: PlantFormState,
+  context?: PlantFormValidationContext
 ): Record<string, string> {
-  const errors: Record<string, string> = {};
+  const errors: Record<string, string> = {
+    ...validatePlantAnomalies(state, context),
+    ...validatePlantThermal(state)
+  };
   validateIdentity(state, errors);
   validateTraits(state, errors);
   validatePhenology(state, errors);

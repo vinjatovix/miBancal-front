@@ -41,7 +41,41 @@ function mapTraitsField(key: string): string | null {
   return null;
 }
 
+const THERMAL_MILESTONE_PATTERN =
+  /^phenology\.thermal\.milestones\.(\d+)(?:\.(\w+))?$/;
+const THERMAL_SOURCE_PATTERN = /^phenology\.thermal\.sources\.(\d+)$/;
+
+const THERMAL_FIELD_KEYS: Readonly<Record<string, string>> = {
+  'phenology.thermal': 'thermalBase',
+  'phenology.thermal.baseTemperature': 'thermalBase',
+  'phenology.thermal.upperCutoff': 'thermalCutoff',
+  'phenology.thermal.milestones': 'thermalMilestones',
+  'phenology.thermal.sources': 'thermalSources'
+};
+
+const THERMAL_MILESTONE_FIELD_SUFFIXES: Readonly<Record<string, string>> = {
+  milestone: 'name',
+  targetGdd: 'gdd',
+  fromEvent: 'fromEvent',
+  description: 'description'
+};
+
+function mapThermalMilestoneField(key: string): string | null {
+  const match = THERMAL_MILESTONE_PATTERN.exec(key);
+  if (!match) return null;
+  const suffix = THERMAL_MILESTONE_FIELD_SUFFIXES[match[2] ?? 'milestone'];
+  return suffix ? `thermalMilestone_${match[1]}_${suffix}` : null;
+}
+
+function mapThermalField(key: string): string | null {
+  if (THERMAL_FIELD_KEYS[key]) return THERMAL_FIELD_KEYS[key];
+  const sourceMatch = THERMAL_SOURCE_PATTERN.exec(key);
+  if (sourceMatch) return `thermalSource_${sourceMatch[1]}`;
+  return mapThermalMilestoneField(key);
+}
+
 function mapPhenologyField(key: string): string | null {
+  if (key.startsWith('phenology.thermal')) return mapThermalField(key);
   if (key.startsWith('phenology.sowing.months')) return 'sowingMonths';
   if (key.startsWith('phenology.sowing.seedsPerHole')) return 'seedsPerHole';
   if (key.startsWith('phenology.sowing.germinationDays')) {
@@ -66,10 +100,20 @@ function mapKnowledgeField(key: string): string | null {
   return null;
 }
 
+const ANOMALY_INDEX_PATTERN = /^anomalies\.(\d+)/;
+
+function mapAnomaliesField(key: string): string | null {
+  const indexMatch = ANOMALY_INDEX_PATTERN.exec(key);
+  return indexMatch ? `anomaly_${indexMatch[1]}` : 'anomalies';
+}
+
 function mapApiKeyToFormField(key: string): string | null {
   if (DIRECT_FORM_ERROR_KEYS.has(key)) return key;
   if (/^videoUrl_\d+$/.test(key) || /^articleUrl_\d+$/.test(key)) return key;
 
+  if (key === 'anomalies' || key.startsWith('anomalies.')) {
+    return mapAnomaliesField(key);
+  }
   if (key.startsWith('identity.')) return mapIdentityField(key);
   if (key.startsWith('traits.')) return mapTraitsField(key);
   if (key.startsWith('phenology.')) return mapPhenologyField(key);

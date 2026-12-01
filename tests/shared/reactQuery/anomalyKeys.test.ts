@@ -35,4 +35,18 @@ describe('anomalyKeys', () => {
       'public'
     ]);
   });
+
+  it('builds the bySlugs key with the slugs and the role scope', () => {
+    const key = anomalyKeys.bySlugs(['a', 'b'], 'public');
+
+    expect(key).toEqual(['anomalies', 'bySlugs', ['a', 'b'], 'public']);
+    expect(key.slice(0, anomalyKeys.all.length)).toEqual(anomalyKeys.all);
+  });
+
+  it('builds the catalog key with the role scope', () => {
+    const key = anomalyKeys.catalog('editorial');
+
+    expect(key).toEqual(['anomalies', 'catalog', 'editorial']);
+    expect(key.slice(0, anomalyKeys.all.length)).toEqual(anomalyKeys.all);
+  });
 });

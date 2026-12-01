@@ -16,7 +16,7 @@ function buildInstance(
     position: { x: 10, y: 20 },
     growthStatus: 'planted',
     instanceStatus: 'active',
-    plantedAt: '2026-01-01T00:00:00.000Z',
+    sownAt: '2026-01-01',
     metadata: {
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       createdBy: 'user-1',

@@ -6,6 +6,8 @@ import Button from '../../shared/components/Button/Button';
 import { CancelConfirmModal } from '../../shared/components/Modal/CancelConfirmModal';
 import { useToast } from '../../shared/toast/useToast';
 import { usePlantFormState } from './components/PlantForm/hooks/usePlantFormState';
+import { usePlantFormValidationContext } from './components/PlantForm/hooks/usePlantFormValidationContext';
+import { PlantAnomaliesSection } from './components/PlantForm/PlantAnomaliesSection';
 import { PlantIdentitySection } from './components/PlantForm/PlantIdentitySection';
 import { PlantKnowledgeSection } from './components/PlantForm/PlantKnowledgeSection';
 import { PlantNotesSection } from './components/PlantForm/PlantNotesSection';
@@ -18,6 +20,7 @@ import {
   handlePlantSubmitError,
   initialPlantFormState
 } from './components/PlantForm/utils/plantFormMappers';
+import { NO_ANOMALIES } from './components/PlantForm/utils/plantFormAnomalyMapper';
 import { useCreatePlant } from './hooks/useCreatePlant';
 
 import './plantCreatePage.css';
@@ -34,6 +37,10 @@ export default function PlantCreatePage() {
 
   const { values, errors, isDirty, setField, validate, setErrors } =
     usePlantFormState(initialPlantFormState());
+
+  const originalAnomalies = NO_ANOMALIES;
+
+  const validationContext = usePlantFormValidationContext(originalAnomalies);
 
   const handleCancel = () => {
     if (isDirty) {
@@ -52,7 +59,7 @@ export default function PlantCreatePage() {
     e.preventDefault();
     dismissAll();
 
-    if (!validate()) {
+    if (!validate(validationContext)) {
       setValidationSummary(t('plant.form.validation.summary'));
       focusFirstPlantError();
       return;
@@ -99,6 +106,12 @@ export default function PlantCreatePage() {
           values={values}
           errors={errors}
           onChange={setField}
+        />
+        <PlantAnomaliesSection
+          values={values}
+          errors={errors}
+          onChange={setField}
+          originalAnomalies={originalAnomalies}
         />
         <PlantNotesSection
           values={values}

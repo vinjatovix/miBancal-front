@@ -6,7 +6,11 @@ import {
   formStateToUpdatePlantRequest,
   initialPlantFormState
 } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
-import { buildPlant } from '../../../../../fixtures/plants/buildPlant';
+import {
+  buildPlant,
+  buildPlantWithAnomalies,
+  buildPlantWithThermal
+} from '../../../../../fixtures/plants/buildPlant';
 
 describe('plantFormMappers', () => {
   it('maps canonical plant to form state correctly with full attributes', () => {
@@ -315,5 +319,93 @@ describe('plantFormMappers', () => {
     expect(
       'type' in (updateRequest.phenology?.flowering?.pollination ?? {})
     ).toBe(false);
+  });
+
+  describe('anomalies', () => {
+    it('starts the creation form with an empty list', () => {
+      expect(initialPlantFormState().anomalies).toEqual([]);
+    });
+
+    it('copies the plant anomalies in order into a new array', () => {
+      const plant = buildPlantWithAnomalies(['pulgon-verde', 'mildiu']);
+
+      const state = canonicalPlantToFormState(plant);
+
+      expect(state.anomalies).toEqual(['pulgon-verde', 'mildiu']);
+      expect(state.anomalies).not.toBe(plant.anomalies);
+    });
+
+    it('includes anomalies in the create request only when there are some', () => {
+      const empty = formStateToCreatePlantRequest(initialPlantFormState());
+      const filled = formStateToCreatePlantRequest({
+        ...initialPlantFormState(),
+        anomalies: ['mildiu']
+      });
+
+      expect(empty).not.toHaveProperty('anomalies');
+      expect(filled.anomalies).toEqual(['mildiu']);
+    });
+
+    it('omits, nulls or sends the anomalies in the update request', () => {
+      const original = buildPlantWithAnomalies(['mildiu', 'oidio']);
+      const state = canonicalPlantToFormState(original);
+
+      expect(formStateToUpdatePlantRequest(state, original)).not.toHaveProperty(
+        'anomalies'
+      );
+      expect(
+        formStateToUpdatePlantRequest({ ...state, anomalies: [] }, original)
+          .anomalies
+      ).toBeNull();
+      expect(
+        formStateToUpdatePlantRequest(
+          { ...state, anomalies: ['oidio', 'mildiu', 'roya'] },
+          original
+        ).anomalies
+      ).toEqual(['oidio', 'mildiu', 'roya']);
+    });
+  });
+
+  describe('thermal profile', () => {
+    it('starts the creation form switched off with an empty profile', () => {
+      const state = initialPlantFormState();
+
+      expect(state.thermalEnabled).toBe(false);
+      expect(state.thermal.baseTemperature).toBe('');
+      expect(state.thermal.milestones).toHaveLength(1);
+      expect(state.thermal.milestones[0].milestone).toBe('harvest');
+    });
+
+    it('loads a stored profile switched on', () => {
+      const state = canonicalPlantToFormState(
+        buildPlantWithThermal({ upperCutoff: 30 })
+      );
+
+      expect(state.thermalEnabled).toBe(true);
+      expect(state.thermal.baseTemperature).toBe('10');
+      expect(state.thermal.upperCutoff).toBe('30');
+      expect(state.thermal.milestones[0].targetGdd).toBe('1200');
+    });
+
+    it('places the profile inside the phenology of each request', () => {
+      const plant = buildPlantWithThermal();
+      const state = canonicalPlantToFormState(plant);
+
+      expect(formStateToCreatePlantRequest(state).phenology.thermal).toEqual(
+        plant.phenology.thermal
+      );
+      expect(
+        formStateToCreatePlantRequest(initialPlantFormState()).phenology
+      ).not.toHaveProperty('thermal');
+      expect(
+        formStateToUpdatePlantRequest(state, plant).phenology
+      ).not.toHaveProperty('thermal');
+      expect(
+        formStateToUpdatePlantRequest(
+          { ...state, thermalEnabled: false },
+          plant
+        ).phenology?.thermal
+      ).toBeNull();
+    });
   });
 });

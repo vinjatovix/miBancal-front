@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   batchCreateCrops,
@@ -29,6 +29,10 @@ const BED_DIMENSIONS = { width: 200, height: 100 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('evaluateStoredPlacement', () => {
@@ -101,6 +105,8 @@ describe('evaluateStoredPlacement', () => {
 
 describe('batchCreateCrops', () => {
   it('submits a single batch place request with generated client ids', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 4, 10, 9, 30));
     mockedBatchPlace.mockResolvedValue({ data: [] });
     const items = [
       { plantId: 'plant-a', position: { x: 10, y: 10 } },
@@ -117,13 +123,15 @@ describe('batchCreateCrops', () => {
           id: expect.any(String),
           plantId: 'plant-a',
           position: { x: 10, y: 10 },
-          growthStatus: 'planted'
+          growthStatus: 'planted',
+          sownAt: '2026-05-10'
         },
         {
           id: expect.any(String),
           plantId: 'plant-b',
           position: { x: 30, y: 30 },
-          growthStatus: 'planted'
+          growthStatus: 'planted',
+          sownAt: '2026-05-10'
         }
       ]
     });

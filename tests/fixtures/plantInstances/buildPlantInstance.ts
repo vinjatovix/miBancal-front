@@ -40,7 +40,7 @@ export function buildPlantInstance(
     },
     growthStatus: 'planted',
     instanceStatus: 'active',
-    plantedAt: '2026-11-07T12:00:00.000Z',
+    sownAt: '2026-11-07',
     variety: 'San Marzano',
     notes: 'Siembra y trasplante inicial',
     metadata: {
@@ -66,7 +66,7 @@ export function buildPlacePlantInstance(
       y: 40
     },
     growthStatus: 'planted',
-    plantedAt: '2026-11-07T12:00:00.000Z',
+    sownAt: '2026-11-07',
     variety: 'San Marzano',
     notes: 'Siembra y trasplante inicial',
     ...overrides
@@ -99,6 +99,7 @@ export function buildBatchPlacePlantInstancesRequest(
         plantId: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
         position: { x: 60, y: 40 },
         growthStatus: 'planted',
+        sownAt: '2026-11-07',
         variety: 'San Marzano',
         notes: 'Siembra en lote'
       }

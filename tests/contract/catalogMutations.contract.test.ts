@@ -6,6 +6,51 @@ import {
   validateSchema
 } from './openApiContract';
 
+const BASE_CREATE_PLANT = {
+  id: '678efda2-ac3d-4623-81cd-fc1d0ab80315',
+  identity: {
+    name: { primary: 'Tomate', aliases: ['Jitomate'] },
+    scientificName: 'Solanum lycopersicum',
+    family: 'd0a3b923-c1ac-4796-afa4-1c801ff1a4a3'
+  },
+  traits: {
+    lifecycle: 'annual',
+    size: {
+      height: { min: 100, max: 200 },
+      spread: { min: 40, max: 60 }
+    },
+    spacingCm: { min: 40, max: 50 },
+    ecological: { edible: true, toxic: false }
+  },
+  phenology: {
+    sowing: {
+      months: [2, 3],
+      seedsPerHole: { min: 2, max: 3 },
+      germinationDays: { min: 6, max: 10 },
+      methods: {
+        direct: { depthCm: { min: 1, max: 2 } }
+      }
+    }
+  },
+  knowledge: {
+    soil: {
+      ph: { min: 6.0, max: 6.8 },
+      availableDepthCm: { min: 30, max: 50 }
+    },
+    rootSystem: {
+      type: 'taproot',
+      depthCm: { min: 40, max: 80 },
+      spreadCm: { min: 30, max: 50 }
+    },
+    watering: { frequency: 'regular' },
+    light: { hoursMin: 6, type: 'full_sun' },
+    propagation: { methods: {} },
+    resources: [{ type: 'image', url: 'https://example.com/tomate.jpg' }]
+  }
+};
+
+const PLANT_PATCH_PATH = '/api/v1/plants/678efda2-ac3d-4623-81cd-fc1d0ab80315';
+
 describe('OpenAPI catalog mutations contract', () => {
   it.each([
     ['post', '/api/v1/plants'],
@@ -176,6 +221,44 @@ describe('OpenAPI catalog mutations contract', () => {
       await expect(assertion).resolves.toBeUndefined();
     });
 
+    it('accepts a plant creation payload with a thermal profile', async () => {
+      const assertion = assertContractRequest({
+        path: '/api/v1/plants',
+        method: 'POST',
+        body: {
+          ...BASE_CREATE_PLANT,
+          phenology: {
+            ...BASE_CREATE_PLANT.phenology,
+            thermal: {
+              baseTemperature: 10,
+              upperCutoff: 30,
+              milestones: [
+                {
+                  milestone: 'harvest',
+                  targetGdd: 1200,
+                  fromEvent: 'transplant',
+                  approximate: true
+                }
+              ],
+              sources: ['Cita bibliográfica']
+            }
+          }
+        }
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
+    it('accepts a plant creation payload with anomalies', async () => {
+      const assertion = assertContractRequest({
+        path: '/api/v1/plants',
+        method: 'POST',
+        body: { ...BASE_CREATE_PLANT, anomalies: ['mildiu', 'pulgon-verde'] }
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
     it('rejects creation payload with invalid uuid format', async () => {
       const payload = {
         id: 'not-a-valid-uuid',
@@ -236,6 +319,36 @@ describe('OpenAPI catalog mutations contract', () => {
 
       const assertion = assertContractRequest({
         path: '/api/v1/plants/678efda2-ac3d-4623-81cd-fc1d0ab80315',
+        method: 'PATCH',
+        headers: { 'If-Match': '"1"' },
+        body: payload
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['a removed thermal profile', { phenology: { thermal: null } }],
+      [
+        'a modified thermal profile clearing cutoff and sources',
+        {
+          phenology: {
+            thermal: {
+              baseTemperature: 8,
+              milestones: [
+                { milestone: 'flowering', targetGdd: 650, fromEvent: 'sowing' }
+              ],
+              upperCutoff: null,
+              sources: null
+            }
+          }
+        }
+      ],
+      ['a modified anomaly list', { anomalies: ['mildiu', 'oidio'] }],
+      ['an emptied anomaly list', { anomalies: null }]
+    ])('accepts a patch with %s', async (_label, payload) => {
+      const assertion = assertContractRequest({
+        path: PLANT_PATCH_PATH,
         method: 'PATCH',
         headers: { 'If-Match': '"1"' },
         body: payload

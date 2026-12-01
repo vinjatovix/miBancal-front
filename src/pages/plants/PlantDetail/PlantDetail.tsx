@@ -25,6 +25,8 @@ import PlantCultivation from './components/PlantCultivation';
 import PlantEcology from './components/PlantEcology';
 import PlantHero from './components/PlantHero';
 import PlantNotes from './components/PlantNotes';
+import { PlantPestsSection } from './components/PlantPestsSection';
+import { PlantThermalSection } from './components/PlantThermalSection';
 import PlantRelationsSection from '../../../components/plants/PlantRelationsSection/PlantRelationsSection';
 import PlantResources from './components/PlantResources/PlantResources';
 import PlantSafety from './components/PlantSafety';
@@ -204,8 +206,14 @@ export default function PlantDetail() {
       <SectionErrorBoundary section="plant.cultivation">
         <PlantCultivation plant={plant} />
       </SectionErrorBoundary>
+      <SectionErrorBoundary section="plant.thermal">
+        <PlantThermalSection thermal={plant.phenology.thermal} />
+      </SectionErrorBoundary>
       <SectionErrorBoundary section="plant.ecology">
         <PlantEcology plant={plant} />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="plant.pests">
+        <PlantPestsSection anomalies={plant.anomalies} />
       </SectionErrorBoundary>
       <SectionErrorBoundary section="plant.relations">
         <PlantRelationsSection

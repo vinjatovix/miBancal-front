@@ -17,7 +17,7 @@ export interface PlacePlantInstance {
   readonly plantId: string;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
-  readonly plantedAt?: string;
+  readonly sownAt: string;
   readonly variety?: string;
   readonly notes?: string;
 }
@@ -37,7 +37,7 @@ export interface PlantInstanceResponse {
   readonly position?: Coordinates;
   readonly growthStatus: CropGrowthStatus;
   readonly instanceStatus: PlantInstanceLifecycleStatus;
-  readonly plantedAt: string;
+  readonly sownAt: string;
   readonly removedAt?: string;
   readonly variety?: string;
   readonly notes?: string;
@@ -55,6 +55,7 @@ export interface BatchPlacePlantInstanceItem {
   readonly plantId: string;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
+  readonly sownAt: string;
   readonly variety?: string | null;
   readonly notes?: string | null;
 }

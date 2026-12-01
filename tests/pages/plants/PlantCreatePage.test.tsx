@@ -8,7 +8,15 @@ import PlantCreatePage from '../../../src/pages/plants/PlantCreatePage';
 import { listFamilyItemsResponse } from '../../fixtures/families/listFamilyItems';
 import { buildPlant } from '../../fixtures/plants/buildPlant';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
-import { stubFetchError, stubFetchOk } from '../../test-utils/stubFetch';
+import {
+  okResponse,
+  requestBodyOf,
+  stubFetchByRequest,
+  stubFetchError,
+  stubFetchOk
+} from '../../test-utils/stubFetch';
+import { anomalySummaryPage } from '../../fixtures/anomalies/anomalySummaryPage';
+import { buildAnomalySummary } from '../../fixtures/anomalies/buildAnomalySummary';
 
 describe('PlantCreatePage', () => {
   it('renders creation page title and sections', () => {
@@ -355,5 +363,156 @@ describe('PlantCreatePage', () => {
     expect(
       document.querySelector('.plant-create-page > .plant-form__error')
     ).toBeNull();
+  });
+
+  it('posts the chosen anomalies in the order they were picked', async () => {
+    const user = userEvent.setup();
+    const created = buildPlant({ id: 'p-created-2' });
+    const fetchMock = stubFetchByRequest((url, init) => {
+      if (url.includes('/api/v1/anomalies')) {
+        return okResponse(
+          anomalySummaryPage([
+            buildAnomalySummary(),
+            buildAnomalySummary({
+              slug: 'pulgon-verde',
+              name: 'Pulgón verde',
+              category: 'pest'
+            })
+          ])
+        );
+      }
+      if (init?.method === 'POST') {
+        return okResponse(created, { ETag: '"1"' });
+      }
+      return okResponse(listFamilyItemsResponse);
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/plants/new" element={<PlantCreatePage />} />
+        <Route path="/plants/:slug" element={<div>PLANT CREATED DETAIL</div>} />
+      </Routes>,
+      { route: '/plants/new' }
+    );
+
+    await user.type(
+      screen.getByLabelText(/nombre común principal/i),
+      'Tomate cherry'
+    );
+    await user.type(screen.getByLabelText(/nombre científico/i), 'Solanum');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /familia botánica/i }),
+      await screen.findByRole('option', { name: /amarilidáceas/i })
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Mar' })[0]);
+    await user.type(
+      screen.getByLabelText(/url de la fotografía/i),
+      'https://example.com/tomate.jpg'
+    );
+    const picker = screen.getByRole('combobox', {
+      name: 'Buscar plaga, enfermedad o desorden'
+    });
+    await user.type(picker, 'pulg');
+    await user.click(
+      await screen.findByRole('option', { name: 'Pulgón verde · Plaga' })
+    );
+    await user.type(picker, 'mil');
+    await user.click(
+      await screen.findByRole('option', { name: 'Mildiu · Enfermedad' })
+    );
+
+    await user.click(screen.getByRole('button', { name: /guardar|crear/i }));
+
+    expect(await screen.findByText('PLANT CREATED DETAIL')).toBeInTheDocument();
+    expect(requestBodyOf(fetchMock, 'POST')?.anomalies).toEqual([
+      'pulgon-verde',
+      'mildiu'
+    ]);
+  });
+
+  it('posts the full thermal profile when the switch is on', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetchByRequest((url, init) => {
+      if (url.includes('/api/v1/anomalies')) {
+        return okResponse(anomalySummaryPage([]));
+      }
+      if (init?.method === 'POST') {
+        return okResponse(buildPlant({ id: 'p-created-3' }), { ETag: '"1"' });
+      }
+      return okResponse(listFamilyItemsResponse);
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/plants/new" element={<PlantCreatePage />} />
+        <Route path="/plants/:slug" element={<div>PLANT CREATED DETAIL</div>} />
+      </Routes>,
+      { route: '/plants/new' }
+    );
+
+    await user.type(screen.getByLabelText(/nombre común principal/i), 'Tomate');
+    await user.type(screen.getByLabelText(/nombre científico/i), 'Solanum');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /familia botánica/i }),
+      await screen.findByRole('option', { name: /amarilidáceas/i })
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Mar' })[0]);
+    await user.type(
+      screen.getByLabelText(/url de la fotografía/i),
+      'https://example.com/tomate.jpg'
+    );
+    await user.click(
+      screen.getByRole('switch', {
+        name: 'Esta planta tiene necesidades de calor registradas'
+      })
+    );
+    await user.type(
+      screen.getByRole('spinbutton', { name: 'Temperatura base (°C)' }),
+      '10'
+    );
+    await user.type(
+      screen.getByRole('spinbutton', { name: 'Temperatura máxima útil (°C)' }),
+      '30'
+    );
+    const milestone = screen.getByRole('group', { name: 'Hito 1' });
+    await user.type(
+      within(milestone).getByRole('spinbutton', {
+        name: 'Grados-día (°C·día)'
+      }),
+      '1200'
+    );
+    await user.selectOptions(
+      within(milestone).getByRole('combobox', { name: 'Contado desde' }),
+      'transplant'
+    );
+    await user.click(
+      within(milestone).getByRole('checkbox', { name: 'Aproximado' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Añadir fuente' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Fuente 1' }),
+      'Cita bibliográfica'
+    );
+
+    await user.click(screen.getByRole('button', { name: /guardar|crear/i }));
+
+    expect(await screen.findByText('PLANT CREATED DETAIL')).toBeInTheDocument();
+    const phenology = requestBodyOf(fetchMock, 'POST')?.phenology as Record<
+      string,
+      unknown
+    >;
+    expect(phenology.thermal).toEqual({
+      baseTemperature: 10,
+      upperCutoff: 30,
+      milestones: [
+        {
+          milestone: 'harvest',
+          targetGdd: 1200,
+          fromEvent: 'transplant',
+          approximate: true
+        }
+      ],
+      sources: ['Cita bibliográfica']
+    });
   });
 });

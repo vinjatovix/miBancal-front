@@ -3,6 +3,7 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../services/plantInstances.service';
+import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import {
   evaluateCollision,
   evaluatePerimeter
@@ -69,7 +70,8 @@ export async function batchCreateCrops(
       id: crypto.randomUUID(),
       plantId: item.plantId,
       position: item.position,
-      growthStatus: 'planted'
+      growthStatus: 'planted',
+      sownAt: todayCalendarDate()
     }))
   });
 }

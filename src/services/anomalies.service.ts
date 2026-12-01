@@ -2,6 +2,7 @@ import { QueryBuilder } from '../shared/api/QueryBuilder';
 import type {
   Anomaly,
   AnomalyListItem,
+  AnomalySummary,
   CreateAnomalyRequest,
   UpdateAnomalyRequest
 } from '../types/Anomaly/Anomaly';
@@ -9,16 +10,20 @@ import type { PaginatedResponse } from '../types/api';
 import type { PaginationParams } from '../types/Pagination';
 import { apiFetch, apiFetchWithMeta } from './api';
 import {
+  ANOMALY_CATALOG_FIELDS,
   ANOMALY_FIELDS_QUERY_KEY,
   ANOMALY_FILTER_QUERY_KEYS,
   ANOMALY_INCLUDE_QUERY_KEY,
   ANOMALY_INCLUDES,
   ANOMALY_LIST_FIELDS,
+  ANOMALY_SLUG_IN_QUERY_KEY,
+  ANOMALY_SUMMARY_FIELDS,
   anomalySortQueryKey,
+  toSortedUniqueSlugs,
   type AnomalyFilterParams,
   type AnomalyListRequest
 } from './anomalyListQuery';
-import { PAGINATION_QUERY_KEYS } from './listQuery';
+import { PAGINATION_LIMIT_MAX, PAGINATION_QUERY_KEYS } from './listQuery';
 
 const ANOMALIES_PATH = '/api/v1/anomalies';
 
@@ -60,6 +65,58 @@ export function getAnomalyList({
     .build();
 
   return apiFetch(`${ANOMALIES_PATH}?${query}`);
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
+}
+
+async function getAnomalySummaryChunk(
+  slugs: readonly string[]
+): Promise<AnomalySummary[]> {
+  const query = QueryBuilder.create()
+    .add(ANOMALY_SLUG_IN_QUERY_KEY, slugs.join(','))
+    .add(ANOMALY_FIELDS_QUERY_KEY, ANOMALY_SUMMARY_FIELDS.join(','))
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
+  const response = await apiFetch<PaginatedResponse<AnomalySummary>>(
+    `${ANOMALIES_PATH}?${query}`
+  );
+  return response.data;
+}
+
+export async function getAnomalySummariesBySlugs(
+  slugs: readonly string[]
+): Promise<AnomalySummary[]> {
+  const chunks = chunk(toSortedUniqueSlugs(slugs), PAGINATION_LIMIT_MAX);
+  const responses = await Promise.all(chunks.map(getAnomalySummaryChunk));
+  return responses.flat();
+}
+
+function getAnomalyCatalogPage(
+  page: number
+): Promise<PaginatedResponse<AnomalySummary>> {
+  const query = QueryBuilder.create()
+    .add(ANOMALY_FIELDS_QUERY_KEY, ANOMALY_CATALOG_FIELDS.join(','))
+    .add(anomalySortQueryKey('name'), 'asc')
+    .add(PAGINATION_QUERY_KEYS.page, page)
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
+  return apiFetch(`${ANOMALIES_PATH}?${query}`);
+}
+
+export async function getAnomalyCatalogSummaries(): Promise<AnomalySummary[]> {
+  const firstPage = await getAnomalyCatalogPage(1);
+  const remainingPageNumbers = Array.from(
+    { length: Math.max(firstPage.pagination.totalPages - 1, 0) },
+    (_, index) => index + 2
+  );
+  const remainingPages = await Promise.all(
+    remainingPageNumbers.map(getAnomalyCatalogPage)
+  );
+  return [firstPage, ...remainingPages].flatMap((page) => page.data);
 }
 
 export function getAnomalyBySlug(slug: string): Promise<Anomaly> {

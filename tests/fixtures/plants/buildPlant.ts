@@ -3,6 +3,7 @@ import type {
   Plant,
   PlantEcologicalTraits
 } from '../../../src/types/Plants/Plant';
+import type { PlantThermal } from '../../../src/types/Plants/PlantThermal';
 import { listPlantsResponse } from './listPlants';
 
 export function buildPlant(overrides: Partial<Plant> = {}): Plant {
@@ -50,6 +51,34 @@ export function buildPlantWithWatering(
     knowledge: {
       ...plant.knowledge,
       watering: { ...plant.knowledge.watering, ...watering }
+    }
+  };
+}
+
+export const DEFAULT_PLANT_THERMAL: PlantThermal = {
+  baseTemperature: 10,
+  milestones: [
+    { milestone: 'harvest', targetGdd: 1200, fromEvent: 'transplant' }
+  ]
+};
+
+export function buildPlantWithAnomalies(
+  slugs: string[],
+  overrides: Partial<Plant> = {}
+): Plant {
+  return buildPlant({ anomalies: slugs, ...overrides });
+}
+
+export function buildPlantWithThermal(
+  thermal: Partial<PlantThermal> = {},
+  overrides: Partial<Plant> = {}
+): Plant {
+  const plant = buildPlant(overrides);
+  return {
+    ...plant,
+    phenology: {
+      ...plant.phenology,
+      thermal: { ...DEFAULT_PLANT_THERMAL, ...thermal }
     }
   };
 }

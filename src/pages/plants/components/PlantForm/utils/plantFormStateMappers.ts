@@ -4,6 +4,7 @@ import type {
   PlantFormState,
   VideoResourceItem
 } from '../types';
+import { emptyThermalForm, thermalToFormState } from './plantFormThermalMapper';
 
 export function initialPlantFormState(): PlantFormState {
   return {
@@ -56,7 +57,10 @@ export function initialPlantFormState(): PlantFormState {
     imageSource: '',
     videoResources: [],
     articleResources: [],
-    notes: []
+    notes: [],
+    anomalies: [],
+    thermalEnabled: false,
+    thermal: emptyThermalForm()
   };
 }
 
@@ -173,6 +177,11 @@ export function canonicalPlantToFormState(plant: Plant): PlantFormState {
     imageSource: plant.image?.source ?? imageRes?.source ?? '',
     videoResources,
     articleResources,
-    notes: knowledge?.notes ?? []
+    notes: knowledge?.notes ?? [],
+    anomalies: [...(plant.anomalies ?? [])],
+    thermalEnabled: plant.phenology.thermal !== undefined,
+    thermal: plant.phenology.thermal
+      ? thermalToFormState(plant.phenology.thermal)
+      : emptyThermalForm()
   };
 }

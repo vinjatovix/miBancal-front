@@ -37,7 +37,8 @@ describe('createPlantInstance', () => {
       id: INSTANCE_ID,
       bedId: BED_ID,
       plantId: instance.plantId,
-      position: { x: 60, y: 40 }
+      position: { x: 60, y: 40 },
+      sownAt: '2026-11-07'
     });
 
     const { url, init } = lastRequest(fetchMock);
@@ -51,7 +52,12 @@ describe('createPlantInstance', () => {
     stubFetchError(400, { message: 'Invalid' });
 
     await expect(
-      createPlantInstance({ id: INSTANCE_ID, bedId: BED_ID, plantId: BED_ID })
+      createPlantInstance({
+        id: INSTANCE_ID,
+        bedId: BED_ID,
+        plantId: BED_ID,
+        sownAt: '2026-11-07'
+      })
     ).rejects.toThrow(ApiError);
   });
 });
@@ -82,7 +88,7 @@ describe('getPlantInstancesByBed', () => {
     const { url } = lastRequest(fetchMock);
     expect(url).toBe(
       `${API_URL}/api/v1/plant-instances?filter[bedId][eq]=${BED_ID}&` +
-        'pagination[page]=1&pagination[limit]=100&sort[plantedAt]=asc'
+        'pagination[page]=1&pagination[limit]=100&sort[sownAt]=asc'
     );
   });
 });
@@ -146,7 +152,8 @@ describe('batchPlacePlantInstances', () => {
           id: INSTANCE_ID,
           plantId: instance.plantId,
           position: { x: 60, y: 40 },
-          growthStatus: 'planted'
+          growthStatus: 'planted',
+          sownAt: '2026-11-07'
         }
       ]
     });
@@ -162,7 +169,8 @@ describe('batchPlacePlantInstances', () => {
             id: INSTANCE_ID,
             plantId: instance.plantId,
             position: { x: 60, y: 40 },
-            growthStatus: 'planted'
+            growthStatus: 'planted',
+            sownAt: '2026-11-07'
           }
         ]
       })
@@ -177,7 +185,7 @@ describe('batchPlacePlantInstances', () => {
     await expect(
       batchPlacePlantInstances({
         bedId: BED_ID,
-        items: [{ id: INSTANCE_ID, plantId: BED_ID }]
+        items: [{ id: INSTANCE_ID, plantId: BED_ID, sownAt: '2026-11-07' }]
       })
     ).rejects.toThrow(ApiError);
   });

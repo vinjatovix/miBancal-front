@@ -22,7 +22,7 @@ export interface CreatePlantInstancePayload {
   readonly plantId: string;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
-  readonly plantedAt?: string;
+  readonly sownAt: string;
   readonly variety?: string;
   readonly notes?: string;
 }

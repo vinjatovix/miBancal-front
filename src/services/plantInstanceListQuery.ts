@@ -10,7 +10,7 @@ export const PLANT_INSTANCE_FILTER_QUERY_KEYS = {
   plantId: 'filter[plantId][eq]'
 } as const;
 
-export const PLANT_INSTANCE_SORT_QUERY_KEY = 'sort[plantedAt]';
+export const PLANT_INSTANCE_SORT_QUERY_KEY = 'sort[sownAt]';
 
 export interface PlantInstanceListRequest {
   readonly bedId?: string;

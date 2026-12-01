@@ -4,6 +4,10 @@ import type {
   UpdatePlantRequest
 } from '../../../../../types/Plants/Plant';
 import type { PlantFormState } from '../types';
+import {
+  buildCreateThermal,
+  buildUpdateThermal
+} from './plantFormThermalMapper';
 
 function buildCreatePollination(state: PlantFormState) {
   if (!state.pollinationType) return undefined;
@@ -26,7 +30,9 @@ export function buildCreatePhenology(
   state: PlantFormState
 ): CreatePlantRequest['phenology'] {
   const pollination = buildCreatePollination(state);
+  const thermal = buildCreateThermal(state);
   return {
+    ...(thermal && { thermal }),
     sowing: {
       months: state.sowingMonths,
       seedsPerHole: {
@@ -100,8 +106,10 @@ export function buildUpdatePhenology(
   originalPlant?: Plant
 ): UpdatePlantRequest['phenology'] {
   const pollination = buildUpdatePollination(state, originalPlant);
+  const thermal = buildUpdateThermal(state, originalPlant);
 
   return {
+    ...(thermal !== undefined && { thermal }),
     sowing: {
       months: state.sowingMonths,
       seedsPerHole: {

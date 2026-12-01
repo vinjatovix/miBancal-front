@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { monthNames } from '../../../../i18n/core/monthNames';
 import { t } from '../../../../i18n/core/t';
 import { TermHelp } from '../../../../shared/components/TermHelp';
+import { PlantThermalSubsection } from './PlantThermalSubsection';
 import type { PlantFormState } from './types';
 
 interface Props {
@@ -320,6 +321,11 @@ export function PlantPhenologySection({ values, errors, onChange }: Props) {
           placeholder={t('plant.form.fields.harvest_description_placeholder')}
         />
       </div>
+      <PlantThermalSubsection
+        values={values}
+        errors={errors}
+        onChange={onChange}
+      />
     </fieldset>
   );
 }

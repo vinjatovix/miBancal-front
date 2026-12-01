@@ -43,6 +43,27 @@ export const ANOMALY_LIST_FIELDS: readonly AnomalyField[] = [
   'resources'
 ];
 
+export const ANOMALY_SLUG_IN_QUERY_KEY = 'filter[slug][in]';
+
+export const ANOMALY_SUMMARY_FIELDS: readonly AnomalyField[] = [
+  'slug',
+  'name',
+  'category',
+  'status'
+];
+
+export const ANOMALY_CATALOG_FIELDS: readonly AnomalyField[] = [
+  'slug',
+  'name',
+  'scientificName',
+  'category',
+  'status'
+];
+
+export function toSortedUniqueSlugs(slugs: readonly string[]): string[] {
+  return [...new Set(slugs)].sort((a, b) => a.localeCompare(b));
+}
+
 export const ANOMALY_SORT_FIELDS = ['name', 'slug'] as const;
 
 export type AnomalySortField = (typeof ANOMALY_SORT_FIELDS)[number];

@@ -20,6 +20,8 @@ export type ValueGroup =
   | 'plant.cultivation.propagation.methodValues'
   | 'plant.cultivation.pruning.pruningTypeValues'
   | 'plant.cultivation.pruning.pruningIntensityValues'
+  | 'plant.thermal.milestoneValues'
+  | 'plant.thermal.fromEventValues'
   | 'plantRelation.mechanismValues'
   | 'plantRelation.scopeValues'
   | 'plantRelation.appliesViaValues';

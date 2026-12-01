@@ -1,7 +1,10 @@
 import { buildPlantPdfPayload } from '../../../src/services/pdf/plantPdfPayloadBuilder';
 import type { Plant } from '../../../src/types/Plants/Plant';
 import type { SupportResource } from '../../../src/types/SupportResource';
-import { buildPlant } from '../../fixtures/plants/buildPlant';
+import {
+  buildPlant,
+  buildPlantWithAnomalies
+} from '../../fixtures/plants/buildPlant';
 import { buildPlantPdfExportOptions } from '../../fixtures/pdf/buildPlantPdfExport';
 import '../../../src/i18n/messages/plant';
 
@@ -187,5 +190,27 @@ describe('buildPlantPdfPayload', () => {
     );
 
     expect(payload.resources).toBeNull();
+  });
+
+  it('ignores the plant anomalies and thermal profile', () => {
+    const plain = buildPlant();
+    const enriched = buildPlantWithAnomalies(['mildiu', 'pulgon-verde'], {
+      phenology: {
+        ...plain.phenology,
+        thermal: {
+          baseTemperature: 10,
+          upperCutoff: 30,
+          milestones: [
+            { milestone: 'harvest', targetGdd: 1200, fromEvent: 'transplant' }
+          ],
+          sources: ['Cita']
+        }
+      }
+    });
+    const options = buildPlantPdfExportOptions();
+
+    expect(buildPlantPdfPayload(enriched, options, DATE)).toEqual(
+      buildPlantPdfPayload(plain, options, DATE)
+    );
   });
 });

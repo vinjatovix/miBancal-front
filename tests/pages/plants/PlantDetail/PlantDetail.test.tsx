@@ -25,9 +25,13 @@ import {
 import { listPlantsResponse } from '../../../fixtures/plants/listPlants';
 import {
   buildPlant,
+  buildPlantWithAnomalies,
   buildPlantWithEcological,
-  buildPlantWithFamily
+  buildPlantWithFamily,
+  buildPlantWithThermal
 } from '../../../fixtures/plants/buildPlant';
+import { buildAnomalySummary } from '../../../fixtures/anomalies/buildAnomalySummary';
+import { getAnomalySummariesBySlugs } from '../../../../src/services/anomalies.service';
 import { buildFamilySummary } from '../../../fixtures/families/buildFamilySummary';
 
 vi.mock('../../../../src/services/plants.service', () => ({
@@ -55,6 +59,12 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
   )
 }));
 
+vi.mock('../../../../src/services/anomalies.service', () => ({
+  getAnomalySummariesBySlugs: vi.fn(),
+  getAnomalyCatalogSummaries: vi.fn(() => Promise.resolve([]))
+}));
+
+const mockedGetAnomalySummaries = vi.mocked(getAnomalySummariesBySlugs);
 const mockedDeletePlant = vi.mocked(deletePlant);
 const mockedGetPlantById = vi.mocked(getPlantById);
 const mockedGetPlantForEdit = vi.mocked(getPlantForEdit);
@@ -251,6 +261,62 @@ describe('PlantDetail', () => {
     expect(safety.compareDocumentPosition(cultivation)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
+  });
+
+  it('places the pests section between ecology and relations', async () => {
+    mockedGetPlantById.mockResolvedValue(buildPlantWithAnomalies(['mildiu']));
+    mockedGetAnomalySummaries.mockResolvedValue([buildAnomalySummary()]);
+
+    renderPlantDetail();
+
+    const pests = await screen.findByTestId('section-anomalías');
+    const ecology = screen.getByTestId('section-ecología');
+    const relations = screen.getByTestId('section-relaciones ecológicas');
+
+    expect(ecology.compareDocumentPosition(pests)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(pests.compareDocumentPosition(relations)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('places the heat needs section between cultivation and ecology', async () => {
+    mockedGetPlantById.mockResolvedValue(buildPlantWithThermal());
+
+    renderPlantDetail();
+
+    const thermal = await screen.findByTestId('section-necesidades de calor');
+    const cultivation = screen.getByTestId('section-cultivo');
+    const ecology = screen.getByTestId('section-ecología');
+
+    expect(cultivation.compareDocumentPosition(thermal)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(thermal.compareDocumentPosition(ecology)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('hides the heat needs section without a thermal profile', async () => {
+    mockedGetPlantById.mockResolvedValue(buildPlant());
+
+    renderPlantDetail();
+
+    await screen.findByTestId('section-ecología');
+    expect(
+      screen.queryByTestId('section-necesidades de calor')
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not request anomaly names for a plant without anomalies', async () => {
+    mockedGetPlantById.mockResolvedValue(buildPlant());
+
+    renderPlantDetail();
+
+    await screen.findByTestId('section-ecología');
+    expect(mockedGetAnomalySummaries).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('section-anomalías')).not.toBeInTheDocument();
   });
 
   it('hides edible and toxic data when the plant has none', async () => {
