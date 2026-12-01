@@ -207,6 +207,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
 }
 
 .plant-form__item-card {
@@ -214,6 +218,8 @@
   border: 1px solid var(--color-surface-container-high);
   border-radius: var(--radius-sm);
   padding: 1rem;
+  margin: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -292,4 +298,45 @@
   .plant-form__item-header {
     flex-wrap: wrap;
   }
+}
+
+.plant-form__anomalies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plant-form__anomaly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+}
+
+.plant-form__anomaly-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.plant-form__anomaly-name {
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.plant-form__anomaly-category {
+  font: var(--type-label-md);
+  color: var(--color-fg-muted);
+}
+
+.plant-form__anomaly-remove {
+  margin-left: auto;
 }

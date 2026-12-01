@@ -3,6 +3,7 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../services/plantInstances.service';
+import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import {
   evaluatePerimeter,
   evaluatePlacementCollision,
@@ -45,7 +46,7 @@ export function creationPayload(crop: CropPlacementItem, bedId: string) {
     plantId: crop.plantId,
     position: crop.position,
     growthStatus: crop.growthStatus,
-    plantedAt: new Date().toISOString()
+    sownAt: todayCalendarDate()
   };
 }
 
@@ -86,7 +87,8 @@ export async function executePersistBatch(
         id: crop.id,
         plantId: crop.plantId,
         position: crop.position,
-        growthStatus: crop.growthStatus
+        growthStatus: crop.growthStatus,
+        sownAt: todayCalendarDate()
       }))
     });
   }

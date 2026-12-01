@@ -71,6 +71,11 @@ export interface Anomaly extends AnomalyTextLists {
   metadata?: Metadata;
 }
 
+export type AnomalySummary = Pick<
+  Anomaly,
+  'slug' | 'name' | 'scientificName' | 'category' | 'status'
+>;
+
 export type AnomalyListItem = Pick<
   Anomaly,
   | 'id'

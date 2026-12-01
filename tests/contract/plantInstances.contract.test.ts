@@ -177,7 +177,8 @@ describe('BatchPlacePlantInstancesRequest schema validation', () => {
         {
           id: 'invalid-id',
           plantId: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
-          position: { x: 10, y: 10 }
+          position: { x: 10, y: 10 },
+          sownAt: '2026-11-07'
         }
       ]
     });

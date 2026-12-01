@@ -3,7 +3,9 @@ import {
   deleteAnomaly,
   getAnomalyBySlug,
   getAnomalyForEdit,
+  getAnomalyCatalogSummaries,
   getAnomalyList,
+  getAnomalySummariesBySlugs,
   updateAnomaly
 } from '../../src/services/anomalies.service';
 import type { AnomalyListRequest } from '../../src/services/anomalyListQuery';
@@ -15,11 +17,14 @@ import {
   buildAnomaly,
   buildAnomalyListItem
 } from '../fixtures/anomalies/buildAnomaly';
+import { buildAnomalySummary } from '../fixtures/anomalies/buildAnomalySummary';
 import {
   API_URL,
   JSON_HEADERS,
   errorResponse,
   lastRequest,
+  okResponse,
+  requestUrls,
   stubFetchError,
   stubFetchOk,
   stubFetchSequence
@@ -323,5 +328,97 @@ describe('deleteAnomaly', () => {
     await expect(deleteAnomaly('pulgon-verde', ETAG)).rejects.toBeInstanceOf(
       PreconditionFailedError
     );
+  });
+});
+
+describe('getAnomalySummariesBySlugs', () => {
+  it('requests sorted unique slugs with the summary fields in a single call', async () => {
+    const summary = buildAnomalySummary();
+    const fetchMock = stubFetchOk(page(1, 1, [summary as AnomalyListItem]));
+
+    const result = await getAnomalySummariesBySlugs([
+      'pulgon-verde',
+      'mildiu',
+      'arana-roja',
+      'mildiu'
+    ]);
+
+    expect(result).toEqual([summary]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(lastRequest(fetchMock).url).toBe(
+      `${ANOMALIES_URL}?filter[slug][in]=arana-roja,mildiu,pulgon-verde&fields[anomalies]=slug,name,category,status&pagination[limit]=100`
+    );
+  });
+
+  it('splits more than 100 slugs into parallel chunks and concatenates the data', async () => {
+    const slugs = Array.from(
+      { length: 150 },
+      (_, index) => `anomalia-${String(index).padStart(3, '0')}`
+    );
+    const firstChunk = buildAnomalySummary({ slug: 'anomalia-000' });
+    const secondChunk = buildAnomalySummary({ slug: 'anomalia-149' });
+    const fetchMock = stubFetchSequence(
+      okResponse(page(1, 1, [firstChunk as AnomalyListItem])),
+      okResponse(page(1, 1, [secondChunk as AnomalyListItem]))
+    );
+
+    const result = await getAnomalySummariesBySlugs(slugs);
+
+    expect(result).toEqual([firstChunk, secondChunk]);
+    const urls = requestUrls(fetchMock);
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain(
+      `filter[slug][in]=${slugs.slice(0, 100).join(',')}&`
+    );
+    expect(urls[1]).toContain(
+      `filter[slug][in]=${slugs.slice(100).join(',')}&`
+    );
+  });
+
+  it('does not request anything for an empty list', async () => {
+    const fetchMock = stubFetchOk(page(1, 1, []));
+
+    const result = await getAnomalySummariesBySlugs([]);
+
+    expect(result).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getAnomalyCatalogSummaries', () => {
+  const CATALOG_QUERY =
+    'fields[anomalies]=slug,name,scientificName,category,status&sort[name]=asc';
+
+  it('requests the first page with the catalog fields and sort', async () => {
+    const summary = buildAnomalySummary({ scientificName: 'Plasmopara' });
+    const fetchMock = stubFetchOk(page(1, 1, [summary as AnomalyListItem]));
+
+    const result = await getAnomalyCatalogSummaries();
+
+    expect(result).toEqual([summary]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(lastRequest(fetchMock).url).toBe(
+      `${ANOMALIES_URL}?${CATALOG_QUERY}&pagination[page]=1&pagination[limit]=100`
+    );
+  });
+
+  it('requests the remaining pages in parallel and keeps page order', async () => {
+    const first = buildAnomalySummary({ slug: 'a' });
+    const second = buildAnomalySummary({ slug: 'b' });
+    const third = buildAnomalySummary({ slug: 'c' });
+    const fetchMock = stubFetchSequence(
+      okResponse(page(1, 3, [first as AnomalyListItem])),
+      okResponse(page(2, 3, [second as AnomalyListItem])),
+      okResponse(page(3, 3, [third as AnomalyListItem]))
+    );
+
+    const result = await getAnomalyCatalogSummaries();
+
+    expect(result).toEqual([first, second, third]);
+    expect(requestUrls(fetchMock)).toEqual([
+      `${ANOMALIES_URL}?${CATALOG_QUERY}&pagination[page]=1&pagination[limit]=100`,
+      `${ANOMALIES_URL}?${CATALOG_QUERY}&pagination[page]=2&pagination[limit]=100`,
+      `${ANOMALIES_URL}?${CATALOG_QUERY}&pagination[page]=3&pagination[limit]=100`
+    ]);
   });
 });

@@ -5,6 +5,10 @@ import type {
 } from '../../../../../types/Plants/Plant';
 import type { PlantFormState } from '../types';
 import {
+  buildCreateAnomalies,
+  buildUpdateAnomalies
+} from './plantFormAnomalyMapper';
+import {
   buildCreatePhenology,
   buildUpdatePhenology
 } from './plantFormPhenologyMapper';
@@ -17,7 +21,9 @@ export function formStateToCreatePlantRequest(
   state: PlantFormState,
   id?: string
 ): CreatePlantRequest {
+  const anomalies = buildCreateAnomalies(state);
   return {
+    ...(anomalies && { anomalies }),
     id: id || crypto.randomUUID(),
     identity: {
       name: {
@@ -94,7 +100,9 @@ export function formStateToUpdatePlantRequest(
   state: PlantFormState,
   originalPlant?: Plant
 ): UpdatePlantRequest {
+  const anomalies = buildUpdateAnomalies(state, originalPlant);
   return {
+    ...(anomalies !== undefined && { anomalies }),
     identity: {
       name: {
         primary: state.primaryName.trim(),

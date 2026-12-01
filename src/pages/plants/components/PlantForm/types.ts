@@ -1,3 +1,8 @@
+import type { AnomalyCategory } from '../../../../types/Anomaly/Anomaly';
+import type {
+  ThermalFromEvent,
+  ThermalMilestoneName
+} from '../../../../types/Plants/PlantThermal';
 import type {
   ArticleResourceFormItem,
   VideoResourceFormItem
@@ -62,4 +67,43 @@ export interface PlantFormState {
   articleResources: ArticleResourceItem[];
 
   notes: string[];
+
+  anomalies: string[];
+
+  thermalEnabled: boolean;
+  thermal: ThermalFormState;
+}
+
+export interface ThermalMilestoneFormItem {
+  id: string;
+  milestone: ThermalMilestoneName;
+  targetGdd: string;
+  fromEvent: ThermalFromEvent;
+  description: string;
+  approximate: boolean;
+}
+
+export interface ThermalSourceFormItem {
+  id: string;
+  text: string;
+}
+
+export interface ThermalFormState {
+  baseTemperature: string;
+  upperCutoff: string;
+  milestones: ThermalMilestoneFormItem[];
+  sources: ThermalSourceFormItem[];
+}
+
+export interface PlantAnomalyFormRow {
+  readonly slug: string;
+  readonly name?: string;
+  readonly category?: AnomalyCategory;
+  readonly isRetired: boolean;
+  readonly error?: string;
+}
+
+export interface PlantFormValidationContext {
+  readonly originalAnomalies: readonly string[];
+  readonly retiredSlugs: ReadonlySet<string>;
 }

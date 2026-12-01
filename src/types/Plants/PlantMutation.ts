@@ -1,5 +1,6 @@
 import type { Range } from '../Range';
 import type { Seasons } from '../Season';
+import type { PlantThermal, UpdatePlantThermal } from './PlantThermal';
 
 export type RootSystem =
   | 'fibrous'
@@ -72,6 +73,7 @@ export interface CreatePlantRequest {
       months?: number[];
       description?: string;
     };
+    thermal?: PlantThermal;
   };
   knowledge: {
     soil: {
@@ -109,6 +111,7 @@ export interface CreatePlantRequest {
     resources: PlantResourceInput[];
     notes?: string[];
   };
+  anomalies?: string[];
 }
 
 export interface UpdatePlantRequest {
@@ -160,6 +163,7 @@ export interface UpdatePlantRequest {
       months?: number[] | null;
       description?: string | null;
     } | null;
+    thermal?: UpdatePlantThermal | null;
   };
   knowledge?: {
     soil?: {
@@ -197,4 +201,5 @@ export interface UpdatePlantRequest {
     resources?: PlantResourceInput[];
     notes?: string[] | null;
   };
+  anomalies?: string[] | null;
 }

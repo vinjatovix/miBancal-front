@@ -3,8 +3,30 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlantInlineEditForm } from '../../../src/pages/plants/PlantDetail/components/PlantInlineEditForm';
-import { buildPlant } from '../../fixtures/plants/buildPlant';
+import { PlantPestsSection } from '../../../src/pages/plants/PlantDetail/components/PlantPestsSection';
+import { PlantThermalSection } from '../../../src/pages/plants/PlantDetail/components/PlantThermalSection';
+import { PlantAnomaliesSection } from '../../../src/pages/plants/components/PlantForm/PlantAnomaliesSection';
+import { PlantThermalSubsection } from '../../../src/pages/plants/components/PlantForm/PlantThermalSubsection';
+import { initialPlantFormState } from '../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import {
+  getAnomalyCatalogSummaries,
+  getAnomalySummariesBySlugs
+} from '../../../src/services/anomalies.service';
+import {
+  buildAnomalySummary,
+  buildRetiredAnomalySummary
+} from '../../fixtures/anomalies/buildAnomalySummary';
+import {
+  buildPlant,
+  buildPlantWithThermal
+} from '../../fixtures/plants/buildPlant';
+import { expectNoAxeViolations } from '../../test-utils/axe';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
+
+vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalySummariesBySlugs: vi.fn()
+}));
 
 describe('plantFormAccessibility', () => {
   it('provides accessible labels for all primary form inputs', () => {
@@ -102,5 +124,83 @@ describe('plantFormAccessibility', () => {
     await user.tab();
     const scientificNameInput = screen.getByLabelText(/nombre científico/i);
     expect(scientificNameInput).toHaveFocus();
+  });
+
+  describe('anomalies and heat needs', () => {
+    const SUMMARIES = [
+      buildAnomalySummary(),
+      buildAnomalySummary({
+        slug: 'pulgon-verde',
+        name: 'Pulgón verde',
+        category: 'pest'
+      }),
+      buildRetiredAnomalySummary({ slug: 'oidio', name: 'Oídio' })
+    ];
+
+    it('has no violations in the form subsections with errors', async () => {
+      vi.mocked(getAnomalyCatalogSummaries).mockResolvedValue(SUMMARIES);
+      vi.mocked(getAnomalySummariesBySlugs).mockResolvedValue(SUMMARIES);
+      const values = {
+        ...initialPlantFormState(),
+        anomalies: ['mildiu', 'oidio'],
+        thermalEnabled: true
+      };
+      const errors = {
+        anomaly_1: 'Esta anomalía está retirada. Quítala antes de guardar.',
+        thermalBase: 'Escribe la temperatura base.',
+        thermalMilestone_0_gdd: 'Los grados-día deben ser mayores que 0.'
+      };
+
+      const { container } = renderWithProviders(
+        <form className="plant-form">
+          <PlantAnomaliesSection
+            values={values}
+            errors={errors}
+            onChange={vi.fn()}
+            originalAnomalies={['mildiu', 'oidio']}
+          />
+          <fieldset>
+            <legend>Fenología</legend>
+            <PlantThermalSubsection
+              values={values}
+              errors={errors}
+              onChange={vi.fn()}
+            />
+          </fieldset>
+        </form>
+      );
+      await screen.findByText('Retirada');
+
+      await expect(expectNoAxeViolations(container)).resolves.toBeUndefined();
+      await expect(
+        expectNoAxeViolations(container, { theme: 'dark' })
+      ).resolves.toBeUndefined();
+    });
+
+    it('has no violations in the detail sections', async () => {
+      vi.mocked(getAnomalySummariesBySlugs).mockResolvedValue(SUMMARIES);
+      const thermal = buildPlantWithThermal({
+        upperCutoff: 30,
+        sources: ['Cita'],
+        milestones: [
+          {
+            milestone: 'harvest',
+            targetGdd: 1200,
+            fromEvent: 'transplant',
+            approximate: true
+          }
+        ]
+      }).phenology.thermal;
+
+      const { container } = renderWithProviders(
+        <>
+          <PlantThermalSection thermal={thermal} />
+          <PlantPestsSection anomalies={['mildiu', 'pulgon-verde']} />
+        </>
+      );
+      await screen.findByRole('link', { name: 'Mildiu' });
+
+      await expect(expectNoAxeViolations(container)).resolves.toBeUndefined();
+    });
   });
 });

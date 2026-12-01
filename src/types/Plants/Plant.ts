@@ -4,6 +4,7 @@ import type { Seasons } from '../Season';
 import type { PlantFamilyRef } from '../FamilySummary';
 import type { SupportResource } from '../SupportResource';
 import type { PlantEcologicalTraits } from './PlantMutation';
+import type { PlantThermal } from './PlantThermal';
 
 export type PlantStatus = 'ACTIVE' | 'DELETED';
 
@@ -74,6 +75,7 @@ export interface Plant {
       months: number[];
       description?: string;
     };
+    thermal?: PlantThermal;
   };
 
   knowledge: {
@@ -126,6 +128,7 @@ export interface Plant {
     notes?: string[];
   };
   image: PlantImage;
+  anomalies?: string[];
   metadata: Metadata;
   status: PlantStatus;
   deletedAt: Date | null;

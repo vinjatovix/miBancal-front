@@ -111,3 +111,26 @@ export function lastRequest(fetchMock: FetchMock): {
 export function requestUrls(fetchMock: FetchMock): string[] {
   return fetchMock.mock.calls.map(([url]) => decodeURIComponent(url));
 }
+
+export function stubFetchByRequest(
+  respond: (url: string, init?: RequestInit) => StubResponse
+): FetchMock {
+  const fetchMock = vi.fn<FetchFn>((url, init) => {
+    const { ok, status, body, headers } = respond(
+      decodeURIComponent(url),
+      init
+    );
+    return fetchResponse(ok, status, body, headers);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+export function requestBodyOf(
+  fetchMock: FetchMock,
+  method: string
+): Record<string, unknown> | undefined {
+  const call = fetchMock.mock.calls.find(([, init]) => init?.method === method);
+  const body = call?.[1]?.body;
+  return typeof body === 'string' ? JSON.parse(body) : undefined;
+}

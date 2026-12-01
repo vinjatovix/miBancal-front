@@ -38,9 +38,9 @@ describe('buildPlantInstanceListQuery', () => {
       expected: 'pagination[limit]=50'
     },
     {
-      name: 'plantedAt sort ascending',
+      name: 'sownAt sort ascending',
       request: { sort: 'asc' },
-      expected: 'sort[plantedAt]=asc'
+      expected: 'sort[sownAt]=asc'
     }
   ])('encodes the $name', ({ request, expected }) => {
     const query = decodeURIComponent(buildPlantInstanceListQuery(request));
@@ -70,7 +70,7 @@ describe('buildPlantInstanceListQuery', () => {
     expect(query).toBe(
       'filter[bedId][eq]=d3b07384-d113-48e0-bb12-f0183f05b0c8&' +
         'filter[plantId][eq]=9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d&' +
-        'pagination[page]=1&pagination[limit]=100&sort[plantedAt]=desc'
+        'pagination[page]=1&pagination[limit]=100&sort[sownAt]=desc'
     );
   });
 });

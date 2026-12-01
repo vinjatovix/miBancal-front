@@ -9,6 +9,8 @@ import { useToast } from '../../../../shared/toast/useToast';
 import type { Plant } from '../../../../types/Plants/Plant';
 import { PlantDeleteConfirmModal } from '../../components/PlantDeleteConfirmModal/PlantDeleteConfirmModal';
 import { usePlantFormState } from '../../components/PlantForm/hooks/usePlantFormState';
+import { usePlantFormValidationContext } from '../../components/PlantForm/hooks/usePlantFormValidationContext';
+import { PlantAnomaliesSection } from '../../components/PlantForm/PlantAnomaliesSection';
 import { PlantIdentitySection } from '../../components/PlantForm/PlantIdentitySection';
 import { PlantKnowledgeSection } from '../../components/PlantForm/PlantKnowledgeSection';
 import { PlantNotesSection } from '../../components/PlantForm/PlantNotesSection';
@@ -21,6 +23,7 @@ import {
   formStateToUpdatePlantRequest,
   handlePlantSubmitError
 } from '../../components/PlantForm/utils/plantFormMappers';
+import { NO_ANOMALIES } from '../../components/PlantForm/utils/plantFormAnomalyMapper';
 import { useDeletePlant } from '../../hooks/useDeletePlant';
 import { useUpdatePlant } from '../../hooks/useUpdatePlant';
 
@@ -44,6 +47,8 @@ export function PlantInlineEditForm({
   const navigate = useReportedNavigate('plant-inline-edit');
   const { values, errors, isDirty, setField, validate, setErrors } =
     usePlantFormState(canonicalPlantToFormState(plant));
+  const originalAnomalies = plant.anomalies ?? NO_ANOMALIES;
+  const validationContext = usePlantFormValidationContext(originalAnomalies);
   const { dismissAll, showErrorToast } = useToast();
 
   const [hasConflict, setHasConflict] = useState<boolean>(false);
@@ -86,7 +91,7 @@ export function PlantInlineEditForm({
     e.preventDefault();
     dismissAll();
 
-    if (!validate()) {
+    if (!validate(validationContext)) {
       setValidationSummary(t('plant.form.validation.summary'));
       focusFirstPlantError();
       return;
@@ -139,6 +144,12 @@ export function PlantInlineEditForm({
         values={values}
         errors={errors}
         onChange={setField}
+      />
+      <PlantAnomaliesSection
+        values={values}
+        errors={errors}
+        onChange={setField}
+        originalAnomalies={originalAnomalies}
       />
       <PlantNotesSection values={values} errors={errors} onChange={setField} />
       <PlantResourcesSection

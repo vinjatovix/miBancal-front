@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/types';
+import { emptyThermalForm } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormThermalMapper';
 import { validatePlantForm } from '../../../../../../src/pages/plants/components/PlantForm/utils/validatePlantForm';
 
 function buildValidFormState(): PlantFormState {
@@ -54,7 +55,10 @@ function buildValidFormState(): PlantFormState {
     imageSource: '',
     videoResources: [],
     articleResources: [],
-    notes: ['Buena asociación con albahaca']
+    notes: ['Buena asociación con albahaca'],
+    anomalies: [],
+    thermalEnabled: false,
+    thermal: emptyThermalForm()
   };
 }
 

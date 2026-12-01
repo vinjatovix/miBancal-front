@@ -3,6 +3,60 @@ import { registerMessages } from '../core/registry';
 export const plantMessages = {
   plant: {
     form: {
+      anomalies: {
+        legend: 'Plagas y enfermedades',
+        search_label: 'Buscar plaga, enfermedad o desorden',
+        option: '{name} · {category}',
+        results_count_one: '1 resultado',
+        results_count_other: '{count} resultados',
+        no_results: 'Sin resultados',
+        loading: 'Cargando plagas y enfermedades...',
+        load_error: 'No se ha podido cargar el catálogo de anomalías.',
+        max_reached: 'Has llegado al máximo de 200',
+        selected_label: 'Plagas y enfermedades elegidas',
+        empty: 'Aún no has elegido ninguna plaga, enfermedad o desorden.',
+        remove: 'Quitar {name}',
+        retired_badge: 'Retirada',
+        retired_error: 'Esta anomalía está retirada. Quítala antes de guardar.'
+      },
+      thermal: {
+        title: 'Necesidades de calor',
+        switch: 'Esta planta tiene necesidades de calor registradas',
+        base: 'Temperatura base (°C)',
+        cutoff: 'Temperatura máxima útil (°C)',
+        milestone_group: 'Hito {n}',
+        phase: 'Fase',
+        gdd: 'Grados-día (°C·día)',
+        from_event: 'Contado desde',
+        fromEventOptions: {
+          sowing: 'Siembra',
+          transplant: 'Trasplante'
+        },
+        description: 'Descripción',
+        approximate: 'Aproximado',
+        add_milestone: 'Añadir hito',
+        remove_milestone: 'Quitar hito {n}',
+        sources_group: 'Fuentes',
+        source: 'Fuente {n}',
+        add_source: 'Añadir fuente',
+        remove_source: 'Quitar fuente {n}',
+        validation: {
+          base_required: 'Escribe la temperatura base.',
+          base_range: 'La temperatura base debe estar entre -5 y 35 °C.',
+          not_a_number: 'Escribe un número.',
+          cutoff_range: 'La temperatura máxima útil no puede pasar de 50 °C.',
+          cutoff_above_base:
+            'La temperatura máxima útil debe ser mayor que la base.',
+          milestones_count: 'Añade entre 1 y 3 hitos.',
+          milestone_repeated: 'Esta fase ya está en otro hito.',
+          gdd_positive: 'Los grados-día deben ser mayores que 0.',
+          from_event_invalid: 'Elige siembra o trasplante.',
+          text_blank: 'El texto no puede estar en blanco.',
+          text_too_long: 'Escribe 2000 caracteres como mucho.',
+          source_repeated: 'Esta fuente ya está en la lista.',
+          sources_max: 'Puedes añadir 200 fuentes como mucho.'
+        }
+      },
       title_create: 'Nueva planta',
       title_edit: 'Editar planta',
       subtitle_create: 'Añade los datos de la planta para sumarla al catálogo.',
@@ -352,6 +406,32 @@ export const plantMessages = {
 
     ecology: {
       title: 'Ecología'
+    },
+    thermal: {
+      title: 'Necesidades de calor',
+      explanation:
+        'Los grados-día suman el calor útil que recibe la planta cada día por encima de su temperatura base. Cuando llega a la cifra de cada fase, la planta florece, madura o está lista para cosechar.',
+      base_label: 'Temperatura base',
+      cutoff_label: 'Temperatura máxima útil',
+      celsius: '{value} °C',
+      gdd: '{value} °C·día',
+      milestone_line: '{milestone}: {gdd} {fromEvent}',
+      milestoneValues: {
+        harvest: 'Cosecha',
+        flowering: 'Floración',
+        maturity: 'Madurez'
+      },
+      fromEventValues: {
+        sowing: 'desde la siembra',
+        transplant: 'desde el trasplante'
+      },
+      approximate: 'aproximado',
+      sources_count: 'Fuentes ({count})'
+    },
+    pests: {
+      title: 'Anomalías',
+      loading: 'Cargando anomalías...',
+      error: 'No se han podido cargar las anomalías.'
     },
     relations: {
       title: 'Relaciones ecológicas',

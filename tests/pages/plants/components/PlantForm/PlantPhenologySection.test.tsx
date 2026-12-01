@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -55,5 +55,24 @@ describe('PlantPhenologySection', () => {
     await user.type(seedsMinInput, '3');
 
     expect(onChange).toHaveBeenCalledWith('seedsPerHoleMin', '3');
+  });
+
+  it('renders the heat needs switch inside the phenology fieldset', () => {
+    render(
+      <PlantPhenologySection
+        values={initialPlantFormState()}
+        errors={{}}
+        onChange={vi.fn()}
+      />
+    );
+
+    const fieldset = screen.getByRole('group', {
+      name: /^Fenología, siembra y recolección/
+    });
+    expect(
+      within(fieldset).getByRole('switch', {
+        name: 'Esta planta tiene necesidades de calor registradas'
+      })
+    ).toBeInTheDocument();
   });
 });

@@ -11,5 +11,9 @@ export const anomalyKeys = {
   detail: (slug?: string, scope?: AnomalyRoleScope) =>
     scope !== undefined
       ? ([...anomalyKeys.all, 'detail', slug, scope] as const)
-      : ([...anomalyKeys.all, 'detail', slug] as const)
+      : ([...anomalyKeys.all, 'detail', slug] as const),
+  bySlugs: (slugs: readonly string[], scope: AnomalyRoleScope) =>
+    [...anomalyKeys.all, 'bySlugs', slugs, scope] as const,
+  catalog: (scope: AnomalyRoleScope) =>
+    [...anomalyKeys.all, 'catalog', scope] as const
 };
