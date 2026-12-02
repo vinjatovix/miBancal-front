@@ -655,9 +655,32 @@
 }
 
 .location-layout-page__view-panel {
+  position: relative;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-md);
+  min-height: 0;
+}
+
+.location-layout-page--fullscreen > .location-view-tabs {
+  display: none;
+}
+
+@media (max-width: 768px), (pointer: coarse), (pointer: none) {
+  .location-layout-page > .location-view-tabs {
+    flex: 0 0 auto;
+    margin: var(--space-xs) var(--space-xs) 0;
+    width: auto;
+  }
+
+  .location-layout-page__view-panel {
+    gap: 0;
+  }
+
+  .location-layout-page__view-panel--weather {
+    padding: var(--space-xs);
+  }
 }
 
 .location-layout-page__view-panel[hidden] {
