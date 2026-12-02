@@ -5,6 +5,7 @@ import LayoutGlyph, {
 } from '../../../../components/beds/layout/LayoutGlyph';
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
+import type { I18nKey } from '../../../../i18n/core/types';
 
 import './layoutModeSegmentedControl.css';
 
@@ -16,18 +17,18 @@ export interface LayoutModeSegmentedControlProps {
 
 interface ModeOption {
   readonly key: LayoutMode;
-  readonly label: string;
+  readonly labelKey: I18nKey;
   readonly glyph: LayoutGlyphName;
 }
 
 const MODES: readonly ModeOption[] = [
-  { key: 'read', label: t('bed.layout.mode_view'), glyph: 'eye' },
+  { key: 'read', labelKey: 'bed.layout.mode_view', glyph: 'eye' },
   {
     key: 'position',
-    label: t('bed.layout.mode_position_short'),
+    labelKey: 'bed.layout.mode_position_short',
     glyph: 'move'
   },
-  { key: 'plants', label: t('bed.layout.mode_plants'), glyph: 'seed' }
+  { key: 'plants', labelKey: 'bed.layout.mode_plants', glyph: 'seed' }
 ];
 
 export default function LayoutModeSegmentedControl({
@@ -83,7 +84,7 @@ export default function LayoutModeSegmentedControl({
             onKeyDown={(e) => handleKeyDown(e, index)}
           >
             <LayoutGlyph name={item.glyph} />
-            <span>{item.label}</span>
+            <span>{t(item.labelKey)}</span>
           </button>
         );
       })}

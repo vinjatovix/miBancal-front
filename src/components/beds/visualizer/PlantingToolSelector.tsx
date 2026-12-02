@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import LayoutGlyph, { type LayoutGlyphName } from '../layout/LayoutGlyph';
 import { t } from '../../../i18n/core/t';
+import type { I18nKey } from '../../../i18n/core/types';
 import type { PlantingToolMode } from '../../../types/PlantInstance/brushSelectionTypes';
 
 import './plantingToolSelector.css';
@@ -15,25 +16,25 @@ export interface PlantingToolSelectorProps {
 interface ToolOption {
   readonly key: PlantingToolMode;
   readonly glyph: LayoutGlyphName;
-  readonly label: string;
-  readonly fullLabel: string;
-  readonly shortcut: string;
+  readonly labelKey: I18nKey;
+  readonly fullLabelKey: I18nKey;
+  readonly shortcutKey: I18nKey;
 }
 
 const TOOLS: readonly ToolOption[] = [
   {
     key: 'select',
     glyph: 'cursor',
-    label: t('bed.placement.tool_select_short'),
-    fullLabel: t('bed.placement.tool_select'),
-    shortcut: t('bed.layout.key_v')
+    labelKey: 'bed.placement.tool_select_short',
+    fullLabelKey: 'bed.placement.tool_select',
+    shortcutKey: 'bed.layout.key_v'
   },
   {
     key: 'brush',
     glyph: 'brush',
-    label: t('bed.placement.tool_brush_short'),
-    fullLabel: t('bed.placement.tool_brush'),
-    shortcut: t('bed.layout.key_b')
+    labelKey: 'bed.placement.tool_brush_short',
+    fullLabelKey: 'bed.placement.tool_brush',
+    shortcutKey: 'bed.layout.key_b'
   }
 ];
 
@@ -50,7 +51,7 @@ export default function PlantingToolSelector({
     >
       {TOOLS.map((tool) => {
         const isActive = activeMode === tool.key;
-        const name = `${tool.fullLabel} (${tool.shortcut})`;
+        const name = `${t(tool.fullLabelKey)} (${t(tool.shortcutKey)})`;
         return (
           <button
             key={tool.key}
@@ -65,7 +66,9 @@ export default function PlantingToolSelector({
             onClick={() => onSelectMode(tool.key)}
           >
             <LayoutGlyph name={tool.glyph} />
-            <span className="planting-tool-selector__label">{tool.label}</span>
+            <span className="planting-tool-selector__label">
+              {t(tool.labelKey)}
+            </span>
           </button>
         );
       })}
