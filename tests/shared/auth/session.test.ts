@@ -118,33 +118,8 @@ describe('session storage manager', () => {
     expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(VALID_TEST_TOKEN);
   });
 
-  it('preserves localStorage session and sanitizes legacy transfer ticket from URL', () => {
-    const attackerToken = createTestJwt({
-      id: '00000000-0000-4000-8000-000000000099',
-      username: 'attacker',
-      exp: 2500000000
-    });
-    const ticket = 'attacker-ticket-id';
-    localStorage.setItem(
-      `session_transfer_${ticket}`,
-      JSON.stringify({ token: attackerToken, expiresAt: Date.now() + 60000 })
-    );
-    setStoredToken(VALID_TEST_TOKEN);
-    window.history.pushState(
-      null,
-      '',
-      `/families/new#session_transfer=${ticket}`
-    );
-
-    const session = getInitialSession();
-
-    expect(session?.user.username).toBe('hortelano');
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(VALID_TEST_TOKEN);
-    expect(window.location.hash).toBe('');
-  });
-
-  it('restores valid session from legacy transferred ticket when localStorage is empty', () => {
-    const ticket = 'valid-handoff-ticket';
+  it('purges leftover session transfer entries without restoring a session from them', () => {
+    const ticket = 'leftover-ticket';
     localStorage.setItem(
       `session_transfer_${ticket}`,
       JSON.stringify({ token: VALID_TEST_TOKEN, expiresAt: Date.now() + 60000 })
@@ -157,21 +132,8 @@ describe('session storage manager', () => {
 
     const session = getInitialSession();
 
-    expect(session?.user.username).toBe('hortelano');
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(VALID_TEST_TOKEN);
-    expect(window.location.hash).toBe('');
-  });
-
-  it('rejects untrusted transfer ticket not present in localStorage', () => {
-    window.history.pushState(
-      null,
-      '',
-      '/families/new#session_transfer=foreign-untrusted-ticket'
-    );
-
-    const session = getInitialSession();
-
     expect(session).toBeNull();
+    expect(localStorage.getItem(`session_transfer_${ticket}`)).toBeNull();
     expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
