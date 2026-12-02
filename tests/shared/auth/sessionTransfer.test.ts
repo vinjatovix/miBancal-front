@@ -27,7 +27,7 @@ describe('purgeLegacySessionTransferEntries', () => {
 
     expect(localStorage.getItem('auth_token')).toBe('token');
     expect(localStorage.getItem('agro_theme')).toBe('light');
-    expect(localStorage.length).toBe(2);
+    expect(localStorage).toHaveLength(2);
   });
 
   it('swallows storage access errors', () => {

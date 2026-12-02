@@ -1,6 +1,8 @@
 .bed-canvas-tool-selector {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-xs);
@@ -12,6 +14,7 @@
 
 .bed-canvas-tool-selector__group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2xs);
   margin: 0;
@@ -60,6 +63,7 @@
 
 .bed-canvas-tool-selector__patterns {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2xs);
   padding-inline-start: var(--space-xs);
