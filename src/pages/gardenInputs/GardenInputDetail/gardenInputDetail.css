@@ -1,6 +1,7 @@
 .garden-input-detail {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-xl);
   max-width: 900px;
   margin: 0 auto;

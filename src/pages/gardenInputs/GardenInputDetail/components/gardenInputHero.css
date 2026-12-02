@@ -11,17 +11,22 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-md);
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
 }
 
 .garden-input-hero__title {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: var(--type-headline-md);
   color: var(--color-on-surface);
 }
 
 .garden-input-hero__actions {
   display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
   gap: var(--space-sm);
   align-items: center;
 }
@@ -55,6 +60,7 @@
 
 .garden-input-hero__description {
   margin: 0;
+  overflow-wrap: anywhere;
   font: var(--type-body-lg);
   color: var(--color-on-surface-variant);
 }
