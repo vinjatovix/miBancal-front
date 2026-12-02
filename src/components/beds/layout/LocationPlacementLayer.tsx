@@ -86,9 +86,7 @@ export default function LocationPlacementLayer({
         const showPreview = preview?.bedId === bed.id;
         const showBrush = isBrushDrawing && brushBedId === bed.id;
         const groupMove =
-          groupMovePreview && groupMovePreview.bedId === bed.id
-            ? groupMovePreview
-            : null;
+          groupMovePreview?.bedId === bed.id ? groupMovePreview : null;
         const showBounding = Boolean(
           !groupMove &&
           boundingBox &&
@@ -207,39 +205,38 @@ export default function LocationPlacementLayer({
                 isDrawing={isBrushDrawing}
               />
             )}
-            {groupMove &&
-              groupMove.items.map((item) => (
-                <g
-                  key={`group-move-${item.id}`}
-                  className={[
-                    'location-placement-layer__preview',
-                    item.hasCollision
-                      ? 'location-placement-layer__preview--collision'
-                      : '',
-                    item.isOutOfBounds
-                      ? 'location-placement-layer__preview--out'
-                      : ''
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  transform={`translate(${item.local.x} ${item.local.y})`}
-                  pointerEvents="none"
-                >
-                  <title>{item.commonName}</title>
-                  <circle
-                    className="location-placement-layer__radius"
-                    cx={0}
-                    cy={0}
-                    r={Math.max(item.vitalRadius, 1)}
-                  />
-                  <circle
-                    className="location-placement-layer__center"
-                    cx={0}
-                    cy={0}
-                    r={2.5}
-                  />
-                </g>
-              ))}
+            {groupMove?.items.map((item) => (
+              <g
+                key={`group-move-${item.id}`}
+                className={[
+                  'location-placement-layer__preview',
+                  item.hasCollision
+                    ? 'location-placement-layer__preview--collision'
+                    : '',
+                  item.isOutOfBounds
+                    ? 'location-placement-layer__preview--out'
+                    : ''
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                transform={`translate(${item.local.x} ${item.local.y})`}
+                pointerEvents="none"
+              >
+                <title>{item.commonName}</title>
+                <circle
+                  className="location-placement-layer__radius"
+                  cx={0}
+                  cy={0}
+                  r={Math.max(item.vitalRadius, 1)}
+                />
+                <circle
+                  className="location-placement-layer__center"
+                  cx={0}
+                  cy={0}
+                  r={2.5}
+                />
+              </g>
+            ))}
             {showBounding && (
               <BedSelectionBoundingBox boundingBox={boundingBox} />
             )}

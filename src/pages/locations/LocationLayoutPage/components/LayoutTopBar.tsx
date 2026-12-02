@@ -21,27 +21,24 @@ export default function LayoutTopBar({
       role="toolbar"
       aria-label={t('bed.layout.designer_mode_group')}
     >
-      <div
+      <fieldset
         className="layout-top-bar__zone layout-top-bar__zone--left"
-        role="group"
         aria-label={t('bed.layout.designer_mode_group')}
       >
         {leftZone}
-      </div>
-      <div
+      </fieldset>
+      <fieldset
         className="layout-top-bar__zone layout-top-bar__zone--center"
-        role="group"
         aria-label={t('bed.placement.tools_toolbar_label')}
       >
         {centerZone}
-      </div>
-      <div
+      </fieldset>
+      <fieldset
         className="layout-top-bar__zone layout-top-bar__zone--right"
-        role="group"
         aria-label={t('bed.layout.viewport_group_label')}
       >
         {rightZone}
-      </div>
+      </fieldset>
     </header>
   );
 }

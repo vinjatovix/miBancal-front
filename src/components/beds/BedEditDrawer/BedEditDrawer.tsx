@@ -101,9 +101,9 @@ function BedEditForm({
   };
 
   return (
-    <div
+    <dialog
       className="bed-create-drawer__dialog"
-      role="dialog"
+      open
       aria-modal="true"
       aria-labelledby="bed-edit-title"
     >
@@ -244,7 +244,7 @@ function BedEditForm({
           {update.isPending ? t('bed.edit.submitting') : t('bed.edit.submit')}
         </Button>
       </div>
-    </div>
+    </dialog>
   );
 }
 

@@ -65,7 +65,7 @@ export default function GitHubCallback() {
 
     if (isAuthenticated) {
       clearGithubPkceSession();
-      void navigateSafely(safeDestination, {
+      navigateSafely(safeDestination, {
         replace: true,
         state: restoreScrollState
       });
@@ -79,7 +79,7 @@ export default function GitHubCallback() {
 
     if (isOrphanAccess(code, error, session.state)) {
       clearGithubPkceSession();
-      void navigateSafely('/login', { replace: true });
+      navigateSafely('/login', { replace: true });
       return;
     }
 
@@ -92,7 +92,7 @@ export default function GitHubCallback() {
     if (preExchangeError) {
       clearGithubPkceSession();
       const ssoError = classifySsoError(preExchangeError);
-      void navigateSafely('/login', {
+      navigateSafely('/login', {
         replace: true,
         state: {
           ssoError,
@@ -108,7 +108,7 @@ export default function GitHubCallback() {
       if (!code || !session.verifier) {
         clearGithubPkceSession();
         const ssoError = classifySsoError('security_error');
-        void navigateSafely('/login', {
+        navigateSafely('/login', {
           replace: true,
           state: {
             ssoError,
@@ -126,14 +126,14 @@ export default function GitHubCallback() {
           codeVerifier: session.verifier
         });
         clearGithubPkceSession();
-        void navigateSafely(safeDestination, {
+        navigateSafely(safeDestination, {
           replace: true,
           state: restoreScrollState
         });
       } catch (err) {
         clearGithubPkceSession();
         const ssoError = classifySsoError(err);
-        void navigateSafely('/login', {
+        navigateSafely('/login', {
           replace: true,
           state: {
             ssoError,

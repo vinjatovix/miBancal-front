@@ -50,7 +50,6 @@ describe('LocationLayoutContextPanel in position mode', () => {
   it('does not auto-mount the bed properties panel when a bed is selected', () => {
     render(
       <LocationLayoutContextPanel
-        mode="position"
         isPlanting={false}
         isPosition
         selectedBed={selectedBed}
@@ -70,7 +69,6 @@ describe('LocationLayoutContextPanel in position mode', () => {
   it('still renders the unplaced beds tray when beds remain to place', () => {
     render(
       <LocationLayoutContextPanel
-        mode="position"
         isPlanting={false}
         isPosition
         selectedBed={selectedBed}
@@ -112,7 +110,6 @@ describe('LocationLayoutContextPanel in position mode', () => {
 
     const { container } = renderWithClient(
       <LocationLayoutContextPanel
-        mode="plants"
         isPlanting={true}
         isPosition={false}
         editor={buildEditor({ mode: 'plants' })}
@@ -147,7 +144,6 @@ describe('LocationLayoutContextPanel in position mode', () => {
 
     const { container } = renderWithClient(
       <LocationLayoutContextPanel
-        mode="plants"
         isPlanting={true}
         isPosition={false}
         editor={buildEditor({ mode: 'plants' })}

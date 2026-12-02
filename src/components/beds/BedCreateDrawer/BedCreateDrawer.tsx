@@ -117,9 +117,9 @@ export default function BedCreateDrawer({
         width={480}
       >
         {isOpen && (
-          <div
+          <dialog
             className="bed-create-drawer__dialog"
-            role="dialog"
+            open
             aria-modal="true"
             aria-labelledby="bed-drawer-title"
           >
@@ -319,7 +319,7 @@ export default function BedCreateDrawer({
                   : t('bed.form.submit')}
               </Button>
             </div>
-          </div>
+          </dialog>
         )}
       </Drawer>
 

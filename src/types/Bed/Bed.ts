@@ -1,17 +1,12 @@
 import type { Metadata } from '../Metadata';
-import type {
-  CropGrowthStatus,
-  PlantCoordinates,
-  PlantInstanceLifecycleStatus,
-  PlantInstanceResponse
-} from '../PlantInstance/PlantInstance';
+import type { PlantInstanceResponse } from '../PlantInstance/PlantInstance';
 
 export type {
   CropGrowthStatus,
   PlantCoordinates,
   PlantInstanceLifecycleStatus,
   PlantInstanceResponse
-};
+} from '../PlantInstance/PlantInstance';
 
 export interface LocationSummary {
   readonly id: string;

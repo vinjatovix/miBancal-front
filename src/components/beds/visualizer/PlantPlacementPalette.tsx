@@ -77,9 +77,8 @@ export default function PlantPlacementPalette({
   }
 
   return (
-    <aside
+    <section
       className="plant-placement-palette"
-      role="region"
       aria-label={t('bed.placement.palette_title')}
     >
       <div className="plant-placement-palette__header">
@@ -110,9 +109,8 @@ export default function PlantPlacementPalette({
         />
       </label>
 
-      <div
+      <fieldset
         className="plant-placement-palette__source"
-        role="group"
         aria-label={t('bed.placement.source_label')}
       >
         <button
@@ -139,7 +137,7 @@ export default function PlantPlacementPalette({
         >
           {t('bed.placement.source_favorites')}
         </button>
-      </div>
+      </fieldset>
 
       {onOpenManual && (
         <Button
@@ -224,6 +222,6 @@ export default function PlantPlacementPalette({
           })}
         </ul>
       </div>
-    </aside>
+    </section>
   );
 }

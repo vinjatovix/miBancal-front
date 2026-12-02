@@ -98,7 +98,7 @@ export function useLayoutPalettePlacement({
       setPreview(null);
       setDraggingPlant(null);
       const plant = knownPlants.current.get(plantId);
-      if (plant) void placeAt(global, toPlacingPlant(plant));
+      if (plant) placeAt(global, toPlacingPlant(plant));
     },
     [placeAt]
   );
@@ -109,7 +109,7 @@ export function useLayoutPalettePlacement({
         onClearSelection();
         return;
       }
-      void placeAt(global, toPlacingPlant(activePlant));
+      placeAt(global, toPlacingPlant(activePlant));
     },
     [activePlant, placeAt, onClearSelection]
   );

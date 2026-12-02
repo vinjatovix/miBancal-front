@@ -151,8 +151,7 @@ export default function PlantPdfExportModal({
       onDownload={() => void handleDownload()}
     >
       <PdfExportSection titleKey="plant.export.section_content">
-        <div
-          role="group"
+        <fieldset
           aria-label={t('plant.export.group_label')}
           className="pdf-export-modal__group"
         >
@@ -165,7 +164,7 @@ export default function PlantPdfExportModal({
               onChange={() => toggleSection(section)}
             />
           ))}
-        </div>
+        </fieldset>
       </PdfExportSection>
 
       {imageFailed && (

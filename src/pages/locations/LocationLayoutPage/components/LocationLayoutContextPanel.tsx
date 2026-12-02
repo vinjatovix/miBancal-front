@@ -14,7 +14,6 @@ import LayoutContextPanel, {
 } from './LayoutContextPanel';
 
 export interface LocationLayoutContextPanelProps {
-  readonly mode: LayoutEditor['mode'];
   readonly isPlanting: boolean;
   readonly isPosition: boolean;
   readonly selectedBed?: ResolvedBed;
@@ -24,7 +23,6 @@ export interface LocationLayoutContextPanelProps {
 }
 
 export default function LocationLayoutContextPanel({
-  mode,
   isPlanting,
   isPosition,
   selectedBed,
@@ -75,7 +73,6 @@ export default function LocationLayoutContextPanel({
   return (
     <>
       <LayoutContextPanel
-        mode={mode}
         open={panelOpen}
         variant={panelVariant}
         isMobileSheet={isMobileSheet}

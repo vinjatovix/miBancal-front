@@ -2,17 +2,17 @@ import { useCallback, useState } from 'react';
 
 export function useCropSelection() {
   const [selectedCropId, setSelectedCropId] = useState<string | null>(null);
-  const [selectedCropIds, setSelectedCropIdsState] = useState<
-    ReadonlySet<string>
-  >(new Set());
+  const [selectedCropIds, setSelectedCropIds] = useState<ReadonlySet<string>>(
+    new Set()
+  );
 
   const selectCrop = useCallback((id: string | null) => {
     setSelectedCropId(id);
-    setSelectedCropIdsState(id ? new Set([id]) : new Set());
+    setSelectedCropIds(id ? new Set([id]) : new Set());
   }, []);
 
-  const setSelectedCropIds = useCallback((ids: ReadonlySet<string>) => {
-    setSelectedCropIdsState(ids);
+  const replaceSelection = useCallback((ids: ReadonlySet<string>) => {
+    setSelectedCropIds(ids);
     if (ids.size === 1) {
       setSelectedCropId(Array.from(ids)[0]);
     } else if (ids.size === 0) {
@@ -21,7 +21,7 @@ export function useCropSelection() {
   }, []);
 
   const toggleCropSelection = useCallback((id: string) => {
-    setSelectedCropIdsState((prev) => {
+    setSelectedCropIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
         next.delete(id);
@@ -34,12 +34,12 @@ export function useCropSelection() {
   }, []);
 
   const clearSelection = useCallback(() => {
-    setSelectedCropIdsState(new Set());
+    setSelectedCropIds(new Set());
     setSelectedCropId(null);
   }, []);
 
   const pruneSelection = useCallback((removedIds: ReadonlySet<string>) => {
-    setSelectedCropIdsState(
+    setSelectedCropIds(
       (current) => new Set([...current].filter((id) => !removedIds.has(id)))
     );
     setSelectedCropId((current) =>
@@ -51,7 +51,7 @@ export function useCropSelection() {
     selectedCropId,
     selectedCropIds,
     selectCrop,
-    setSelectedCropIds,
+    setSelectedCropIds: replaceSelection,
     toggleCropSelection,
     clearSelection,
     pruneSelection

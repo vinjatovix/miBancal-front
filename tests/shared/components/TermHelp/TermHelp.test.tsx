@@ -79,7 +79,7 @@ describe('TermHelp', () => {
 
     await user.click(getTrigger());
 
-    await expectNoAxeViolations(container);
+    await expect(expectNoAxeViolations(container)).resolves.toBeUndefined();
   });
 
   it('does not throw and reports when the term is missing', () => {
