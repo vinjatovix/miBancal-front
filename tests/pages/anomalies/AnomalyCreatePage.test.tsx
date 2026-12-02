@@ -205,10 +205,7 @@ describe('AnomalyCreatePage', () => {
       screen.getByLabelText('URL de la fuente'),
       'https://example.com/estudio'
     );
-    await user.type(
-      screen.getByLabelText('Título (opcional)'),
-      'Estudio INIA'
-    );
+    await user.type(screen.getByLabelText('Título (opcional)'), 'Estudio INIA');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('ANOMALY DETAIL')).toBeInTheDocument();
