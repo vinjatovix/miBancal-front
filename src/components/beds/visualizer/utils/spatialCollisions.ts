@@ -31,9 +31,7 @@ export function calculateVitalRadius(spacingCmMin?: number | null): number {
 }
 
 export function calculateDistance(p1: SpatialPoint, p2: SpatialPoint): number {
-  const dx = p2.x - p1.x;
-  const dy = p2.y - p1.y;
-  return Math.sqrt(dx * dx + dy * dy);
+  return Math.hypot(p2.x - p1.x, p2.y - p1.y);
 }
 
 export function evaluateCollision(

@@ -7,7 +7,7 @@ import LayoutContextPanel from '../../../../src/pages/locations/LocationLayoutPa
 describe('LayoutContextPanel', () => {
   it('does not render children when open is false', () => {
     render(
-      <LayoutContextPanel mode="read" open={false} variant="none">
+      <LayoutContextPanel open={false} variant="none">
         <div>Panel content</div>
       </LayoutContextPanel>
     );
@@ -17,7 +17,7 @@ describe('LayoutContextPanel', () => {
 
   it('renders children inside contextual panel container when open is true', () => {
     render(
-      <LayoutContextPanel mode="position" open={true} variant="tray">
+      <LayoutContextPanel open={true} variant="tray">
         <div>Bandeja de bancales</div>
       </LayoutContextPanel>
     );
@@ -31,7 +31,6 @@ describe('LayoutContextPanel', () => {
 
     render(
       <LayoutContextPanel
-        mode="plants"
         open={true}
         variant="palette"
         onRequestClose={onRequestClose}
@@ -49,12 +48,7 @@ describe('LayoutContextPanel', () => {
     const user = userEvent.setup();
 
     render(
-      <LayoutContextPanel
-        mode="position"
-        open={true}
-        variant="properties"
-        isMobileSheet={true}
-      >
+      <LayoutContextPanel open={true} variant="properties" isMobileSheet={true}>
         <button type="button">Primero</button>
         <button type="button">Segundo</button>
       </LayoutContextPanel>
@@ -71,14 +65,26 @@ describe('LayoutContextPanel', () => {
     expect(document.activeElement).toBe(firstButton);
   });
 
+  it('lets Tab leave the docked panel instead of trapping focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <LayoutContextPanel open={true} variant="properties">
+          <button type="button">Dentro</button>
+        </LayoutContextPanel>
+        <button type="button">Fuera</button>
+      </>
+    );
+    screen.getByRole('button', { name: 'Dentro' }).focus();
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Fuera' })).toHaveFocus();
+  });
+
   it('renders mobile dialog with role dialog and accessible name', () => {
     render(
-      <LayoutContextPanel
-        mode="plants"
-        open={true}
-        variant="palette"
-        isMobileSheet={true}
-      >
+      <LayoutContextPanel open={true} variant="palette" isMobileSheet={true}>
         <div>Contenido móvil</div>
       </LayoutContextPanel>
     );
@@ -88,12 +94,7 @@ describe('LayoutContextPanel', () => {
 
   it('renders a dedicated backdrop when rendered as a mobile sheet', () => {
     const { container } = render(
-      <LayoutContextPanel
-        mode="plants"
-        open={true}
-        variant="palette"
-        isMobileSheet={true}
-      >
+      <LayoutContextPanel open={true} variant="palette" isMobileSheet={true}>
         <p>Catálogo</p>
       </LayoutContextPanel>
     );
@@ -108,7 +109,7 @@ describe('LayoutContextPanel', () => {
 
   it('renders a docked region without mobile backdrop when not a mobile sheet', () => {
     const { container } = render(
-      <LayoutContextPanel mode="position" open={true} variant="properties">
+      <LayoutContextPanel open={true} variant="properties">
         <p>Propiedades</p>
       </LayoutContextPanel>
     );

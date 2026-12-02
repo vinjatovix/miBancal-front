@@ -108,9 +108,9 @@ export default function LayersPopoverButton({
       </button>
 
       {isOpen && (
-        <div
+        <dialog
           className="layers-popover-button__popover"
-          role="dialog"
+          open
           aria-modal="true"
           aria-label={t('bed.layout.layers_popover_title')}
         >
@@ -118,9 +118,8 @@ export default function LayersPopoverButton({
             <span>{t('bed.layout.layers_popover_title')}</span>
           </div>
 
-          <div
+          <fieldset
             className="layers-popover-button__switches"
-            role="group"
             aria-label={t('bed.layout.layers_group_label')}
           >
             <label className="layers-popover-button__row">
@@ -258,9 +257,8 @@ export default function LayersPopoverButton({
               </button>
             </label>
 
-            <div
+            <fieldset
               className="layers-popover-button__sublist"
-              role="group"
               aria-label={t('bed.grids.group_label')}
             >
               {BED_GRID_LAYERS.map((layer) => {
@@ -299,9 +297,9 @@ export default function LayersPopoverButton({
                   </label>
                 );
               })}
-            </div>
-          </div>
-        </div>
+            </fieldset>
+          </fieldset>
+        </dialog>
       )}
     </div>
   );

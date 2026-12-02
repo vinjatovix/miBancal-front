@@ -25,7 +25,7 @@ export function AnomalyImageCarousel({ images, anomalyName }: Props) {
     setCurrentIndex((prev) => (prev + 1) % count);
   }, [count]);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       prevSlide();
@@ -44,8 +44,6 @@ export function AnomalyImageCarousel({ images, anomalyName }: Props) {
       className="anomaly-carousel"
       aria-roledescription={t('anomaly.carousel.roledescription')}
       aria-label={t('anomaly.carousel.label')}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
     >
       <div className="anomaly-carousel__stage">
         <button
@@ -53,6 +51,7 @@ export function AnomalyImageCarousel({ images, anomalyName }: Props) {
           className="anomaly-carousel__nav anomaly-carousel__nav--prev"
           aria-label={t('anomaly.carousel.prev')}
           onClick={prevSlide}
+          onKeyDown={handleKeyDown}
         >
           <Icon name="chevron_left" decorative />
         </button>
@@ -94,6 +93,7 @@ export function AnomalyImageCarousel({ images, anomalyName }: Props) {
           className="anomaly-carousel__nav anomaly-carousel__nav--next"
           aria-label={t('anomaly.carousel.next')}
           onClick={nextSlide}
+          onKeyDown={handleKeyDown}
         >
           <Icon name="chevron_right" decorative />
         </button>
@@ -113,6 +113,7 @@ export function AnomalyImageCarousel({ images, anomalyName }: Props) {
             })}
             aria-current={index === currentIndex ? 'true' : undefined}
             onClick={() => setCurrentIndex(index)}
+            onKeyDown={handleKeyDown}
           />
         ))}
       </div>

@@ -30,7 +30,7 @@ export function useBeds(): UseBedsReturn {
   const setLocationFilter = (newLocationId?: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (newLocationId && newLocationId.trim()) {
+      if (newLocationId?.trim()) {
         next.set('locationId', newLocationId.trim());
       } else {
         next.delete('locationId');

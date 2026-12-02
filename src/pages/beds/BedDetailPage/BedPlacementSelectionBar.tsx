@@ -22,9 +22,8 @@ export function BedPlacementSelectionBar({
   if (selectedCropIds.size > 1) {
     const countStr = String(selectedCropIds.size);
     return (
-      <div
+      <fieldset
         className="bed-detail-page__selection"
-        role="group"
         aria-label={t('bed.placement.group_selected_count', {
           count: countStr
         })}
@@ -40,15 +39,14 @@ export function BedPlacementSelectionBar({
         <Button variant="danger" size="sm" onClick={onDeleteGroup}>
           {t('bed.placement.delete_selected_crops', { count: countStr })}
         </Button>
-      </div>
+      </fieldset>
     );
   }
 
   if (selectedCrop) {
     return (
-      <div
+      <fieldset
         className="bed-detail-page__selection"
-        role="group"
         aria-label={t('bed.placement.adjust_label', {
           name: selectedCrop.commonName
         })}
@@ -66,7 +64,7 @@ export function BedPlacementSelectionBar({
             name: selectedCrop.commonName
           })}
         </Button>
-      </div>
+      </fieldset>
     );
   }
 

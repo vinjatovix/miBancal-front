@@ -142,10 +142,7 @@ describe('AnomalyImageCarousel', () => {
       <AnomalyImageCarousel images={testImages} anomalyName="Pulgón verde" />
     );
 
-    const region = screen.getByRole('region', {
-      name: 'Galería de imágenes de la anomalía'
-    });
-    region.focus();
+    screen.getByRole('button', { name: 'Imagen siguiente' }).focus();
     await user.keyboard('{ArrowRight}');
 
     expect(
@@ -156,6 +153,29 @@ describe('AnomalyImageCarousel', () => {
 
     expect(screen.getByAltText('Colonia de pulgón verde')).toBeInTheDocument();
   });
+
+  it.each(['Imagen anterior', 'Ir a la imagen 1 de 3'])(
+    'navigates with arrow keys while "%s" has focus',
+    async (controlName) => {
+      const user = userEvent.setup();
+      render(
+        <AnomalyImageCarousel images={testImages} anomalyName="Pulgón verde" />
+      );
+
+      screen.getByRole('button', { name: controlName }).focus();
+      await user.keyboard('{ArrowRight}');
+
+      expect(
+        screen.getByAltText('Detalle de hojas deformadas')
+      ).toBeInTheDocument();
+
+      await user.keyboard('{ArrowLeft}');
+
+      expect(
+        screen.getByAltText('Colonia de pulgón verde')
+      ).toBeInTheDocument();
+    }
+  );
 
   it('renders caption title and source attribution when present', () => {
     render(

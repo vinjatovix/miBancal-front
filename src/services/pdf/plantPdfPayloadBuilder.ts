@@ -23,7 +23,7 @@ type Rows = readonly PlantPdfContentRow[];
 const NAVIGABLE_URL_PATTERN = /^https?:\/\//i;
 
 function formatRange(range: Range | undefined): string | null {
-  if (!range || range.min == null || range.max == null) {
+  if (range?.min == null || range.max == null) {
     return null;
   }
   if (range.min === range.max) {

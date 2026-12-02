@@ -20,7 +20,7 @@ export default function AdminNavDrawer({
 }: NavDrawerProps) {
   const { user, logout } = useAuth();
   const navigate = useReportedNavigate('admin-nav');
-  const drawerRef = useRef<HTMLElement | null>(null);
+  const drawerRef = useRef<HTMLDialogElement | null>(null);
 
   const handleLogout = useCallback(() => {
     logout();
@@ -89,9 +89,9 @@ export default function AdminNavDrawer({
         tabIndex={-1}
         aria-hidden="true"
       />
-      <aside
+      <dialog
         id="app-nav-dialog"
-        role="dialog"
+        open
         aria-modal="true"
         aria-label={t('app.nav.menu_title')}
         className="nav-drawer"
@@ -131,7 +131,7 @@ export default function AdminNavDrawer({
             </button>
           </section>
         </div>
-      </aside>
+      </dialog>
     </>
   );
 }

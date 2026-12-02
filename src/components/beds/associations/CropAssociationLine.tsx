@@ -8,27 +8,25 @@ export interface CropAssociationLineProps {
   readonly onSelect?: (link: ActiveAssociationLink) => void;
 }
 
+function resolveLinkLabelKey(link: ActiveAssociationLink) {
+  if (link.isWarningPriority) {
+    return 'bed.associations.link_warning_priority_label';
+  }
+  if (link.visualPolarity === 'beneficial') {
+    return 'bed.associations.link_beneficial_label';
+  }
+  return 'bed.associations.link_detrimental_label';
+}
+
 export default function CropAssociationLine({
   link,
   onSelect
 }: CropAssociationLineProps) {
-  const accessibleLabel = link.isWarningPriority
-    ? t('bed.associations.link_warning_priority_label', {
-        plantA: link.cropA.commonName,
-        plantB: link.cropB.commonName,
-        distance: link.distanceCm
-      })
-    : link.visualPolarity === 'beneficial'
-      ? t('bed.associations.link_beneficial_label', {
-          plantA: link.cropA.commonName,
-          plantB: link.cropB.commonName,
-          distance: link.distanceCm
-        })
-      : t('bed.associations.link_detrimental_label', {
-          plantA: link.cropA.commonName,
-          plantB: link.cropB.commonName,
-          distance: link.distanceCm
-        });
+  const accessibleLabel = t(resolveLinkLabelKey(link), {
+    plantA: link.cropA.commonName,
+    plantB: link.cropB.commonName,
+    distance: link.distanceCm
+  });
 
   const handlePointerDown = (event: React.PointerEvent) => {
     event.stopPropagation();

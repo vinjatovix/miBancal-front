@@ -144,21 +144,23 @@ export async function renderResourceQrGrid(
     return;
   }
 
+  const matrices = await Promise.all(
+    section.entries.map((entry) => createQrMatrix(entry.url))
+  );
   let column = 0;
   let rowTopYMm = flow.y;
-  for (const entry of section.entries) {
+  section.entries.forEach((entry, index) => {
     if (column === 0) {
       flow.ensureSpace(CARD_HEIGHT_MM + CARD_ROW_GAP_MM);
       rowTopYMm = flow.y;
     }
-    const matrix = await createQrMatrix(entry.url);
-    drawCard(doc, flow, entry, matrix, column, rowTopYMm);
+    drawCard(doc, flow, entry, matrices[index], column, rowTopYMm);
     column += 1;
     if (column === COLUMNS) {
       column = 0;
       flow.advance(CARD_HEIGHT_MM + CARD_ROW_GAP_MM);
     }
-  }
+  });
   if (column !== 0) {
     flow.advance(CARD_HEIGHT_MM + CARD_ROW_GAP_MM);
   }

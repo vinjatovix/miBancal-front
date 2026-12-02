@@ -525,7 +525,6 @@ export default function LocationLayoutView({
           />
 
           <LocationLayoutContextPanel
-            mode={editor.mode}
             isPlanting={isPlanting}
             isPosition={isPosition}
             selectedBed={selectedBed}

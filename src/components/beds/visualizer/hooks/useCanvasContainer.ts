@@ -17,11 +17,7 @@ export function useCanvasContainer() {
       const roundedHeight = Math.round(height);
       if (roundedWidth > 0 && roundedHeight > 0) {
         setContainerDimensions((prev) => {
-          if (
-            prev &&
-            prev.width === roundedWidth &&
-            prev.height === roundedHeight
-          ) {
+          if (prev?.width === roundedWidth && prev.height === roundedHeight) {
             return prev;
           }
           return { width: roundedWidth, height: roundedHeight };

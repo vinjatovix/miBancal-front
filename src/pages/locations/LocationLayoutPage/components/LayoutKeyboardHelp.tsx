@@ -9,7 +9,7 @@ import './layoutKeyboardHelp.css';
 
 export default function LayoutKeyboardHelp(): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const handleOpen = useCallback(() => setIsOpen(true), []);
   const handleClose = useCallback(() => setIsOpen(false), []);
@@ -49,10 +49,10 @@ export default function LayoutKeyboardHelp(): JSX.Element {
             aria-hidden="true"
             onClick={handleClose}
           />
-          <div
+          <dialog
             ref={dialogRef}
             className="layout-keyboard-help__dialog"
-            role="dialog"
+            open
             aria-modal="true"
             aria-label={t('bed.layout.shortcuts_title')}
           >
@@ -91,7 +91,7 @@ export default function LayoutKeyboardHelp(): JSX.Element {
                 {t('bed.layout.shortcuts_close')}
               </Button>
             </div>
-          </div>
+          </dialog>
         </div>
       )}
     </div>

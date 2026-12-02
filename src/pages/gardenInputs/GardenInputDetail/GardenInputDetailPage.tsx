@@ -135,7 +135,7 @@ export default function GardenInputDetailPage() {
           onClose={() => setIsDeleteOpen(false)}
           onDeleted={() => {
             setIsDeleteOpen(false);
-            void navigate('/garden-inputs');
+            navigate('/garden-inputs');
           }}
           onReload={() => {
             query.refetch().catch(reportRejection('garden-input-detail'));

@@ -75,6 +75,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 .layers-popover-button__row {
@@ -128,8 +132,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
+  min-width: 0;
+  margin: 0;
   margin-inline-start: var(--space-sm);
+  padding: 0;
   padding-inline-start: var(--space-sm);
+  border: none;
   border-inline-start: 1px solid var(--color-border-decor);
 }
 

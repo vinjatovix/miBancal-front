@@ -90,7 +90,7 @@ export default function BedsPage(): ReactElement {
         </div>
       )}
 
-      {!isLoading && !isError && beds && beds.length === 0 && (
+      {!isLoading && !isError && beds?.length === 0 && (
         <section className="beds-page__empty">
           <Icon name="yard" decorative />
           <h2 className="beds-page__empty-title">

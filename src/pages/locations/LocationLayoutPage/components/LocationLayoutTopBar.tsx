@@ -35,6 +35,18 @@ export interface LocationLayoutTopBarProps {
   readonly isMobile?: boolean;
 }
 
+function resolveSavePlantingLabel(
+  isSaving: boolean,
+  hasChanges: boolean,
+  pendingCount: number
+): string {
+  if (isSaving) return t('bed.placement.saving');
+  if (!hasChanges) return t('bed.placement.save_changes');
+  return t('bed.placement.save_changes_count', {
+    count: String(pendingCount)
+  });
+}
+
 export default function LocationLayoutTopBar({
   mode,
   onModeChange,
@@ -92,13 +104,11 @@ export default function LocationLayoutTopBar({
                 onClick={onSavePlanting}
                 disabled={!hasPlantingChanges || isSavingPlacement}
               >
-                {isSavingPlacement
-                  ? t('bed.placement.saving')
-                  : hasPlantingChanges
-                    ? t('bed.placement.save_changes_count', {
-                        count: String(pendingPlantingCount)
-                      })
-                    : t('bed.placement.save_changes')}
+                {resolveSavePlantingLabel(
+                  isSavingPlacement,
+                  hasPlantingChanges,
+                  pendingPlantingCount
+                )}
               </Button>
             </div>
           )}
@@ -126,9 +136,8 @@ export default function LocationLayoutTopBar({
             </div>
           )}
           {isPosition && (
-            <div
+            <fieldset
               className="layout-snap-toggle-group"
-              role="group"
               aria-label={t('bed.layout.snap_group_label')}
             >
               <SnapToggle
@@ -149,7 +158,7 @@ export default function LocationLayoutTopBar({
                 shortLabel={t('bed.layout.neighbor_snap_short')}
                 iconOnly={isMobile}
               />
-            </div>
+            </fieldset>
           )}
           <Button
             variant="secondary"

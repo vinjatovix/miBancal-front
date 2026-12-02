@@ -62,6 +62,18 @@ textarea {
   font: inherit;
 }
 
+dialog:not(:modal) {
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
 input:not([type='checkbox']):not([type='radio']):not([type='range']),
 select,
 textarea {

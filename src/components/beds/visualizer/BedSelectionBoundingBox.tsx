@@ -8,9 +8,15 @@ export interface BedSelectionBoundingBoxProps {
   readonly boundingBox: GroupBoundingBox | null;
   readonly isDraggingGroup?: boolean;
   readonly hasConflict?: boolean;
-  readonly onDuplicateGroup?: () => void;
-  readonly onDeleteGroup?: () => void;
-  readonly onClearSelection?: () => void;
+}
+
+function resolveStatusClass(
+  hasConflict: boolean,
+  isDraggingGroup: boolean
+): string {
+  if (hasConflict) return 'is-conflict';
+  if (isDraggingGroup) return 'is-dragging';
+  return '';
 }
 
 export function BedSelectionBoundingBox({
@@ -26,11 +32,7 @@ export function BedSelectionBoundingBox({
     count: String(boundingBox.count)
   });
 
-  const statusClass = hasConflict
-    ? 'is-conflict'
-    : isDraggingGroup
-      ? 'is-dragging'
-      : '';
+  const statusClass = resolveStatusClass(hasConflict, isDraggingGroup);
 
   return (
     <g className="bed-selection-bounding-box" aria-hidden="true">

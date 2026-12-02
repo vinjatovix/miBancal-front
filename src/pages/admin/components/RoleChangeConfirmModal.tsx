@@ -41,7 +41,7 @@ export function RoleChangeConfirmModal({
   role,
   isLoading = false
 }: Props) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
@@ -121,9 +121,9 @@ export function RoleChangeConfirmModal({
           onClick={onCancel}
         />
       )}
-      <div
+      <dialog
         ref={dialogRef}
-        role="dialog"
+        open
         aria-modal="true"
         aria-labelledby="modal-title"
         className="admin-modal-card"
@@ -229,7 +229,7 @@ export function RoleChangeConfirmModal({
             <span>{t('admin.confirm_button')}</span>
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }

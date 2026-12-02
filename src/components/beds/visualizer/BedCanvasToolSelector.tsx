@@ -22,7 +22,15 @@ export interface BedCanvasToolSelectorProps {
   ) => void;
 }
 
-const BRUSH_PATTERNS: readonly BrushPatternType[] = [
+const BRUSH_PATTERN_LABEL_KEYS = {
+  'single-row': 'bed.placement.brush_single_row',
+  'double-row': 'bed.placement.brush_double_row',
+  'staggered-triangle': 'bed.placement.brush_staggered_triangle'
+} as const satisfies Partial<Record<BrushPatternType, string>>;
+
+type SelectableBrushPattern = keyof typeof BRUSH_PATTERN_LABEL_KEYS;
+
+const BRUSH_PATTERNS: readonly SelectableBrushPattern[] = [
   'single-row',
   'double-row',
   'staggered-triangle'
@@ -96,12 +104,7 @@ export function BedCanvasToolSelector({
         >
           {BRUSH_PATTERNS.map((pattern) => {
             const isPatternActive = activeBrushPattern === pattern;
-            const labelKey =
-              pattern === 'single-row'
-                ? 'bed.placement.brush_single_row'
-                : pattern === 'double-row'
-                  ? 'bed.placement.brush_double_row'
-                  : 'bed.placement.brush_staggered_triangle';
+            const labelKey = BRUSH_PATTERN_LABEL_KEYS[pattern];
 
             return (
               <button

@@ -4,23 +4,40 @@ import {
   useRef,
   useState,
   type JSX,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode
 } from 'react';
 
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 
 export type ContextPanelVariant = 'palette' | 'tray' | 'properties' | 'none';
 
 export interface LayoutContextPanelProps {
-  readonly mode: LayoutMode;
   readonly open: boolean;
   readonly variant: ContextPanelVariant;
   readonly onRequestClose?: () => void;
   readonly isMobileSheet?: boolean;
   readonly children?: ReactNode;
+}
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function trapTabWithin(container: HTMLElement, event: KeyboardEvent): void {
+  const focusables =
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+  if (focusables.length === 0) return;
+
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function getVariantTitle(variant: ContextPanelVariant): string {
@@ -37,7 +54,7 @@ export default function LayoutContextPanel({
   isMobileSheet = false,
   children
 }: LayoutContextPanelProps): JSX.Element | null {
-  const panelRef = useRef<HTMLElement>(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
   const dragStartRef = useRef<number | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -85,39 +102,20 @@ export default function LayoutContextPanel({
   useEffect(() => {
     if (!open) return;
 
-    const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
+    const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         onRequestClose?.();
+        return;
+      }
+      if (event.key === 'Tab' && sheetRef.current) {
+        trapTabWithin(sheetRef.current, event);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onRequestClose]);
-
-  const handleTrapTab = useCallback(
-    (event: KeyboardEvent<HTMLElement>): void => {
-      if (event.key !== 'Tab' || !panelRef.current) return;
-
-      const focusables = panelRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    },
-    []
-  );
 
   if (!open || variant === 'none') {
     return null;
@@ -135,15 +133,14 @@ export default function LayoutContextPanel({
           aria-hidden="true"
           onClick={() => onRequestClose?.()}
         />
-        <section
-          ref={panelRef}
+        <dialog
+          ref={sheetRef}
+          open
           className={`layout-context-panel layout-context-panel--sheet ${
             isDragging ? 'layout-context-panel--dragging' : ''
           }`}
-          role="dialog"
           aria-modal="true"
           aria-label={title}
-          onKeyDown={handleTrapTab}
           style={
             dragOffset > 0
               ? { transform: `translateY(${dragOffset}px)` }
@@ -160,20 +157,17 @@ export default function LayoutContextPanel({
             <div className="layout-context-panel__handle" aria-hidden="true" />
           </div>
           <div className="layout-context-panel__content">{children}</div>
-        </section>
+        </dialog>
       </div>
     );
   }
 
   return (
-    <aside
-      ref={panelRef}
+    <section
       className="layout-context-panel layout-context-panel--docked"
-      role="region"
       aria-label={title}
-      onKeyDown={handleTrapTab}
     >
       <div className="layout-context-panel__content">{children}</div>
-    </aside>
+    </section>
   );
 }
