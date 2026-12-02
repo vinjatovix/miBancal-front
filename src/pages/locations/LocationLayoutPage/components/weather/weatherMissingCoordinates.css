@@ -1,0 +1,26 @@
+.weather-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  text-align: center;
+  padding: var(--space-xl) var(--space-md);
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.weather-missing__icon {
+  color: var(--color-fg-muted);
+}
+
+.weather-missing__title {
+  margin: 0;
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+}
+
+.weather-missing__text {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}

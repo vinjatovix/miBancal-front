@@ -1,0 +1,53 @@
+.location-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  background-color: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-full);
+}
+
+.location-view-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.5rem;
+  padding: var(--space-xs) var(--space-md);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  font: var(--type-label-lg);
+  color: var(--color-fg-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fade) ease,
+    color var(--motion-fade) ease;
+}
+
+.location-view-tabs__tab:hover:not(:disabled) {
+  color: var(--color-fg);
+}
+
+.location-view-tabs__tab.is-active {
+  background-color: var(--color-bg-surface);
+  color: var(--color-primary);
+  box-shadow: var(--elevation-1);
+}
+
+.location-view-tabs__tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (pointer: coarse) {
+  .location-view-tabs {
+    width: 100%;
+  }
+
+  .location-view-tabs__tab {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}

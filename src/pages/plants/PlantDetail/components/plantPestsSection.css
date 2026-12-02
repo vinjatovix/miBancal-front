@@ -1,0 +1,75 @@
+.plant-pests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.plant-pests__group-title {
+  margin: 0 0 var(--space-xs);
+  font: var(--type-label-lg);
+  color: var(--color-fg-muted);
+}
+
+.plant-pests__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plant-pests__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--target-min);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-sunken);
+  color: var(--color-fg-link);
+  font: var(--type-body-md);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fade) ease,
+    border-color var(--motion-fade) ease;
+}
+
+.plant-pests__link:hover {
+  border-color: var(--color-secondary-border);
+  background-color: var(--color-bg-hover);
+}
+
+.plant-pests__link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.plant-pests__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-fg-muted);
+}
+
+.plant-pests__error p {
+  margin: 0;
+}
+
+.plant-pests__retry {
+  min-height: var(--target-min);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-secondary-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-secondary-fg);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+
+.plant-pests__retry:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
