@@ -1,6 +1,6 @@
 import type { AuthSession } from '../../types/auth';
 import { isTokenExpired, parseJwtPayload } from './jwt';
-import { consumeSessionTransferToken } from './sessionTransfer';
+import { purgeLegacySessionTransferEntries } from './sessionTransfer';
 
 export const AUTH_TOKEN_STORAGE_KEY = 'auth_token';
 export const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
@@ -63,25 +63,9 @@ export function buildSessionFromToken(token: string): AuthSession | null {
 }
 
 export function getInitialSession(): AuthSession | null {
+  purgeLegacySessionTransferEntries();
   const storedToken = getStoredToken();
-  if (storedToken) {
-    const session = buildSessionFromToken(storedToken);
-    if (session) {
-      consumeSessionTransferToken();
-      return session;
-    }
-  }
-
-  const transferredToken = consumeSessionTransferToken();
-  if (transferredToken) {
-    const session = buildSessionFromToken(transferredToken);
-    if (session) {
-      setStoredToken(transferredToken);
-      return session;
-    }
-  }
-
-  return null;
+  return storedToken ? buildSessionFromToken(storedToken) : null;
 }
 
 export function subscribeToSessionPurge(listener: PurgeListener): () => void {
