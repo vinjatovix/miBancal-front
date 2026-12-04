@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
+import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import {
   batchPlacePlantInstances,
@@ -243,17 +244,23 @@ describe('useLayoutPlantingDraft', () => {
     expect(result.current.hasChanges).toBe(true);
   });
 
-  it('drops persisted creations on partial failure so a retry does not duplicate them', async () => {
-    const existing = buildCropPlacementItem({
+  it('removes crops before moving them and moves them before planting new ones', async () => {
+    const toDelete = buildCropPlacementItem({
       id: 'c1',
       bedId: BED_ID,
       version: 2,
       position: { x: 50, y: 50 }
     });
+    const toMove = buildCropPlacementItem({
+      id: 'c2',
+      bedId: BED_ID,
+      version: 4,
+      position: { x: 150, y: 150 }
+    });
+    mockedBatchRemove.mockResolvedValue(undefined);
+    mockedBatchUpdate.mockResolvedValue({ data: [] });
     mockedBatchPlace.mockResolvedValue({ data: [] });
-    mockedBatchUpdate.mockRejectedValue(new PreconditionFailedError());
-
-    const { result } = renderDraft(buildServer([existing]));
+    const { result } = renderDraft(buildServer([toDelete, toMove]));
 
     act(() => {
       result.current.addCrop({
@@ -261,23 +268,221 @@ describe('useLayoutPlantingDraft', () => {
         plantId: 'np',
         commonName: 'Nueva',
         vitalRadius: 20,
+        position: { x: 50, y: 50 }
+      });
+    });
+    act(() => result.current.moveCrop('c2', { x: 160, y: 160 }));
+    act(() => result.current.removeCrops(['c1']));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    const [removeOrder] = mockedBatchRemove.mock.invocationCallOrder;
+    const [updateOrder] = mockedBatchUpdate.mock.invocationCallOrder;
+    const [placeOrder] = mockedBatchPlace.mock.invocationCallOrder;
+    expect(removeOrder).toBeLessThan(updateOrder);
+    expect(updateOrder).toBeLessThan(placeOrder);
+  });
+
+  it('shows a saved creation once when the server returns it before the draft is cleared', () => {
+    const { result, rerender } = renderHook(
+      ({ cropsByBed }) =>
+        useLayoutPlantingDraft({
+          cropsByBed,
+          invalidateBed: vi.fn().mockResolvedValue(undefined)
+        }),
+      { initialProps: { cropsByBed: buildServer([]) } }
+    );
+    let createdId = '';
+    act(() => {
+      createdId = result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'np',
+        commonName: 'Nueva',
+        vitalRadius: 20,
         position: { x: 80, y: 80 }
       });
     });
-    act(() => result.current.moveCrop('c1', { x: 60, y: 60 }));
 
-    let status: string | undefined;
-    await act(async () => {
-      status = await result.current.save();
+    rerender({
+      cropsByBed: buildServer([
+        buildCropPlacementItem({
+          id: createdId,
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 80, y: 80 }
+        })
+      ])
     });
 
-    expect(status).toBe('conflict');
-    expect(mockedBatchPlace).toHaveBeenCalledTimes(1);
-    expect(result.current.pendingCount).toBe(1);
-    expect(
-      result.current.effectiveCropsByBed
-        .get(BED_ID)
-        ?.some((crop) => crop.plantId === 'np')
-    ).toBe(false);
+    const ids = result.current.effectiveCropsByBed
+      .get(BED_ID)
+      ?.map((crop) => crop.id);
+    expect(ids).toEqual([createdId]);
+  });
+
+  it('sends a new crop with the id it got in the draft', async () => {
+    mockedBatchPlace.mockResolvedValue({ data: [] });
+    const { result } = renderDraft(buildServer([]));
+
+    let createdId = '';
+    act(() => {
+      createdId = result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'np',
+        commonName: 'Nueva',
+        vitalRadius: 20,
+        position: { x: 80, y: 80 }
+      });
+    });
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(mockedBatchPlace).toHaveBeenCalledWith({
+      bedId: BED_ID,
+      items: [expect.objectContaining({ id: createdId })]
+    });
+  });
+
+  describe('with changes in several beds', () => {
+    const OTHER_BED_ID = '0b8a4c55-6d0e-4a1e-9f3c-7c2b9e5d1a10';
+    const a1 = buildCropPlacementItem({
+      id: 'a1',
+      bedId: BED_ID,
+      version: 1,
+      position: { x: 10, y: 10 }
+    });
+    const a2 = buildCropPlacementItem({ id: 'a2', bedId: BED_ID, version: 2 });
+    const b1 = buildCropPlacementItem({
+      id: 'b1',
+      bedId: OTHER_BED_ID,
+      version: 3,
+      position: { x: 10, y: 10 }
+    });
+    const b2 = buildCropPlacementItem({
+      id: 'b2',
+      bedId: OTHER_BED_ID,
+      version: 4
+    });
+    const twoBeds = new Map([
+      [BED_ID, [a1, a2]],
+      [OTHER_BED_ID, [b1, b2]]
+    ]);
+
+    it('sends one update and one removal request per bed', async () => {
+      mockedBatchUpdate.mockResolvedValue({ data: [] });
+      mockedBatchRemove.mockResolvedValue(undefined);
+      const { result } = renderDraft(twoBeds);
+
+      act(() => result.current.moveCrop('a1', { x: 20, y: 20 }));
+      act(() => result.current.moveCrop('b1', { x: 30, y: 30 }));
+      act(() => result.current.removeCrops(['a2', 'b2']));
+
+      let status: string | undefined;
+      await act(async () => {
+        status = await result.current.save();
+      });
+
+      expect(status).toBe('ok');
+      expect(mockedBatchUpdate).toHaveBeenCalledTimes(2);
+      expect(mockedBatchUpdate).toHaveBeenCalledWith({
+        items: [{ id: 'a1', version: 1, position: { x: 20, y: 20 } }]
+      });
+      expect(mockedBatchUpdate).toHaveBeenCalledWith({
+        items: [{ id: 'b1', version: 3, position: { x: 30, y: 30 } }]
+      });
+      expect(mockedBatchRemove).toHaveBeenCalledTimes(2);
+      expect(mockedBatchRemove).toHaveBeenCalledWith({
+        items: [{ id: 'a2', version: 2 }]
+      });
+      expect(mockedBatchRemove).toHaveBeenCalledWith({
+        items: [{ id: 'b2', version: 4 }]
+      });
+    });
+
+    it('keeps only the changes of the bed that failed after a partial save', async () => {
+      mockedBatchUpdate
+        .mockResolvedValueOnce({ data: [] })
+        .mockRejectedValueOnce(new ApiError('Bad request', 400));
+      const { result } = renderDraft(twoBeds);
+
+      act(() => result.current.moveCrop('a1', { x: 20, y: 20 }));
+      act(() => result.current.moveCrop('b1', { x: 30, y: 30 }));
+
+      let status: string | undefined;
+      await act(async () => {
+        status = await result.current.save();
+      });
+
+      expect(status).toBe('error');
+      expect(result.current.pendingCount).toBe(1);
+      const remaining = result.current.effectiveCropsByBed;
+      expect(remaining.get(BED_ID)?.find((crop) => crop.id === 'a1')).toEqual(
+        a1
+      );
+      expect(
+        remaining.get(OTHER_BED_ID)?.find((crop) => crop.id === 'b1')?.position
+      ).toEqual({ x: 30, y: 30 });
+    });
+
+    it('keeps only the removals of the bed that failed after a partial save', async () => {
+      mockedBatchRemove
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new ApiError('Bad request', 400));
+      const { result } = renderDraft(twoBeds);
+
+      act(() => result.current.removeCrops(['a2', 'b2']));
+
+      let status: string | undefined;
+      await act(async () => {
+        status = await result.current.save();
+      });
+
+      expect(status).toBe('error');
+      expect(result.current.pendingCount).toBe(1);
+      const otherBedIds = result.current.effectiveCropsByBed
+        .get(OTHER_BED_ID)
+        ?.map((crop) => crop.id);
+      expect(otherBedIds).toEqual(['b1']);
+    });
+
+    it('drops the creations of a saved bed so a retry does not duplicate them', async () => {
+      mockedBatchPlace
+        .mockResolvedValueOnce({ data: [] })
+        .mockRejectedValueOnce(new ApiError('Conflict', 409));
+      const { result } = renderDraft(twoBeds);
+
+      act(() => {
+        result.current.addCrops([
+          {
+            bedId: BED_ID,
+            plantId: 'saved',
+            commonName: 'Guardada',
+            vitalRadius: 20,
+            position: { x: 80, y: 80 }
+          },
+          {
+            bedId: OTHER_BED_ID,
+            plantId: 'rejected',
+            commonName: 'Rechazada',
+            vitalRadius: 20,
+            position: { x: 80, y: 80 }
+          }
+        ]);
+      });
+      let status: string | undefined;
+      await act(async () => {
+        status = await result.current.save();
+      });
+
+      expect(status).toBe('error');
+      expect(result.current.pendingCount).toBe(1);
+      const plantIds = [...result.current.effectiveCropsByBed.values()]
+        .flat()
+        .filter((crop) => crop.isNew)
+        .map((crop) => crop.plantId);
+      expect(plantIds).toEqual(['rejected']);
+    });
   });
 });

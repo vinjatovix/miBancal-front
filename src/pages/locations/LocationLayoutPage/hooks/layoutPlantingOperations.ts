@@ -12,6 +12,7 @@ import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance'
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface BatchCreateCropItem {
+  readonly id: string;
   readonly plantId: string;
   readonly position: Coordinates;
 }
@@ -67,7 +68,7 @@ export async function batchCreateCrops(
   await batchPlacePlantInstances({
     bedId,
     items: items.map((item) => ({
-      id: crypto.randomUUID(),
+      id: item.id,
       plantId: item.plantId,
       position: item.position,
       growthStatus: 'planted',
@@ -103,6 +104,17 @@ export async function batchUpdateCrops(
       position: move.position
     }))
   });
+}
+
+export async function persistPerBed<T extends { readonly id: string }>(
+  itemsByBed: ReadonlyMap<string, readonly T[]>,
+  persist: (items: readonly T[], bedId: string) => Promise<void>,
+  onPersisted: (items: readonly T[]) => void
+): Promise<void> {
+  for (const [bedId, items] of itemsByBed) {
+    await persist(items, bedId);
+    onPersisted(items);
+  }
 }
 
 const DUPLICATE_MARGIN_CM = 1;

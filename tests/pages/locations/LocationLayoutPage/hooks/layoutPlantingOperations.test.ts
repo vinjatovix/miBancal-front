@@ -104,13 +104,13 @@ describe('evaluateStoredPlacement', () => {
 });
 
 describe('batchCreateCrops', () => {
-  it('submits a single batch place request with generated client ids', async () => {
+  it('submits a single batch place request reusing the draft crop ids', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 4, 10, 9, 30));
     mockedBatchPlace.mockResolvedValue({ data: [] });
     const items = [
-      { plantId: 'plant-a', position: { x: 10, y: 10 } },
-      { plantId: 'plant-b', position: { x: 30, y: 30 } }
+      { id: 'draft-a', plantId: 'plant-a', position: { x: 10, y: 10 } },
+      { id: 'draft-b', plantId: 'plant-b', position: { x: 30, y: 30 } }
     ];
 
     await batchCreateCrops(BED_ID, items);
@@ -120,14 +120,14 @@ describe('batchCreateCrops', () => {
       bedId: BED_ID,
       items: [
         {
-          id: expect.any(String),
+          id: 'draft-a',
           plantId: 'plant-a',
           position: { x: 10, y: 10 },
           growthStatus: 'planted',
           sownAt: '2026-05-10'
         },
         {
-          id: expect.any(String),
+          id: 'draft-b',
           plantId: 'plant-b',
           position: { x: 30, y: 30 },
           growthStatus: 'planted',
