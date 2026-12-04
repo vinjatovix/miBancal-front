@@ -3,12 +3,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { PreconditionFailedError } from '../../../../shared/errors/PreconditionFailedError';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { buildSavePayload } from './layoutPlantingDraftPayload';
 import {
   batchCreateCrops,
   batchDeleteCrops,
   batchUpdateCrops,
-  type BatchCreateCropItem,
-  type BatchCropMoveInput,
+  persistPerBed,
   type LayoutCreateInput
 } from './layoutPlantingOperations';
 
@@ -22,47 +22,6 @@ export interface LayoutMoveInput {
 export interface UseLayoutPlantingDraftParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly invalidateBed: (bedId: string) => Promise<void>;
-}
-
-interface SavePayload {
-  readonly affectedBedIds: ReadonlySet<string>;
-  readonly creationsByBed: ReadonlyMap<string, BatchCreateCropItem[]>;
-  readonly moves: readonly BatchCropMoveInput[];
-  readonly deletions: readonly CropPlacementItem[];
-}
-
-function buildSavePayload(
-  created: readonly CropPlacementItem[],
-  moved: ReadonlyMap<string, Coordinates>,
-  deleted: ReadonlySet<string>,
-  serverById: ReadonlyMap<string, CropPlacementItem>
-): SavePayload {
-  const affectedBedIds = new Set<string>();
-  const creationsByBed = new Map<string, BatchCreateCropItem[]>();
-  for (const crop of created) {
-    affectedBedIds.add(crop.bedId);
-    const list = creationsByBed.get(crop.bedId) ?? [];
-    list.push({ plantId: crop.plantId, position: crop.position });
-    creationsByBed.set(crop.bedId, list);
-  }
-
-  const moves: BatchCropMoveInput[] = [];
-  for (const [id, position] of moved) {
-    const crop = serverById.get(id);
-    if (!crop) continue;
-    affectedBedIds.add(crop.bedId);
-    moves.push({ id, position, version: crop.version });
-  }
-
-  const deletions: CropPlacementItem[] = [];
-  for (const id of deleted) {
-    const crop = serverById.get(id);
-    if (!crop) continue;
-    affectedBedIds.add(crop.bedId);
-    deletions.push(crop);
-  }
-
-  return { affectedBedIds, creationsByBed, moves, deletions };
 }
 
 export function useLayoutPlantingDraft({
@@ -99,12 +58,13 @@ export function useLayoutPlantingDraft({
       map.set(bedId, list);
     }
     for (const crop of created) {
+      if (serverById.has(crop.id)) continue;
       const list = map.get(crop.bedId);
       if (list) list.push(crop);
       else map.set(crop.bedId, [crop]);
     }
     return map;
-  }, [cropsByBed, created, moved, deleted]);
+  }, [cropsByBed, serverById, created, moved, deleted]);
 
   const pendingCount = created.length + moved.size + deleted.size;
   const hasChanges = pendingCount > 0;
@@ -221,6 +181,13 @@ export function useLayoutPlantingDraft({
     setDeleted(new Set());
   }, []);
 
+  const dropPersisted = useCallback((ids: ReadonlySet<string>) => {
+    if (ids.size === 0) return;
+    setCreated((prev) => prev.filter((crop) => !ids.has(crop.id)));
+    setMoved((prev) => new Map([...prev].filter(([id]) => !ids.has(id))));
+    setDeleted((prev) => new Set([...prev].filter((id) => !ids.has(id))));
+  }, []);
+
   const save = useCallback(async (): Promise<LayoutSaveStatus> => {
     if (isSaving) return 'noop';
     if (created.length === 0 && moved.size === 0 && deleted.size === 0) {
@@ -228,31 +195,30 @@ export function useLayoutPlantingDraft({
     }
     setIsSaving(true);
 
-    const { affectedBedIds, creationsByBed, moves, deletions } =
+    const { affectedBedIds, creationsByBed, movesByBed, deletionsByBed } =
       buildSavePayload(created, moved, deleted, serverById);
 
     const invalidateAll = () =>
       Promise.all(Array.from(affectedBedIds, (bedId) => invalidateBed(bedId)));
 
-    let creationsPersisted = false;
-    let movesPersisted = false;
+    const persistedIds = new Set<string>();
+    const markPersisted = (items: readonly { readonly id: string }[]) => {
+      for (const item of items) persistedIds.add(item.id);
+    };
     try {
-      await Promise.all(
-        Array.from(creationsByBed, ([bedId, items]) =>
-          batchCreateCrops(bedId, items)
-        )
+      await persistPerBed(deletionsByBed, batchDeleteCrops, markPersisted);
+      await persistPerBed(movesByBed, batchUpdateCrops, markPersisted);
+      await persistPerBed(
+        creationsByBed,
+        (items, bedId) => batchCreateCrops(bedId, items),
+        markPersisted
       );
-      creationsPersisted = true;
-      await batchUpdateCrops(moves);
-      movesPersisted = true;
-      await batchDeleteCrops(deletions);
       await invalidateAll();
       discardChanges();
       return 'ok';
     } catch (error) {
       await invalidateAll();
-      if (creationsPersisted) setCreated([]);
-      if (movesPersisted) setMoved(new Map());
+      dropPersisted(persistedIds);
       return error instanceof PreconditionFailedError ? 'conflict' : 'error';
     } finally {
       setIsSaving(false);
@@ -264,6 +230,7 @@ export function useLayoutPlantingDraft({
     deleted,
     serverById,
     discardChanges,
+    dropPersisted,
     invalidateBed
   ]);
 

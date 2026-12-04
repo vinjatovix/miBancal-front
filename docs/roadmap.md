@@ -740,7 +740,7 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
 
 ---
 
-## Épicas y funcionalidades entregadas fuera del alcance inicial (Specs 017–042, 051, 055)
+## Épicas y funcionalidades entregadas fuera del alcance inicial (Specs 017–042, 051, 055, 057–061)
 
 A lo largo del desarrollo de la aplicación se han completado especificaciones que no formaban
 parte del alcance original del catálogo, convirtiendo la aplicación en una plataforma agronómica
@@ -770,6 +770,10 @@ completa:
    - Spec 041: CRUD de ubicaciones/parcelas del usuario con geocodificación y mapas interactivos Leaflet.
 8. **Exportación de Ficha de Planta a PDF**:
    - Spec 055: Generación en cliente de fichas técnicas botánicas imprimibles con código QR y metadatos de cultivo.
+9. **Clima y anomalías**:
+   - Specs 057 y 058: Pestaña Clima en el layout de la ubicación (previsión, histórico y variables agronómicas).
+   - Specs 059 y 060: Remedios enlazados a insumos, con propósito y fuentes, en la ficha y la edición de anomalías.
+   - Spec 061: Anomalías y perfil térmico en la ficha y el formulario de planta.
 
 ---
 
@@ -949,3 +953,471 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 ```
 Al planificar una nueva temporada de siembra, los usuarios no tienen forma de consultar directamente sobre el plano qué cultivos ocuparon cada zona del bancal en el ciclo anterior. Por qué: la rotación de cultivos es esencial para evitar el agotamiento de nutrientes específicos en el suelo y prevenir la acumulación de plagas y hongos característicos de una misma familia botánica si se repite en el mismo espacio año tras año. Qué necesitamos: una modalidad de visualización dividida que muestre en paralelo el bancal de la temporada pasada (en modo de consulta histórica) y el bancal de la temporada actual (en edición activa), permitiendo comparar celda a celda la ocupación del suelo y advirtiendo cuando se intente sembrar una planta de la misma familia botánica en un área recientemente ocupada por ella.
 ```
+
+---
+
+# Roadmap del objetivo: Avisos de plagas y enfermedades según el clima
+
+> **Estado a 2026-12-02**: el backend ha cerrado con su forma final dos contratos: la perspectiva
+> de plagas y enfermedades de una ubicación (`GET /api/v1/locations/{id}/anomaly-outlook`) y los
+> recordatorios (`/api/v1/reminders` y `/api/v1/reminders/{id}`), que ya se enlazan con las
+> anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día,
+> pero en `src/` todavía no hay ningún tipo, servicio ni fixture de la perspectiva ni de los
+> recordatorios, y `CropGrowthStatus` no conoce `dead`. Este bloque se apoya en lo ya entregado:
+> la pestaña Clima del layout (specs 057 y 058), los remedios enlazados y las fuentes de las
+> anomalías (059 y 060) y las anomalías y el perfil térmico en la ficha de planta (061).
+
+| It. | Título                                        | Estado    | Evidencia / estado actual                                                                                                       |
+| --- | --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cultivos cosechados y muertos                 | Pendiente | `CropGrowthStatus` sin `dead`. Ninguna pantalla permite cambiar el estado de crecimiento: se siembra en `planted`.              |
+| 2   | Perspectiva de la zona y ventanas de plagas   | Pendiente | Ni tipos ni servicio de `anomaly-outlook`.                                                                                      |
+| 3   | Condiciones favorables día a día              | Pendiente | Depende de la 2.                                                                                                                |
+| 4   | Mis cultivos amenazados                       | Pendiente | Depende de la 2.                                                                                                                |
+| 5   | Fichas conectadas: plantas afectadas          | Parcial   | Remedios en la ficha (`include=remedies`) e insumo → anomalías hechos (059 y 060). Faltan `filter[anomaly]` y el 409 al borrar. |
+| 6   | Agenda de recordatorios                       | Pendiente | Ni tipos, ni servicio, ni ruta de `/api/v1/reminders`.                                                                          |
+| 7   | Del aviso a la acción: planificar tratamiento | Pendiente | Depende de la 4 y la 6.                                                                                                         |
+| 8   | Avisos de atención en la app                  | Pendiente | Depende de la 4. Hay que decidir antes cómo pedir el panorama de todas las ubicaciones (ver la iteración).                      |
+| 9   | Avisos de atención en el plano                | Propuesta | Depende de la 4. No la pide el backend: es una propuesta del front.                                                             |
+
+## Objetivo final
+
+Cerrar el ciclo **clima → riesgo → acción → seguimiento**. Quien cultiva sabe en cada ubicación
+qué plagas y enfermedades conviene vigilar ahora y en los próximos días según el clima de su
+zona, a qué cultivos suyos afectan y qué remedios tiene. La app se lo avisa sin que tenga que ir a
+buscarlo, le deja planificar el tratamiento en un paso, le indica si ya lo tiene planificado y le
+muestra en su agenda los recordatorios suyos y los que cree la app. Todo de forma orientativa: la
+aplicación no diagnostica ni promete que un cultivo esté a salvo.
+
+**Reglas de presentación** (obligatorias en todas las iteraciones de este bloque):
+
+- Todo es orientativo. Las fechas de plagas se presentan como «empieza a vigilar» y los tramos
+  favorables como «condiciones favorables: inspecciona o protege». Nunca «infección», «riesgo de
+  infección», «diagnóstico» ni «sin riesgo».
+- Lo que llega con `approximate: true` se muestra como aproximado: una ventana de plaga en el
+  hemisferio sur, un umbral concreto o unas condiciones que dependen de la hoja mojada.
+- El front no recalcula el riesgo: solo ordena y colorea por `attention` (`now` > `soon` >
+  `watch` > `none` > valor desconocido). No hay escala de gravedad. El color nunca es la única
+  señal: siempre va con icono y texto, usa solo los tokens de `src/styles/tokens.css` y cumple el
+  contraste de `check:contrast`.
+- Compatibilidad hacia delante: un valor de enum desconocido se trata como «no disponible». No
+  rompe la UI ni oculta la entrada o el recordatorio. Aplica a `attention`, `reason` y `warnings`
+  de la perspectiva, y a `cause.kind`, `outlookEntry`, `deferral.reason` y `resolutionCode` de
+  los recordatorios. Por prudencia, se aplica a todos los enums de ambas respuestas.
+- Las fechas son `CalendarDate`. Se formatean sin pasar por `new Date('YYYY-MM-DD')`, que desplaza
+  un día según la zona horaria. El «hoy» de la perspectiva es `asOf`, no el reloj del dispositivo.
+- «Sin información todavía» (`cropsWithoutAnomalyList`) nunca se presenta como «sin riesgo».
+- El front nunca envía `origin`, `cause`, `deferral` ni `resolutionCode` (400), ni `anomalySlug`
+  en un `PATCH`.
+
+**Fuera de alcance**: crear recordatorios automáticos por clima (los crea el backend; cuando
+existan, aparecerán en la lista con `origin: system` sin cambiar el contrato, y la agenda ya los
+sabrá pintar), las notificaciones push o por email (no están en el roadmap del backend) y
+recalcular el riesgo en el cliente.
+
+**Mapa de dependencias**:
+
+- 1, 5 y 6 son independientes. Conviene cerrar la 1 pronto: los cultivos muertos salen de la
+  perspectiva, «Mis cultivos» solo es fiable si el estado de cada cultivo está al día y
+  `POST /reminders` rechaza con 409 un cultivo cosechado o muerto.
+- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (se recomienda tras la 7)
+  · 9 → 4.
+
+---
+
+## Iteración 1: Cultivos cosechados y muertos
+
+- **Estado (2026-12-02)**: pendiente. `CropGrowthStatus` es `seeded | planted | growing |
+harvested`. El layout siembra siempre en `planted` y ninguna pantalla permite cambiar el
+  estado de crecimiento, así que hoy tampoco se puede marcar un cultivo como cosechado.
+- **Valor entregado**: el hortelano registra que un cultivo se ha cosechado o ha muerto. Deja de
+  contar como vivo en la perspectiva de plagas y en la red de asociaciones, el plano lo distingue
+  de un vistazo, la app no ofrece trasplantarlo y no se le pueden planificar recordatorios.
+- **Definition of Done**:
+  - `CropGrowthStatus` incluye `dead` y `CropThermalProgressUnavailable.reason` incluye `dead`
+    (un motivo desconocido se trata como no disponible). Las fixtures se validan contra el
+    OpenAPI.
+  - Al seleccionar un cultivo en el plano, la barra fija de acciones contextuales permite cambiar
+    su estado de crecimiento. `harvested` y `dead` piden confirmación y explican que son estados
+    finales.
+  - Un cultivo cosechado o muerto se distingue en el plano con estilo y texto accesible (no solo
+    color). No muestra líneas de asociación, no se ofrece trasplantarlo y, si llega un 409, se
+    explica con un toast comprensible.
+  - El cambio respeta el modelo de guardado del layout: borrador hasta «guardar cambios» o
+    guardado inmediato, a decidir en `/speckit.clarify`. Pasa por `history.*` para que deshacer
+    funcione, siempre que el backend admita revertir el estado (ver riesgos).
+  - Tests AAA de la acción, de la confirmación y del estilo. CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - El contrato llama «terminales» a `harvested` y `dead`, pero no dice si
+    `PATCH /api/v1/plant-instances/{id}` rechaza volver a `growing`. Eso decide si se puede
+    deshacer.
+  - No está claro si un cultivo muerto sigue ocupando espacio en el cálculo de colisiones de
+    siembra del backend. El motor `cropCollision` del cliente debe seguir el mismo criterio.
+- **Prompt para /speckit.specify**:
+  ```
+  En el plano de una ubicación de agro-front no se puede cambiar el estado de crecimiento de un
+  cultivo: todo se siembra como «plantado» y se queda así, aunque el contrato admite sembrado,
+  plantado, creciendo, cosechado y, desde ahora, muerto. El contrato considera finales los
+  estados cosechado y muerto: el cultivo deja de contar como vivo, sale de la perspectiva de
+  plagas y enfermedades y de la red de asociaciones, no se puede trasplantar y no admite
+  recordatorios nuevos. El servidor nunca marca un cultivo como muerto por su cuenta. Por qué: si
+  el usuario no puede registrar que un cultivo se ha cosechado o se ha secado, la app le avisará
+  de plagas sobre plantas que ya no existen. Resultado esperado: al seleccionar un cultivo en el
+  plano, el usuario puede cambiar su estado de crecimiento desde la barra de acciones; los
+  estados finales piden confirmación y explican que son definitivos; los cultivos cosechados o
+  muertos se distinguen visualmente y con texto accesible, no muestran asociaciones y no ofrecen
+  trasplante; un rechazo del servidor se explica con un mensaje claro. Todo conforme a
+  contracts/openapi.yaml.
+  ```
+
+## Iteración 2: Perspectiva de la zona y ventanas de plagas
+
+- **Estado (2026-12-02)**: pendiente. Ni tipos, ni servicio, ni vista de
+  `GET /api/v1/locations/{id}/anomaly-outlook`.
+- **Valor entregado**: dentro de su ubicación, el usuario ve qué plagas empiezan a aparecer según
+  los grados-día acumulados en su zona, ordenadas por lo que urge vigilarlas, con su ficha y sus
+  remedios a un clic.
+- **Definition of Done**:
+  - Tipos discriminados en `src/types/AnomalyOutlook/` fieles al contrato: `AnomalyOutlook`
+    (`available` / `unavailable`), `EmergenceWindow`, `EmergenceThresholdOutlook`
+    (`reached` / `expected`), `EmergenceProjection` (`forecast` / `typicalRange` con `latestAt` o
+    `latestAfter` / `unavailable`), `FavourableConditionsEntry`, `OutlookCrop`, `OutlookRemedy` y
+    `OutlookAttention`. Un único servicio arma la URL, con su test de URL exacta. Las fixtures
+    `available` y `unavailable` se validan con `pure-openapi-assert`.
+  - Un normalizador en la capa de servicio o hook convierte cualquier valor de enum desconocido
+    en un valor «desconocido» tipado. Se prueba con valores inventados de `attention`, de cada
+    `reason` y de `warnings`.
+  - Un único hook y una única clave de React Query por ubicación, que reutilizarán las
+    iteraciones 7, 8 y 9 sin volver a pedir los datos.
+  - Nueva vista «Plagas y enfermedades» en `LocationViewTabs`, junto a Plano y Clima, dentro del
+    mismo tablist accesible. Solo pide datos al abrirla. El estado de carga explica que la
+    primera consulta de una zona puede tardar, y un error permite reintentar.
+  - `unavailable` (`noSiteCoordinates` o un motivo desconocido) muestra un estado guía que invita
+    a fijar la ubicación en el mapa, con enlace a la edición de la ubicación (mismo patrón que
+    `WeatherMissingCoordinates`).
+  - La cabecera muestra la fecha de los datos (`asOf`). En el hemisferio sur avisa de que las
+    fechas son aproximadas.
+  - Las ventanas de emergencia se ordenan por `attention` y luego por nombre. Cada tarjeta
+    muestra: el nombre con enlace a `/anomalies/:slug` y el nombre científico; el nivel de
+    atención con icono y texto; los grados-día acumulados; qué significa `started: false`; y cada
+    umbral (inicio, pico, fin) como «alcanzado el…», «previsto el…», «entre… y…», «a partir del…»
+    o «sin fecha» con su motivo en lenguaje claro. Lleva la marca «aproximada» si la ventana o el
+    umbral lo son. Las entradas con atención `none` se pueden plegar.
+  - Remedios de cada entrada en el orden recibido (preventivos primero), con su propósito y
+    enlace a `/garden-inputs/:slug`.
+  - La tarjeta tiene una zona de acciones, vacía hasta la iteración 7.
+  - Textos con `t()` según `docs/guia-redaccion.md`. Un test impide «infección» y «diagnóstico» en
+    los mensajes de la perspectiva. Sin scroll horizontal a 320 px, operable con teclado y lector
+    de pantalla, y CI en verde.
+- **Dependencias**: ninguna (se recomienda tras la 1).
+- **Riesgos**:
+  - Sin `ETag` y con la primera lectura lenta. Hace falta un `staleTime` razonable, no volver a
+    pedir al cambiar de pestaña y no sondear.
+  - Se listan todas las plagas con modelo, afecten o no al usuario, así que la lista puede ser
+    larga. Por eso se ordena por atención y se puede plegar `none`.
+  - Fechas desplazadas un día si se parsean como UTC.
+- **Prompt para /speckit.specify**:
+  ```
+  El backend calcula para cada ubicación una perspectiva de plagas y enfermedades según el clima
+  de la zona (GET /api/v1/locations/{id}/anomaly-outlook), pero agro-front no la muestra en
+  ningún sitio. Para cada plaga con modelo de emergencia, la perspectiva indica los grados-día
+  acumulados en la temporada y, para cada umbral (inicio, pico, fin), el día en que se alcanzó o
+  cuándo se espera: un día concreto de la previsión, un rango según las temperaturas típicas de la
+  zona o ninguna fecha con su motivo. Cada entrada trae además un nivel de atención calculado por
+  el servidor (ahora, pronto, vigilar, nada) y sus remedios, con los preventivos primero. Si la
+  ubicación no tiene coordenadas, la respuesta dice que no está disponible. Por qué: el usuario
+  necesita saber cuándo empezar a vigilar cada plaga en su zona sin interpretar datos
+  meteorológicos. Resultado esperado: dentro de la ubicación hay una vista «Plagas y
+  enfermedades», junto a Plano y Clima, que muestra las ventanas de emergencia ordenadas por
+  atención, con fechas en lenguaje claro presentadas como «empieza a vigilar», marcas de
+  «aproximado» donde corresponda y enlaces a la ficha de cada plaga y a sus remedios. Mientras
+  carga muestra un estado de espera (la primera consulta puede tardar). Si no hay coordenadas,
+  invita a fijar la ubicación en el mapa. Un valor desconocido del servidor se trata como «no
+  disponible» sin romper la pantalla. El front no recalcula el riesgo: solo ordena y colorea por
+  el nivel de atención. Nunca habla de infección ni de diagnóstico.
+  ```
+
+## Iteración 3: Condiciones favorables día a día
+
+- **Estado (2026-12-02)**: pendiente.
+- **Valor entregado**: el usuario ve qué enfermedades y plagas han tenido o tendrán condiciones
+  favorables en los 7 días anteriores y los 16 siguientes, para inspeccionar o proteger a tiempo.
+- **Definition of Done**:
+  - Sección de condiciones favorables en la vista de la iteración 2, con la misma ordenación por
+    `attention` y los mismos componentes compartidos de remedios, enlaces y zona de acciones.
+  - Una franja de hasta 23 días por entrada, con cada día favorable, no favorable o sin datos.
+    `asOf` se marca como hoy y se distingue lo ya ocurrido de la previsión. Accesible: no solo
+    color, y con una alternativa en tabla o lista para lector de pantalla.
+  - Los tramos se muestran con su momento («terminó», «en curso», «previsto»), su primer día, el
+    día en que se cumplen los `consecutiveDays` requeridos y su último día. Un tramo que toca el
+    borde de la franja indica que pudo empezar antes o seguir después.
+  - `approximate: true` se marca como aproximado, con la explicación de que la hoja mojada es una
+    estimación. Si hay `daysWithoutWeather`, se avisa, y si no se pudo obtener la previsión, se
+    explica.
+  - Redacción: «condiciones favorables: inspecciona o protege». CI en verde.
+- **Dependencias**: 2.
+- **Riesgos**: 23 celdas son mucho a 320 px. Hay que diseñar la franja para móvil (scroll interno
+  accesible o agrupar el pasado).
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación incluye, para cada enfermedad o plaga
+  con condiciones favorables definidas, los 7 días anteriores a hoy y hasta 16 de previsión. Cada
+  día viene marcado como favorable, no favorable o sin datos, y la respuesta trae los tramos de
+  días favorables seguidos lo bastante largos como para importar, cada uno ya terminado, en curso
+  o previsto. agro-front no muestra nada de esto. Por qué: muchas enfermedades de hongos dependen
+  de varios días seguidos de humedad y temperatura, y saberlo a tiempo permite revisar o proteger
+  los cultivos antes de que aparezcan síntomas. Resultado esperado: en la vista «Plagas y
+  enfermedades» de la ubicación, cada entrada muestra una franja de días legible y accesible,
+  donde hoy queda marcado y se distingue el pasado de la previsión, y sus tramos favorables
+  explicados como «condiciones favorables: inspecciona o protege», nunca como infección. Las
+  estimaciones (por ejemplo, la hoja mojada) se marcan como aproximadas, y los días sin datos se
+  avisan. Las entradas se ordenan por el nivel de atención que da el servidor.
+  ```
+
+## Iteración 4: Mis cultivos amenazados
+
+- **Estado (2026-12-02)**: pendiente.
+- **Valor entregado**: el usuario pasa de «qué hay en mi zona» a «qué amenaza lo que tengo
+  plantado», bancal a bancal, y sabe qué cultivos no tienen todavía información.
+- **Definition of Done**:
+  - Selector «Toda la zona» / «Mis cultivos» que filtra en el cliente, sin nueva petición. «Mis
+    cultivos» son las entradas con `affectedCrops` no vacío; un `affectedCrops` vacío es un riesgo
+    de la zona que no afecta a sus cultivos. Hay un filtro adicional por bancal (`bedId`), y la
+    selección se conserva en la URL.
+  - Cada entrada lista sus cultivos afectados agrupados por bancal: el nombre de la planta
+    (resuelto desde `plantSlug`, o el slug si la planta está retirada), el nombre del bancal y la
+    variedad si la hay. El aviso `greenhouse` se muestra con su explicación: «en invernadero, el
+    clima exterior puede subestimar el riesgo». Un aviso desconocido se ignora sin romper la vista.
+  - Sección «Sin información todavía» para `cropsWithoutAnomalyList`, con un texto explícito de
+    que no significa «sin riesgo» y nunca con un estilo de «todo bien».
+  - Se explica que los bancales de interior no tienen perspectiva. Si «Mis cultivos» queda
+    vacío, el mensaje es neutro y no da a entender que los cultivos estén seguros.
+  - Desde el plano, un bancal seleccionado ofrece «Ver plagas y enfermedades de este bancal», que
+    abre la vista ya filtrada.
+  - Los nombres se resuelven sin una petición por cultivo: se reutilizan los bancales y plantas
+    que ya carga el layout. CI en verde.
+- **Dependencias**: 2 (se recomienda tras la 1 y la 3, para cubrir las dos listas).
+- **Riesgos**: el backend no lista en ningún sitio los cultivos cuya planta declara anomalías sin
+  modelo meteorológico. Ni aparecen en `affectedCrops` ni en `cropsWithoutAnomalyList`, así que
+  la UI no puede decir nada de ellos (duda abierta con back).
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación indica en cada entrada qué cultivos
+  vivos del usuario amenaza (bancal, planta y avisos, como el de invernadero, donde el clima
+  exterior puede subestimar el riesgo). También lista los cultivos cuya planta aún no tiene
+  plagas ni enfermedades catalogadas. Hoy la vista solo muestra la zona entera. Por qué: al
+  usuario le importa sobre todo lo que tiene plantado, y debe saber qué cultivos aún no tienen
+  información sin confundirlo con que estén a salvo. Resultado esperado: un selector alterna
+  entre «Toda la zona» y «Mis cultivos» sin volver a pedir datos, con un filtro por bancal que se
+  conserva en la URL. Cada entrada muestra los cultivos afectados agrupados por bancal, con nombre
+  de planta y avisos explicados. Una sección «Sin información todavía» lista los cultivos sin
+  plagas catalogadas y deja claro que eso no significa sin riesgo. Desde un bancal del plano se
+  puede abrir la vista filtrada por ese bancal. Los cultivos de bancales de interior no tienen
+  perspectiva, y la vista lo explica.
+  ```
+
+## Iteración 5: Fichas conectadas: plantas afectadas por cada anomalía
+
+- **Estado (2026-12-02)**: parcial. Hecho: la ficha de anomalía muestra los remedios resumidos
+  (`include=remedies`, specs 059 y 060), la ficha de insumo lista las anomalías que trata
+  (`filter[remedy]`) y la ficha de planta muestra sus anomalías (spec 061). Pendiente: filtrar
+  plantas por anomalía y el nuevo 409 al borrar una anomalía que alguna planta usa.
+- **Valor entregado**: desde una plaga o enfermedad se ve qué plantas del catálogo afecta, y el
+  borrado editorial ya no puede dejar plantas apuntando a una anomalía retirada sin avisar.
+- **Definition of Done**:
+  - El filtro del listado de plantas admite `anomaly` (`eq` / `in`), con un test de URL exacta.
+  - La ficha de anomalía tiene una sección «Plantas del catálogo afectadas», con
+    `GET /api/v1/plants?filter[anomaly][eq]=<slug>`, sparse fieldsets, paginación, enlaces a cada
+    ficha y un estado vacío. Su nombre la distingue de «Cultivos afectados», el texto libre de la
+    propia ficha.
+  - El catálogo de plantas acepta el filtro por anomalía desde la URL, con un chip visible para
+    quitarlo.
+  - Al borrar una anomalía (rol editor), un 409 muestra cuántas plantas la usan y enlaza al
+    listado filtrado, en lugar de un error genérico.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: el filtro no comprueba el catálogo de anomalías. Una planta que todavía nombra una
+  anomalía retirada aparece en el listado, y la ficha debe tolerarlo.
+- **Prompt para /speckit.specify**:
+  ```
+  La API permite listar las plantas afectadas por una plaga, enfermedad o desorden
+  (GET /api/v1/plants?filter[anomaly][eq]=<slug>), y ahora rechaza con 409 el borrado de una
+  anomalía mientras alguna planta activa la nombre, indicando cuántas. agro-front no usa ninguna
+  de las dos cosas: desde la ficha de una anomalía no se puede ver qué plantas afecta, y el
+  rechazo del borrado aparecería como un error genérico. Por qué: conectar los catálogos ayuda a
+  entender el alcance de una plaga, y el equipo editorial debe saber qué plantas corregir antes de
+  retirar una anomalía. Resultado esperado: la ficha de anomalía muestra, paginadas, las plantas
+  del catálogo que la nombran, distinguidas del texto libre de cultivos afectados de la propia
+  ficha. El catálogo de plantas se puede filtrar por anomalía desde la URL. El intento de borrar
+  una anomalía en uso explica cuántas plantas la usan y enlaza a ese listado filtrado.
+  ```
+
+## Iteración 6: Agenda de recordatorios
+
+- **Estado (2026-12-02)**: pendiente. El contrato publica en su forma final
+  `/api/v1/reminders` (POST, GET lista) y `/api/v1/reminders/{id}` (GET, PATCH, DELETE), pero en
+  `src/` no hay tipos, servicio ni ruta.
+- **Valor entregado**: el usuario tiene una agenda con las tareas de cuidado de sus bancales y
+  cultivos (riego, abonado, poda, tratamiento, rotación, cosecha y trasplante). Puede crearlas,
+  completarlas, descartarlas, reabrirlas, moverlas y borrarlas. La agenda ya sabe pintar los
+  recordatorios que creará la app, aunque hoy todavía no exista ninguno.
+- **Definition of Done**:
+  - Tipos en `src/types/Reminder/` fieles al contrato: `Reminder`, `CreateReminder`,
+    `UpdateReminder`, `ReminderScope` (`bed` / `instance`), `ReminderType`, `ReminderStatus`,
+    `ReminderOrigin`, `ReminderCause` (discriminado por `kind`: `anomalyRisk` con `outlookEntry`
+    / `followUp` con `previousReminderId`), `ReminderDeferral` y `ReminderResolutionCode`.
+  - Un servicio con listar, ver, crear, editar y borrar. `PATCH` y `DELETE` envían `If-Match` con
+    la versión y tratan el 412 con el patrón de `PreconditionFailedError`. La lista arma
+    `filter[status]`, `filter[type]`, `filter[bedId]`, `filter[plantInstanceId]`,
+    `filter[anomaly][eq|in]`, `filter[scheduledDate][gte|lte]`, `sort[scheduledDate]` y la
+    paginación, con tests de URL exacta. Las fixtures (de usuario y de sistema, con `cause`,
+    `deferral` y `resolutionCode`) se validan con `pure-openapi-assert`.
+  - Un normalizador convierte en «desconocido» cualquier valor no previsto de `cause.kind`,
+    `outlookEntry`, `deferral.reason` y `resolutionCode`, con tests de valores inventados.
+  - Nueva ruta de agenda en la navegación principal. Agrupa por día (vencidos, hoy, próximos) y
+    filtra por estado, tipo, bancal y rango de fechas; los filtros se conservan en la URL.
+  - Cada recordatorio muestra el tipo, el bancal y el cultivo, la fecha, las notas y el estado.
+    Si lo creó la app (`origin: system`), lo indica y explica la causa: «por las condiciones de
+    <anomalía>» (ventana de plaga o condiciones favorables) o «seguimiento de un recordatorio
+    anterior», que puede haberse borrado. Con `deferral` muestra «movido por lluvia desde el…»; con
+    `resolutionCode`, por qué lo cerró la app (acción registrada, cultivo recuperado, cultivo o
+    bancal retirado, bancal vacío, riesgo pasado). Con `anomalySlug`, enlaza a la ficha de la
+    anomalía y tolera que esté retirada. Un valor desconocido se muestra como «no disponible».
+  - Formulario de crear y editar: ámbito bancal o cultivo; selector de bancal y, si es de cultivo,
+    de sus cultivos vivos; tipo, fecha y notas. El `id` se genera en el cliente
+    (`crypto.randomUUID`). Al editar, `type` se desactiva si el recordatorio es del sistema o
+    tiene `anomalySlug` (el servidor responde 409), y la fecha, el tipo y las notas solo se editan
+    mientras está pendiente.
+  - Completar, descartar (con motivo opcional), reabrir y borrar (con confirmación). Los errores
+    del contrato (404 bancal o cultivo inexistente, 400 cultivo de otro bancal, 409 cultivo
+    cosechado o muerto, 412) se explican con mensajes comprensibles.
+  - Textos con `t()`, sin scroll horizontal a 320 px, accesible con teclado y lector de pantalla.
+    CI en verde.
+- **Dependencias**: ninguna (se recomienda tras la 1, por el 409 de cultivos cosechados o
+  muertos).
+- **Riesgos**:
+  - Un recordatorio solo trae `bedId` y `plantInstanceId`. Resolver los nombres sin una petición
+    por fila exige reutilizar los bancales del usuario y sus cultivos; un bancal o cultivo
+    retirado debe mostrarse sin romper la fila.
+  - No hay filtro por ubicación. Para la agenda de una ubicación habría que usar
+    `filter[bedId][in]` con sus bancales (máximo 200).
+  - El «hoy» de la agenda es la fecha local del dispositivo, no UTC, y `scheduledDate` nunca se
+    parsea con `new Date('YYYY-MM-DD')`.
+- **Prompt para /speckit.specify**:
+  ```
+  El backend publica los recordatorios de cuidado del usuario (/api/v1/reminders): tareas de
+  riego, abonado, poda, tratamiento, rotación, cosecha o trasplante de un bancal o de un cultivo,
+  con un día previsto y un estado (pendiente, completado o descartado). agro-front no los usa en
+  ningún sitio. Algunos recordatorios los creará en el futuro la propia app (por ejemplo, un
+  tratamiento por el riesgo de una plaga según el clima): traen quién los creó, por qué, si se
+  movieron por lluvia y por qué los cerró la app. Hoy todavía no existe ninguno, pero el contrato
+  ya es definitivo. Por qué: el usuario necesita una agenda donde planificar y seguir el cuidado
+  de sus cultivos, y que esté preparada para los avisos que generará la app. Resultado esperado:
+  una agenda accesible desde la navegación, agrupada por día y filtrable por estado, tipo, bancal
+  y fechas, donde el usuario crea, edita, completa, descarta, reabre y borra recordatorios. Los
+  recordatorios creados por la app se distinguen y explican su causa, su aplazamiento por lluvia
+  y su cierre automático. Un valor desconocido del servidor se muestra como «no disponible» sin
+  romper la pantalla. Los errores de versión y de cultivos que ya no están vivos se explican con
+  mensajes claros. Todo conforme a contracts/openapi.yaml.
+  ```
+
+## Iteración 7: Del aviso a la acción: planificar tratamiento
+
+- **Estado (2026-12-02)**: pendiente.
+- **Valor entregado**: desde una plaga o enfermedad que amenaza sus cultivos, el usuario planifica
+  el tratamiento en un paso, con las notas sacadas de los remedios, y ve si ya tiene uno
+  planificado (suyo o creado por la app).
+- **Definition of Done**:
+  - En las tarjetas de las iteraciones 2 y 3 con `affectedCrops` no vacío, la zona de acciones
+    ofrece «Planificar tratamiento». Abre el formulario de la iteración 6 con `type: treatment`
+    fijo, `anomalySlug`, el bancal (`scope: bed`) o el cultivo (`scope: instance` con
+    `plantInstanceId`), la fecha propuesta y unas notas editables con los remedios y su propósito
+    (preventivos primero, recortadas a 1000 caracteres).
+  - «Tratamiento ya planificado»: una sola petición por vista,
+    `GET /api/v1/reminders?filter[anomaly][in]=<slugs>&filter[status][eq]=pending`, con los slugs
+    de las entradas que afectan a sus cultivos (máximo 200 por petición). Se cruza por anomalía y
+    por bancal o cultivo, incluye los recordatorios del sistema y muestra la fecha con un enlace a
+    la agenda.
+  - Al crear o editar un recordatorio se invalidan las consultas de recordatorios para que la
+    marca se actualice. No se vuelve a pedir la perspectiva.
+  - Errores explicados: anomalía retirada (400), cultivo cosechado o muerto (409), bancal o
+    cultivo retirado (404).
+  - CI en verde.
+- **Dependencias**: 4 y 6.
+- **Riesgos**:
+  - Por decidir en `/speckit.clarify`: si una anomalía afecta a varios cultivos del mismo bancal,
+    ¿un recordatorio por bancal o uno por cultivo? No hay creación en lote: varios cultivos
+    significan varios `POST`.
+  - `anomalySlug` no se puede cambiar después de crear. Si el usuario se equivoca de anomalía,
+    tiene que borrar el recordatorio y crear otro.
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación indica qué cultivos del usuario
+  amenaza cada plaga o enfermedad y qué remedios tiene, y los recordatorios admiten enlazar un
+  tratamiento a la anomalía que trata (anomalySlug). También se pueden buscar los recordatorios
+  pendientes de una o varias anomalías, tanto del usuario como de la app. agro-front no conecta
+  ambas cosas. Por qué: saber que una plaga amenaza tus cultivos solo es útil si puedes actuar a
+  tiempo y no duplicar tratamientos ya planificados. Resultado esperado: en cada entrada que
+  afecta a sus cultivos, el usuario puede planificar un tratamiento en un paso, con la anomalía,
+  el bancal o cultivo y unas notas con los remedios ya rellenos; si ya hay un tratamiento
+  pendiente para esa anomalía y ese bancal o cultivo, la entrada lo indica con su fecha y enlaza
+  a la agenda. Los rechazos del servidor (anomalía retirada, cultivo que ya no está vivo) se
+  explican con mensajes claros.
+  ```
+
+## Iteración 8: Avisos de atención en la app
+
+- **Estado (2026-12-02)**: pendiente. Requiere una decisión antes de especificarla (ver riesgos).
+- **Valor entregado**: el usuario se entera, sin entrar en cada ubicación, de que algo amenaza
+  ahora o pronto a sus cultivos.
+- **Definition of Done**:
+  - Una insignia en la navegación y un banner en el inicio aparecen cuando alguna ubicación tiene
+    entradas `now` o `soon` con `affectedCrops` no vacío. Indican cuántas ubicaciones y entradas
+    y enlazan a la vista «Mis cultivos» de cada ubicación (iteración 4).
+  - Las entradas con tratamiento ya planificado (iteración 7) se distinguen o no cuentan, a
+    decidir en `/speckit.clarify`.
+  - Solo se piden las ubicaciones con coordenadas, con el mismo hook y la misma caché de la
+    iteración 2: abrir después la ubicación no repite la petición. Sin sondeo, sin repetir la
+    petición al recuperar el foco y con concurrencia limitada.
+  - Un error o la falta de conexión no muestra ningún aviso de error: simplemente no hay insignia.
+  - Texto accesible (la insignia no es solo un número ni un color). CI en verde.
+- **Dependencias**: 4 (se recomienda tras la 7).
+- **Riesgos y decisión previa**:
+  - No hay endpoint agregado: hay que pedir el panorama de cada ubicación del usuario, la lista
+    de ubicaciones está paginada y la primera lectura de cada zona es lenta. Con muchas
+    ubicaciones, el coste al arrancar la app puede ser alto.
+  - Decidir antes de `/speckit.specify`: (a) pedirlas una a una, de forma diferida y con
+    concurrencia limitada, o (b) proponer al backend un endpoint que resuma la atención de todas
+    las ubicaciones. Recomendación: empezar con (a) y enviar (b) como propuesta, sin inventar su
+    forma en el front.
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades se calcula por ubicación y marca cada entrada con un
+  nivel de atención (ahora, pronto, vigilar, nada) y los cultivos del usuario a los que afecta.
+  Hoy el usuario solo la ve si entra en cada ubicación. No existe un endpoint que junte todas las
+  ubicaciones, así que hay que pedir la perspectiva de cada ubicación con coordenadas. Por qué:
+  un aviso solo sirve si llega sin que el usuario tenga que ir a buscarlo. Resultado esperado:
+  una insignia en la navegación y un banner en el inicio aparecen cuando alguna ubicación tiene
+  plagas o enfermedades que requieren atención ahora o pronto sobre sus cultivos, con un texto
+  accesible y un enlace a la vista de sus cultivos amenazados en cada ubicación. Los datos se
+  piden sin bloquear la app, se reutilizan al abrir la ubicación y nunca generan un error
+  visible; si no se pueden obtener, no hay aviso.
+  ```
+
+## Iteración 9: Avisos de atención en el plano (propuesta)
+
+- **Estado (2026-12-02)**: propuesta del front, no pedida por el backend.
+- **Valor entregado**: sin cambiar de pestaña, el usuario ve en el plano qué bancales y cultivos
+  tienen algo que vigilar ahora o pronto.
+- **Definition of Done**:
+  - Una capa del plano que se puede activar y desactivar marca los cultivos y bancales con el
+    nivel de atención más alto de sus entradas (solo `now` y `soon`), con icono y texto
+    accesible.
+  - Tocar o hacer clic en la marca abre un resumen con las entradas y un enlace a la vista
+    filtrada (iteración 4).
+  - La perspectiva no se recalcula ni se pide al abrir el plano. Se reutiliza si ya está en
+    caché y, si no, se pide al activar la capa. No hay ninguna petición al arrastrar.
+  - CI en verde.
+- **Dependencias**: 4.
+- **Riesgos**: se puede saturar el plano junto a las líneas de asociación, y la perspectiva es
+  lenta en frío, por eso se pide solo bajo demanda.

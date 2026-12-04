@@ -39,6 +39,8 @@ tags:
     description: Endpoints for querying and managing directed companion plant relations.
   - name: Weather
     description: Authenticated weather forecast and durable daily history for a coordinate.
+  - name: Reminders
+    description: A gardener's care tasks for a bed or a crop, with their due day and state.
 
 paths:
   /api/v1/health:
@@ -735,7 +737,11 @@ paths:
       description: >
         Soft-deletes an anomaly by UUID or slug (no longer publicly readable).
         Requires authentication, mandatory `If-Match`, and either `admin` or
-        `collaborator` role.
+        `collaborator` role. Refused with `409` while at least one active plant
+        names the anomaly in `anomalies`; the message gives how many and points
+        to `GET /api/v1/plants?filter[anomaly][eq]=<slug>` to list them.
+        Soft-deleted plants do not block it and are not changed. Checked after
+        the anomaly is found and after the `If-Match` precondition.
       security:
         - bearerAuth: []
       parameters:
@@ -750,6 +756,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
         '428':
@@ -1534,15 +1542,20 @@ paths:
     get:
       tags:
         - Locations
-      summary: Spring emergence windows of pests at a location
+      summary: Pest and disease outlook of a location and the crops it threatens
       description: >
         For the location's owner. Lists every active pest whose sheet holds an
         emergence model, with the degree days accumulated at the site since the
         model's count-from day in the current season and, for each threshold,
         the day it was reached or when it is expected. Computed on each read
         from the site's outdoor weather (stored days, the 16-day forecast, then
-        the site's typical temperatures ±1.5 °C, up to one year); it reads no
-        bed or crop. Orientative: present dates as "start watching". A location
+        the site's typical temperatures ±1.5 °C, up to one year). It also reads
+        the location's living crops (active, neither harvested nor dead, in
+        beds that are not deleted) and their plants' anomaly lists: each entry
+        lists the crops whose plant names that anomaly, the remedies to apply
+        and an attention level. Every modelled anomaly is listed even when it
+        affects no crop, and the attention depends on the weather only.
+        Orientative: present dates as "start watching". A location
         without coordinates answers `unavailable`. Never carries an ETag: its
         content changes with the weather while the location's version does not.
         The first read for a site whose forecast is not cached takes as long as
@@ -1571,6 +1584,53 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/anomaly-alerts:
+    get:
+      tags:
+        - Locations
+      summary: How many pests and diseases threaten the user's crops now or soon, per location
+      description: >
+        For the authenticated user. Lists every location of the user that is
+        not deleted, ordered by name (case and accents ignored), then by id,
+        including locations with nothing to report. For each location with
+        coordinates it gives how many distinct anomalies of its anomaly
+        outlook (`GET /api/v1/locations/{id}/anomaly-outlook`) have attention
+        `now` and how many `soon`, counting only outlook entries whose
+        `affectedCrops` is not empty. An anomaly that appears both as an
+        emergence window and as a favourable-conditions entry counts once, at
+        the most urgent level among its entries with affected crops. The
+        counts are computed with the same rules and data as the outlook read
+        at the same moment, so they always agree; the detail (which
+        anomalies, which crops, which remedies) is in each location's
+        outlook. A location without coordinates is `unavailable` with the
+        outlook's reason and adds nothing to the totals: never present it as
+        "no risk". Clients treat an unknown `status` or `reason` as
+        unavailable; these lists may grow without a new version.
+        This is a computed read of the user's workspace, bounded by their
+        few locations, not a listing of a stored resource: it takes no
+        `filter`, `sort` or `pagination` and answers one object, not
+        `{ data, pagination }`. Never carries an ETag: its content changes
+        with the weather. Locations in the same weather cell share one
+        weather read. The first read for a cell whose forecast is not cached
+        takes as long as a forecast request; a weather provider failure does
+        not fail the request, each location then counts with the weather
+        that is available, as its outlook would.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Alert counts of the user's locations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyAlertSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1748,9 +1808,11 @@ paths:
     post:
       summary: Batch place plant instances
       description: >-
-        Places up to 100 crops atomically, each with its own `sownAt`. In a
-        `seedbed`, items are checked only against the bed's edges and against
-        exactly repeated positions (among the items and against occupying crops).
+        Places up to 1000 crops atomically, each with its own `sownAt` and in
+        any `growthStatus`, terminal ones included. In a `seedbed`, items are
+        checked only against the bed's edges and against exactly repeated
+        positions (among the items and against occupying crops). Every active
+        crop of the bed occupies its space, harvested and dead ones included.
       operationId: batchPlacePlantInstances
       security:
         - bearerAuth: []
@@ -1778,7 +1840,11 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          description: Spatial collision detected (internal or against existing crops) or duplicate IDs.
+          description: >-
+            A position outside the bed, a spacing or same-position collision
+            (among the items or with a crop of the bed), or a bed changed
+            concurrently. `errors.conflictType` names the cause and
+            `errors.itemIndex` the item (see `SpatialConflictError`).
           content:
             application/json:
               schema:
@@ -1789,9 +1855,13 @@ paths:
     patch:
       summary: Batch update and relocate plant instances
       description: >-
-        Updates and/or relocates up to 100 crops of one bed atomically with OCC.
-        Moves in a `seedbed` follow the seedbed rules; `sownAt` may be corrected
-        per item.
+        Updates and/or relocates up to 1000 crops atomically with OCC. All the
+        crops must be in the same bed (`400` otherwise); send one request per
+        bed. Moves in a `seedbed` follow the seedbed rules; `sownAt` may be
+        corrected per item. `growthStatus` may change to any status: harvested
+        and dead crops are not locked, may be moved within their bed and may be
+        set back to a living status. Every active crop of the bed occupies its
+        space, harvested and dead ones included.
       operationId: batchUpdatePlantInstances
       security:
         - bearerAuth: []
@@ -1819,7 +1889,13 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          description: Spatial collision or concurrent state modification conflict.
+          description: >-
+            A position outside the bed, a spacing or same-position collision
+            (among the items or with a crop of the bed), or the bed or a crop
+            changed concurrently. A harvested or dead crop never causes a `409`
+            here. `errors.conflictType` names the cause and `errors.itemIndex`
+            the item (see `SpatialConflictError`). An outdated item `version`
+            is a `412`, not a `409`.
           content:
             application/json:
               schema:
@@ -1831,7 +1907,12 @@ paths:
 
     delete:
       summary: Batch remove plant instances
-      description: Marks multiple crops as removed from a single target bed atomically with OCC.
+      description: >-
+        Marks up to 1000 crops as removed atomically with OCC. All the crops
+        must be in the same bed (`400` otherwise); send one request per bed. A
+        bed changed concurrently answers `409` with
+        `errors.conflictType: concurrentModification` and `errors.bedId`; an
+        outdated item `version` answers `412`.
       operationId: batchRemovePlantInstances
       security:
         - bearerAuth: []
@@ -1863,7 +1944,7 @@ paths:
     post:
       summary: Batch transplant crops to other beds
       description: >-
-        Moves up to 100 of the user's crops to other beds, in any of the user's
+        Moves up to 1000 of the user's crops to other beds, in any of the user's
         locations, on one calendar day. Each crop keeps its id, plant, `sownAt`,
         variety and notes; it takes the target bed and the given position (or
         none), records `transplantedAt` and appends an entry to `transplants`.
@@ -1908,7 +1989,7 @@ paths:
         '409':
           description: >-
             A position outside the target bed, a spacing or same-position
-            collision, a harvested crop, or a bed changed concurrently.
+            collision, a harvested or dead crop, or a bed changed concurrently.
           content:
             application/json:
               schema:
@@ -2729,6 +2810,208 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/reminders:
+    get:
+      tags: [Reminders]
+      summary: List the owner's reminders
+      description: >
+        Owner-scoped and paginated. Read from storage; nothing is computed on
+        read. Without `sort`, reminders come by `scheduledDate` ascending.
+        Reminders due on the same day keep a stable order across pages.
+        `filter[scheduledDate][gte]` and `filter[scheduledDate][lte]` bound the
+        due day, both bounds included; a start after the end returns an empty
+        page. `filter[anomaly]` (one slug with `eq`, or a list with `in`)
+        returns the reminders linked to that anomaly, matched as stored; the
+        catalog is not checked, so a retired anomaly is still found.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: filter
+          description: >
+            Declared fields only, one operator per field except the due-day
+            range, which takes `gte`, `lte` or both. Unknown fields, operators
+            or values of the wrong type → 400.
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ReminderListFilter'
+        - in: query
+          name: sort
+          description: Declared sort keys only, `asc` or `desc`.
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ReminderListSort'
+        - in: query
+          name: pagination
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ListPagination'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reminder'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags: [Reminders]
+      summary: Plan a reminder
+      description: >
+        Owner-scoped. The bed must be one of the owner's active beds and, for a
+        crop reminder, the crop must be one of the owner's active crops, living
+        in that bed and still growing. A bed or crop that is missing, foreign,
+        soft-deleted or removed → 404; a crop in another bed → 400; a harvested
+        or dead crop or a reused id → 409. `anomalySlug` links a treatment to
+        the anomaly it fights: it is accepted only with `type: treatment` and
+        must name an active anomaly, otherwise 400 (also for a blank, malformed
+        or `null` slug). `origin`, `cause`, `deferral` and `resolutionCode` are
+        set by the server and cannot be sent (400). The planned reminder has
+        `origin: user` and no `cause`, `deferral` or `resolutionCode`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReminder'
+      responses:
+        '201':
+          description: Reminder planned
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/reminders/{id}:
+    get:
+      tags: [Reminders]
+      summary: Get a reminder by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReminderId'
+      responses:
+        '200':
+          description: Reminder
+          headers:
+            ETag:
+              $ref: '#/components/headers/ReadETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags: [Reminders]
+      summary: Resolve, reopen or edit a reminder
+      description: >
+        Check order: authentication, If-Match, then request validation.
+        `origin`, `cause`, `anomalySlug`, `deferral` or `resolutionCode` in the
+        body → 400. A change of `type` to a different value on a reminder that
+        is system-made or carries an `anomalySlug` → 409.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReminderId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReminder'
+      responses:
+        '200':
+          description: Updated reminder
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedError'
+        '428':
+          $ref: '#/components/responses/PreconditionRequiredError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags: [Reminders]
+      summary: Delete a reminder
+      description: >
+        Removes the reminder permanently, whatever its state. Check order:
+        authentication, If-Match, then request validation. No query, no body.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReminderId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedError'
+        '428':
+          $ref: '#/components/responses/PreconditionRequiredError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/weather/forecast:
     get:
       operationId: getWeatherForecast
@@ -3039,6 +3322,15 @@ components:
       in: path
       required: true
       description: Location identifier (UUID).
+      schema:
+        type: string
+        format: uuid
+
+    ReminderId:
+      name: id
+      in: path
+      required: true
+      description: Reminder identifier (UUID).
       schema:
         type: string
         format: uuid
@@ -4634,6 +4926,29 @@ components:
               type: string
               example: Allium
             in: { $ref: '#/components/schemas/FilterTextList' }
+        anomaly:
+          description: >
+            Exactly one operator. Plants whose `anomalies` list contains the
+            slug (`eq`) or at least one of the slugs (`in`), each plant once.
+            The anomaly catalog is not checked: the slug is matched as plants
+            store it, so a slug no plant names gives an empty page and a plant
+            still naming a retired anomaly is listed. Soft-deleted plants
+            follow the usual visibility rule.
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+              example: pulgones
+            in:
+              description: Each entry is an anomaly slug.
+              allOf:
+                - $ref: '#/components/schemas/FilterTextList'
         family:
           description: Family id.
           type: object
@@ -6393,7 +6708,15 @@ components:
 
     CropGrowthStatus:
       type: string
-      enum: [seeded, planted, growing, harvested]
+      description: >
+        `harvested` and `dead` are terminal: the crop is no longer living (left
+        out of the layout's companion graph and of the anomaly outlook, and it
+        cannot be transplanted). The server never sets `dead` on its own. A
+        crop may be placed in any status, and any status may change to any
+        other, so a crop marked terminal by mistake becomes living again when
+        set back. A terminal crop can still be moved within its bed and keeps
+        taking its space in spacing checks until it is removed.
+      enum: [seeded, planted, growing, harvested, dead]
 
     PlantInstanceLifecycleStatus:
       type: string
@@ -6523,12 +6846,13 @@ components:
         status: { type: string, enum: [unavailable] }
         reason:
           description: >
-            First that applies: `harvested`, `noThermalProfile` (the plant has
-            no thermal profile), `indoor` (the current bed is indoors),
-            `noSiteCoordinates` (the current bed has no location, or its
-            location has no coordinates).
+            First that applies: `harvested`, `dead`, `noThermalProfile` (the
+            plant has no thermal profile), `indoor` (the current bed is
+            indoors), `noSiteCoordinates` (the current bed has no location, or
+            its location has no coordinates). Clients treat an unknown value as
+            unavailable; this list may grow without a new version.
           type: string
-          enum: [harvested, noThermalProfile, indoor, noSiteCoordinates]
+          enum: [harvested, dead, noThermalProfile, indoor, noSiteCoordinates]
 
     ThermalProgressTracked:
       type: object
@@ -6708,16 +7032,101 @@ components:
           type: string
           enum: [unavailable]
         reason:
+          $ref: '#/components/schemas/AnomalyOutlookUnavailableReason'
+
+    AnomalyOutlookUnavailableReason:
+      type: string
+      description: >-
+        `noSiteCoordinates`: the location has no latitude and longitude.
+        Clients treat an unknown value as unavailable; this list may grow
+        without a new version.
+      enum: [noSiteCoordinates]
+
+    AnomalyAlertSummary:
+      type: object
+      additionalProperties: false
+      required: [totals, locations]
+      properties:
+        totals:
+          description: Sums of the counts of the available locations.
+          allOf:
+            - $ref: '#/components/schemas/AnomalyAlertCounts'
+        locations:
+          type: array
+          description: >
+            Every location of the user that is not deleted, ordered by name
+            (case and accents ignored), then by id.
+          items:
+            $ref: '#/components/schemas/AnomalyAlertLocation'
+
+    AnomalyAlertCounts:
+      type: object
+      additionalProperties: false
+      required: [now, soon]
+      properties:
+        now:
+          type: integer
+          minimum: 0
+          description: Distinct anomalies whose most urgent entry with affected crops has attention `now`.
+        soon:
+          type: integer
+          minimum: 0
+          description: Distinct anomalies whose most urgent entry with affected crops has attention `soon`.
+
+    AnomalyAlertLocation:
+      oneOf:
+        - $ref: '#/components/schemas/AnomalyAlertLocationAvailable'
+        - $ref: '#/components/schemas/AnomalyAlertLocationUnavailable'
+      discriminator:
+        propertyName: status
+        mapping:
+          available: '#/components/schemas/AnomalyAlertLocationAvailable'
+          unavailable: '#/components/schemas/AnomalyAlertLocationUnavailable'
+
+    AnomalyAlertLocationAvailable:
+      type: object
+      additionalProperties: false
+      required: [locationId, status, now, soon]
+      properties:
+        locationId:
           type: string
-          description: >-
-            `noSiteCoordinates`: the location has no latitude and longitude.
-          enum: [noSiteCoordinates]
+          format: uuid
+        status:
+          type: string
+          enum: [available]
+        now:
+          type: integer
+          minimum: 0
+          description: Distinct anomalies whose most urgent entry with affected crops has attention `now`.
+        soon:
+          type: integer
+          minimum: 0
+          description: Distinct anomalies whose most urgent entry with affected crops has attention `soon`.
+
+    AnomalyAlertLocationUnavailable:
+      type: object
+      additionalProperties: false
+      required: [locationId, status, reason]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [unavailable]
+        reason:
+          $ref: '#/components/schemas/AnomalyOutlookUnavailableReason'
 
     AnomalyOutlookAvailable:
       type: object
       additionalProperties: false
       required:
-        [status, asOf, hemisphere, emergenceWindows, favourableConditions]
+        - status
+        - asOf
+        - hemisphere
+        - emergenceWindows
+        - favourableConditions
+        - cropsWithoutAnomalyList
       properties:
         status:
           type: string
@@ -6744,9 +7153,16 @@ components:
           type: array
           description: >-
             One per active disease or pest with favourable conditions, by slug.
-            The same for every bed and crop of the location.
           items:
             $ref: '#/components/schemas/FavourableConditionsEntry'
+        cropsWithoutAnomalyList:
+          description: >-
+            Living, non-indoor crops whose plant declares no anomaly list: no
+            modelled risk can be shown for them because the plant is not
+            curated, not because it is safe. A crop whose plant declares
+            anomalies without a weather model is not listed here.
+          allOf:
+            - $ref: '#/components/schemas/OutlookCropList'
 
     FavourableConditionsEntry:
       type: object
@@ -6760,6 +7176,9 @@ components:
         - daysWithoutWeather
         - days
         - stretches
+        - affectedCrops
+        - remedies
+        - attention
       properties:
         slug:
           $ref: '#/components/schemas/AnomalySlug'
@@ -6800,6 +7219,17 @@ components:
             order. A day without weather ends a run.
           items:
             $ref: '#/components/schemas/FavourableStretch'
+        affectedCrops:
+          description: >-
+            The location's living crops whose plant names this anomaly; empty
+            when none does. Not the anomaly sheet's own `affectedCrops`, which
+            is free text.
+          allOf:
+            - $ref: '#/components/schemas/OutlookCropList'
+        remedies:
+          $ref: '#/components/schemas/OutlookRemedyList'
+        attention:
+          $ref: '#/components/schemas/OutlookAttention'
 
     FavourableDay:
       type: object
@@ -6855,6 +7285,9 @@ components:
         - daysWithoutWeather
         - approximate
         - thresholds
+        - affectedCrops
+        - remedies
+        - attention
       properties:
         slug:
           $ref: '#/components/schemas/AnomalySlug'
@@ -6897,6 +7330,100 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/EmergenceThresholdOutlook'
+        affectedCrops:
+          description: >-
+            The location's living crops whose plant names this anomaly; empty
+            when none does. Not the anomaly sheet's own `affectedCrops`, which
+            is free text.
+          allOf:
+            - $ref: '#/components/schemas/OutlookCropList'
+        remedies:
+          $ref: '#/components/schemas/OutlookRemedyList'
+        attention:
+          $ref: '#/components/schemas/OutlookAttention'
+
+    OutlookAttention:
+      type: string
+      description: >-
+        How urgent the entry is, from the weather alone: `now`, `soon`,
+        `watch`, `none` (most to least urgent). For a pest window: `soon` when
+        first adults are projected on a forecast day; `watch` when projected
+        later from typical temperatures or when their date is unknown; `none`
+        when not reached within a year; once reached, `now` until the end
+        threshold is reached (`none` after it) or, without an end threshold,
+        `now` for that day and the 7 days after it, then `watch`. For
+        favourable conditions: the most urgent of its stretches, `underWay` →
+        `now`, `expected` → `soon`, `ended` → `watch`; `none` without
+        stretches. Clients treat an unknown value as unavailable; this list may
+        grow without a new version.
+      enum: [now, soon, watch, none]
+
+    OutlookCropWarning:
+      type: string
+      description: >-
+        `greenhouse`: the crop grows in a greenhouse bed, so the site's outdoor
+        weather may understate its risk (the code crop thermal progress uses).
+        Clients treat an unknown value as unavailable; this list may grow
+        without a new version.
+      enum: [greenhouse]
+
+    OutlookCrop:
+      type: object
+      additionalProperties: false
+      required: [plantInstanceId, bedId, plantId, plantSlug, warnings]
+      properties:
+        plantInstanceId:
+          type: string
+          format: uuid
+        bedId:
+          type: string
+          format: uuid
+        plantId:
+          type: string
+          format: uuid
+        plantSlug:
+          type: string
+          description: >-
+            The plant's stored slug, also for a plant retired from the catalog.
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutlookCropWarning'
+
+    OutlookCropList:
+      type: array
+      description: >-
+        Living crops of the location, ordered by `bedId` then
+        `plantInstanceId`. Crops in indoor beds are never listed.
+      items:
+        $ref: '#/components/schemas/OutlookCrop'
+
+    OutlookRemedy:
+      type: object
+      additionalProperties: false
+      required: [slug, name, purposes]
+      properties:
+        slug:
+          type: string
+          description: The garden input's slug.
+        name:
+          $ref: '#/components/schemas/RequiredShortText'
+        purposes:
+          type: array
+          description: The link's purposes; empty when the link states none.
+          items:
+            $ref: '#/components/schemas/RemedyPurpose'
+
+    OutlookRemedyList:
+      type: array
+      description: >-
+        The anomaly's remedy links whose garden input is active: links whose
+        purposes include `preventive` first, each group in stored order. A link
+        to a retired input is left out (unlike `include=remedies` on the
+        anomaly sheet, which shows it as its plain slug). Details stay on the
+        garden input.
+      items:
+        $ref: '#/components/schemas/OutlookRemedy'
 
     EmergenceThresholdOutlook:
       oneOf:
@@ -7082,7 +7609,7 @@ components:
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 1000
           description: Crop ids must be unique within the request.
           items:
             $ref: '#/components/schemas/TransplantPlantInstanceItem'
@@ -7138,7 +7665,7 @@ components:
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 1000
           items:
             $ref: '#/components/schemas/BatchPlacePlantInstanceItem'
 
@@ -7190,7 +7717,7 @@ components:
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 1000
           items:
             $ref: '#/components/schemas/BatchUpdatePlantInstanceItem'
 
@@ -7238,7 +7765,7 @@ components:
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 1000
           items:
             $ref: '#/components/schemas/BatchRemovePlantInstanceItem'
 
@@ -7259,14 +7786,70 @@ components:
 
     SpatialConflictError:
       type: object
+      description: >-
+        Only the first conflict found is reported. Read the cause from
+        `errors.conflictType`, never from `message`.
       required:
         - message
       properties:
         message:
           type: string
+          description: Human-readable text; it may change without notice.
           example: Spatial collision detected within batch
         errors:
           type: object
+          description: >-
+            Every value is a string, numbers included. Keys not listed here may
+            be added later and should be ignored.
+          properties:
+            conflictType:
+              type: string
+              enum: [bounds, internal, existing, concurrentModification]
+              description: >-
+                `bounds`: the item lies outside the bed. `internal`: the item
+                collides with another item of the request. `existing`: the item
+                collides with a crop already in the bed. `concurrentModification`:
+                the bed or a crop was changed by another request at the same
+                time; reload and retry. Absent only on conflicts that are not
+                about a batch item (for example a harvested or dead crop sent to
+                transplant).
+            itemIndex:
+              type: string
+              description: Zero-based index of the offending item in `items`.
+            collidingWithIndex:
+              type: string
+              description: With `internal`, index of the other item.
+            collidingWithCropId:
+              type: string
+              format: uuid
+              description: With `existing`, id of the crop already in the bed.
+            cropId:
+              type: string
+              format: uuid
+              description: Id of the offending item's crop.
+            bedId:
+              type: string
+              format: uuid
+              description: With `concurrentModification`, the bed that changed.
+            rule:
+              type: string
+              enum: [onePerPosition]
+              description: >-
+                Present when the collision is two crops at the same position
+                (seedbed rule). Absent on a spacing collision, which carries
+                `distance` and `minRequired` instead.
+            distance:
+              type: string
+              description: Distance between the two crops, e.g. `7.50cm`.
+            minRequired:
+              type: string
+              description: Sum of the two vital radii, e.g. `15.00cm`.
+            coordinates:
+              type: string
+              description: Position of the offending item, e.g. `(50, 50)`.
+            bedBounds:
+              type: string
+              description: With `bounds`, the bed size, e.g. `120x600`.
           additionalProperties:
             type: string
           example:
@@ -8187,6 +8770,312 @@ components:
             properties:
               from: { type: string, format: date }
               to: { type: string, format: date }
+
+    # ---------- reminders ----------
+
+    ReminderScope:
+      type: string
+      enum: [bed, instance]
+
+    ReminderType:
+      type: string
+      enum:
+        [
+          watering,
+          fertilization,
+          pruning,
+          treatment,
+          rotation,
+          harvest,
+          transplant
+        ]
+
+    ReminderStatus:
+      type: string
+      enum: [pending, completed, dismissed]
+
+    ReminderNotes:
+      type: string
+      minLength: 1
+      maxLength: 1000
+      description: Trimmed before it is checked and stored; blank text is rejected.
+
+    ReminderDismissedReason:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Trimmed before it is checked and stored; blank text is rejected.
+
+    ReminderOrigin:
+      type: string
+      enum: [user, system]
+      readOnly: true
+      description: >
+        Who made the reminder. `user` for every reminder created through the
+        API; `system` for reminders the application makes. A closed pair.
+
+    ReminderAnomalySlug:
+      type: string
+      minLength: 1
+      maxLength: 120
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+      description: Slug of the anomaly a treatment addresses. Trimmed before it is checked.
+
+    ReminderCause:
+      readOnly: true
+      description: >
+        Why the system made the reminder. Present exactly when `origin` is
+        `system`. Clients treat an unknown `kind` as unavailable and show the
+        reminder as made by the system without detail; this list may grow
+        without a new version.
+      oneOf:
+        - $ref: '#/components/schemas/ReminderAnomalyRiskCause'
+        - $ref: '#/components/schemas/ReminderFollowUpCause'
+      discriminator:
+        propertyName: kind
+        mapping:
+          anomalyRisk: '#/components/schemas/ReminderAnomalyRiskCause'
+          followUp: '#/components/schemas/ReminderFollowUpCause'
+
+    ReminderAnomalyRiskCause:
+      type: object
+      additionalProperties: false
+      required: [kind, outlookEntry]
+      properties:
+        kind: { type: string, enum: [anomalyRisk] }
+        outlookEntry:
+          type: string
+          enum: [emergenceWindow, favourableConditions]
+          description: >
+            The anomaly outlook entry that raised the treatment. Clients treat
+            an unknown value as unavailable; this list may grow without a new
+            version.
+
+    ReminderFollowUpCause:
+      type: object
+      additionalProperties: false
+      required: [kind, previousReminderId]
+      properties:
+        kind: { type: string, enum: [followUp] }
+        previousReminderId:
+          type: string
+          format: uuid
+          description: >
+            The previous reminder of the chain. Reminders are deleted for good,
+            so it may name a reminder that no longer exists.
+
+    ReminderDeferral:
+      type: object
+      additionalProperties: false
+      readOnly: true
+      required: [originalDate, reason]
+      description: >
+        Present only when the system moved `scheduledDate`. Removed when the
+        owner moves the reminder to another day; kept when it is resolved or
+        reopened.
+      properties:
+        originalDate:
+          type: string
+          format: date
+          description: The day the reminder was due before the first move by the system.
+        reason:
+          type: string
+          enum: [rain]
+          description: >
+            Why the system moved it the last time. Clients treat an unknown
+            value as unavailable; this list may grow without a new version.
+
+    ReminderResolutionCode:
+      type: string
+      readOnly: true
+      enum:
+        [
+          actionLogged,
+          anomalyRecovered,
+          instanceRemoved,
+          bedRemoved,
+          bedEmptied,
+          riskSubsided
+        ]
+      description: >
+        Present only when the system closed the reminder: `actionLogged` on a
+        completed one; the others on a dismissed one. Removed by any status
+        change made by the owner. Clients treat an unknown value as unavailable
+        and show the reminder as closed by the system without detail; this list
+        may grow without a new version.
+
+    Reminder:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          userId,
+          scope,
+          bedId,
+          type,
+          scheduledDate,
+          status,
+          origin,
+          metadata,
+          version
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        scope: { $ref: '#/components/schemas/ReminderScope' }
+        bedId: { type: string, format: uuid }
+        plantInstanceId:
+          type: string
+          format: uuid
+          description: Present exactly when `scope` is `instance`.
+        type: { $ref: '#/components/schemas/ReminderType' }
+        scheduledDate:
+          type: string
+          format: date
+          description: The calendar day the task is due, with no time of day.
+        status: { $ref: '#/components/schemas/ReminderStatus' }
+        resolvedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >
+            When the reminder was completed or dismissed. Present exactly when
+            `status` is not `pending`; set by the server.
+        dismissedReason:
+          allOf: [{ $ref: '#/components/schemas/ReminderDismissedReason' }]
+          description: >
+            Present only when `status` is `dismissed`. Always the owner's text;
+            the system never writes it. It may coexist with `resolutionCode`.
+        notes: { $ref: '#/components/schemas/ReminderNotes' }
+        origin: { $ref: '#/components/schemas/ReminderOrigin' }
+        anomalySlug:
+          allOf: [{ $ref: '#/components/schemas/ReminderAnomalySlug' }]
+          description: >
+            Only on a `treatment`. Set on creation and never changed. A reminder
+            keeps it when the anomaly is retired.
+        cause: { $ref: '#/components/schemas/ReminderCause' }
+        deferral: { $ref: '#/components/schemas/ReminderDeferral' }
+        resolutionCode: { $ref: '#/components/schemas/ReminderResolutionCode' }
+        metadata: { $ref: '#/components/schemas/Metadata' }
+        version: { type: integer, minimum: 0, readOnly: true }
+
+    CreateReminder:
+      type: object
+      additionalProperties: false
+      required: [id, scope, bedId, type, scheduledDate]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { $ref: '#/components/schemas/ReminderScope' }
+        bedId: { type: string, format: uuid }
+        plantInstanceId:
+          type: string
+          format: uuid
+          description: Required when `scope` is `instance`; rejected when `scope` is `bed`.
+        type: { $ref: '#/components/schemas/ReminderType' }
+        scheduledDate: { type: string, format: date }
+        notes: { $ref: '#/components/schemas/ReminderNotes' }
+        anomalySlug:
+          allOf: [{ $ref: '#/components/schemas/ReminderAnomalySlug' }]
+          description: >
+            Only with `type: treatment`, and it must name an active anomaly;
+            otherwise 400. Leave it out for no link; `null` is rejected.
+
+    UpdateReminder:
+      type: object
+      additionalProperties: false
+      description: >
+        JSON Merge Patch. An omitted field is left unchanged and `null` clears an
+        optional field. `{}` is a no-op. The scope, bed and crop never change.
+        `scheduledDate`, `type` and `notes` change only while the reminder is
+        pending, or in the same request that reopens or resolves it. A string
+        `dismissedReason` is accepted only with `status: dismissed` or on a
+        reminder that is already dismissed. Asking for the current status again
+        changes nothing.
+
+        `origin`, `cause`, `anomalySlug`, `deferral` and `resolutionCode` cannot
+        be sent (400). Changing `type` to another value on a reminder that is
+        system-made or carries an `anomalySlug` → 409; sending its current type
+        changes nothing. Moving `scheduledDate` to another day removes
+        `deferral`. Any status change removes `resolutionCode`; asking for the
+        current status changes nothing.
+      properties:
+        status: { $ref: '#/components/schemas/ReminderStatus' }
+        dismissedReason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          nullable: true
+          description: A string sets or replaces the reason; `null` removes it.
+        scheduledDate: { type: string, format: date }
+        type: { $ref: '#/components/schemas/ReminderType' }
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          nullable: true
+          description: A string replaces the notes; `null` removes them.
+
+    ReminderListFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq: { $ref: '#/components/schemas/ReminderStatus' }
+            in: { $ref: '#/components/schemas/FilterTextList' }
+        type:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq: { $ref: '#/components/schemas/ReminderType' }
+            in: { $ref: '#/components/schemas/FilterTextList' }
+        bedId:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq: { type: string, format: uuid }
+            in: { $ref: '#/components/schemas/FilterTextList' }
+        plantInstanceId:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq: { type: string, format: uuid }
+            in: { $ref: '#/components/schemas/FilterTextList' }
+        scheduledDate:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 2
+          description: Due-day range, both bounds included. One or both bounds.
+          properties:
+            gte: { type: string, format: date }
+            lte: { type: string, format: date }
+        anomaly:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          description: Anomaly slug as stored; the catalog is not checked.
+          properties:
+            eq: { $ref: '#/components/schemas/ReminderAnomalySlug' }
+            in: { $ref: '#/components/schemas/FilterTextList' }
+
+    ReminderListSort:
+      type: object
+      additionalProperties: false
+      properties:
+        scheduledDate: { $ref: '#/components/schemas/SortDirection' }
 
   responses:
     UnprocessableEntityError:
