@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 
-import { getPlantInstancesByBed } from '../../../../services/plantInstances.service';
+import { getAllPlantInstancesByBed } from '../../../../services/plantInstances.service';
 import { getPlantById } from '../../../../services/plants.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { plantInstanceKeys } from '../../../../shared/reactQuery/plantInstanceKeys';
@@ -27,7 +27,7 @@ export function useLocationBedCrops(
   const instanceQueries = useQueries({
     queries: bedIds.map((bedId) => ({
       queryKey: plantInstanceKeys.byBed(userId, bedId),
-      queryFn: () => getPlantInstancesByBed(bedId, { page: 1, limit: 100 }),
+      queryFn: () => getAllPlantInstancesByBed(bedId),
       enabled: Boolean(userId && bedId),
       ...LOCATION_QUERY_DEFAULTS
     }))
@@ -58,12 +58,10 @@ export function useLocationBedCrops(
     );
     const map = new Map<string, readonly CropPlacementItem[]>();
     bedIds.forEach((bedId, index) => {
-      const result = instanceQueries[index];
-      const etag = result?.data?.etag;
-      const crops = (result?.data?.data ?? [])
+      const crops = (instanceQueries[index]?.data?.data ?? [])
         .filter((instance) => instance.instanceStatus === 'active')
         .map((instance) =>
-          resolveCrop(instance, plantsById.get(instance.plantId), etag)
+          resolveCrop(instance, plantsById.get(instance.plantId))
         );
       map.set(bedId, crops);
     });

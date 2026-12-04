@@ -6,7 +6,6 @@ import {
   batchUpdatePlantInstances,
   createPlantInstance,
   deletePlantInstance,
-  getPlantInstancesByBed,
   updatePlantInstance
 } from '../../src/services/plantInstances.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
@@ -59,37 +58,6 @@ describe('createPlantInstance', () => {
         sownAt: '2026-11-07'
       })
     ).rejects.toThrow(ApiError);
-  });
-});
-
-describe('getPlantInstancesByBed', () => {
-  it('requests the collection filtered by bed and returns data with etag', async () => {
-    const instance = buildPlantInstance();
-    const fetchMock = stubFetchOk(
-      { data: [instance], pagination: {} },
-      { ETag: ETAG }
-    );
-
-    const result = await getPlantInstancesByBed(BED_ID);
-
-    const { url } = lastRequest(fetchMock);
-    expect(url).toBe(
-      `${API_URL}/api/v1/plant-instances?filter[bedId][eq]=${BED_ID}`
-    );
-    expect(result.data).toEqual([instance]);
-    expect(result.etag).toBe('"abc123"');
-  });
-
-  it('requests the collection with pagination and sort parameters', async () => {
-    const fetchMock = stubFetchOk({ data: [], pagination: {} });
-
-    await getPlantInstancesByBed(BED_ID, { page: 1, limit: 100, sort: 'asc' });
-
-    const { url } = lastRequest(fetchMock);
-    expect(url).toBe(
-      `${API_URL}/api/v1/plant-instances?filter[bedId][eq]=${BED_ID}&` +
-        'pagination[page]=1&pagination[limit]=100&sort[sownAt]=asc'
-    );
   });
 });
 

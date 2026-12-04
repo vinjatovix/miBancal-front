@@ -99,25 +99,16 @@ export const bedsMessages = {
       not_found_title: 'Bancal no encontrado',
       not_found_description:
         'El bancal que buscas no existe o ha sido eliminado.',
-      back_to_list: 'Volver a bancales'
+      back_to_list: 'Volver a bancales',
+      no_location_title: '{name} no tiene ubicación',
+      no_location_description:
+        'El plan de siembra se edita en el plano de una ubicación. Asigna una ubicación a este bancal para empezar a planificarlo.',
+      assign_location: 'Asignar ubicación'
     },
     technical_header: {
-      dimensions_label: 'Medidas',
-      dimensions_value: '{width} cm × {height} cm',
-      depth_label: 'Profundidad',
-      depth_value: '{depth} cm de sustrato',
-      location_label: 'Ubicación',
-      no_location: 'Sin ubicación asignada',
-      back_link: 'Volver a mis bancales',
-      view_layout: 'Ver la disposición de la localización'
+      dimensions_value: '{width} cm × {height} cm'
     },
     visualizer: {
-      canvas_label:
-        'Plano cenital a escala del bancal {name}, de {width} por {height} centímetros',
-      controls_label: 'Controles del visor',
-      zoom_in: 'Acercar',
-      zoom_out: 'Alejar',
-      fit_screen: 'Ajustar al centro',
       fullscreen_enter: 'Pantalla completa',
       fullscreen_exit: 'Salir de pantalla completa',
       dimension_width: '{width} cm',
@@ -304,7 +295,6 @@ export const bedsMessages = {
       palette_title: 'Catálogo botánico',
       palette_open: 'Abrir catálogo de plantas',
       palette_close: 'Cerrar catálogo de plantas',
-      palette_toggle: 'Catálogo de plantas',
       search_label: 'Buscar planta',
       search_placeholder: 'Busca por nombre o especie',
       palette_loading: 'Cargando el catálogo...',
@@ -325,57 +315,46 @@ export const bedsMessages = {
       placing_active_short: 'Sembrando: {name}',
       placing_cancel: 'Cancelar siembra',
       manual_action: 'Introducir coordenadas',
-      crops_layer_label: 'Cultivos sembrados en el bancal',
       crop_label: '{name} en {x}, {y} centímetros',
-      crop_label_collision:
-        '{name} en {x}, {y} centímetros, en colisión con otro cultivo',
-      crop_label_overflow:
-        '{name} en {x}, {y} centímetros, el radio sobrepasa el borde',
-      crop_remove_action: 'Retirar {name}',
+      crop_label_conflict: '{name}, en {x}, {y} centímetros, impide guardar',
+      crop_label_conflict_peer:
+        '{name}, en {x}, {y} centímetros, choca con un cultivo que impide guardar',
       crop_species: '{name}',
-      save_bar_label: 'Acciones de la distribución',
-      pending_one: '1 cambio pendiente',
-      pending_many: '{count} cambios pendientes',
       no_changes: 'Sin cambios pendientes',
-      save: 'Guardar distribución',
       saving: 'Guardando...',
-      discard: 'Descartar cambios',
       save_error: 'No se ha podido guardar la distribución.',
-      save_conflict:
-        'La distribución cambió en otro sitio. Hemos recargado los datos; revisa y vuelve a guardar.',
       save_success: 'Cambios guardados.',
+      save_failure: {
+        bounds:
+          'Un cultivo queda fuera del bancal. Lo hemos marcado en el plano; muévelo dentro y vuelve a guardar.',
+        bounds_with_size:
+          'Un cultivo queda fuera del bancal ({width} × {height} cm). Lo hemos marcado en el plano; muévelo dentro y vuelve a guardar.',
+        internal_spacing:
+          'Dos de los cultivos que estás guardando están demasiado juntos. Los hemos marcado en el plano.',
+        internal_spacing_with_distance:
+          'Dos de los cultivos que estás guardando están demasiado juntos: {distance} cm de {minRequired} cm mínimos. Los hemos marcado en el plano.',
+        existing_spacing:
+          'Un cultivo choca con otro que ya estaba en el bancal. Los hemos marcado en el plano.',
+        existing_spacing_with_distance:
+          'Un cultivo choca con otro que ya estaba en el bancal: {distance} cm de {minRequired} cm mínimos. Los hemos marcado en el plano.',
+        same_position:
+          'Hay dos cultivos en la misma posición del semillero. Los hemos marcado en el plano.',
+        concurrent_modification:
+          'El bancal cambió mientras guardabas. Lo hemos recargado y tus cambios pendientes siguen ahí; revisa el plano y pulsa «Guardar cambios» de nuevo.',
+        precondition_failed:
+          'Algún cultivo cambió en otro sitio. Hemos recargado los bancales y tus cambios pendientes siguen ahí; revisa el plano y vuelve a guardar.',
+        payload_too_large:
+          'No se ha podido guardar: el cambio es demasiado grande para enviarlo.',
+        general_conflict:
+          'El servidor ha rechazado el guardado por un conflicto. Revisa los cambios pendientes y vuelve a intentarlo.'
+      },
       save_changes: 'Guardar cambios',
       save_changes_count: 'Guardar cambios ({count})',
       announce_collision:
         'Colisión detectada con otro cultivo. No se puede soltar aquí.',
       announce_out_of_bounds:
         'La posición queda fuera del bancal. No se puede soltar aquí.',
-      announce_cleared: 'Posición válida sin colisiones.',
-      announce_placed: 'Cultivo situado en {x}, {y} centímetros.',
       announce_moved: 'Cultivo movido a {x}, {y} centímetros.',
-      adjust_label: 'Ajuste de posición de {name}',
-      adjust_up: 'Mover arriba 1 cm',
-      adjust_down: 'Mover abajo 1 cm',
-      adjust_left: 'Mover a la izquierda 1 cm',
-      adjust_right: 'Mover a la derecha 1 cm',
-      adjust_step_hint: 'Usa Mayús + flecha para 10 cm',
-      adjust_close: 'Cerrar controles de ajuste',
-      manual_title: 'Introducir coordenadas',
-      manual_subtitle: 'Indica la posición exacta en centímetros.',
-      manual_x_label: 'Coordenada X (cm)',
-      manual_y_label: 'Coordenada Y (cm)',
-      manual_confirm: 'Sembrar',
-      manual_cancel: 'Cancelar',
-      manual_close: 'Cerrar el diálogo de coordenadas',
-      manual_error_out_of_bounds:
-        'Las coordenadas deben estar dentro del bancal.',
-      manual_error_collision:
-        'Esa posición colisiona con otro cultivo. Elige otra.',
-      remove_title: '¿Retirar el cultivo?',
-      remove_message:
-        'Vas a retirar {name} del bancal. El cambio queda pendiente hasta que guardes.',
-      remove_confirm: 'Retirar',
-      remove_cancel: 'Cancelar',
       unsaved_title: '¿Salir sin guardar?',
       unsaved_message:
         'Tienes cambios de distribución sin guardar. Si continúas, se perderán.',
@@ -388,7 +367,6 @@ export const bedsMessages = {
       discard_cancel: 'Cancelar',
       tools_toolbar_label: 'Herramientas de siembra y selección',
       tool_select: 'Seleccionar y mover en grupo',
-      tool_single_plant: 'Siembra individual',
       tool_brush: 'Brochas de siembra',
       tool_select_short: 'Seleccionar',
       tool_single_plant_short: 'Individual',
@@ -397,8 +375,6 @@ export const bedsMessages = {
       brush_single_row: 'Hilera simple',
       brush_double_row: 'Doble hilera',
       brush_staggered_triangle: 'Tresbolillo (triangular)',
-      duplicate_selected_crops: 'Duplicar grupo ({count})',
-      delete_selected_crops: 'Eliminar seleccionadas ({count})',
       clear_selection: 'Deseleccionar todo',
       group_selected_count: '{count} plantas seleccionadas',
       group_selection_hint:
@@ -408,8 +384,6 @@ export const bedsMessages = {
       brush_result_all: 'Se colocaron {planted} plantas',
       brush_result_none:
         'No se colocó ninguna planta: todas colisionan o desbordan el bancal',
-      brush_short_stroke:
-        'Trazo demasiado corto para el marco de la planta ({spacing} cm)',
       brush_requires_plant:
         'Selecciona primero una planta del catálogo para usar las brochas de siembra',
       group_move_conflict:
@@ -448,12 +422,9 @@ export const bedsMessages = {
       concurrent_effects_title: 'Efectos biológicos concurrentes ({count})',
       concurrent_beneficial: 'Efecto beneficioso',
       concurrent_detrimental: 'Efecto perjudicial',
-      crop_companions_count: '{count} compañeras',
-      crop_incompatibilities_count: '{count} incompatibles',
       panel_section_title: 'Asociaciones biológicas activas',
       panel_empty: 'Sin asociaciones activas con las plantas vecinas',
       inspect_action: 'Inspeccionar asociación',
-      view_details_with: 'Ver detalles de la asociación con {name}',
       crop_modal_title: 'Asociaciones de {name}',
       crop_modal_close: 'Cerrar asociaciones de la planta',
       crop_modal_count: '{count} especies relacionadas',

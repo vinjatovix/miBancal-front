@@ -46,6 +46,30 @@
   stroke-width: 1;
 }
 
+.location-placement-layer__node--conflict .location-placement-layer__radius {
+  fill: var(--color-error-bg);
+  fill-opacity: 0.4;
+  stroke: var(--color-error-border);
+  stroke-dasharray: none;
+  stroke-width: 2.4;
+  paint-order: stroke;
+}
+
+.location-placement-layer__node--conflict .location-placement-layer__center {
+  fill: var(--color-error-border);
+  stroke: var(--color-bg-surface);
+  stroke-width: 1;
+}
+
+.location-placement-layer__node--conflict-peer
+  .location-placement-layer__radius {
+  fill: var(--color-error-bg);
+  fill-opacity: 0.22;
+  stroke: var(--color-error-border);
+  stroke-dasharray: 3 2;
+  stroke-width: 1.6;
+}
+
 .location-placement-layer__node:focus-visible
   .location-placement-layer__radius {
   stroke: var(--color-focus);

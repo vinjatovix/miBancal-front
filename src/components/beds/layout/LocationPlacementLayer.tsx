@@ -11,6 +11,7 @@ import type {
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
 import { BedSelectionBoundingBox } from '../visualizer/BedSelectionBoundingBox';
+import LocationPlacementCropNode from './LocationPlacementCropNode';
 import type { ResolvedBed } from './utils/layoutTypes';
 
 import './locationPlacementLayer.css';
@@ -111,63 +112,20 @@ export default function LocationPlacementLayer({
             key={`placement-${bed.id}`}
             transform={`translate(${bed.position.x} ${bed.position.y}) rotate(${bed.rotation})`}
           >
-            {crops.map((crop) => {
-              const local = crop.position;
-              const isGroupMember = selectedCropIds.has(crop.id);
-              const isSingleSelected = crop.id === selectedCropId;
-              const isSelected = isSingleSelected || isGroupMember;
-              const classes = [
-                'location-placement-layer__node',
-                isSelected ? 'location-placement-layer__node--selected' : '',
-                isGroupMember && !isSingleSelected
-                  ? 'location-placement-layer__node--group'
-                  : ''
-              ]
-                .filter(Boolean)
-                .join(' ');
-
-              return (
-                <g
-                  key={crop.id}
-                  className={classes}
-                  transform={`translate(${local.x} ${local.y})`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={t('bed.placement.crop_label', {
-                    name: crop.commonName,
-                    x: String(Math.round(crop.position.x)),
-                    y: String(Math.round(crop.position.y))
-                  })}
-                  aria-pressed={isSelected}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (onCropClick) {
-                      onCropClick(event, crop.id, bed.id);
-                    } else {
-                      onSelectCrop(crop.id);
-                    }
-                  }}
-                  onPointerDown={(event) =>
-                    onCropPointerDown(crop.id, bed.id, event)
-                  }
-                  onPointerMove={onCropPointerMove}
-                  onPointerUp={onCropPointerUp}
-                >
-                  <circle
-                    className="location-placement-layer__radius"
-                    cx={0}
-                    cy={0}
-                    r={Math.max(crop.vitalRadius, 1)}
-                  />
-                  <circle
-                    className="location-placement-layer__center"
-                    cx={0}
-                    cy={0}
-                    r={2.5}
-                  />
-                </g>
-              );
-            })}
+            {crops.map((crop) => (
+              <LocationPlacementCropNode
+                key={crop.id}
+                crop={crop}
+                bedId={bed.id}
+                isSingleSelected={crop.id === selectedCropId}
+                isGroupMember={selectedCropIds.has(crop.id)}
+                onSelectCrop={onSelectCrop}
+                onCropClick={onCropClick}
+                onCropPointerDown={onCropPointerDown}
+                onCropPointerMove={onCropPointerMove}
+                onCropPointerUp={onCropPointerUp}
+              />
+            ))}
             {showPreview && preview && (
               <g
                 className={[

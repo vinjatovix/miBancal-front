@@ -1,0 +1,159 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import '../../../../../src/i18n/messages/beds';
+import { t } from '../../../../../src/i18n/core/t';
+import type { I18nKey } from '../../../../../src/i18n/core/types';
+import { notifyLayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFeedback';
+import type { LayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
+import type { SpatialConflict } from '../../../../../src/shared/errors/spatialConflict';
+
+const showErrorToast = vi.fn();
+const showSuccessToast = vi.fn();
+const clearHistory = vi.fn();
+
+function notify(result: LayoutSaveResult) {
+  notifyLayoutSaveResult(result, {
+    showErrorToast,
+    showSuccessToast,
+    clearHistory
+  });
+}
+
+function spatial(conflict: Partial<SpatialConflict>): LayoutSaveResult {
+  return {
+    kind: 'spatialConflict',
+    conflict: { cause: 'bounds', samePosition: false, ...conflict },
+    mark: null
+  };
+}
+
+function conflictToast(message: string) {
+  return { title: t('errors.conflict.title'), message };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('notifyLayoutSaveResult', () => {
+  it('clears the history and announces a successful save', () => {
+    notify({ kind: 'ok' });
+
+    expect(clearHistory).toHaveBeenCalledTimes(1);
+    expect(showSuccessToast).toHaveBeenCalledWith(
+      t('bed.placement.save_success')
+    );
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a noop', () => {
+    notify({ kind: 'noop' });
+
+    expect(clearHistory).not.toHaveBeenCalled();
+    expect(showSuccessToast).not.toHaveBeenCalled();
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it('shows the generic save error', () => {
+    notify({ kind: 'error' });
+
+    expect(showErrorToast).toHaveBeenCalledWith(
+      null,
+      t('bed.placement.save_error')
+    );
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Partial<SpatialConflict>, string]>([
+    ['bounds', { cause: 'bounds' }, t('bed.placement.save_failure.bounds')],
+    [
+      'bounds with size',
+      { cause: 'bounds', bedBoundsCm: { width: 120, height: 80.5 } },
+      t('bed.placement.save_failure.bounds_with_size', {
+        width: '120',
+        height: '80,5'
+      })
+    ],
+    [
+      'internal spacing',
+      { cause: 'internal' },
+      t('bed.placement.save_failure.internal_spacing')
+    ],
+    [
+      'internal spacing with distance',
+      { cause: 'internal', distanceCm: 7.5, minRequiredCm: 10 },
+      t('bed.placement.save_failure.internal_spacing_with_distance', {
+        distance: '7,5',
+        minRequired: '10'
+      })
+    ],
+    [
+      'internal spacing with only the distance',
+      { cause: 'internal', distanceCm: 7.5 },
+      t('bed.placement.save_failure.internal_spacing')
+    ],
+    [
+      'internal same position',
+      { cause: 'internal', samePosition: true, distanceCm: 0 },
+      t('bed.placement.save_failure.same_position')
+    ],
+    [
+      'existing spacing',
+      { cause: 'existing' },
+      t('bed.placement.save_failure.existing_spacing')
+    ],
+    [
+      'existing spacing with distance',
+      { cause: 'existing', distanceCm: 12.25, minRequiredCm: 30 },
+      t('bed.placement.save_failure.existing_spacing_with_distance', {
+        distance: '12,3',
+        minRequired: '30'
+      })
+    ],
+    [
+      'existing spacing with only the minimum',
+      { cause: 'existing', minRequiredCm: 30 },
+      t('bed.placement.save_failure.existing_spacing')
+    ],
+    [
+      'existing same position',
+      { cause: 'existing', samePosition: true },
+      t('bed.placement.save_failure.same_position')
+    ]
+  ])('explains a %s conflict', (_label, conflict, message) => {
+    notify(spatial(conflict));
+
+    expect(showErrorToast).toHaveBeenCalledWith(conflictToast(message));
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
+
+  it.each<[LayoutSaveResult, I18nKey]>([
+    [
+      { kind: 'generalConflict' },
+      'bed.placement.save_failure.general_conflict'
+    ],
+    [
+      { kind: 'concurrentModification' },
+      'bed.placement.save_failure.concurrent_modification'
+    ],
+    [
+      { kind: 'preconditionFailed' },
+      'bed.placement.save_failure.precondition_failed'
+    ]
+  ])('explains a $kind failure', (result, key) => {
+    notify(result);
+
+    expect(showErrorToast).toHaveBeenCalledWith(conflictToast(t(key)));
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
+
+  it('explains a request too large to send', () => {
+    notify({ kind: 'payloadTooLarge' });
+
+    expect(showErrorToast).toHaveBeenCalledWith(
+      null,
+      t('bed.placement.save_failure.payload_too_large')
+    );
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
+});

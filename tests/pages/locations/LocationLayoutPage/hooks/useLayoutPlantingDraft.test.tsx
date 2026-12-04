@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { LayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
@@ -197,12 +198,12 @@ describe('useLayoutPlantingDraft', () => {
     act(() => result.current.moveCrop('c1', { x: 60, y: 60 }));
     act(() => result.current.removeCrops(['c2']));
 
-    let status: string | undefined;
+    let status: LayoutSaveResult | undefined;
     await act(async () => {
       status = await result.current.save();
     });
 
-    expect(status).toBe('ok');
+    expect(status).toEqual({ kind: 'ok' });
     expect(mockedBatchPlace).toHaveBeenCalledWith({
       bedId: BED_ID,
       items: [
@@ -223,7 +224,7 @@ describe('useLayoutPlantingDraft', () => {
     expect(result.current.hasChanges).toBe(false);
   });
 
-  it('returns a conflict status and keeps the changes when the API rejects', async () => {
+  it('returns a precondition failure and keeps the changes when the API rejects', async () => {
     const existing = buildCropPlacementItem({
       id: 'c1',
       bedId: BED_ID,
@@ -235,12 +236,12 @@ describe('useLayoutPlantingDraft', () => {
 
     act(() => result.current.moveCrop('c1', { x: 70, y: 70 }));
 
-    let status: string | undefined;
+    let status: LayoutSaveResult | undefined;
     await act(async () => {
       status = await result.current.save();
     });
 
-    expect(status).toBe('conflict');
+    expect(status).toEqual({ kind: 'preconditionFailed' });
     expect(result.current.hasChanges).toBe(true);
   });
 
@@ -379,12 +380,12 @@ describe('useLayoutPlantingDraft', () => {
       act(() => result.current.moveCrop('b1', { x: 30, y: 30 }));
       act(() => result.current.removeCrops(['a2', 'b2']));
 
-      let status: string | undefined;
+      let status: LayoutSaveResult | undefined;
       await act(async () => {
         status = await result.current.save();
       });
 
-      expect(status).toBe('ok');
+      expect(status).toEqual({ kind: 'ok' });
       expect(mockedBatchUpdate).toHaveBeenCalledTimes(2);
       expect(mockedBatchUpdate).toHaveBeenCalledWith({
         items: [{ id: 'a1', version: 1, position: { x: 20, y: 20 } }]
@@ -410,12 +411,12 @@ describe('useLayoutPlantingDraft', () => {
       act(() => result.current.moveCrop('a1', { x: 20, y: 20 }));
       act(() => result.current.moveCrop('b1', { x: 30, y: 30 }));
 
-      let status: string | undefined;
+      let status: LayoutSaveResult | undefined;
       await act(async () => {
         status = await result.current.save();
       });
 
-      expect(status).toBe('error');
+      expect(status).toEqual({ kind: 'error' });
       expect(result.current.pendingCount).toBe(1);
       const remaining = result.current.effectiveCropsByBed;
       expect(remaining.get(BED_ID)?.find((crop) => crop.id === 'a1')).toEqual(
@@ -434,12 +435,12 @@ describe('useLayoutPlantingDraft', () => {
 
       act(() => result.current.removeCrops(['a2', 'b2']));
 
-      let status: string | undefined;
+      let status: LayoutSaveResult | undefined;
       await act(async () => {
         status = await result.current.save();
       });
 
-      expect(status).toBe('error');
+      expect(status).toEqual({ kind: 'error' });
       expect(result.current.pendingCount).toBe(1);
       const otherBedIds = result.current.effectiveCropsByBed
         .get(OTHER_BED_ID)
@@ -471,12 +472,12 @@ describe('useLayoutPlantingDraft', () => {
           }
         ]);
       });
-      let status: string | undefined;
+      let status: LayoutSaveResult | undefined;
       await act(async () => {
         status = await result.current.save();
       });
 
-      expect(status).toBe('error');
+      expect(status).toEqual({ kind: 'generalConflict' });
       expect(result.current.pendingCount).toBe(1);
       const plantIds = [...result.current.effectiveCropsByBed.values()]
         .flat()

@@ -135,6 +135,30 @@ describe('useBedMutations - update', () => {
     });
   });
 
+  it('invalidates the layout of the new location when the patch moves the bed', async () => {
+    const { result, invalidateQueriesSpy } = renderMutations();
+    mockedUpdateBed.mockResolvedValue({
+      bed: buildBed({ id: 'bed-123', locationId: 'loc-new' }),
+      etag: '"etag-2"'
+    });
+
+    act(() => {
+      result.current.update.mutate({
+        id: 'bed-123',
+        patch: { locationId: 'loc-new' },
+        etag: '"etag-1"',
+        locationId: null
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.update.isSuccess).toBe(true);
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: locationKeys.layout('loc-new')
+    });
+  });
+
   it('propagates error when updateBed fails', async () => {
     const { result } = renderMutations();
     const apiError = new ApiError('Conflict', 409);

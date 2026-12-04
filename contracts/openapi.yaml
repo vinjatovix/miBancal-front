@@ -1842,13 +1842,16 @@ paths:
         '409':
           description: >-
             A position outside the bed, a spacing or same-position collision
-            (among the items or with a crop of the bed), or a bed changed
-            concurrently. `errors.conflictType` names the cause and
+            (among the items or with a crop of the bed), a bed changed
+            concurrently, or an item `id` already in use (without
+            `errors.conflictType`). `errors.conflictType` names the cause and
             `errors.itemIndex` the item (see `SpatialConflictError`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpatialConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1902,6 +1905,8 @@ paths:
                 $ref: '#/components/schemas/SpatialConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1934,9 +1939,17 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          $ref: '#/components/responses/ConflictError'
+          description: >-
+            A bed changed concurrently (`errors.conflictType:
+            concurrentModification`, see `SpatialConflictError`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpatialConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1976,7 +1989,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PlantInstanceResponse'
-        # 400: malformed body (missing or invalid day, empty or over 100 items,
+        # 400: malformed body (missing or invalid day, empty or over 1000 items,
         # duplicate crop, unknown field), a target bed equal to the crop's
         # current bed, or a day earlier than a crop's `sownAt` or latest
         # transplant. Same shared response as every other write.
@@ -1996,6 +2009,8 @@ paths:
                 $ref: '#/components/schemas/SpatialConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -7811,8 +7826,8 @@ components:
                 collides with a crop already in the bed. `concurrentModification`:
                 the bed or a crop was changed by another request at the same
                 time; reload and retry. Absent only on conflicts that are not
-                about a batch item (for example a harvested or dead crop sent to
-                transplant).
+                about space: an item `id` already in use (batch placement) or a
+                harvested or dead crop sent to transplant.
             itemIndex:
               type: string
               description: Zero-based index of the offending item in `items`.
@@ -9116,6 +9131,27 @@ components:
             properties:
               message:
                 type: string
+
+    PayloadTooLargeError:
+      description: >-
+        The request body exceeds the JSON body size limit (1 MB by default).
+        Split the batch into smaller requests.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: string
+          example:
+            message: Request body too large
+            errors:
+              body: Exceeds the request body size limit
 
     ConflictError:
       description: >-

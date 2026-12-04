@@ -44,7 +44,7 @@ vi.mock('../../../../src/services/plants.service', () => ({
 }));
 
 vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getPlantInstancesByBed: vi.fn().mockResolvedValue({
+  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({
     data: [
       {
         id: 'instance-1',
@@ -57,8 +57,7 @@ vi.mock('../../../../src/services/plantInstances.service', () => ({
         growthStatus: 'planted',
         version: 1
       }
-    ],
-    etag: '"etag-1"'
+    ]
   })
 }));
 
@@ -92,7 +91,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('img')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /Plano a escala/ })
+      ).toBeInTheDocument();
     });
 
     const plantingRadio = screen.getByRole('radio', { name: 'Sembrar' });
@@ -190,7 +191,7 @@ describe('LocationLayoutPage - Planting Mode', () => {
       route: ROUTE,
       initialToken: VALID_TEST_TOKEN
     });
-    const svg = await screen.findByRole('img');
+    const svg = await screen.findByRole('group', { name: /Plano a escala/ });
     const transformGroup = svg.querySelector('g[transform]');
     const initialTransform = transformGroup?.getAttribute('transform');
 
@@ -210,7 +211,7 @@ describe('LocationLayoutPage - Planting Mode', () => {
       route: ROUTE,
       initialToken: VALID_TEST_TOKEN
     });
-    const svg = await screen.findByRole('img');
+    const svg = await screen.findByRole('group', { name: /Plano a escala/ });
     const transformGroup = svg.querySelector('g[transform]');
     const initialTransform = transformGroup?.getAttribute('transform');
     await user.click(screen.getByRole('radio', { name: 'Sembrar' }));

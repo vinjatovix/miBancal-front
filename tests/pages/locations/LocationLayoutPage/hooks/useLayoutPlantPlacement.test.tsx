@@ -32,9 +32,9 @@ const crop = buildCropPlacementItem({
 
 const plant = buildPlantListItem({ id: 'plant-1' });
 
-function renderPlantPlacement() {
+function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   const cropsByBed = new Map<string, readonly CropPlacementItem[]>([
-    ['bed-a', [crop]]
+    ['bed-a', crops]
   ]);
   const queryClient = createTestQueryClient();
   return renderHook(
@@ -127,4 +127,26 @@ describe('useLayoutPlantPlacement', () => {
     act(() => result.current.discardChanges());
     expect(result.current.hasChanges).toBe(false);
   });
+
+  it.each(['harvested', 'dead'] as const)(
+    'frees the spot of a %s crop removed in the draft',
+    (growthStatus) => {
+      const terminal = { ...crop, growthStatus };
+      const { result } = renderPlantPlacement([terminal]);
+      act(() => result.current.selectPalettePlant(plant));
+
+      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      expect(result.current.hasChanges).toBe(false);
+
+      act(() => result.current.setToolMode('select'));
+      act(() => result.current.selectCrop(terminal.id));
+      act(() => result.current.deleteSelectedCrops());
+      act(() => result.current.setToolMode('brush'));
+      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+
+      const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
+      expect(crops.map((item) => item.id)).not.toContain(terminal.id);
+      expect(crops.filter((item) => item.isNew)).toHaveLength(1);
+    }
+  );
 });

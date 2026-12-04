@@ -1,7 +1,12 @@
 import type { Metadata } from '../Metadata';
 import type { PaginationResult } from '../Pagination';
 
-export type CropGrowthStatus = 'seeded' | 'planted' | 'growing' | 'harvested';
+export type CropGrowthStatus =
+  | 'seeded'
+  | 'planted'
+  | 'growing'
+  | 'harvested'
+  | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
 
 export interface Coordinates {
@@ -87,7 +92,30 @@ export interface BatchRemovePlantInstancesRequest {
   readonly items: readonly BatchRemovePlantInstanceItem[];
 }
 
+export type SpatialConflictErrorDetailKey =
+  | 'conflictType'
+  | 'itemIndex'
+  | 'collidingWithIndex'
+  | 'collidingWithCropId'
+  | 'cropId'
+  | 'bedId'
+  | 'rule'
+  | 'distance'
+  | 'minRequired'
+  | 'coordinates'
+  | 'bedBounds';
+
+export type SpatialConflictErrorDetail = Readonly<
+  Partial<Record<SpatialConflictErrorDetailKey, string>>
+> &
+  Readonly<Record<string, string>>;
+
 export interface SpatialConflictErrorPayload {
   readonly message: string;
-  readonly errors?: Record<string, string>;
+  readonly errors?: SpatialConflictErrorDetail;
+}
+
+export interface PayloadTooLargeErrorPayload {
+  readonly message: string;
+  readonly errors?: Readonly<Record<string, string>>;
 }

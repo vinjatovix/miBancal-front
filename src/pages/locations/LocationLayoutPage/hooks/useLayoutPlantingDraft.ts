@@ -1,18 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { PreconditionFailedError } from '../../../../shared/errors/PreconditionFailedError';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { runLayoutDraftSave } from './layoutDraftSave';
 import { buildSavePayload } from './layoutPlantingDraftPayload';
-import {
-  batchCreateCrops,
-  batchDeleteCrops,
-  batchUpdateCrops,
-  persistPerBed,
-  type LayoutCreateInput
-} from './layoutPlantingOperations';
-
-export type LayoutSaveStatus = 'ok' | 'conflict' | 'error' | 'noop';
+import type { LayoutCreateInput } from './layoutPlantingOperations';
+import type { LayoutSaveResult } from './layoutSaveFailure';
 
 export interface LayoutMoveInput {
   readonly id: string;
@@ -188,47 +181,30 @@ export function useLayoutPlantingDraft({
     setDeleted((prev) => new Set([...prev].filter((id) => !ids.has(id))));
   }, []);
 
-  const save = useCallback(async (): Promise<LayoutSaveStatus> => {
-    if (isSaving) return 'noop';
-    if (created.length === 0 && moved.size === 0 && deleted.size === 0) {
-      return 'noop';
-    }
+  const save = useCallback(async (): Promise<LayoutSaveResult> => {
+    if (isSaving || !hasChanges) return { kind: 'noop' };
     setIsSaving(true);
-
-    const { affectedBedIds, creationsByBed, movesByBed, deletionsByBed } =
-      buildSavePayload(created, moved, deleted, serverById);
-
-    const invalidateAll = () =>
-      Promise.all(Array.from(affectedBedIds, (bedId) => invalidateBed(bedId)));
-
-    const persistedIds = new Set<string>();
-    const markPersisted = (items: readonly { readonly id: string }[]) => {
-      for (const item of items) persistedIds.add(item.id);
-    };
     try {
-      await persistPerBed(deletionsByBed, batchDeleteCrops, markPersisted);
-      await persistPerBed(movesByBed, batchUpdateCrops, markPersisted);
-      await persistPerBed(
-        creationsByBed,
-        (items, bedId) => batchCreateCrops(bedId, items),
-        markPersisted
+      return await runLayoutDraftSave(
+        buildSavePayload(created, moved, deleted, serverById),
+        {
+          effectiveCropsByBed,
+          invalidateBed,
+          onSaved: discardChanges,
+          onFailed: dropPersisted
+        }
       );
-      await invalidateAll();
-      discardChanges();
-      return 'ok';
-    } catch (error) {
-      await invalidateAll();
-      dropPersisted(persistedIds);
-      return error instanceof PreconditionFailedError ? 'conflict' : 'error';
     } finally {
       setIsSaving(false);
     }
   }, [
     isSaving,
+    hasChanges,
     created,
     moved,
     deleted,
     serverById,
+    effectiveCropsByBed,
     discardChanges,
     dropPersisted,
     invalidateBed

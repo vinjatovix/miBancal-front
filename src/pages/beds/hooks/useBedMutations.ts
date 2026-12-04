@@ -54,9 +54,12 @@ export function useBedMutations() {
   const update = useMutation({
     mutationFn: ({ id, patch, etag }: UpdateParams) =>
       updateBed(id, patch, etag),
-    onSuccess: async (_result, { locationId }) => {
+    onSuccess: async (_result, { locationId, patch }) => {
       await invalidateAll();
       await invalidateLayout(locationId);
+      if (patch.locationId !== locationId) {
+        await invalidateLayout(patch.locationId);
+      }
     }
   });
 
