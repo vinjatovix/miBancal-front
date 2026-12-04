@@ -177,4 +177,31 @@ describe('useLayoutBrushPlacement', () => {
     expect(result.current.isDrawing).toBe(false);
     expect(result.current.strokeBedId).toBeNull();
   });
+
+  it.each(['harvested', 'dead'] as const)(
+    'treats a %s crop as an obstacle in the preview and on confirm',
+    (growthStatus) => {
+      const terminal = buildCropPlacementItem({
+        id: 'terminal',
+        bedId: 'bed-a',
+        position: { x: 31, y: 50 },
+        vitalRadius: 10,
+        growthStatus
+      });
+      const { result, addCrops } = setup({
+        cropsByBed: new Map([['bed-a', [terminal]]])
+      });
+      drawStroke(result);
+      const total = result.current.candidates.length;
+      const valid = result.current.candidates.filter(
+        (candidate) => candidate.isValid
+      ).length;
+
+      expect(valid).toBeLessThan(total);
+
+      act(() => result.current.handlePointerUp());
+
+      expect(addCrops.mock.calls[0][0]).toHaveLength(valid);
+    }
+  );
 });

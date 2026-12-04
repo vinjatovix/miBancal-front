@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { t } from '../../../../i18n/core/t';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
@@ -12,12 +11,14 @@ import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance'
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { buildAssociationCropsByBed } from './associationPreviewCrops';
+import { buildBrushPreviewCrops } from './layoutBrushPreview';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
 import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
 import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
 import { useLayoutPlantingDraft } from './useLayoutPlantingDraft';
 import { useLayoutPlantingHistory } from './useLayoutPlantingHistory';
+import { useLayoutSaveActions } from './useLayoutSaveActions';
 import { useLayoutSingleCropDrag } from './useLayoutSingleCropDrag';
 
 export interface UseLayoutPlantPlacementParams {
@@ -132,36 +133,16 @@ export function useLayoutPlantPlacement({
     strokeBedId: brushStrokeBedId,
     candidates: brushCandidates
   } = brush;
-  const brushPreviewCrops = useMemo(() => {
-    if (!isBrushDrawing || !brushStrokeBedId || !activePlant) return null;
-    const validCandidates = brushCandidates.filter(
-      (candidate) => candidate.isValid
-    );
-    if (validCandidates.length === 0) return null;
-
-    const { identity } = activePlant;
-    const familyId =
-      typeof identity.family === 'string'
-        ? identity.family
-        : identity.family.id;
-    const crops: CropPlacementItem[] = validCandidates.map(
-      (candidate, index) => ({
-        id: `brush-preview-${brushStrokeBedId}-${index}`,
-        bedId: brushStrokeBedId,
-        plantId: activePlant.id,
-        commonName: identity.name.primary,
-        scientificName: identity.scientificName,
-        familyId,
-        genus: identity.genus,
-        position: candidate.position,
-        vitalRadius: candidate.vitalRadius,
-        growthStatus: 'planted',
-        version: 0,
-        isNew: true
-      })
-    );
-    return { bedId: brushStrokeBedId, crops };
-  }, [isBrushDrawing, brushStrokeBedId, brushCandidates, activePlant]);
+  const brushPreviewCrops = useMemo(
+    () =>
+      buildBrushPreviewCrops({
+        isDrawing: isBrushDrawing,
+        strokeBedId: brushStrokeBedId,
+        candidates: brushCandidates,
+        activePlant
+      }),
+    [isBrushDrawing, brushStrokeBedId, brushCandidates, activePlant]
+  );
 
   const associationCropsByBed = useMemo(
     () =>
@@ -198,24 +179,11 @@ export function useLayoutPlantPlacement({
     brush.cancelStroke();
   }, [palette, cropDrag, marquee, brush]);
 
-  const { save: draftSave, discardChanges: draftDiscardChanges } = draft;
-  const { clear: clearHistory, reset: resetHistory } = history;
-  const save = useCallback(async () => {
-    const status = await draftSave();
-    if (status === 'conflict') {
-      showErrorToast(null, t('bed.placement.save_conflict'));
-    } else if (status === 'error') {
-      showErrorToast(null, t('bed.placement.save_error'));
-    } else if (status === 'ok') {
-      clearHistory();
-      showSuccessToast(t('bed.placement.save_success'));
-    }
-  }, [draftSave, clearHistory, showErrorToast, showSuccessToast]);
-
-  const discardChanges = useCallback(() => {
-    draftDiscardChanges();
-    resetHistory();
-  }, [draftDiscardChanges, resetHistory]);
+  const { save, discardChanges, markedCropsByBed } = useLayoutSaveActions({
+    draft,
+    history,
+    effectiveCropsByBed
+  });
 
   return {
     toolMode,
@@ -236,6 +204,7 @@ export function useLayoutPlantPlacement({
     hasChanges: draft.hasChanges,
     pendingCount: draft.pendingCount,
     effectiveCropsByBed,
+    markedCropsByBed,
     associationCropsByBed,
     save,
     discardChanges,
@@ -265,10 +234,6 @@ export function useLayoutPlantPlacement({
     beginCropDrag: cropDrag.beginCropDrag,
     moveCropDrag: cropDrag.moveCropDrag,
     endCropDrag: cropDrag.endCropDrag,
-    removeCrop: (crop: CropPlacementItem) => {
-      marquee.selectSingleCrop(crop.id);
-      marquee.deleteSelectedCrops();
-    },
     reset
   };
 }

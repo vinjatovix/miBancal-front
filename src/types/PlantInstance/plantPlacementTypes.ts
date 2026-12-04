@@ -13,6 +13,7 @@ export interface CropPlacementItem {
   readonly version: number;
   readonly isNew?: boolean;
   readonly hasMoved?: boolean;
+  readonly saveConflict?: 'offending' | 'colliding';
   readonly familyId?: string;
   readonly familyName?: string;
   readonly genus?: string;

@@ -19,6 +19,7 @@ import {
   calculateVitalRadius,
   type SpatialCrop
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   BrushCandidatePosition,
@@ -39,6 +40,17 @@ export interface UseLayoutBrushPlacementParams {
   readonly onAnnounceWarning: (message: string) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly addCrops: (inputs: readonly LayoutCreateInput[]) => void;
+}
+
+function toObstacles(
+  crops: readonly CropPlacementItem[]
+): readonly SpatialCrop[] {
+  return spaceOccupyingCrops(crops).map((crop) => ({
+    id: crop.id,
+    x: crop.position.x,
+    y: crop.position.y,
+    vitalRadius: crop.vitalRadius
+  }));
 }
 
 export function useLayoutBrushPlacement({
@@ -98,13 +110,7 @@ export function useLayoutBrushPlacement({
 
   const candidates = useMemo((): readonly BrushCandidatePosition[] => {
     if (rawPositions.length === 0 || !activePlant || !strokeBed) return [];
-    const crops = cropsByBed.get(strokeBed.id) ?? [];
-    const spatialCrops: SpatialCrop[] = crops.map((c) => ({
-      id: c.id,
-      x: c.position.x,
-      y: c.position.y,
-      vitalRadius: c.vitalRadius
-    }));
+    const spatialCrops = toObstacles(cropsByBed.get(strokeBed.id) ?? []);
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
     const result = evaluatePermissiveBrushPlacement({
       rawPositions,
@@ -157,13 +163,7 @@ export function useLayoutBrushPlacement({
       return;
     }
 
-    const crops = cropsByBed.get(strokeBed.id) ?? [];
-    const spatialCrops: SpatialCrop[] = crops.map((c) => ({
-      id: c.id,
-      x: c.position.x,
-      y: c.position.y,
-      vitalRadius: c.vitalRadius
-    }));
+    const spatialCrops = toObstacles(cropsByBed.get(strokeBed.id) ?? []);
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
     const result = evaluatePermissiveBrushPlacement({
       rawPositions,

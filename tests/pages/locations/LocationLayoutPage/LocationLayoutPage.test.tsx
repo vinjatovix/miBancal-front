@@ -50,10 +50,7 @@ vi.mock('../../../../src/services/plants.service', () => ({
 }));
 
 vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getPlantInstancesByBed: vi.fn().mockResolvedValue({
-    data: [],
-    etag: undefined
-  })
+  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('../../../../src/services/plantRelations.service', () => ({
@@ -95,7 +92,9 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     await waitFor(() => {
-      expect(screen.getByRole('img')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /Plano a escala/ })
+      ).toBeInTheDocument();
     });
   });
 
@@ -189,7 +188,9 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     await waitFor(() => {
-      expect(screen.getByRole('img')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /Plano a escala/ })
+      ).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('radio', { name: 'Colocar' }));
@@ -663,7 +664,7 @@ describe('LocationLayoutPage', () => {
       route: ROUTE
     });
 
-    await screen.findByRole('img');
+    await screen.findByRole('group', { name: /Plano a escala/ });
     const readTransform = () =>
       container
         .querySelector('[transform*="scale("]')

@@ -38,7 +38,7 @@ vi.mock('../../../../src/services/plants.service', () => ({
 }));
 
 vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [], etag: '"e"' })
+  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('../../../../src/services/plantRelations.service', () => ({
@@ -87,7 +87,9 @@ describe('LocationLayoutView - mobile editing via mode selector', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('img')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: /Plano a escala/ })
+      ).toBeInTheDocument();
     });
 
     expect(

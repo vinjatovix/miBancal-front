@@ -3,6 +3,8 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../services/plantInstances.service';
+import { sendPlantInstanceBatch } from '../../../../services/plantInstanceBatch';
+import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import {
   evaluateCollision,
@@ -43,7 +45,7 @@ export function evaluateStoredPlacement(
     { id: '__candidate__', x: stored.x, y: stored.y, vitalRadius },
     { width: bed.width, height: bed.height }
   );
-  const hasCollision = crops.some(
+  const hasCollision = spaceOccupyingCrops(crops).some(
     (crop) =>
       crop.id !== ignoreCropId &&
       evaluateCollision(
@@ -112,8 +114,11 @@ export async function persistPerBed<T extends { readonly id: string }>(
   onPersisted: (items: readonly T[]) => void
 ): Promise<void> {
   for (const [bedId, items] of itemsByBed) {
-    await persist(items, bedId);
-    onPersisted(items);
+    await sendPlantInstanceBatch(
+      items,
+      (part) => persist(part, bedId),
+      onPersisted
+    );
   }
 }
 
@@ -197,7 +202,10 @@ export function computeDuplicatePlacements(
     obstaclesByBed.set(bedId, list);
   };
 
-  for (const crop of [...existingCrops, ...cropsToDuplicate]) {
+  for (const crop of [
+    ...spaceOccupyingCrops(existingCrops),
+    ...cropsToDuplicate
+  ]) {
     seedObstacle(crop.bedId, {
       x: crop.position.x,
       y: crop.position.y,

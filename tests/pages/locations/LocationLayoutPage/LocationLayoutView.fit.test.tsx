@@ -27,7 +27,7 @@ vi.mock('../../../../src/services/beds.service', () => ({
 }));
 
 vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [], etag: '"e"' })
+  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('../../../../src/services/plantRelations.service', () => ({

@@ -48,7 +48,7 @@ const BEDS: readonly ResolvedBed[] = [
 ];
 
 describe('LocationLayoutCanvas', () => {
-  it('renders an accessible image with the provided label', () => {
+  it('renders an accessible group with the provided label', () => {
     render(
       <LocationLayoutCanvas
         beds={BEDS}
@@ -60,7 +60,7 @@ describe('LocationLayoutCanvas', () => {
     );
 
     expect(
-      screen.getByRole('img', { name: 'Layout of Huerto' })
+      screen.getByRole('group', { name: 'Layout of Huerto' })
     ).toBeInTheDocument();
   });
 
@@ -293,7 +293,7 @@ describe('LocationLayoutCanvas', () => {
     });
 
     function tapSurface(x: number, y: number): void {
-      const svg = screen.getByRole('img', { name: 'Layout' });
+      const svg = screen.getByRole('group', { name: 'Layout' });
       fireEvent.pointerDown(svg, { pointerId: 1, clientX: x, clientY: y });
       fireEvent.pointerUp(svg, { pointerId: 1, clientX: x, clientY: y });
     }

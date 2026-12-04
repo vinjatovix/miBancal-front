@@ -7,14 +7,13 @@ import type {
   PaginatedPlantInstances,
   PlantInstanceResponse
 } from '../types/PlantInstance/PlantInstance';
-import { apiFetchWithMeta } from './api';
-import {
-  buildPlantInstanceListQuery,
-  type PlantInstanceListRequest
-} from './plantInstanceListQuery';
+import { apiFetch, apiFetchWithMeta } from './api';
+import { PAGINATION_LIMIT_MAX } from './listQuery';
+import { buildPlantInstanceListQuery } from './plantInstanceListQuery';
 
 const PLANT_INSTANCES_PATH = '/api/v1/plant-instances';
 const PLANT_INSTANCES_BATCH_PATH = '/api/v1/plant-instances/batch';
+const FIRST_PAGE = 1;
 
 export interface CreatePlantInstancePayload {
   readonly id: string;
@@ -57,16 +56,49 @@ export async function createPlantInstance(
   return { data, etag: etag ?? undefined };
 }
 
-export async function getPlantInstancesByBed(
+function getPlantInstancePage(
   bedId: string,
-  params?: Omit<PlantInstanceListRequest, 'bedId'>
+  page: number
+): Promise<PaginatedPlantInstances> {
+  const query = buildPlantInstanceListQuery({
+    bedId,
+    page,
+    limit: PAGINATION_LIMIT_MAX,
+    sort: 'asc'
+  });
+  return apiFetch<PaginatedPlantInstances>(`${PLANT_INSTANCES_PATH}?${query}`);
+}
+
+function pagesAfterFirst(totalPages: number): readonly number[] {
+  return Array.from(
+    { length: Math.max(totalPages - FIRST_PAGE, 0) },
+    (_, index) => FIRST_PAGE + index + 1
+  );
+}
+
+function uniqueById(
+  instances: readonly PlantInstanceResponse[]
+): readonly PlantInstanceResponse[] {
+  const seen = new Set<string>();
+  return instances.filter((instance) => {
+    if (seen.has(instance.id)) return false;
+    seen.add(instance.id);
+    return true;
+  });
+}
+
+export async function getAllPlantInstancesByBed(
+  bedId: string
 ): Promise<PlantInstanceListResult> {
-  const query = buildPlantInstanceListQuery({ bedId, ...params });
-  const path = query
-    ? `${PLANT_INSTANCES_PATH}?${query}`
-    : PLANT_INSTANCES_PATH;
-  const { data, etag } = await apiFetchWithMeta<PaginatedPlantInstances>(path);
-  return { data: data.data, etag: etag ?? undefined };
+  const firstPage = await getPlantInstancePage(bedId, FIRST_PAGE);
+  const otherPages = await Promise.all(
+    pagesAfterFirst(firstPage.pagination.totalPages).map((page) =>
+      getPlantInstancePage(bedId, page)
+    )
+  );
+  return {
+    data: uniqueById([firstPage, ...otherPages].flatMap((page) => page.data))
+  };
 }
 
 export async function getPlantInstance(

@@ -27,5 +27,10 @@ export function buildBedPatch(
     patch.depth = nextDepth;
   }
 
+  const nextLocationId = values.locationId.trim();
+  if (nextLocationId && nextLocationId !== original.locationId) {
+    patch.locationId = nextLocationId;
+  }
+
   return patch as UpdateBedRequest;
 }
