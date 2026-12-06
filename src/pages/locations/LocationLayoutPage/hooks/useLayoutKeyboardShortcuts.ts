@@ -72,6 +72,10 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
+function isModalDialogOpen(): boolean {
+  return document.querySelector('[aria-modal="true"]') !== null;
+}
+
 function resolveShortcutAction(
   e: KeyboardEvent,
   mode: LayoutMode
@@ -153,7 +157,7 @@ export function useLayoutKeyboardShortcuts(
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
-      if (isEditableElement(e.target)) return;
+      if (isEditableElement(e.target) || isModalDialogOpen()) return;
       const action = resolveShortcutAction(e, mode);
       if (!action) return;
       e.preventDefault();

@@ -8,6 +8,7 @@ export type CropGrowthStatus =
   | 'harvested'
   | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
+export type CropEndReason = 'harvested' | 'dead' | 'mistake';
 
 export interface Coordinates {
   readonly x: number;
@@ -86,6 +87,7 @@ export interface BatchUpdatePlantInstancesRequest {
 export interface BatchRemovePlantInstanceItem {
   readonly id: string;
   readonly version: number;
+  readonly reason: CropEndReason;
 }
 
 export interface BatchRemovePlantInstancesRequest {

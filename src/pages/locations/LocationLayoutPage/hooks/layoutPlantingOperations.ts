@@ -11,19 +11,24 @@ import {
   evaluateCollision,
   evaluatePerimeter
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  Coordinates,
+  CropGrowthStatus
+} from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface BatchCreateCropItem {
   readonly id: string;
   readonly plantId: string;
   readonly position: Coordinates;
+  readonly growthStatus: CropGrowthStatus;
 }
 
-export interface BatchCropMoveInput {
+export interface BatchCropUpdateInput {
   readonly id: string;
-  readonly position: Coordinates;
   readonly version?: number;
+  readonly position?: Coordinates;
+  readonly growthStatus?: CropGrowthStatus;
 }
 
 export interface LayoutCreateInput {
@@ -74,7 +79,7 @@ export async function batchCreateCrops(
       id: item.id,
       plantId: item.plantId,
       position: item.position,
-      growthStatus: 'planted',
+      growthStatus: item.growthStatus,
       sownAt: todayCalendarDate()
     }))
   });
@@ -89,22 +94,24 @@ export async function batchDeleteCrops(
   await batchRemovePlantInstances({
     items: crops.map((crop) => ({
       id: crop.id,
-      version: crop.version
+      version: crop.version,
+      reason: 'mistake'
     }))
   });
 }
 
 export async function batchUpdateCrops(
-  moves: readonly BatchCropMoveInput[]
+  updates: readonly BatchCropUpdateInput[]
 ): Promise<void> {
-  if (moves.length === 0) {
+  if (updates.length === 0) {
     return;
   }
   await batchUpdatePlantInstances({
-    items: moves.map((move) => ({
-      id: move.id,
-      version: move.version ?? 0,
-      position: move.position
+    items: updates.map(({ id, version, position, growthStatus }) => ({
+      id,
+      version: version ?? 0,
+      ...(position && { position }),
+      ...(growthStatus && { growthStatus })
     }))
   });
 }

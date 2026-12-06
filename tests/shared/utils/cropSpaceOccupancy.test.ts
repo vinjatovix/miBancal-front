@@ -19,6 +19,10 @@ describe('cropSpaceOccupancy', () => {
     expect(occupiesBedSpace({ growthStatus })).toBe(true);
   });
 
+  it('treats a crop with an unknown status as occupying space', () => {
+    expect(occupiesBedSpace({ growthStatus: 'unknown' })).toBe(true);
+  });
+
   it('keeps every crop in its original order', () => {
     const crops = STATUSES.map((growthStatus, index) => ({
       id: `crop-${index}`,

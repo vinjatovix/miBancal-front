@@ -1,10 +1,27 @@
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import { isLivingGrowthStatus } from '../../../shared/utils/cropGrowthStatus';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
+import CropNodeCenterMark from './CropNodeCenterMark';
+import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
 import type { ResolvedBed } from './utils/layoutTypes';
 
 import './locationCropsLayer.css';
+
+const BLOCK = 'location-crops-layer';
+
+function cropHoverLabel(crop: CropPlacementItem): string {
+  return isLivingGrowthStatus(crop.growthStatus)
+    ? crop.commonName
+    : buildCropNodeLabel(crop);
+}
+
+function cropNodeClassName(crop: CropPlacementItem): string {
+  return [`${BLOCK}__node`, cropNodeStatusModifier(BLOCK, crop.growthStatus)]
+    .filter(Boolean)
+    .join(' ');
+}
 
 export interface LocationCropsLayerProps {
   readonly beds: readonly ResolvedBed[];
@@ -77,14 +94,10 @@ export default function LocationCropsLayer({
                 : {
                     role: 'button',
                     tabIndex: 0,
-                    'aria-label': t('bed.placement.crop_label', {
-                      name: crop.commonName,
-                      x: String(Math.round(crop.position.x)),
-                      y: String(Math.round(crop.position.y))
-                    }),
+                    'aria-label': buildCropNodeLabel(crop),
                     onPointerDown: handlePointerDown,
                     onPointerEnter: (event: PointerEvent<SVGGElement>) =>
-                      onCropHoverEnter?.(crop.id, crop.commonName, event),
+                      onCropHoverEnter?.(crop.id, cropHoverLabel(crop), event),
                     onPointerMove: onCropHoverMove,
                     onPointerLeave: onCropHoverLeave,
                     onClick: handleClick,
@@ -94,7 +107,7 @@ export default function LocationCropsLayer({
               return (
                 <g
                   key={crop.id}
-                  className="location-crops-layer__node"
+                  className={cropNodeClassName(crop)}
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >
@@ -110,11 +123,9 @@ export default function LocationCropsLayer({
                     cy={0}
                     r={Math.max(crop.vitalRadius, 1)}
                   />
-                  <circle
-                    className="location-crops-layer__center"
-                    cx={0}
-                    cy={0}
-                    r={2.5}
+                  <CropNodeCenterMark
+                    block={BLOCK}
+                    status={crop.growthStatus}
                   />
                 </g>
               );

@@ -3,7 +3,19 @@ import { useCallback, useMemo, useState } from 'react';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { runLayoutDraftSave } from './layoutDraftSave';
-import { buildSavePayload } from './layoutPlantingDraftPayload';
+import { buildEffectiveCropsByBed } from './layoutPlantingDraftOverlay';
+import {
+  buildSavePayload,
+  deriveEffectiveStatusChanges
+} from './layoutPlantingDraftPayload';
+import {
+  applyCreatedStatuses,
+  applyStatusChanges,
+  restoreStatusChanges,
+  withoutStatusChanges,
+  type CropStatusUpdate,
+  type StatusChanges
+} from './layoutPlantingDraftStatus';
 import type { LayoutCreateInput } from './layoutPlantingOperations';
 import type { LayoutSaveResult } from './layoutSaveFailure';
 
@@ -26,6 +38,7 @@ export function useLayoutPlantingDraft({
     new Map()
   );
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
+  const [statusChanges, setStatusChanges] = useState<StatusChanges>(new Map());
   const [isSaving, setIsSaving] = useState(false);
 
   const serverById = useMemo(() => {
@@ -36,30 +49,24 @@ export function useLayoutPlantingDraft({
     return map;
   }, [cropsByBed]);
 
-  const effectiveCropsByBed = useMemo((): ReadonlyMap<
-    string,
-    readonly CropPlacementItem[]
-  > => {
-    const map = new Map<string, CropPlacementItem[]>();
-    for (const [bedId, crops] of cropsByBed) {
-      const list: CropPlacementItem[] = [];
-      for (const crop of crops) {
-        if (deleted.has(crop.id)) continue;
-        const position = moved.get(crop.id);
-        list.push(position ? { ...crop, position, hasMoved: true } : crop);
-      }
-      map.set(bedId, list);
-    }
-    for (const crop of created) {
-      if (serverById.has(crop.id)) continue;
-      const list = map.get(crop.bedId);
-      if (list) list.push(crop);
-      else map.set(crop.bedId, [crop]);
-    }
-    return map;
-  }, [cropsByBed, serverById, created, moved, deleted]);
+  const effectiveStatusChanges = useMemo(
+    () => deriveEffectiveStatusChanges(statusChanges, deleted, serverById),
+    [statusChanges, deleted, serverById]
+  );
 
-  const pendingCount = created.length + moved.size + deleted.size;
+  const effectiveCropsByBed = useMemo(
+    () =>
+      buildEffectiveCropsByBed(cropsByBed, serverById, {
+        created,
+        moved,
+        deleted,
+        statusChanges: effectiveStatusChanges
+      }),
+    [cropsByBed, serverById, created, moved, deleted, effectiveStatusChanges]
+  );
+
+  const pendingCount =
+    created.length + moved.size + deleted.size + effectiveStatusChanges.size;
   const hasChanges = pendingCount > 0;
 
   const addCrops = useCallback(
@@ -148,30 +155,45 @@ export function useLayoutPlantingDraft({
       });
       return prevCreated.filter((crop) => !idSet.has(crop.id));
     });
+    setStatusChanges((prev) => withoutStatusChanges(prev, ids));
   }, []);
 
-  const restoreCrops = useCallback((crops: readonly CropPlacementItem[]) => {
-    if (crops.length === 0) return;
-    const ids = new Set(crops.map((crop) => crop.id));
-    setDeleted((prev) => {
-      if (prev.size === 0) return prev;
-      const next = new Set(prev);
-      for (const id of ids) next.delete(id);
-      return next;
-    });
-    setCreated((prev) => {
-      const existing = new Set(prev.map((crop) => crop.id));
-      const readded = crops.filter(
-        (crop) => crop.isNew && !existing.has(crop.id)
-      );
-      return readded.length > 0 ? [...prev, ...readded] : prev;
-    });
-  }, []);
+  const restoreCrops = useCallback(
+    (crops: readonly CropPlacementItem[]) => {
+      if (crops.length === 0) return;
+      const ids = new Set(crops.map((crop) => crop.id));
+      setDeleted((prev) => {
+        if (prev.size === 0) return prev;
+        const next = new Set(prev);
+        for (const id of ids) next.delete(id);
+        return next;
+      });
+      setCreated((prev) => {
+        const existing = new Set(prev.map((crop) => crop.id));
+        const readded = crops.filter(
+          (crop) => crop.isNew && !existing.has(crop.id)
+        );
+        return readded.length > 0 ? [...prev, ...readded] : prev;
+      });
+      setStatusChanges((prev) => restoreStatusChanges(prev, crops, serverById));
+    },
+    [serverById]
+  );
+
+  const setCropStatuses = useCallback(
+    (updates: readonly CropStatusUpdate[]) => {
+      if (updates.length === 0) return;
+      setCreated((prev) => applyCreatedStatuses(prev, updates));
+      setStatusChanges((prev) => applyStatusChanges(prev, updates, serverById));
+    },
+    [serverById]
+  );
 
   const discardChanges = useCallback(() => {
     setCreated([]);
     setMoved(new Map());
     setDeleted(new Set());
+    setStatusChanges(new Map());
   }, []);
 
   const dropPersisted = useCallback((ids: ReadonlySet<string>) => {
@@ -179,6 +201,7 @@ export function useLayoutPlantingDraft({
     setCreated((prev) => prev.filter((crop) => !ids.has(crop.id)));
     setMoved((prev) => new Map([...prev].filter(([id]) => !ids.has(id))));
     setDeleted((prev) => new Set([...prev].filter((id) => !ids.has(id))));
+    setStatusChanges((prev) => withoutStatusChanges(prev, ids));
   }, []);
 
   const save = useCallback(async (): Promise<LayoutSaveResult> => {
@@ -186,7 +209,13 @@ export function useLayoutPlantingDraft({
     setIsSaving(true);
     try {
       return await runLayoutDraftSave(
-        buildSavePayload(created, moved, deleted, serverById),
+        buildSavePayload(
+          created,
+          moved,
+          deleted,
+          effectiveStatusChanges,
+          serverById
+        ),
         {
           effectiveCropsByBed,
           invalidateBeds,
@@ -203,6 +232,7 @@ export function useLayoutPlantingDraft({
     created,
     moved,
     deleted,
+    effectiveStatusChanges,
     serverById,
     effectiveCropsByBed,
     discardChanges,
@@ -221,6 +251,7 @@ export function useLayoutPlantingDraft({
     moveCrops,
     removeCrops,
     restoreCrops,
+    setCropStatuses,
     discardChanges,
     save
   };

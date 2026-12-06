@@ -104,13 +104,23 @@ describe('evaluateStoredPlacement', () => {
 });
 
 describe('batchCreateCrops', () => {
-  it('submits a single batch place request reusing the draft crop ids', async () => {
+  it('submits a single batch place request with the draft ids and growth statuses', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 4, 10, 9, 30));
     mockedBatchPlace.mockResolvedValue({ data: [] });
     const items = [
-      { id: 'draft-a', plantId: 'plant-a', position: { x: 10, y: 10 } },
-      { id: 'draft-b', plantId: 'plant-b', position: { x: 30, y: 30 } }
+      {
+        id: 'draft-a',
+        plantId: 'plant-a',
+        position: { x: 10, y: 10 },
+        growthStatus: 'planted' as const
+      },
+      {
+        id: 'draft-b',
+        plantId: 'plant-b',
+        position: { x: 30, y: 30 },
+        growthStatus: 'dead' as const
+      }
     ];
 
     await batchCreateCrops(BED_ID, items);
@@ -130,7 +140,7 @@ describe('batchCreateCrops', () => {
           id: 'draft-b',
           plantId: 'plant-b',
           position: { x: 30, y: 30 },
-          growthStatus: 'planted',
+          growthStatus: 'dead',
           sownAt: '2026-05-10'
         }
       ]
@@ -145,7 +155,7 @@ describe('batchCreateCrops', () => {
 });
 
 describe('batchDeleteCrops', () => {
-  it('submits a single batch remove request using crop ids and versions', async () => {
+  it('submits a single batch remove request with ids, versions and the mistake reason', async () => {
     mockedBatchRemove.mockResolvedValue();
     const crops = [
       buildCropPlacementItem({ id: 'crop-1', version: 2 }),
@@ -157,8 +167,8 @@ describe('batchDeleteCrops', () => {
     expect(mockedBatchRemove).toHaveBeenCalledTimes(1);
     expect(mockedBatchRemove).toHaveBeenCalledWith({
       items: [
-        { id: 'crop-1', version: 2 },
-        { id: 'crop-2', version: 5 }
+        { id: 'crop-1', version: 2, reason: 'mistake' },
+        { id: 'crop-2', version: 5, reason: 'mistake' }
       ]
     });
   });
@@ -197,6 +207,44 @@ describe('batchUpdateCrops', () => {
 
     expect(mockedBatchUpdate).toHaveBeenCalledWith({
       items: [{ id: 'crop-1', version: 0, position: { x: 80, y: 40 } }]
+    });
+  });
+
+  it('sends only the growth status when the crop did not move', async () => {
+    mockedBatchUpdate.mockResolvedValue({ data: [] });
+
+    await batchUpdateCrops([
+      { id: 'crop-1', version: 3, growthStatus: 'harvested' }
+    ]);
+
+    expect(mockedBatchUpdate.mock.calls[0][0]).toStrictEqual({
+      items: [{ id: 'crop-1', version: 3, growthStatus: 'harvested' }]
+    });
+  });
+
+  it('merges position and growth status in one item per crop', async () => {
+    mockedBatchUpdate.mockResolvedValue({ data: [] });
+
+    await batchUpdateCrops([
+      {
+        id: 'crop-1',
+        version: 1,
+        position: { x: 20, y: 15 },
+        growthStatus: 'growing'
+      },
+      { id: 'crop-2', version: 7, position: { x: 80, y: 30 } }
+    ]);
+
+    expect(mockedBatchUpdate.mock.calls[0][0]).toStrictEqual({
+      items: [
+        {
+          id: 'crop-1',
+          version: 1,
+          position: { x: 20, y: 15 },
+          growthStatus: 'growing'
+        },
+        { id: 'crop-2', version: 7, position: { x: 80, y: 30 } }
+      ]
     });
   });
 

@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import LocationPlacementLayer from '../../../../src/components/beds/layout/LocationPlacementLayer';
 import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
-import type { CropPlacementItem } from '../../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropGrowthStatusView,
+  CropPlacementItem
+} from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import '../../../../src/i18n/messages/beds';
 
 const bed: ResolvedBed = {
@@ -178,5 +181,85 @@ describe('LocationPlacementLayer', () => {
     });
 
     expect(container.querySelector('.bed-selection-bounding-box')).toBeNull();
+  });
+
+  describe('growth status', () => {
+    function renderCropWithStatus(
+      overrides: Partial<CropPlacementItem>,
+      selectedCropId: string | null = null
+    ) {
+      const { getByRole } = renderLayer({
+        cropsByBed: new Map([['bed-1', [{ ...crop, ...overrides }]]]),
+        selectedCropId
+      });
+      return getByRole('button');
+    }
+
+    it.each<[CropGrowthStatusView, string]>([
+      ['harvested', 'Cosechado (cultivo terminado)'],
+      ['dead', 'Muerto'],
+      ['unknown', 'No disponible']
+    ])(
+      'marks a %s crop with its node class and names the status',
+      (growthStatus, statusName) => {
+        const node = renderCropWithStatus({ growthStatus });
+
+        expect(node).toHaveClass(
+          `location-placement-layer__node--${growthStatus}`
+        );
+        expect(node).toHaveAccessibleName(
+          `Acedera, ${statusName}, en 45, 300 centímetros`
+        );
+      }
+    );
+
+    it('draws a hollow ring at the centre of a harvested crop', () => {
+      const node = renderCropWithStatus({ growthStatus: 'harvested' });
+
+      expect(
+        node.querySelector('.location-placement-layer__harvested-mark')
+      ).toHaveAttribute('aria-hidden', 'true');
+      expect(
+        node.querySelector('.location-placement-layer__center')
+      ).toBeNull();
+    });
+
+    it('draws a cross of two lines at the centre of a dead crop', () => {
+      const node = renderCropWithStatus({ growthStatus: 'dead' });
+
+      const mark = node.querySelector('.location-placement-layer__dead-mark');
+      expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(mark?.querySelectorAll('line')).toHaveLength(2);
+    });
+
+    it('keeps the selection class on a selected final crop', () => {
+      const node = renderCropWithStatus(
+        { growthStatus: 'harvested' },
+        'crop-1'
+      );
+
+      expect(node).toHaveClass('location-placement-layer__node--harvested');
+      expect(node).toHaveClass('location-placement-layer__node--selected');
+    });
+
+    it('adds the status and the conflict marks to a dead crop that prevents saving', () => {
+      const node = renderCropWithStatus({
+        growthStatus: 'dead',
+        saveConflict: 'offending'
+      });
+
+      expect(node).toHaveClass('location-placement-layer__node--dead');
+      expect(node).toHaveClass('location-placement-layer__node--conflict');
+      expect(node).toHaveAccessibleName(
+        'Acedera, Muerto, en 45, 300 centímetros, impide guardar'
+      );
+    });
+
+    it('leaves a living crop with its regular class and label', () => {
+      const node = renderCropWithStatus({ growthStatus: 'seeded' });
+
+      expect(node.getAttribute('class')).toBe('location-placement-layer__node');
+      expect(node).toHaveAccessibleName('Acedera en 45, 300 centímetros');
+    });
   });
 });

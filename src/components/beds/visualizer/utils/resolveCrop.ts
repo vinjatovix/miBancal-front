@@ -2,6 +2,7 @@ import type { PlantFamilyRef } from '../../../../types/FamilySummary';
 import type { LayoutCrop } from '../../../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantLayoutInfo } from '../../../../types/Plants/PlantLayoutInfo';
+import { toCropGrowthStatusView } from '../../../../shared/utils/cropGrowthStatus';
 import { calculateVitalRadius } from './spatialCollisions';
 
 export type CropSource = LayoutCrop & { readonly bedId: string };
@@ -37,7 +38,7 @@ export function resolveCrop(
     genus: plant?.identity.genus,
     position: instance.position ?? { x: 0, y: 0 },
     vitalRadius: calculateVitalRadius(spacingMin),
-    growthStatus: instance.growthStatus,
+    growthStatus: toCropGrowthStatusView(instance.growthStatus),
     etag,
     version: instance.version
   };

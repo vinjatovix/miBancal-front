@@ -2,6 +2,9 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
+import type { CropGrowthStatus } from '../../../types/PlantInstance/PlantInstance';
+import CropGrowthStatusControl from './CropGrowthStatusControl';
+import type { SelectedCropStatus } from './cropGrowthStatusSelection';
 
 import './layoutSelectionActionBar.css';
 
@@ -11,6 +14,8 @@ export interface LayoutSelectionActionBarProps {
   readonly onDelete: () => void;
   readonly onClear: () => void;
   readonly disabled?: boolean;
+  readonly selectedCrops?: readonly SelectedCropStatus[];
+  readonly onChangeCropStatus?: (status: CropGrowthStatus) => void;
 }
 
 export default function LayoutSelectionActionBar({
@@ -18,9 +23,15 @@ export default function LayoutSelectionActionBar({
   onDuplicate,
   onDelete,
   onClear,
-  disabled = false
+  disabled = false,
+  selectedCrops = [],
+  onChangeCropStatus
 }: LayoutSelectionActionBarProps): JSX.Element {
   const hasSelection = count > 0;
+  const statusTarget =
+    hasSelection && selectedCrops.length > 0 && onChangeCropStatus
+      ? { crops: selectedCrops, onChange: onChangeCropStatus }
+      : null;
 
   return (
     <div
@@ -36,6 +47,14 @@ export default function LayoutSelectionActionBar({
         <span className="layout-selection-action-bar__hint">
           {t('bed.placement.group_selection_hint')}
         </span>
+      )}
+
+      {statusTarget && (
+        <CropGrowthStatusControl
+          crops={statusTarget.crops}
+          onChange={statusTarget.onChange}
+          disabled={disabled}
+        />
       )}
 
       {hasSelection && (

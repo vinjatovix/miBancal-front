@@ -122,6 +122,28 @@ describe('resolveCrop with a crop read from the layout', () => {
 
     expect(crop.position).toEqual({ x: 0, y: 0 });
   });
+
+  it.each(['harvested', 'dead'] as const)(
+    'keeps the final growth status %s',
+    (growthStatus) => {
+      const crop = resolveCrop(
+        { ...buildLayoutCrop({ growthStatus }), bedId: 'bed-1' },
+        plant
+      );
+
+      expect(crop.growthStatus).toBe(growthStatus);
+    }
+  );
+
+  it('shows a growth status outside the contract as unknown', () => {
+    const layoutCrop = Object.assign(buildLayoutCrop(), {
+      growthStatus: 'withered'
+    });
+
+    const crop = resolveCrop({ ...layoutCrop, bedId: 'bed-1' }, plant);
+
+    expect(crop.growthStatus).toBe('unknown');
+  });
 });
 
 describe('resolveFamilyId', () => {

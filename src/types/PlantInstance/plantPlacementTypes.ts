@@ -1,5 +1,7 @@
 import type { Coordinates, CropGrowthStatus } from './PlantInstance';
 
+export type CropGrowthStatusView = CropGrowthStatus | 'unknown';
+
 export interface CropPlacementItem {
   readonly id: string;
   readonly bedId: string;
@@ -8,11 +10,12 @@ export interface CropPlacementItem {
   readonly scientificName?: string;
   readonly position: Coordinates;
   readonly vitalRadius: number;
-  readonly growthStatus: CropGrowthStatus;
+  readonly growthStatus: CropGrowthStatusView;
   readonly etag?: string;
   readonly version: number;
   readonly isNew?: boolean;
   readonly hasMoved?: boolean;
+  readonly hasStatusChange?: boolean;
   readonly saveConflict?: 'offending' | 'colliding';
   readonly familyId?: string;
   readonly familyName?: string;

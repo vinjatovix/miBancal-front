@@ -2,6 +2,7 @@ import type {
   BatchPlacePlantInstancesRequest,
   BatchRemovePlantInstancesRequest,
   BatchUpdatePlantInstancesRequest,
+  CropEndReason,
   CropGrowthStatus,
   Coordinates,
   PaginatedPlantInstances,
@@ -104,9 +105,11 @@ export async function updatePlantInstance(
 
 export async function deletePlantInstance(
   id: string,
-  etag: string
+  etag: string,
+  reason: CropEndReason
 ): Promise<void> {
-  await apiFetchWithMeta<void>(`${PLANT_INSTANCES_PATH}/${id}`, {
+  const query = new URLSearchParams({ reason });
+  await apiFetchWithMeta<void>(`${PLANT_INSTANCES_PATH}/${id}?${query}`, {
     method: 'DELETE',
     headers: { 'If-Match': etag }
   });

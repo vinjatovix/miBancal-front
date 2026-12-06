@@ -5,6 +5,7 @@ import {
   useLayoutPlantingHistory,
   type PlantingDraftOps
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory';
+import { computeDuplicatePlacements } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
@@ -30,7 +31,8 @@ function buildDraft(): PlantingDraftOps {
     moveCrop: vi.fn(),
     moveCrops: vi.fn(),
     removeCrops: vi.fn(),
-    restoreCrops: vi.fn()
+    restoreCrops: vi.fn(),
+    setCropStatuses: vi.fn()
   };
 }
 
@@ -222,5 +224,116 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     expect(restored).toHaveLength(1);
     expect(restored[0].id).toBe('crop-1');
     expect(result.current.draft.hasChanges).toBe(false);
+  });
+
+  it('recovers a pending status when undoing the removal of the crop', () => {
+    const { result } = setupWithRealDraft();
+    act(() =>
+      result.current.history.changeCropsStatus(['crop-1'], 'harvested')
+    );
+    act(() => result.current.history.removeCrops(['crop-1']));
+
+    act(() => result.current.history.undo());
+
+    const restored = cropsOf(result.current.draft.effectiveCropsByBed, BED_ID);
+    expect(restored[0].growthStatus).toBe('harvested');
+    expect(result.current.draft.pendingCount).toBe(1);
+  });
+
+  it.each(['harvested', 'dead'] as const)(
+    'duplicates a %s crop as a planted copy',
+    (growthStatus) => {
+      const finalCrop = buildCropPlacementItem({
+        id: 'crop-1',
+        bedId: BED_ID,
+        position: { x: 50, y: 50 },
+        vitalRadius: 10,
+        growthStatus
+      });
+      const { result } = setupWithRealDraft([finalCrop]);
+      const placements = computeDuplicatePlacements(
+        [finalCrop],
+        { width: 200, height: 200 },
+        [finalCrop]
+      );
+
+      act(() => {
+        result.current.history.addCrops(placements);
+      });
+
+      const copy = cropsOf(
+        result.current.draft.effectiveCropsByBed,
+        BED_ID
+      ).find((crop) => crop.id !== 'crop-1');
+      expect(copy?.growthStatus).toBe('planted');
+    }
+  );
+
+  it('undoes and redoes living status changes and moves of the same crop in order', () => {
+    const { result } = setupWithRealDraft();
+    const tomato = () =>
+      cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)[0];
+
+    act(() => result.current.history.changeCropsStatus(['crop-1'], 'growing'));
+    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() => result.current.history.changeCropsStatus(['crop-1'], 'seeded'));
+    expect(result.current.draft.pendingCount).toBe(2);
+
+    act(() => result.current.history.undo());
+    expect(tomato().growthStatus).toBe('growing');
+    expect(tomato().position).toEqual({ x: 70, y: 70 });
+
+    act(() => result.current.history.undo());
+    expect(tomato().position).toEqual({ x: 50, y: 50 });
+    expect(tomato().growthStatus).toBe('growing');
+
+    act(() => result.current.history.undo());
+    expect(tomato().growthStatus).toBe('planted');
+    expect(result.current.draft.hasChanges).toBe(false);
+
+    act(() => result.current.history.redo());
+    act(() => result.current.history.redo());
+    act(() => result.current.history.redo());
+    expect(tomato().growthStatus).toBe('seeded');
+    expect(tomato().position).toEqual({ x: 70, y: 70 });
+    expect(result.current.draft.pendingCount).toBe(2);
+  });
+
+  it('changes several crops in one step and undoes them back to their own status', () => {
+    const { result } = setupWithRealDraft([
+      serverCrop,
+      { ...secondServerCrop, growthStatus: 'growing' }
+    ]);
+    const statuses = () =>
+      cropsOf(result.current.draft.effectiveCropsByBed, BED_ID).map(
+        (crop) => crop.growthStatus
+      );
+
+    act(() =>
+      result.current.history.changeCropsStatus(['crop-1', 'crop-2'], 'dead')
+    );
+    expect(statuses()).toEqual(['dead', 'dead']);
+    expect(result.current.draft.pendingCount).toBe(2);
+
+    act(() => result.current.history.undo());
+    expect(statuses()).toEqual(['planted', 'growing']);
+    expect(result.current.history.canUndo).toBe(false);
+
+    act(() => result.current.history.redo());
+    expect(statuses()).toEqual(['dead', 'dead']);
+  });
+
+  it('skips the crops that already have the status or an unknown one', () => {
+    const { result } = setupWithRealDraft([
+      { ...serverCrop, growthStatus: 'dead' },
+      { ...secondServerCrop, growthStatus: 'unknown' }
+    ]);
+
+    act(() =>
+      result.current.history.changeCropsStatus(['crop-1', 'crop-2'], 'dead')
+    );
+
+    expect(result.current.draft.hasChanges).toBe(false);
+    expect(result.current.history.canUndo).toBe(false);
   });
 });

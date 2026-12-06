@@ -97,7 +97,7 @@ describe('updatePlantInstance', () => {
 });
 
 describe('deletePlantInstance', () => {
-  it('deletes an instance sending the If-Match header and resolves on 204', async () => {
+  it('deletes an instance sending the reason and the If-Match header and resolves on 204', async () => {
     const fetchMock = stubFetchSequence({
       ok: true,
       status: 204,
@@ -105,11 +105,13 @@ describe('deletePlantInstance', () => {
     });
 
     await expect(
-      deletePlantInstance(INSTANCE_ID, '"abc123"')
+      deletePlantInstance(INSTANCE_ID, '"abc123"', 'mistake')
     ).resolves.toBeUndefined();
 
     const { url, init } = lastRequest(fetchMock);
-    expect(url).toBe(`${API_URL}/api/v1/plant-instances/${INSTANCE_ID}`);
+    expect(url).toBe(
+      `${API_URL}/api/v1/plant-instances/${INSTANCE_ID}?reason=mistake`
+    );
     expect(init?.method).toBe('DELETE');
     expect(init?.headers).toMatchObject({ 'If-Match': '"abc123"' });
   });
@@ -223,7 +225,7 @@ describe('batchRemovePlantInstances', () => {
 
     await expect(
       batchRemovePlantInstances({
-        items: [{ id: INSTANCE_ID, version: 1 }]
+        items: [{ id: INSTANCE_ID, version: 1, reason: 'mistake' }]
       })
     ).resolves.toBeUndefined();
 
@@ -232,7 +234,7 @@ describe('batchRemovePlantInstances', () => {
     expect(init?.method).toBe('DELETE');
     expect(init?.body).toBe(
       JSON.stringify({
-        items: [{ id: INSTANCE_ID, version: 1 }]
+        items: [{ id: INSTANCE_ID, version: 1, reason: 'mistake' }]
       })
     );
   });
@@ -242,7 +244,7 @@ describe('batchRemovePlantInstances', () => {
 
     await expect(
       batchRemovePlantInstances({
-        items: [{ id: INSTANCE_ID, version: 1 }]
+        items: [{ id: INSTANCE_ID, version: 1, reason: 'mistake' }]
       })
     ).rejects.toThrow(PreconditionFailedError);
   });

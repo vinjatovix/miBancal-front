@@ -11,7 +11,10 @@ import {
 import { getPlantsByIds } from '../../../../../src/services/plants.service';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { plantRelationKeys } from '../../../../../src/shared/reactQuery/plantRelationKeys';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropGrowthStatusView,
+  CropPlacementItem
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import type { PlantRelation } from '../../../../../src/types/Plants/PlantRelation';
 import {
   buildBatchPlantRelation,
@@ -392,6 +395,61 @@ describe('useLocationCropAssociations', () => {
       'plant-tomato'
     ]);
   });
+
+  function tomatoAndBasilWithTomatoStatus(
+    growthStatus: CropGrowthStatusView
+  ): ReadonlyMap<string, readonly CropPlacementItem[]> {
+    const [tomato, basil] = tomatoAndBasil().get('bed-a') ?? [];
+    return new Map([['bed-a', [{ ...tomato, growthStatus }, basil]]]);
+  }
+
+  it.each<CropGrowthStatusView>(['harvested', 'dead', 'unknown'])(
+    'leaves a %s crop out of every link within association reach',
+    async (growthStatus) => {
+      servePlantsAndRelations([
+        buildBatchPlantRelation({
+          source: { scope: 'plant', value: 'plant-tomato' },
+          target: { scope: 'plant', value: 'plant-basil' },
+          proximity: { minDistanceCm: 0, maxDistanceCm: 100 }
+        })
+      ]);
+
+      const { result } = renderAssociations(
+        tomatoAndBasilWithTomatoStatus(growthStatus)
+      );
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.relationIndex.relationsBySpeciesPair.size).toBe(1);
+      expect(result.current.links).toEqual([]);
+      expect(mockedGetPlantsByIds).toHaveBeenCalledWith([
+        'plant-basil',
+        'plant-tomato'
+      ]);
+      expect(mockedGetRelationsForPlants).toHaveBeenCalledWith([
+        'plant-basil',
+        'plant-tomato'
+      ]);
+    }
+  );
+
+  it.each<CropGrowthStatusView>(['seeded', 'planted', 'growing'])(
+    'links a %s crop with its related neighbour',
+    async (growthStatus) => {
+      servePlantsAndRelations([
+        buildBatchPlantRelation({
+          source: { scope: 'plant', value: 'plant-tomato' },
+          target: { scope: 'plant', value: 'plant-basil' },
+          proximity: { minDistanceCm: 0, maxDistanceCm: 100 }
+        })
+      ]);
+
+      const { result } = renderAssociations(
+        tomatoAndBasilWithTomatoStatus(growthStatus)
+      );
+
+      await waitFor(() => expect(result.current.links).toHaveLength(1));
+    }
+  );
 
   it('ignores and keeps the relations cached by the plant sheet', async () => {
     const batchRelation = buildBatchPlantRelation({
