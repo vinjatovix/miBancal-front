@@ -1,0 +1,102 @@
+import { QueryClient } from '@tanstack/react-query';
+import { describe, expect, it } from 'vitest';
+
+import { locationKeys } from '../../../src/shared/reactQuery/locationKeys';
+import {
+  invalidateBedCrops,
+  plantInstanceKeys
+} from '../../../src/shared/reactQuery/plantInstanceKeys';
+
+const USER_ID = 'user-1';
+const OTHER_USER_ID = 'user-2';
+
+function seededClient(): QueryClient {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(plantInstanceKeys.byBeds(USER_ID, ['b1', 'b2']), {
+    data: []
+  });
+  queryClient.setQueryData(plantInstanceKeys.byBeds(USER_ID, ['b3']), {
+    data: []
+  });
+  queryClient.setQueryData(plantInstanceKeys.byBeds(OTHER_USER_ID, ['b1']), {
+    data: []
+  });
+  queryClient.setQueryData(locationKeys.layout('loc-1'), { placedBeds: [] });
+  queryClient.setQueryData(locationKeys.layout('loc-2'), { placedBeds: [] });
+  queryClient.setQueryData(locationKeys.detail(USER_ID, 'loc-1'), {
+    id: 'loc-1'
+  });
+  return queryClient;
+}
+
+function isInvalidated(
+  queryClient: QueryClient,
+  userId: string,
+  bedIds: readonly string[]
+): boolean | undefined {
+  return queryClient.getQueryState(plantInstanceKeys.byBeds(userId, bedIds))
+    ?.isInvalidated;
+}
+
+function isKeyInvalidated(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[]
+): boolean | undefined {
+  return queryClient.getQueryState(queryKey)?.isInvalidated;
+}
+
+describe('plantInstanceKeys.byBeds', () => {
+  it('sorts the bed ids and drops repeats', () => {
+    expect(plantInstanceKeys.byBeds(USER_ID, ['b2', 'b1', 'b2'])).toEqual([
+      'plant-instances',
+      USER_ID,
+      'list',
+      { bedIds: ['b1', 'b2'] }
+    ]);
+  });
+
+  it('hangs from the user lists', () => {
+    const key = plantInstanceKeys.byBeds(USER_ID, ['b1']);
+
+    expect(key.slice(0, 3)).toEqual(plantInstanceKeys.lists(USER_ID));
+  });
+});
+
+describe('invalidateBedCrops', () => {
+  it('invalidates the user lists that contain one of the beds', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(isInvalidated(queryClient, USER_ID, ['b1', 'b2'])).toBe(true);
+    expect(isInvalidated(queryClient, USER_ID, ['b3'])).toBe(false);
+    expect(isInvalidated(queryClient, OTHER_USER_ID, ['b1'])).toBe(false);
+  });
+
+  it('invalidates every location layout but not the location details', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(isKeyInvalidated(queryClient, locationKeys.layout('loc-1'))).toBe(
+      true
+    );
+    expect(isKeyInvalidated(queryClient, locationKeys.layout('loc-2'))).toBe(
+      true
+    );
+    expect(
+      isKeyInvalidated(queryClient, locationKeys.detail(USER_ID, 'loc-1'))
+    ).toBe(false);
+  });
+
+  it('does not invalidate anything for an empty list of beds', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, []);
+
+    expect(isInvalidated(queryClient, USER_ID, ['b1', 'b2'])).toBe(false);
+    expect(isKeyInvalidated(queryClient, locationKeys.layout('loc-1'))).toBe(
+      false
+    );
+  });
+});

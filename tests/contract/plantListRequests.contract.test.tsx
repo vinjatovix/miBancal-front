@@ -1,8 +1,13 @@
 import { screen } from '@testing-library/react';
 
 import PlantList from '../../src/pages/plants/PlantList';
+import { getPlantsByIds } from '../../src/services/plants.service';
 
 import { buildFamilyPlantItem } from '../fixtures/plants/buildFamilyPlantItem';
+import {
+  buildPlantLayoutInfo,
+  buildPlantLayoutListResponse
+} from '../fixtures/plants/buildPlantLayoutInfo';
 import { buildPlantListItem } from '../fixtures/plants/buildPlantListItem';
 import { listPlantsResponse } from '../fixtures/plants/listPlants';
 import { renderWithProviders } from '../test-utils/renderWithProviders';
@@ -233,5 +238,39 @@ describe('primary image conforms to PlantImage', () => {
     const item = { ...buildPlantListItem(), image: null };
 
     expect(validateSchema('PlantFieldset', item)).not.toEqual([]);
+  });
+});
+
+describe('plant layout data read by ids', () => {
+  it('sends a request declared in the contract', async () => {
+    const fetchMock = stubFetchOk(
+      buildPlantLayoutListResponse([buildPlantLayoutInfo()])
+    );
+
+    await getPlantsByIds([UUID, '6f1c1f8e-5d0a-4b3e-9a51-0d2f0b8f6c11']);
+
+    const { url } = lastRequest(fetchMock);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      assertContractRequest({ url, method: 'GET', strictParameters: true })
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['with the family summary', buildPlantLayoutInfo()],
+    ['with the family id', buildPlantLayoutInfo({ family: UUID })],
+    ['without a derived genus', buildPlantLayoutInfo({ genus: null })]
+  ])('validates a layout plant %s against PlantFieldset', (_label, plant) => {
+    const payload = JSON.parse(JSON.stringify(plant));
+
+    expect(validateSchema('PlantFieldset', payload)).toEqual([]);
+  });
+
+  it('validates the pagination of the layout response', () => {
+    const response = buildPlantLayoutListResponse([buildPlantLayoutInfo()]);
+
+    expect(validateSchema('PaginationResponse', response.pagination)).toEqual(
+      []
+    );
   });
 });

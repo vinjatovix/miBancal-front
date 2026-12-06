@@ -1,76 +1,138 @@
+import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useQueries } from '@tanstack/react-query';
 
-import { getAllPlantInstancesByBed } from '../../../../services/plantInstances.service';
-import { getPlantById } from '../../../../services/plants.service';
+import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  resolveCrop,
+  type CropSource
+} from '../../../../components/beds/visualizer/utils/resolveCrop';
+import { getAllPlantInstancesByBeds } from '../../../../services/plantInstances.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { plantInstanceKeys } from '../../../../shared/reactQuery/plantInstanceKeys';
-import { plantKeys } from '../../../../shared/reactQuery/plantKeys';
-import {
-  LOCATION_QUERY_DEFAULTS,
-  QUERY_DEFAULTS
-} from '../../../../shared/reactQuery/queryDefaults';
-import { resolveCrop } from '../../../../components/beds/visualizer/utils/resolveCrop';
+import { LOCATION_QUERY_DEFAULTS } from '../../../../shared/reactQuery/queryDefaults';
+import { sortedUniqueIds } from '../../../../shared/utils/sortedUniqueIds';
+import type {
+  LayoutCrop,
+  PlacedBedSummary
+} from '../../../../types/Location/LocationLayout';
+import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { PlantLayoutInfo } from '../../../../types/Plants/PlantLayoutInfo';
+import { useLayoutPlantCatalog } from './useLayoutPlantCatalog';
 
 export interface LocationBedCropsResult {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly isLoading: boolean;
+  readonly cropsError: unknown;
+  readonly retryCrops: () => void;
+  readonly plantsError: unknown;
+  readonly retryPlants: () => void;
+}
+
+type ServerCropsByBed = ReadonlyMap<string, readonly LayoutCrop[]>;
+
+const NO_INSTANCES: readonly PlantInstanceResponse[] = [];
+const BED_IDS_SEPARATOR = '\n';
+
+function useSortedBedIds(bedIds: readonly string[]): readonly string[] {
+  const bedIdsKey = sortedUniqueIds(bedIds).join(BED_IDS_SEPARATOR);
+  return useMemo(
+    () => (bedIdsKey === '' ? [] : bedIdsKey.split(BED_IDS_SEPARATOR)),
+    [bedIdsKey]
+  );
+}
+
+function toServerCropsByBed(
+  serverPlacedBeds: readonly PlacedBedSummary[]
+): ServerCropsByBed {
+  return new Map(serverPlacedBeds.map((bed) => [bed.id, bed.crops]));
+}
+
+function collectCropSources(
+  bedIds: readonly string[],
+  serverCrops: ServerCropsByBed,
+  draftInstances: readonly PlantInstanceResponse[]
+): readonly CropSource[] {
+  const serverSources = bedIds.flatMap((bedId) =>
+    (serverCrops.get(bedId) ?? []).map((crop) => ({ ...crop, bedId }))
+  );
+  return [...serverSources, ...draftInstances];
+}
+
+function groupCropsByBed(
+  bedIds: readonly string[],
+  sources: readonly CropSource[],
+  plantsById: ReadonlyMap<string, PlantLayoutInfo | null>
+): ReadonlyMap<string, readonly CropPlacementItem[]> {
+  const cropsByBed = new Map<string, CropPlacementItem[]>(
+    bedIds.map((bedId) => [bedId, []])
+  );
+  for (const source of sources) {
+    cropsByBed
+      .get(source.bedId)
+      ?.push(resolveCrop(source, plantsById.get(source.plantId)));
+  }
+  return cropsByBed;
+}
+
+function useDraftOnlyBedCrops(
+  userId: string,
+  draftOnlyBedIds: readonly string[]
+) {
+  const cropsQuery = useQuery({
+    queryKey: plantInstanceKeys.byBeds(userId, draftOnlyBedIds),
+    queryFn: () => getAllPlantInstancesByBeds(draftOnlyBedIds),
+    enabled: Boolean(userId) && draftOnlyBedIds.length > 0,
+    ...LOCATION_QUERY_DEFAULTS
+  });
+  const instances = cropsQuery.data?.data ?? NO_INSTANCES;
+  const activeInstances = useMemo(
+    () => instances.filter((instance) => instance.instanceStatus === 'active'),
+    [instances]
+  );
+  return { cropsQuery, activeInstances };
 }
 
 export function useLocationBedCrops(
-  bedIds: readonly string[]
+  beds: readonly ResolvedBed[],
+  serverPlacedBeds: readonly PlacedBedSummary[]
 ): LocationBedCropsResult {
   const { user } = useAuth();
   const userId = user?.id ?? '';
+  const serverCrops = useMemo(
+    () => toServerCropsByBed(serverPlacedBeds),
+    [serverPlacedBeds]
+  );
+  const bedIds = useSortedBedIds(beds.map((bed) => bed.id));
+  const draftOnlyBedIds = useSortedBedIds(
+    bedIds.filter((bedId) => !serverCrops.has(bedId))
+  );
+  const { cropsQuery, activeInstances } = useDraftOnlyBedCrops(
+    userId,
+    draftOnlyBedIds
+  );
 
-  const instanceQueries = useQueries({
-    queries: bedIds.map((bedId) => ({
-      queryKey: plantInstanceKeys.byBed(userId, bedId),
-      queryFn: () => getAllPlantInstancesByBed(bedId),
-      enabled: Boolean(userId && bedId),
-      ...LOCATION_QUERY_DEFAULTS
-    }))
-  });
+  const sources = useMemo(
+    () => collectCropSources(bedIds, serverCrops, activeInstances),
+    [bedIds, serverCrops, activeInstances]
+  );
+  const plantIds = useMemo(
+    () => sources.map((source) => source.plantId),
+    [sources]
+  );
+  const catalog = useLayoutPlantCatalog(plantIds);
 
-  const plantIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const query of instanceQueries) {
-      for (const instance of query.data?.data ?? []) {
-        if (instance.instanceStatus === 'active') ids.add(instance.plantId);
-      }
-    }
-    return [...ids];
-  }, [instanceQueries]);
+  const cropsByBed = useMemo(
+    () => groupCropsByBed(bedIds, sources, catalog.plantsById),
+    [bedIds, sources, catalog.plantsById]
+  );
 
-  const plantQueries = useQueries({
-    queries: plantIds.map((plantId) => ({
-      queryKey: plantKeys.detail(plantId),
-      queryFn: () => getPlantById(plantId),
-      enabled: Boolean(plantId),
-      ...QUERY_DEFAULTS
-    }))
-  });
-
-  const cropsByBed = useMemo(() => {
-    const plantsById = new Map(
-      plantIds.map((plantId, index) => [plantId, plantQueries[index]?.data])
-    );
-    const map = new Map<string, readonly CropPlacementItem[]>();
-    bedIds.forEach((bedId, index) => {
-      const crops = (instanceQueries[index]?.data?.data ?? [])
-        .filter((instance) => instance.instanceStatus === 'active')
-        .map((instance) =>
-          resolveCrop(instance, plantsById.get(instance.plantId))
-        );
-      map.set(bedId, crops);
-    });
-    return map;
-  }, [bedIds, instanceQueries, plantIds, plantQueries]);
-
-  const isLoading =
-    instanceQueries.some((query) => query.isLoading) ||
-    plantQueries.some((query) => query.isLoading);
-
-  return { cropsByBed, isLoading };
+  return {
+    cropsByBed,
+    isLoading: cropsQuery.isLoading || catalog.isLoading,
+    cropsError: cropsQuery.error,
+    retryCrops: () => void cropsQuery.refetch(),
+    plantsError: catalog.error,
+    retryPlants: catalog.retry
+  };
 }

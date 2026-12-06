@@ -6,8 +6,10 @@ import {
   invalidateAnomalyQueries,
   invalidateFamilyQueries,
   invalidateGardenInputQueries,
-  invalidatePlantQueries
+  invalidatePlantQueries,
+  invalidatePlantRelationQueries
 } from '../../../src/shared/reactQuery/catalogMutationKeys';
+import { layoutCatalogKeys } from '../../../src/shared/reactQuery/layoutCatalogKeys';
 
 describe('catalogEditKeys', () => {
   it('generates consistent plantEdit query key', () => {
@@ -148,5 +150,76 @@ describe('invalidateGardenInputQueries', () => {
 
     expect(invalidateSpy).toHaveBeenCalledOnce();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['gardenInputs'] });
+  });
+});
+
+describe('layout catalog invalidation', () => {
+  const LAYOUT_KEYS = [
+    layoutCatalogKeys.plant('p1', 'admin'),
+    layoutCatalogKeys.plant('p1', 'public'),
+    layoutCatalogKeys.plant('p2', 'public'),
+    layoutCatalogKeys.relations('p1', 'admin'),
+    layoutCatalogKeys.relations('p1', 'public'),
+    layoutCatalogKeys.relations('p2', 'public')
+  ] as const;
+
+  function seededClient(): QueryClient {
+    const queryClient = new QueryClient();
+    for (const key of LAYOUT_KEYS) queryClient.setQueryData(key, null);
+    return queryClient;
+  }
+
+  function invalidatedKeys(queryClient: QueryClient): readonly unknown[] {
+    return LAYOUT_KEYS.filter(
+      (key) => queryClient.getQueryState(key)?.isInvalidated
+    );
+  }
+
+  it('invalidates the layout plant and relations entries of the edited plant', async () => {
+    const queryClient = seededClient();
+
+    await invalidatePlantQueries(queryClient, 'p1');
+
+    expect(invalidatedKeys(queryClient)).toEqual([
+      layoutCatalogKeys.plant('p1', 'admin'),
+      layoutCatalogKeys.plant('p1', 'public'),
+      layoutCatalogKeys.relations('p1', 'admin'),
+      layoutCatalogKeys.relations('p1', 'public')
+    ]);
+  });
+
+  it('does not invalidate layout entries when no plant id is given', async () => {
+    const queryClient = seededClient();
+
+    await invalidatePlantQueries(queryClient);
+
+    expect(invalidatedKeys(queryClient)).toEqual([]);
+  });
+
+  it.each([['p1'], [undefined]])(
+    'invalidates every layout relation entry after a relation change (%s)',
+    async (plantId) => {
+      const queryClient = seededClient();
+
+      await invalidatePlantRelationQueries(queryClient, plantId);
+
+      expect(invalidatedKeys(queryClient)).toEqual([
+        layoutCatalogKeys.relations('p1', 'admin'),
+        layoutCatalogKeys.relations('p1', 'public'),
+        layoutCatalogKeys.relations('p2', 'public')
+      ]);
+    }
+  );
+
+  it('invalidates every layout plant entry after a family change', async () => {
+    const queryClient = seededClient();
+
+    await invalidateFamilyQueries(queryClient, 'solanaceas');
+
+    expect(invalidatedKeys(queryClient)).toEqual([
+      layoutCatalogKeys.plant('p1', 'admin'),
+      layoutCatalogKeys.plant('p1', 'public'),
+      layoutCatalogKeys.plant('p2', 'public')
+    ]);
   });
 });

@@ -16,7 +16,7 @@ export interface LayoutDraftSaveDeps {
     string,
     readonly CropPlacementItem[]
   >;
-  readonly invalidateBed: (bedId: string) => Promise<void>;
+  readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
   readonly onSaved: () => void;
   readonly onFailed: (persistedIds: ReadonlySet<string>) => void;
 }
@@ -25,10 +25,7 @@ export async function runLayoutDraftSave(
   payload: SavePayload,
   deps: LayoutDraftSaveDeps
 ): Promise<LayoutSaveResult> {
-  const invalidateAll = () =>
-    Promise.all(
-      Array.from(payload.affectedBedIds, (bedId) => deps.invalidateBed(bedId))
-    );
+  const invalidateAll = () => deps.invalidateBeds([...payload.affectedBedIds]);
   const persistedIds = new Set<string>();
   const markPersisted = (items: readonly { readonly id: string }[]) => {
     for (const item of items) persistedIds.add(item.id);

@@ -43,21 +43,15 @@ vi.mock('../../../../src/services/beds.service', () => ({
 }));
 
 vi.mock('../../../../src/services/plants.service', () => ({
+  getPlantsByIds: vi.fn().mockResolvedValue(new Map()),
   getPlantList: vi.fn().mockResolvedValue({
     data: [],
     pagination: { page: 1, limit: 50, totalPages: 1, totalItems: 0 }
   })
 }));
 
-vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [] })
-}));
-
 vi.mock('../../../../src/services/plantRelations.service', () => ({
-  getPlantRelations: vi.fn().mockResolvedValue({
-    data: [],
-    pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
-  })
+  getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
 }));
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
@@ -93,7 +87,7 @@ describe('LocationLayoutPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('group', { name: /Plano a escala/ })
+        screen.getByRole('graphics-document', { name: /Plano a escala/ })
       ).toBeInTheDocument();
     });
   });
@@ -103,8 +97,7 @@ describe('LocationLayoutPage', () => {
       layout: buildLocationLayout({
         location: buildLocationLayoutSummary(),
         placedBeds: [],
-        unplacedBeds: [],
-        companionGraph: []
+        unplacedBeds: []
       }),
       etag: '"1"'
     });
@@ -189,7 +182,7 @@ describe('LocationLayoutPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('group', { name: /Plano a escala/ })
+        screen.getByRole('graphics-document', { name: /Plano a escala/ })
       ).toBeInTheDocument();
     });
 
@@ -664,7 +657,7 @@ describe('LocationLayoutPage', () => {
       route: ROUTE
     });
 
-    await screen.findByRole('group', { name: /Plano a escala/ });
+    await screen.findByRole('graphics-document', { name: /Plano a escala/ });
     const readTransform = () =>
       container
         .querySelector('[transform*="scale("]')

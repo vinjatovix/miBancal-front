@@ -83,6 +83,26 @@ export function buildPlantRelation(
   };
 }
 
+export function buildBatchPlantRelation(
+  overrides: Partial<PlantRelation> = {}
+): PlantRelation {
+  const relation = buildPlantRelation(overrides);
+  return {
+    id: relation.id,
+    source: relation.source,
+    target: relation.target,
+    sourcePlantId: relation.sourcePlantId,
+    targetPlantId: relation.targetPlantId,
+    type: relation.type,
+    mechanism: relation.mechanism,
+    strength: relation.strength,
+    proximity: relation.proximity,
+    reason: relation.reason,
+    metadata: relation.metadata,
+    version: relation.version
+  };
+}
+
 export function buildPaginatedPlantRelationsResponse(
   data?: PlantRelation[],
   paginationOverrides: Partial<PaginationResult> = {}

@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { anomalyKeys } from './anomalyKeys';
 import { familyKeys } from './familyKeys';
 import { gardenInputKeys } from './gardenInputKeys';
+import { layoutCatalogKeys } from './layoutCatalogKeys';
 import { plantKeys } from './plantKeys';
 import { plantRelationKeys } from './plantRelationKeys';
 
@@ -28,7 +29,22 @@ export async function invalidatePlantQueries(
       ? queryClient.invalidateQueries({
           queryKey: catalogEditKeys.plantEdit(plantId)
         })
-      : Promise.resolve()
+      : Promise.resolve(),
+    plantId ? invalidateLayoutPlant(queryClient, plantId) : Promise.resolve()
+  ]);
+}
+
+async function invalidateLayoutPlant(
+  queryClient: QueryClient,
+  plantId: string
+): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: layoutCatalogKeys.plantAnyScope(plantId)
+    }),
+    queryClient.invalidateQueries({
+      queryKey: layoutCatalogKeys.relationsAnyScope(plantId)
+    })
   ]);
 }
 
@@ -39,6 +55,7 @@ export async function invalidateFamilyQueries(
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: familyKeys.all }),
     queryClient.invalidateQueries({ queryKey: plantKeys.all }),
+    queryClient.invalidateQueries({ queryKey: layoutCatalogKeys.allPlants() }),
     idOrSlug
       ? queryClient.invalidateQueries({ queryKey: familyKeys.detail(idOrSlug) })
       : Promise.resolve(),
@@ -94,6 +111,9 @@ export async function invalidatePlantRelationQueries(
 ): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: plantRelationKeys.all }),
+    queryClient.invalidateQueries({
+      queryKey: layoutCatalogKeys.allRelations()
+    }),
     plantId
       ? queryClient.invalidateQueries({
           queryKey: plantRelationKeys.byPlant(plantId)

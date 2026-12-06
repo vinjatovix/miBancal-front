@@ -103,6 +103,13 @@ export const PLANT_LIST_FIELDS: readonly PlantField[] = [
   'likesCount'
 ];
 
+export const PLANT_ID_IN_QUERY_KEY = 'filter[id][in]';
+
+export const PLANT_LAYOUT_FIELDS: readonly PlantField[] = [
+  'identity',
+  'traits'
+];
+
 export const FAMILY_PLANTS_FIELDS: readonly PlantField[] = [
   'slug',
   'identity',

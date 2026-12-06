@@ -8,12 +8,12 @@ import type {
   PlantInstanceResponse
 } from '../types/PlantInstance/PlantInstance';
 import { apiFetch, apiFetchWithMeta } from './api';
+import { readAllInBatches } from './batchRead';
 import { PAGINATION_LIMIT_MAX } from './listQuery';
 import { buildPlantInstanceListQuery } from './plantInstanceListQuery';
 
 const PLANT_INSTANCES_PATH = '/api/v1/plant-instances';
 const PLANT_INSTANCES_BATCH_PATH = '/api/v1/plant-instances/batch';
-const FIRST_PAGE = 1;
 
 export interface CreatePlantInstancePayload {
   readonly id: string;
@@ -57,11 +57,11 @@ export async function createPlantInstance(
 }
 
 function getPlantInstancePage(
-  bedId: string,
+  bedIds: readonly string[],
   page: number
 ): Promise<PaginatedPlantInstances> {
   const query = buildPlantInstanceListQuery({
-    bedId,
+    bedIds,
     page,
     limit: PAGINATION_LIMIT_MAX,
     sort: 'asc'
@@ -69,36 +69,11 @@ function getPlantInstancePage(
   return apiFetch<PaginatedPlantInstances>(`${PLANT_INSTANCES_PATH}?${query}`);
 }
 
-function pagesAfterFirst(totalPages: number): readonly number[] {
-  return Array.from(
-    { length: Math.max(totalPages - FIRST_PAGE, 0) },
-    (_, index) => FIRST_PAGE + index + 1
-  );
-}
-
-function uniqueById(
-  instances: readonly PlantInstanceResponse[]
-): readonly PlantInstanceResponse[] {
-  const seen = new Set<string>();
-  return instances.filter((instance) => {
-    if (seen.has(instance.id)) return false;
-    seen.add(instance.id);
-    return true;
-  });
-}
-
-export async function getAllPlantInstancesByBed(
-  bedId: string
+export async function getAllPlantInstancesByBeds(
+  bedIds: readonly string[]
 ): Promise<PlantInstanceListResult> {
-  const firstPage = await getPlantInstancePage(bedId, FIRST_PAGE);
-  const otherPages = await Promise.all(
-    pagesAfterFirst(firstPage.pagination.totalPages).map((page) =>
-      getPlantInstancePage(bedId, page)
-    )
-  );
-  return {
-    data: uniqueById([firstPage, ...otherPages].flatMap((page) => page.data))
-  };
+  const data = await readAllInBatches(bedIds, getPlantInstancePage);
+  return { data };
 }
 
 export async function getPlantInstance(

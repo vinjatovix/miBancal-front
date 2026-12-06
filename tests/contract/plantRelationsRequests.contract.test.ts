@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getPlantRelationsForPlants } from '../../src/services/plantRelations.service';
 import {
+  buildBatchPlantRelation,
   buildPaginatedPlantRelationsResponse,
   buildPlantRelation,
   buildPlantSummary
 } from '../fixtures/plantRelations/buildPlantRelation';
+import { lastRequest, stubFetchOk } from '../test-utils/stubFetch';
 import {
   assertContractRequest,
   validateRequest,
@@ -172,5 +175,52 @@ describe('OpenAPI plant relations contract', () => {
 
       await expect(assertion).rejects.toThrow();
     });
+  });
+});
+
+describe('plant relations read for several plants', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends a request declared in the contract', async () => {
+    const fetchMock = stubFetchOk(
+      buildPaginatedPlantRelationsResponse([buildBatchPlantRelation()])
+    );
+
+    await getPlantRelationsForPlants([PLANT_ID, TARGET_PLANT_ID]);
+
+    const { url } = lastRequest(fetchMock);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      assertContractRequest({ url, method: 'GET' })
+    ).resolves.toBeUndefined();
+  });
+
+  it('validates a relation without appliesVia, role or included data', () => {
+    const relation = JSON.parse(JSON.stringify(buildBatchPlantRelation()));
+
+    expect(relation).not.toHaveProperty('appliesVia');
+    expect(relation).not.toHaveProperty('sourcePlant');
+    expect(validateSchema('PlantRelation', relation)).toEqual([]);
+  });
+
+  it('validates a paginated response of batch relations', () => {
+    const response = JSON.parse(
+      JSON.stringify(
+        buildPaginatedPlantRelationsResponse([
+          buildBatchPlantRelation({
+            source: { scope: 'genus', value: 'Solanum' },
+            target: { scope: 'all' },
+            sourcePlantId: undefined,
+            targetPlantId: undefined
+          })
+        ])
+      )
+    );
+
+    expect(validateSchema('PaginatedPlantRelationsResponse', response)).toEqual(
+      []
+    );
   });
 });

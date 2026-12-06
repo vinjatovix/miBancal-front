@@ -52,4 +52,11 @@ describe('locationKeys', () => {
       'loc-1'
     ]);
   });
+
+  it('layouts groups every location layout', () => {
+    expect(locationKeys.layouts()).toEqual(['locations', 'layout']);
+    expect(locationKeys.layout('loc-1').slice(0, 2)).toEqual(
+      locationKeys.layouts()
+    );
+  });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
 import {
   buildBatchPlacePlantInstancesRequest,
   buildBatchRemovePlantInstancesRequest,
@@ -7,7 +8,12 @@ import {
   buildPlantInstance,
   buildUpdatePlantInstance
 } from '../fixtures/plantInstances/buildPlantInstance';
-import { validateSchema } from './openApiContract';
+import { lastRequest, stubFetchOk } from '../test-utils/stubFetch';
+import {
+  assertContractRequest,
+  validateRequest,
+  validateSchema
+} from './openApiContract';
 
 describe('PlantInstanceResponse schema validation', () => {
   it('validates a complete PlantInstanceResponse fixture against OpenAPI schema', () => {
@@ -291,5 +297,29 @@ describe('BatchRemovePlantInstancesRequest schema validation', () => {
     );
 
     expect(violations).not.toEqual([]);
+  });
+});
+
+describe('plant instances read by beds', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends a request declared in the contract', async () => {
+    const fetchMock = stubFetchOk({
+      data: [buildPlantInstance()],
+      pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 1 }
+    });
+
+    await getAllPlantInstancesByBeds([
+      'd3b07384-d113-48e0-bb12-f0183f05b0c8',
+      '6f1c1f8e-5d0a-4b3e-9a51-0d2f0b8f6c11'
+    ]);
+
+    const { url } = lastRequest(fetchMock);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      assertContractRequest({ url, method: 'GET', strictParameters: true })
+    ).resolves.toBeUndefined();
   });
 });

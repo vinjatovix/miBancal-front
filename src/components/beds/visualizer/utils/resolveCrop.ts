@@ -1,19 +1,12 @@
 import type { PlantFamilyRef } from '../../../../types/FamilySummary';
-import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
+import type { LayoutCrop } from '../../../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { PlantLayoutInfo } from '../../../../types/Plants/PlantLayoutInfo';
 import { calculateVitalRadius } from './spatialCollisions';
 
-export interface CropPlantInfo {
-  readonly identity: {
-    readonly name: { readonly primary: string };
-    readonly scientificName?: string;
-    readonly genus?: string;
-    readonly family?: PlantFamilyRef;
-  };
-  readonly traits: { readonly spacingCm?: { readonly min?: number } };
-}
+export type CropSource = LayoutCrop & { readonly bedId: string };
 
-function resolveFamilyId(
+export function resolveFamilyId(
   family: PlantFamilyRef | undefined
 ): string | undefined {
   if (!family) return undefined;
@@ -28,8 +21,8 @@ function resolveFamilyName(
 }
 
 export function resolveCrop(
-  instance: PlantInstanceResponse,
-  plant: CropPlantInfo | undefined,
+  instance: CropSource,
+  plant: PlantLayoutInfo | null | undefined,
   etag?: string
 ): CropPlacementItem {
   const spacingMin = plant?.traits.spacingCm?.min;

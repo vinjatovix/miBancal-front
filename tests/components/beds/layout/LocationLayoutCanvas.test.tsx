@@ -60,7 +60,7 @@ describe('LocationLayoutCanvas', () => {
     );
 
     expect(
-      screen.getByRole('group', { name: 'Layout of Huerto' })
+      screen.getByRole('graphics-document', { name: 'Layout of Huerto' })
     ).toBeInTheDocument();
   });
 
@@ -293,7 +293,7 @@ describe('LocationLayoutCanvas', () => {
     });
 
     function tapSurface(x: number, y: number): void {
-      const svg = screen.getByRole('group', { name: 'Layout' });
+      const svg = screen.getByRole('graphics-document', { name: 'Layout' });
       fireEvent.pointerDown(svg, { pointerId: 1, clientX: x, clientY: y });
       fireEvent.pointerUp(svg, { pointerId: 1, clientX: x, clientY: y });
     }

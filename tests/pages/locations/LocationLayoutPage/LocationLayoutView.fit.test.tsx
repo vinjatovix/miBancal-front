@@ -26,15 +26,8 @@ vi.mock('../../../../src/services/beds.service', () => ({
   updateBed: vi.fn()
 }));
 
-vi.mock('../../../../src/services/plantInstances.service', () => ({
-  getAllPlantInstancesByBed: vi.fn().mockResolvedValue({ data: [] })
-}));
-
 vi.mock('../../../../src/services/plantRelations.service', () => ({
-  getPlantRelations: vi.fn().mockResolvedValue({
-    data: [],
-    pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
-  })
+  getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
 }));
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);

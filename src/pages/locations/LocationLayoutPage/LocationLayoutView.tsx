@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
+import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
@@ -17,6 +18,7 @@ import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
+import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
 import {
   buildLayersProps,
   resolveWorkspaceActions
@@ -84,15 +86,11 @@ export default function LocationLayoutView({
     onRotationChange: editor.setSelectedRotation
   });
 
-  const placedBedIds = useMemo(
-    () => editor.placedBeds.map((bed) => bed.id),
-    [editor.placedBeds]
-  );
-  const { cropsByBed } = useLocationBedCrops(placedBedIds);
+  const bedCrops = useLocationBedCrops(editor.placedBeds, layout.placedBeds);
 
   const placement = useLayoutPlantPlacement({
     beds: editor.placedBeds,
-    cropsByBed,
+    cropsByBed: bedCrops.cropsByBed,
     activeBedId: selectedBedId
   });
 
@@ -179,7 +177,9 @@ export default function LocationLayoutView({
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
         />
-
+        <LayoutDataStatus
+          {...buildLayoutDataStatusProps(bedCrops, associations.status)}
+        />
         <div className="location-layout-page__workspace">
           <LocationLayoutWorkspace
             editor={editor}
@@ -255,7 +255,7 @@ export default function LocationLayoutView({
         onClose={() => setIsExportOpen(false)}
         layout={layout}
         placedBeds={editor.placedBeds}
-        cropsByBed={cropsByBed}
+        cropsByBed={bedCrops.cropsByBed}
         effectiveNorthAngle={visibility.effectiveNorthAngle}
         activeGridLayers={visibility.activeGridLayers}
       />

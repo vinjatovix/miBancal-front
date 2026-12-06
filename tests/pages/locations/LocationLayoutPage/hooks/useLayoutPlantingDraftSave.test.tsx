@@ -46,11 +46,11 @@ function renderDraft(
     [BED_B, [serverB]]
   ])
 ) {
-  const invalidateBed = vi.fn().mockResolvedValue(undefined);
+  const invalidateBeds = vi.fn().mockResolvedValue(undefined);
   const view = renderHook(() =>
-    useLayoutPlantingDraft({ cropsByBed, invalidateBed })
+    useLayoutPlantingDraft({ cropsByBed, invalidateBeds })
   );
-  return { ...view, invalidateBed };
+  return { ...view, invalidateBeds };
 }
 
 function addNewCrops(
@@ -79,6 +79,16 @@ function placedCounts(): readonly number[] {
 function conflict(errors: Record<string, string>): ApiError {
   const payload = buildSpatialConflictError(errors);
   return new ApiError(payload.message, 409, payload.errors);
+}
+
+function expectSingleInvalidation(
+  invalidateBeds: ReturnType<typeof vi.fn>,
+  bedIds: readonly string[]
+): void {
+  expect(invalidateBeds).toHaveBeenCalledTimes(1);
+  expect([...invalidateBeds.mock.calls[0][0]].sort()).toEqual(
+    [...bedIds].sort()
+  );
 }
 
 async function save(
@@ -113,7 +123,7 @@ describe('useLayoutPlantingDraft save results', () => {
         collidingWithCropId: 'srv-a'
       })
     );
-    const { result, invalidateBed } = renderDraft();
+    const { result, invalidateBeds } = renderDraft();
     act(() => result.current.moveCrop('srv-b', { x: 50, y: 50 }));
     let ids: readonly string[] = [];
     act(() => {
@@ -147,8 +157,7 @@ describe('useLayoutPlantingDraft save results', () => {
         ?.filter((crop) => crop.isNew)
         .map((crop) => crop.id)
     ).toEqual(ids);
-    expect(invalidateBed).toHaveBeenCalledWith(BED_A);
-    expect(invalidateBed).toHaveBeenCalledWith(BED_B);
+    expectSingleInvalidation(invalidateBeds, [BED_A, BED_B]);
   });
 
   describe('large plans', () => {
@@ -220,14 +229,13 @@ describe('useLayoutPlantingDraft save results', () => {
       'reloads every affected bed on a concurrent modification %s bedId',
       async (_label, errors) => {
         mockedBatchUpdate.mockRejectedValueOnce(conflict(errors));
-        const { result, invalidateBed } = renderDraft();
+        const { result, invalidateBeds } = renderDraft();
         act(() => result.current.moveCrop('srv-a', { x: 40, y: 40 }));
         act(() => result.current.moveCrop('srv-b', { x: 40, y: 40 }));
         addNewCrops(result, 1);
 
         expect(await save(result)).toEqual({ kind: 'concurrentModification' });
-        expect(invalidateBed).toHaveBeenCalledWith(BED_A);
-        expect(invalidateBed).toHaveBeenCalledWith(BED_B);
+        expectSingleInvalidation(invalidateBeds, [BED_A, BED_B]);
         expect(mockedBatchUpdate).toHaveBeenCalledTimes(1);
         expect(mockedBatchPlace).not.toHaveBeenCalled();
         expect(result.current.pendingCount).toBe(3);
@@ -236,23 +244,22 @@ describe('useLayoutPlantingDraft save results', () => {
 
     it('reloads and keeps the draft on a precondition failure', async () => {
       mockedBatchRemove.mockRejectedValueOnce(new PreconditionFailedError());
-      const { result, invalidateBed } = renderDraft();
+      const { result, invalidateBeds } = renderDraft();
       act(() => result.current.removeCrops(['srv-a']));
       act(() => result.current.moveCrop('srv-b', { x: 40, y: 40 }));
 
       expect(await save(result)).toEqual({ kind: 'preconditionFailed' });
-      expect(invalidateBed).toHaveBeenCalledWith(BED_A);
-      expect(invalidateBed).toHaveBeenCalledWith(BED_B);
+      expectSingleInvalidation(invalidateBeds, [BED_A, BED_B]);
       expect(mockedBatchUpdate).not.toHaveBeenCalled();
       expect(result.current.pendingCount).toBe(2);
     });
 
     it('sends the reloaded version on the next save', async () => {
       mockedBatchUpdate.mockRejectedValueOnce(new PreconditionFailedError());
-      const invalidateBed = vi.fn().mockResolvedValue(undefined);
+      const invalidateBeds = vi.fn().mockResolvedValue(undefined);
       const { result, rerender } = renderHook(
         ({ cropsByBed }) =>
-          useLayoutPlantingDraft({ cropsByBed, invalidateBed }),
+          useLayoutPlantingDraft({ cropsByBed, invalidateBeds }),
         { initialProps: { cropsByBed: new Map([[BED_A, [serverA]]]) } }
       );
       act(() => result.current.moveCrop('srv-a', { x: 40, y: 40 }));

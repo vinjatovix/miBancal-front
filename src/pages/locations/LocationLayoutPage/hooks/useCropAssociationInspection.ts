@@ -35,7 +35,8 @@ export function useCropAssociationInspection(
     useState<ActiveAssociationLink | null>(null);
   const [inspectedCropId, setInspectedCropId] = useState<string | null>(null);
 
-  const { links } = useLocationCropAssociations(beds, associationCropsByBed);
+  const { links, isLoading, isError, error, retry } =
+    useLocationCropAssociations(beds, associationCropsByBed);
 
   const inspectedCropLinks = useMemo(() => {
     if (!inspectedCropId) return [];
@@ -55,6 +56,7 @@ export function useCropAssociationInspection(
 
   return {
     links,
+    status: { isLoading, isError, error, retry },
     showAssociations,
     toggleAssociations: () => setShowAssociations((prev) => !prev),
     associationFilterMode,

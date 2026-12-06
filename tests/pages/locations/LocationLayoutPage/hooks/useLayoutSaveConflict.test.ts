@@ -103,9 +103,9 @@ describe('useLayoutSaveConflict', () => {
     expect(conflictOf(result.current.markedCropsByBed, 'new-1')).toBe(
       'offending'
     );
-    expect(conflictOf(result.current.markedCropsByBed, 'srv-2')).toBe(
-      undefined
-    );
+    expect(
+      conflictOf(result.current.markedCropsByBed, 'srv-2')
+    ).toBeUndefined();
   });
 
   it.each([

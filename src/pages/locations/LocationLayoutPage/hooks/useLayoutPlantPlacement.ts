@@ -4,13 +4,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
-import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
-import { plantInstanceKeys } from '../../../../shared/reactQuery/plantInstanceKeys';
 import { useToast } from '../../../../shared/toast/useToast';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { buildAssociationCropsByBed } from './associationPreviewCrops';
+import { invalidateSavedBeds } from './layoutBedInvalidation';
 import { buildBrushPreviewCrops } from './layoutBrushPreview';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
@@ -45,19 +44,13 @@ export function useLayoutPlantPlacement({
     return map;
   }, [beds]);
 
-  const invalidateBed = useCallback(
-    async (bedId: string) => {
-      await queryClient.invalidateQueries({
-        queryKey: plantInstanceKeys.byBed(userId, bedId)
-      });
-      await queryClient.invalidateQueries({
-        queryKey: bedKeys.detail(userId, bedId)
-      });
-    },
+  const invalidateBeds = useCallback(
+    (bedIds: readonly string[]) =>
+      invalidateSavedBeds(queryClient, userId, bedIds),
     [queryClient, userId]
   );
 
-  const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBed });
+  const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
   const effectiveCropsByBed = draft.effectiveCropsByBed;
 
   const evaluateStored = useCallback(

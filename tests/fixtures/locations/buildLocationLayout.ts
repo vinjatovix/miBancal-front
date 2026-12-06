@@ -1,5 +1,6 @@
 import type {
   BedPosition,
+  LayoutCrop,
   LocationLayoutResponse,
   LocationLayoutSummary,
   PlacedBedSummary,
@@ -10,6 +11,19 @@ export function buildBedPosition(
   overrides: Partial<BedPosition> = {}
 ): BedPosition {
   return { x: 150, y: 200, ...overrides };
+}
+
+export function buildLayoutCrop(
+  overrides: Partial<LayoutCrop> = {}
+): LayoutCrop {
+  return {
+    id: '44444444-4444-4444-8444-444444444441',
+    plantId: '55555555-5555-4555-8555-555555555551',
+    position: { x: 30, y: 40 },
+    growthStatus: 'growing',
+    version: 0,
+    ...overrides
+  };
 }
 
 export function buildPlacedBed(
@@ -23,6 +37,7 @@ export function buildPlacedBed(
     position: buildBedPosition(),
     rotation: 90,
     netOrientation: 135,
+    crops: [],
     ...overrides
   };
 }
@@ -61,7 +76,6 @@ export function buildLocationLayout(
     location: buildLocationLayoutSummary(),
     placedBeds: [buildPlacedBed()],
     unplacedBeds: [buildUnplacedBed()],
-    companionGraph: [],
     ...overrides
   };
 }

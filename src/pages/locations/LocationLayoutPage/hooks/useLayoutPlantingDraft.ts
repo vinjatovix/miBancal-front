@@ -14,12 +14,12 @@ export interface LayoutMoveInput {
 
 export interface UseLayoutPlantingDraftParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
-  readonly invalidateBed: (bedId: string) => Promise<void>;
+  readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
 }
 
 export function useLayoutPlantingDraft({
   cropsByBed,
-  invalidateBed
+  invalidateBeds
 }: UseLayoutPlantingDraftParams) {
   const [created, setCreated] = useState<readonly CropPlacementItem[]>([]);
   const [moved, setMoved] = useState<ReadonlyMap<string, Coordinates>>(
@@ -189,7 +189,7 @@ export function useLayoutPlantingDraft({
         buildSavePayload(created, moved, deleted, serverById),
         {
           effectiveCropsByBed,
-          invalidateBed,
+          invalidateBeds,
           onSaved: discardChanges,
           onFailed: dropPersisted
         }
@@ -207,7 +207,7 @@ export function useLayoutPlantingDraft({
     effectiveCropsByBed,
     discardChanges,
     dropPersisted,
-    invalidateBed
+    invalidateBeds
   ]);
 
   return {

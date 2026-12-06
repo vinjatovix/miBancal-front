@@ -4,8 +4,18 @@ import {
   buildCreateLocationRequest,
   buildLocation
 } from '../fixtures/locations/buildLocation';
+import {
+  buildLayoutCrop,
+  buildLocationLayout,
+  buildPlacedBed,
+  buildUnplacedBed
+} from '../fixtures/locations/buildLocationLayout';
 import { listLocationsResponse } from '../fixtures/locations/listLocations';
-import { assertContractRequest, validateSchema } from './openApiContract';
+import {
+  assertContractRequest,
+  assertContractResponse,
+  validateSchema
+} from './openApiContract';
 
 describe('listed locations conform to Location schema', () => {
   it.each(listLocationsResponse.data)('location $name', (location) => {
@@ -153,5 +163,50 @@ describe('update requests conform to UpdateLocation', () => {
     });
 
     await expect(assertion).rejects.toThrow();
+  });
+});
+
+const LAYOUT_PATH =
+  '/api/v1/locations/11111111-1111-4111-8111-111111111111/layout';
+
+function assertLayoutResponse(body: unknown): Promise<void> {
+  return assertContractResponse({
+    method: 'GET',
+    path: LAYOUT_PATH,
+    status: 200,
+    contentType: 'application/json',
+    headers: { ETag: '"3-12"' },
+    body
+  });
+}
+
+describe('location layout responses conform to LocationLayoutResponse', () => {
+  it('accepts placed beds with and without crops and an unplaced bed', async () => {
+    const { id, plantId, growthStatus, version } = buildLayoutCrop({
+      id: '44444444-4444-4444-8444-444444444442',
+      growthStatus: 'seeded'
+    });
+    const cropWithoutPosition = { id, plantId, growthStatus, version };
+    const layout = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({ crops: [buildLayoutCrop(), cropWithoutPosition] }),
+        buildPlacedBed({
+          id: '22222222-2222-4222-8222-222222222222',
+          crops: []
+        })
+      ],
+      unplacedBeds: [buildUnplacedBed()]
+    });
+
+    await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
+  });
+
+  it('rejects a layout crop with a property the contract does not declare', async () => {
+    const cropWithBedId = { ...buildLayoutCrop(), bedId: buildPlacedBed().id };
+    const layout = buildLocationLayout({
+      placedBeds: [buildPlacedBed({ crops: [cropWithBedId] })]
+    });
+
+    await expect(assertLayoutResponse(layout)).rejects.toThrow(/bedId/);
   });
 });

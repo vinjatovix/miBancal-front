@@ -1,5 +1,6 @@
 import { ApiError } from '../shared/errors/ApiError';
 import { BatchRequestError } from '../shared/errors/BatchRequestError';
+import { runInSeries } from '../shared/utils/runInSeries';
 
 const PLANT_INSTANCE_BATCH_MAX_ITEMS = 1000;
 
@@ -47,7 +48,7 @@ export async function sendPlantInstanceBatch<T extends { readonly id: string }>(
   send: BatchSend<T>,
   onSent: BatchSent<T>
 ): Promise<void> {
-  for (const part of chunk(items, PLANT_INSTANCE_BATCH_MAX_ITEMS)) {
-    await sendPart(part, send, onSent);
-  }
+  await runInSeries(chunk(items, PLANT_INSTANCE_BATCH_MAX_ITEMS), (part) =>
+    sendPart(part, send, onSent)
+  );
 }

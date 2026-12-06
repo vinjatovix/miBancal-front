@@ -11,8 +11,7 @@ function isStillOffending(
   mark: SaveConflictMark
 ): crop is CropPlacementItem {
   return (
-    crop !== undefined &&
-    crop.position.x === mark.position.x &&
+    crop?.position.x === mark.position.x &&
     crop.position.y === mark.position.y &&
     crop.growthStatus === mark.growthStatus
   );

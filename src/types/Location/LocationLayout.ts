@@ -1,6 +1,19 @@
+import type {
+  Coordinates,
+  CropGrowthStatus
+} from '../PlantInstance/PlantInstance';
+
 export interface BedPosition {
   readonly x: number;
   readonly y: number;
+}
+
+export interface LayoutCrop {
+  readonly id: string;
+  readonly plantId: string;
+  readonly position?: Coordinates;
+  readonly growthStatus: CropGrowthStatus;
+  readonly version: number;
 }
 
 export interface PlacedBedSummary {
@@ -11,6 +24,7 @@ export interface PlacedBedSummary {
   readonly position: BedPosition;
   readonly rotation: number;
   readonly netOrientation: number;
+  readonly crops: readonly LayoutCrop[];
 }
 
 export interface UnplacedBedSummary {
@@ -30,28 +44,10 @@ export interface LocationLayoutSummary {
   readonly height: number | null;
 }
 
-export type CompanionRelationType = 'beneficial' | 'detrimental';
-
-export type CompanionScope = 'intra_bed' | 'cross_bed';
-
-export interface CompanionGraphEdge {
-  readonly sourcePlantInstanceId: string;
-  readonly targetPlantInstanceId: string;
-  readonly sourceBedId: string;
-  readonly targetBedId: string;
-  readonly relationType: CompanionRelationType;
-  readonly mechanism: string;
-  readonly strength: number;
-  readonly distanceCm: number;
-  readonly scope: CompanionScope;
-  readonly reason?: string;
-}
-
 export interface LocationLayoutResponse {
   readonly location: LocationLayoutSummary;
   readonly placedBeds: readonly PlacedBedSummary[];
   readonly unplacedBeds: readonly UnplacedBedSummary[];
-  readonly companionGraph: readonly CompanionGraphEdge[];
 }
 
 export interface BedLayoutPlacementInput {

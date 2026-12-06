@@ -6,10 +6,14 @@ import type {
   PlantRelationWithMeta,
   UpdatePlantRelationInput
 } from '../types/Plants/PlantRelation';
+import { QueryBuilder } from '../shared/api/QueryBuilder';
 import { apiFetch, apiFetchWithMeta } from './api';
+import { readAllInBatches, type BatchGroup } from './batchRead';
+import { PAGINATION_LIMIT_MAX, PAGINATION_QUERY_KEYS } from './listQuery';
 import {
   buildPlantRelationsQuery,
-  DEFAULT_PLANT_RELATION_INCLUDES
+  DEFAULT_PLANT_RELATION_INCLUDES,
+  PLANT_RELATION_FILTER_QUERY_KEYS
 } from './plantRelationListQuery';
 
 export const PLANT_RELATIONS_PATH = '/api/v1/plant-relations';
@@ -23,6 +27,29 @@ export async function getPlantRelations(
     : PLANT_RELATIONS_PATH;
 
   return apiFetch<PaginatedPlantRelationsResponse>(endpoint);
+}
+
+function getRelationsForPlantsPage(
+  plantIds: BatchGroup,
+  page: number
+): Promise<PaginatedPlantRelationsResponse> {
+  const query = QueryBuilder.create()
+    .add(
+      PLANT_RELATION_FILTER_QUERY_KEYS.appliesToPlantIdIn,
+      plantIds.join(',')
+    )
+    .add(PAGINATION_QUERY_KEYS.page, page)
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
+  return apiFetch<PaginatedPlantRelationsResponse>(
+    `${PLANT_RELATIONS_PATH}?${query}`
+  );
+}
+
+export function getPlantRelationsForPlants(
+  plantIds: readonly string[]
+): Promise<readonly PlantRelation[]> {
+  return readAllInBatches(plantIds, getRelationsForPlantsPage);
 }
 
 export async function getPlantRelationById(

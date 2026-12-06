@@ -784,6 +784,7 @@ completa:
 >
 > - **Features 043 a 050**: Todas entregadas e integradas (lienzo métrico, orientación, colisiones, brochas, asociaciones ecológicas y PDF).
 > - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
+> - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
 > - **Pendiente**: Únicamente la Iteración 6 (Comparador estacional de rotación de cultivos en pantalla dividida).
 
 | It. | Título                                    | Estado    | Especificaciones / Evidencia                                                                                                                            |
@@ -794,6 +795,7 @@ completa:
 | 4   | Red espacial de relaciones ecológicas     | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
 | 5   | Exportación técnica del plano a PDF       | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
 | 6   | Comparador estacional de rotación (split) | Pendiente | Sin iniciar. Vista dividida estacional y alertas de repetición de familia botánica en el mismo suelo.                                                   |
+| 7   | Plano con número fijo de peticiones       | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 
 ## Objetivo final
 
@@ -811,6 +813,7 @@ La solución se completa con herramientas profesionales de gestión sobre el ter
 - Iteración 4 (Red espacial de relaciones ecológicas) depende de la Iteración 3.
 - Iteración 5 (Exportación técnica a PDF) depende de la Iteración 1 (opcionalmente incluye capas de 2 y 3 si están presentes).
 - Iteración 6 (Comparador de temporadas en pantalla dividida) depende de la Iteración 3.
+- Iteración 7 (Plano con número fijo de peticiones) depende de la Iteración 4 y de los filtros `in` del backend.
 
 ---
 
@@ -952,6 +955,70 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 
 ```
 Al planificar una nueva temporada de siembra, los usuarios no tienen forma de consultar directamente sobre el plano qué cultivos ocuparon cada zona del bancal en el ciclo anterior. Por qué: la rotación de cultivos es esencial para evitar el agotamiento de nutrientes específicos en el suelo y prevenir la acumulación de plagas y hongos característicos de una misma familia botánica si se repite en el mismo espacio año tras año. Qué necesitamos: una modalidad de visualización dividida que muestre en paralelo el bancal de la temporada pasada (en modo de consulta histórica) y el bancal de la temporada actual (en edición activa), permitiendo comparar celda a celda la ocupación del suelo y advirtiendo cuando se intente sembrar una planta de la misma familia botánica en un área recientemente ocupada por ella.
+```
+
+## Iteración 7: Plano de ubicación con un número fijo de peticiones
+
+- **Estado (2026-12-05)**: hecha (spec 065, `065-layout-batched-requests`). El contrato incluye
+  `filter[appliesToPlantId][in]` en `GET /plant-relations` y `filter[id][in]` en `GET /plants` (de 1 a 100 ids, `FilterUuidBatchList`;
+  más de 100 → 400), con paginación estable (todo orden termina en `id asc`).
+  `filter[bedId][in]` en `GET /plant-instances` ya estaba.
+- **Valor entregado**: entrar en el plano deja de agotar el límite de peticiones (300 cada 15 minutos
+  por IP en el backend) y su coste ya no crece con el número de bancales ni de plantas.
+- **Situación de partida** (código a 2026-12-04):
+  - `useLocationBedCrops`: una petición de cultivos por bancal (más sus páginas) y un
+    `GET /plants/{id}?include=family` por cada planta distinta.
+  - `useBedCropAssociations`: un `GET /plant-relations?filter[appliesToPlantId][eq]` por cada planta
+    distinta, siempre con los cuatro `include`, aunque el plano no los usa (los nombres vienen de
+    los cultivos).
+  - Con B bancales y P plantas distintas se hacen unas B + 2P peticiones al entrar: unas 60 con
+    10 bancales y 25 plantas.
+- **Definition of Done**:
+  - Entrar en una ubicación con hasta 100 bancales y 100 plantas distintas hace como mucho una
+    petición de cultivos, una de plantas y una de relaciones, más las páginas adicionales, que se
+    piden en paralelo tras la primera. Los conjuntos mayores se trocean en grupos de 100 ids.
+  - Plantas y relaciones se guardan en caché por planta. Añadir una planta nueva en modo siembra o
+    abrir otra ubicación pide solo las que faltan, nunca todas otra vez. Arrastrar no hace ninguna
+    petición.
+  - La consulta de relaciones del plano no pide `include`. La ficha de planta y la página de
+    relaciones siguen usando `eq` con sus `include` y una clave de caché distinta.
+  - Los ids van ordenados en la URL, para que la misma combinación reutilice la caché.
+  - Guardar la siembra refresca los cultivos de la ubicación sin volver a pedir plantas ni
+    relaciones de las que ya están en caché.
+  - Un test de integración (MSW) cuenta las peticiones al entrar en una ubicación de ejemplo y
+    falla si se pasa del presupuesto. CI en verde.
+- **Dependencias**: 4 y backend (filtros `in` descritos en el estado).
+- **Riesgos**:
+  - Con `in`, las relaciones no traen `appliesVia` ni `role`. Para guardarlas por planta, el front
+    las reparte con el mismo emparejamiento por planta, género y familia que ya usa
+    `buildBotanicalRelationIndex`. El género tiene que salir del mismo dato que usa el backend
+    (`identity.genus`, que deriva del nombre científico).
+  - Las claves de caché de cultivos por bancal (`plantInstanceKeys.byBed`) se invalidan desde
+    otras vistas. Hay que decidir en `/speckit.plan` si conviven con la consulta por ubicación o
+    se sustituyen.
+  - Si el plano llega a pedir más de 100 relaciones, salen varias páginas. La paginación del
+    backend tiene que ser estable para poder pedirlas en paralelo.
+- **Prompt para /speckit.specify**:
+
+```
+Al abrir el plano de una ubicación, el front hace una petición de cultivos por cada bancal, una
+ficha de planta por cada planta distinta y una petición de relaciones botánicas por cada planta
+distinta (filter[appliesToPlantId][eq]). Con 10 bancales y 25 plantas son unas 60 peticiones solo
+al entrar. El backend limita a 300 peticiones cada 15 minutos por IP, así que unas pocas visitas
+agotan el cupo, y el coste crece con cada planta que se añade. El backend ya ofrece lecturas en
+lote: filter[bedId][in] en GET /plant-instances, filter[id][in] en GET /plants y
+filter[appliesToPlantId][in] en GET /plant-relations, con hasta 100 ids por petición; con in, las
+relaciones no traen appliesVia ni role. Por qué: el plano tiene que poder usarse sin agotar el
+límite, y su coste no debe depender del tamaño del huerto. Resultado esperado: entrar en una
+ubicación con hasta 100 bancales y 100 plantas distintas cuesta como mucho una petición de
+cultivos, una de plantas y una de relaciones, más las páginas adicionales que hagan falta, pedidas
+en paralelo. Los conjuntos mayores se trocean en grupos de 100. Las plantas y relaciones ya
+cargadas se reutilizan por planta: añadir una planta nueva en modo siembra o abrir otra ubicación
+pide solo las que faltan, nunca todas otra vez, y arrastrar no pide nada. La consulta de
+relaciones del plano no pide include, porque los nombres ya vienen de los cultivos; la ficha de
+planta y la página de relaciones siguen igual. Guardar la siembra refresca los cultivos de la
+ubicación sin volver a pedir plantas ni relaciones ya cargadas. Un test de integración cuenta las
+peticiones al entrar en una ubicación de ejemplo y falla si se pasa del presupuesto.
 ```
 
 ---
