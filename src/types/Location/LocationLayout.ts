@@ -14,6 +14,7 @@ export interface LayoutCrop {
   readonly position?: Coordinates;
   readonly growthStatus: CropGrowthStatus;
   readonly version: number;
+  readonly enteredAt: string;
 }
 
 export interface PlacedBedSummary {

@@ -2,14 +2,17 @@ import type {
   Coordinates,
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  CropRemovals
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
 
 export interface PlantingDraftOverlay {
   readonly created: readonly CropPlacementItem[];
   readonly moved: ReadonlyMap<string, Coordinates>;
-  readonly deleted: ReadonlySet<string>;
+  readonly removals: CropRemovals;
   readonly statusChanges: ReadonlyMap<string, CropGrowthStatus>;
 }
 
@@ -36,7 +39,7 @@ export function buildEffectiveCropsByBed(
     map.set(
       bedId,
       crops
-        .filter((crop) => !overlay.deleted.has(crop.id))
+        .filter((crop) => !overlay.removals.has(crop.id))
         .map((crop) =>
           overlayServerCrop(
             crop,

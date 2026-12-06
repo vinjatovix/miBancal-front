@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../Icon/Icon';
@@ -22,6 +22,7 @@ export interface ConfirmModalProps {
   readonly isLoading?: boolean;
   readonly loadingText?: string;
   readonly warningText?: string;
+  readonly describedByWarning?: boolean;
   readonly children?: ReactNode;
   readonly role?: 'dialog' | 'alertdialog';
   readonly maxWidth?: string;
@@ -66,11 +67,13 @@ export function ConfirmModal({
   isLoading = false,
   loadingText,
   warningText,
+  describedByWarning = false,
   children,
   role = 'dialog',
   maxWidth,
   className
 }: ConfirmModalProps) {
+  const warningId = useId();
   const resolvedIcon = icon ?? resolveVariantIcon(variant);
 
   const resolvedConfirmText = isLoading
@@ -114,6 +117,9 @@ export function ConfirmModal({
       role={role}
       maxWidth={maxWidth}
       className={className}
+      ariaDescribedBy={
+        describedByWarning && warningText ? warningId : undefined
+      }
     >
       <div className="confirm-modal-body">
         {prompt && <p className="confirm-modal-prompt">{prompt}</p>}
@@ -127,7 +133,9 @@ export function ConfirmModal({
             <div className="confirm-modal-warning-icon">
               <Icon name="warning" decorative />
             </div>
-            <p className="confirm-modal-warning-text">{warningText}</p>
+            <p id={warningId} className="confirm-modal-warning-text">
+              {warningText}
+            </p>
           </div>
         )}
 

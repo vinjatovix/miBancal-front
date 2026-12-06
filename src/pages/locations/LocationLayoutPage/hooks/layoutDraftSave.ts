@@ -2,7 +2,7 @@ import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPla
 import type { SavePayload } from './layoutPlantingDraftPayload';
 import {
   batchCreateCrops,
-  batchDeleteCrops,
+  batchRemoveCrops,
   batchUpdateCrops,
   persistPerBed
 } from './layoutPlantingOperations';
@@ -31,11 +31,7 @@ export async function runLayoutDraftSave(
     for (const item of items) persistedIds.add(item.id);
   };
   try {
-    await persistPerBed(
-      payload.deletionsByBed,
-      batchDeleteCrops,
-      markPersisted
-    );
+    await persistPerBed(payload.removalsByBed, batchRemoveCrops, markPersisted);
     await persistPerBed(payload.updatesByBed, batchUpdateCrops, markPersisted);
     await persistPerBed(
       payload.creationsByBed,

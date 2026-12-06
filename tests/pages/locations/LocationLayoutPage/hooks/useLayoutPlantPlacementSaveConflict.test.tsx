@@ -46,7 +46,8 @@ const existing = buildCropPlacementItem({
   id: 'crop-a1',
   bedId: 'bed-a',
   position: { x: 50, y: 50 },
-  vitalRadius: 10
+  vitalRadius: 10,
+  enteredAt: '2020-01-01'
 });
 
 function renderPlacement() {
@@ -162,6 +163,45 @@ describe('useLayoutPlantPlacement save conflicts', () => {
 
     expect(result.current.effectiveCropsByBed.get('bed-a')).toEqual([existing]);
     expect(marks(result)).toEqual([]);
+  });
+
+  it('lets the colliding crop be retired so the conflict no longer blocks saving', async () => {
+    mockedBatchPlace.mockRejectedValueOnce(
+      conflict(existingConflict, 'Spatial conflict')
+    );
+    const { result } = renderPlacement();
+    const created = placeNewCrop(result);
+    await save(result);
+
+    act(() => result.current.setToolMode('select'));
+    act(() => result.current.selectCrop('crop-a1'));
+    expect(result.current.retirement.canRetire).toBe(true);
+    act(() => result.current.retirement.open());
+    const endedAt = result.current.retirement.plan.maxEndDay;
+    act(() =>
+      result.current.retirement.confirm({ reason: 'harvested', endedAt })
+    );
+
+    expect(marks(result)).not.toContainEqual(['crop-a1', 'colliding']);
+    mockedBatchRemove.mockResolvedValueOnce(undefined);
+    mockedBatchPlace.mockResolvedValueOnce({ data: [] });
+    await save(result);
+    expect(mockedBatchRemove).toHaveBeenCalledWith({
+      items: [
+        {
+          id: 'crop-a1',
+          version: existing.version,
+          reason: 'harvested',
+          endedAt
+        }
+      ]
+    });
+    expect(mockedBatchPlace).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ id: created.id })]
+      })
+    );
+    expect(result.current.pendingCount).toBe(0);
   });
 
   it('drops the marks when the changes are discarded', async () => {

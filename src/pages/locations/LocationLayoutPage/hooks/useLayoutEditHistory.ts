@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DraftPlacement } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  CropRemoval
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface CropStatusTransition {
   readonly cropId: string;
@@ -27,6 +30,7 @@ export type EditAction =
       readonly type: 'remove-crop';
       readonly bedId: string;
       readonly crops: readonly CropPlacementItem[];
+      readonly removal: CropRemoval;
     }
   | {
       readonly type: 'change-crop-status';

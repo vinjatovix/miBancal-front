@@ -16,6 +16,10 @@ import type {
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import {
+  isCropRetirement,
+  type CropRemovalItem
+} from './layoutPlantingDraftRemovals';
 
 export interface BatchCreateCropItem {
   readonly id: string;
@@ -85,17 +89,18 @@ export async function batchCreateCrops(
   });
 }
 
-export async function batchDeleteCrops(
-  crops: readonly CropPlacementItem[]
+export async function batchRemoveCrops(
+  items: readonly CropRemovalItem[]
 ): Promise<void> {
-  if (crops.length === 0) {
+  if (items.length === 0) {
     return;
   }
   await batchRemovePlantInstances({
-    items: crops.map((crop) => ({
+    items: items.map(({ crop, removal }) => ({
       id: crop.id,
       version: crop.version,
-      reason: 'mistake'
+      reason: removal.reason,
+      ...(isCropRetirement(removal) && { endedAt: removal.endedAt })
     }))
   });
 }

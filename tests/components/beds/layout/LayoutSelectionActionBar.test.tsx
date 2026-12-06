@@ -87,4 +87,51 @@ describe('LayoutSelectionActionBar', () => {
     expect(props.onDelete).toHaveBeenCalledTimes(1);
     expect(props.onClear).toHaveBeenCalledTimes(1);
   });
+
+  it('offers retiring the selection between the status control and duplicate', async () => {
+    const user = userEvent.setup();
+    const onRetire = vi.fn();
+    renderBar({ canRetire: true, onRetire });
+
+    const retire = screen.getByRole('button', {
+      name: 'Retirar del bancal (fin de ciclo)'
+    });
+    const duplicate = screen.getByRole('button', { name: /Duplicar/ });
+    const status = screen.getByRole('combobox', { name: 'Estado de Tomate' });
+    expect(status.compareDocumentPosition(retire)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(retire.compareDocumentPosition(duplicate)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+
+    await user.click(retire);
+    expect(onRetire).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['nothing can be retired', { canRetire: false, onRetire: vi.fn() }],
+    ['there is no retire handler', { canRetire: true }]
+  ])('hides the retire action when %s', (_label, overrides) => {
+    renderBar(overrides);
+
+    expect(
+      screen.queryByRole('button', { name: /Retirar del bancal/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('describes delete as the action for crops placed by mistake', () => {
+    renderBar();
+
+    const remove = screen.getByRole('button', {
+      name: 'Eliminar seleccionadas'
+    });
+    expect(remove).toHaveAccessibleDescription(
+      'Para cultivos puestos por error. No cuenta para la rotación.'
+    );
+    expect(remove).toHaveAttribute(
+      'title',
+      'Para cultivos puestos por error. No cuenta para la rotación.'
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 
+import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
@@ -87,6 +88,17 @@ export default function LocationLayoutTopStack({
             status: crop.growthStatus
           }))}
           onChangeCropStatus={placement.changeSelectedCropsStatus}
+          onRetire={placement.retirement.open}
+          canRetire={placement.retirement.canRetire}
+        />
+      )}
+
+      {isPlanting && (
+        <CropRetirementDialog
+          isOpen={placement.retirement.isOpen}
+          plan={placement.retirement.plan}
+          onConfirm={placement.retirement.confirm}
+          onCancel={placement.retirement.cancel}
         />
       )}
 

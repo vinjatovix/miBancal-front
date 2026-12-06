@@ -25,7 +25,7 @@ import WeatherSegmentedControl from './WeatherSegmentedControl';
 import WeatherVariableSelector from './WeatherVariableSelector';
 import WeatherZoneNote from './WeatherZoneNote';
 import { chartableVariablesFor } from './weatherAgronomicSeries';
-import { formatCivilDate } from './weatherFormat';
+import { formatCivilDate } from '../../../../../shared/utils/formatCivilDate';
 
 import './weatherView.css';
 

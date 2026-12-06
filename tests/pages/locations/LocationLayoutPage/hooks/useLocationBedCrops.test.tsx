@@ -324,6 +324,45 @@ describe('useLocationBedCrops with crops from the layout', () => {
   });
 });
 
+describe('useLocationBedCrops entry day of the crops', () => {
+  it('takes the entry day from the layout for a bed placed on the server', async () => {
+    const placed = serverBed('bed-a', [
+      buildLayoutCrop({ id: 'c1', plantId: 'plant-1', enteredAt: '2026-04-02' })
+    ]);
+
+    const { result } = renderBedCrops([bed('bed-a')], [placed]);
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.cropsByBed.get('bed-a')?.[0].enteredAt).toBe(
+      '2026-04-02'
+    );
+  });
+
+  it('derives the entry day from the latest transplant for a draft-only bed', async () => {
+    mockedGetCrops.mockResolvedValue({
+      data: [
+        buildPlantInstance({
+          id: 'c1',
+          bedId: 'bed-new',
+          plantId: 'plant-1',
+          sownAt: '2026-03-01',
+          transplantedAt: '2026-04-20'
+        })
+      ]
+    });
+
+    const { result } = renderBedCrops([bed('bed-new')]);
+
+    await waitFor(() =>
+      expect(cropIds(result.current.cropsByBed, 'bed-new')).toEqual(['c1'])
+    );
+    expect(result.current.cropsByBed.get('bed-new')?.[0].enteredAt).toBe(
+      '2026-04-20'
+    );
+    expect(mockedGetCrops).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useLocationBedCrops with beds placed only in the draft', () => {
   it('reads the crops of every bed in one sorted call', async () => {
     mockedGetCrops.mockResolvedValue({

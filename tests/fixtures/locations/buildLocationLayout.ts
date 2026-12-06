@@ -22,6 +22,7 @@ export function buildLayoutCrop(
     position: { x: 30, y: 40 },
     growthStatus: 'growing',
     version: 0,
+    enteredAt: '2026-03-01',
     ...overrides
   };
 }

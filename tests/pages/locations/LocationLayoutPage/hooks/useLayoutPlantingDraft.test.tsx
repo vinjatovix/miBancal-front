@@ -103,6 +103,43 @@ describe('useLayoutPlantingDraft', () => {
     expect(result.current.pendingCount).toBe(0);
   });
 
+  it('restores the moved position when undoing a removal of a moved saved crop', () => {
+    const crop = buildCropPlacementItem({
+      id: 'c1',
+      bedId: BED_ID,
+      position: { x: 50, y: 50 }
+    });
+    const { result } = renderDraft(buildServer([crop]));
+    act(() => result.current.moveCrop('c1', { x: 70, y: 70 }));
+    const movedSnapshot = result.current.effectiveCropsByBed.get(BED_ID)?.[0];
+    if (!movedSnapshot) throw new Error('crop not found');
+
+    act(() => result.current.removeCrops(['c1']));
+    act(() => result.current.restoreCrops([movedSnapshot]));
+
+    const restored = result.current.effectiveCropsByBed.get(BED_ID)?.[0];
+    expect(restored?.position).toEqual({ x: 70, y: 70 });
+    expect(restored?.hasMoved).toBe(true);
+    expect(result.current.pendingCount).toBe(1);
+  });
+
+  it('keeps no pending move when restoring a saved crop at its server position', () => {
+    const crop = buildCropPlacementItem({
+      id: 'c1',
+      bedId: BED_ID,
+      position: { x: 50, y: 50 }
+    });
+    const { result } = renderDraft(buildServer([crop]));
+    act(() => result.current.moveCrop('c1', { x: 70, y: 70 }));
+    act(() => result.current.removeCrops(['c1']));
+
+    act(() => result.current.restoreCrops([crop]));
+
+    const restored = result.current.effectiveCropsByBed.get(BED_ID)?.[0];
+    expect(restored?.position).toEqual({ x: 50, y: 50 });
+    expect(result.current.pendingCount).toBe(0);
+  });
+
   it('drops the pending move when a server crop returns to its original position', () => {
     const crop = buildCropPlacementItem({
       id: 'c1',
@@ -780,5 +817,129 @@ describe('useLayoutPlantingDraft status changes of several crops', () => {
         .get(BED_ID)
         ?.map((crop) => crop.growthStatus)
     ).toEqual(['dead', 'dead', 'dead']);
+  });
+});
+
+describe('useLayoutPlantingDraft removals with a reason', () => {
+  const HARVESTED = { reason: 'harvested', endedAt: '2026-12-06' } as const;
+  const saved = buildCropPlacementItem({
+    id: 'c1',
+    bedId: BED_ID,
+    version: 4,
+    position: { x: 50, y: 50 },
+    growthStatus: 'growing'
+  });
+
+  function findCrop(
+    result: ReturnType<typeof renderDraft>['result'],
+    id: string
+  ): CropPlacementItem | undefined {
+    return result.current.effectiveCropsByBed
+      .get(BED_ID)
+      ?.find((crop) => crop.id === id);
+  }
+
+  function addNewCrop(
+    result: ReturnType<typeof renderDraft>['result']
+  ): string {
+    let id = '';
+    act(() => {
+      id = result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'np',
+        commonName: 'Nueva',
+        vitalRadius: 20,
+        position: { x: 120, y: 120 }
+      });
+    });
+    return id;
+  }
+
+  it('counts one change per retired saved crop and frees its space', () => {
+    const { result } = renderDraft(buildServer([saved]));
+
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+
+    expect(result.current.pendingCount).toBe(1);
+    expect(result.current.effectiveCropsByBed.get(BED_ID)).toHaveLength(0);
+  });
+
+  it('drops the pending move and status change of a retired crop', () => {
+    const { result } = renderDraft(buildServer([saved]));
+    act(() => result.current.moveCrop('c1', { x: 70, y: 70 }));
+    act(() => result.current.setCropStatuses([{ id: 'c1', status: 'dead' }]));
+    expect(result.current.pendingCount).toBe(2);
+
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+
+    expect(result.current.pendingCount).toBe(1);
+  });
+
+  it('takes new crops out of the draft without recording a removal', () => {
+    const { result } = renderDraft(buildServer([saved]));
+    const newId = addNewCrop(result);
+
+    act(() => result.current.removeCrops(['c1', newId], HARVESTED));
+
+    expect(result.current.pendingCount).toBe(1);
+    expect(result.current.effectiveCropsByBed.get(BED_ID)).toHaveLength(0);
+  });
+
+  it('clears the removals when discarding', () => {
+    const { result } = renderDraft(buildServer([saved]));
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+
+    act(() => result.current.discardChanges());
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(findCrop(result, 'c1')?.growthStatus).toBe('growing');
+  });
+
+  it('clears the removals after a successful save', async () => {
+    mockedBatchRemove.mockResolvedValue(undefined);
+    const { result } = renderDraft(buildServer([saved]));
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.hasChanges).toBe(false);
+  });
+
+  it('takes a restored crop out of the removals', () => {
+    const { result } = renderDraft(buildServer([saved]));
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+
+    act(() => result.current.restoreCrops([saved]));
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(findCrop(result, 'c1')).toBeDefined();
+  });
+
+  it('sends the reason and end day of a retirement and none for a mistake', async () => {
+    const other = buildCropPlacementItem({
+      id: 'c2',
+      bedId: BED_ID,
+      version: 2
+    });
+    mockedBatchRemove.mockResolvedValue(undefined);
+    const { result } = renderDraft(buildServer([saved, other]));
+    act(() => result.current.removeCrops(['c1'], HARVESTED));
+    act(() => result.current.removeCrops(['c2']));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(mockedBatchRemove).toHaveBeenCalledTimes(1);
+    expect(mockedBatchRemove).toHaveBeenCalledWith({
+      items: [
+        { id: 'c1', version: 4, reason: 'harvested', endedAt: '2026-12-06' },
+        { id: 'c2', version: 2, reason: 'mistake' }
+      ]
+    });
+    expect(mockedBatchUpdate).not.toHaveBeenCalled();
   });
 });

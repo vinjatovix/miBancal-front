@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   batchCreateCrops,
+  batchRemoveCrops,
   batchUpdateCrops
 } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { MISTAKE_REMOVAL } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
 import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
 import {
   buildBatchPlacePlantInstancesRequest,
+  buildCropPlacementItem,
   buildBatchRemovePlantInstancesRequest,
   buildBatchUpdatePlantInstancesRequest,
   buildPlacePlantInstance,
@@ -316,6 +319,80 @@ describe('BatchRemovePlantInstancesRequest schema validation', () => {
     );
 
     expect(violations).not.toEqual([]);
+  });
+});
+
+describe('planting draft batch removals with a reason', () => {
+  const HARVESTED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+  const DEAD_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa7';
+  const MISTAKE_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa8';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function removalItem(id: string, version: number) {
+    return { id, crop: buildCropPlacementItem({ id, version }) };
+  }
+
+  it('sends retirements with end day and a mistake without it in one valid batch', async () => {
+    const fetchMock = stubFetchOk(undefined);
+
+    await batchRemoveCrops([
+      {
+        ...removalItem(HARVESTED_ID, 3),
+        removal: { reason: 'harvested', endedAt: '2026-12-06' }
+      },
+      {
+        ...removalItem(DEAD_ID, 1),
+        removal: { reason: 'dead', endedAt: '2026-12-04' }
+      },
+      { ...removalItem(MISTAKE_ID, 7), removal: MISTAKE_REMOVAL }
+    ]);
+
+    const { url } = lastRequest(fetchMock);
+    const body = requestBodyOf(fetchMock, 'DELETE');
+    expect(validateRequest('delete', url)).toEqual([]);
+    expect(body).toEqual({
+      items: [
+        {
+          id: HARVESTED_ID,
+          version: 3,
+          reason: 'harvested',
+          endedAt: '2026-12-06'
+        },
+        { id: DEAD_ID, version: 1, reason: 'dead', endedAt: '2026-12-04' },
+        { id: MISTAKE_ID, version: 7, reason: 'mistake' }
+      ]
+    });
+    expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
+      []
+    );
+  });
+
+  it('rejects an end day that is not a calendar date', () => {
+    const body = {
+      items: [
+        {
+          id: HARVESTED_ID,
+          version: 3,
+          reason: 'harvested',
+          endedAt: '2026-12-06T10:00:00Z'
+        }
+      ]
+    };
+
+    expect(
+      validateSchema('BatchRemovePlantInstancesRequest', body)
+    ).not.toEqual([]);
+  });
+
+  it('rejects an item without reason', () => {
+    const body = { items: [{ id: MISTAKE_ID, version: 7 }] };
+
+    expect(
+      validateSchema('BatchRemovePlantInstancesRequest', body)
+    ).not.toEqual([]);
   });
 });
 

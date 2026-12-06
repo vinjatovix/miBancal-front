@@ -10,6 +10,7 @@ import { getAllPlantInstancesByBeds } from '../../../../services/plantInstances.
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { plantInstanceKeys } from '../../../../shared/reactQuery/plantInstanceKeys';
 import { LOCATION_QUERY_DEFAULTS } from '../../../../shared/reactQuery/queryDefaults';
+import { cropEnteredAt } from '../../../../shared/utils/cropEnteredAt';
 import { sortedUniqueIds } from '../../../../shared/utils/sortedUniqueIds';
 import type {
   LayoutCrop,
@@ -56,7 +57,11 @@ function collectCropSources(
   const serverSources = bedIds.flatMap((bedId) =>
     (serverCrops.get(bedId) ?? []).map((crop) => ({ ...crop, bedId }))
   );
-  return [...serverSources, ...draftInstances];
+  const draftSources = draftInstances.map((instance) => ({
+    ...instance,
+    enteredAt: cropEnteredAt(instance)
+  }));
+  return [...serverSources, ...draftSources];
 }
 
 function groupCropsByBed(

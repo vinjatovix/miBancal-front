@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   batchCreateCrops,
-  batchDeleteCrops,
+  batchRemoveCrops,
   batchUpdateCrops,
   computeDuplicatePlacements,
   evaluateStoredPlacement
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { MISTAKE_REMOVAL } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
 import {
   batchPlacePlantInstances,
   batchRemovePlantInstances,
@@ -154,15 +155,17 @@ describe('batchCreateCrops', () => {
   });
 });
 
-describe('batchDeleteCrops', () => {
-  it('submits a single batch remove request with ids, versions and the mistake reason', async () => {
+describe('batchRemoveCrops', () => {
+  it('sends removals by mistake without end day', async () => {
     mockedBatchRemove.mockResolvedValue();
     const crops = [
       buildCropPlacementItem({ id: 'crop-1', version: 2 }),
       buildCropPlacementItem({ id: 'crop-2', version: 5 })
     ];
 
-    await batchDeleteCrops(crops);
+    await batchRemoveCrops(
+      crops.map((crop) => ({ id: crop.id, crop, removal: MISTAKE_REMOVAL }))
+    );
 
     expect(mockedBatchRemove).toHaveBeenCalledTimes(1);
     expect(mockedBatchRemove).toHaveBeenCalledWith({
@@ -173,8 +176,42 @@ describe('batchDeleteCrops', () => {
     });
   });
 
-  it('does not call the batch remove service when crops list is empty', async () => {
-    await batchDeleteCrops([]);
+  it('sends the end day of harvested and dead crops in the same batch', async () => {
+    mockedBatchRemove.mockResolvedValue();
+    const harvested = buildCropPlacementItem({ id: 'crop-1', version: 2 });
+    const dead = buildCropPlacementItem({ id: 'crop-2', version: 5 });
+    const mistake = buildCropPlacementItem({ id: 'crop-3', version: 7 });
+
+    await batchRemoveCrops([
+      {
+        id: harvested.id,
+        crop: harvested,
+        removal: { reason: 'harvested', endedAt: '2026-12-06' }
+      },
+      {
+        id: dead.id,
+        crop: dead,
+        removal: { reason: 'dead', endedAt: '2026-12-04' }
+      },
+      { id: mistake.id, crop: mistake, removal: MISTAKE_REMOVAL }
+    ]);
+
+    expect(mockedBatchRemove).toHaveBeenCalledWith({
+      items: [
+        {
+          id: 'crop-1',
+          version: 2,
+          reason: 'harvested',
+          endedAt: '2026-12-06'
+        },
+        { id: 'crop-2', version: 5, reason: 'dead', endedAt: '2026-12-04' },
+        { id: 'crop-3', version: 7, reason: 'mistake' }
+      ]
+    });
+  });
+
+  it('does not call the batch remove service when the list is empty', async () => {
+    await batchRemoveCrops([]);
 
     expect(mockedBatchRemove).not.toHaveBeenCalled();
   });

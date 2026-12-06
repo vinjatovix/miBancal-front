@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
@@ -16,6 +16,8 @@ export interface LayoutSelectionActionBarProps {
   readonly disabled?: boolean;
   readonly selectedCrops?: readonly SelectedCropStatus[];
   readonly onChangeCropStatus?: (status: CropGrowthStatus) => void;
+  readonly onRetire?: () => void;
+  readonly canRetire?: boolean;
 }
 
 export default function LayoutSelectionActionBar({
@@ -25,9 +27,13 @@ export default function LayoutSelectionActionBar({
   onClear,
   disabled = false,
   selectedCrops = [],
-  onChangeCropStatus
+  onChangeCropStatus,
+  onRetire,
+  canRetire = false
 }: LayoutSelectionActionBarProps): JSX.Element {
+  const deleteDescriptionId = useId();
   const hasSelection = count > 0;
+  const retire = hasSelection && canRetire ? onRetire : undefined;
   const statusTarget =
     hasSelection && selectedCrops.length > 0 && onChangeCropStatus
       ? { crops: selectedCrops, onChange: onChangeCropStatus }
@@ -59,6 +65,18 @@ export default function LayoutSelectionActionBar({
 
       {hasSelection && (
         <div className="layout-selection-action-bar__actions">
+          {retire && (
+            <button
+              type="button"
+              className="layout-selection-action-bar__button"
+              disabled={disabled}
+              onClick={retire}
+            >
+              <Icon name="sheaf_of_rice" decorative />
+              <span>{t('bed.layout.retire_selection')}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="layout-selection-action-bar__button"
@@ -80,6 +98,8 @@ export default function LayoutSelectionActionBar({
             className="layout-selection-action-bar__button layout-selection-action-bar__button--danger"
             disabled={disabled}
             onClick={onDelete}
+            title={t('bed.layout.delete_selection_description')}
+            aria-describedby={deleteDescriptionId}
           >
             <Icon name="delete" decorative />
             <span>{t('bed.layout.delete_selection')}</span>
@@ -90,6 +110,9 @@ export default function LayoutSelectionActionBar({
               {t('bed.layout.key_delete')}
             </kbd>
           </button>
+          <span id={deleteDescriptionId} className="sr-only">
+            {t('bed.layout.delete_selection_description')}
+          </span>
 
           <button
             type="button"

@@ -4,8 +4,12 @@ import type {
   Coordinates,
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  CropRemoval
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import { MISTAKE_REMOVAL } from './layoutPlantingDraftRemovals';
 import type { CropStatusUpdate } from './layoutPlantingDraftStatus';
 import {
   useLayoutEditHistory,
@@ -26,7 +30,7 @@ export interface PlantingDraftOps {
   ) => readonly string[];
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
-  readonly removeCrops: (ids: readonly string[]) => void;
+  readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
   readonly restoreCrops: (crops: readonly CropPlacementItem[]) => void;
   readonly setCropStatuses: (updates: readonly CropStatusUpdate[]) => void;
 }
@@ -38,7 +42,7 @@ export interface LayoutPlantingHistory {
   ) => readonly string[];
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
-  readonly removeCrops: (ids: readonly string[]) => void;
+  readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
   readonly changeCropsStatus: (
     ids: readonly string[],
     status: CropGrowthStatus
@@ -97,7 +101,11 @@ export function useLayoutPlantingHistory(
       }
       if (action.type === 'remove-crop') {
         draftRestoreCrops(action.crops);
-        return () => draftRemoveCrops(action.crops.map((crop) => crop.id));
+        return () =>
+          draftRemoveCrops(
+            action.crops.map((crop) => crop.id),
+            action.removal
+          );
       }
       if (action.type === 'change-crop-status') {
         draftSetCropStatuses(toStatusUpdates(action.changes, 'from'));
@@ -180,13 +188,18 @@ export function useLayoutPlantingHistory(
   );
 
   const removeCrops = useCallback(
-    (ids: readonly string[]): void => {
+    (ids: readonly string[], removal: CropRemoval = MISTAKE_REMOVAL): void => {
       const removed = ids
         .map((id) => findCrop(id))
         .filter((crop): crop is CropPlacementItem => crop !== null);
-      draftRemoveCrops(ids);
+      draftRemoveCrops(ids, removal);
       if (removed.length > 0) {
-        push({ type: 'remove-crop', bedId: removed[0].bedId, crops: removed });
+        push({
+          type: 'remove-crop',
+          bedId: removed[0].bedId,
+          crops: removed,
+          removal
+        });
       }
     },
     [draftRemoveCrops, findCrop, push]

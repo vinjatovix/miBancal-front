@@ -35,6 +35,11 @@ export interface UpdatePlantInstance {
   readonly notes?: string | null;
 }
 
+export interface BoughtSeedling {
+  readonly plantedAt: string;
+  readonly sownAtEstimated?: true;
+}
+
 export interface PlantInstanceResponse {
   readonly id: string;
   readonly userId: string;
@@ -44,6 +49,8 @@ export interface PlantInstanceResponse {
   readonly growthStatus: CropGrowthStatus;
   readonly instanceStatus: PlantInstanceLifecycleStatus;
   readonly sownAt: string;
+  readonly boughtSeedling?: BoughtSeedling;
+  readonly transplantedAt?: string;
   readonly removedAt?: string;
   readonly variety?: string;
   readonly notes?: string;
@@ -88,6 +95,7 @@ export interface BatchRemovePlantInstanceItem {
   readonly id: string;
   readonly version: number;
   readonly reason: CropEndReason;
+  readonly endedAt?: string;
 }
 
 export interface BatchRemovePlantInstancesRequest {

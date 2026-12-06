@@ -40,6 +40,7 @@ export function resolveCrop(
     vitalRadius: calculateVitalRadius(spacingMin),
     growthStatus: toCropGrowthStatusView(instance.growthStatus),
     etag,
-    version: instance.version
+    version: instance.version,
+    enteredAt: instance.enteredAt
   };
 }
