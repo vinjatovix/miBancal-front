@@ -687,7 +687,7 @@ export default function LocationLayoutCanvas({
         className={`location-layout-canvas__svg ${
           viewport.isDragging ? 'location-layout-canvas__svg--dragging' : ''
         }`}
-        role="group"
+        role="graphics-document"
         aria-label={label}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"

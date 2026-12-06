@@ -6,6 +6,7 @@ import {
   batchUpdatePlantInstances,
   createPlantInstance,
   deletePlantInstance,
+  getAllPlantInstancesByBeds,
   updatePlantInstance
 } from '../../src/services/plantInstances.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
@@ -13,8 +14,14 @@ import { PreconditionFailedError } from '../../src/shared/errors/PreconditionFai
 import { buildPlantInstance } from '../fixtures/plantInstances/buildPlantInstance';
 import {
   API_URL,
+  errorResponse,
+  JSON_HEADERS,
   lastRequest,
+  okResponse,
+  requestUrls,
+  stubFetchByRequest,
   stubFetchError,
+  stubFetchHeld,
   stubFetchOk,
   stubFetchSequence
 } from '../test-utils/stubFetch';
@@ -238,5 +245,145 @@ describe('batchRemovePlantInstances', () => {
         items: [{ id: INSTANCE_ID, version: 1 }]
       })
     ).rejects.toThrow(PreconditionFailedError);
+  });
+});
+
+describe('getAllPlantInstancesByBeds', () => {
+  const BED_B1 = 'b1000000-0000-4000-8000-000000000001';
+  const BED_B2 = 'b2000000-0000-4000-8000-000000000002';
+
+  function bedsUrl(bedIds: readonly string[], page = 1): string {
+    return `${API_URL}/api/v1/plant-instances?filter[bedId][in]=${bedIds.join(',')}&pagination[page]=${page}&pagination[limit]=100&sort[sownAt]=asc`;
+  }
+
+  function instancesPage(
+    ids: readonly string[],
+    page: number,
+    totalPages: number
+  ) {
+    return okResponse({
+      data: ids.map((id) => buildPlantInstance({ id })),
+      pagination: { page, limit: 100, totalPages, totalItems: ids.length }
+    });
+  }
+
+  function bedIdsFrom(count: number): string[] {
+    return Array.from(
+      { length: count },
+      (_, index) => `bed-${String(index).padStart(3, '0')}`
+    );
+  }
+
+  function pageOf(url: string): number {
+    return Number(/pagination\[page]=(\d+)/.exec(url)?.[1]);
+  }
+
+  it('reads the crops of every bed in one request', async () => {
+    const fetchMock = stubFetchSequence(instancesPage(['a', 'b'], 1, 1));
+
+    const result = await getAllPlantInstancesByBeds([BED_B2, BED_B1]);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(bedsUrl([BED_B1, BED_B2]));
+    expect(init).toEqual({ headers: JSON_HEADERS });
+    expect(result).toEqual({
+      data: [buildPlantInstance({ id: 'a' }), buildPlantInstance({ id: 'b' })]
+    });
+  });
+
+  it('builds the same url for repeated and unordered bed ids', async () => {
+    const fetchMock = stubFetchByRequest(() => instancesPage([], 1, 1));
+
+    await getAllPlantInstancesByBeds([BED_B2, BED_B1, BED_B2]);
+    await getAllPlantInstancesByBeds([BED_B1, BED_B2]);
+
+    expect(requestUrls(fetchMock)).toEqual([
+      bedsUrl([BED_B1, BED_B2]),
+      bedsUrl([BED_B1, BED_B2])
+    ]);
+  });
+
+  it('splits 150 beds into two parallel requests of 100 and 50', async () => {
+    const bedIds = bedIdsFrom(150);
+    const held = stubFetchHeld(() => instancesPage([], 1, 1));
+
+    const reading = getAllPlantInstancesByBeds([...bedIds].reverse());
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(2));
+    held.releaseAll();
+    await reading;
+
+    expect(requestUrls(held.fetchMock)).toEqual([
+      bedsUrl(bedIds.slice(0, 100)),
+      bedsUrl(bedIds.slice(100))
+    ]);
+  });
+
+  it('requests pages 2 and 3 before either resolves', async () => {
+    const held = stubFetchHeld((url) =>
+      instancesPage([`crop-${pageOf(url)}`], pageOf(url), 3)
+    );
+
+    const reading = getAllPlantInstancesByBeds([BED_B1]);
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(1));
+    held.releaseAll();
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(3));
+    held.releaseAll();
+
+    const result = await reading;
+    expect(requestUrls(held.fetchMock)).toEqual([
+      bedsUrl([BED_B1], 1),
+      bedsUrl([BED_B1], 2),
+      bedsUrl([BED_B1], 3)
+    ]);
+    expect(result.data.map((instance) => instance.id)).toEqual([
+      'crop-1',
+      'crop-2',
+      'crop-3'
+    ]);
+  });
+
+  it('rejects when one page fails', async () => {
+    stubFetchByRequest((url) =>
+      pageOf(url) === 2
+        ? errorResponse(500, { message: 'Server error' })
+        : instancesPage(['a'], pageOf(url), 3)
+    );
+
+    await expect(getAllPlantInstancesByBeds([BED_B1])).rejects.toThrow(
+      ApiError
+    );
+  });
+
+  it('rejects when the second group fails and the first succeeds', async () => {
+    const bedIds = bedIdsFrom(150);
+    stubFetchByRequest((url) =>
+      url.includes('bed-100')
+        ? errorResponse(500, { message: 'Server error' })
+        : instancesPage(['a'], 1, 1)
+    );
+
+    await expect(getAllPlantInstancesByBeds(bedIds)).rejects.toThrow(ApiError);
+  });
+
+  it('joins groups and pages without repeated crops', async () => {
+    stubFetchByRequest((url) => {
+      if (url.includes('bed-100')) return instancesPage(['c', 'a'], 1, 1);
+      return pageOf(url) === 1
+        ? instancesPage(['a', 'b'], 1, 2)
+        : instancesPage(['b'], 2, 2);
+    });
+
+    const result = await getAllPlantInstancesByBeds(bedIdsFrom(150));
+
+    expect(result.data.map((instance) => instance.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('returns no crops without calling fetch for an empty list', async () => {
+    const fetchMock = stubFetchOk({});
+
+    await expect(getAllPlantInstancesByBeds([])).resolves.toEqual({
+      data: []
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

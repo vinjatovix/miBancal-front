@@ -189,7 +189,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const svg = screen.getByRole('group', { name: 'Layout' });
+    const svg = screen.getByRole('graphics-document', { name: 'Layout' });
     fireEvent.pointerDown(svg, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -227,7 +227,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const svg = screen.getByRole('group', { name: 'Layout' });
+    const svg = screen.getByRole('graphics-document', { name: 'Layout' });
     fireEvent.pointerDown(svg, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -265,7 +265,9 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    fireEvent.doubleClick(screen.getByRole('group', { name: 'Layout' }));
+    fireEvent.doubleClick(
+      screen.getByRole('graphics-document', { name: 'Layout' })
+    );
 
     expect(viewport.resetZoom).toHaveBeenCalledTimes(1);
   });

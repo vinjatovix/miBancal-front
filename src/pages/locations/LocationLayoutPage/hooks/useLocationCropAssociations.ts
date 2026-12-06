@@ -1,52 +1,110 @@
 import { useMemo } from 'react';
+
 import type {
+  ActiveAssociationLink,
   AssociationCropPoint,
+  BotanicalRelationIndex,
   CropAssociationEngineOptions
 } from '../../../../components/beds/associations/types/cropAssociationTypes';
-import { transformLocalToGlobal } from '../../../../components/beds/associations/utils/cropAssociationGeometry';
+import { buildBotanicalRelationIndex } from '../../../../components/beds/associations/utils/botanicalRelationIndex';
+import {
+  computeActiveAssociationLinks,
+  transformLocalToGlobal
+} from '../../../../components/beds/associations/utils/cropAssociationGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  type BedCropAssociationsResult,
-  useBedCropAssociations
-} from '../../../beds/hooks/useBedCropAssociations';
+import type { LayoutCatalogStatus } from './layoutCatalogQueries';
+import { withCatalogTaxonomy } from './layoutCatalogTaxonomy';
+import { useLayoutPlantCatalog } from './useLayoutPlantCatalog';
+import { useLayoutPlantRelations } from './useLayoutPlantRelations';
+
+export interface LocationCropAssociationsResult extends LayoutCatalogStatus {
+  readonly links: readonly ActiveAssociationLink[];
+  readonly relationIndex: BotanicalRelationIndex;
+}
+
+function toGlobalCropPoint(
+  bed: ResolvedBed,
+  crop: CropPlacementItem
+): AssociationCropPoint {
+  const globalPos = transformLocalToGlobal(
+    crop.position.x,
+    crop.position.y,
+    bed.position.x,
+    bed.position.y,
+    bed.rotation
+  );
+  return {
+    id: crop.id,
+    plantId: crop.plantId,
+    bedId: bed.id,
+    commonName: crop.commonName,
+    scientificName: crop.scientificName,
+    familyId: crop.familyId,
+    genus: crop.genus,
+    x: globalPos.x,
+    y: globalPos.y,
+    vitalRadius: crop.vitalRadius
+  };
+}
+
+function toGlobalCropPoints(
+  beds: readonly ResolvedBed[],
+  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>
+): readonly AssociationCropPoint[] {
+  return beds.flatMap((bed) =>
+    (cropsByBed.get(bed.id) ?? []).map((crop) => toGlobalCropPoint(bed, crop))
+  );
+}
 
 export function useLocationCropAssociations(
   beds: readonly ResolvedBed[],
   cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
   options?: CropAssociationEngineOptions
-): BedCropAssociationsResult {
-  const globalCropPoints = useMemo(() => {
-    const points: AssociationCropPoint[] = [];
+): LocationCropAssociationsResult {
+  const cropPoints = useMemo(
+    () => toGlobalCropPoints(beds, cropsByBed),
+    [beds, cropsByBed]
+  );
+  const plantIds = useMemo(
+    () => cropPoints.map((point) => point.plantId),
+    [cropPoints]
+  );
 
-    for (const bed of beds) {
-      const crops = cropsByBed.get(bed.id) ?? [];
-      for (const crop of crops) {
-        const globalPos = transformLocalToGlobal(
-          crop.position.x,
-          crop.position.y,
-          bed.position.x,
-          bed.position.y,
-          bed.rotation
-        );
+  const catalog = useLayoutPlantCatalog(plantIds);
+  const relations = useLayoutPlantRelations(plantIds, catalog.plantsById);
+  const isLoading = catalog.isLoading || relations.isLoading;
+  const classifiedPoints = useMemo(
+    () => withCatalogTaxonomy(cropPoints, catalog.plantsById),
+    [cropPoints, catalog.plantsById]
+  );
 
-        points.push({
-          id: crop.id,
-          plantId: crop.plantId,
-          bedId: bed.id,
-          commonName: crop.commonName,
-          scientificName: crop.scientificName,
-          familyId: crop.familyId,
-          genus: crop.genus,
-          x: globalPos.x,
-          y: globalPos.y,
-          vitalRadius: crop.vitalRadius
-        });
-      }
-    }
+  const relationIndex = useMemo(
+    () =>
+      buildBotanicalRelationIndex(
+        relations.relations,
+        classifiedPoints,
+        isLoading
+      ),
+    [relations.relations, classifiedPoints, isLoading]
+  );
 
-    return points;
-  }, [beds, cropsByBed]);
+  const links = useMemo(
+    () =>
+      computeActiveAssociationLinks({
+        crops: classifiedPoints,
+        relationIndex,
+        options
+      }),
+    [classifiedPoints, relationIndex, options]
+  );
 
-  return useBedCropAssociations(globalCropPoints, options);
+  return {
+    links,
+    relationIndex,
+    isLoading,
+    isError: relations.isError,
+    error: relations.error,
+    retry: relations.retry
+  };
 }

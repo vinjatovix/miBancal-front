@@ -131,6 +131,10 @@ export const bedsMessages = {
       subtitle: 'Coloca y mueve los bancales en el plano de este lugar.',
       loading: 'Cargando la disposición...',
       error: 'No se ha podido cargar la disposición de la localización.',
+      data_loading: 'Cargando cultivos y asociaciones...',
+      crops_error: 'No se pudieron cargar los cultivos',
+      plants_error: 'No se pudieron cargar los datos de las plantas',
+      associations_error: 'No se pudieron cargar las asociaciones',
       empty_title: 'Esta localización todavía no tiene bancales',
       empty_description:
         'Crea bancales en este lugar. Luego podrás colocarlos en el plano.',

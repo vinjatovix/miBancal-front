@@ -59,7 +59,7 @@ function parseBedBounds(value: string | undefined): BedBoundsCm | undefined {
 }
 
 function parseText(value: string | undefined): string | undefined {
-  return value ? value : undefined;
+  return value || undefined;
 }
 
 export function parseSpatialConflict(

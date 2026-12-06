@@ -43,8 +43,7 @@ export function buildPdfLocationLayout(): LocationLayoutResponse {
       height: 800
     },
     placedBeds: [],
-    unplacedBeds: [],
-    companionGraph: []
+    unplacedBeds: []
   };
 }
 

@@ -152,10 +152,10 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
   function setupWithRealDraft(
     crops: readonly CropPlacementItem[] = [serverCrop]
   ) {
-    const invalidateBed = vi.fn(async () => {});
+    const invalidateBeds = vi.fn(async () => {});
     const cropsByBed = new Map([[BED_ID, crops]]);
     return renderHook(() => {
-      const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBed });
+      const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
       const history = useLayoutPlantingHistory(
         draft,
         draft.effectiveCropsByBed

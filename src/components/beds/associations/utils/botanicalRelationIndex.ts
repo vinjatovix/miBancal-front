@@ -1,13 +1,10 @@
-import type {
-  PlantRelation,
-  RelationSourceScope,
-  RelationTargetScope
-} from '../../../../types/Plants/PlantRelation';
+import type { PlantRelation } from '../../../../types/Plants/PlantRelation';
 import type {
   AssociationCropPoint,
   AssociationVisualPolarity,
   BotanicalRelationIndex
 } from '../types/cropAssociationTypes';
+import { scopeMatchesPlant } from './botanicalScopeMatching';
 
 export function buildBotanicalPairKey(
   plantIdA: string,
@@ -33,24 +30,6 @@ export function resolveVisualPolarity(relations: readonly PlantRelation[]): {
     visualPolarity: hasDetrimental ? 'detrimental' : 'beneficial',
     isWarningPriority: hasDetrimental && hasBeneficial
   };
-}
-
-function cropMatchesScope(
-  crop: AssociationCropPoint,
-  scope: RelationSourceScope | RelationTargetScope
-): boolean {
-  switch (scope.scope) {
-    case 'plant':
-      return crop.plantId === scope.value;
-    case 'genus':
-      return crop.genus === scope.value;
-    case 'family':
-      return crop.familyId === scope.value;
-    case 'all':
-      return true;
-    default:
-      return false;
-  }
 }
 
 function appendRelationToPair(
@@ -90,13 +69,13 @@ export function buildBotanicalRelationIndex(
 
   for (const relation of relations) {
     const sourceCrops = uniqueCrops.filter((crop) =>
-      cropMatchesScope(crop, relation.source)
+      scopeMatchesPlant(relation.source, crop)
     );
     if (sourceCrops.length === 0) {
       continue;
     }
     const targetCrops = uniqueCrops.filter((crop) =>
-      cropMatchesScope(crop, relation.target)
+      scopeMatchesPlant(relation.target, crop)
     );
 
     for (const sourceCrop of sourceCrops) {

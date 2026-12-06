@@ -1,6 +1,7 @@
 import { QueryBuilder } from '../shared/api/QueryBuilder';
 import type { PaginatedResponse } from '../types/api';
 import type { PaginationParams } from '../types/Pagination';
+import type { PlantLayoutInfo } from '../types/Plants/PlantLayoutInfo';
 import type {
   CreatePlantRequest,
   FamilyPlantItem,
@@ -9,12 +10,15 @@ import type {
   UpdatePlantRequest
 } from '../types/Plants/Plant';
 import { apiFetch, apiFetchWithMeta } from './api';
-import { PAGINATION_QUERY_KEYS } from './listQuery';
+import { readAllInBatches, type BatchGroup } from './batchRead';
+import { PAGINATION_LIMIT_MAX, PAGINATION_QUERY_KEYS } from './listQuery';
 import {
   DEFAULT_PLANT_SORT,
   FAMILY_PLANTS_FIELDS,
   PLANT_FIELDS_QUERY_KEY,
   PLANT_FILTER_QUERY_KEYS,
+  PLANT_ID_IN_QUERY_KEY,
+  PLANT_LAYOUT_FIELDS,
   PLANT_LIST_FIELDS,
   sortQueryKey,
   type PlantField,
@@ -107,6 +111,27 @@ export async function getPlantById(id: string): Promise<Plant> {
     .build();
 
   return apiFetch(`/api/v1/plants/${id}?${query}`);
+}
+
+function getPlantLayoutPage(
+  plantIds: BatchGroup,
+  page: number
+): Promise<PaginatedResponse<PlantLayoutInfo>> {
+  const query = QueryBuilder.create()
+    .add(PLANT_ID_IN_QUERY_KEY, plantIds.join(','))
+    .add(PLANT_FIELDS_QUERY_KEY, PLANT_LAYOUT_FIELDS.join(','))
+    .add(PLANT_INCLUDE_QUERY_KEY, PLANT_INCLUDES.family)
+    .add(PAGINATION_QUERY_KEYS.page, page)
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
+  return apiFetch(`/api/v1/plants?${query}`);
+}
+
+export async function getPlantsByIds(
+  plantIds: readonly string[]
+): Promise<ReadonlyMap<string, PlantLayoutInfo>> {
+  const plants = await readAllInBatches(plantIds, getPlantLayoutPage);
+  return new Map(plants.map((plant) => [plant.id, plant]));
 }
 
 export interface PlantWithMeta {

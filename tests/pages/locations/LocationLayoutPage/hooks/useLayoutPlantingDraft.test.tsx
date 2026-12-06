@@ -33,12 +33,12 @@ function buildServer(
 
 function renderDraft(
   cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  invalidateBed = vi.fn().mockResolvedValue(undefined)
+  invalidateBeds = vi.fn().mockResolvedValue(undefined)
 ) {
   const view = renderHook(() =>
-    useLayoutPlantingDraft({ cropsByBed, invalidateBed })
+    useLayoutPlantingDraft({ cropsByBed, invalidateBeds })
   );
-  return { ...view, invalidateBed };
+  return { ...view, invalidateBeds };
 }
 
 beforeEach(() => {
@@ -182,7 +182,7 @@ describe('useLayoutPlantingDraft', () => {
     mockedBatchUpdate.mockResolvedValue({ data: [] });
     mockedBatchRemove.mockResolvedValue(undefined);
 
-    const { result, invalidateBed } = renderDraft(
+    const { result, invalidateBeds } = renderDraft(
       buildServer([existing, toDelete])
     );
 
@@ -220,7 +220,8 @@ describe('useLayoutPlantingDraft', () => {
     expect(mockedBatchRemove).toHaveBeenCalledWith({
       items: [{ id: 'c2', version: 5 }]
     });
-    expect(invalidateBed).toHaveBeenCalledWith(BED_ID);
+    expect(invalidateBeds).toHaveBeenCalledTimes(1);
+    expect(invalidateBeds).toHaveBeenCalledWith([BED_ID]);
     expect(result.current.hasChanges).toBe(false);
   });
 
@@ -290,7 +291,7 @@ describe('useLayoutPlantingDraft', () => {
       ({ cropsByBed }) =>
         useLayoutPlantingDraft({
           cropsByBed,
-          invalidateBed: vi.fn().mockResolvedValue(undefined)
+          invalidateBeds: vi.fn().mockResolvedValue(undefined)
         }),
       { initialProps: { cropsByBed: buildServer([]) } }
     );

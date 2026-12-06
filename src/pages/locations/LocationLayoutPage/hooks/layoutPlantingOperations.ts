@@ -5,6 +5,7 @@ import {
 } from '../../../../services/plantInstances.service';
 import { sendPlantInstanceBatch } from '../../../../services/plantInstanceBatch';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
+import { runInSeries } from '../../../../shared/utils/runInSeries';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import {
   evaluateCollision,
@@ -113,13 +114,9 @@ export async function persistPerBed<T extends { readonly id: string }>(
   persist: (items: readonly T[], bedId: string) => Promise<void>,
   onPersisted: (items: readonly T[]) => void
 ): Promise<void> {
-  for (const [bedId, items] of itemsByBed) {
-    await sendPlantInstanceBatch(
-      items,
-      (part) => persist(part, bedId),
-      onPersisted
-    );
-  }
+  await runInSeries(itemsByBed, ([bedId, items]) =>
+    sendPlantInstanceBatch(items, (part) => persist(part, bedId), onPersisted)
+  );
 }
 
 const DUPLICATE_MARGIN_CM = 1;

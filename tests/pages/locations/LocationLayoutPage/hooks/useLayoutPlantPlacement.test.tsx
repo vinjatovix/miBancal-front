@@ -1,10 +1,19 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery
+} from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { batchPlacePlantInstances } from '../../../../../src/services/plantInstances.service';
+import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
+import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
+import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
+import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -12,6 +21,12 @@ import { createTestQueryClient } from '../../../../test-utils/createTestQueryCli
 
 vi.mock('../../../../../src/shared/auth/useAuth', () => ({
   useAuth: () => ({ user: { id: 'user-1' } })
+}));
+
+vi.mock('../../../../../src/services/plantInstances.service', () => ({
+  batchPlacePlantInstances: vi.fn(),
+  batchRemovePlantInstances: vi.fn(),
+  batchUpdatePlantInstances: vi.fn()
 }));
 
 const bed: ResolvedBed = {
@@ -149,4 +164,191 @@ describe('useLayoutPlantPlacement', () => {
       expect(crops.filter((item) => item.isNew)).toHaveLength(1);
     }
   );
+
+  describe('cache invalidation after saving', () => {
+    const bedB: ResolvedBed = {
+      ...bed,
+      id: 'bed-b',
+      position: { x: 200, y: 0 }
+    };
+
+    function seededClient(): QueryClient {
+      const queryClient = new QueryClient();
+      const keys = [
+        plantInstanceKeys.byBeds('user-1', ['bed-a', 'bed-b', 'bed-c']),
+        plantInstanceKeys.byBeds('user-1', ['bed-d']),
+        plantInstanceKeys.byBeds('user-2', ['bed-a']),
+        bedKeys.detail('user-1', 'bed-a'),
+        bedKeys.detail('user-1', 'bed-b'),
+        layoutCatalogKeys.plant('plant-1', 'public'),
+        layoutCatalogKeys.relations('plant-1', 'public'),
+        locationKeys.layout('loc-1')
+      ];
+      for (const key of keys) queryClient.setQueryData(key, { data: [] });
+      return queryClient;
+    }
+
+    function isInvalidated(
+      queryClient: QueryClient,
+      queryKey: readonly unknown[]
+    ): boolean | undefined {
+      return queryClient.getQueryState(queryKey)?.isInvalidated;
+    }
+
+    it('invalidates the crops of the saved beds and nothing from the plant catalog', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = seededClient();
+      const { result } = renderHook(
+        () =>
+          useLayoutPlantPlacement({
+            beds: [bed, bedB],
+            cropsByBed: new Map([
+              ['bed-a', []],
+              ['bed-b', []]
+            ]),
+            activeBedId: null
+          }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      act(() => result.current.selectPalettePlant(plant));
+      act(() => result.current.tapPlace({ x: 20, y: 20 }));
+      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+
+      await act(async () => {
+        await result.current.save();
+      });
+
+      expect(vi.mocked(batchPlacePlantInstances)).toHaveBeenCalledTimes(2);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-1', ['bed-a', 'bed-b', 'bed-c'])
+        )
+      ).toBe(true);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-1', ['bed-d'])
+        )
+      ).toBe(false);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-2', ['bed-a'])
+        )
+      ).toBe(false);
+      expect(
+        isInvalidated(queryClient, bedKeys.detail('user-1', 'bed-a'))
+      ).toBe(true);
+      expect(
+        isInvalidated(queryClient, bedKeys.detail('user-1', 'bed-b'))
+      ).toBe(true);
+      expect(isInvalidated(queryClient, locationKeys.layout('loc-1'))).toBe(
+        true
+      );
+      expect(
+        isInvalidated(queryClient, layoutCatalogKeys.plant('plant-1', 'public'))
+      ).toBe(false);
+      expect(
+        isInvalidated(
+          queryClient,
+          layoutCatalogKeys.relations('plant-1', 'public')
+        )
+      ).toBe(false);
+    });
+
+    it('invalidates the crops of every saved bed with a single call', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = seededClient();
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result } = renderHook(
+        () =>
+          useLayoutPlantPlacement({
+            beds: [bed, bedB],
+            cropsByBed: new Map([
+              ['bed-a', []],
+              ['bed-b', []]
+            ]),
+            activeBedId: null
+          }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      act(() => result.current.selectPalettePlant(plant));
+      act(() => result.current.tapPlace({ x: 20, y: 20 }));
+      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+
+      await act(async () => {
+        await result.current.save();
+      });
+
+      const cropInvalidations = invalidateSpy.mock.calls.filter(
+        ([filters]) => filters?.queryKey?.[0] === 'plant-instances'
+      );
+      expect(cropInvalidations).toHaveLength(1);
+    });
+
+    it('discards the draft only after the layout has been read again', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = createTestQueryClient();
+      let releaseLayout: () => void = () => {};
+      const readLayout = vi
+        .fn<() => Promise<{ placedBeds: [] }>>()
+        .mockResolvedValueOnce({ placedBeds: [] })
+        .mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              releaseLayout = () => resolve({ placedBeds: [] });
+            })
+        );
+      const { result } = renderHook(
+        () => {
+          const layout = useQuery({
+            queryKey: locationKeys.layout('loc-1'),
+            queryFn: readLayout
+          });
+          const placement = useLayoutPlantPlacement({
+            beds: [bed],
+            cropsByBed: new Map([['bed-a', []]]),
+            activeBedId: null
+          });
+          return { layout, placement };
+        },
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
+      act(() => result.current.placement.selectPalettePlant(plant));
+      act(() => result.current.placement.tapPlace({ x: 20, y: 20 }));
+
+      let saving: Promise<unknown> = Promise.resolve();
+      act(() => {
+        saving = result.current.placement.save();
+      });
+      await waitFor(() => expect(readLayout).toHaveBeenCalledTimes(2));
+
+      expect(result.current.placement.hasChanges).toBe(true);
+      await act(async () => {
+        releaseLayout();
+        await saving;
+      });
+      expect(result.current.placement.hasChanges).toBe(false);
+    });
+  });
 });

@@ -966,6 +966,9 @@ paths:
         DELETED ones (tell them apart by `status` and `deletedAt`). There is
         no filter by status. When `filter[bookmarked]` is provided, authentication
         is required; anonymous requests or invalid tokens return 401 Unauthorized.
+        Without `sort` the plants are ordered by id ascending; every sort ends
+        with id ascending, so pages fetched in parallel never repeat or skip a
+        plant.
       security:
         - {}
         - bearerAuth: []
@@ -1678,10 +1681,23 @@ paths:
   /api/v1/locations/{id}/layout:
     get:
       tags: [Locations]
-      summary: Retrieve complete spatial layout and companion graph for a location
+      summary: Retrieve the canvas of a location with its beds and their active crops
       description: >
-        Returns the site canvas dimensions, all placed beds with their absolute positions and solar orientation,
-        unplaced beds, and the directed cross-bed and intra-bed companion affinity graph edges.
+        Returns the location, its placed beds (position, rotation, solar
+        orientation, type) each with its active crops, and its unplaced beds.
+        Placed beds list every active crop (any growth status, seedbeds included)
+        with only what drawing needs; unplaced beds carry no crops (read them with
+        `GET /api/v1/plant-instances?filter[bedId][in]=…`). Companion links are not
+        computed here: clients evaluate them on their own planting draft, and the
+        relations catalogue is `GET /api/v1/plant-relations`.
+
+        The `ETag` starts with the location version and, when the location has
+        beds, extends it with a counter that changes whenever a bed of the location
+        (placed or unplaced) or a listed crop changes, appears or disappears.
+        Revalidating with `If-None-Match` answers `304` only when nothing shown
+        changed. The same tag is a valid `If-Match` for
+        `PATCH /api/v1/locations/{id}/beds-layout`, which checks the location
+        version only.
       security:
         - bearerAuth: []
       parameters:
@@ -2607,7 +2623,21 @@ paths:
             participates as source OR target through any tier — plant, genus,
             family — plus broadcast relations (`target.scope = all`). Each item
             then carries `appliesVia` and `role`. Combinable with `type` and
-            `mechanism`.
+            `mechanism`. Use `in` for several plants.
+        - name: filter[appliesToPlantId][in]
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/FilterUuidBatchList'
+          description: >
+            1–100 plant ids. Returns, in one paginated query, every relation
+            that applies to at least one of them, through the same tiers as
+            `eq` (plant, genus, family, broadcast), each relation once;
+            `pagination.totalItems` counts that union. Unknown or deleted ids
+            still match the plant and broadcast tiers. Items do NOT carry
+            `appliesVia` or `role`, even with a single id. Cannot be combined
+            with `filter[appliesToPlantId][eq]` (400). Combinable with `type`,
+            `mechanism`, `sort`, `pagination`, `fields` and `include`.
         - name: filter[type][eq]
           in: query
           required: false
@@ -2625,7 +2655,10 @@ paths:
           required: false
           schema:
             type: string
-          description: Sort expression (e.g. `createdAt:desc`, `strength:asc`, `type:asc`). Defaults to `createdAt:desc`.
+          description: >
+            Sort expression (e.g. `createdAt:desc`, `strength:asc`, `type:asc`).
+            Default `createdAt desc`; every order ends with `id asc`, so pages
+            fetched in parallel never repeat or skip a relation.
         - name: pagination[page]
           in: query
           required: false
@@ -3145,8 +3178,10 @@ components:
     ReadETag:
       description: >
         Entity tag of the full resource. Equal to the resource version,
-        optionally extended with counter projections (e.g. `"<version>"` or
-        `"<version>-<counter>"`). Sent only when the read uses neither `fields`
+        optionally extended with a counter (e.g. `"<version>"` or
+        `"<version>-<counter>"`): a projection such as a plant's likes, or a
+        digest of the versions of what the read embeds, such as the beds and
+        crops of a location layout. Sent only when the read uses neither `fields`
         nor `include`: a tailored body is not the representation the tag names,
         so it carries no tag and `If-None-Match` is ignored.
       required: false
@@ -3728,6 +3763,21 @@ components:
           maxItems: 200
           items:
             type: string
+
+    FilterUuidBatchList:
+      description: >
+        Comma-separated plant ids or a repeated key. Entries are trimmed and
+        blank entries dropped; at least 1 and at most 100 entries remain,
+        counted as sent (duplicates count). More than 100 → 400 naming the
+        field: split the set into several requests.
+      oneOf:
+        - type: string
+        - type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
 
     TextFieldFilter:
       description: >
@@ -4921,6 +4971,20 @@ components:
       type: object
       additionalProperties: false
       properties:
+        id:
+          description: >
+            Plant ids: `eq` for one, `in` for 1–100 (exactly one operator).
+            Returns the plants among them the caller may see (active plants;
+            also deleted ones for roles that see deleted plants); unknown or
+            hidden ids are omitted, never an error. Combines with every other
+            filter; with `bookmarked` the result is the intersection.
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          properties:
+            eq: { type: string, format: uuid }
+            in: { $ref: '#/components/schemas/FilterUuidBatchList' }
         identity:
           description: >
             Matches name, aliases or scientific name (any of them).
@@ -5029,6 +5093,10 @@ components:
           hasAny: '3,4,5'
 
     PlantListSort:
+      description: >
+        One key. Equal values are ordered by id ascending, so pages fetched in
+        parallel never repeat or skip a plant; without a key the listing is
+        ordered by id ascending.
       type: object
       additionalProperties: false
       properties:
@@ -6725,11 +6793,10 @@ components:
       type: string
       description: >
         `harvested` and `dead` are terminal: the crop is no longer living (left
-        out of the layout's companion graph and of the anomaly outlook, and it
-        cannot be transplanted). The server never sets `dead` on its own. A
-        crop may be placed in any status, and any status may change to any
-        other, so a crop marked terminal by mistake becomes living again when
-        set back. A terminal crop can still be moved within its bed and keeps
+        out of the anomaly outlook, and it cannot be transplanted). The server
+        never sets `dead` on its own. A crop may be placed in any status, and
+        any status may change to any other, so a crop marked terminal by
+        mistake becomes living again when set back. A terminal crop can still be moved within its bed and keeps
         taking its space in spacing checks until it is removed.
       enum: [seeded, planted, growing, harvested, dead]
 
@@ -8154,13 +8221,13 @@ components:
           type: string
           enum: [plant, genus, family, all]
           description: >
-            Only present on an `appliesToPlantId` query: the most specific tier
+            Only present on a `filter[appliesToPlantId][eq]` query: the most specific tier
             (plant > genus > family > all) through which the queried plant matched.
         role:
           type: string
           enum: [source, target]
           description: >
-            Only present on an `appliesToPlantId` query: the side the queried
+            Only present on a `filter[appliesToPlantId][eq]` query: the side the queried
             plant sits on. `source` aports to the companion, `target` receives.
 
     CreatePlantRelation:
@@ -8306,7 +8373,8 @@ components:
 
     PlacedBedSummary:
       type: object
-      required: [id, name, width, height, position, rotation, netOrientation]
+      required:
+        [id, name, width, height, position, rotation, netOrientation, crops]
       properties:
         id:
           type: string
@@ -8336,6 +8404,35 @@ components:
           description: Present only when the bed states its type.
           allOf:
             - $ref: '#/components/schemas/BedType'
+        crops:
+          description: >-
+            The bed's active crops, whatever their growth status, earliest sown
+            first (crop id breaking ties), as `GET /api/v1/beds/{id}?include=crops`
+            orders them. Empty when the bed has none.
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutCrop'
+
+    LayoutCrop:
+      type: object
+      additionalProperties: false
+      required: [id, plantId, growthStatus, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        plantId:
+          type: string
+          format: uuid
+        position:
+          description: Present only when the crop has a position in its bed.
+          allOf:
+            - $ref: '#/components/schemas/Coordinates'
+        growthStatus:
+          $ref: '#/components/schemas/CropGrowthStatus'
+        version:
+          type: integer
+          minimum: 0
 
     UnplacedBedSummary:
       type: object
@@ -8372,57 +8469,9 @@ components:
           allOf:
             - $ref: '#/components/schemas/BedType'
 
-    CompanionGraphEdge:
-      type: object
-      required:
-        [
-          sourcePlantInstanceId,
-          targetPlantInstanceId,
-          sourceBedId,
-          targetBedId,
-          relationType,
-          mechanism,
-          strength,
-          distanceCm,
-          scope
-        ]
-      properties:
-        sourcePlantInstanceId:
-          type: string
-          format: uuid
-          description: Influencer crop instance.
-        targetPlantInstanceId:
-          type: string
-          format: uuid
-          description: Affected crop instance.
-        sourceBedId:
-          type: string
-          format: uuid
-        targetBedId:
-          type: string
-          format: uuid
-        relationType:
-          type: string
-          enum: [beneficial, detrimental]
-        mechanism:
-          type: string
-          example: pest_repellent
-        strength:
-          type: number
-          example: 80
-        distanceCm:
-          type: number
-          example: 45.5
-        scope:
-          type: string
-          enum: [intra_bed, cross_bed]
-        reason:
-          type: string
-          example: Marigold repels tomato root-knot nematodes.
-
     LocationLayoutResponse:
       type: object
-      required: [location, placedBeds, unplacedBeds, companionGraph]
+      required: [location, placedBeds, unplacedBeds]
       properties:
         location:
           type: object
@@ -8447,13 +8496,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UnplacedBedSummary'
-        companionGraph:
-          description: >-
-            Companion edges between living crops of placed beds. Crops in a
-            `seedbed` never take part.
-          type: array
-          items:
-            $ref: '#/components/schemas/CompanionGraphEdge'
 
     LocationBedSummary:
       type: object

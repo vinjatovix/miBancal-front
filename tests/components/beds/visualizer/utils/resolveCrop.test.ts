@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   resolveCrop,
-  type CropPlantInfo
+  resolveFamilyId
 } from '../../../../../src/components/beds/visualizer/utils/resolveCrop';
+import { DEFAULT_VITAL_RADIUS_CM } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
 import type { PlantInstanceResponse } from '../../../../../src/types/PlantInstance/PlantInstance';
+import type { PlantLayoutInfo } from '../../../../../src/types/Plants/PlantLayoutInfo';
+import { buildLayoutCrop } from '../../../../fixtures/locations/buildLocationLayout';
 
 function buildInstance(
   overrides: Partial<PlantInstanceResponse> = {}
@@ -30,7 +33,8 @@ function buildInstance(
 
 describe('resolveCrop', () => {
   it('maps familyId when family is a resolved summary object', () => {
-    const plant: CropPlantInfo = {
+    const plant: PlantLayoutInfo = {
+      id: 'plant-tomato',
       identity: {
         name: { primary: 'Tomate' },
         scientificName: 'Solanum lycopersicum',
@@ -48,7 +52,8 @@ describe('resolveCrop', () => {
   });
 
   it('maps familyId but leaves familyName undefined for a bare uuid string', () => {
-    const plant: CropPlantInfo = {
+    const plant: PlantLayoutInfo = {
+      id: 'plant-tomato',
       identity: {
         name: { primary: 'Tomate' },
         genus: 'Solanum',
@@ -70,5 +75,61 @@ describe('resolveCrop', () => {
     expect(crop.familyName).toBeUndefined();
     expect(crop.genus).toBeUndefined();
     expect(crop.commonName).toBe('plant-tomato');
+  });
+
+  it('treats a plant missing on the server like missing plant data', () => {
+    const crop = resolveCrop(buildInstance(), null);
+
+    expect(crop.commonName).toBe('plant-tomato');
+    expect(crop.vitalRadius).toBe(DEFAULT_VITAL_RADIUS_CM);
+    expect(crop.genus).toBeUndefined();
+    expect(crop.familyId).toBeUndefined();
+  });
+});
+
+describe('resolveCrop with a crop read from the layout', () => {
+  const plant: PlantLayoutInfo = {
+    id: 'plant-tomato',
+    identity: {
+      name: { primary: 'Tomate' },
+      genus: 'Solanum',
+      family: { id: 'fam-solanaceae', name: 'Solanáceas', slug: 'solanaceae' }
+    },
+    traits: { spacingCm: { min: 40 } }
+  };
+
+  it('resolves the same placement item as the equivalent plant instance', () => {
+    const layoutCrop = buildLayoutCrop({
+      id: 'instance-1',
+      plantId: 'plant-tomato',
+      position: { x: 10, y: 20 },
+      growthStatus: 'planted',
+      version: 1
+    });
+
+    expect(
+      resolveCrop({ ...layoutCrop, bedId: 'bed-1' }, plant, '"7"')
+    ).toEqual(resolveCrop(buildInstance(), plant, '"7"'));
+  });
+
+  it('places a layout crop without position at the bed origin', () => {
+    const { id, plantId, growthStatus, version } = buildLayoutCrop();
+
+    const crop = resolveCrop(
+      { id, plantId, growthStatus, version, bedId: 'bed-1' },
+      plant
+    );
+
+    expect(crop.position).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('resolveFamilyId', () => {
+  it('reads the id of a family reference in any form', () => {
+    expect(resolveFamilyId('fam-1')).toBe('fam-1');
+    expect(
+      resolveFamilyId({ id: 'fam-2', name: 'Solanáceas', slug: 'solanaceae' })
+    ).toBe('fam-2');
+    expect(resolveFamilyId(undefined)).toBeUndefined();
   });
 });

@@ -9,6 +9,7 @@ import {
   deletePlantRelation,
   getPlantRelationById,
   getPlantRelations,
+  getPlantRelationsForPlants,
   PLANT_RELATIONS_PATH,
   updatePlantRelation
 } from '../../src/services/plantRelations.service';
@@ -18,14 +19,22 @@ import type {
   UpdatePlantRelationInput
 } from '../../src/types/Plants/PlantRelation';
 import { validateRequest } from '../contract/openApiContract';
+import { ApiError } from '../../src/shared/errors/ApiError';
 import {
+  buildBatchPlantRelation,
   buildPaginatedPlantRelationsResponse,
   buildPlantRelation
 } from '../fixtures/plantRelations/buildPlantRelation';
 import {
   API_URL,
+  errorResponse,
+  JSON_HEADERS,
   lastRequest,
+  okResponse,
+  requestUrls,
+  stubFetchByRequest,
   stubFetchError,
+  stubFetchHeld,
   stubFetchOk
 } from '../test-utils/stubFetch';
 
@@ -267,5 +276,126 @@ describe('deletePlantRelation', () => {
     expect(init?.headers).toMatchObject({
       'If-Match': '"rel-v1"'
     });
+  });
+});
+
+describe('getPlantRelationsForPlants', () => {
+  function relationsUrl(plantIds: readonly string[], page = 1): string {
+    return `${API_URL}${PLANT_RELATIONS_PATH}?filter[appliesToPlantId][in]=${plantIds.join(',')}&pagination[page]=${page}&pagination[limit]=100`;
+  }
+
+  function relationsPage(ids: readonly string[], page = 1, totalPages = 1) {
+    return okResponse(
+      buildPaginatedPlantRelationsResponse(
+        ids.map((id) => buildBatchPlantRelation({ id })),
+        { page, limit: 100, totalPages }
+      )
+    );
+  }
+
+  function plantIdsFrom(count: number): string[] {
+    return Array.from(
+      { length: count },
+      (_, index) => `plant-${String(index).padStart(3, '0')}`
+    );
+  }
+
+  function pageOf(url: string): number {
+    return Number(/pagination\[page]=(\d+)/.exec(url)?.[1]);
+  }
+
+  it('reads the relations of every plant in one request without include', async () => {
+    const fetchMock = stubFetchByRequest(() => relationsPage(['r1', 'r2']));
+
+    const relations = await getPlantRelationsForPlants([TARGET_ID, PLANT_ID]);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(relationsUrl([PLANT_ID, TARGET_ID]));
+    expect(url).not.toContain('include');
+    expect(url).not.toContain('sort');
+    expect(init).toEqual({ headers: JSON_HEADERS });
+    expect(relations.map((relation) => relation.id)).toEqual(['r1', 'r2']);
+  });
+
+  it('joins groups and pages without repeated relations', async () => {
+    stubFetchByRequest((url) => {
+      if (url.includes('plant-100')) return relationsPage(['r3', 'r1']);
+      return pageOf(url) === 1
+        ? relationsPage(['r1', 'r2'], 1, 2)
+        : relationsPage(['r2'], 2, 2);
+    });
+
+    const relations = await getPlantRelationsForPlants(plantIdsFrom(150));
+
+    expect(relations.map((relation) => relation.id)).toEqual([
+      'r1',
+      'r2',
+      'r3'
+    ]);
+  });
+
+  it('splits 150 ids into two parallel requests', async () => {
+    const plantIds = plantIdsFrom(150);
+    const held = stubFetchHeld(() => relationsPage([]));
+
+    const reading = getPlantRelationsForPlants(plantIds);
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(2));
+    held.releaseAll();
+    await reading;
+
+    expect(requestUrls(held.fetchMock)).toEqual([
+      relationsUrl(plantIds.slice(0, 100)),
+      relationsUrl(plantIds.slice(100))
+    ]);
+  });
+
+  it('requests the remaining pages in parallel', async () => {
+    const held = stubFetchHeld((url) =>
+      relationsPage([`r${pageOf(url)}`], pageOf(url), 3)
+    );
+
+    const reading = getPlantRelationsForPlants([PLANT_ID]);
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(1));
+    held.releaseAll();
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(3));
+    held.releaseAll();
+
+    const relations = await reading;
+    expect(relations.map((relation) => relation.id)).toEqual([
+      'r1',
+      'r2',
+      'r3'
+    ]);
+  });
+
+  it('rejects when one page fails', async () => {
+    stubFetchByRequest((url) =>
+      pageOf(url) === 2
+        ? errorResponse(500, { message: 'Server error' })
+        : relationsPage(['r1'], pageOf(url), 2)
+    );
+
+    await expect(getPlantRelationsForPlants([PLANT_ID])).rejects.toThrow(
+      ApiError
+    );
+  });
+
+  it('rejects when the second group fails', async () => {
+    stubFetchByRequest((url) =>
+      url.includes('plant-100')
+        ? errorResponse(500, { message: 'Server error' })
+        : relationsPage(['r1'])
+    );
+
+    await expect(getPlantRelationsForPlants(plantIdsFrom(150))).rejects.toThrow(
+      ApiError
+    );
+  });
+
+  it('returns no relations without calling fetch for an empty list', async () => {
+    const fetchMock = stubFetchOk({});
+
+    await expect(getPlantRelationsForPlants([])).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

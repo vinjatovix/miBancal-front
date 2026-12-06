@@ -26,8 +26,7 @@ function buildLayout(): LocationLayoutResponse {
       height: 800
     },
     placedBeds: [],
-    unplacedBeds: [],
-    companionGraph: []
+    unplacedBeds: []
   };
 }
 

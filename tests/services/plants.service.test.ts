@@ -5,6 +5,7 @@ import {
   getPlantById,
   getPlantForEdit,
   getPlantList,
+  getPlantsByIds,
   searchPlants,
   updatePlant
 } from '../../src/services/plants.service';
@@ -25,11 +26,20 @@ import {
 } from '../../src/services/plantListQuery';
 import {
   API_URL,
+  errorResponse,
   JSON_HEADERS,
   lastRequest,
+  okResponse,
+  requestUrls,
+  stubFetchByRequest,
   stubFetchError,
+  stubFetchHeld,
   stubFetchOk
 } from '../test-utils/stubFetch';
+import {
+  buildPlantLayoutInfo,
+  buildPlantLayoutListResponse
+} from '../fixtures/plants/buildPlantLayoutInfo';
 
 const NOT_FOUND_BODY = {
   message: 'Plant not found',
@@ -583,5 +593,129 @@ describe('searchPlants', () => {
 
     const { url } = lastRequest(fetchMock);
     expect(url).toContain('filter[identity][contains]=menta');
+  });
+});
+
+describe('getPlantsByIds', () => {
+  const PLANT_P1 = 'p1000000-0000-4000-8000-000000000001';
+  const PLANT_P2 = 'p2000000-0000-4000-8000-000000000002';
+
+  function plantsUrl(plantIds: readonly string[], page = 1): string {
+    return `${API_URL}/api/v1/plants?filter[id][in]=${plantIds.join(',')}&fields[plants]=identity,traits&include=family&pagination[page]=${page}&pagination[limit]=100`;
+  }
+
+  function plantsPage(ids: readonly string[], page = 1, totalPages = 1) {
+    return okResponse(
+      buildPlantLayoutListResponse(
+        ids.map((id) => buildPlantLayoutInfo({ id })),
+        { page, totalPages }
+      )
+    );
+  }
+
+  function plantIdsFrom(count: number): string[] {
+    return Array.from(
+      { length: count },
+      (_, index) => `plant-${String(index).padStart(3, '0')}`
+    );
+  }
+
+  function pageOf(url: string): number {
+    return Number(/pagination\[page]=(\d+)/.exec(url)?.[1]);
+  }
+
+  it('reads the layout data of every plant in one request', async () => {
+    const fetchMock = stubFetchByRequest(() =>
+      plantsPage([PLANT_P1, PLANT_P2])
+    );
+
+    const plants = await getPlantsByIds([PLANT_P2, PLANT_P1]);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(plantsUrl([PLANT_P1, PLANT_P2]));
+    expect(init).toEqual({ headers: JSON_HEADERS });
+    expect([...plants.keys()]).toEqual([PLANT_P1, PLANT_P2]);
+    expect(plants.get(PLANT_P1)).toEqual(
+      buildPlantLayoutInfo({ id: PLANT_P1 })
+    );
+  });
+
+  it('leaves out of the map the plants the server omits', async () => {
+    stubFetchByRequest(() => plantsPage([PLANT_P1]));
+
+    const plants = await getPlantsByIds([PLANT_P1, PLANT_P2]);
+
+    expect(plants.has(PLANT_P2)).toBe(false);
+  });
+
+  it('builds the same url for repeated and unordered ids', async () => {
+    const fetchMock = stubFetchByRequest(() => plantsPage([]));
+
+    await getPlantsByIds([PLANT_P2, PLANT_P1, PLANT_P2]);
+
+    expect(requestUrls(fetchMock)).toEqual([plantsUrl([PLANT_P1, PLANT_P2])]);
+  });
+
+  it('splits 150 ids into two parallel requests of 100 and 50', async () => {
+    const plantIds = plantIdsFrom(150);
+    const held = stubFetchHeld(() => plantsPage([]));
+
+    const reading = getPlantsByIds(plantIds);
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(2));
+    held.releaseAll();
+    await reading;
+
+    expect(requestUrls(held.fetchMock)).toEqual([
+      plantsUrl(plantIds.slice(0, 100)),
+      plantsUrl(plantIds.slice(100))
+    ]);
+  });
+
+  it('requests the remaining pages in parallel', async () => {
+    const held = stubFetchHeld((url) =>
+      plantsPage([`plant-page-${pageOf(url)}`], pageOf(url), 3)
+    );
+
+    const reading = getPlantsByIds([PLANT_P1]);
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(1));
+    held.releaseAll();
+    await vi.waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(3));
+    held.releaseAll();
+
+    const plants = await reading;
+    expect([...plants.keys()]).toEqual([
+      'plant-page-1',
+      'plant-page-2',
+      'plant-page-3'
+    ]);
+  });
+
+  it('rejects when one page fails', async () => {
+    stubFetchByRequest((url) =>
+      pageOf(url) === 2
+        ? errorResponse(500, { message: 'Server error' })
+        : plantsPage([PLANT_P1], pageOf(url), 2)
+    );
+
+    await expect(getPlantsByIds([PLANT_P1])).rejects.toThrow(ApiError);
+  });
+
+  it('rejects when the second group fails', async () => {
+    stubFetchByRequest((url) =>
+      url.includes('plant-100')
+        ? errorResponse(500, { message: 'Server error' })
+        : plantsPage([PLANT_P1])
+    );
+
+    await expect(getPlantsByIds(plantIdsFrom(150))).rejects.toThrow(ApiError);
+  });
+
+  it('returns an empty map without calling fetch for an empty list', async () => {
+    const fetchMock = stubFetchOk({});
+
+    const plants = await getPlantsByIds([]);
+
+    expect(plants.size).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

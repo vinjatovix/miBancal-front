@@ -1,0 +1,26 @@
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs);
+}
+
+.spinner__ring {
+  width: var(--space-lg);
+  height: var(--space-lg);
+  border: 2px solid var(--color-outline-variant);
+  border-top-color: var(--color-primary);
+  border-radius: var(--radius-full);
+  animation: spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner__ring {
+    animation-duration: 2.4s;
+  }
+}

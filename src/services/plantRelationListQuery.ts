@@ -4,6 +4,7 @@ import { PAGINATION_LIMIT_MAX, PAGINATION_QUERY_KEYS } from './listQuery';
 
 export const PLANT_RELATION_FILTER_QUERY_KEYS = {
   appliesToPlantId: 'filter[appliesToPlantId][eq]',
+  appliesToPlantIdIn: 'filter[appliesToPlantId][in]',
   sourceScope: 'filter[sourceScope][eq]',
   targetScope: 'filter[targetScope][eq]',
   genus: 'filter[genus][eq]',

@@ -134,3 +134,31 @@ export function requestBodyOf(
   const body = call?.[1]?.body;
   return typeof body === 'string' ? JSON.parse(body) : undefined;
 }
+
+export interface HeldFetch {
+  readonly fetchMock: FetchMock;
+  readonly releaseAll: () => void;
+}
+
+export function stubFetchHeld(
+  respond: (url: string, init?: RequestInit) => StubResponse
+): HeldFetch {
+  const held: Array<() => void> = [];
+  const fetchMock = vi.fn<FetchFn>(
+    (url, init) =>
+      new Promise((resolve) => {
+        const { ok, status, body, headers } = respond(
+          decodeURIComponent(url),
+          init
+        );
+        held.push(() => resolve(fetchResponse(ok, status, body, headers)));
+      })
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return {
+    fetchMock,
+    releaseAll: () => {
+      for (const release of held.splice(0)) release();
+    }
+  };
+}
