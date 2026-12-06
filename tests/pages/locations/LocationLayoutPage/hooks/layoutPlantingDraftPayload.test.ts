@@ -5,13 +5,24 @@ import {
   deriveEffectiveStatusChanges
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload';
 import type { CropGrowthStatus } from '../../../../../src/types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { MISTAKE_REMOVAL } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
+import type {
+  CropPlacementItem,
+  CropRemoval,
+  CropRemovals
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const BED_A = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a01';
 const BED_B = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a02';
 
 const NO_STATUS_CHANGES: ReadonlyMap<string, CropGrowthStatus> = new Map();
+const NO_REMOVALS: CropRemovals = new Map();
+const HARVESTED: CropRemoval = { reason: 'harvested', endedAt: '2026-12-06' };
+
+function mistakes(ids: readonly string[]): CropRemovals {
+  return new Map(ids.map((id) => [id, MISTAKE_REMOVAL]));
+}
 
 function indexById(
   crops: readonly CropPlacementItem[]
@@ -28,17 +39,16 @@ describe('buildSavePayload', () => {
   ];
   const serverById = indexById(serverCrops);
 
-  it('groups moves and deletions by the bed of each server crop', () => {
+  it('groups moves and removals by the bed of each server crop', () => {
     const moved = new Map([
       ['a1', { x: 10, y: 10 }],
       ['b1', { x: 20, y: 20 }]
     ]);
-    const deleted = new Set(['a2', 'b2']);
 
     const payload = buildSavePayload(
       [],
       moved,
-      deleted,
+      mistakes(['a2', 'b2']),
       NO_STATUS_CHANGES,
       serverById
     );
@@ -49,10 +59,10 @@ describe('buildSavePayload', () => {
     expect(payload.updatesByBed.get(BED_B)).toEqual([
       { id: 'b1', version: 7, position: { x: 20, y: 20 } }
     ]);
-    expect(payload.deletionsByBed.get(BED_A)?.map((crop) => crop.id)).toEqual([
+    expect(payload.removalsByBed.get(BED_A)?.map((item) => item.id)).toEqual([
       'a2'
     ]);
-    expect(payload.deletionsByBed.get(BED_B)?.map((crop) => crop.id)).toEqual([
+    expect(payload.removalsByBed.get(BED_B)?.map((item) => item.id)).toEqual([
       'b2'
     ]);
     expect([...payload.affectedBedIds].sort()).toEqual([BED_A, BED_B].sort());
@@ -73,7 +83,7 @@ describe('buildSavePayload', () => {
     const payload = buildSavePayload(
       created,
       new Map(),
-      new Set(),
+      NO_REMOVALS,
       NO_STATUS_CHANGES,
       serverById
     );
@@ -102,7 +112,7 @@ describe('buildSavePayload', () => {
     const payload = buildSavePayload(
       created,
       new Map(),
-      new Set(),
+      NO_REMOVALS,
       NO_STATUS_CHANGES,
       serverById
     );
@@ -114,7 +124,7 @@ describe('buildSavePayload', () => {
     const payload = buildSavePayload(
       [],
       new Map([['a1', { x: 20, y: 15 }]]),
-      new Set(),
+      NO_REMOVALS,
       new Map<string, CropGrowthStatus>([
         ['a1', 'growing'],
         ['b1', 'harvested']
@@ -140,14 +150,50 @@ describe('buildSavePayload', () => {
     const payload = buildSavePayload(
       [],
       new Map([['ghost', { x: 1, y: 1 }]]),
-      new Set(['phantom']),
+      mistakes(['phantom']),
       new Map<string, CropGrowthStatus>([['spectre', 'dead']]),
       serverById
     );
 
     expect(payload.updatesByBed.size).toBe(0);
-    expect(payload.deletionsByBed.size).toBe(0);
+    expect(payload.removalsByBed.size).toBe(0);
     expect(payload.affectedBedIds.size).toBe(0);
+  });
+
+  it('groups a retirement and a mistake of the same bed with their reasons', () => {
+    const removals: CropRemovals = new Map([
+      ['a1', HARVESTED],
+      ['a2', MISTAKE_REMOVAL]
+    ]);
+
+    const payload = buildSavePayload(
+      [],
+      new Map(),
+      removals,
+      NO_STATUS_CHANGES,
+      serverById
+    );
+
+    expect(payload.removalsByBed.get(BED_A)).toEqual([
+      { id: 'a1', crop: serverById.get('a1'), removal: HARVESTED },
+      { id: 'a2', crop: serverById.get('a2'), removal: MISTAKE_REMOVAL }
+    ]);
+    expect([...payload.affectedBedIds]).toEqual([BED_A]);
+  });
+
+  it('leaves retired crops out of the updates even with a pending move or status', () => {
+    const payload = buildSavePayload(
+      [],
+      new Map([['a1', { x: 5, y: 5 }]]),
+      new Map([['a1', HARVESTED]]),
+      new Map<string, CropGrowthStatus>([['a1', 'dead']]),
+      serverById
+    );
+
+    expect(payload.updatesByBed.size).toBe(0);
+    expect(payload.removalsByBed.get(BED_A)?.map((item) => item.id)).toEqual([
+      'a1'
+    ]);
   });
 });
 
@@ -166,7 +212,7 @@ describe('deriveEffectiveStatusChanges', () => {
         ['planted-1', { from: 'planted', to: 'harvested' }],
         ['dead-1', { from: 'dead', to: 'growing' }]
       ]),
-      new Set(),
+      NO_REMOVALS,
       serverById
     );
 
@@ -178,7 +224,7 @@ describe('deriveEffectiveStatusChanges', () => {
 
   it.each<[string, string, { from: CropGrowthStatus; to: CropGrowthStatus }]>([
     ['is not on the server', 'ghost', { from: 'planted', to: 'dead' }],
-    ['is deleted in the draft', 'planted-2', { from: 'planted', to: 'dead' }],
+    ['is removed in the draft', 'planted-2', { from: 'planted', to: 'dead' }],
     ['became dead elsewhere', 'dead-1', { from: 'planted', to: 'harvested' }],
     [
       'changed between living statuses elsewhere',
@@ -193,7 +239,7 @@ describe('deriveEffectiveStatusChanges', () => {
   ])('drops the change of a crop that %s', (_label, id, change) => {
     const effective = deriveEffectiveStatusChanges(
       new Map([[id, change]]),
-      new Set(['planted-2']),
+      new Map([['planted-2', HARVESTED]]),
       serverById
     );
 

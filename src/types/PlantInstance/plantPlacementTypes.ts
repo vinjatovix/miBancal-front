@@ -20,7 +20,17 @@ export interface CropPlacementItem {
   readonly familyId?: string;
   readonly familyName?: string;
   readonly genus?: string;
+  readonly enteredAt?: string;
 }
+
+export interface CropRetirement {
+  readonly reason: 'harvested' | 'dead';
+  readonly endedAt: string;
+}
+
+export type CropRemoval = { readonly reason: 'mistake' } | CropRetirement;
+
+export type CropRemovals = ReadonlyMap<string, CropRemoval>;
 
 export interface SpatialCollision {
   readonly cropIdA: string;

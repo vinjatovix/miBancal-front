@@ -275,4 +275,57 @@ describe('useLayoutPlantingDraft save results', () => {
       });
     });
   });
+
+  describe('rejected retirements', () => {
+    const HARVESTED = { reason: 'harvested', endedAt: '2026-12-06' } as const;
+
+    function retireInBothBeds(
+      result: ReturnType<typeof renderDraft>['result']
+    ) {
+      act(() => result.current.removeCrops(['srv-b'], HARVESTED));
+      act(() => result.current.removeCrops(['srv-a'], HARVESTED));
+    }
+
+    it('keeps the retirement of the rejected bed after a precondition failure', async () => {
+      mockedBatchRemove
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new PreconditionFailedError());
+      const { result, invalidateBeds } = renderDraft();
+      retireInBothBeds(result);
+
+      expect(await save(result)).toEqual({ kind: 'preconditionFailed' });
+
+      expectSingleInvalidation(invalidateBeds, [BED_A, BED_B]);
+      expect(result.current.pendingCount).toBe(1);
+      expect(result.current.effectiveCropsByBed.get(BED_A)).toEqual([]);
+      expect(result.current.effectiveCropsByBed.get(BED_B)).toEqual([serverB]);
+    });
+
+    it('reports a concurrent modification of the retired crops', async () => {
+      mockedBatchRemove.mockRejectedValueOnce(
+        conflict({ conflictType: 'concurrentModification', bedId: BED_A })
+      );
+      const { result } = renderDraft();
+      act(() => result.current.removeCrops(['srv-a'], HARVESTED));
+
+      expect(await save(result)).toMatchObject({
+        kind: 'concurrentModification'
+      });
+      expect(result.current.pendingCount).toBe(1);
+    });
+
+    it('reports an invalid end day as a save error and keeps the retirement', async () => {
+      mockedBatchRemove.mockRejectedValueOnce(
+        new ApiError('Validation failed', 400, {
+          'items.0.endedAt': 'Must not be before the crop entered'
+        })
+      );
+      const { result } = renderDraft();
+      act(() => result.current.removeCrops(['srv-a'], HARVESTED));
+
+      expect(await save(result)).toEqual({ kind: 'error' });
+      expect(result.current.pendingCount).toBe(1);
+      expect(result.current.effectiveCropsByBed.get(BED_A)).toEqual([]);
+    });
+  });
 });

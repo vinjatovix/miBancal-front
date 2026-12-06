@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   batchCreateCrops,
-  batchDeleteCrops,
+  batchRemoveCrops,
   batchUpdateCrops,
   persistPerBed
 } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { MISTAKE_REMOVAL } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
 import {
   batchPlacePlantInstances,
   batchRemovePlantInstances,
@@ -96,8 +97,20 @@ const cases = [
     mock: mockedRemove,
     persist: () =>
       persistPerBed(
-        new Map([[BED_ID, buildCrops(ITEMS_ABOVE_LIMIT)]]),
-        batchDeleteCrops,
+        new Map([
+          [
+            BED_ID,
+            buildCrops(ITEMS_ABOVE_LIMIT).map((crop, index) => ({
+              id: crop.id,
+              crop,
+              removal:
+                index % 2 === 0
+                  ? MISTAKE_REMOVAL
+                  : { reason: 'harvested' as const, endedAt: '2026-12-06' }
+            }))
+          ]
+        ]),
+        batchRemoveCrops,
         vi.fn()
       )
   }

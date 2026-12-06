@@ -1,11 +1,5 @@
 import { t } from '../../../../../i18n/core/t';
 
-const dateFormatter = new Intl.DateTimeFormat('es-ES', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric'
-});
-
 const axisDateFormatter = new Intl.DateTimeFormat('es-ES', {
   day: '2-digit',
   month: '2-digit'
@@ -21,12 +15,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('es-ES', {
 
 function roundToOne(value: number): string {
   return (Math.round(value * 10) / 10).toLocaleString('es-ES');
-}
-
-export function formatCivilDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  if (!year || !month || !day) return isoDate;
-  return dateFormatter.format(new Date(year, month - 1, day));
 }
 
 export function formatAxisNumber(value: number): string {

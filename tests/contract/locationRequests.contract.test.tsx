@@ -180,13 +180,32 @@ function assertLayoutResponse(body: unknown): Promise<void> {
   });
 }
 
+describe('layout crops conform to LayoutCrop', () => {
+  it('accepts the factory crop with its entry day', () => {
+    expect(validateSchema('LayoutCrop', buildLayoutCrop())).toEqual([]);
+  });
+
+  it('rejects a crop without entry day (required field)', () => {
+    const withoutEnteredAt: Record<string, unknown> = { ...buildLayoutCrop() };
+    delete withoutEnteredAt.enteredAt;
+
+    expect(validateSchema('LayoutCrop', withoutEnteredAt)).not.toEqual([]);
+  });
+});
+
 describe('location layout responses conform to LocationLayoutResponse', () => {
   it('accepts placed beds with and without crops and an unplaced bed', async () => {
-    const { id, plantId, growthStatus, version } = buildLayoutCrop({
+    const { id, plantId, growthStatus, version, enteredAt } = buildLayoutCrop({
       id: '44444444-4444-4444-8444-444444444442',
       growthStatus: 'seeded'
     });
-    const cropWithoutPosition = { id, plantId, growthStatus, version };
+    const cropWithoutPosition = {
+      id,
+      plantId,
+      growthStatus,
+      version,
+      enteredAt
+    };
     const layout = buildLocationLayout({
       placedBeds: [
         buildPlacedBed({ crops: [buildLayoutCrop(), cropWithoutPosition] }),

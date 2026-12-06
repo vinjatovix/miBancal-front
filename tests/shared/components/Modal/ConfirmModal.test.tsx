@@ -127,6 +127,51 @@ describe('ConfirmModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('describes the dialog with its warning when describedByWarning is set', () => {
+    render(
+      <ConfirmModal
+        isOpen={true}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        title="Confirm Operation"
+        warningText="This cannot be undone"
+        describedByWarning
+      />
+    );
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'This cannot be undone'
+    );
+  });
+
+  it('does not point the description to a warning that is not shown', () => {
+    render(
+      <ConfirmModal
+        isOpen={true}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        title="Confirm Operation"
+        describedByWarning
+      />
+    );
+
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('leaves the dialog without description by default', () => {
+    render(
+      <ConfirmModal
+        isOpen={true}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        title="Confirm Operation"
+        warningText="This cannot be undone"
+      />
+    );
+
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('does not render static alert in modal body', () => {
     const { container } = render(
       <ConfirmModal

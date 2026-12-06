@@ -1,17 +1,14 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
+import { formatCivilDate } from '../../../../../shared/utils/formatCivilDate';
 import {
   WEATHER_VARIABLES,
   type WeatherForecastDay,
   type WeatherHistoryDay,
   type WeatherVariable
 } from '../../../../../types/Weather/Weather';
-import {
-  formatCivilDate,
-  formatPrecipitation,
-  formatTemperature
-} from './weatherFormat';
+import { formatPrecipitation, formatTemperature } from './weatherFormat';
 import { WeatherVariableCell } from './weatherVariableColumns';
 import {
   formatVariableHeader,

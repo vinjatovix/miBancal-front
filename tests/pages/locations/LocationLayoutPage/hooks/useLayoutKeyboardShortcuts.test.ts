@@ -1,5 +1,10 @@
-import { fireEvent, renderHook } from '@testing-library/react';
+import { fireEvent, render, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+
+import CropRetirementDialog from '../../../../../src/components/beds/layout/CropRetirementDialog';
+import { planCropRetirement } from '../../../../../src/components/beds/layout/cropRetirementPlan';
+import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 import { useLayoutKeyboardShortcuts } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutKeyboardShortcuts';
 
@@ -220,4 +225,38 @@ describe('useLayoutKeyboardShortcuts', () => {
     expect(onDeleteSelected).not.toHaveBeenCalled();
     expect(onDuplicateSelected).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['Delete', {}],
+    ['d', { ctrlKey: true }]
+  ])(
+    'ignores %s while the crop retirement dialog is open',
+    (key, modifiers) => {
+      const onDeleteSelected = vi.fn();
+      const onDuplicateSelected = vi.fn();
+      const crop = buildCropPlacementItem({ enteredAt: '2026-03-01' });
+      const dialog = render(
+        createElement(CropRetirementDialog, {
+          isOpen: true,
+          plan: planCropRetirement([crop], '2026-12-06'),
+          onConfirm: vi.fn(),
+          onCancel: vi.fn()
+        })
+      );
+      renderHook(() =>
+        useLayoutKeyboardShortcuts({
+          mode: 'plants',
+          setMode: vi.fn(),
+          onDeleteSelected,
+          onDuplicateSelected
+        })
+      );
+
+      fireEvent.keyDown(window, { key, ...modifiers });
+      dialog.unmount();
+
+      expect(onDeleteSelected).not.toHaveBeenCalled();
+      expect(onDuplicateSelected).not.toHaveBeenCalled();
+    }
+  );
 });

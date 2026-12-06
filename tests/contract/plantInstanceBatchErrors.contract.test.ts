@@ -91,3 +91,20 @@ describe('PayloadTooLargeError response validation', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('ValidationError response of a batch removal', () => {
+  it.each([
+    ['end day', { 'items.0.endedAt': 'Must not be before the crop entered' }],
+    ['reason', { 'items.0.reason': 'Must be one of harvested, dead, mistake' }]
+  ])('validates the 400 fixture for an invalid %s', async (_label, errors) => {
+    await expect(
+      assertContractResponse({
+        method: 'DELETE',
+        path: '/api/v1/plant-instances/batch',
+        status: 400,
+        contentType: 'application/json',
+        body: { message: 'Validation failed', errors }
+      })
+    ).resolves.toBeUndefined();
+  });
+});

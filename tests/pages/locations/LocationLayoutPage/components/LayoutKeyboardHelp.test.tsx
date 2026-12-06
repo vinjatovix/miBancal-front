@@ -32,6 +32,9 @@ describe('LayoutKeyboardHelp', () => {
     expect(
       screen.getByText('Devolver bancal a sin colocar: U')
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('Eliminar selección puesta por error: Supr')
+    ).toBeInTheDocument();
   });
 
   it('closes dialog when clicking close button', async () => {

@@ -204,7 +204,7 @@ export const bedsMessages = {
       shortcut_tool_pointer: 'Puntero de selección: V',
       shortcut_tool_single: 'Siembra individual: P',
       shortcut_tool_brush: 'Brochas de siembra: B',
-      shortcut_delete: 'Eliminar selección: Supr',
+      shortcut_delete: 'Eliminar selección puesta por error: Supr',
       shortcut_duplicate: 'Duplicar selección: Ctrl + D',
       shortcut_escape: 'Limpiar selección o cerrar panel: Esc',
       shortcut_fit: 'Encajar en la vista: F',
@@ -290,7 +290,29 @@ export const bedsMessages = {
         'Si te equivocas, puedes volver a cambiar el estado',
       growth_status_confirm_harvest_note:
         'Úsalo solo al final del cultivo. No sirve para cosechas parciales ni repetidas',
-      growth_status_confirm_action: 'Marcar como {status}'
+      growth_status_confirm_action: 'Marcar como {status}',
+      delete_selection_description:
+        'Para cultivos puestos por error. No cuenta para la rotación.',
+      retire_selection: 'Retirar del bancal (fin de ciclo)',
+      retire_title: 'Retirar {name} del bancal',
+      retire_title_many: 'Retirar {count} cultivos del bancal',
+      retire_unsaved_excluded_one:
+        '1 cultivo nuevo sin guardar se quitará del plano sin registrar nada.',
+      retire_unsaved_excluded:
+        '{count} cultivos nuevos sin guardar se quitarán del plano sin registrar nada.',
+      retire_future_excluded_one:
+        '1 cultivo no se retira porque entra en el bancal después de hoy. Se queda en el plano y seleccionado.',
+      retire_future_excluded:
+        '{count} cultivos no se retiran porque entran en el bancal después de hoy. Se quedan en el plano y seleccionados.',
+      retire_reason_legend: 'Motivo del fin',
+      retire_reason_required: 'Elige un motivo',
+      retire_end_day_label: 'Día de fin',
+      retire_end_day_hint: 'Entre el {min} y hoy.',
+      retire_end_day_out_of_range: 'Elige un día entre el {min} y hoy',
+      retire_warning:
+        'Puedes deshacer la retirada mientras no guardes. Después es definitiva: si el motivo o el día están mal, tendrás que volver a colocar el cultivo como nuevo.',
+      retire_confirm: 'Retirar del bancal',
+      retire_cancel: 'Cancelar'
     },
     cardinal: {
       compass_hud_label: 'Brújula y orientación cardinal',

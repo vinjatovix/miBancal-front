@@ -5,12 +5,27 @@ import {
   useLayoutPlantingHistory,
   type PlantingDraftOps
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory';
-import { computeDuplicatePlacements } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import {
+  computeDuplicatePlacements,
+  evaluateStoredPlacement
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { batchRemovePlantInstances } from '../../../../../src/services/plantInstances.service';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { MISTAKE_REMOVAL } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
+import type {
+  CropPlacementItem,
+  CropRemoval
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
+vi.mock('../../../../../src/services/plantInstances.service', () => ({
+  batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+  batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
+  batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
+}));
+
 const BED_ID = 'bed-1';
+const HARVESTED: CropRemoval = { reason: 'harvested', endedAt: '2026-12-06' };
 
 const serverCrop = buildCropPlacementItem({
   id: 'crop-1',
@@ -116,10 +131,33 @@ describe('useLayoutPlantingHistory', () => {
   it('tracks a removal and undoes it by restoring the crops', () => {
     const { result, draft } = setup();
     act(() => result.current.removeCrops(['crop-1']));
-    expect(draft.removeCrops).toHaveBeenCalledWith(['crop-1']);
+    expect(draft.removeCrops).toHaveBeenCalledWith(['crop-1'], MISTAKE_REMOVAL);
 
     act(() => result.current.undo());
     expect(draft.restoreCrops).toHaveBeenCalledWith([serverCrop]);
+  });
+
+  it('records a retirement of several crops as one action and redoes it with the same reason', () => {
+    const { result, draft } = setup([serverCrop, secondServerCrop]);
+    act(() => result.current.removeCrops(['crop-1', 'crop-2'], HARVESTED));
+    expect(draft.removeCrops).toHaveBeenCalledWith(
+      ['crop-1', 'crop-2'],
+      HARVESTED
+    );
+
+    act(() => result.current.undo());
+    expect(draft.restoreCrops).toHaveBeenCalledTimes(1);
+    expect(draft.restoreCrops).toHaveBeenCalledWith([
+      serverCrop,
+      secondServerCrop
+    ]);
+    expect(result.current.canUndo).toBe(false);
+
+    act(() => result.current.redo());
+    expect(draft.removeCrops).toHaveBeenLastCalledWith(
+      ['crop-1', 'crop-2'],
+      HARVESTED
+    );
   });
 
   it('clears the stack without reverting', () => {
@@ -224,6 +262,18 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     expect(restored).toHaveLength(1);
     expect(restored[0].id).toBe('crop-1');
     expect(result.current.draft.hasChanges).toBe(false);
+  });
+
+  it('brings back a moved and removed crop at its moved position when undone', () => {
+    const { result } = setupWithRealDraft();
+    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() => result.current.history.removeCrops(['crop-1']));
+
+    act(() => result.current.history.undo());
+
+    const restored = cropsOf(result.current.draft.effectiveCropsByBed, BED_ID);
+    expect(restored[0].position).toEqual({ x: 70, y: 70 });
+    expect(result.current.draft.pendingCount).toBe(1);
   });
 
   it('recovers a pending status when undoing the removal of the crop', () => {
@@ -335,5 +385,125 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
     expect(result.current.draft.hasChanges).toBe(false);
     expect(result.current.history.canUndo).toBe(false);
+  });
+
+  describe('retiring crops at the end of their cycle', () => {
+    const NEW_CROP_INPUT = {
+      bedId: BED_ID,
+      plantId: 'plant-9',
+      commonName: 'Lechuga',
+      vitalRadius: 10,
+      position: { x: 150, y: 150 }
+    };
+
+    it('undoes a mixed retirement in one step, bringing back saved and new crops', () => {
+      const { result } = setupWithRealDraft([serverCrop, secondServerCrop]);
+      act(() => result.current.history.moveCrop('crop-1', { x: 60, y: 60 }));
+      act(() =>
+        result.current.history.changeCropsStatus(['crop-2'], 'harvested')
+      );
+      let newId = '';
+      act(() => {
+        newId = result.current.history.addCrop(NEW_CROP_INPUT);
+      });
+      expect(result.current.draft.pendingCount).toBe(3);
+
+      act(() =>
+        result.current.history.removeCrops(
+          ['crop-1', 'crop-2', newId],
+          HARVESTED
+        )
+      );
+      expect(
+        cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)
+      ).toHaveLength(0);
+      expect(result.current.draft.pendingCount).toBe(2);
+
+      act(() => result.current.history.undo());
+
+      const restored = cropsOf(
+        result.current.draft.effectiveCropsByBed,
+        BED_ID
+      );
+      expect(restored.map((crop) => crop.id).sort()).toEqual(
+        ['crop-1', 'crop-2', newId].sort()
+      );
+      expect(restored.find((crop) => crop.id === 'crop-1')?.position).toEqual({
+        x: 60,
+        y: 60
+      });
+      expect(restored.find((crop) => crop.id === 'crop-2')?.growthStatus).toBe(
+        'harvested'
+      );
+      expect(result.current.draft.pendingCount).toBe(3);
+    });
+
+    it('recovers a pending harvested status after undoing a retirement as dead', () => {
+      const { result } = setupWithRealDraft();
+      act(() =>
+        result.current.history.changeCropsStatus(['crop-1'], 'harvested')
+      );
+
+      act(() =>
+        result.current.history.removeCrops(['crop-1'], {
+          reason: 'dead',
+          endedAt: '2026-12-01'
+        })
+      );
+      act(() => result.current.history.undo());
+
+      const restored = cropsOf(
+        result.current.draft.effectiveCropsByBed,
+        BED_ID
+      );
+      expect(restored[0].growthStatus).toBe('harvested');
+      expect(result.current.draft.pendingCount).toBe(1);
+    });
+
+    it('redoes a retirement with the same reason and end day', async () => {
+      const { result } = setupWithRealDraft([serverCrop, secondServerCrop]);
+      act(() =>
+        result.current.history.removeCrops(['crop-1', 'crop-2'], HARVESTED)
+      );
+      act(() => result.current.history.undo());
+      act(() => result.current.history.redo());
+
+      await act(async () => {
+        await result.current.draft.save();
+      });
+
+      expect(vi.mocked(batchRemovePlantInstances)).toHaveBeenCalledWith({
+        items: [
+          {
+            id: 'crop-1',
+            version: serverCrop.version,
+            reason: 'harvested',
+            endedAt: '2026-12-06'
+          },
+          {
+            id: 'crop-2',
+            version: secondServerCrop.version,
+            reason: 'harvested',
+            endedAt: '2026-12-06'
+          }
+        ]
+      });
+    });
+
+    it('frees the space of a retired crop for a new one', () => {
+      const { result } = setupWithRealDraft();
+      const placeOnRetiredSpot = () =>
+        evaluateStoredPlacement(
+          { width: 200, height: 200 },
+          serverCrop.position,
+          serverCrop.vitalRadius,
+          cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)
+        );
+      expect(placeOnRetiredSpot().hasCollision).toBe(true);
+
+      act(() => result.current.history.removeCrops(['crop-1'], HARVESTED));
+
+      expect(placeOnRetiredSpot().hasCollision).toBe(false);
+    });
   });
 });

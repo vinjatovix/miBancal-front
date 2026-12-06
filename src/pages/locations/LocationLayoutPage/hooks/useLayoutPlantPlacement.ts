@@ -20,6 +20,7 @@ import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
 import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
 import { useLayoutPlantingDraft } from './useLayoutPlantingDraft';
 import { useLayoutPlantingHistory } from './useLayoutPlantingHistory';
+import { useLayoutCropRetirement } from './useLayoutCropRetirement';
 import { useLayoutSaveActions } from './useLayoutSaveActions';
 import { useLayoutSingleCropDrag } from './useLayoutSingleCropDrag';
 
@@ -182,6 +183,12 @@ export function useLayoutPlantPlacement({
     [selectedCrops, changeCropsStatus]
   );
 
+  const retirement = useLayoutCropRetirement({
+    selectedCrops,
+    removeCrops: history.removeCrops,
+    selectCropIds: marquee.selectCropIds
+  });
+
   const reset = useCallback(() => {
     palette.resetPalette();
     cropDrag.resetCropDrag();
@@ -211,6 +218,7 @@ export function useLayoutPlantPlacement({
     selectedCrop,
     selectedCrops,
     changeSelectedCropsStatus,
+    retirement,
     preview: palette.preview,
     isSaving: draft.isSaving,
     hasChanges: draft.hasChanges,

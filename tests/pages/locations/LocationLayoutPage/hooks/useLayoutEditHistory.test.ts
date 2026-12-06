@@ -23,7 +23,8 @@ const plant: EditAction = {
 const removeCrop: EditAction = {
   type: 'remove-crop',
   bedId: 'bed-1',
-  crops: []
+  crops: [],
+  removal: { reason: 'mistake' }
 };
 
 const moveBed: EditAction = {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   resolveCrop,
-  resolveFamilyId
+  resolveFamilyId,
+  type CropSource
 } from '../../../../../src/components/beds/visualizer/utils/resolveCrop';
 import { DEFAULT_VITAL_RADIUS_CM } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
 import type { PlantInstanceResponse } from '../../../../../src/types/PlantInstance/PlantInstance';
@@ -10,8 +11,8 @@ import { buildLayoutCrop } from '../../../../fixtures/locations/buildLocationLay
 
 function buildInstance(
   overrides: Partial<PlantInstanceResponse> = {}
-): PlantInstanceResponse {
-  return {
+): CropSource {
+  const instance: PlantInstanceResponse = {
     id: 'instance-1',
     userId: 'user-1',
     bedId: 'bed-1',
@@ -29,6 +30,7 @@ function buildInstance(
     version: 1,
     ...overrides
   };
+  return { ...instance, enteredAt: instance.sownAt };
 }
 
 describe('resolveCrop', () => {
@@ -104,7 +106,8 @@ describe('resolveCrop with a crop read from the layout', () => {
       plantId: 'plant-tomato',
       position: { x: 10, y: 20 },
       growthStatus: 'planted',
-      version: 1
+      version: 1,
+      enteredAt: '2026-01-01'
     });
 
     expect(
@@ -112,11 +115,19 @@ describe('resolveCrop with a crop read from the layout', () => {
     ).toEqual(resolveCrop(buildInstance(), plant, '"7"'));
   });
 
+  it('copies the day the crop entered its bed', () => {
+    const layoutCrop = buildLayoutCrop({ enteredAt: '2026-04-15' });
+
+    const crop = resolveCrop({ ...layoutCrop, bedId: 'bed-1' }, plant);
+
+    expect(crop.enteredAt).toBe('2026-04-15');
+  });
+
   it('places a layout crop without position at the bed origin', () => {
-    const { id, plantId, growthStatus, version } = buildLayoutCrop();
+    const { id, plantId, growthStatus, version, enteredAt } = buildLayoutCrop();
 
     const crop = resolveCrop(
-      { id, plantId, growthStatus, version, bedId: 'bed-1' },
+      { id, plantId, growthStatus, version, enteredAt, bedId: 'bed-1' },
       plant
     );
 
