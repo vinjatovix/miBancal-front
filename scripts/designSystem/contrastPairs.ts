@@ -496,5 +496,41 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     bg: 'primary-container',
     threshold: 'text',
     usage: 'Página activa de paginación y contenedor primario'
+  },
+  {
+    fg: 'on-error-container',
+    bg: 'error-container',
+    threshold: 'text',
+    usage: 'Nivel de atención «Ahora» de la perspectiva de plagas'
+  },
+  {
+    fg: 'on-surface-variant',
+    bg: 'surface-container',
+    threshold: 'text',
+    usage: 'Nivel de atención «Nada por ahora» de la perspectiva de plagas'
+  },
+  {
+    fg: 'on-surface',
+    bg: 'surface-container',
+    threshold: 'text',
+    usage: 'Nivel de atención no disponible de la perspectiva de plagas'
+  },
+  {
+    fg: 'fg',
+    bg: 'surface-container-low',
+    threshold: 'text',
+    usage: 'Vuelo destacado de la perspectiva de plagas'
+  },
+  {
+    fg: 'fg-muted',
+    bg: 'surface-container-low',
+    threshold: 'text',
+    usage: 'Marcas y estado del vuelo destacado de la perspectiva de plagas'
+  },
+  {
+    fg: 'primary',
+    bg: 'surface-container-low',
+    threshold: 'non-text',
+    usage: 'Borde del vuelo destacado de la perspectiva de plagas'
   }
 ];

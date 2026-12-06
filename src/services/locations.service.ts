@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from '../types/api';
+import type { AnomalyOutlook } from '../types/Location/AnomalyOutlook';
 import type {
   CreateLocationRequest,
   Location,
@@ -86,6 +87,14 @@ export async function getLocationLayout(
     { cache: 'no-store' }
   );
   return { layout: data, etag: etag ?? '' };
+}
+
+export async function getAnomalyOutlook(
+  locationId: string
+): Promise<AnomalyOutlook> {
+  return apiFetch<AnomalyOutlook>(
+    `${LOCATIONS_PATH}/${locationId}/anomaly-outlook`
+  );
 }
 
 export async function updateBedsLayout(

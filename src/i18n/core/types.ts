@@ -1,4 +1,5 @@
 import type { anomalyMessages } from '../messages/anomaly';
+import type { anomalyOutlookMessages } from '../messages/anomalyOutlook';
 import type { bedsMessages } from '../messages/beds';
 import type { consentMessages } from '../messages/consent';
 import type { coreMessages } from '../messages/core';
@@ -26,7 +27,8 @@ export type Dictionary = typeof coreMessages &
   typeof designSystemMessages &
   typeof locationsMessages &
   typeof bedsMessages &
-  typeof weatherMessages;
+  typeof weatherMessages &
+  typeof anomalyOutlookMessages;
 
 type Join<K, P> = K extends string
   ? P extends string

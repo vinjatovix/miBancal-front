@@ -5,7 +5,8 @@ export const weatherMessages = {
     tabs: {
       group: 'Vistas de la ubicación',
       plano: 'Plano',
-      clima: 'Clima'
+      clima: 'Clima',
+      plagas: 'Plagas y enfermedades'
     },
     subviews: {
       group: 'Tipo de consulta del clima',

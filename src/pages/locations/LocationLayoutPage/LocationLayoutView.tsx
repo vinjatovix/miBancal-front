@@ -16,6 +16,7 @@ import LocationLayoutHeader from './components/LocationLayoutHeader';
 import LocationLayoutPlantingDialogs from './components/LocationLayoutPlantingDialogs';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
+import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
@@ -53,7 +54,7 @@ export default function LocationLayoutView({
 }: LocationLayoutViewProps): JSX.Element {
   const queryClient = useQueryClient();
   const weatherView = useWeatherViewState();
-  const isClima = weatherView.activeTab === 'clima';
+  const isPlano = weatherView.activeTab === 'plano';
   const editor = useLayoutEditor(id, etag, layout);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
@@ -151,7 +152,7 @@ export default function LocationLayoutView({
     >
       <LocationLayoutHeader
         locationName={layout.location.name}
-        showNewBedButton={!isClima}
+        showNewBedButton={isPlano}
         onCreateBed={() => bedActions.setIsCreateOpen(true)}
       />
 
@@ -164,7 +165,7 @@ export default function LocationLayoutView({
         id="location-view-panel-plano"
         role="tabpanel"
         aria-labelledby="location-view-tab-plano"
-        hidden={isClima}
+        hidden={!isPlano}
         className="location-layout-page__view-panel"
       >
         <LocationLayoutTopStack
@@ -226,6 +227,11 @@ export default function LocationLayoutView({
         locationId={id}
         coordinates={coordinates}
         viewState={weatherView}
+      />
+
+      <LocationOutlookTabPanel
+        locationId={id}
+        active={weatherView.activeTab === 'plagas'}
       />
 
       <LocationLayoutDialogs

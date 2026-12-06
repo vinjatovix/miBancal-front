@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  calendarDaysBetween,
+  formatCalendarDay
+} from '../../../src/shared/utils/calendarDay';
+
+const EXTREME_TIME_ZONES = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+
+describe('calendarDaysBetween', () => {
+  it.each([
+    ['2026-12-06', '2026-12-06', 0],
+    ['2026-12-06', '2026-12-07', 1],
+    ['2026-12-06', '2026-12-05', -1],
+    ['2026-11-30', '2026-12-01', 1],
+    ['2026-12-31', '2027-01-01', 1],
+    ['2028-02-28', '2028-03-01', 2],
+    ['2027-02-28', '2027-03-01', 1],
+    ['2026-12-06', '2027-01-03', 28]
+  ])('counts the days from %s to %s', (from, to, expected) => {
+    expect(calendarDaysBetween(from, to)).toBe(expected);
+  });
+
+  it('is not a number when a day is not a calendar day', () => {
+    expect(calendarDaysBetween('2026-12-06', '2026-12-06T00:00:00Z')).toBeNaN();
+  });
+});
+
+describe('formatCalendarDay', () => {
+  it('omits the year when it matches the reference date', () => {
+    expect(formatCalendarDay('2026-12-06', '2026-12-06')).toBe(
+      '6 de diciembre'
+    );
+  });
+
+  it('adds the year when it differs from the reference date', () => {
+    expect(formatCalendarDay('2027-01-03', '2026-12-06')).toBe(
+      '3 de enero de 2027'
+    );
+  });
+
+  it.each(['sin fecha', '2026-12-06T00:00:00Z'])(
+    'returns "%s" unchanged instead of throwing when it is not a calendar day',
+    (date) => {
+      expect(formatCalendarDay(date, '2026-12-06')).toBe(date);
+    }
+  );
+});
+
+describe.each(EXTREME_TIME_ZONES)('calendar days in %s', (timeZone) => {
+  let previousTimeZone: string | undefined;
+
+  beforeEach(() => {
+    previousTimeZone = process.env.TZ;
+    process.env.TZ = timeZone;
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
+  });
+
+  it('formats the calendar day without shifting it when loaded in that zone', async () => {
+    const { formatCalendarDay: formatInZone } =
+      await import('../../../src/shared/utils/calendarDay');
+
+    expect(formatInZone('2026-12-06', '2026-12-06')).toBe('6 de diciembre');
+    expect(formatInZone('2027-01-03', '2026-12-06')).toBe('3 de enero de 2027');
+  });
+});

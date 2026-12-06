@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createLocation,
   deleteLocation,
+  getAnomalyOutlook,
   getLocationForEdit,
   getLocationLayout,
   getLocationList,
@@ -20,6 +21,7 @@ import type {
   UpdateLocationRequest
 } from '../../src/types/Location/Location';
 import type { BedLayoutPlacementInput } from '../../src/types/Location/LocationLayout';
+import { buildAnomalyOutlook } from '../fixtures/locations/buildAnomalyOutlook';
 import { buildLocation } from '../fixtures/locations/buildLocation';
 import { buildLocationLayout } from '../fixtures/locations/buildLocationLayout';
 import { listLocationsResponse } from '../fixtures/locations/listLocations';
@@ -267,6 +269,32 @@ describe('getLocationLayout', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(404);
+  });
+});
+
+describe('getAnomalyOutlook', () => {
+  it('does a GET on the anomaly outlook path without query or extra headers', async () => {
+    const outlook = buildAnomalyOutlook();
+    const fetchMock = stubFetchOk(outlook);
+
+    const result = await getAnomalyOutlook('loc-1');
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(`${API_URL}/api/v1/locations/loc-1/anomaly-outlook`);
+    expect(init).toEqual({ headers: JSON_HEADERS });
+    expect(result).toEqual(outlook);
+    expect(validateRequest('get', url)).toEqual([]);
+  });
+
+  it.each([404, 500])('rejects with ApiError on a %i', async (status) => {
+    stubFetchError(status, { message: 'Failure' });
+
+    const error = await getAnomalyOutlook('loc-1').catch(
+      (caught: unknown) => caught
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(status);
   });
 });
 
