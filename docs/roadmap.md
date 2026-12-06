@@ -785,17 +785,18 @@ completa:
 > - **Features 043 a 050**: Todas entregadas e integradas (lienzo métrico, orientación, colisiones, brochas, asociaciones ecológicas y PDF).
 > - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
-> - **Pendiente**: Únicamente la Iteración 6 (rotación de cultivos), partida en 6a, 6b y 6c; el contrato del backend que necesita ya está publicado.
+> - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
+> - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 
-| It. | Título                                | Estado    | Especificaciones / Evidencia                                                                                                                            |
-| --- | ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha     | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
-| 2   | Rosa de los vientos y orientación     | Hecha     | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
-| 3   | Emplazamiento de plantas y colisiones | Hecha     | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
-| 4   | Red espacial de relaciones ecológicas | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
-| 5   | Exportación técnica del plano a PDF   | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
-| 6   | Rotación de cultivos (6a, 6b y 6c)    | Pendiente | Contrato del back publicado: retirar con motivo y fecha y leer el histórico. 6a retirar, 6b aviso al sembrar, 6c comparador de temporadas.              |
-| 7   | Plano con número fijo de peticiones   | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
+| It. | Título                                | Estado  | Especificaciones / Evidencia                                                                                                                            |
+| --- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha   | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
+| 2   | Rosa de los vientos y orientación     | Hecha   | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
+| 3   | Emplazamiento de plantas y colisiones | Hecha   | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
+| 4   | Red espacial de relaciones ecológicas | Hecha   | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
+| 5   | Exportación técnica del plano a PDF   | Hecha   | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
+| 6   | Rotación de cultivos (6a, 6b y 6c)    | Parcial | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
+| 7   | Plano con número fijo de peticiones   | Hecha   | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 
 ## Objetivo final
 
@@ -938,9 +939,9 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 
 ## Iteración 6: Rotación de cultivos
 
-- **Estado (2026-12-06)**: pendiente. Se parte en tres entregas (6a, 6b y
-  6c) que se hacen en ese orden. El 2026-12-06 se pidió al back lo que falta; ya ha respondido
-  y el contrato ya lo recoge (`CropEndReason`, `GET /api/v1/plant-instances/history`; ver
+- **Estado (2026-12-06)**: parcial. 6a hecha (spec 066); 6b y 6c pendientes. Se parte en tres
+  entregas (6a, 6b y 6c) que se hacen en ese orden. El 2026-12-06 se pidió al back lo que falta;
+  ya ha respondido y el contrato ya lo recoge (`CropEndReason`, `GET /api/v1/plant-instances/history`; ver
   «Dependencias»).
 - **Valor entregado**: al planificar una siembra, el usuario sabe qué familias botánicas ocuparon
   cada zona del bancal en las temporadas anteriores y la app le avisa si va a repetir familia en
@@ -993,6 +994,7 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 
 ### 6a: Retirar un cultivo al terminar su ciclo
 
+- **Estado (2026-12-06)**: hecha (spec 066, `066-crop-cycle-end-removal`).
 - **Definition of Done**:
   - Con uno o varios cultivos seleccionados en el modo siembra, la barra de selección ofrece
     «Retirar del bancal (fin de ciclo)», separada de «Eliminar», que queda para los errores. Pide
@@ -1167,18 +1169,18 @@ peticiones al entrar en una ubicación de ejemplo y falla si se pasa del presupu
 
 # Roadmap del objetivo: Avisos de plagas y enfermedades según el clima
 
-> **Estado a 2026-12-02**: el backend ha cerrado con su forma final dos contratos: la perspectiva
+> **Estado a 2026-12-06**: el backend ha cerrado con su forma final dos contratos: la perspectiva
 > de plagas y enfermedades de una ubicación (`GET /api/v1/locations/{id}/anomaly-outlook`) y los
 > recordatorios (`/api/v1/reminders` y `/api/v1/reminders/{id}`), que ya se enlazan con las
 > anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día,
 > pero en `src/` todavía no hay ningún tipo, servicio ni fixture de la perspectiva ni de los
-> recordatorios, y `CropGrowthStatus` no conoce `dead`. Este bloque se apoya en lo ya entregado:
+> recordatorios. La Iteración 1 está hecha (spec 063). Este bloque se apoya en lo ya entregado:
 > la pestaña Clima del layout (specs 057 y 058), los remedios enlazados y las fuentes de las
 > anomalías (059 y 060) y las anomalías y el perfil térmico en la ficha de planta (061).
 
 | It. | Título                                        | Estado    | Evidencia / estado actual                                                                                                       |
 | --- | --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Cultivos cosechados y muertos                 | Pendiente | `CropGrowthStatus` sin `dead`. Ninguna pantalla permite cambiar el estado de crecimiento: se siembra en `planted`.              |
+| 1   | Cultivos cosechados y muertos                 | Hecha     | Spec 063 (`063-crop-growth-status`): estado de crecimiento editable en el plano, con `dead` y confirmación de estados finales.  |
 | 2   | Perspectiva de la zona y ventanas de plagas   | Pendiente | Ni tipos ni servicio de `anomaly-outlook`.                                                                                      |
 | 3   | Condiciones favorables día a día              | Pendiente | Depende de la 2.                                                                                                                |
 | 4   | Mis cultivos amenazados                       | Pendiente | Depende de la 2.                                                                                                                |
@@ -1235,9 +1237,8 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 1: Cultivos cosechados y muertos
 
-- **Estado (2026-12-02)**: pendiente. `CropGrowthStatus` es `seeded | planted | growing |
-harvested`. El layout siembra siempre en `planted` y ninguna pantalla permite cambiar el
-  estado de crecimiento, así que hoy tampoco se puede marcar un cultivo como cosechado.
+- **Estado (2026-12-06)**: hecha (spec 063, `063-crop-growth-status`). El plano permite cambiar el
+  estado de crecimiento, incluido `dead`, y los estados finales piden confirmación.
 - **Valor entregado**: el hortelano registra que un cultivo se ha cosechado o ha muerto. Deja de
   contar como vivo en la perspectiva de plagas y en la red de asociaciones, el plano lo distingue
   de un vistazo, la app no ofrece trasplantarlo y no se le pueden planificar recordatorios.

@@ -1,0 +1,46 @@
+const MILLISECONDS_PER_DAY = 86_400_000;
+
+const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC'
+});
+
+const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC'
+});
+
+interface CalendarDayParts {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+}
+
+function parseCalendarDay(date: string): CalendarDayParts {
+  const [year, month, day] = date.split('-').map(Number);
+  return { year, month, day };
+}
+
+function toUtcTime({ year, month, day }: CalendarDayParts): number {
+  return Date.UTC(year, month - 1, day);
+}
+
+export function calendarDaysBetween(from: string, to: string): number {
+  const difference =
+    toUtcTime(parseCalendarDay(to)) - toUtcTime(parseCalendarDay(from));
+  return Math.round(difference / MILLISECONDS_PER_DAY);
+}
+
+export function formatCalendarDay(date: string, referenceDate: string): string {
+  const parts = parseCalendarDay(date);
+  const time = toUtcTime(parts);
+  if (Number.isNaN(time)) return date;
+  const format =
+    parts.year === parseCalendarDay(referenceDate).year
+      ? DAY_MONTH_FORMAT
+      : DAY_MONTH_YEAR_FORMAT;
+  return format.format(time);
+}

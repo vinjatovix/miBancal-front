@@ -21,7 +21,8 @@ interface TabDefinition {
 
 const TABS: readonly TabDefinition[] = [
   { key: 'plano', labelKey: 'weather.tabs.plano', icon: 'layers' },
-  { key: 'clima', labelKey: 'weather.tabs.clima', icon: 'sunny' }
+  { key: 'clima', labelKey: 'weather.tabs.clima', icon: 'sunny' },
+  { key: 'plagas', labelKey: 'weather.tabs.plagas', icon: 'crisis_alert' }
 ];
 
 export default function LocationViewTabs({

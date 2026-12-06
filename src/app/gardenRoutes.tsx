@@ -58,6 +58,7 @@ export function gardenRoutes(): RouteObject[] {
       lazy: async () => {
         const [{ default: LocationLayoutPage }] = await Promise.all([
           import('../pages/locations/LocationLayoutPage/LocationLayoutPage'),
+          import('../i18n/messages/anomalyOutlook'),
           import('../i18n/messages/beds'),
           import('../i18n/messages/locations'),
           import('../i18n/messages/plantRelations'),

@@ -6,7 +6,7 @@ import {
 } from '../../../../services/weatherQuery';
 import type { WeatherHistoryRange } from '../../../../types/Weather/Weather';
 
-export type LocationViewTab = 'plano' | 'clima';
+export type LocationViewTab = 'plano' | 'clima' | 'plagas';
 export type WeatherSubview = 'forecast' | 'history';
 export type WeatherDisplayMode = 'table' | 'chart';
 

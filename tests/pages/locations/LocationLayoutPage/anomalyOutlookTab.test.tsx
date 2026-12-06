@@ -1,0 +1,404 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes, useParams } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import '../../../../src/i18n/messages/anomalyOutlook';
+import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
+import {
+  getAnomalyOutlook,
+  getLocationForEdit,
+  getLocationLayout
+} from '../../../../src/services/locations.service';
+import { getWeatherForecast } from '../../../../src/services/weather.service';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
+import type { RemedyPurpose } from '../../../../src/types/Anomaly/Anomaly';
+import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import {
+  buildAnomalyOutlook,
+  buildEmergenceFlight,
+  buildEmergenceWindow,
+  buildOutlookRemedy,
+  buildThresholdForecast,
+  buildThresholdNoDate,
+  buildThresholdReached,
+  buildThresholdTypicalRange,
+  buildThresholdTypicalRangeOpen,
+  buildUnavailableAnomalyOutlook,
+  unknownValue
+} from '../../../fixtures/locations/buildAnomalyOutlook';
+import { buildLocation } from '../../../fixtures/locations/buildLocation';
+import { buildLocationLayout } from '../../../fixtures/locations/buildLocationLayout';
+import { buildWeatherForecast } from '../../../fixtures/weather/buildWeather';
+import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAnomalyOutlook: vi.fn(),
+  getLocationLayout: vi.fn(),
+  getLocationForEdit: vi.fn(),
+  getLocationList: vi.fn().mockResolvedValue({
+    data: [],
+    pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
+  }),
+  updateLocation: vi.fn()
+}));
+
+vi.mock('../../../../src/services/beds.service', () => ({
+  createBed: vi.fn(),
+  deleteBed: vi.fn(),
+  getBedForEdit: vi.fn(),
+  getBedList: vi.fn(),
+  updateBed: vi.fn()
+}));
+
+vi.mock('../../../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('../../../../src/services/weather.service', () => ({
+  getWeatherForecast: vi.fn(),
+  getWeatherHistory: vi.fn()
+}));
+
+const mockedGetAnomalyOutlook = vi.mocked(getAnomalyOutlook);
+
+const START = new Date('2026-12-06T10:00:00Z');
+const TEN_MINUTES = 10 * 60 * 1000;
+const LOADER_TEXT =
+  'Calculando la perspectiva de tu zona. La primera consulta puede tardar unos segundos.';
+const FORBIDDEN_VOCABULARY = /infecci[oó]n|diagn[oó]stic|sin riesgo/i;
+
+function RouteProbe({ page }: { readonly page: string }) {
+  const { slug } = useParams();
+  return <p>{`${page}:${slug ?? ''}`}</p>;
+}
+
+function renderLocation() {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/locations/:id/layout" element={<LocationLayoutPage />} />
+      <Route path="/locations" element={<RouteProbe page="locations" />} />
+      <Route path="/anomalies/:slug" element={<RouteProbe page="anomaly" />} />
+      <Route
+        path="/garden-inputs/:slug"
+        element={<RouteProbe page="garden-input" />}
+      />
+    </Routes>,
+    { route: '/locations/loc-1/layout', initialToken: VALID_TEST_TOKEN }
+  );
+}
+
+async function openTab(name: string) {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('tab', { name }));
+  return user;
+}
+
+async function loadOutlookAt(time: number) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(time);
+  renderLocation();
+  const user = await openTab('Plagas y enfermedades');
+  await screen.findByRole('article', { name: 'Pulgón verde' });
+  return user;
+}
+
+async function reopenOutlookAt(
+  user: Awaited<ReturnType<typeof openTab>>,
+  time: number
+) {
+  await user.click(screen.getByRole('tab', { name: 'Clima' }));
+  vi.setSystemTime(time);
+  await user.click(screen.getByRole('tab', { name: 'Plagas y enfermedades' }));
+}
+
+function outlookPanel(): HTMLElement {
+  return screen.getByRole('tabpanel', { name: 'Plagas y enfermedades' });
+}
+
+function fullOutlook(hemisphere: 'north' | 'south' = 'north') {
+  return buildAnomalyOutlook({
+    hemisphere,
+    emergenceWindows: [
+      buildEmergenceWindow({
+        slug: 'pulgon-verde',
+        name: 'Pulgón verde',
+        attention: 'now',
+        approximate: hemisphere === 'south',
+        remedies: [
+          buildOutlookRemedy({ slug: 'jabon-potasico', name: 'Jabón potásico' })
+        ]
+      }),
+      buildEmergenceWindow({
+        slug: 'mosca-blanca',
+        name: 'Mosca blanca',
+        attention: 'soon',
+        flights: [
+          buildEmergenceFlight({
+            state: 'expected',
+            thresholds: [buildThresholdForecast(), buildThresholdTypicalRange()]
+          })
+        ],
+        remedies: []
+      }),
+      buildEmergenceWindow({
+        slug: 'trips',
+        name: 'Trips',
+        attention: 'watch',
+        flights: [
+          buildEmergenceFlight({
+            state: 'expected',
+            thresholds: [
+              buildThresholdTypicalRangeOpen(),
+              buildThresholdNoDate('typicalTemperaturesUnavailable')
+            ]
+          })
+        ],
+        remedies: []
+      }),
+      buildEmergenceWindow({
+        slug: 'acaro',
+        name: 'Ácaro',
+        attention: 'none',
+        remedies: []
+      })
+    ]
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getLocationLayout).mockResolvedValue({
+    layout: buildLocationLayout(),
+    etag: '"1"'
+  });
+  vi.mocked(getLocationForEdit).mockResolvedValue({
+    location: buildLocation({ id: 'loc-1' }),
+    etag: '"1"'
+  });
+  vi.mocked(getWeatherForecast).mockResolvedValue(buildWeatherForecast());
+  mockedGetAnomalyOutlook.mockResolvedValue(fullOutlook());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('Location pests and diseases tab - loading', () => {
+  it('requests nothing while Plano is active', async () => {
+    renderLocation();
+
+    await screen.findByRole('tab', { name: 'Plano' });
+
+    expect(
+      screen.getByRole('button', { name: 'Nuevo bancal' })
+    ).toBeInTheDocument();
+    expect(mockedGetAnomalyOutlook).not.toHaveBeenCalled();
+  });
+
+  it('shows the loader while the first request is pending', async () => {
+    mockedGetAnomalyOutlook.mockReturnValue(new Promise(() => {}));
+    renderLocation();
+
+    await openTab('Plagas y enfermedades');
+
+    expect(screen.getByText(LOADER_TEXT)).toBeInTheDocument();
+  });
+
+  it('loads the outlook of the location once when the tab opens', async () => {
+    renderLocation();
+
+    await openTab('Plagas y enfermedades');
+
+    expect(
+      await screen.findByRole('article', { name: 'Pulgón verde' })
+    ).toBeInTheDocument();
+    expect(mockedGetAnomalyOutlook).toHaveBeenCalledTimes(1);
+    expect(mockedGetAnomalyOutlook).toHaveBeenCalledWith('loc-1');
+  });
+
+  it('hides the new bed button on the pests tab', async () => {
+    renderLocation();
+
+    await openTab('Plagas y enfermedades');
+
+    expect(
+      screen.queryByRole('button', { name: 'Nuevo bancal' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the error and retries the request', async () => {
+    mockedGetAnomalyOutlook
+      .mockRejectedValueOnce(new ApiError('Server error', 500))
+      .mockResolvedValueOnce(fullOutlook());
+    renderLocation();
+    const user = await openTab('Plagas y enfermedades');
+
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+    expect(
+      await screen.findByRole('article', { name: 'Pulgón verde' })
+    ).toBeInTheDocument();
+    expect(mockedGetAnomalyOutlook).toHaveBeenCalledTimes(2);
+  });
+
+  it('reuses the outlook when the tab is reopened within ten minutes', async () => {
+    const user = await loadOutlookAt(START.getTime());
+
+    await reopenOutlookAt(user, START.getTime() + TEN_MINUTES - 1000);
+
+    expect(screen.getByRole('article', { name: 'Pulgón verde' })).toBeVisible();
+    expect(screen.queryByText(LOADER_TEXT)).not.toBeInTheDocument();
+    expect(mockedGetAnomalyOutlook).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the outlook in the background when the tab is reopened after ten minutes', async () => {
+    const user = await loadOutlookAt(START.getTime());
+
+    await reopenOutlookAt(user, START.getTime() + TEN_MINUTES + 1000);
+
+    expect(screen.getByRole('article', { name: 'Pulgón verde' })).toBeVisible();
+    expect(screen.queryByText(LOADER_TEXT)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(mockedGetAnomalyOutlook).toHaveBeenCalledTimes(2)
+    );
+  });
+});
+
+describe('Location pests and diseases tab - available outlook', () => {
+  it('shows the header with the data date and the orientative notice', async () => {
+    renderLocation();
+    await openTab('Plagas y enfermedades');
+    await screen.findByRole('article', { name: 'Pulgón verde' });
+
+    const panel = outlookPanel();
+    expect(panel).toHaveTextContent('Datos del 6 de diciembre');
+    expect(panel).toHaveTextContent(
+      'Orientativo: las fechas indican cuándo empezar a vigilar, no cuándo aparecerá la plaga.'
+    );
+    expect(panel).not.toHaveTextContent(
+      'En tu hemisferio las fechas son aproximadas.'
+    );
+    expect(panel.textContent).not.toMatch(FORBIDDEN_VOCABULARY);
+    expect(panel.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  });
+
+  it('warns that dates are approximate in the southern hemisphere', async () => {
+    mockedGetAnomalyOutlook.mockResolvedValue(fullOutlook('south'));
+    renderLocation();
+    await openTab('Plagas y enfermedades');
+    await screen.findByRole('article', { name: 'Pulgón verde' });
+
+    expect(outlookPanel()).toHaveTextContent(
+      'En tu hemisferio las fechas son aproximadas.'
+    );
+  });
+
+  it('navigates to the pest page from its name', async () => {
+    renderLocation();
+    const user = await openTab('Plagas y enfermedades');
+
+    await user.click(await screen.findByRole('link', { name: 'Pulgón verde' }));
+
+    expect(await screen.findByText('anomaly:pulgon-verde')).toBeInTheDocument();
+  });
+
+  it('navigates to the garden input page from a remedy', async () => {
+    renderLocation();
+    const user = await openTab('Plagas y enfermedades');
+
+    await user.click(
+      await screen.findByRole('link', { name: 'Jabón potásico' })
+    );
+
+    expect(
+      await screen.findByText('garden-input:jabon-potasico')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the quiet group expanded after switching tabs', async () => {
+    renderLocation();
+    const user = await openTab('Plagas y enfermedades');
+    const toggle = await screen.findByRole('button', {
+      name: 'Sin atención por ahora (1)'
+    });
+    await user.click(toggle);
+
+    await user.click(screen.getByRole('tab', { name: 'Clima' }));
+    await user.click(
+      screen.getByRole('tab', { name: 'Plagas y enfermedades' })
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Sin atención por ahora (1)' })
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('article', { name: 'Ácaro' })).toBeVisible();
+  });
+});
+
+describe('Location pests and diseases tab - unavailable and unknown values', () => {
+  it('reaches the locations page in one step without site coordinates', async () => {
+    mockedGetAnomalyOutlook.mockResolvedValue(buildUnavailableAnomalyOutlook());
+    renderLocation();
+    const user = await openTab('Plagas y enfermedades');
+
+    await user.click(
+      await screen.findByRole('link', { name: 'Ir a ubicaciones' })
+    );
+
+    expect(await screen.findByText('locations:')).toBeInTheDocument();
+  });
+
+  it('renders every window and marks unknown values as not available', async () => {
+    mockedGetAnomalyOutlook.mockResolvedValue(
+      buildAnomalyOutlook({
+        hemisphere: unknownValue('east'),
+        emergenceWindows: [
+          buildEmergenceWindow({
+            slug: 'rara',
+            name: 'Rara',
+            attention: unknownValue('later'),
+            flights: [
+              buildEmergenceFlight({
+                state: unknownValue('paused'),
+                thresholds: [
+                  buildThresholdReached({ point: unknownValue('late') }),
+                  buildThresholdReached({ state: unknownValue('skipped') }),
+                  {
+                    ...buildThresholdForecast(),
+                    projection: {
+                      kind: unknownValue<'forecast'>('model'),
+                      expectedAt: '2026-12-11'
+                    }
+                  },
+                  buildThresholdNoDate(unknownValue('stationOffline'))
+                ]
+              })
+            ],
+            remedies: [
+              buildOutlookRemedy({
+                purposes: [unknownValue<RemedyPurpose>('monitoring')]
+              })
+            ]
+          }),
+          buildEmergenceWindow({ slug: 'normal', name: 'Normal' })
+        ]
+      })
+    );
+    renderLocation();
+    await openTab('Plagas y enfermedades');
+
+    const odd = await screen.findByRole('article', { name: 'Rara' });
+    expect(screen.getByRole('article', { name: 'Normal' })).toBeInTheDocument();
+    expect(odd).toHaveTextContent('Atención: No disponible');
+    expect(odd).toHaveTextContent('Primer vueloEstado no disponible');
+    expect(odd).toHaveTextContent('Momento no disponible');
+    expect(odd).toHaveTextContent('Empieza a vigilar: no disponible');
+    expect(odd).toHaveTextContent('Momento de más presencia: no disponible');
+    expect(odd).toHaveTextContent('Deja de aparecer: sin fecha: no disponible');
+    expect(odd).toHaveTextContent('Jabón potásicono disponible');
+    expect(outlookPanel()).not.toHaveTextContent(
+      'En tu hemisferio las fechas son aproximadas.'
+    );
+  });
+});

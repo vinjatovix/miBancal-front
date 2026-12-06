@@ -228,6 +228,9 @@ describe('Location layout request budget', () => {
     expect(
       requestUrls(fetchMock).some((url) => url.includes('companionGraph'))
     ).toBe(false);
+    expect(
+      requestUrls(fetchMock).some((url) => url.includes('anomaly-outlook'))
+    ).toBe(false);
   });
 
   it('draws the same association lines as reading the relations plant by plant', async () => {

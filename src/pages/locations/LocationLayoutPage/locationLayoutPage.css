@@ -678,7 +678,8 @@
     gap: 0;
   }
 
-  .location-layout-page__view-panel--weather {
+  .location-layout-page__view-panel--weather,
+  .location-layout-page__view-panel--outlook {
     padding: var(--space-xs);
   }
 }
@@ -687,7 +688,8 @@
   display: none;
 }
 
-.location-layout-page__view-panel--weather {
+.location-layout-page__view-panel--weather,
+.location-layout-page__view-panel--outlook {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
