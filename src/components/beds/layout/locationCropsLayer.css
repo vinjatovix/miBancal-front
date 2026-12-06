@@ -37,3 +37,35 @@
 .location-crops-layer__center {
   fill: var(--color-primary);
 }
+
+.location-crops-layer__node--harvested .location-crops-layer__radius {
+  fill-opacity: 0;
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 6 3;
+}
+
+.location-crops-layer__node--dead .location-crops-layer__radius,
+.location-crops-layer__node--unknown .location-crops-layer__radius {
+  fill-opacity: 0;
+  stroke: var(--color-fg-muted);
+  stroke-width: 1;
+  stroke-dasharray: 0.5 2.5;
+  stroke-linecap: round;
+}
+
+.location-crops-layer__harvested-mark {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+
+.location-crops-layer__dead-mark {
+  stroke: var(--color-fg-muted);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.location-crops-layer__node--unknown .location-crops-layer__center {
+  fill: var(--color-fg-muted);
+}

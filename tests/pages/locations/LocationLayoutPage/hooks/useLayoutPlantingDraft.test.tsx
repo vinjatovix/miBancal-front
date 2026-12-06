@@ -10,8 +10,10 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
+import type { CropGrowthStatus } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { buildSpatialConflictError } from '../../../../fixtures/plantInstances/buildSpatialConflictError';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn(),
@@ -218,7 +220,7 @@ describe('useLayoutPlantingDraft', () => {
       items: [{ id: 'c1', version: 3, position: { x: 60, y: 60 } }]
     });
     expect(mockedBatchRemove).toHaveBeenCalledWith({
-      items: [{ id: 'c2', version: 5 }]
+      items: [{ id: 'c2', version: 5, reason: 'mistake' }]
     });
     expect(invalidateBeds).toHaveBeenCalledTimes(1);
     expect(invalidateBeds).toHaveBeenCalledWith([BED_ID]);
@@ -396,10 +398,10 @@ describe('useLayoutPlantingDraft', () => {
       });
       expect(mockedBatchRemove).toHaveBeenCalledTimes(2);
       expect(mockedBatchRemove).toHaveBeenCalledWith({
-        items: [{ id: 'a2', version: 2 }]
+        items: [{ id: 'a2', version: 2, reason: 'mistake' }]
       });
       expect(mockedBatchRemove).toHaveBeenCalledWith({
-        items: [{ id: 'b2', version: 4 }]
+        items: [{ id: 'b2', version: 4, reason: 'mistake' }]
       });
     });
 
@@ -486,5 +488,297 @@ describe('useLayoutPlantingDraft', () => {
         .map((crop) => crop.plantId);
       expect(plantIds).toEqual(['rejected']);
     });
+  });
+});
+
+describe('useLayoutPlantingDraft growth status changes', () => {
+  function effectiveCrop(
+    result: { current: ReturnType<typeof useLayoutPlantingDraft> },
+    id: string
+  ): CropPlacementItem | undefined {
+    return result.current.effectiveCropsByBed
+      .get(BED_ID)
+      ?.find((crop) => crop.id === id);
+  }
+
+  it('stages a final status of a saved living crop as one pending change', () => {
+    const crop = buildCropPlacementItem({ id: 'c1', bedId: BED_ID });
+    const { result } = renderDraft(buildServer([crop]));
+
+    act(() =>
+      result.current.setCropStatuses([{ id: 'c1', status: 'harvested' }])
+    );
+
+    expect(result.current.pendingCount).toBe(1);
+    expect(result.current.hasChanges).toBe(true);
+    expect(effectiveCrop(result, 'c1')).toMatchObject({
+      growthStatus: 'harvested',
+      hasStatusChange: true
+    });
+  });
+
+  it('changes the status of a created crop without adding a pending change', () => {
+    const { result } = renderDraft(buildServer([]));
+    let id = '';
+    act(() => {
+      id = result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'plant-1',
+        commonName: 'Lechuga',
+        vitalRadius: 20,
+        position: { x: 10, y: 10 }
+      });
+    });
+
+    act(() => result.current.setCropStatuses([{ id: id, status: 'growing' }]));
+
+    expect(result.current.pendingCount).toBe(1);
+    expect(effectiveCrop(result, id)?.growthStatus).toBe('growing');
+  });
+
+  it.each<[CropGrowthStatus, CropGrowthStatus]>([
+    ['planted', 'growing'],
+    ['dead', 'growing']
+  ])(
+    'stages a %s crop changed to %s and drops the change when it goes back',
+    (saved, changed) => {
+      const crop = buildCropPlacementItem({
+        id: 'c1',
+        bedId: BED_ID,
+        growthStatus: saved
+      });
+      const { result } = renderDraft(buildServer([crop]));
+      act(() =>
+        result.current.setCropStatuses([{ id: 'c1', status: changed }])
+      );
+      expect(result.current.pendingCount).toBe(1);
+
+      act(() => result.current.setCropStatuses([{ id: 'c1', status: saved }]));
+
+      expect(result.current.hasChanges).toBe(false);
+      expect(effectiveCrop(result, 'c1')?.growthStatus).toBe(saved);
+      expect(effectiveCrop(result, 'c1')?.hasStatusChange).toBeFalsy();
+    }
+  );
+
+  it('ignores status changes of a crop with an unknown status', () => {
+    const crop = buildCropPlacementItem({
+      id: 'c1',
+      bedId: BED_ID,
+      growthStatus: 'unknown'
+    });
+    const { result } = renderDraft(buildServer([crop]));
+
+    act(() => result.current.setCropStatuses([{ id: 'c1', status: 'dead' }]));
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(effectiveCrop(result, 'c1')?.growthStatus).toBe('unknown');
+  });
+
+  it('drops the status change of a removed crop and recovers it on restore', () => {
+    const crop = buildCropPlacementItem({ id: 'c1', bedId: BED_ID });
+    const { result } = renderDraft(buildServer([crop]));
+    act(() =>
+      result.current.setCropStatuses([{ id: 'c1', status: 'harvested' }])
+    );
+    const snapshot = effectiveCrop(result, 'c1');
+    if (!snapshot) throw new Error('crop not found');
+
+    act(() => result.current.removeCrops(['c1']));
+    expect(result.current.pendingCount).toBe(1);
+
+    act(() => result.current.restoreCrops([snapshot]));
+    expect(result.current.pendingCount).toBe(1);
+    expect(effectiveCrop(result, 'c1')?.growthStatus).toBe('harvested');
+  });
+
+  it('clears the status changes when discarding', () => {
+    const crop = buildCropPlacementItem({ id: 'c1', bedId: BED_ID });
+    const { result } = renderDraft(buildServer([crop]));
+    act(() => result.current.setCropStatuses([{ id: 'c1', status: 'dead' }]));
+
+    act(() => result.current.discardChanges());
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(effectiveCrop(result, 'c1')?.growthStatus).toBe('planted');
+  });
+
+  it('counts a move and a status change of the same crop and saves them in one item', async () => {
+    mockedBatchUpdate.mockResolvedValue({ data: [] });
+    const crop = buildCropPlacementItem({
+      id: 'c1',
+      bedId: BED_ID,
+      version: 4,
+      position: { x: 50, y: 50 }
+    });
+    const { result } = renderDraft(buildServer([crop]));
+    act(() => result.current.moveCrop('c1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.setCropStatuses([{ id: 'c1', status: 'harvested' }])
+    );
+    expect(result.current.pendingCount).toBe(2);
+
+    let saveResult: LayoutSaveResult | undefined;
+    await act(async () => {
+      saveResult = await result.current.save();
+    });
+
+    expect(saveResult).toEqual({ kind: 'ok' });
+    expect(mockedBatchUpdate).toHaveBeenCalledTimes(1);
+    expect(mockedBatchUpdate.mock.calls[0][0]).toStrictEqual({
+      items: [
+        {
+          id: 'c1',
+          version: 4,
+          position: { x: 70, y: 70 },
+          growthStatus: 'harvested'
+        }
+      ]
+    });
+    expect(result.current.pendingCount).toBe(0);
+  });
+});
+
+describe('useLayoutPlantingDraft status changes rejected by the server', () => {
+  const tomato = buildCropPlacementItem({
+    id: 'c1',
+    bedId: BED_ID,
+    version: 1,
+    position: { x: 20, y: 20 }
+  });
+  const lettuce = buildCropPlacementItem({
+    id: 'c2',
+    bedId: BED_ID,
+    version: 1,
+    position: { x: 80, y: 20 }
+  });
+  const basil = buildCropPlacementItem({
+    id: 'c3',
+    bedId: BED_ID,
+    version: 1,
+    position: { x: 140, y: 20 },
+    growthStatus: 'seeded'
+  });
+
+  function concurrentModification(): ApiError {
+    const payload = buildSpatialConflictError({
+      conflictType: 'concurrentModification',
+      bedId: BED_ID
+    });
+    return new ApiError(payload.message, 409, payload.errors);
+  }
+
+  function renderReloadableDraft() {
+    const invalidateBeds = vi.fn().mockResolvedValue(undefined);
+    const view = renderHook(
+      ({ cropsByBed }) =>
+        useLayoutPlantingDraft({ cropsByBed, invalidateBeds }),
+      { initialProps: { cropsByBed: buildServer([tomato, lettuce, basil]) } }
+    );
+    act(() =>
+      view.result.current.setCropStatuses([{ id: 'c1', status: 'growing' }])
+    );
+    act(() => view.result.current.moveCrop('c2', { x: 90, y: 30 }));
+    act(() =>
+      view.result.current.setCropStatuses([{ id: 'c3', status: 'growing' }])
+    );
+    return { ...view, invalidateBeds };
+  }
+
+  async function saveDraft(result: {
+    current: ReturnType<typeof useLayoutPlantingDraft>;
+  }): Promise<LayoutSaveResult | undefined> {
+    let saveResult: LayoutSaveResult | undefined;
+    await act(async () => {
+      saveResult = await result.current.save();
+    });
+    return saveResult;
+  }
+
+  it.each([
+    [
+      'a 412',
+      () => new PreconditionFailedError(),
+      { kind: 'preconditionFailed' }
+    ],
+    [
+      'a concurrent modification 409',
+      concurrentModification,
+      { kind: 'concurrentModification' }
+    ]
+  ])(
+    'drops only the status change of the crop that changed elsewhere after %s',
+    async (_label, rejection, expected) => {
+      mockedBatchUpdate.mockRejectedValue(rejection());
+      const { result, rerender, invalidateBeds } = renderReloadableDraft();
+      expect(result.current.pendingCount).toBe(3);
+
+      expect(await saveDraft(result)).toEqual(expected);
+      expect(invalidateBeds).toHaveBeenCalledWith([BED_ID]);
+
+      rerender({
+        cropsByBed: buildServer([
+          { ...tomato, growthStatus: 'dead', version: 2 },
+          lettuce,
+          basil
+        ])
+      });
+
+      const crops = result.current.effectiveCropsByBed.get(BED_ID) ?? [];
+      expect(result.current.pendingCount).toBe(2);
+      expect(crops.find((crop) => crop.id === 'c1')?.growthStatus).toBe('dead');
+      expect(crops.find((crop) => crop.id === 'c2')?.position).toEqual({
+        x: 90,
+        y: 30
+      });
+      expect(crops.find((crop) => crop.id === 'c3')?.growthStatus).toBe(
+        'growing'
+      );
+    }
+  );
+
+  it('keeps the status changes after a network error', async () => {
+    mockedBatchUpdate.mockRejectedValue(new Error('offline'));
+    const { result } = renderReloadableDraft();
+
+    expect(await saveDraft(result)).toEqual({ kind: 'error' });
+    expect(result.current.pendingCount).toBe(3);
+  });
+});
+
+describe('useLayoutPlantingDraft status changes of several crops', () => {
+  it('stages the statuses of saved and created crops in one call', () => {
+    const tomato = buildCropPlacementItem({ id: 'c1', bedId: BED_ID });
+    const lettuce = buildCropPlacementItem({
+      id: 'c2',
+      bedId: BED_ID,
+      growthStatus: 'growing'
+    });
+    const { result } = renderDraft(buildServer([tomato, lettuce]));
+    let createdId = '';
+    act(() => {
+      createdId = result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'plant-1',
+        commonName: 'Albahaca',
+        vitalRadius: 20,
+        position: { x: 150, y: 150 }
+      });
+    });
+
+    act(() =>
+      result.current.setCropStatuses([
+        { id: 'c1', status: 'dead' },
+        { id: 'c2', status: 'dead' },
+        { id: createdId, status: 'dead' }
+      ])
+    );
+
+    expect(result.current.pendingCount).toBe(3);
+    expect(
+      result.current.effectiveCropsByBed
+        .get(BED_ID)
+        ?.map((crop) => crop.growthStatus)
+    ).toEqual(['dead', 'dead', 'dead']);
   });
 });

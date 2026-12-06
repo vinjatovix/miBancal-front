@@ -55,7 +55,17 @@ const cases = [
     mock: mockedPlace,
     persist: () =>
       persistPerBed(
-        new Map([[BED_ID, buildCrops(ITEMS_ABOVE_LIMIT)]]),
+        new Map([
+          [
+            BED_ID,
+            buildCrops(ITEMS_ABOVE_LIMIT).map(({ id, plantId, position }) => ({
+              id,
+              plantId,
+              position,
+              growthStatus: 'planted' as const
+            }))
+          ]
+        ]),
         (items, bedId) => batchCreateCrops(bedId, items),
         vi.fn()
       )
@@ -66,7 +76,16 @@ const cases = [
     mock: mockedUpdate,
     persist: () =>
       persistPerBed(
-        new Map([[BED_ID, buildCrops(ITEMS_ABOVE_LIMIT)]]),
+        new Map([
+          [
+            BED_ID,
+            buildCrops(ITEMS_ABOVE_LIMIT).map(({ id, version, position }) => ({
+              id,
+              version,
+              position
+            }))
+          ]
+        ]),
         batchUpdateCrops,
         vi.fn()
       )

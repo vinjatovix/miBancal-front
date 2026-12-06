@@ -190,4 +190,34 @@ describe('useLayoutKeyboardShortcuts', () => {
 
     document.body.removeChild(input);
   });
+
+  it.each([
+    ['Escape', {}],
+    ['Delete', {}],
+    ['d', { ctrlKey: true }]
+  ])('ignores %s while a modal dialog is open', (key, modifiers) => {
+    const onClearSelection = vi.fn();
+    const onDeleteSelected = vi.fn();
+    const onDuplicateSelected = vi.fn();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+    renderHook(() =>
+      useLayoutKeyboardShortcuts({
+        mode: 'plants',
+        setMode: vi.fn(),
+        onClearSelection,
+        onDeleteSelected,
+        onDuplicateSelected
+      })
+    );
+
+    fireEvent.keyDown(window, { key, ...modifiers });
+    dialog.remove();
+
+    expect(onClearSelection).not.toHaveBeenCalled();
+    expect(onDeleteSelected).not.toHaveBeenCalled();
+    expect(onDuplicateSelected).not.toHaveBeenCalled();
+  });
 });

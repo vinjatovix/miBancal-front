@@ -1,9 +1,12 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import LocationCropsLayer from '../../../../src/components/beds/layout/LocationCropsLayer';
 import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
-import type { CropPlacementItem } from '../../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropGrowthStatusView,
+  CropPlacementItem
+} from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import '../../../../src/i18n/messages/beds';
 
 function buildCrop(
@@ -172,5 +175,110 @@ describe('LocationCropsLayer', () => {
     fireEvent.click(node as Element);
 
     expect(onInspectCrop).not.toHaveBeenCalled();
+  });
+
+  describe('growth status', () => {
+    const statusBed: ResolvedBed = {
+      id: 'bed-1',
+      name: 'Tomates',
+      width: 100,
+      height: 50,
+      position: { x: 0, y: 0 },
+      rotation: 0
+    };
+
+    function renderCropWithStatus(
+      growthStatus: CropGrowthStatusView,
+      onCropHoverEnter = vi.fn()
+    ) {
+      render(
+        <svg>
+          <LocationCropsLayer
+            beds={[statusBed]}
+            cropsByBed={new Map([['bed-1', [buildCrop({ growthStatus })]]])}
+            onCropHoverEnter={onCropHoverEnter}
+          />
+        </svg>
+      );
+      return screen.getByRole('button');
+    }
+
+    it.each<[CropGrowthStatusView, string]>([
+      ['harvested', 'Cosechado (cultivo terminado)'],
+      ['dead', 'Muerto'],
+      ['unknown', 'No disponible']
+    ])(
+      'marks a %s crop with its node class and names the status',
+      (growthStatus, statusName) => {
+        const node = renderCropWithStatus(growthStatus);
+
+        expect(node).toHaveClass(`location-crops-layer__node--${growthStatus}`);
+        expect(node).toHaveAccessibleName(
+          `Tomate, ${statusName}, en 60, 40 centímetros`
+        );
+      }
+    );
+
+    it('draws a hollow ring at the centre of a harvested crop', () => {
+      const node = renderCropWithStatus('harvested');
+
+      expect(
+        node.querySelector('.location-crops-layer__harvested-mark')
+      ).toHaveAttribute('aria-hidden', 'true');
+      expect(node.querySelector('.location-crops-layer__center')).toBeNull();
+    });
+
+    it('draws a cross of two lines at the centre of a dead crop', () => {
+      const node = renderCropWithStatus('dead');
+
+      const mark = node.querySelector('.location-crops-layer__dead-mark');
+      expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(mark?.querySelectorAll('line')).toHaveLength(2);
+      expect(node.querySelector('.location-crops-layer__center')).toBeNull();
+    });
+
+    it('keeps the centre dot of an unknown crop', () => {
+      const node = renderCropWithStatus('unknown');
+
+      expect(
+        node.querySelector('.location-crops-layer__center')
+      ).toBeInTheDocument();
+    });
+
+    it('shows the status in the hover tooltip label', () => {
+      const onCropHoverEnter = vi.fn();
+      const node = renderCropWithStatus('dead', onCropHoverEnter);
+
+      fireEvent.pointerEnter(node);
+
+      expect(onCropHoverEnter).toHaveBeenCalledWith(
+        'crop-1',
+        'Tomate, Muerto, en 60, 40 centímetros',
+        expect.anything()
+      );
+    });
+
+    it('leaves a living crop with its regular class and label', () => {
+      const node = renderCropWithStatus('growing');
+
+      expect(node.getAttribute('class')).toBe('location-crops-layer__node');
+      expect(node).toHaveAccessibleName('Tomate en 60, 40 centímetros');
+      expect(
+        node.querySelector('.location-crops-layer__center')
+      ).toBeInTheDocument();
+    });
+
+    it('shows only the name in the hover tooltip of a living crop', () => {
+      const onCropHoverEnter = vi.fn();
+      const node = renderCropWithStatus('growing', onCropHoverEnter);
+
+      fireEvent.pointerEnter(node);
+
+      expect(onCropHoverEnter).toHaveBeenCalledWith(
+        'crop-1',
+        'Tomate',
+        expect.anything()
+      );
+    });
   });
 });

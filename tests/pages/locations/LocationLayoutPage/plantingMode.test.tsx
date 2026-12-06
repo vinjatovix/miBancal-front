@@ -1,18 +1,26 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getLocationLayout } from '../../../../src/services/locations.service';
+import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
 import { getPlantRelationsForPlants } from '../../../../src/services/plantRelations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
+import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import type { CropGrowthStatus } from '../../../../src/types/PlantInstance/PlantInstance';
 import {
   buildLayoutCrop,
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
 import { flushBatchedReads } from '../../../test-utils/flushBatchedReads';
+import {
+  restorePointerCapture,
+  stubPointerCapture
+} from '../../../test-utils/pointerCapture';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -69,6 +77,18 @@ vi.mock('../../../../src/services/plants.service', () => ({
     pagination: { page: 1, limit: 50, totalPages: 1, totalItems: 2 }
   })
 }));
+
+vi.mock(
+  '../../../../src/services/plantInstances.service',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../../../../src/services/plantInstances.service')
+    >()),
+    batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
+    batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
+  })
+);
 
 vi.mock('../../../../src/services/plantRelations.service', () => ({
   getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
@@ -377,5 +397,323 @@ describe('LocationLayoutPage - Planting Mode requests', () => {
     await flushBatchedReads();
 
     expect(serviceCallCounts()).toEqual(before);
+  });
+});
+
+describe('LocationLayoutPage - crop growth status', () => {
+  const mockedGetPlantsByIds = vi.mocked(getPlantsByIds);
+  const mockedGetRelations = vi.mocked(getPlantRelationsForPlants);
+  const mockedBatchUpdate = vi.mocked(batchUpdatePlantInstances);
+  const ASSOCIATION_LINE = /Asociación simbiótica entre/;
+
+  function layoutWithTomatoAndBasil(tomatoStatus: CropGrowthStatus) {
+    return buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({
+          crops: [
+            buildLayoutCrop({
+              id: 'instance-1',
+              plantId: 'plant-1',
+              position: { x: 30, y: 30 },
+              growthStatus: tomatoStatus,
+              version: 1
+            }),
+            buildLayoutCrop({
+              id: 'instance-2',
+              plantId: 'plant-2',
+              position: { x: 30, y: 70 },
+              growthStatus: 'growing',
+              version: 1
+            })
+          ]
+        })
+      ]
+    });
+  }
+
+  function servePlantsWithBeneficialRelation(): void {
+    mockedGetPlantsByIds.mockImplementation((ids) =>
+      Promise.resolve(
+        new Map(
+          ids.map((id) => [
+            id,
+            {
+              id,
+              identity: {
+                name: { primary: id === 'plant-1' ? 'Tomate' : 'Albahaca' }
+              },
+              traits: { spacingCm: { min: 20 } }
+            }
+          ])
+        ) as Awaited<ReturnType<typeof getPlantsByIds>>
+      )
+    );
+    mockedGetRelations.mockResolvedValue([
+      buildBatchPlantRelation({
+        sourcePlantId: 'plant-2',
+        targetPlantId: 'plant-1',
+        source: { scope: 'plant', value: 'plant-2' },
+        target: { scope: 'plant', value: 'plant-1' },
+        proximity: { minDistanceCm: 0, maxDistanceCm: 80 }
+      })
+    ]);
+  }
+
+  async function openSelectionWithLayout(tomatoStatus: CropGrowthStatus) {
+    const user = userEvent.setup();
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: layoutWithTomatoAndBasil(tomatoStatus),
+      etag: '"1"'
+    });
+    renderWithProviders(<LocationLayoutPage />, {
+      path: PATH,
+      route: ROUTE,
+      initialToken: VALID_TEST_TOKEN
+    });
+    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      screen.getByRole('button', { name: /^Seleccionar y mover/ })
+    );
+    return user;
+  }
+
+  function tomatoNode(): HTMLElement {
+    return screen.getByRole('button', { name: /^Tomate/ });
+  }
+
+  beforeEach(() => {
+    servePlantsWithBeneficialRelation();
+    stubPointerCapture();
+  });
+
+  afterEach(() => {
+    restorePointerCapture();
+  });
+
+  it('marks a crop as harvested, undoes and redoes it and saves it', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: ASSOCIATION_LINE })
+      ).not.toHaveLength(0)
+    );
+
+    await user.click(tomatoNode());
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Estado de Tomate' }),
+      'harvested'
+    );
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Marcar como Cosechado (cultivo terminado)'
+      })
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios (1)' })
+    ).toBeInTheDocument();
+    expect(tomatoNode()).toHaveAccessibleName(
+      /Cosechado \(cultivo terminado\)/
+    );
+    expect(tomatoNode().closest('[class*="--harvested"]')).not.toBeNull();
+    expect(
+      screen.queryByRole('button', { name: ASSOCIATION_LINE })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(tomatoNode().closest('[class*="--harvested"]')).toBeNull();
+    expect(
+      screen.getAllByRole('button', { name: ASSOCIATION_LINE })
+    ).not.toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }));
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: layoutWithTomatoAndBasil('harvested'),
+      etag: '"2"'
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Guardar cambios (1)' })
+    );
+
+    await waitFor(() =>
+      expect(mockedBatchUpdate).toHaveBeenCalledWith({
+        items: [{ id: 'instance-1', version: 1, growthStatus: 'harvested' }]
+      })
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Guardar cambios' })
+      ).toBeDisabled()
+    );
+    await user.click(tomatoNode());
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', {
+        name: 'Estado de Tomate'
+      }).value
+    ).toBe('harvested');
+    expect(screen.getByText(/^Estado final/)).toBeInTheDocument();
+  });
+
+  async function chooseTomatoStatus(
+    user: ReturnType<typeof userEvent.setup>,
+    status: CropGrowthStatus
+  ): Promise<void> {
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Estado de Tomate' }),
+      status
+    );
+  }
+
+  it('changes between living statuses without confirmation and saves the change', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+
+    await chooseTomatoStatus(user, 'growing');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios (1)' })
+    ).toBeInTheDocument();
+
+    await chooseTomatoStatus(user, 'planted');
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios' })
+    ).toBeDisabled();
+
+    await chooseTomatoStatus(user, 'growing');
+    await user.click(
+      screen.getByRole('button', { name: 'Guardar cambios (1)' })
+    );
+
+    await waitFor(() =>
+      expect(mockedBatchUpdate).toHaveBeenCalledWith({
+        items: [{ id: 'instance-1', version: 1, growthStatus: 'growing' }]
+      })
+    );
+  });
+
+  it('restores the saved status when discarding', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+    await chooseTomatoStatus(user, 'growing');
+
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }));
+    await user.click(
+      within(
+        screen.getByRole('alertdialog', { name: '¿Descartar cambios?' })
+      ).getByRole('button', { name: 'Descartar' })
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios' })
+    ).toBeDisabled();
+    await user.click(tomatoNode());
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', {
+        name: 'Estado de Tomate'
+      }).value
+    ).toBe('planted');
+  });
+
+  it('warns before leaving planting mode with only a status change pending', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+    await chooseTomatoStatus(user, 'growing');
+
+    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+
+    expect(
+      screen.getByRole('alertdialog', { name: '¿Descartar cambios?' })
+    ).toBeInTheDocument();
+  });
+
+  it('announces a concurrent change and keeps the other pending changes after reloading', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+    await chooseTomatoStatus(user, 'growing');
+    await user.click(screen.getByRole('button', { name: /^Albahaca/ }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Estado de Albahaca' }),
+      'seeded'
+    );
+    mockedBatchUpdate.mockRejectedValueOnce(new PreconditionFailedError());
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: layoutWithTomatoAndBasil('dead'),
+      etag: '"2"'
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Guardar cambios (2)' })
+    );
+
+    const toasts = await screen.findByRole('region', {
+      name: 'Notificaciones del sistema'
+    });
+    await waitFor(() =>
+      expect(toasts).toHaveTextContent(/Algún cultivo cambió en otro sitio/)
+    );
+    expect(toasts).toHaveAttribute('aria-live', 'polite');
+    expect(toasts.textContent).not.toMatch(/\b4\d\d\b/);
+    await waitFor(() => expect(tomatoNode()).toHaveAccessibleName(/Muerto/));
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios (1)' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the crop selected when closing the confirmation with Escape', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+    await chooseTomatoStatus(user, 'dead');
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    const control = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Estado de Tomate'
+    });
+    expect(control.value).toBe('planted');
+    expect(control).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios' })
+    ).toBeDisabled();
+  });
+
+  it('marks several selected crops as dead in one step and saves one item per crop', async () => {
+    const user = await openSelectionWithLayout('planted');
+    await user.click(tomatoNode());
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('button', { name: /^Albahaca/ }));
+    await user.keyboard('{/Shift}');
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Estado de 2 cultivos' }),
+      'dead'
+    );
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Marcar como Muerto'
+      })
+    );
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios (2)' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios' })
+    ).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Guardar cambios (2)' })
+    );
+
+    await waitFor(() =>
+      expect(mockedBatchUpdate).toHaveBeenCalledWith({
+        items: [
+          { id: 'instance-1', version: 1, growthStatus: 'dead' },
+          { id: 'instance-2', version: 1, growthStatus: 'dead' }
+        ]
+      })
+    );
   });
 });

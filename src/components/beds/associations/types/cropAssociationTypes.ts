@@ -1,3 +1,4 @@
+import type { CropGrowthStatusView } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantRelation } from '../../../../types/Plants/PlantRelation';
 
 export type AssociationScope = 'intra_bed' | 'cross_bed';
@@ -15,6 +16,7 @@ export interface AssociationCropPoint {
   readonly x: number;
   readonly y: number;
   readonly vitalRadius: number;
+  readonly growthStatus?: CropGrowthStatusView;
 }
 
 export interface ActiveAssociationLink {

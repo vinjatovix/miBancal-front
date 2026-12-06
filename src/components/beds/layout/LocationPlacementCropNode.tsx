@@ -1,7 +1,8 @@
 import type { JSX, MouseEvent, PointerEvent } from 'react';
 
-import { t } from '../../../i18n/core/t';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
+import CropNodeCenterMark from './CropNodeCenterMark';
+import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
 
 export interface LocationPlacementCropNodeProps {
   readonly crop: CropPlacementItem;
@@ -23,28 +24,14 @@ export interface LocationPlacementCropNodeProps {
   readonly onCropPointerUp: (event: PointerEvent<SVGGElement>) => void;
 }
 
+const BLOCK = 'location-placement-layer';
+
 type SaveConflictRole = NonNullable<CropPlacementItem['saveConflict']>;
 
 const CONFLICT_CLASS_NAMES: Readonly<Record<SaveConflictRole, string>> = {
-  offending: 'location-placement-layer__node--conflict',
-  colliding: 'location-placement-layer__node--conflict-peer'
+  offending: `${BLOCK}__node--conflict`,
+  colliding: `${BLOCK}__node--conflict-peer`
 };
-
-const CONFLICT_LABEL_KEYS = {
-  offending: 'bed.placement.crop_label_conflict',
-  colliding: 'bed.placement.crop_label_conflict_peer'
-} as const satisfies Record<SaveConflictRole, string>;
-
-function cropNodeLabel(crop: CropPlacementItem): string {
-  const key = crop.saveConflict
-    ? CONFLICT_LABEL_KEYS[crop.saveConflict]
-    : 'bed.placement.crop_label';
-  return t(key, {
-    name: crop.commonName,
-    x: String(Math.round(crop.position.x)),
-    y: String(Math.round(crop.position.y))
-  });
-}
 
 function nodeClassName(
   crop: CropPlacementItem,
@@ -52,14 +39,11 @@ function nodeClassName(
   isGroupMember: boolean
 ): string {
   return [
-    'location-placement-layer__node',
-    isSingleSelected || isGroupMember
-      ? 'location-placement-layer__node--selected'
-      : '',
-    isGroupMember && !isSingleSelected
-      ? 'location-placement-layer__node--group'
-      : '',
-    crop.saveConflict ? CONFLICT_CLASS_NAMES[crop.saveConflict] : ''
+    `${BLOCK}__node`,
+    isSingleSelected || isGroupMember ? `${BLOCK}__node--selected` : '',
+    isGroupMember && !isSingleSelected ? `${BLOCK}__node--group` : '',
+    crop.saveConflict ? CONFLICT_CLASS_NAMES[crop.saveConflict] : '',
+    cropNodeStatusModifier(BLOCK, crop.growthStatus)
   ]
     .filter(Boolean)
     .join(' ');
@@ -83,7 +67,7 @@ export default function LocationPlacementCropNode({
       transform={`translate(${crop.position.x} ${crop.position.y})`}
       role="button"
       tabIndex={0}
-      aria-label={cropNodeLabel(crop)}
+      aria-label={buildCropNodeLabel(crop)}
       aria-pressed={isSelected}
       onClick={(event) => {
         event.stopPropagation();
@@ -103,12 +87,7 @@ export default function LocationPlacementCropNode({
         cy={0}
         r={Math.max(crop.vitalRadius, 1)}
       />
-      <circle
-        className="location-placement-layer__center"
-        cx={0}
-        cy={0}
-        r={2.5}
-      />
+      <CropNodeCenterMark block={BLOCK} status={crop.growthStatus} />
     </g>
   );
 }

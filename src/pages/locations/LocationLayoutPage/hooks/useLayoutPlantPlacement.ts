@@ -5,7 +5,10 @@ import type { Point } from '../../../../components/beds/layout/utils/layoutGeome
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { useToast } from '../../../../shared/toast/useToast';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  Coordinates,
+  CropGrowthStatus
+} from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { buildAssociationCropsByBed } from './associationPreviewCrops';
@@ -155,15 +158,29 @@ export function useLayoutPlantPlacement({
     ]
   );
 
-  const selectedCrop = useMemo(() => {
-    if (marquee.selectedCropIds.size !== 1) return null;
-    const id = Array.from(marquee.selectedCropIds)[0];
-    for (const crops of effectiveCropsByBed.values()) {
-      const found = crops.find((crop) => crop.id === id);
-      if (found) return found;
-    }
-    return null;
-  }, [marquee.selectedCropIds, effectiveCropsByBed]);
+  const { selectedCropIds } = marquee;
+  const selectedCrops = useMemo(() => {
+    if (selectedCropIds.size === 0) return [];
+    return [...effectiveCropsByBed.values()]
+      .flat()
+      .filter((crop) => selectedCropIds.has(crop.id));
+  }, [selectedCropIds, effectiveCropsByBed]);
+  const selectedCrop =
+    selectedCropIds.size === 1 && selectedCrops.length === 1
+      ? selectedCrops[0]
+      : null;
+  const selectedCropId = selectedCrop?.id ?? null;
+
+  const { changeCropsStatus } = history;
+  const changeSelectedCropsStatus = useCallback(
+    (status: CropGrowthStatus) => {
+      changeCropsStatus(
+        selectedCrops.map((crop) => crop.id),
+        status
+      );
+    },
+    [selectedCrops, changeCropsStatus]
+  );
 
   const reset = useCallback(() => {
     palette.resetPalette();
@@ -188,10 +205,12 @@ export function useLayoutPlantPlacement({
     activePlant: palette.activePlant,
     activePlantId: palette.activePlantId,
     activePlantName: palette.activePlantName,
-    selectedCropId: selectedCrop?.id ?? null,
+    selectedCropId,
     selectedCropIds: marquee.selectedCropIds,
     selectedCropCount: marquee.selectedCropCount,
     selectedCrop,
+    selectedCrops,
+    changeSelectedCropsStatus,
     preview: palette.preview,
     isSaving: draft.isSaving,
     hasChanges: draft.hasChanges,

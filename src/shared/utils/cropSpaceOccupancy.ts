@@ -1,14 +1,17 @@
-import type { CropGrowthStatus } from '../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropGrowthStatusView,
+  CropPlacementItem
+} from '../../types/PlantInstance/plantPlacementTypes';
 
 type OccupancyCrop = Pick<CropPlacementItem, 'growthStatus'>;
 
-const SPACE_OCCUPYING_STATUSES: ReadonlySet<CropGrowthStatus> = new Set([
+const SPACE_OCCUPYING_STATUSES: ReadonlySet<CropGrowthStatusView> = new Set([
   'seeded',
   'planted',
   'growing',
   'harvested',
-  'dead'
+  'dead',
+  'unknown'
 ]);
 
 export function occupiesBedSpace(crop: OccupancyCrop): boolean {

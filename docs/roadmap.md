@@ -785,17 +785,17 @@ completa:
 > - **Features 043 a 050**: Todas entregadas e integradas (lienzo métrico, orientación, colisiones, brochas, asociaciones ecológicas y PDF).
 > - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
-> - **Pendiente**: Únicamente la Iteración 6 (Comparador estacional de rotación de cultivos en pantalla dividida).
+> - **Pendiente**: Únicamente la Iteración 6 (rotación de cultivos), partida en 6a, 6b y 6c; el contrato del backend que necesita ya está publicado.
 
-| It. | Título                                    | Estado    | Especificaciones / Evidencia                                                                                                                            |
-| --- | ----------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Lienzo métrico, cotas y cuadrículas       | Hecha     | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
-| 2   | Rosa de los vientos y orientación         | Hecha     | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
-| 3   | Emplazamiento de plantas y colisiones     | Hecha     | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
-| 4   | Red espacial de relaciones ecológicas     | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
-| 5   | Exportación técnica del plano a PDF       | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
-| 6   | Comparador estacional de rotación (split) | Pendiente | Sin iniciar. Vista dividida estacional y alertas de repetición de familia botánica en el mismo suelo.                                                   |
-| 7   | Plano con número fijo de peticiones       | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
+| It. | Título                                | Estado    | Especificaciones / Evidencia                                                                                                                            |
+| --- | ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha     | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
+| 2   | Rosa de los vientos y orientación     | Hecha     | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
+| 3   | Emplazamiento de plantas y colisiones | Hecha     | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
+| 4   | Red espacial de relaciones ecológicas | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
+| 5   | Exportación técnica del plano a PDF   | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
+| 6   | Rotación de cultivos (6a, 6b y 6c)    | Pendiente | Contrato del back publicado: retirar con motivo y fecha y leer el histórico. 6a retirar, 6b aviso al sembrar, 6c comparador de temporadas.              |
+| 7   | Plano con número fijo de peticiones   | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 
 ## Objetivo final
 
@@ -936,25 +936,167 @@ Los usuarios que planifican digitalmente su bancal no disponen de ningún mecani
 
 ---
 
-## Iteración 6: Comparador estacional de rotación de cultivos en pantalla dividida
+## Iteración 6: Rotación de cultivos
 
-- **Estado (2026-11-17)**: pendiente. Sin iniciar. Pendiente de diseñar la vista dividida estacional
-  (split-view) y las alertas agronómicas de fatiga de suelo por repetición de familia botánica.
-- **Valor entregado**: Proporciona una vista en pantalla dividida (_split-view_) para contrastar la distribución de cultivos de la temporada anterior frente a la planificación actual, facilitando la rotación de familias botánicas.
-  **Definition of Done**:
+- **Estado (2026-12-06)**: pendiente. Se parte en tres entregas (6a, 6b y
+  6c) que se hacen en ese orden. El 2026-12-06 se pidió al back lo que falta; ya ha respondido
+  y el contrato ya lo recoge (`CropEndReason`, `GET /api/v1/plant-instances/history`; ver
+  «Dependencias»).
+- **Valor entregado**: al planificar una siembra, el usuario sabe qué familias botánicas ocuparon
+  cada zona del bancal en las temporadas anteriores y la app le avisa si va a repetir familia en
+  el mismo suelo, para no agotar nutrientes ni acumular plagas y enfermedades propias de esa
+  familia.
+- **Situación de partida** (código y contrato a 2026-12-06):
+  - Eliminar un cultivo en el modo siembra envía `DELETE /api/v1/plant-instances/batch`. El
+    servidor solo lo marca `instanceStatus: removed` con `removedAt`, pero
+    `GET /api/v1/plant-instances` devuelve únicamente cultivos activos y el contrato no permite
+    leer los retirados.
+  - La eliminación no lleva motivo: no se distingue un fin de ciclo de un cultivo puesto por
+    error.
+  - Desde la spec 063 se puede marcar un cultivo como `harvested` o `dead`, pero si se marca y se
+    elimina antes de guardar, la eliminación prevalece y el cultivo se retira con su último
+    estado vivo. Para que conste el fin de ciclo hay que guardar entre los dos pasos.
+  - Cada cultivo del plano ya conoce su familia y su género (`CropPlacementItem.familyId`,
+    `genus`), y el motor de colisiones (`cropCollision`, `cropSpaceOccupancy.ts`) ya sabe si dos
+    círculos se solapan.
+- **Dependencias**: backend. Petición del 2026-12-06:
+  - Retirar cultivos por lotes indicando el motivo del fin (`harvested`, `dead` o retirado por
+    error, que no cuenta para la rotación) y la fecha del fin, en una sola operación atómica por
+    bancal y con OCC.
+  - Leer, paginado, el histórico de cultivos retirados de uno o varios bancales en un rango de
+    fechas: planta, familia y género (o algo para resolverlos sin pedir cada planta), posición,
+    radio, `sownAt`, fecha y motivo del fin y `growthStatus` final.
+- **Respuestas del back (2026-12-06)**, ya en el contrato:
+  - **Motivo obligatorio**: la retirada individual y la de lotes exigen motivo; un `DELETE` sin
+    motivo responde 400. «Eliminar» ya envía `mistake` en cada item, así que eliminar desde el
+    plano no depende de 6a.
+  - **Sin restaurar**: una retirada guardada no se puede deshacer; restaurar irá en una entrega
+    aparte, porque exige comprobar que el sitio sigue libre. Lo que hoy es eliminar por error pasa
+    a ser una retirada con motivo `mistake` (retirado por error), que nunca cuenta para la rotación. Un
+    motivo o una fecha equivocados se corrigen volviendo a colocar el cultivo como nuevo (con otro
+    id).
+  - **Fecha de fin solo al retirar**: es cuando el cultivo libera su sitio. Un cultivo `harvested`
+    o `dead` que se queda en el bancal sigue sin fecha y sigue ocupando espacio. Las cosechas
+    repetidas y la liberación de espacio por fecha quedan para más adelante.
+  - **Conservación**: los retirados se guardan siempre. El cálculo de rotación previsto por el back
+    mira 36 meses atrás.
+  - **Histórico por estancias**: cada estancia de un cultivo en un bancal es una entrada del
+    histórico de ese bancal. Si salió por un trasplante, aparece en el bancal de origen con motivo
+    `transplanted`, la fecha del trasplante y **sin `position`** (al trasplantar no se guarda dónde
+    estaba). Su estancia en el último bancal aparece al retirarlo. La estancia actual de un cultivo
+    activo nunca sale. Los retirados con `mistake` no salen salvo que se pidan expresamente.
+  - **Literal del motivo «retirado por error»**: `mistake` (acordado con el back el 2026-12-06).
+    Los motivos del enum son `harvested`, `dead`, `transplanted` y `mistake`; un motivo desconocido
+    se trata como «no disponible».
+  - **Agregado por zona o familia**: lo hará el back en una iteración posterior; en esta solo da el
+    histórico sin agregar, así que 6b calcula los avisos en el cliente.
 
-- La interfaz ofrece un modo de visualización dividida: a la izquierda el bancal con los cultivos de la temporada previa (modo histórico de solo lectura) y a la derecha el diseñador activo de la temporada en curso.
-- Ambas vistas sincronizan opcionalmente su nivel de zoom y desplazamiento para comparar celdas equivalentes con precisión.
-- El sistema alerta visualmente si el usuario intenta ubicar una especie de la misma familia botánica en una zona donde ya estuvo presente la temporada pasada (riesgo de fatiga de suelo o plagas endémicas).
-- Totalmente responsive: en pantallas reducidas se sustituye la división horizontal por un selector alternador accesible o pestañas de temporada.
-- Cobertura de tests unitarios e integración (AAA) para la detección de conflictos de rotación familiar.
-  **Riesgos / dependencias**:
-- Depende de la Iteración 3 (instancias de plantas con información temporal o estado histórico).
-- En el contrato de la API, las instancias históricas de cultivo se identifican por `instanceStatus: removed` o por fechas `plantedAt`/`removedAt`; la vista debe consumir estos datos sin crear esquemas artificiales.
-  **Prompt para /speckit.specify**:
+### 6a: Retirar un cultivo al terminar su ciclo
+
+- **Definition of Done**:
+  - Con uno o varios cultivos seleccionados en el modo siembra, la barra de selección ofrece
+    «Retirar del bancal (fin de ciclo)», separada de «Eliminar», que queda para los errores. Pide
+    el motivo (cosechado o muerto) y la fecha del fin (hoy por defecto, nunca anterior a la
+    siembra).
+  - La retirada entra en el borrador como el resto de cambios (contador, deshacer, rehacer,
+    descartar) y se envía al guardar con la operación del back, en un lote por bancal. Libera el
+    espacio en el plano.
+  - «Eliminar» envía el motivo `mistake`, que el back exige (ya hecho junto a la spec 063).
+  - Deshacer y descartar funcionan mientras la retirada no se ha guardado. Una vez guardada no se
+    puede deshacer: el diálogo de confirmación lo dice y explica que, si el motivo o la fecha están
+    mal, hay que volver a colocar el cultivo.
+  - Los rechazos (412, 409 `concurrentModification`, 400) usan los avisos de guardado existentes.
+  - Tests de borrador, historial, payload validado contra el contrato y flujo en la página. CI en
+    verde.
+- **Riesgos**:
+  - El historial de deshacer del modo siembra no debe ofrecer deshacer retiradas ya guardadas
+    (tras guardar, el historial ya se vacía hoy).
+- **Prompt para /speckit.specify**:
 
 ```
-Al planificar una nueva temporada de siembra, los usuarios no tienen forma de consultar directamente sobre el plano qué cultivos ocuparon cada zona del bancal en el ciclo anterior. Por qué: la rotación de cultivos es esencial para evitar el agotamiento de nutrientes específicos en el suelo y prevenir la acumulación de plagas y hongos característicos de una misma familia botánica si se repite en el mismo espacio año tras año. Qué necesitamos: una modalidad de visualización dividida que muestre en paralelo el bancal de la temporada pasada (en modo de consulta histórica) y el bancal de la temporada actual (en edición activa), permitiendo comparar celda a celda la ocupación del suelo y advirtiendo cuando se intente sembrar una planta de la misma familia botánica en un área recientemente ocupada por ella.
+En el plano de una ubicación, para sacar un cultivo que ha terminado su ciclo el usuario solo
+puede eliminarlo, y la eliminación no dice por qué sale: no se distingue una lechuga cosechada de
+un cultivo puesto por error. Además, si marca el cultivo como cosechado y lo elimina antes de
+guardar, se pierde el estado cosechado. El backend permite ya retirar cultivos por lotes con el
+motivo del fin (harvested, dead o mistake, retirado por error) y la fecha del fin (ver
+contracts/openapi.yaml). Por qué: la rotación de cultivos necesita un histórico fiable de qué
+ocupó cada zona y cuándo terminó; los cultivos quitados por error no deben contar. Resultado
+esperado: con uno o varios cultivos seleccionados en el modo siembra, la barra de selección
+ofrece «Retirar del bancal (fin de ciclo)», que pide el motivo y la fecha del fin (hoy por
+defecto) y libera el espacio; «Eliminar» queda para los errores y envía el motivo mistake,
+porque el servidor exige motivo en toda retirada. La retirada es un cambio pendiente más
+del borrador: cuenta, se deshace, se rehace, se descarta y se envía al guardar en un lote por
+bancal. Una vez guardada no se puede deshacer: el diálogo lo avisa y explica que, si el motivo o
+la fecha están mal, hay que volver a colocar el cultivo como nuevo. Los rechazos del servidor
+usan los avisos de guardado que ya existen.
+```
+
+### 6b: Aviso de rotación al sembrar
+
+- **Definition of Done**:
+  - El plano lee, en lote y con un número fijo de peticiones (como la iteración 7), el histórico
+    de cultivos retirados por fin de ciclo de los bancales de la ubicación dentro de la ventana de
+    rotación.
+    Pide `pagination[limit]=500` (acordado con el back el 2026-12-06: una ubicación normal cabe en
+    una petición) y solo pide más páginas, en paralelo, si `totalPages` es mayor que 1. El contrato
+    lo admite con `CropHistoryPagination` (máximo 500).
+  - Al sembrar (individual, brocha, duplicar o mover) una planta cuya familia ocupó esa zona
+    dentro de la ventana, la previsualización lo marca y se anuncia con texto accesible, sin
+    depender solo del color. Es un aviso: no impide sembrar.
+  - Un cultivo vivo puede mostrar con qué cultivo retirado choca: planta, familia y fecha del fin.
+  - Una capa del plano, activable desde el menú de capas, muestra de forma tenue las huellas de
+    los cultivos retirados en la ventana (solo las entradas con `position`).
+  - Cuando el back publique el histórico agregado por zona o familia, se valora sustituir el
+    cálculo del cliente.
+  - La detección es una función pura (solape de círculos más misma familia más dentro de la
+    ventana) con tests primero. CI en verde.
+- **Decisiones abiertas** (para `/speckit.clarify`):
+  - Ventana de rotación: el back prevé 36 meses en su cálculo. ¿Usamos esos 36 meses fijos, un
+    valor por familia o uno configurable?
+  - Entradas sin `position` (estancias que terminaron en un trasplante): ¿avisan para todo el
+    bancal («esta familia estuvo en este bancal») o se ignoran?
+  - ¿Qué cuenta como misma zona: solape de los radios vitales o un margen extra?
+  - ¿Solo familia o también género?
+  - ¿Cuentan los cultivos muertos igual que los cosechados?
+- **Prompt para /speckit.specify**:
+
+```
+Al sembrar en el plano de una ubicación, el usuario no sabe qué familias botánicas ocuparon antes
+cada zona del bancal, así que puede repetir familia en el mismo suelo sin darse cuenta. El
+backend ofrece ya el histórico de cultivos retirados de cada bancal, una entrada por estancia,
+con su planta, familia, posición, radio, motivo y fecha del fin; las estancias que terminaron en
+un trasplante llegan con motivo transplanted y sin posición, y los retirados con mistake no salen
+(ver contracts/openapi.yaml). Por qué: repetir familia en el
+mismo suelo agota los mismos nutrientes y acumula las plagas y enfermedades propias de esa
+familia. Resultado esperado: el plano lee el histórico de la ubicación con un número fijo de
+peticiones; al sembrar, duplicar o mover una planta cuya familia ocupó esa zona dentro de la
+ventana de rotación, la previsualización lo marca y se anuncia con texto accesible, sin impedir
+sembrar; una capa opcional muestra de forma tenue las huellas de los cultivos retirados. Los
+cultivos quitados por error no cuentan.
+```
+
+### 6c: Comparador de temporadas
+
+- **Definition of Done**:
+  - Vista dividida: a un lado el bancal en una temporada anterior elegida (solo lectura, con los
+    cultivos de esa temporada) y al otro el plano actual editable. El zoom y el desplazamiento se
+    pueden sincronizar.
+  - En pantallas estrechas se sustituye por pestañas de temporada accesibles, sin scroll
+    horizontal a 320 px.
+  - Reutiliza la lectura del histórico y la detección de 6b.
+  - Tests de integración y de accesibilidad. CI en verde.
+- **Dependencias**: 6b.
+- **Riesgos**: dibujar dos lienzos a la vez puede costar en móvil; medirlo antes de decidir si
+  se usa la vista dividida en tabletas.
+- **Prompt para /speckit.specify**:
+
+```
+Al planificar una temporada, el usuario quiere ver el bancal de una temporada anterior junto al
+plano actual para decidir dónde sembrar cada familia. El plano ya lee el histórico de cultivos
+retirados y avisa al repetir familia en la misma zona. Resultado esperado: una vista dividida con
+la temporada anterior elegida en solo lectura y el plano actual editable, con zoom y
+desplazamiento sincronizables; en pantallas estrechas, pestañas de temporada accesibles. Los
+avisos de rotación se ven en los dos lados.
 ```
 
 ## Iteración 7: Plano de ubicación con un número fijo de peticiones
@@ -1120,6 +1262,12 @@ harvested`. El layout siembra siempre en `planted` y ninguna pantalla permite ca
     deshacer.
   - No está claro si un cultivo muerto sigue ocupando espacio en el cálculo de colisiones de
     siembra del backend. El motor `cropCollision` del cliente debe seguir el mismo criterio.
+- **Peticiones al back (2026-12-06, spec 063)**:
+  - Registro de cosechas repetidas con fecha y cantidad, separado del estado de crecimiento:
+    `harvested` solo marca la cosecha final.
+  - Fecha en que un cultivo pasa a un estado terminado (`harvested` o `dead`).
+  - Aviso: el back prevé, sin fecha, que los cultivos terminados dejen de ocupar espacio. Antes
+    de desplegarlo cambiará el contrato; el front tendrá que ajustar `cropSpaceOccupancy.ts`.
 - **Prompt para /speckit.specify**:
   ```
   En el plano de una ubicación de agro-front no se puede cambiar el estado de crecimiento de un

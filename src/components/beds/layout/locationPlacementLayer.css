@@ -18,6 +18,38 @@
   fill: var(--color-primary);
 }
 
+.location-placement-layer__node--harvested .location-placement-layer__radius {
+  fill-opacity: 0;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 3;
+}
+
+.location-placement-layer__node--dead .location-placement-layer__radius,
+.location-placement-layer__node--unknown .location-placement-layer__radius {
+  fill-opacity: 0;
+  stroke: var(--color-fg-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 0.5 2.5;
+  stroke-linecap: round;
+}
+
+.location-placement-layer__harvested-mark {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+
+.location-placement-layer__dead-mark {
+  stroke: var(--color-fg-muted);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.location-placement-layer__node--unknown .location-placement-layer__center {
+  fill: var(--color-fg-muted);
+}
+
 .location-placement-layer__node--selected .location-placement-layer__radius {
   fill: var(--color-focus);
   fill-opacity: 0.28;
@@ -31,6 +63,12 @@
   fill: var(--color-focus);
   stroke: var(--color-bg-surface);
   stroke-width: 1;
+}
+
+.location-placement-layer__node--selected
+  .location-placement-layer__harvested-mark,
+.location-placement-layer__node--selected .location-placement-layer__dead-mark {
+  stroke: var(--color-focus);
 }
 
 .location-placement-layer__node--group .location-placement-layer__radius {

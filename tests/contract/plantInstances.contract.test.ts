@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  batchCreateCrops,
+  batchUpdateCrops
+} from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
 import {
   buildBatchPlacePlantInstancesRequest,
@@ -8,7 +12,11 @@ import {
   buildPlantInstance,
   buildUpdatePlantInstance
 } from '../fixtures/plantInstances/buildPlantInstance';
-import { lastRequest, stubFetchOk } from '../test-utils/stubFetch';
+import {
+  lastRequest,
+  requestBodyOf,
+  stubFetchOk
+} from '../test-utils/stubFetch';
 import {
   assertContractRequest,
   validateRequest,
@@ -24,6 +32,17 @@ describe('PlantInstanceResponse schema validation', () => {
 
     expect(violations).toEqual([]);
   });
+
+  it.each(['harvested', 'dead'] as const)(
+    'validates a PlantInstanceResponse with growth status %s',
+    (growthStatus) => {
+      const payload = JSON.parse(
+        JSON.stringify(buildPlantInstance({ growthStatus }))
+      );
+
+      expect(validateSchema('PlantInstanceResponse', payload)).toEqual([]);
+    }
+  );
 
   it('validates PlantInstanceResponse without position', () => {
     const rawFixture = buildPlantInstance();
@@ -321,5 +340,55 @@ describe('plant instances read by beds', () => {
     await expect(
       assertContractRequest({ url, method: 'GET', strictParameters: true })
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('planting draft batch payloads with growth status', () => {
+  const CROP_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+  const BED_ID = 'd3b07384-d113-48e0-bb12-f0183f05b0c8';
+  const PLANT_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['status only', { growthStatus: 'harvested' as const }],
+    [
+      'status and position',
+      { position: { x: 20, y: 15 }, growthStatus: 'dead' as const }
+    ],
+    ['position only', { position: { x: 80, y: 30 } }]
+  ])(
+    'sends a %s update that validates against BatchUpdatePlantInstancesRequest',
+    async (_label, change) => {
+      const fetchMock = stubFetchOk({ data: [] });
+
+      await batchUpdateCrops([{ id: CROP_ID, version: 3, ...change }]);
+
+      expect(
+        validateSchema(
+          'BatchUpdatePlantInstancesRequest',
+          requestBodyOf(fetchMock, 'PATCH')
+        )
+      ).toEqual([]);
+    }
+  );
+
+  it('sends a dead creation that validates against BatchPlacePlantInstancesRequest', async () => {
+    const fetchMock = stubFetchOk({ data: [] });
+
+    await batchCreateCrops(BED_ID, [
+      {
+        id: CROP_ID,
+        plantId: PLANT_ID,
+        position: { x: 10, y: 10 },
+        growthStatus: 'dead'
+      }
+    ]);
+
+    const body = requestBodyOf(fetchMock, 'POST');
+    expect(body).toMatchObject({ items: [{ growthStatus: 'dead' }] });
+    expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
   });
 });

@@ -12,6 +12,7 @@ import {
   transformLocalToGlobal
 } from '../../../../components/beds/associations/utils/cropAssociationGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { LayoutCatalogStatus } from './layoutCatalogQueries';
 import { withCatalogTaxonomy } from './layoutCatalogTaxonomy';
@@ -44,8 +45,15 @@ function toGlobalCropPoint(
     genus: crop.genus,
     x: globalPos.x,
     y: globalPos.y,
-    vitalRadius: crop.vitalRadius
+    vitalRadius: crop.vitalRadius,
+    growthStatus: crop.growthStatus
   };
+}
+
+function isAssociationCandidate(point: AssociationCropPoint): boolean {
+  return (
+    point.growthStatus === undefined || isLivingGrowthStatus(point.growthStatus)
+  );
 }
 
 function toGlobalCropPoints(
@@ -92,7 +100,7 @@ export function useLocationCropAssociations(
   const links = useMemo(
     () =>
       computeActiveAssociationLinks({
-        crops: classifiedPoints,
+        crops: classifiedPoints.filter(isAssociationCandidate),
         relationIndex,
         options
       }),

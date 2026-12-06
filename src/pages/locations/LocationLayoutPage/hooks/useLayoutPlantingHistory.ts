@@ -1,8 +1,17 @@
 import { useCallback, useMemo } from 'react';
 
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  Coordinates,
+  CropGrowthStatus
+} from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import { useLayoutEditHistory, type EditAction } from './useLayoutEditHistory';
+import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import type { CropStatusUpdate } from './layoutPlantingDraftStatus';
+import {
+  useLayoutEditHistory,
+  type CropStatusTransition,
+  type EditAction
+} from './useLayoutEditHistory';
 import type { LayoutCreateInput } from './layoutPlantingOperations';
 
 export type CropMoveInput = {
@@ -19,6 +28,7 @@ export interface PlantingDraftOps {
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly removeCrops: (ids: readonly string[]) => void;
   readonly restoreCrops: (crops: readonly CropPlacementItem[]) => void;
+  readonly setCropStatuses: (updates: readonly CropStatusUpdate[]) => void;
 }
 
 export interface LayoutPlantingHistory {
@@ -29,12 +39,23 @@ export interface LayoutPlantingHistory {
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly removeCrops: (ids: readonly string[]) => void;
+  readonly changeCropsStatus: (
+    ids: readonly string[],
+    status: CropGrowthStatus
+  ) => void;
   readonly canUndo: boolean;
   readonly undo: () => void;
   readonly canRedo: boolean;
   readonly redo: () => void;
   readonly clear: () => void;
   readonly reset: () => void;
+}
+
+function toStatusUpdates(
+  changes: readonly CropStatusTransition[],
+  side: 'from' | 'to'
+): readonly CropStatusUpdate[] {
+  return changes.map((change) => ({ id: change.cropId, status: change[side] }));
 }
 
 export function useLayoutPlantingHistory(
@@ -46,7 +67,8 @@ export function useLayoutPlantingHistory(
     moveCrop: draftMoveCrop,
     moveCrops: draftMoveCrops,
     removeCrops: draftRemoveCrops,
-    restoreCrops: draftRestoreCrops
+    restoreCrops: draftRestoreCrops,
+    setCropStatuses: draftSetCropStatuses
   } = draft;
 
   const findCrop = useCallback(
@@ -77,9 +99,20 @@ export function useLayoutPlantingHistory(
         draftRestoreCrops(action.crops);
         return () => draftRemoveCrops(action.crops.map((crop) => crop.id));
       }
+      if (action.type === 'change-crop-status') {
+        draftSetCropStatuses(toStatusUpdates(action.changes, 'from'));
+        return () =>
+          draftSetCropStatuses(toStatusUpdates(action.changes, 'to'));
+      }
       return undefined;
     },
-    [draftMoveCrop, draftRemoveCrops, draftRestoreCrops, findCrop]
+    [
+      draftMoveCrop,
+      draftRemoveCrops,
+      draftRestoreCrops,
+      draftSetCropStatuses,
+      findCrop
+    ]
   );
 
   const { push, canUndo, undo, canRedo, redo, clear, reset } =
@@ -159,6 +192,21 @@ export function useLayoutPlantingHistory(
     [draftRemoveCrops, findCrop, push]
   );
 
+  const changeCropsStatus = useCallback(
+    (ids: readonly string[], status: CropGrowthStatus): void => {
+      const changes = ids.flatMap((cropId): CropStatusTransition[] => {
+        const from = findCrop(cropId)?.growthStatus;
+        return from && isKnownGrowthStatus(from) && from !== status
+          ? [{ cropId, from, to: status }]
+          : [];
+      });
+      if (changes.length === 0) return;
+      draftSetCropStatuses(toStatusUpdates(changes, 'to'));
+      push({ type: 'change-crop-status', changes });
+    },
+    [draftSetCropStatuses, findCrop, push]
+  );
+
   return useMemo(
     () => ({
       addCrop,
@@ -166,6 +214,7 @@ export function useLayoutPlantingHistory(
       moveCrop,
       moveCrops,
       removeCrops,
+      changeCropsStatus,
       canUndo,
       undo,
       canRedo,
@@ -179,6 +228,7 @@ export function useLayoutPlantingHistory(
       moveCrop,
       moveCrops,
       removeCrops,
+      changeCropsStatus,
       canUndo,
       undo,
       canRedo,

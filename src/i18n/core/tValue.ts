@@ -5,6 +5,7 @@ export type ValueGroup =
   | 'anomaly.categoryValues'
   | 'anomaly.remedyPurposeValues'
   | 'anomaly.statusValues'
+  | 'bed.placement.growthStatusValues'
   | 'gardenInput.categoryValues'
   | 'gardenInput.actionValues'
   | 'gardenInput.dosageMethodValues'

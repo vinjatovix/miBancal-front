@@ -268,7 +268,29 @@ export const bedsMessages = {
       discard_message:
         'Tienes cambios de disposición sin guardar. Si continúas, se perderán.',
       discard_confirm: 'Descartar',
-      discard_cancel: 'Seguir editando'
+      discard_cancel: 'Seguir editando',
+      growth_status_label: 'Estado de {name}',
+      growth_status_label_many: 'Estado de {count} cultivos',
+      growth_status_mixed: 'Varios estados',
+      growth_status_final_hint:
+        'Estado final: ya no cuenta como vivo. Si es un error, elige otro estado',
+      growth_status_unknown_hint:
+        'Este estado no se puede cambiar desde la app',
+      growth_status_unknown_skipped:
+        'Los cultivos con estado no disponible no cambiarán',
+      growth_status_confirm_title: '¿Marcar {name} como {status}?',
+      growth_status_confirm_title_many:
+        '¿Cambiar el estado de {count} cultivos a «{status}»?',
+      growth_status_confirm_intro: 'Un cultivo cosechado o muerto:',
+      growth_status_confirm_not_living: 'deja de contar como cultivo vivo;',
+      growth_status_confirm_no_associations: 'no muestra asociaciones;',
+      growth_status_confirm_no_transplant: 'no se puede trasplantar;',
+      growth_status_confirm_no_reminders: 'no admite recordatorios nuevos.',
+      growth_status_confirm_reversible:
+        'Si te equivocas, puedes volver a cambiar el estado',
+      growth_status_confirm_harvest_note:
+        'Úsalo solo al final del cultivo. No sirve para cosechas parciales ni repetidas',
+      growth_status_confirm_action: 'Marcar como {status}'
     },
     cardinal: {
       compass_hud_label: 'Brújula y orientación cardinal',
@@ -296,6 +318,14 @@ export const bedsMessages = {
       edge_west_label: 'Lado orientado al Oeste'
     },
     placement: {
+      growthStatusValues: {
+        seeded: 'Sembrado',
+        planted: 'Plantado',
+        growing: 'Creciendo',
+        harvested: 'Cosechado (cultivo terminado)',
+        dead: 'Muerto',
+        unknown: 'No disponible'
+      },
       palette_title: 'Catálogo botánico',
       palette_open: 'Abrir catálogo de plantas',
       palette_close: 'Cerrar catálogo de plantas',
@@ -323,6 +353,11 @@ export const bedsMessages = {
       crop_label_conflict: '{name}, en {x}, {y} centímetros, impide guardar',
       crop_label_conflict_peer:
         '{name}, en {x}, {y} centímetros, choca con un cultivo que impide guardar',
+      crop_label_with_status: '{name}, {status}, en {x}, {y} centímetros',
+      crop_label_conflict_with_status:
+        '{name}, {status}, en {x}, {y} centímetros, impide guardar',
+      crop_label_conflict_peer_with_status:
+        '{name}, {status}, en {x}, {y} centímetros, choca con un cultivo que impide guardar',
       crop_species: '{name}',
       no_changes: 'Sin cambios pendientes',
       saving: 'Guardando...',

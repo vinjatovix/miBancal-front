@@ -30,6 +30,10 @@ import {
   stubFetchByRequest,
   type FetchMock
 } from '../../../test-utils/stubFetch';
+import {
+  restorePointerCapture,
+  stubPointerCapture
+} from '../../../test-utils/pointerCapture';
 
 const PATH = '/locations/:id/layout';
 const MAX_IDS_PER_REQUEST = 100;
@@ -86,27 +90,6 @@ function idsOf(url: string, kind: ReadKind): string[] {
 
 function lastReadIds(fetchMock: FetchMock, kind: ReadKind): string[] {
   return idsOf(readUrls(fetchMock, kind).at(-1) ?? '', kind);
-}
-
-const POINTER_CAPTURE_METHODS = [
-  'setPointerCapture',
-  'hasPointerCapture',
-  'releasePointerCapture'
-] as const;
-
-function stubPointerCapture(): void {
-  for (const method of POINTER_CAPTURE_METHODS) {
-    Object.defineProperty(Element.prototype, method, {
-      configurable: true,
-      value: vi.fn(() => false)
-    });
-  }
-}
-
-function restorePointerCapture(): void {
-  for (const method of POINTER_CAPTURE_METHODS) {
-    Reflect.deleteProperty(Element.prototype, method);
-  }
 }
 
 function persistentQueryClient(): QueryClient {

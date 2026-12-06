@@ -82,6 +82,11 @@ export default function LocationLayoutTopStack({
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
           disabled={placement.isSaving}
+          selectedCrops={placement.selectedCrops.map((crop) => ({
+            name: crop.commonName,
+            status: crop.growthStatus
+          }))}
+          onChangeCropStatus={placement.changeSelectedCropsStatus}
         />
       )}
 
