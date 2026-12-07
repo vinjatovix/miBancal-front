@@ -51,14 +51,14 @@ export default function EmergenceWindowCard({
     <li className="outlook-card">
       <article className="outlook-card__article" aria-labelledby={titleId}>
         <header className="outlook-card__header">
-          <h3 id={titleId} className="outlook-card__title">
+          <h4 id={titleId} className="outlook-card__title">
             <Link
               to={`/anomalies/${window.slug}`}
               className="outlook-card__link"
             >
               {window.name}
             </Link>
-          </h3>
+          </h4>
           {window.scientificName && (
             <ScientificName>{window.scientificName}</ScientificName>
           )}

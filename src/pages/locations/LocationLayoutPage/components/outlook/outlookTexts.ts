@@ -29,7 +29,7 @@ function describePastDistance(daysAgo: number): string {
     : t('anomalyOutlook.threshold.distance.daysAgo_other', { count: daysAgo });
 }
 
-function describeDistance(days: number): string {
+export function describeDistance(days: number): string {
   if (Number.isNaN(days)) return t('anomalyOutlook.threshold.distance.unknown');
   if (days === 0) return t('anomalyOutlook.threshold.distance.today');
   if (days === 1) return t('anomalyOutlook.threshold.distance.tomorrow');

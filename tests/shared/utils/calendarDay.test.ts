@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  calendarDayOfMonth,
   calendarDaysBetween,
+  calendarIsoWeekday,
   formatCalendarDay
 } from '../../../src/shared/utils/calendarDay';
 
@@ -23,6 +25,37 @@ describe('calendarDaysBetween', () => {
 
   it('is not a number when a day is not a calendar day', () => {
     expect(calendarDaysBetween('2026-12-06', '2026-12-06T00:00:00Z')).toBeNaN();
+  });
+});
+
+describe('calendarDayOfMonth', () => {
+  it.each([
+    ['2026-12-06', 6],
+    ['2026-12-31', 31],
+    ['2027-01-01', 1],
+    ['2028-02-29', 29]
+  ])('reads the day of the month of %s', (date, expected) => {
+    expect(calendarDayOfMonth(date)).toBe(expected);
+  });
+
+  it('is not a number when the value is not a calendar day', () => {
+    expect(calendarDayOfMonth('2026-12-06T00:00:00Z')).toBeNaN();
+  });
+});
+
+describe('calendarIsoWeekday', () => {
+  it.each([
+    ['2026-11-30', 1],
+    ['2026-12-03', 4],
+    ['2026-12-06', 7],
+    ['2027-01-01', 5],
+    ['2028-02-29', 2]
+  ])('reads the weekday of %s counting Monday as 1', (date, expected) => {
+    expect(calendarIsoWeekday(date)).toBe(expected);
+  });
+
+  it('is not a number when the value is not a calendar day', () => {
+    expect(calendarIsoWeekday('2026-12-06T00:00:00Z')).toBeNaN();
   });
 });
 
@@ -68,4 +101,33 @@ describe.each(EXTREME_TIME_ZONES)('calendar days in %s', (timeZone) => {
     expect(formatInZone('2026-12-06', '2026-12-06')).toBe('6 de diciembre');
     expect(formatInZone('2027-01-03', '2026-12-06')).toBe('3 de enero de 2027');
   });
+
+  it.each([
+    ['2026-12-06', 6],
+    ['2026-12-31', 31],
+    ['2027-01-01', 1],
+    ['2028-02-29', 29]
+  ])(
+    'reads the day of the month of %s without shifting it when loaded in that zone',
+    async (date, expected) => {
+      const { calendarDayOfMonth: dayOfMonthInZone } =
+        await import('../../../src/shared/utils/calendarDay');
+
+      expect(dayOfMonthInZone(date)).toBe(expected);
+    }
+  );
+
+  it.each([
+    ['2026-11-30', 1],
+    ['2026-12-06', 7],
+    ['2027-01-01', 5]
+  ])(
+    'reads the weekday of %s without shifting it when loaded in that zone',
+    async (date, expected) => {
+      const { calendarIsoWeekday: weekdayInZone } =
+        await import('../../../src/shared/utils/calendarDay');
+
+      expect(weekdayInZone(date)).toBe(expected);
+    }
+  );
 });

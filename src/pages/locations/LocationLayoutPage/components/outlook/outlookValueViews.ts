@@ -4,15 +4,21 @@ import {
   EMERGENCE_NO_DATE_REASONS,
   EMERGENCE_POINTS,
   HEMISPHERES,
+  INFECTION_DAY_STATES,
+  INFECTION_EVENT_TIMINGS,
   OUTLOOK_ATTENTIONS,
   OUTLOOK_UNAVAILABLE_REASONS,
   REMEDY_PURPOSES,
+  WEATHER_RISK_CATEGORIES,
   type AnomalyOutlookUnavailableReason,
   type EmergenceFlightState,
   type EmergenceNoDateReason,
   type EmergencePoint,
   type Hemisphere,
-  type OutlookAttention
+  type InfectionDayState,
+  type InfectionEventTiming,
+  type OutlookAttention,
+  type WeatherRiskCategory
 } from '../../../../../types/Location/AnomalyOutlook';
 
 export type UnknownValue = 'unknown';
@@ -25,6 +31,9 @@ export type PointView = EmergencePoint | UnknownValue;
 export type FlightStateView = EmergenceFlightState | UnknownValue;
 export type NoDateReasonView = EmergenceNoDateReason | UnknownValue;
 export type RemedyPurposeView = RemedyPurpose | UnknownValue;
+export type CategoryView = WeatherRiskCategory | UnknownValue;
+export type InfectionDayView = InfectionDayState | UnknownValue;
+export type InfectionTimingView = InfectionEventTiming | UnknownValue;
 
 function knownOrUnknown<T extends string>(
   known: readonly T[],
@@ -59,4 +68,16 @@ export function toNoDateReasonView(value: string): NoDateReasonView {
 
 export function toRemedyPurposeView(value: string): RemedyPurposeView {
   return knownOrUnknown(REMEDY_PURPOSES, value);
+}
+
+export function toCategoryView(value: string): CategoryView {
+  return knownOrUnknown(WEATHER_RISK_CATEGORIES, value);
+}
+
+export function toInfectionDayView(value: string): InfectionDayView {
+  return knownOrUnknown(INFECTION_DAY_STATES, value);
+}
+
+export function toInfectionTimingView(value: string): InfectionTimingView {
+  return knownOrUnknown(INFECTION_EVENT_TIMINGS, value);
 }

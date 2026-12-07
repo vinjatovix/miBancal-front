@@ -532,5 +532,11 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     bg: 'surface-container-low',
     threshold: 'non-text',
     usage: 'Borde del vuelo destacado de la perspectiva de plagas'
+  },
+  {
+    fg: 'bg-surface',
+    bg: 'info-icon',
+    threshold: 'non-text',
+    usage: 'Símbolo de criterios sobre día en temporada de la franja de riesgos'
   }
 ];

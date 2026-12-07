@@ -1169,21 +1169,23 @@ peticiones al entrar en una ubicación de ejemplo y falla si se pasa del presupu
 
 # Roadmap del objetivo: Avisos de plagas y enfermedades según el clima
 
-> **Estado a 2026-12-06**: el backend ha cerrado con su forma final dos contratos: la perspectiva
+> **Estado a 2026-12-07**: el backend ha cerrado con su forma final dos contratos: la perspectiva
 > de plagas y enfermedades de una ubicación (`GET /api/v1/locations/{id}/anomaly-outlook`) y los
 > recordatorios (`/api/v1/reminders` y `/api/v1/reminders/{id}`), que ya se enlazan con las
-> anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día,
-> pero en `src/` todavía no hay ningún tipo, servicio ni fixture de la perspectiva ni de los
-> recordatorios. La Iteración 1 está hecha (spec 063). Este bloque se apoya en lo ya entregado:
-> la pestaña Clima del layout (specs 057 y 058), los remedios enlazados y las fuentes de las
-> anomalías (059 y 060) y las anomalías y el perfil térmico en la ficha de planta (061).
+> anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día.
+> Las iteraciones 1 (spec 063), 2 (spec 067) y 3 (spec 068) están hechas: la perspectiva ya tiene
+> tipos, servicio, hook, fixtures y la pestaña «Plagas y enfermedades», que pinta las ventanas de
+> emergencia y los riesgos por el clima. De los recordatorios todavía no hay nada en `src/`.
+> Este bloque se apoya en lo ya entregado: la pestaña Clima del layout (specs 057 y 058), los
+> remedios enlazados y las fuentes de las anomalías (059 y 060) y las anomalías y el perfil térmico
+> en la ficha de planta (061).
 
 | It. | Título                                        | Estado    | Evidencia / estado actual                                                                                                       |
 | --- | --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Cultivos cosechados y muertos                 | Hecha     | Spec 063 (`063-crop-growth-status`): estado de crecimiento editable en el plano, con `dead` y confirmación de estados finales.  |
-| 2   | Perspectiva de la zona y ventanas de plagas   | Pendiente | Ni tipos ni servicio de `anomaly-outlook`.                                                                                      |
-| 3   | Condiciones favorables día a día              | Pendiente | Depende de la 2.                                                                                                                |
-| 4   | Mis cultivos amenazados                       | Pendiente | Depende de la 2.                                                                                                                |
+| 2   | Perspectiva de la zona y ventanas de plagas   | Hecha     | Spec 067 (`067-pest-emergence-outlook`): pestaña «Plagas y enfermedades» con las ventanas de emergencia por vuelos y atención.  |
+| 3   | Riesgo por el clima día a día                 | Hecha     | Spec 068 (`068-favourable-conditions-strip`): sección «Riesgos por el clima» con franja de días y condiciones de infección.     |
+| 4   | Mis cultivos amenazados                       | Pendiente | Desbloqueada. `affectedCrops` y `cropsWithoutAnomalyList` ya llegan en la respuesta de la 2, pero no se pintan.                 |
 | 5   | Fichas conectadas: plantas afectadas          | Parcial   | Remedios en la ficha (`include=remedies`) e insumo → anomalías hechos (059 y 060). Faltan `filter[anomaly]` y el 409 al borrar. |
 | 6   | Agenda de recordatorios                       | Pendiente | Ni tipos, ni servicio, ni ruta de `/api/v1/reminders`.                                                                          |
 | 7   | Del aviso a la acción: planificar tratamiento | Pendiente | Depende de la 4 y la 6.                                                                                                         |
@@ -1288,8 +1290,16 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 2: Perspectiva de la zona y ventanas de plagas
 
-- **Estado (2026-12-02)**: pendiente. Ni tipos, ni servicio, ni vista de
-  `GET /api/v1/locations/{id}/anomaly-outlook`.
+- **Estado (2026-12-06)**: hecha (spec 067, `067-pest-emergence-outlook`). Diferencias con la
+  Definition of Done de abajo:
+  - El contrato cambió durante la iteración: cada `EmergenceWindow` trae `flights` (1–5 vuelos
+    `EmergenceFlightOutlook` con `generation`, `state` y sus umbrales) en lugar de `thresholds`.
+    La tarjeta destaca el vuelo en curso o el siguiente previsto y resume los demás.
+  - Los tipos viven en `src/types/Location/AnomalyOutlook.ts`, no en `src/types/AnomalyOutlook/`.
+    El hook es `useAnomalyOutlook(locationId, active)`, con `ANOMALY_OUTLOOK_QUERY_DEFAULTS`
+    (10 minutos vigente, 1 hora en caché).
+  - No se pinta un contenedor de acciones vacío: la iteración 7 añadirá un pie a la tarjeta sin
+    reestructurarla.
 - **Valor entregado**: dentro de su ubicación, el usuario ve qué plagas empiezan a aparecer según
   los grados-día acumulados en su zona, ordenadas por lo que urge vigilarlas, con su ficha y sus
   remedios a un clic.
@@ -1353,14 +1363,27 @@ recalcular el riesgo en el cliente.
   el nivel de atención. Nunca habla de infección ni de diagnóstico.
   ```
 
-## Iteración 3: Condiciones favorables día a día
+## Iteración 3: Riesgo por el clima día a día
 
-- **Estado (2026-12-02)**: pendiente.
+- **Estado (2026-12-07)**: hecha (spec 068, `068-favourable-conditions-strip`). Diferencias con la
+  Definition of Done de abajo:
+  - El contrato cambió antes de empezar: `weatherRisks` sustituye a `favourableConditions`. Cada
+    entrada trae la temporada de riesgo (`inSeason` por día) y, si la ficha tiene criterios, el
+    estado de cada día frente a ellos (`met`, `notMet`, `withoutWeather`) y sus
+    `infectionEvents`. La redacción pasa a «condiciones de infección: inspecciona o protege»;
+    «infección» solo aparece dentro de «condiciones de infección».
+  - La franja no tiene scroll ni agrupa el pasado: los 23 días van en una fila con celdas de
+    unos 10 px a 320 px (padding del panel y de las tarjetas a `--space-sm` por debajo de
+    768 px). Es una lista con nombre y un texto oculto por día, sin paradas de teclado.
+  - Hueco pendiente del backend: un día de temporada con temperatura media desconocida llega
+    como `inSeason: false` y, sin criterios, no se distingue de uno fuera de temporada. La
+    leyenda lo aclara («Fuera de temporada, o sin temperatura media conocida»).
 - **Valor entregado**: el usuario ve qué enfermedades y plagas han tenido o tendrán condiciones
   favorables en los 7 días anteriores y los 16 siguientes, para inspeccionar o proteger a tiempo.
 - **Definition of Done**:
   - Sección de condiciones favorables en la vista de la iteración 2, con la misma ordenación por
-    `attention` y los mismos componentes compartidos de remedios, enlaces y zona de acciones.
+    `attention` y los mismos componentes compartidos de atención, remedios y enlaces. La tarjeta
+    queda lista para el pie de acciones de la iteración 7, como las de emergencia.
   - Una franja de hasta 23 días por entrada, con cada día favorable, no favorable o sin datos.
     `asOf` se marca como hoy y se distingue lo ya ocurrido de la previsión. Accesible: no solo
     color, y con una alternativa en tabla o lista para lector de pantalla.

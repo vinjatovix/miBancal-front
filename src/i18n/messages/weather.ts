@@ -6,7 +6,8 @@ export const weatherMessages = {
       group: 'Vistas de la ubicación',
       plano: 'Plano',
       clima: 'Clima',
-      plagas: 'Plagas y enfermedades'
+      plagas: 'Plagas y enfermedades',
+      plagasShort: 'Plagas'
     },
     subviews: {
       group: 'Tipo de consulta del clima',

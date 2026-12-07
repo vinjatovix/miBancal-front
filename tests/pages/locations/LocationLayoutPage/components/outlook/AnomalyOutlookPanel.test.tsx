@@ -11,7 +11,9 @@ import { ApiError } from '../../../../../../src/shared/errors/ApiError';
 import type { AnomalyOutlook } from '../../../../../../src/types/Location/AnomalyOutlook';
 import {
   buildAnomalyOutlook,
+  buildEmergenceWindow,
   buildUnavailableAnomalyOutlook,
+  buildWeatherRiskEntry,
   unknownValue
 } from '../../../../../fixtures/locations/buildAnomalyOutlook';
 
@@ -37,6 +39,16 @@ function renderPanel(query: OutlookQuery) {
 }
 
 const SERVER_ERROR = new ApiError('Server error', 500);
+const EMERGENCE_TITLE = 'Plagas que empiezan a aparecer';
+const WEATHER_RISKS_TITLE = 'Riesgos por el clima';
+
+function sectionHeading(name: string): HTMLElement {
+  return screen.getByRole('heading', { level: 3, name });
+}
+
+function queryWeatherRisksHeading(): HTMLElement | null {
+  return screen.queryByRole('heading', { name: WEATHER_RISKS_TITLE });
+}
 const LOADER_TEXT =
   'Calculando la perspectiva de tu zona. La primera consulta puede tardar unos segundos.';
 
@@ -171,5 +183,96 @@ describe('AnomalyOutlookPanel - unavailable and empty', () => {
       screen.getByText('No hay plagas con modelo de emergencia en el catálogo.')
     ).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/sin riesgo/i);
+  });
+});
+
+describe('AnomalyOutlookPanel - sections', () => {
+  it.each(['now', 'none'] as const)(
+    'shows the emergence section before the weather risks section when the risks attention is %s',
+    (attention) => {
+      renderPanel(
+        queryResult({
+          data: buildAnomalyOutlook({
+            emergenceWindows: [buildEmergenceWindow({ attention: 'none' })],
+            weatherRisks: [buildWeatherRiskEntry({ attention })]
+          }),
+          isFetching: false
+        })
+      );
+
+      const emergence = sectionHeading(EMERGENCE_TITLE);
+      const weatherRisks = sectionHeading(WEATHER_RISKS_TITLE);
+      expect(
+        emergence.compareDocumentPosition(weatherRisks) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('region', { name: EMERGENCE_TITLE })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('region', { name: WEATHER_RISKS_TITLE })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it.each<[string, OutlookQuery]>([
+    ['loading', queryResult()],
+    [
+      'failing',
+      queryResult({ isFetching: false, isError: true, error: SERVER_ERROR })
+    ],
+    [
+      'unavailable',
+      queryResult({ data: buildUnavailableAnomalyOutlook(), isFetching: false })
+    ]
+  ])('shows no weather risks section while %s', (_label, query) => {
+    renderPanel(query);
+
+    expect(queryWeatherRisksHeading()).not.toBeInTheDocument();
+  });
+
+  it('keeps the empty emergence section when there are only weather risks', () => {
+    renderPanel(
+      queryResult({
+        data: buildAnomalyOutlook({
+          emergenceWindows: [],
+          weatherRisks: [buildWeatherRiskEntry()]
+        }),
+        isFetching: false
+      })
+    );
+
+    expect(
+      screen.getByRole('region', { name: EMERGENCE_TITLE })
+    ).toHaveTextContent(
+      'No hay plagas con modelo de emergencia en el catálogo.'
+    );
+    expect(
+      screen.getByRole('article', { name: 'Mildiu de la vid' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows the same pest in both sections', () => {
+    renderPanel(
+      queryResult({
+        data: buildAnomalyOutlook({
+          emergenceWindows: [
+            buildEmergenceWindow({ slug: 'arana-roja', name: 'Araña roja' })
+          ],
+          weatherRisks: [
+            buildWeatherRiskEntry({
+              slug: 'arana-roja',
+              name: 'Araña roja',
+              category: 'pest'
+            })
+          ]
+        }),
+        isFetching: false
+      })
+    );
+
+    expect(screen.getAllByRole('article', { name: 'Araña roja' })).toHaveLength(
+      2
+    );
   });
 });

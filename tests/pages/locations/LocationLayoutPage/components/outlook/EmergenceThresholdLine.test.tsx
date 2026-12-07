@@ -118,7 +118,7 @@ describe('EmergenceThresholdLine', () => {
     [
       'not reached within a year',
       buildThresholdNoDate('notReachedWithinYear'),
-      'Deja de aparecer: sin fecha: no se alcanza en el próximo año'
+      'Deja de aparecer: sin fecha: no llega esta temporada'
     ],
     [
       'an unknown no-date reason',

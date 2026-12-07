@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   toAttentionView,
+  toCategoryView,
   toFlightStateView,
   toHemisphereView,
+  toInfectionDayView,
+  toInfectionTimingView,
   toNoDateReasonView,
   toPointView,
   toRemedyPurposeView,
@@ -29,7 +32,18 @@ const NORMALIZERS: ReadonlyArray<
       'notReachedWithinYear'
     ]
   ],
-  ['toRemedyPurposeView', toRemedyPurposeView, ['preventive', 'curative']]
+  ['toRemedyPurposeView', toRemedyPurposeView, ['preventive', 'curative']],
+  ['toCategoryView', toCategoryView, ['disease', 'pest']],
+  [
+    'toInfectionDayView',
+    toInfectionDayView,
+    ['met', 'notMet', 'withoutWeather']
+  ],
+  [
+    'toInfectionTimingView',
+    toInfectionTimingView,
+    ['ended', 'underWay', 'expected']
+  ]
 ];
 
 describe.each(NORMALIZERS)('%s', (_name, normalize, known) => {

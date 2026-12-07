@@ -21,7 +21,7 @@ import {
 } from '../../../../../fixtures/locations/buildAnomalyOutlook';
 
 function remediesBlock(): HTMLElement {
-  const heading = screen.getByRole('heading', { level: 4, name: 'Remedios' });
+  const heading = screen.getByRole('heading', { level: 5, name: 'Remedios' });
   if (!heading.parentElement) throw new Error('Missing remedies block');
   return heading.parentElement;
 }
@@ -47,7 +47,7 @@ describe('EmergenceWindowCard - summary', () => {
       screen.getByRole('article', { name: 'Pulgón verde' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 3, name: 'Pulgón verde' })
+      screen.getByRole('heading', { level: 4, name: 'Pulgón verde' })
     ).toBeInTheDocument();
   });
 

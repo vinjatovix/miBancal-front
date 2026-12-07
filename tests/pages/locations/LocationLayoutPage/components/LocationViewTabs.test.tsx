@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,20 @@ describe('LocationViewTabs', () => {
 
     expect(tab).toHaveAttribute('id', `location-view-tab-${key}`);
     expect(tab).toHaveAttribute('aria-controls', `location-view-panel-${key}`);
+  });
+
+  it('keeps the full name of the pests tab next to its short label', () => {
+    render(<StatefulTabs initial="plano" />);
+
+    const tab = screen.getByRole('tab', { name: 'Plagas y enfermedades' });
+
+    expect(within(tab).getByText('Plagas')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(within(tab).getByText('Plagas y enfermedades')).not.toHaveAttribute(
+      'aria-hidden'
+    );
   });
 
   it('selects the active tab and leaves it as the only tab stop', () => {

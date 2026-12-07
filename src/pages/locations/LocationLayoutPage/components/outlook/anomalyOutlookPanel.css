@@ -17,6 +17,18 @@
   color: var(--color-fg-muted);
 }
 
+.outlook-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.outlook-section__title {
+  margin: 0;
+  font: var(--type-headline-sm);
+}
+
 .outlook-header {
   display: flex;
   flex-direction: column;
@@ -265,6 +277,10 @@
   gap: var(--space-sm);
 }
 
+.outlook-disclosure__heading {
+  margin: 0;
+}
+
 .outlook-disclosure__content {
   align-self: stretch;
 }
@@ -377,8 +393,26 @@
   color: var(--color-fg-muted);
 }
 
+@media (max-width: 767px) {
+  .anomaly-outlook-panel {
+    padding: var(--space-xs) var(--space-sm);
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .outlook-card__article {
+    padding: var(--space-sm);
+  }
+}
+
 @media (min-width: 768px) {
   .outlook-list__cards {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+
+  .outlook-list--single-column .outlook-list__cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

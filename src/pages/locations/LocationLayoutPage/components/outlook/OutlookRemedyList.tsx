@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { t } from '../../../../../i18n/core/t';
 import { keyedByContent } from '../../../../../shared/utils/keyedByContent';
-import type { OutlookRemedyView } from './emergenceOutlookView';
+import type { OutlookRemedyView } from './outlookRemedyView';
 import { describeRemedyPurposes } from './outlookTexts';
 
 export interface OutlookRemedyListProps {
@@ -15,9 +15,9 @@ export default function OutlookRemedyList({
 }: OutlookRemedyListProps): JSX.Element {
   return (
     <div className="outlook-remedies">
-      <h4 className="outlook-remedies__title">
+      <h5 className="outlook-remedies__title">
         {t('anomalyOutlook.remedies.title')}
-      </h4>
+      </h5>
       {remedies.length === 0 ? (
         <p className="outlook-remedies__empty">
           {t('anomalyOutlook.remedies.empty')}
