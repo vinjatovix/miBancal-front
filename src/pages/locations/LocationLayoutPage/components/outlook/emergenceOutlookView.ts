@@ -2,25 +2,18 @@ import type {
   AnomalyOutlook,
   AnomalyOutlookAvailable,
   AnomalyOutlookUnavailable,
-  EmergenceWindow,
-  OutlookRemedy
+  EmergenceWindow
 } from '../../../../../types/Location/AnomalyOutlook';
 import { toFlightViews, type EmergenceFlightView } from './emergenceFlightView';
+import { groupByAttention } from './outlookOrdering';
+import { toRemedyView, type OutlookRemedyView } from './outlookRemedyView';
 import {
   toAttentionView,
   toHemisphereView,
-  toRemedyPurposeView,
   toUnavailableReasonView,
   type AttentionView,
-  type RemedyPurposeView,
   type UnavailableReasonView
 } from './outlookValueViews';
-
-export interface OutlookRemedyView {
-  readonly slug: string;
-  readonly name: string;
-  readonly purposes: readonly RemedyPurposeView[];
-}
 
 export interface EmergenceWindowView {
   readonly slug: string;
@@ -48,30 +41,6 @@ export type EmergenceOutlookView =
       readonly total: number;
     };
 
-const ATTENTION_RANK: Record<AttentionView, number> = {
-  now: 0,
-  soon: 1,
-  watch: 2,
-  none: 3,
-  unknown: 4
-};
-
-const PROMINENT_ATTENTIONS: ReadonlySet<AttentionView> = new Set([
-  'now',
-  'soon',
-  'watch'
-]);
-
-const NAME_COLLATOR = new Intl.Collator('es', { sensitivity: 'base' });
-
-function toRemedyView(remedy: OutlookRemedy): OutlookRemedyView {
-  return {
-    slug: remedy.slug,
-    name: remedy.name,
-    purposes: remedy.purposes.map(toRemedyPurposeView)
-  };
-}
-
 function toWindowView(window: EmergenceWindow): EmergenceWindowView {
   return {
     slug: window.slug,
@@ -88,37 +57,15 @@ function toWindowView(window: EmergenceWindow): EmergenceWindowView {
   };
 }
 
-function compareSlugs(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
-}
-
-function compareWindows(
-  left: EmergenceWindowView,
-  right: EmergenceWindowView
-): number {
-  return (
-    ATTENTION_RANK[left.attention] - ATTENTION_RANK[right.attention] ||
-    NAME_COLLATOR.compare(left.name, right.name) ||
-    compareSlugs(left.slug, right.slug)
-  );
-}
-
 function toAvailableView(
   outlook: AnomalyOutlookAvailable
 ): EmergenceOutlookView {
-  const windows = outlook.emergenceWindows
-    .map(toWindowView)
-    .toSorted(compareWindows);
+  const windows = outlook.emergenceWindows.map(toWindowView);
   return {
     kind: 'available',
     asOf: outlook.asOf,
     southernHemisphere: toHemisphereView(outlook.hemisphere) === 'south',
-    prominent: windows.filter((window) =>
-      PROMINENT_ATTENTIONS.has(window.attention)
-    ),
-    quiet: windows.filter((window) => window.attention === 'none'),
-    unrated: windows.filter((window) => window.attention === 'unknown'),
+    ...groupByAttention(windows),
     total: windows.length
   };
 }

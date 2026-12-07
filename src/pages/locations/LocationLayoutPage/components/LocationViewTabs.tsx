@@ -16,14 +16,34 @@ export interface LocationViewTabsProps {
 interface TabDefinition {
   readonly key: LocationViewTab;
   readonly labelKey: I18nKey;
+  readonly shortLabelKey?: I18nKey;
   readonly icon: IconName;
 }
 
 const TABS: readonly TabDefinition[] = [
   { key: 'plano', labelKey: 'weather.tabs.plano', icon: 'layers' },
   { key: 'clima', labelKey: 'weather.tabs.clima', icon: 'sunny' },
-  { key: 'plagas', labelKey: 'weather.tabs.plagas', icon: 'crisis_alert' }
+  {
+    key: 'plagas',
+    labelKey: 'weather.tabs.plagas',
+    shortLabelKey: 'weather.tabs.plagasShort',
+    icon: 'crisis_alert'
+  }
 ];
+
+function TabLabel({ tab }: { readonly tab: TabDefinition }): JSX.Element {
+  if (tab.shortLabelKey === undefined) {
+    return <span>{t(tab.labelKey)}</span>;
+  }
+  return (
+    <>
+      <span className="location-view-tabs__label--long">{t(tab.labelKey)}</span>
+      <span className="location-view-tabs__label--short" aria-hidden="true">
+        {t(tab.shortLabelKey)}
+      </span>
+    </>
+  );
+}
 
 export default function LocationViewTabs({
   activeTab,
@@ -79,7 +99,7 @@ export default function LocationViewTabs({
             onKeyDown={(event) => handleKeyDown(event, index)}
           >
             <Icon name={tab.icon} decorative />
-            <span>{t(tab.labelKey)}</span>
+            <TabLabel tab={tab} />
           </button>
         );
       })}

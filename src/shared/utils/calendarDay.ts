@@ -1,4 +1,6 @@
 const MILLISECONDS_PER_DAY = 86_400_000;
+const SUNDAY_UTC_DAY = 0;
+const ISO_SUNDAY = 7;
 
 const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
@@ -43,4 +45,16 @@ export function formatCalendarDay(date: string, referenceDate: string): string {
       ? DAY_MONTH_FORMAT
       : DAY_MONTH_YEAR_FORMAT;
   return format.format(time);
+}
+
+export function calendarDayOfMonth(date: string): number {
+  const parts = parseCalendarDay(date);
+  return Number.isNaN(toUtcTime(parts)) ? Number.NaN : parts.day;
+}
+
+export function calendarIsoWeekday(date: string): number {
+  const time = toUtcTime(parseCalendarDay(date));
+  if (Number.isNaN(time)) return Number.NaN;
+  const weekday = new Date(time).getUTCDay();
+  return weekday === SUNDAY_UTC_DAY ? ISO_SUNDAY : weekday;
 }

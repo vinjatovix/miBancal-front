@@ -27,6 +27,23 @@ export const EMERGENCE_NO_DATE_REASONS = [
 ] as const;
 export type EmergenceNoDateReason = (typeof EMERGENCE_NO_DATE_REASONS)[number];
 
+export const WEATHER_RISK_CATEGORIES = ['disease', 'pest'] as const;
+export type WeatherRiskCategory = (typeof WEATHER_RISK_CATEGORIES)[number];
+
+export const INFECTION_DAY_STATES = [
+  'met',
+  'notMet',
+  'withoutWeather'
+] as const;
+export type InfectionDayState = (typeof INFECTION_DAY_STATES)[number];
+
+export const INFECTION_EVENT_TIMINGS = [
+  'ended',
+  'underWay',
+  'expected'
+] as const;
+export type InfectionEventTiming = (typeof INFECTION_EVENT_TIMINGS)[number];
+
 export const REMEDY_PURPOSES: readonly RemedyPurpose[] = [
   'preventive',
   'curative'
@@ -120,28 +137,28 @@ export interface EmergenceWindow {
   readonly attention: OutlookAttention;
 }
 
-export interface FavourableDay {
+export interface WeatherRiskDay {
   readonly date: string;
-  readonly state: 'favourable' | 'notFavourable' | 'withoutWeather';
+  readonly inSeason: boolean;
+  readonly infection?: InfectionDayState;
 }
 
-export interface FavourableStretch {
+export interface InfectionEvent {
   readonly firstDay: string;
   readonly requirementMetOn: string;
   readonly lastDay: string;
-  readonly timing: 'ended' | 'underWay' | 'expected';
+  readonly timing: InfectionEventTiming;
 }
 
-export interface FavourableConditionsEntry {
+export interface WeatherRiskEntry {
   readonly slug: string;
   readonly name: string;
-  readonly category: 'disease' | 'pest';
+  readonly category: WeatherRiskCategory;
   readonly scientificName?: string;
-  readonly consecutiveDays: number;
   readonly approximate: boolean;
   readonly daysWithoutWeather: number;
-  readonly days: readonly FavourableDay[];
-  readonly stretches: readonly FavourableStretch[];
+  readonly days: readonly WeatherRiskDay[];
+  readonly infectionEvents: readonly InfectionEvent[];
   readonly affectedCrops: readonly OutlookCrop[];
   readonly remedies: readonly OutlookRemedy[];
   readonly attention: OutlookAttention;
@@ -157,7 +174,7 @@ export interface AnomalyOutlookAvailable {
   readonly asOf: string;
   readonly hemisphere: Hemisphere;
   readonly emergenceWindows: readonly EmergenceWindow[];
-  readonly favourableConditions: readonly FavourableConditionsEntry[];
+  readonly weatherRisks: readonly WeatherRiskEntry[];
   readonly cropsWithoutAnomalyList: readonly OutlookCrop[];
 }
 

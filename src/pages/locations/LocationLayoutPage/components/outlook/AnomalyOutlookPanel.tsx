@@ -1,7 +1,6 @@
 import { useMemo, type JSX } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
-import { t } from '../../../../../i18n/core/t';
 import { ErrorResponse } from '../../../../../shared/components/ErrorResponse/ErrorResponse';
 import { Loader } from '../../../../../shared/components/Loader/Loader';
 import type { AnomalyOutlook } from '../../../../../types/Location/AnomalyOutlook';
@@ -9,9 +8,14 @@ import {
   buildEmergenceOutlookView,
   type EmergenceOutlookView
 } from './emergenceOutlookView';
-import EmergenceWindowList from './EmergenceWindowList';
+import EmergenceSection from './EmergenceSection';
 import OutlookHeader from './OutlookHeader';
 import OutlookUnavailable from './OutlookUnavailable';
+import WeatherRiskSection from './WeatherRiskSection';
+import {
+  buildWeatherRiskSectionView,
+  type WeatherRiskSectionView
+} from './weatherRiskView';
 
 import './anomalyOutlookPanel.css';
 
@@ -24,32 +28,28 @@ export interface AnomalyOutlookPanelProps {
   readonly query: AnomalyOutlookQuery;
 }
 
+interface OutlookViews {
+  readonly emergence: EmergenceOutlookView;
+  readonly weatherRisks: WeatherRiskSectionView | null;
+}
+
 function OutlookContent({
-  view
+  views
 }: {
-  readonly view: EmergenceOutlookView;
+  readonly views: OutlookViews;
 }): JSX.Element {
-  if (view.kind === 'unavailable') {
-    return <OutlookUnavailable reason={view.reason} />;
+  const { emergence, weatherRisks } = views;
+  if (emergence.kind === 'unavailable') {
+    return <OutlookUnavailable reason={emergence.reason} />;
   }
   return (
     <>
       <OutlookHeader
-        asOf={view.asOf}
-        southernHemisphere={view.southernHemisphere}
+        asOf={emergence.asOf}
+        southernHemisphere={emergence.southernHemisphere}
       />
-      {view.total === 0 ? (
-        <p className="anomaly-outlook-panel__empty">
-          {t('anomalyOutlook.list.empty')}
-        </p>
-      ) : (
-        <EmergenceWindowList
-          asOf={view.asOf}
-          prominent={view.prominent}
-          quiet={view.quiet}
-          unrated={view.unrated}
-        />
-      )}
+      <EmergenceSection view={emergence} />
+      {weatherRisks && <WeatherRiskSection view={weatherRisks} />}
     </>
   );
 }
@@ -58,14 +58,20 @@ export default function AnomalyOutlookPanel({
   query
 }: AnomalyOutlookPanelProps): JSX.Element {
   const { data, error, isError, isFetching, refetch } = query;
-  const view = useMemo(
-    () => (data ? buildEmergenceOutlookView(data) : null),
+  const views = useMemo<OutlookViews | null>(
+    () =>
+      data
+        ? {
+            emergence: buildEmergenceOutlookView(data),
+            weatherRisks: buildWeatherRiskSectionView(data)
+          }
+        : null,
     [data]
   );
   const failed = isError && !isFetching;
   const retry = () => void refetch();
 
-  if (view === null) {
+  if (views === null) {
     return (
       <div className="anomaly-outlook-panel">
         {failed ? (
@@ -80,7 +86,7 @@ export default function AnomalyOutlookPanel({
   return (
     <div className="anomaly-outlook-panel">
       {failed && <ErrorResponse error={error} onRetry={retry} />}
-      <OutlookContent view={view} />
+      <OutlookContent views={views} />
     </div>
   );
 }

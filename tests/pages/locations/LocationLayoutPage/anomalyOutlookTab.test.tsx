@@ -18,18 +18,23 @@ import {
   buildAnomalyOutlook,
   buildEmergenceFlight,
   buildEmergenceWindow,
+  buildInfectionEvent,
   buildOutlookRemedy,
+  buildSeasonOnlyWeatherRiskEntry,
   buildThresholdForecast,
   buildThresholdNoDate,
   buildThresholdReached,
   buildThresholdTypicalRange,
   buildThresholdTypicalRangeOpen,
   buildUnavailableAnomalyOutlook,
+  buildWeatherRiskDays,
+  buildWeatherRiskEntry,
   unknownValue
 } from '../../../fixtures/locations/buildAnomalyOutlook';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import { buildLocationLayout } from '../../../fixtures/locations/buildLocationLayout';
 import { buildWeatherForecast } from '../../../fixtures/weather/buildWeather';
+import { findForbiddenOutlookWording } from '../../../test-utils/outlookVocabulary';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -66,7 +71,6 @@ const START = new Date('2026-12-06T10:00:00Z');
 const TEN_MINUTES = 10 * 60 * 1000;
 const LOADER_TEXT =
   'Calculando la perspectiva de tu zona. La primera consulta puede tardar unos segundos.';
-const FORBIDDEN_VOCABULARY = /infecci[oó]n|diagn[oó]stic|sin riesgo/i;
 
 function RouteProbe({ page }: { readonly page: string }) {
   const { slug } = useParams();
@@ -166,6 +170,61 @@ function fullOutlook(hemisphere: 'north' | 'south' = 'north') {
   });
 }
 
+function mildewWithEveryEventTiming() {
+  return buildWeatherRiskEntry({
+    attention: 'now',
+    days: buildWeatherRiskDays({
+      day: { infection: 'notMet' },
+      byDate: {
+        '2026-12-01': { infection: 'met' },
+        '2026-12-02': { infection: 'met' },
+        '2026-12-05': { infection: 'met' },
+        '2026-12-06': { infection: 'met' },
+        '2026-12-10': { infection: 'met' }
+      }
+    }),
+    infectionEvents: [
+      buildInfectionEvent({
+        firstDay: '2026-12-01',
+        requirementMetOn: '2026-12-02',
+        lastDay: '2026-12-02',
+        timing: 'ended'
+      }),
+      buildInfectionEvent({
+        firstDay: '2026-12-05',
+        requirementMetOn: '2026-12-06',
+        lastDay: '2026-12-06',
+        timing: 'underWay'
+      }),
+      buildInfectionEvent({
+        firstDay: '2026-12-10',
+        requirementMetOn: '2026-12-10',
+        lastDay: '2026-12-10',
+        timing: 'expected'
+      })
+    ],
+    remedies: [buildOutlookRemedy({ slug: 'cobre', name: 'Cobre' })]
+  });
+}
+
+function outlookWithRisks() {
+  return buildAnomalyOutlook({
+    emergenceWindows: [buildEmergenceWindow({ attention: 'none' })],
+    weatherRisks: [
+      mildewWithEveryEventTiming(),
+      buildSeasonOnlyWeatherRiskEntry()
+    ]
+  });
+}
+
+async function openOutlookWithRisks() {
+  mockedGetAnomalyOutlook.mockResolvedValue(outlookWithRisks());
+  renderLocation();
+  const user = await openTab('Plagas y enfermedades');
+  await screen.findByRole('article', { name: 'Mildiu de la vid' });
+  return user;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getLocationLayout).mockResolvedValue({
@@ -182,6 +241,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('Location pests and diseases tab - loading', () => {
@@ -279,7 +339,7 @@ describe('Location pests and diseases tab - available outlook', () => {
     expect(panel).not.toHaveTextContent(
       'En tu hemisferio las fechas son aproximadas.'
     );
-    expect(panel.textContent).not.toMatch(FORBIDDEN_VOCABULARY);
+    expect(findForbiddenOutlookWording(panel.textContent ?? '')).toEqual([]);
     expect(panel.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
@@ -333,6 +393,73 @@ describe('Location pests and diseases tab - available outlook', () => {
       screen.getByRole('button', { name: 'Sin atención por ahora (1)' })
     ).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('article', { name: 'Ácaro' })).toBeVisible();
+  });
+});
+
+describe('Location pests and diseases tab - weather risks', () => {
+  it('shows the weather risks after the emergence section with a single request', async () => {
+    await openOutlookWithRisks();
+
+    const emergence = screen.getByRole('heading', {
+      level: 3,
+      name: 'Plagas que empiezan a aparecer'
+    });
+    const weatherRisks = screen.getByRole('heading', {
+      level: 3,
+      name: 'Riesgos por el clima'
+    });
+    expect(
+      emergence.compareDocumentPosition(weatherRisks) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('article', { name: 'Mildiu de la vid' })
+    ).toBeInTheDocument();
+    expect(mockedGetAnomalyOutlook).toHaveBeenCalledTimes(1);
+    expect(
+      findForbiddenOutlookWording(outlookPanel().textContent ?? '')
+    ).toEqual([]);
+  });
+
+  it('explains every infection event without forbidden wording', async () => {
+    const user = await openOutlookWithRisks();
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Condiciones de infección ya terminadas (1)'
+      })
+    );
+
+    const mildew = screen.getByRole('article', { name: 'Mildiu de la vid' });
+    expect(mildew).toHaveTextContent(
+      'En cursoDesde el 5 de diciembre; días seguidos necesarios el 6 de diciembre (hoy); hasta el 6 de diciembre.'
+    );
+    expect(mildew).toHaveTextContent(
+      'Previstas según la previsión del tiempoDesde el 10 de diciembre, ya con los días seguidos necesarios (dentro de 4 días); hasta el 10 de diciembre.'
+    );
+    expect(mildew).toHaveTextContent(
+      'Terminaron el 2 de diciembreDesde el 1 de diciembre; días seguidos necesarios el 2 de diciembre (hace 4 días); hasta el 2 de diciembre.'
+    );
+    expect(
+      findForbiddenOutlookWording(outlookPanel().textContent ?? '')
+    ).toEqual([]);
+  });
+
+  it('navigates to the anomaly page from the name of a weather risk', async () => {
+    const user = await openOutlookWithRisks();
+
+    await user.click(screen.getByRole('link', { name: 'Mildiu de la vid' }));
+
+    expect(
+      await screen.findByText('anomaly:mildiu-de-la-vid')
+    ).toBeInTheDocument();
+  });
+
+  it('navigates to the garden input page from a weather risk remedy', async () => {
+    const user = await openOutlookWithRisks();
+
+    await user.click(screen.getByRole('link', { name: 'Cobre' }));
+
+    expect(await screen.findByText('garden-input:cobre')).toBeInTheDocument();
   });
 });
 
@@ -400,5 +527,50 @@ describe('Location pests and diseases tab - unavailable and unknown values', () 
     expect(outlookPanel()).not.toHaveTextContent(
       'En tu hemisferio las fechas son aproximadas.'
     );
+  });
+});
+
+describe('Location pests and diseases tab - unknown weather risk values', () => {
+  it('renders a weather risk with unknown values as not available without errors', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    const consoleWarn = vi.spyOn(console, 'warn');
+    mockedGetAnomalyOutlook.mockResolvedValue(
+      buildAnomalyOutlook({
+        weatherRisks: [
+          buildWeatherRiskEntry({
+            slug: 'rara',
+            name: 'Rara',
+            category: unknownValue('virus'),
+            attention: unknownValue('later'),
+            days: buildWeatherRiskDays({
+              day: { infection: 'notMet' },
+              byDate: { '2026-12-06': { infection: unknownValue('partial') } }
+            }),
+            infectionEvents: [
+              buildInfectionEvent({ timing: unknownValue('paused') })
+            ],
+            remedies: [
+              buildOutlookRemedy({
+                purposes: [unknownValue<RemedyPurpose>('monitoring')]
+              })
+            ]
+          })
+        ]
+      })
+    );
+    renderLocation();
+    await openTab('Plagas y enfermedades');
+
+    const odd = await screen.findByRole('article', { name: 'Rara' });
+    expect(odd).toHaveTextContent('Atención: No disponible');
+    expect(odd).toHaveTextContent(
+      '6 de diciembre, hoy: en temporada, estado de los criterios no disponible'
+    );
+    expect(odd).toHaveTextContent('Momento no disponible');
+    expect(odd).toHaveTextContent('Jabón potásicono disponible');
+    expect(odd).not.toHaveTextContent('Enfermedad');
+    expect(odd).not.toHaveTextContent('Plaga');
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(consoleWarn).not.toHaveBeenCalled();
   });
 });

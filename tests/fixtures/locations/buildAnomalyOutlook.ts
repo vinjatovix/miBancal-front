@@ -2,6 +2,10 @@ import {
   buildEmergenceOutlookView,
   type EmergenceWindowView
 } from '../../../src/pages/locations/LocationLayoutPage/components/outlook/emergenceOutlookView';
+import {
+  buildWeatherRiskSectionView,
+  type WeatherRiskEntryView
+} from '../../../src/pages/locations/LocationLayoutPage/components/outlook/weatherRiskView';
 import type {
   AnomalyOutlookAvailable,
   AnomalyOutlookUnavailable,
@@ -11,9 +15,12 @@ import type {
   EmergenceThresholdOutlook,
   EmergenceThresholdReached,
   EmergenceWindow,
+  InfectionEvent,
   OutlookRemedy,
   ProjectionTypicalRangeBounded,
-  ProjectionTypicalRangeOpen
+  ProjectionTypicalRangeOpen,
+  WeatherRiskDay,
+  WeatherRiskEntry
 } from '../../../src/types/Location/AnomalyOutlook';
 
 type ThresholdOverrides = Partial<
@@ -147,6 +154,89 @@ export function buildEmergenceWindow(
   };
 }
 
+export function buildWeatherRiskDay(
+  overrides: Partial<WeatherRiskDay> = {}
+): WeatherRiskDay {
+  return { date: '2026-12-06', inSeason: true, ...overrides };
+}
+
+interface WeatherRiskDaysOptions {
+  readonly asOf?: string;
+  readonly pastDays?: number;
+  readonly forecastDays?: number;
+  readonly day?: Partial<WeatherRiskDay>;
+  readonly byDate?: Readonly<Record<string, Partial<WeatherRiskDay>>>;
+}
+
+function shiftCalendarDay(date: string, offset: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + offset))
+    .toISOString()
+    .slice(0, 10);
+}
+
+export function buildWeatherRiskDays({
+  asOf = '2026-12-06',
+  pastDays = 7,
+  forecastDays = 16,
+  day = {},
+  byDate = {}
+}: WeatherRiskDaysOptions = {}): WeatherRiskDay[] {
+  return Array.from({ length: pastDays + forecastDays }, (_, index) => {
+    const date = shiftCalendarDay(asOf, index - pastDays);
+    return buildWeatherRiskDay({ ...day, date, ...byDate[date] });
+  });
+}
+
+export function buildInfectionEvent(
+  overrides: Partial<InfectionEvent> = {}
+): InfectionEvent {
+  return {
+    firstDay: '2026-12-05',
+    requirementMetOn: '2026-12-06',
+    lastDay: '2026-12-08',
+    timing: 'underWay',
+    ...overrides
+  };
+}
+
+export function buildWeatherRiskEntry(
+  overrides: Partial<WeatherRiskEntry> = {}
+): WeatherRiskEntry {
+  return {
+    slug: 'mildiu-de-la-vid',
+    name: 'Mildiu de la vid',
+    category: 'disease',
+    scientificName: 'Plasmopara viticola',
+    approximate: false,
+    daysWithoutWeather: 0,
+    days: buildWeatherRiskDays({ day: { infection: 'notMet' } }),
+    infectionEvents: [],
+    affectedCrops: [],
+    remedies: [buildOutlookRemedy()],
+    attention: 'watch',
+    ...overrides
+  };
+}
+
+export function buildSeasonOnlyWeatherRiskEntry(
+  overrides: Partial<WeatherRiskEntry> = {}
+): WeatherRiskEntry {
+  return {
+    slug: 'arana-roja',
+    name: 'Araña roja',
+    category: 'pest',
+    approximate: false,
+    daysWithoutWeather: 0,
+    days: buildWeatherRiskDays(),
+    infectionEvents: [],
+    affectedCrops: [],
+    remedies: [buildOutlookRemedy()],
+    attention: 'watch',
+    ...overrides
+  };
+}
+
 export function buildAnomalyOutlook(
   overrides: Partial<AnomalyOutlookAvailable> = {}
 ): AnomalyOutlookAvailable {
@@ -155,7 +245,7 @@ export function buildAnomalyOutlook(
     asOf: '2026-12-06',
     hemisphere: 'north',
     emergenceWindows: [buildEmergenceWindow()],
-    favourableConditions: [],
+    weatherRisks: [],
     cropsWithoutAnomalyList: [],
     ...overrides
   };
@@ -190,4 +280,25 @@ export function buildEmergenceWindowView(
   if (view.kind !== 'available') throw new Error('Expected available view');
   const [window] = [...view.prominent, ...view.quiet, ...view.unrated];
   return window;
+}
+
+function onlyEntryView(entry: WeatherRiskEntry): WeatherRiskEntryView {
+  const view = buildWeatherRiskSectionView(
+    buildAnomalyOutlook({ weatherRisks: [entry] })
+  );
+  if (view === null) throw new Error('Expected available view');
+  const [entryView] = [...view.prominent, ...view.quiet, ...view.unrated];
+  return entryView;
+}
+
+export function buildWeatherRiskEntryView(
+  overrides: Partial<WeatherRiskEntry> = {}
+): WeatherRiskEntryView {
+  return onlyEntryView(buildWeatherRiskEntry(overrides));
+}
+
+export function buildSeasonOnlyWeatherRiskEntryView(
+  overrides: Partial<WeatherRiskEntry> = {}
+): WeatherRiskEntryView {
+  return onlyEntryView(buildSeasonOnlyWeatherRiskEntry(overrides));
 }

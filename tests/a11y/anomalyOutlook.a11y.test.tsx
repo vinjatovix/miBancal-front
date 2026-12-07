@@ -7,16 +7,23 @@ import '../../src/i18n/messages/anomalyOutlook';
 import AnomalyOutlookPanel, {
   type AnomalyOutlookPanelProps
 } from '../../src/pages/locations/LocationLayoutPage/components/outlook/AnomalyOutlookPanel';
+import type { RemedyPurpose } from '../../src/types/Anomaly/Anomaly';
 import type { AnomalyOutlook } from '../../src/types/Location/AnomalyOutlook';
 import {
   buildAnomalyOutlook,
   buildEmergenceFlight,
   buildEmergenceWindow,
+  buildInfectionEvent,
+  buildOutlookRemedy,
+  buildSeasonOnlyWeatherRiskEntry,
   buildThresholdForecast,
   buildThresholdNoDate,
   buildThresholdReached,
   buildThresholdTypicalRange,
-  buildUnavailableAnomalyOutlook
+  buildUnavailableAnomalyOutlook,
+  buildWeatherRiskDays,
+  buildWeatherRiskEntry,
+  unknownValue
 } from '../fixtures/locations/buildAnomalyOutlook';
 import { expectNoAxeViolations } from '../test-utils/axe';
 
@@ -93,6 +100,82 @@ const OUTLOOK = buildAnomalyOutlook({
   ]
 });
 
+const OUTLOOK_WITH_RISKS = buildAnomalyOutlook({
+  hemisphere: 'south',
+  emergenceWindows: [
+    buildEmergenceWindow({ slug: 'pulgon', name: 'Pulgón', attention: 'now' })
+  ],
+  weatherRisks: [
+    buildWeatherRiskEntry({
+      approximate: true,
+      attention: 'now',
+      days: buildWeatherRiskDays({
+        day: { infection: 'notMet' },
+        byDate: {
+          '2026-11-30': { infection: 'met', inSeason: false },
+          '2026-12-01': { infection: 'met' },
+          '2026-12-02': { infection: 'met' },
+          '2026-12-05': { infection: 'met' },
+          '2026-12-06': { infection: 'met' },
+          '2026-12-10': { infection: 'met' },
+          '2026-12-15': { infection: 'withoutWeather' },
+          '2026-12-16': { infection: unknownValue('partial') }
+        }
+      }),
+      infectionEvents: [
+        buildInfectionEvent({
+          firstDay: '2026-11-30',
+          requirementMetOn: '2026-12-01',
+          lastDay: '2026-12-01',
+          timing: 'ended'
+        }),
+        buildInfectionEvent({
+          firstDay: '2026-12-02',
+          requirementMetOn: '2026-12-02',
+          lastDay: '2026-12-02',
+          timing: 'ended'
+        }),
+        buildInfectionEvent({
+          firstDay: '2026-12-05',
+          requirementMetOn: '2026-12-06',
+          lastDay: '2026-12-06',
+          timing: 'underWay'
+        }),
+        buildInfectionEvent({
+          firstDay: '2026-12-10',
+          requirementMetOn: '2026-12-10',
+          lastDay: '2026-12-10',
+          timing: 'expected'
+        })
+      ]
+    }),
+    buildSeasonOnlyWeatherRiskEntry({
+      approximate: true,
+      daysWithoutWeather: 2
+    }),
+    buildWeatherRiskEntry({
+      slug: 'oidio',
+      name: 'Oídio',
+      attention: 'none',
+      approximate: true,
+      category: unknownValue('virus'),
+      infectionEvents: [buildInfectionEvent({ timing: unknownValue('paused') })]
+    }),
+    buildSeasonOnlyWeatherRiskEntry({
+      slug: 'rara',
+      name: 'Rara',
+      attention: unknownValue('later'),
+      approximate: true,
+      days: [],
+      remedies: [
+        buildOutlookRemedy({
+          purposes: [unknownValue<RemedyPurpose>('monitoring')]
+        })
+      ]
+    })
+  ]
+});
+
 describe('anomaly outlook accessibility', () => {
   it.each(['light', 'dark'] as const)(
     'has no violations with the quiet group collapsed (%s theme)',
@@ -119,6 +202,38 @@ describe('anomaly outlook accessibility', () => {
     expectExpanded(degreeDaysToggle);
     await expectNoAxeViolations(container);
   });
+
+  it.each(['light', 'dark'] as const)(
+    'has no violations with the weather risks collapsed (%s theme)',
+    async (theme) => {
+      const { container } = renderPanel(OUTLOOK_WITH_RISKS);
+
+      expect(
+        screen.getByRole('heading', { level: 3, name: 'Riesgos por el clima' })
+      ).toBeVisible();
+      await expectNoAxeViolations(container, { theme });
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no violations with the quiet risks and the ended events expanded (%s theme)',
+    async (theme) => {
+      const user = userEvent.setup();
+      const { container } = renderPanel(OUTLOOK_WITH_RISKS);
+      const quietToggle = screen.getByRole('button', {
+        name: 'Sin atención por ahora (1)'
+      });
+      const endedToggle = screen.getByRole('button', {
+        name: 'Condiciones de infección ya terminadas (2)'
+      });
+      await user.click(quietToggle);
+      await user.click(endedToggle);
+
+      expectExpanded(quietToggle);
+      expectExpanded(endedToggle);
+      await expectNoAxeViolations(container, { theme });
+    }
+  );
 
   it('has no violations without site coordinates', async () => {
     const { container } = renderPanel(buildUnavailableAnomalyOutlook());

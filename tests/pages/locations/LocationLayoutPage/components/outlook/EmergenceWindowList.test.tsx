@@ -43,7 +43,7 @@ function renderList(windows: readonly EmergenceWindow[]) {
 
 function cardNames(): string[] {
   return screen
-    .getAllByRole('heading', { level: 3 })
+    .getAllByRole('heading', { level: 4 })
     .map((heading) => heading.textContent ?? '');
 }
 

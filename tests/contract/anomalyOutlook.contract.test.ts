@@ -8,12 +8,17 @@ import {
   buildAnomalyOutlook,
   buildEmergenceFlight,
   buildEmergenceWindow,
+  buildInfectionEvent,
+  buildSeasonOnlyWeatherRiskEntry,
   buildThresholdForecast,
   buildThresholdNoDate,
   buildThresholdReached,
   buildThresholdTypicalRange,
   buildThresholdTypicalRangeOpen,
   buildUnavailableAnomalyOutlook,
+  buildWeatherRiskDay,
+  buildWeatherRiskDays,
+  buildWeatherRiskEntry,
   singleFlight
 } from '../fixtures/locations/buildAnomalyOutlook';
 import { validateRequest, validateSchema } from './openApiContract';
@@ -26,6 +31,66 @@ function outlookWithThreshold(
   return buildAnomalyOutlook({
     emergenceWindows: [
       buildEmergenceWindow({ flights: singleFlight([threshold]) })
+    ]
+  });
+}
+
+function riskWithEveryEventTiming(): AnomalyOutlook {
+  return buildAnomalyOutlook({
+    weatherRisks: [
+      buildWeatherRiskEntry({
+        attention: 'now',
+        days: buildWeatherRiskDays({
+          day: { infection: 'notMet' },
+          byDate: {
+            '2026-11-30': { infection: 'met' },
+            '2026-12-01': { infection: 'met' },
+            '2026-12-05': { infection: 'met' },
+            '2026-12-06': { infection: 'met' },
+            '2026-12-10': { infection: 'met' }
+          }
+        }),
+        infectionEvents: [
+          buildInfectionEvent({
+            firstDay: '2026-11-30',
+            requirementMetOn: '2026-12-01',
+            lastDay: '2026-12-01',
+            timing: 'ended'
+          }),
+          buildInfectionEvent({
+            firstDay: '2026-12-05',
+            requirementMetOn: '2026-12-06',
+            lastDay: '2026-12-06',
+            timing: 'underWay'
+          }),
+          buildInfectionEvent({
+            firstDay: '2026-12-10',
+            requirementMetOn: '2026-12-10',
+            lastDay: '2026-12-10',
+            timing: 'expected'
+          })
+        ]
+      })
+    ]
+  });
+}
+
+function riskWithoutForecast(): AnomalyOutlook {
+  return buildAnomalyOutlook({
+    weatherRisks: [
+      buildWeatherRiskEntry({
+        daysWithoutWeather: 16,
+        days: [
+          ...buildWeatherRiskDays({
+            forecastDays: 0,
+            day: { infection: 'notMet' }
+          }),
+          ...buildWeatherRiskDays({
+            pastDays: 0,
+            day: { infection: 'withoutWeather' }
+          })
+        ]
+      })
     ]
   });
 }
@@ -117,15 +182,68 @@ describe('Anomaly outlook OpenAPI contract', () => {
           })
         ]
       })
+    ],
+    ['a weather risk with every event timing', riskWithEveryEventTiming()],
+    [
+      'a season-only weather risk',
+      buildAnomalyOutlook({ weatherRisks: [buildSeasonOnlyWeatherRiskEntry()] })
+    ],
+    ['a weather risk without forecast', riskWithoutForecast()],
+    [
+      'an outlook without weather risks',
+      buildAnomalyOutlook({ weatherRisks: [] })
+    ],
+    [
+      'approximate southern weather risks',
+      buildAnomalyOutlook({
+        hemisphere: 'south',
+        weatherRisks: [
+          buildWeatherRiskEntry({ approximate: true }),
+          buildSeasonOnlyWeatherRiskEntry({ approximate: true })
+        ]
+      })
     ]
   ])('validates %s', (_label, outlook) => {
     expect(validateSchema('AnomalyOutlook', outlook)).toEqual([]);
   });
 
-  it('rejects a window that still sends thresholds instead of flights', () => {
-    const { flights, ...window } = buildEmergenceWindow();
-    const legacyWindow = { ...window, thresholds: flights[0].thresholds };
-
-    expect(validateSchema('EmergenceWindow', legacyWindow)).not.toEqual([]);
+  it.each([
+    [
+      'favourable conditions instead of weather risks',
+      'AnomalyOutlook',
+      () => {
+        const { weatherRisks, ...outlook } = buildAnomalyOutlook({
+          weatherRisks: [buildWeatherRiskEntry()]
+        });
+        return { ...outlook, favourableConditions: weatherRisks };
+      }
+    ],
+    [
+      'stretches instead of infection events',
+      'WeatherRiskEntry',
+      () => {
+        const { infectionEvents, ...entry } = buildWeatherRiskEntry();
+        return {
+          ...entry,
+          consecutiveDays: 2,
+          stretches: infectionEvents
+        };
+      }
+    ],
+    [
+      'a favourable state instead of the season',
+      'WeatherRiskDay',
+      () => ({ date: buildWeatherRiskDay().date, state: 'favourable' })
+    ],
+    [
+      'thresholds instead of flights',
+      'EmergenceWindow',
+      () => {
+        const { flights, ...window } = buildEmergenceWindow();
+        return { ...window, thresholds: flights[0].thresholds };
+      }
+    ]
+  ])('rejects legacy schema with %s', (_label, schema, buildPayload) => {
+    expect(validateSchema(schema, buildPayload())).not.toEqual([]);
   });
 });
