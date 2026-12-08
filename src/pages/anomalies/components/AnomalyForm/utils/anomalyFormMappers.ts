@@ -13,16 +13,18 @@ import {
   changedRemedies,
   formStateToAnomalyRemedies
 } from './anomalyRemedyMappers';
+import {
+  anomalySeasonToFormState,
+  changedInfectionCriteria,
+  changedRiskSeason,
+  formStateToInfectionCriteria,
+  formStateToRiskSeason,
+  initialSeasonFormState
+} from './anomalyRiskSeasonMappers';
 
-export {
-  anomalyRemediesToFormState,
-  changedRemedies,
-  formStateToAnomalyRemedies
-};
-export {
-  type NormalizedAnomalyErrors,
-  normalizeAnomalyApiErrors
-} from './anomalyApiErrors';
+export * from './anomalyRemedyMappers';
+export * from './anomalyRiskSeasonMappers';
+export * from './anomalyApiErrors';
 
 export function initialAnomalyFormState(): AnomalyFormState {
   return {
@@ -42,7 +44,8 @@ export function initialAnomalyFormState(): AnomalyFormState {
     affectedCrops: '',
     prevention: '',
     treatment: '',
-    naturalEnemies: ''
+    naturalEnemies: '',
+    ...initialSeasonFormState()
   };
 }
 
@@ -90,7 +93,8 @@ export function anomalyToFormState(anomaly: Anomaly): AnomalyFormState {
     articleResources,
     confusedWithInput: (anomaly.confusedWith ?? []).join('\n'),
     remedies: anomalyRemediesToFormState(anomaly.remedies),
-    ...listTexts
+    ...listTexts,
+    ...anomalySeasonToFormState(anomaly)
   };
 }
 
@@ -160,6 +164,8 @@ export function formStateToCreateAnomalyRequest(
   const resources = buildResourcesFromState(state);
   const confusedWith = uniqueLines(state.confusedWithInput);
   const remedies = formStateToAnomalyRemedies(state.remedies);
+  const riskSeason = formStateToRiskSeason(state);
+  const infectionCriteria = formStateToInfectionCriteria(state);
 
   return {
     id: id || crypto.randomUUID(),
@@ -171,6 +177,8 @@ export function formStateToCreateAnomalyRequest(
     ...(resources.length > 0 ? { resources } : {}),
     ...(confusedWith.length > 0 ? { confusedWith } : {}),
     ...(remedies.length > 0 ? { remedies } : {}),
+    ...(riskSeason ? { riskSeason } : {}),
+    ...(infectionCriteria ? { infectionCriteria } : {}),
     ...createdLists(state)
   };
 }
@@ -257,6 +265,8 @@ export function formStateToUpdateAnomalyRequest(
     ...changedLists(state, initial),
     ...changedResources(state, initial),
     ...changedConfusedWith(state, initial),
-    ...changedRemedies(state, initial)
+    ...changedRemedies(state, initial),
+    ...changedRiskSeason(state, initial),
+    ...changedInfectionCriteria(state, initial)
   };
 }

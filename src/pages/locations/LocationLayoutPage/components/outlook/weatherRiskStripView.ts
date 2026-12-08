@@ -85,6 +85,6 @@ export function buildWeatherRiskStrip(
     ),
     firstDate: days[0].date,
     firstWeekday: calendarIsoWeekday(days[0].date),
-    lastDate: days[days.length - 1].date
+    lastDate: days.at(-1)?.date ?? days[0].date
   };
 }

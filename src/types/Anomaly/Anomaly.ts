@@ -39,6 +39,45 @@ export function isRemedySummary(
   return typeof input === 'object' && input !== null && 'slug' in input;
 }
 
+export interface MeanTemperatureBand {
+  min?: number;
+  max?: number;
+}
+
+export interface RiskSeason {
+  months: number[];
+  meanTemperature: MeanTemperatureBand;
+  approximate?: boolean;
+  sources?: string[];
+}
+
+export interface InfectionCriteria {
+  consecutiveDays: number;
+  minimumTemperature?: number;
+  meanTemperature?: MeanTemperatureBand;
+  humidHours?: number;
+  minimumPrecipitation?: number;
+  approximate?: boolean;
+  sources?: string[];
+}
+
+export interface RiskSeasonPatch {
+  months?: number[];
+  meanTemperature?: MeanTemperatureBand;
+  approximate?: boolean | null;
+  sources?: string[] | null;
+}
+
+export interface InfectionCriteriaPatch {
+  consecutiveDays?: number;
+  minimumTemperature?: number | null;
+  meanTemperature?: MeanTemperatureBand | null;
+  humidHours?: number | null;
+  minimumPrecipitation?: number | null;
+  approximate?: boolean | null;
+  sources?: string[] | null;
+}
+
 export const ANOMALY_TEXT_LIST_FIELDS = [
   'symptoms',
   'damage',
@@ -66,6 +105,8 @@ export interface Anomaly extends AnomalyTextLists {
   resources?: SupportResource[];
   confusedWith?: string[];
   remedies?: AnomalyRemedyView[];
+  riskSeason?: RiskSeason;
+  infectionCriteria?: InfectionCriteria;
   status: AnomalyStatus;
   deletedAt?: string;
   metadata?: Metadata;
@@ -98,6 +139,8 @@ export interface CreateAnomalyRequest extends AnomalyTextLists {
   resources?: SupportResource[];
   confusedWith?: string[];
   remedies?: AnomalyRemedy[];
+  riskSeason?: RiskSeason;
+  infectionCriteria?: InfectionCriteria;
 }
 
 type NullableAnomalyTextLists = {
@@ -112,4 +155,6 @@ export interface UpdateAnomalyRequest extends NullableAnomalyTextLists {
   resources?: SupportResource[] | null;
   confusedWith?: string[] | null;
   remedies?: AnomalyRemedy[] | null;
+  riskSeason?: RiskSeasonPatch | null;
+  infectionCriteria?: InfectionCriteriaPatch | null;
 }

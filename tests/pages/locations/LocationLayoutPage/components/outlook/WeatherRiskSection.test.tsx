@@ -12,6 +12,7 @@ import type {
 } from '../../../../../../src/types/Location/AnomalyOutlook';
 import {
   buildAnomalyOutlook,
+  buildInfectionEvent,
   buildSeasonOnlyWeatherRiskEntry,
   buildWeatherRiskEntry
 } from '../../../../../fixtures/locations/buildAnomalyOutlook';
@@ -210,4 +211,52 @@ describe('WeatherRiskSection - legend', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(ALWAYS_IN_LEGEND[0])).toBeVisible();
   });
+});
+
+describe('WeatherRiskSection - active infection events and anomaly risk cards', () => {
+  it.each([
+    [
+      'underWay',
+      'now',
+      'septoriosis-del-apio',
+      'Septoriosis del apio',
+      'En curso'
+    ],
+    [
+      'expected',
+      'soon',
+      'mildiu-de-la-vid',
+      'Mildiu de la vid',
+      'Previstas según la previsión del tiempo'
+    ]
+  ] as const)(
+    'renders infection event banner for timing %s with badge %s',
+    (timing, attention, slug, name, expectedBadge) => {
+      const entry = buildWeatherRiskEntry({
+        slug,
+        name,
+        category: 'disease',
+        attention,
+        infectionEvents: [
+          buildInfectionEvent({
+            timing,
+            firstDay: '2026-12-05',
+            requirementMetOn: '2026-12-06',
+            lastDay: '2026-12-08'
+          })
+        ]
+      });
+
+      renderRisks([entry]);
+
+      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 5,
+          name: 'Condiciones de infección: inspecciona o protege'
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByText(expectedBadge)).toBeInTheDocument();
+    }
+  );
 });

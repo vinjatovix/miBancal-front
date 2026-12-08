@@ -18,6 +18,7 @@ import {
   type SupportResourceFormItem
 } from '../types';
 import { splitLines } from './anomalyFormLines';
+import { validateAnomalySeason } from './validateAnomalySeason';
 
 type Errors = Record<string, string>;
 
@@ -203,5 +204,6 @@ export function validateAnomalyForm(
   validateResources(state, errors);
   validateConfusedWith(state, errors);
   validateRemedies(state, errors, activeInputSlugs);
+  validateAnomalySeason(state, errors);
   return errors;
 }

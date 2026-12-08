@@ -67,7 +67,23 @@ export const anomalyMessages = {
       prevention: 'Prevención',
       treatment: 'Tratamiento',
       naturalEnemies: 'Enemigos naturales',
-      confused_with: 'Diagnóstico diferencial'
+      confused_with: 'Diagnóstico diferencial',
+      risk_season: 'Temporada de riesgo',
+      infection_criteria: 'Condiciones de infección'
+    },
+    risk_season: {
+      title: 'Temporada de riesgo',
+      infection_title: 'Condiciones de infección',
+      approximate: 'Aproximado',
+      sources: 'Fuentes ({count})',
+      media_temp_min: 'media ≥ {min} °C',
+      media_temp_max: 'media ≤ {max} °C',
+      media_temp_range: 'entre {min} y {max} °C',
+      min_temp: 'mínima ≥ {temp} °C',
+      humid_hours: '{hours} h de humedad',
+      min_precipitation: '≥ {mm} mm de lluvia',
+      consecutive_days_single: 'en un día',
+      consecutive_days_plural: 'en {days} días consecutivos'
     },
     carousel: {
       label: 'Galería de imágenes de la anomalía',
@@ -103,7 +119,9 @@ export const anomalyMessages = {
         videos: 'Vídeos (ej. YouTube)',
         articles: 'Artículos y referencias',
         confused_with: 'Diagnóstico diferencial',
-        remedies: 'Remedios catalogados'
+        remedies: 'Remedios catalogados',
+        risk_season: 'Temporada de riesgo',
+        infection_criteria: 'Criterios de infección'
       },
       remedies: {
         title: 'Remedios catalogados',
@@ -182,7 +200,31 @@ export const anomalyMessages = {
         confused_with: 'Se confunde con (diagnóstico diferencial)',
         confused_with_placeholder: 'Un slug por línea (ej. pulgon-negro)...',
         confused_with_hint: 'Introduce un identificador de anomalía por línea.',
-        confused_with_count: '{count} identificadores'
+        confused_with_count: '{count} identificadores',
+        has_risk_season: 'Incluir temporada de riesgo',
+        risk_season_months: 'Meses de actividad',
+        risk_season_temp_min: 'Temperatura media mínima (°C)',
+        risk_season_temp_min_placeholder: 'Ej. 10',
+        risk_season_temp_max: 'Temperatura media máxima (°C)',
+        risk_season_temp_max_placeholder: 'Ej. 30',
+        risk_season_approximate: 'Datos de temporada aproximados',
+        risk_season_sources: 'Fuentes bibliográficas de temporada',
+        risk_season_sources_placeholder: 'Una fuente por línea...',
+        has_infection_criteria: 'Incluir criterios de infección',
+        infection_consecutive_days: 'Días consecutivos de condiciones',
+        infection_min_temp: 'Temperatura mínima diaria (°C)',
+        infection_min_temp_placeholder: 'Ej. 10',
+        infection_mean_temp_min: 'Temperatura media mínima para infección (°C)',
+        infection_mean_temp_min_placeholder: 'Ej. 12',
+        infection_mean_temp_max: 'Temperatura media máxima para infección (°C)',
+        infection_mean_temp_max_placeholder: 'Ej. 28',
+        infection_humid_hours: 'Horas con humedad relativa ≥ 90 %',
+        infection_humid_hours_placeholder: 'Ej. 12',
+        infection_min_precipitation: 'Precipitación mínima diaria (mm)',
+        infection_min_precipitation_placeholder: 'Ej. 10',
+        infection_approximate: 'Criterios de infección aproximados',
+        infection_sources: 'Fuentes bibliográficas de infección',
+        infection_sources_placeholder: 'Una fuente por línea...'
       },
       validation: {
         required_field: 'Este campo es obligatorio.',
@@ -209,6 +251,24 @@ export const anomalyMessages = {
           'El título de la fuente no puede superar los 200 caracteres.',
         remedy_resource_source_too_long:
           'El organismo de la fuente no puede superar los 200 caracteres.',
+        risk_season_months_required: 'Selecciona al menos un mes de actividad.',
+        risk_season_band_empty:
+          'Indica al menos una temperatura media mínima o máxima.',
+        risk_season_temp_invalid: 'La temperatura debe estar entre -5 y 50 °C.',
+        risk_season_temp_range_invalid:
+          'La temperatura mínima debe ser menor que la máxima.',
+        infection_consecutive_days_invalid:
+          'Los días consecutivos deben ser entre 1 y 3.',
+        infection_thermal_required:
+          'Indica al menos una temperatura mínima o media.',
+        infection_moisture_required:
+          'Indica al menos un requisito de humedad (horas o lluvia).',
+        infection_humid_hours_invalid:
+          'Las horas de humedad deben ser un número entero entre 1 y 24.',
+        infection_precipitation_invalid:
+          'La precipitación debe ser mayor que 0 y menor o igual a 100 mm.',
+        infection_disease_only:
+          'Solo para enfermedades con temporada de riesgo.',
         summary:
           'Revisa el formulario: hay errores o faltan datos obligatorios.'
       },
