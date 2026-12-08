@@ -4,19 +4,22 @@ import { t } from '../../../../../i18n/core/t';
 import type { EmergenceWindowView } from './emergenceOutlookView';
 import EmergenceWindowCard from './EmergenceWindowCard';
 import OutlookEntryGroups from './OutlookEntryGroups';
+import type { OutlookCropContext } from './threatenedCropsView';
 
 export interface EmergenceWindowListProps {
   readonly asOf: string;
   readonly prominent: readonly EmergenceWindowView[];
   readonly quiet: readonly EmergenceWindowView[];
   readonly unrated: readonly EmergenceWindowView[];
+  readonly cropContext?: OutlookCropContext;
 }
 
 export default function EmergenceWindowList({
   asOf,
   prominent,
   quiet,
-  unrated
+  unrated,
+  cropContext
 }: EmergenceWindowListProps): JSX.Element {
   return (
     <OutlookEntryGroups
@@ -33,7 +36,11 @@ export default function EmergenceWindowList({
         unratedList: t('anomalyOutlook.list.unratedLabel')
       }}
       renderCard={(window) => (
-        <EmergenceWindowCard window={window} asOf={asOf} />
+        <EmergenceWindowCard
+          window={window}
+          asOf={asOf}
+          cropContext={cropContext}
+        />
       )}
     />
   );

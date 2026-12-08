@@ -24,6 +24,7 @@ import {
   buildLayersProps,
   resolveWorkspaceActions
 } from './hooks/layoutWorkspaceActions';
+import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
@@ -77,6 +78,7 @@ export default function LocationLayoutView({
     (bed) => bed.id === editor.selectedId
   );
   const selectedBedId = selectedBed?.id ?? null;
+  const handleViewAnomalies = useBedOutlookShortcut(selectedBedId);
 
   const visibility = useLayoutVisibilityControls({
     locationId: id,
@@ -177,6 +179,7 @@ export default function LocationLayoutView({
           onModeChange={transitions.handleModeChange}
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
+          onViewAnomalies={handleViewAnomalies}
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -196,6 +199,7 @@ export default function LocationLayoutView({
             showAssociations={associations.showAssociations}
             onSelectAssociationLink={associations.setInspectedLink}
             onInspectCrop={associations.setInspectedCropId}
+            onViewBedAnomalies={handleViewAnomalies}
             isMobile={isMobile}
             {...workspaceActions}
             onFitToView={handleFitToView}
@@ -232,6 +236,7 @@ export default function LocationLayoutView({
       <LocationOutlookTabPanel
         locationId={id}
         active={weatherView.activeTab === 'plagas'}
+        layout={layout}
       />
 
       <LocationLayoutDialogs

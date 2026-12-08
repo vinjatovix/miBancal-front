@@ -16,6 +16,7 @@ import type {
   EmergenceThresholdReached,
   EmergenceWindow,
   InfectionEvent,
+  OutlookCrop,
   OutlookRemedy,
   ProjectionTypicalRangeBounded,
   ProjectionTypicalRangeOpen,
@@ -34,6 +35,19 @@ export function buildOutlookRemedy(
     slug: 'jabon-potasico',
     name: 'Jabón potásico',
     purposes: ['preventive'],
+    ...overrides
+  };
+}
+
+export function buildOutlookCrop(
+  overrides: Partial<OutlookCrop> = {}
+): OutlookCrop {
+  return {
+    plantInstanceId: '11111111-1111-4111-8111-111111111111',
+    bedId: '22222222-2222-4222-8222-222222222222',
+    plantId: '33333333-3333-4333-8333-333333333333',
+    plantSlug: 'tomate',
+    warnings: [],
     ...overrides
   };
 }

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +19,7 @@ import {
   buildEmergenceFlight,
   buildEmergenceWindow,
   buildInfectionEvent,
+  buildOutlookCrop,
   buildOutlookRemedy,
   buildSeasonOnlyWeatherRiskEntry,
   buildThresholdForecast,
@@ -52,12 +53,16 @@ vi.mock('../../../../src/services/beds.service', () => ({
   createBed: vi.fn(),
   deleteBed: vi.fn(),
   getBedForEdit: vi.fn(),
-  getBedList: vi.fn(),
+  getBedList: vi.fn().mockResolvedValue([]),
   updateBed: vi.fn()
 }));
 
 vi.mock('../../../../src/services/plantRelations.service', () => ({
   getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('../../../../src/services/plants.service', () => ({
+  getPlantsByIds: vi.fn().mockResolvedValue(new Map())
 }));
 
 vi.mock('../../../../src/services/weather.service', () => ({
@@ -573,4 +578,182 @@ describe('Location pests and diseases tab - unknown weather risk values', () => 
     expect(consoleError).not.toHaveBeenCalled();
     expect(consoleWarn).not.toHaveBeenCalled();
   });
+});
+
+const TOMATO_BED_ID = '22222222-2222-4222-8222-222222222221';
+
+const CROPS_OUTLOOK = buildAnomalyOutlook({
+  emergenceWindows: [
+    buildEmergenceWindow({
+      slug: 'pulgon-verde',
+      name: 'Pulgón verde',
+      affectedCrops: [
+        buildOutlookCrop({
+          plantInstanceId: 'inst-1',
+          bedId: TOMATO_BED_ID,
+          plantSlug: 'tomate'
+        })
+      ]
+    }),
+    buildEmergenceWindow({
+      slug: 'mosca-blanca',
+      name: 'Mosca blanca',
+      affectedCrops: []
+    })
+  ],
+  cropsWithoutAnomalyList: [
+    buildOutlookCrop({
+      plantInstanceId: 'inst-2',
+      bedId: TOMATO_BED_ID,
+      plantSlug: 'rucola'
+    })
+  ]
+});
+
+async function openCropsOutlook() {
+  mockedGetAnomalyOutlook.mockResolvedValue(CROPS_OUTLOOK);
+  renderLocation();
+  const user = await openTab('Plagas y enfermedades');
+  await screen.findByRole('article', { name: 'Pulgón verde' });
+  return user;
+}
+
+describe('Location pests and diseases tab - scope selector and affected crops (US1)', () => {
+  it.each([
+    ['Pulgón verde', true],
+    ['Mosca blanca', false]
+  ])('after choosing Mis cultivos lists %s: %s', async (name, listed) => {
+    const user = await openCropsOutlook();
+
+    await user.click(screen.getByRole('button', { name: 'Mis cultivos' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('article', { name }) !== null).toBe(listed)
+    );
+  });
+
+  it('names the threatened crops after the layout bed that holds them', async () => {
+    await openCropsOutlook();
+
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Cultivos amenazados' })
+      ).getByText('Bancal Tomates 1')
+    ).toBeVisible();
+  });
+});
+
+describe('Location pests and diseases tab - uncatalogued crops (US2)', () => {
+  it.each(['Toda la zona', 'Mis cultivos'])(
+    'shows the crops without information in %s',
+    async (scope) => {
+      const user = await openCropsOutlook();
+
+      await user.click(screen.getByRole('button', { name: scope }));
+
+      expect(
+        await screen.findByRole('heading', {
+          level: 3,
+          name: 'Sin información todavía'
+        })
+      ).toBeVisible();
+    }
+  );
+
+  it('omits Sin información todavía section when cropsWithoutAnomalyList is empty', async () => {
+    mockedGetAnomalyOutlook.mockResolvedValue(
+      buildAnomalyOutlook({
+        cropsWithoutAnomalyList: []
+      })
+    );
+
+    renderLocation();
+    await openTab('Plagas y enfermedades');
+
+    expect(
+      await screen.findByRole('article', { name: 'Pulgón verde' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', {
+        level: 3,
+        name: 'Sin información todavía'
+      })
+    ).not.toBeInTheDocument();
+  });
+});
+
+function pointerMediaQuery(query: string, finePointer: boolean) {
+  return {
+    matches: finePointer && query === '(pointer: fine)',
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn()
+  };
+}
+
+async function openBedOutlookFromLayout(finePointer: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+    pointerMediaQuery(query, finePointer)
+  );
+  mockedGetAnomalyOutlook.mockResolvedValue(
+    buildAnomalyOutlook({
+      emergenceWindows: [
+        buildEmergenceWindow({
+          slug: 'pulgon-verde',
+          name: 'Pulgón verde',
+          affectedCrops: [
+            buildOutlookCrop({
+              plantInstanceId: 'inst-1',
+              bedId: TOMATO_BED_ID,
+              plantSlug: 'tomate'
+            })
+          ]
+        })
+      ]
+    })
+  );
+  renderLocation();
+  const user = userEvent.setup();
+  const bed = await screen.findByRole('button', { name: /Bancal Tomates 1/ });
+  fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+  await user.click(
+    await screen.findByRole('button', {
+      name: 'Ver plagas y enfermedades de este bancal'
+    })
+  );
+  await screen.findByRole('heading', { name: 'Pulgón verde' });
+}
+
+describe('Location pests and diseases tab - contextual action (US4)', () => {
+  it.each([
+    ['desktop', true],
+    ['mobile', false]
+  ] as const)(
+    'preselects the bed in the outlook filter from the %s layout actions',
+    async (_device, finePointer) => {
+      await openBedOutlookFromLayout(finePointer);
+
+      expect(screen.getByRole('combobox', { name: 'Bancal' })).toHaveValue(
+        TOMATO_BED_ID
+      );
+    }
+  );
+
+  it.each([
+    ['desktop', true],
+    ['mobile', false]
+  ] as const)(
+    'activates the my crops scope from the %s layout actions',
+    async (_device, finePointer) => {
+      await openBedOutlookFromLayout(finePointer);
+
+      expect(
+        screen.getByRole('button', { name: 'Mis cultivos' })
+      ).toHaveAttribute('aria-pressed', 'true');
+    }
+  );
 });

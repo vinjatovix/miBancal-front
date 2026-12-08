@@ -254,4 +254,47 @@ describe('FloatingObjectActions', () => {
 
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
+
+  it('invokes onViewAnomalies when clicking the bed outlook action', async () => {
+    const user = userEvent.setup();
+    const onViewAnomalies = vi.fn();
+
+    render(
+      <FloatingObjectActions
+        anchor={{ x: 100, y: 150 }}
+        kind="bed"
+        onViewAnomalies={onViewAnomalies}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Ver plagas y enfermedades de este bancal'
+      })
+    );
+
+    expect(onViewAnomalies).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    'Rotar bancal',
+    'Devolver a sin colocar',
+    'Editar bancal',
+    'Eliminar bancal'
+  ])(
+    'omits the %s action when only the bed outlook action is provided',
+    (name) => {
+      render(
+        <FloatingObjectActions
+          anchor={{ x: 100, y: 150 }}
+          kind="bed"
+          onViewAnomalies={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: new RegExp(name, 'i') })
+      ).not.toBeInTheDocument();
+    }
+  );
 });

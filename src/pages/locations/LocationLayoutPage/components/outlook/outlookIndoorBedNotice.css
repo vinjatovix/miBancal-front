@@ -1,0 +1,32 @@
+.outlook-indoor-bed-notice {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background-color: var(--color-surface-container);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  margin-block: var(--space-lg);
+}
+
+.outlook-indoor-bed-notice__icon {
+  color: var(--color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.outlook-indoor-bed-notice__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.outlook-indoor-bed-notice__title {
+  font: var(--type-label-lg);
+  color: var(--color-on-surface);
+  margin: 0;
+}
+
+.outlook-indoor-bed-notice__description {
+  font: var(--type-body-sm);
+  color: var(--color-on-surface-variant);
+  margin: 0;
+}

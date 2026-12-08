@@ -174,6 +174,7 @@ export const bedsMessages = {
       rotate_ccw: 'Girar 90 grados a la izquierda',
       rotate_action: 'Rotar bancal',
       unplace_bed: 'Devolver a sin colocar',
+      view_bed_anomalies: 'Ver plagas y enfermedades de este bancal',
       edit_bed_action: 'Editar bancal',
       delete_bed_action: 'Eliminar bancal',
       duplicate_selection: 'Duplicar seleccionadas',

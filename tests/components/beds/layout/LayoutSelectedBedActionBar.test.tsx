@@ -99,4 +99,37 @@ describe('LayoutSelectedBedActionBar', () => {
       expect(button).toBeDisabled();
     }
   });
+
+  it('invokes onViewAnomalies when clicking the bed outlook action', async () => {
+    const user = userEvent.setup();
+    const props = buildProps({ onViewAnomalies: vi.fn() });
+    render(<LayoutSelectedBedActionBar {...props} />);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Ver plagas y enfermedades de este bancal'
+      })
+    );
+
+    expect(props.onViewAnomalies).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    'Rotar bancal',
+    'Devolver a sin colocar',
+    'Editar bancal',
+    'Eliminar bancal'
+  ])('omits the %s action when its handler is not provided', (name) => {
+    render(
+      <LayoutSelectedBedActionBar
+        bedName="Bancal Nabizas"
+        onDeselect={vi.fn()}
+        onViewAnomalies={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: new RegExp(name, 'i') })
+    ).not.toBeInTheDocument();
+  });
 });

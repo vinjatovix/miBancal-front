@@ -5,7 +5,12 @@ import { t } from '../../../../../i18n/core/t';
 import ScientificName from '../../../../../shared/components/ScientificName/ScientificName';
 import InfectionEventList from './InfectionEventList';
 import OutlookAttentionBadge from './OutlookAttentionBadge';
+import OutlookCardAffectedCrops from './OutlookCardAffectedCrops';
 import OutlookRemedyList from './OutlookRemedyList';
+import {
+  NO_CROP_CONTEXT,
+  type OutlookCropContext
+} from './threatenedCropsView';
 import WeatherRiskStrip from './WeatherRiskStrip';
 import {
   describeSeasonMark,
@@ -13,9 +18,10 @@ import {
 } from './weatherRiskTexts';
 import type { WeatherRiskEntryView } from './weatherRiskView';
 
-interface WeatherRiskCardProps {
+export interface WeatherRiskCardProps {
   readonly entry: WeatherRiskEntryView;
   readonly asOf: string;
+  readonly cropContext?: OutlookCropContext;
 }
 
 interface WeatherRiskEntryProps {
@@ -87,7 +93,8 @@ function WeatherRiskNotices({ entry }: WeatherRiskEntryProps): JSX.Element {
 
 export default function WeatherRiskCard({
   entry,
-  asOf
+  asOf,
+  cropContext = NO_CROP_CONTEXT
 }: WeatherRiskCardProps): JSX.Element {
   const titleId = useId();
   const seasonMark = describeSeasonMark(entry.seasonMark);
@@ -116,6 +123,10 @@ export default function WeatherRiskCard({
           {entry.hasCriteria && (
             <InfectionEventList events={entry.events} asOf={asOf} />
           )}
+          <OutlookCardAffectedCrops
+            affectedCrops={entry.affectedCrops}
+            context={cropContext}
+          />
         </div>
         <OutlookRemedyList remedies={entry.remedies} />
       </article>

@@ -123,6 +123,7 @@ export interface LocationLayoutCanvasProps {
   readonly onBedUnplace?: () => void;
   readonly onBedEdit?: () => void;
   readonly onBedDelete?: () => void;
+  readonly onBedViewAnomalies?: () => void;
   readonly isMobile?: boolean;
 }
 
@@ -235,9 +236,12 @@ export default function LocationLayoutCanvas({
   onBedUnplace,
   onBedEdit,
   onBedDelete,
+  onBedViewAnomalies,
   isMobile = false
 }: LocationLayoutCanvasProps): JSX.Element {
   const interactive = mode === 'position';
+  const showBedActions =
+    interactive || (mode === 'read' && onBedViewAnomalies !== undefined);
   const isPlanting = mode === 'plants';
   const showCrops = mode === 'read' && showPlants && cropsByBed !== undefined;
   const showOccupancyHint = interactive && cropsByBed !== undefined;
@@ -354,7 +358,7 @@ export default function LocationLayoutCanvas({
     readonly bedAnchor: AnchorPoint | null;
     readonly bedAnchorPlacement: 'above' | 'below';
   }>(() => {
-    if (mode !== 'position' || !selectedId) {
+    if (!showBedActions || !selectedId) {
       return { bedAnchor: null, bedAnchorPlacement: 'above' };
     }
     const bed = beds.find((b) => b.id === selectedId);
@@ -393,7 +397,7 @@ export default function LocationLayoutCanvas({
       bedAnchorPlacement: placeBelow ? 'below' : 'above'
     };
   }, [
-    mode,
+    showBedActions,
     selectedId,
     beds,
     viewBox,
@@ -883,7 +887,7 @@ export default function LocationLayoutCanvas({
           )}
         </g>
       </svg>
-      {interactive &&
+      {showBedActions &&
         selectedId &&
         bedAnchor &&
         !isDraggingBed &&
@@ -892,10 +896,15 @@ export default function LocationLayoutCanvas({
             anchor={bedAnchor}
             kind="bed"
             placement={bedAnchorPlacement}
-            onRotate={() => onBedRotate?.(selectedId, 90)}
-            onUnplace={onBedUnplace}
-            onEdit={onBedEdit}
-            onDelete={onBedDelete}
+            {...(interactive
+              ? {
+                  onRotate: () => onBedRotate?.(selectedId, 90),
+                  onUnplace: onBedUnplace,
+                  onEdit: onBedEdit,
+                  onDelete: onBedDelete
+                }
+              : {})}
+            onViewAnomalies={onBedViewAnomalies}
           />
         )}
       {showCrops && cropTooltip && (

@@ -1,17 +1,23 @@
 import { useId, type JSX } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
+import type { OutlookCropContext } from './threatenedCropsView';
 import WeatherRiskLegend from './WeatherRiskLegend';
 import WeatherRiskList from './WeatherRiskList';
 import type { WeatherRiskSectionView } from './weatherRiskView';
 
 import './weatherRiskSection.css';
 
-interface WeatherRiskSectionProps {
+export interface WeatherRiskSectionProps {
   readonly view: WeatherRiskSectionView;
+  readonly cropContext?: OutlookCropContext;
 }
 
-function WeatherRiskNotes({ view }: WeatherRiskSectionProps): JSX.Element {
+function WeatherRiskNotes({
+  view
+}: {
+  readonly view: WeatherRiskSectionView;
+}): JSX.Element {
   return (
     <div className="weather-risk-section__notes">
       <p className="weather-risk-section__note">
@@ -34,7 +40,8 @@ function WeatherRiskNotes({ view }: WeatherRiskSectionProps): JSX.Element {
 }
 
 export default function WeatherRiskSection({
-  view
+  view,
+  cropContext
 }: WeatherRiskSectionProps): JSX.Element {
   const titleId = useId();
 
@@ -59,6 +66,7 @@ export default function WeatherRiskSection({
             prominent={view.prominent}
             quiet={view.quiet}
             unrated={view.unrated}
+            cropContext={cropContext}
           />
         </>
       )}

@@ -35,6 +35,7 @@ export interface LocationLayoutWorkspaceProps {
   readonly showAssociations?: boolean;
   readonly onSelectAssociationLink?: (link: ActiveAssociationLink) => void;
   readonly onInspectCrop?: (cropId: string) => void;
+  readonly onViewBedAnomalies?: () => void;
   readonly isMobile?: boolean;
   readonly dirty?: boolean;
   readonly saving?: boolean;
@@ -64,6 +65,7 @@ export default function LocationLayoutWorkspace({
   showAssociations = true,
   onSelectAssociationLink,
   onInspectCrop,
+  onViewBedAnomalies,
   isMobile = false,
   dirty = false,
   saving = false,
@@ -162,6 +164,7 @@ export default function LocationLayoutWorkspace({
           onBedUnplace={editor.unplaceSelected}
           onBedEdit={() => bedActions.setIsEditOpen(true)}
           onBedDelete={() => bedActions.setIsDeleteOpen(true)}
+          onBedViewAnomalies={onViewBedAnomalies}
         />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
         <div className="location-layout-page__hud">

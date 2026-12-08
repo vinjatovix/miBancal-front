@@ -1,0 +1,57 @@
+.outlook-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+}
+
+.outlook-filter-bar__scope-group {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  padding: 2px;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+.outlook-filter-bar__btn {
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-label-sm);
+  font-weight: 500;
+  color: var(--color-fg-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease-in-out,
+    color var(--motion-fade) ease-in-out;
+}
+
+.outlook-filter-bar__btn:hover {
+  color: var(--color-fg);
+}
+
+.outlook-filter-bar__btn--active {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+.outlook-filter-bar__bed-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.outlook-filter-bar__bed-label {
+  font: var(--type-label-sm);
+  color: var(--color-fg-muted);
+}

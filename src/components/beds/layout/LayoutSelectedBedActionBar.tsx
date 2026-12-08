@@ -8,11 +8,12 @@ import './layoutSelectedBedActionBar.css';
 
 export interface LayoutSelectedBedActionBarProps {
   readonly bedName: string;
-  readonly onRotate: () => void;
-  readonly onUnplace: () => void;
-  readonly onEdit: () => void;
-  readonly onDelete: () => void;
+  readonly onRotate?: () => void;
+  readonly onUnplace?: () => void;
+  readonly onEdit?: () => void;
+  readonly onDelete?: () => void;
   readonly onDeselect: () => void;
+  readonly onViewAnomalies?: () => void;
   readonly disabled?: boolean;
 }
 
@@ -23,6 +24,7 @@ export default function LayoutSelectedBedActionBar({
   onEdit,
   onDelete,
   onDeselect,
+  onViewAnomalies,
   disabled = false
 }: LayoutSelectedBedActionBarProps): JSX.Element {
   return (
@@ -36,49 +38,70 @@ export default function LayoutSelectedBedActionBar({
       </span>
 
       <div className="layout-selected-bed-action-bar__actions">
-        <button
-          type="button"
-          className="layout-selected-bed-action-bar__button"
-          disabled={disabled}
-          onClick={onRotate}
-          aria-label={t('bed.layout.rotate_action')}
-          title={t('bed.layout.rotate_action')}
-        >
-          <LayoutGlyph name="rotate" />
-        </button>
+        {onRotate && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button"
+            disabled={disabled}
+            onClick={onRotate}
+            aria-label={t('bed.layout.rotate_action')}
+            title={t('bed.layout.rotate_action')}
+          >
+            <LayoutGlyph name="rotate" />
+          </button>
+        )}
 
-        <button
-          type="button"
-          className="layout-selected-bed-action-bar__button"
-          disabled={disabled}
-          onClick={onUnplace}
-          aria-label={t('bed.layout.unplace_bed')}
-          title={t('bed.layout.unplace_bed')}
-        >
-          <LayoutGlyph name="unplace" />
-        </button>
+        {onUnplace && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button"
+            disabled={disabled}
+            onClick={onUnplace}
+            aria-label={t('bed.layout.unplace_bed')}
+            title={t('bed.layout.unplace_bed')}
+          >
+            <LayoutGlyph name="unplace" />
+          </button>
+        )}
 
-        <button
-          type="button"
-          className="layout-selected-bed-action-bar__button"
-          disabled={disabled}
-          onClick={onEdit}
-          aria-label={t('bed.layout.edit_bed_action')}
-          title={t('bed.layout.edit_bed_action')}
-        >
-          <LayoutGlyph name="edit" />
-        </button>
+        {onEdit && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button"
+            disabled={disabled}
+            onClick={onEdit}
+            aria-label={t('bed.layout.edit_bed_action')}
+            title={t('bed.layout.edit_bed_action')}
+          >
+            <LayoutGlyph name="edit" />
+          </button>
+        )}
 
-        <button
-          type="button"
-          className="layout-selected-bed-action-bar__button layout-selected-bed-action-bar__button--danger"
-          disabled={disabled}
-          onClick={onDelete}
-          aria-label={t('bed.layout.delete_bed_action')}
-          title={t('bed.layout.delete_bed_action')}
-        >
-          <LayoutGlyph name="trash" />
-        </button>
+        {onViewAnomalies && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button"
+            disabled={disabled}
+            onClick={onViewAnomalies}
+            aria-label={t('bed.layout.view_bed_anomalies')}
+            title={t('bed.layout.view_bed_anomalies')}
+          >
+            <Icon name="crisis_alert" decorative />
+          </button>
+        )}
+
+        {onDelete && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button layout-selected-bed-action-bar__button--danger"
+            disabled={disabled}
+            onClick={onDelete}
+            aria-label={t('bed.layout.delete_bed_action')}
+            title={t('bed.layout.delete_bed_action')}
+          >
+            <LayoutGlyph name="trash" />
+          </button>
+        )}
 
         <button
           type="button"

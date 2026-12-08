@@ -22,6 +22,7 @@ export interface LocationLayoutTopStackProps {
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onDiscardPlanting: () => void;
   readonly onExportPdf: () => void;
+  readonly onViewAnomalies?: () => void;
 }
 
 export default function LocationLayoutTopStack({
@@ -32,10 +33,14 @@ export default function LocationLayoutTopStack({
   isMobile,
   onModeChange,
   onDiscardPlanting,
-  onExportPdf
+  onExportPdf,
+  onViewAnomalies
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
+  const offersBedOutlook =
+    editor.mode === 'read' && onViewAnomalies !== undefined;
+  const showSelectedBedBar = isMobile && (isPosition || offersBedOutlook);
 
   return (
     <div className="location-layout-page__top-stack">
@@ -64,14 +69,19 @@ export default function LocationLayoutTopStack({
         isMobile={isMobile}
       />
 
-      {isPosition && isMobile && selectedBed && (
+      {showSelectedBedBar && selectedBed && (
         <LayoutSelectedBedActionBar
           bedName={selectedBed.name}
-          onRotate={() => editor.rotateBedBy(selectedBed.id, 90)}
-          onUnplace={editor.unplaceSelected}
-          onEdit={() => bedActions.setIsEditOpen(true)}
-          onDelete={() => bedActions.setIsDeleteOpen(true)}
+          {...(isPosition
+            ? {
+                onRotate: () => editor.rotateBedBy(selectedBed.id, 90),
+                onUnplace: editor.unplaceSelected,
+                onEdit: () => bedActions.setIsEditOpen(true),
+                onDelete: () => bedActions.setIsDeleteOpen(true)
+              }
+            : {})}
           onDeselect={bedActions.handleDeselectBed}
+          onViewAnomalies={onViewAnomalies}
           disabled={editor.saving}
         />
       )}

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import {
   shiftCivilDate,
@@ -32,7 +33,11 @@ function buildDefaultHistoryRange(): WeatherHistoryRange {
 }
 
 export function useWeatherViewState(): UseWeatherViewStateReturn {
-  const [activeTab, setActiveTab] = useState<LocationViewTab>('plano');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab: LocationViewTab =
+    tabParam === 'clima' || tabParam === 'plagas' ? tabParam : 'plano';
+
   const [subview, setSubview] = useState<WeatherSubview>('forecast');
   const [forecastDays, setForecastDays] = useState(DEFAULT_FORECAST_DAYS);
   const [displayMode, setDisplayMode] = useState<WeatherDisplayMode>('table');
@@ -41,8 +46,18 @@ export function useWeatherViewState(): UseWeatherViewStateReturn {
   );
 
   const setActiveTabStable = useCallback(
-    (tab: LocationViewTab) => setActiveTab(tab),
-    []
+    (tab: LocationViewTab) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'plano') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      });
+    },
+    [setSearchParams]
   );
 
   return useMemo(

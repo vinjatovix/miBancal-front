@@ -233,6 +233,54 @@ export const anomalyOutlookMessages = {
         curative: 'curativo',
         unknown: 'no disponible'
       }
+    },
+    filters: {
+      scopeLabel: 'Ámbito de la perspectiva',
+      scopeAll: 'Toda la zona',
+      scopeCrops: 'Mis cultivos',
+      bedLabel: 'Bancal',
+      allBeds: 'Todos los bancales'
+    },
+    affectedCrops: {
+      title: 'Cultivos amenazados',
+      instances: '{count} ejemplares',
+      noLivingCropsThreatened: 'No amenaza a ninguno de tus cultivos vivos',
+      noCropsThreatenedInBed: 'No amenaza a los cultivos de este bancal',
+      warnings: {
+        greenhouseBadge: 'Invernadero',
+        greenhouse:
+          'En invernadero: el clima exterior puede subestimar las condiciones reales de temperatura y humedad.'
+      }
+    },
+    cropsWithoutAnomaly: {
+      title: 'Sin información todavía',
+      warning:
+        'Que estas plantas no tengan plagas o enfermedades catalogadas todavía no significa que no tengan riesgo: vigila su evolución igualmente.'
+    },
+    indoorNotice: {
+      title: 'Bancales de interior aislados del clima',
+      description:
+        'Los cultivos en bancales de interior no reciben estimaciones meteorológicas de plagas y enfermedades al estar protegidos de la intemperie. Inspecciónalos manualmente.',
+      titleSingle: 'Bancal de interior aislado del clima',
+      descriptionSingle:
+        'Este bancal de interior no recibe estimaciones meteorológicas de plagas y enfermedades al estar protegido de la intemperie. Inspecciónalo manualmente.'
+    },
+    emptyStates: {
+      noLivingCropsInLocation: {
+        title: 'Sin cultivos registrados',
+        description:
+          'No hay cultivos vivos en esta ubicación para contrastar con las plagas de la zona. Consulta «Toda la zona» o añade cultivos en el plano.'
+      },
+      noLivingCropsInBed: {
+        title: 'Sin cultivos en este bancal',
+        description:
+          'El bancal seleccionado no tiene cultivos vivos activos actualmente.'
+      },
+      noThreatsInScope: {
+        title: 'Sin amenazas activas para tus cultivos',
+        description:
+          'Ninguna de las plagas o enfermedades con seguimiento meteorológico activo en la zona amenaza actualmente a tus cultivos plantados.'
+      }
     }
   }
 } as const;
