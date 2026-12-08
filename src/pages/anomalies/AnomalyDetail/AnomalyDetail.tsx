@@ -17,6 +17,7 @@ import { AnomalyInlineEditForm } from './components/AnomalyInlineEditForm';
 import { AnomalySections } from './components/AnomalySections';
 import { AnomalyConfusedWith } from './components/AnomalyConfusedWith';
 import { AnomalyResources } from './components/AnomalyResources';
+import { AnomalyRiskSeasonSection } from './components/AnomalyRiskSeasonSection';
 
 import './anomalyDetail.css';
 
@@ -105,6 +106,9 @@ export default function AnomalyDetail() {
         </SectionErrorBoundary>
         <SectionErrorBoundary section="anomaly.confusedWith">
           <AnomalyConfusedWith slugs={anomaly.confusedWith} />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary section="anomaly.riskSeason">
+          <AnomalyRiskSeasonSection anomaly={anomaly} />
         </SectionErrorBoundary>
         <SectionErrorBoundary section="anomaly.sections">
           <AnomalySections anomaly={anomaly} />

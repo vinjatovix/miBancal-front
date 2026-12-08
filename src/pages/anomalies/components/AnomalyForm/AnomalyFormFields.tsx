@@ -7,6 +7,7 @@ import {
 import { AnomalyConfusedWithSection } from './AnomalyConfusedWithSection';
 import { FieldError, TextArea, TextInput } from './AnomalyFormControls';
 import { AnomalyResourcesSection } from './AnomalyResourcesSection';
+import { AnomalyRiskSeasonFields } from './components/AnomalyRiskSeasonFields';
 import {
   LIST_LABEL_KEYS,
   LIST_PLACEHOLDER_KEYS
@@ -132,9 +133,22 @@ export function AnomalyFormFields({ mode, values, errors, setField }: Props) {
           id="anomaly-category-input"
           className="anomaly-form__input"
           value={values.category}
-          onChange={(e) =>
-            setField('category', e.target.value as AnomalyFormState['category'])
-          }
+          onChange={(e) => {
+            const nextCategory = e.target.value as AnomalyFormState['category'];
+            setField('category', nextCategory);
+            if (nextCategory === 'disorder') {
+              if (values.hasRiskSeason) {
+                setField('hasRiskSeason', false);
+              }
+              if (values.hasInfectionCriteria) {
+                setField('hasInfectionCriteria', false);
+              }
+            } else if (nextCategory === 'pest') {
+              if (values.hasInfectionCriteria) {
+                setField('hasInfectionCriteria', false);
+              }
+            }
+          }}
           aria-invalid={errors.category ? 'true' : 'false'}
         >
           <option value="">
@@ -178,6 +192,14 @@ export function AnomalyFormFields({ mode, values, errors, setField }: Props) {
           onChange={(value) => setField(field, value)}
         />
       ))}
+
+      {values.category !== 'disorder' && values.category !== '' && (
+        <AnomalyRiskSeasonFields
+          values={values}
+          errors={errors}
+          setField={setField}
+        />
+      )}
 
       <AnomalyConfusedWithSection
         value={values.confusedWithInput}

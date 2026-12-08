@@ -390,4 +390,214 @@ describe('validateAnomalyForm', () => {
       );
     });
   });
+
+  describe('riskSeason and infectionCriteria validation', () => {
+    it('accepts valid riskSeason and infectionCriteria for disease', () => {
+      const state = validState({
+        category: 'disease',
+        hasRiskSeason: true,
+        riskSeasonMonths: [4, 5, 6],
+        riskSeasonTempMin: '10',
+        hasInfectionCriteria: true,
+        infectionConsecutiveDays: '1',
+        infectionMinPrecipitation: '10',
+        infectionMinTemp: '10'
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors).toEqual({});
+    });
+
+    it('rejects empty months when risk season is active', () => {
+      const state = validState({
+        hasRiskSeason: true,
+        riskSeasonMonths: [],
+        riskSeasonTempMin: '10'
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.riskSeasonMonths).toBe(
+        'Selecciona al menos un mes de actividad.'
+      );
+    });
+
+    it('rejects empty mean temperature band when risk season is active', () => {
+      const state = validState({
+        hasRiskSeason: true,
+        riskSeasonMonths: [5],
+        riskSeasonTempMin: '',
+        riskSeasonTempMax: ''
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.riskSeasonMeanTemperature).toBe(
+        'Indica al menos una temperatura media mínima o máxima.'
+      );
+    });
+
+    it.each([
+      ['below range', '-6', '10', 'riskSeasonTempMin'],
+      ['above range', '10', '51', 'riskSeasonTempMax']
+    ] as const)(
+      'rejects temperature out of -5..50 range: %s',
+      (_, min, max, expectedField) => {
+        const state = validState({
+          hasRiskSeason: true,
+          riskSeasonMonths: [5],
+          riskSeasonTempMin: min,
+          riskSeasonTempMax: max
+        });
+
+        const errors = validateAnomalyForm(state, 'edit');
+
+        expect(errors[expectedField]).toBe(
+          'La temperatura debe estar entre -5 y 50 °C.'
+        );
+      }
+    );
+
+    it('rejects inverted temperature range where min >= max', () => {
+      const state = validState({
+        hasRiskSeason: true,
+        riskSeasonMonths: [5],
+        riskSeasonTempMin: '25',
+        riskSeasonTempMax: '20'
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.riskSeasonTempMax).toBe(
+        'La temperatura mínima debe ser menor que la máxima.'
+      );
+    });
+
+    it.each([
+      ['pest with risk season', 'pest', true],
+      ['disease without risk season', 'disease', false]
+    ] as const)(
+      'rejects infection criteria for %s',
+      (_, category, hasRiskSeason) => {
+        const state = validState({
+          category,
+          hasRiskSeason,
+          riskSeasonMonths: hasRiskSeason ? [5] : [],
+          riskSeasonTempMin: hasRiskSeason ? '10' : '',
+          hasInfectionCriteria: true
+        });
+
+        const errors = validateAnomalyForm(state, 'edit');
+
+        expect(errors.infectionCriteria).toBe(
+          'Solo para enfermedades con temporada de riesgo.'
+        );
+      }
+    );
+
+    it.each(['0', '4', '1.5', 'abc'])(
+      'rejects invalid consecutive days: %s',
+      (days) => {
+        const state = validState({
+          category: 'disease',
+          hasRiskSeason: true,
+          riskSeasonMonths: [5],
+          riskSeasonTempMin: '10',
+          hasInfectionCriteria: true,
+          infectionConsecutiveDays: days,
+          infectionMinTemp: '10',
+          infectionHumidHours: '12'
+        });
+
+        const errors = validateAnomalyForm(state, 'edit');
+
+        expect(errors.infectionConsecutiveDays).toBe(
+          'Los días consecutivos deben ser entre 1 y 3.'
+        );
+      }
+    );
+
+    it('rejects infection criteria without thermal conditions', () => {
+      const state = validState({
+        category: 'disease',
+        hasRiskSeason: true,
+        riskSeasonMonths: [5],
+        riskSeasonTempMin: '10',
+        hasInfectionCriteria: true,
+        infectionConsecutiveDays: '1',
+        infectionMinTemp: '',
+        infectionMeanTempMin: '',
+        infectionMeanTempMax: '',
+        infectionHumidHours: '12'
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.infectionThermal).toBe(
+        'Indica al menos una temperatura mínima o media.'
+      );
+    });
+
+    it('rejects infection criteria without moisture conditions', () => {
+      const state = validState({
+        category: 'disease',
+        hasRiskSeason: true,
+        riskSeasonMonths: [5],
+        riskSeasonTempMin: '10',
+        hasInfectionCriteria: true,
+        infectionConsecutiveDays: '1',
+        infectionMinTemp: '10',
+        infectionHumidHours: '',
+        infectionMinPrecipitation: ''
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.infectionMoisture).toBe(
+        'Indica al menos un requisito de humedad (horas o lluvia).'
+      );
+    });
+
+    it.each(['0', '25', '12.5'])('rejects invalid humid hours: %s', (hours) => {
+      const state = validState({
+        category: 'disease',
+        hasRiskSeason: true,
+        riskSeasonMonths: [5],
+        riskSeasonTempMin: '10',
+        hasInfectionCriteria: true,
+        infectionConsecutiveDays: '1',
+        infectionMinTemp: '10',
+        infectionHumidHours: hours
+      });
+
+      const errors = validateAnomalyForm(state, 'edit');
+
+      expect(errors.infectionHumidHours).toBe(
+        'Las horas de humedad deben ser un número entero entre 1 y 24.'
+      );
+    });
+
+    it.each(['0', '-5', '101'])(
+      'rejects invalid minimum precipitation: %s',
+      (precip) => {
+        const state = validState({
+          category: 'disease',
+          hasRiskSeason: true,
+          riskSeasonMonths: [5],
+          riskSeasonTempMin: '10',
+          hasInfectionCriteria: true,
+          infectionConsecutiveDays: '1',
+          infectionMinTemp: '10',
+          infectionMinPrecipitation: precip
+        });
+
+        const errors = validateAnomalyForm(state, 'edit');
+
+        expect(errors.infectionMinPrecipitation).toBe(
+          'La precipitación debe ser mayor que 0 y menor o igual a 100 mm.'
+        );
+      }
+    );
+  });
 });

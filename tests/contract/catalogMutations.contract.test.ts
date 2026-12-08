@@ -470,6 +470,53 @@ describe('OpenAPI catalog mutations contract', () => {
       await expect(assertion).resolves.toBeUndefined();
     });
 
+    it('accepts an anomaly creation payload with riskSeason and infectionCriteria', async () => {
+      const payload = {
+        id: '4f0f9a2e-7a0b-4a0e-9d52-2d6a8d1c0a11',
+        slug: 'mildiu-vid',
+        name: 'Mildiu de la vid',
+        category: 'disease',
+        riskSeason: {
+          months: [4, 5, 6, 7],
+          meanTemperature: { min: 10 }
+        },
+        infectionCriteria: {
+          consecutiveDays: 1,
+          meanTemperature: { min: 10 },
+          minimumPrecipitation: 10
+        }
+      };
+
+      const assertion = assertContractRequest({
+        path: '/api/v1/anomalies',
+        method: 'POST',
+        body: payload
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
+    it('accepts a pest creation payload with riskSeason and without infectionCriteria', async () => {
+      const payload = {
+        id: '4f0f9a2e-7a0b-4a0e-9d52-2d6a8d1c0a11',
+        slug: 'arana-roja',
+        name: 'Araña roja',
+        category: 'pest',
+        riskSeason: {
+          months: [5, 6, 7, 8],
+          meanTemperature: { min: 15, max: 35 }
+        }
+      };
+
+      const assertion = assertContractRequest({
+        path: '/api/v1/anomalies',
+        method: 'POST',
+        body: payload
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
     it('rejects an anomaly creation payload with invalid resource url format', async () => {
       const payload = {
         id: '4f0f9a2e-7a0b-4a0e-9d52-2d6a8d1c0a11',
@@ -549,6 +596,106 @@ describe('OpenAPI catalog mutations contract', () => {
       });
 
       await expect(assertion).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['clearing riskSeason', { riskSeason: null }],
+      ['clearing infectionCriteria', { infectionCriteria: null }],
+      [
+        'clearing humidHours while keeping minimumPrecipitation',
+        {
+          infectionCriteria: {
+            consecutiveDays: 1,
+            humidHours: null,
+            minimumPrecipitation: 10
+          }
+        }
+      ]
+    ])('accepts %s with null in PATCH', async (_, payload) => {
+      const assertion = assertContractRequest({
+        path: '/api/v1/anomalies/pulgon-verde',
+        method: 'PATCH',
+        headers: { 'If-Match': '"1"' },
+        body: payload
+      });
+
+      await expect(assertion).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['empty temperature band', { months: [5], meanTemperature: {} }],
+      [
+        'min as null in temperature band',
+        { months: [5], meanTemperature: { min: null } }
+      ],
+      [
+        'max as null in temperature band',
+        { months: [5], meanTemperature: { max: null } }
+      ]
+    ])('rejects PATCH with %s in riskSeason', async (_, riskSeason) => {
+      const assertion = assertContractRequest({
+        path: '/api/v1/anomalies/pulgon-verde',
+        method: 'PATCH',
+        headers: { 'If-Match': '"1"' },
+        body: { riskSeason }
+      });
+
+      await expect(assertion).rejects.toThrow();
+    });
+  });
+
+  describe('MeanTemperatureBand schema', () => {
+    it.each([
+      ['single min bound', { min: 10 }],
+      ['single max bound', { max: 30 }],
+      ['both min and max bounds', { min: 10, max: 30 }]
+    ])('accepts valid temperature band with %s', (_, band) => {
+      const violations = validateSchema('MeanTemperatureBand', band);
+
+      expect(violations).toEqual([]);
+    });
+
+    it('rejects empty temperature band', () => {
+      const violations = validateSchema('MeanTemperatureBand', {});
+
+      expect(violations).toEqual([
+        {
+          location: '/',
+          message: expect.stringContaining('properties')
+        }
+      ]);
+    });
+  });
+
+  describe('InfectionCriteria schema', () => {
+    it.each([
+      [
+        'with humidHours and without minimumPrecipitation',
+        {
+          consecutiveDays: 1,
+          humidHours: 12
+        }
+      ],
+      [
+        'without humidHours and with minimumPrecipitation',
+        {
+          consecutiveDays: 1,
+          minimumPrecipitation: 10
+        }
+      ],
+      [
+        'with both humidHours and minimumPrecipitation',
+        {
+          consecutiveDays: 2,
+          minimumTemperature: 10,
+          humidHours: 10,
+          minimumPrecipitation: 10
+        }
+      ]
+    ])('accepts infection criteria %s', (_, criteria) => {
+      const violations = validateSchema('InfectionCriteria', criteria);
+
+      expect(violations).toEqual([]);
     });
   });
 

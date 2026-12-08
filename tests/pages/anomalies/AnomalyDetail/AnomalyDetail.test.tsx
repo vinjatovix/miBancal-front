@@ -9,8 +9,11 @@ import {
   buildAnomaly,
   buildDeletedAnomaly
 } from '../../../fixtures/anomalies/buildAnomaly';
+import { buildMildiuDeLaVid } from '../../../fixtures/anomalies/anomaliesFixture';
+import * as AnomalyRiskSeasonSectionModule from '../../../../src/pages/anomalies/AnomalyDetail/components/AnomalyRiskSeasonSection';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 import { reportMissingTranslation } from '../../../../src/shared/observability/reportMissingTranslation';
+import { silenceConsoleError } from '../../../test-utils/unexpectedErrorReports';
 
 vi.mock(
   '../../../../src/shared/observability/reportMissingTranslation',
@@ -374,5 +377,42 @@ describe('AnomalyDetail (public reading)', () => {
       screen.queryByText('Diagnóstico diferencial')
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Recursos')).not.toBeInTheDocument();
+  });
+
+  it('renders risk season and infection criteria section for disease anomaly', async () => {
+    mockedGetAnomalyBySlug.mockResolvedValue(buildMildiuDeLaVid());
+
+    renderDetail('mildiu-de-la-vid');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mildiu de la vid' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Temporada de riesgo' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Condiciones de infección' })
+    ).toBeInTheDocument();
+  });
+
+  it('isolates season section failure without crashing the whole detail page', async () => {
+    const errorSpy = silenceConsoleError();
+    const spy = vi
+      .spyOn(AnomalyRiskSeasonSectionModule, 'AnomalyRiskSeasonSection')
+      .mockImplementation(() => {
+        throw new Error('Season render crash');
+      });
+    mockedGetAnomalyBySlug.mockResolvedValue(buildMildiuDeLaVid());
+
+    renderDetail('mildiu-de-la-vid');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mildiu de la vid' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No se ha podido mostrar esta sección.'
+    );
+    spy.mockRestore();
+    errorSpy.mockRestore();
   });
 });

@@ -45,6 +45,21 @@ export interface AnomalyFormState extends AnomalyFormTextLists {
   articleResources: ArticleResourceFormItem[];
   confusedWithInput: string;
   remedies: AnomalyRemedyFormItem[];
+  hasRiskSeason: boolean;
+  riskSeasonMonths: number[];
+  riskSeasonTempMin: string;
+  riskSeasonTempMax: string;
+  riskSeasonApproximate: boolean;
+  riskSeasonSources: string;
+  hasInfectionCriteria: boolean;
+  infectionConsecutiveDays: string;
+  infectionMinTemp: string;
+  infectionMeanTempMin: string;
+  infectionMeanTempMax: string;
+  infectionHumidHours: string;
+  infectionMinPrecipitation: string;
+  infectionApproximate: boolean;
+  infectionSources: string;
 }
 
 export type AnomalyFormMode = 'create' | 'edit';
