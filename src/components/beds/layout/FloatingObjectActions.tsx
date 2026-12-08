@@ -17,6 +17,7 @@ export interface FloatingObjectActionsProps {
   readonly onDelete?: () => void;
   readonly onDuplicate?: () => void;
   readonly onClearSelection?: () => void;
+  readonly onViewAnomalies?: () => void;
   readonly disabled?: boolean;
 }
 
@@ -30,6 +31,7 @@ export default function FloatingObjectActions({
   onDelete,
   onDuplicate,
   onClearSelection,
+  onViewAnomalies,
   disabled = false
 }: FloatingObjectActionsProps): JSX.Element | null {
   if (!anchor || !kind) {
@@ -106,55 +108,76 @@ export default function FloatingObjectActions({
       aria-label={t('bed.layout.floating_actions_label')}
       style={style}
     >
-      <button
-        type="button"
-        className="floating-object-actions__button"
-        disabled={disabled}
-        onClick={onRotate}
-        title={t('bed.layout.rotate_action')}
-      >
-        <LayoutGlyph name="rotate" />
-        <span>{t('bed.layout.rotate_action')}</span>
-        <kbd className="floating-object-actions__kbd" aria-hidden="true">
-          {t('bed.layout.key_r')}
-        </kbd>
-      </button>
+      {onRotate && (
+        <button
+          type="button"
+          className="floating-object-actions__button"
+          disabled={disabled}
+          onClick={onRotate}
+          title={t('bed.layout.rotate_action')}
+        >
+          <LayoutGlyph name="rotate" />
+          <span>{t('bed.layout.rotate_action')}</span>
+          <kbd className="floating-object-actions__kbd" aria-hidden="true">
+            {t('bed.layout.key_r')}
+          </kbd>
+        </button>
+      )}
 
-      <button
-        type="button"
-        className="floating-object-actions__button"
-        disabled={disabled}
-        onClick={onUnplace}
-        title={t('bed.layout.unplace_bed')}
-      >
-        <LayoutGlyph name="unplace" />
-        <span>{t('bed.layout.unplace_bed')}</span>
-        <kbd className="floating-object-actions__kbd" aria-hidden="true">
-          {t('bed.layout.key_u')}
-        </kbd>
-      </button>
+      {onUnplace && (
+        <button
+          type="button"
+          className="floating-object-actions__button"
+          disabled={disabled}
+          onClick={onUnplace}
+          title={t('bed.layout.unplace_bed')}
+        >
+          <LayoutGlyph name="unplace" />
+          <span>{t('bed.layout.unplace_bed')}</span>
+          <kbd className="floating-object-actions__kbd" aria-hidden="true">
+            {t('bed.layout.key_u')}
+          </kbd>
+        </button>
+      )}
 
-      <button
-        type="button"
-        className="floating-object-actions__button"
-        disabled={disabled}
-        onClick={onEdit}
-        title={t('bed.layout.edit_bed_action')}
-      >
-        <LayoutGlyph name="edit" />
-        <span>{t('bed.layout.edit_bed_action')}</span>
-      </button>
+      {onEdit && (
+        <button
+          type="button"
+          className="floating-object-actions__button"
+          disabled={disabled}
+          onClick={onEdit}
+          title={t('bed.layout.edit_bed_action')}
+        >
+          <LayoutGlyph name="edit" />
+          <span>{t('bed.layout.edit_bed_action')}</span>
+        </button>
+      )}
 
-      <button
-        type="button"
-        className="floating-object-actions__button floating-object-actions__button--danger"
-        disabled={disabled}
-        onClick={onDelete}
-        title={t('bed.layout.delete_bed_action')}
-      >
-        <LayoutGlyph name="trash" />
-        <span>{t('bed.layout.delete_bed_action')}</span>
-      </button>
+      {onViewAnomalies && (
+        <button
+          type="button"
+          className="floating-object-actions__button"
+          disabled={disabled}
+          onClick={onViewAnomalies}
+          title={t('bed.layout.view_bed_anomalies')}
+        >
+          <Icon name="crisis_alert" decorative />
+          <span>{t('bed.layout.view_bed_anomalies')}</span>
+        </button>
+      )}
+
+      {onDelete && (
+        <button
+          type="button"
+          className="floating-object-actions__button floating-object-actions__button--danger"
+          disabled={disabled}
+          onClick={onDelete}
+          title={t('bed.layout.delete_bed_action')}
+        >
+          <LayoutGlyph name="trash" />
+          <span>{t('bed.layout.delete_bed_action')}</span>
+        </button>
+      )}
     </div>
   );
 }

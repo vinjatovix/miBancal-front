@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import '../../../../../../src/i18n/messages/anomalyOutlook';
 import EmergenceWindowCard from '../../../../../../src/pages/locations/LocationLayoutPage/components/outlook/EmergenceWindowCard';
+import { NO_CROP_CONTEXT } from '../../../../../../src/pages/locations/LocationLayoutPage/components/outlook/threatenedCropsView';
 import type { RemedyPurpose } from '../../../../../../src/types/Anomaly/Anomaly';
 import type {
   EmergenceWindow,
@@ -13,6 +14,7 @@ import type {
 import {
   buildEmergenceFlight,
   buildEmergenceWindowView,
+  buildOutlookCrop,
   buildOutlookRemedy,
   buildThresholdForecast,
   buildThresholdReached,
@@ -284,5 +286,32 @@ describe('EmergenceWindowCard - links and remedies', () => {
     expect(
       screen.queryByText(/sin riesgo|no hace falta/i)
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('EmergenceWindowCard - affected crops', () => {
+  it('lists the crops it threatens under their bed', () => {
+    render(
+      <MemoryRouter>
+        <ul>
+          <EmergenceWindowCard
+            window={buildEmergenceWindowView({
+              affectedCrops: [buildOutlookCrop({ bedId: 'bed-1' })]
+            })}
+            asOf="2026-12-06"
+            cropContext={{
+              ...NO_CROP_CONTEXT,
+              bedsById: new Map([['bed-1', { name: 'Bancal A' }]])
+            }}
+          />
+        </ul>
+      </MemoryRouter>
+    );
+
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Cultivos amenazados' })
+      ).getByText('Bancal A')
+    ).toBeVisible();
   });
 });

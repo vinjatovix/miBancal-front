@@ -7,6 +7,7 @@ import '../../src/i18n/messages/anomalyOutlook';
 import AnomalyOutlookPanel, {
   type AnomalyOutlookPanelProps
 } from '../../src/pages/locations/LocationLayoutPage/components/outlook/AnomalyOutlookPanel';
+import type { LocationBedInfo } from '../../src/pages/locations/LocationLayoutPage/hooks/useLocationBedsLookup';
 import type { RemedyPurpose } from '../../src/types/Anomaly/Anomaly';
 import type { AnomalyOutlook } from '../../src/types/Location/AnomalyOutlook';
 import {
@@ -14,6 +15,7 @@ import {
   buildEmergenceFlight,
   buildEmergenceWindow,
   buildInfectionEvent,
+  buildOutlookCrop,
   buildOutlookRemedy,
   buildSeasonOnlyWeatherRiskEntry,
   buildThresholdForecast,
@@ -44,11 +46,15 @@ function expectExpanded(toggle: HTMLElement) {
   ).toBeVisible();
 }
 
-function renderPanel(data: AnomalyOutlook) {
+function renderPanel(
+  data: AnomalyOutlook,
+  initialRoute = '/locations/loc-1/layout?tab=plagas',
+  panelProps: Partial<AnomalyOutlookPanelProps> = {}
+) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialRoute]}>
       <main>
-        <AnomalyOutlookPanel query={loadedQuery(data)} />
+        <AnomalyOutlookPanel query={loadedQuery(data)} {...panelProps} />
       </main>
     </MemoryRouter>
   );
@@ -176,6 +182,43 @@ const OUTLOOK_WITH_RISKS = buildAnomalyOutlook({
   ]
 });
 
+const GREENHOUSE_BED: LocationBedInfo = {
+  id: 'bed-greenhouse',
+  name: 'Bancal Invernadero',
+  environment: 'greenhouse'
+};
+
+const INDOOR_BED: LocationBedInfo = {
+  id: 'bed-indoor',
+  name: 'Bancal Interior',
+  environment: 'indoor'
+};
+
+const CROPS_OUTLOOK = buildAnomalyOutlook({
+  emergenceWindows: [
+    buildEmergenceWindow({
+      slug: 'pulgon',
+      name: 'Pulgón',
+      attention: 'now',
+      affectedCrops: [
+        buildOutlookCrop({
+          plantInstanceId: 'inst-1',
+          bedId: GREENHOUSE_BED.id,
+          plantSlug: 'tomate',
+          warnings: ['greenhouse']
+        })
+      ]
+    })
+  ],
+  cropsWithoutAnomalyList: [
+    buildOutlookCrop({
+      plantInstanceId: 'inst-2',
+      bedId: GREENHOUSE_BED.id,
+      plantSlug: 'lechuga'
+    })
+  ]
+});
+
 describe('anomaly outlook accessibility', () => {
   it.each(['light', 'dark'] as const)(
     'has no violations with the quiet group collapsed (%s theme)',
@@ -243,4 +286,38 @@ describe('anomaly outlook accessibility', () => {
     ).toBeVisible();
     await expectNoAxeViolations(container);
   });
+
+  it.each(['light', 'dark'] as const)(
+    'has no violations with the filter bar, threatened crops, and crops without information (%s theme)',
+    async (theme) => {
+      const { container } = renderPanel(
+        CROPS_OUTLOOK,
+        '/locations/loc-1/layout?tab=plagas',
+        { beds: [GREENHOUSE_BED] }
+      );
+
+      expect(
+        screen.getByRole('list', { name: 'Cultivos amenazados' })
+      ).toBeVisible();
+      await expectNoAxeViolations(container, { theme });
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no violations with the indoor bed notice (%s theme)',
+    async (theme) => {
+      const { container } = renderPanel(
+        CROPS_OUTLOOK,
+        '/locations/loc-1/layout?tab=plagas&scope=crops&bed=bed-indoor',
+        { beds: [GREENHOUSE_BED, INDOOR_BED] }
+      );
+
+      expect(
+        screen.getByRole('heading', {
+          name: 'Bancal de interior aislado del clima'
+        })
+      ).toBeVisible();
+      await expectNoAxeViolations(container, { theme });
+    }
+  );
 });

@@ -588,3 +588,87 @@ describe('LocationLayoutCanvas', () => {
     });
   });
 });
+
+describe('LocationLayoutCanvas bed outlook action', () => {
+  it('offers the bed outlook action for a selected bed in read mode', () => {
+    const onBedViewAnomalies = vi.fn();
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="read"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+        onBedViewAnomalies={onBedViewAnomalies}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Ver plagas y enfermedades de este bancal'
+      })
+    );
+
+    expect(onBedViewAnomalies).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits bed editing actions for a selected bed in read mode', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="read"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+        onBedViewAnomalies={vi.fn()}
+        onBedEdit={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Editar bancal/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the bed outlook action alongside editing actions in position mode', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="position"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+        onBedViewAnomalies={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /Rotar bancal/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Ver plagas y enfermedades de este bancal'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('hides the floating bed toolbar in read mode without an outlook action', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="read"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('toolbar', { name: 'Acciones de selección' })
+    ).not.toBeInTheDocument();
+  });
+});

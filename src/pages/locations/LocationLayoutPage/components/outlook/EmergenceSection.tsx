@@ -3,13 +3,16 @@ import { useId, type JSX } from 'react';
 import { t } from '../../../../../i18n/core/t';
 import type { EmergenceOutlookView } from './emergenceOutlookView';
 import EmergenceWindowList from './EmergenceWindowList';
+import type { OutlookCropContext } from './threatenedCropsView';
 
-interface EmergenceSectionProps {
+export interface EmergenceSectionProps {
   readonly view: Extract<EmergenceOutlookView, { readonly kind: 'available' }>;
+  readonly cropContext?: OutlookCropContext;
 }
 
 export default function EmergenceSection({
-  view
+  view,
+  cropContext
 }: EmergenceSectionProps): JSX.Element {
   const titleId = useId();
 
@@ -28,6 +31,7 @@ export default function EmergenceSection({
           prominent={view.prominent}
           quiet={view.quiet}
           unrated={view.unrated}
+          cropContext={cropContext}
         />
       )}
     </section>

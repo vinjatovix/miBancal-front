@@ -8,6 +8,17 @@ export type {
   PlantInstanceResponse
 } from '../PlantInstance/PlantInstance';
 
+export const BED_ENVIRONMENTS = ['outdoor', 'greenhouse', 'indoor'] as const;
+export type BedEnvironment = (typeof BED_ENVIRONMENTS)[number];
+
+export const BED_TYPES = [
+  'in_ground',
+  'raised_bed',
+  'container',
+  'seedbed'
+] as const;
+export type BedType = (typeof BED_TYPES)[number];
+
 export interface LocationSummary {
   readonly id: string;
   readonly name: string;
@@ -23,6 +34,8 @@ export interface Bed {
   readonly width: number;
   readonly height: number;
   readonly depth: number;
+  readonly environment?: BedEnvironment | null;
+  readonly bedType?: BedType | null;
   readonly latitude?: number | null;
   readonly longitude?: number | null;
   readonly plantInstances: readonly (string | PlantInstanceResponse)[];
@@ -40,6 +53,8 @@ export interface CreateBedRequest {
   readonly height: number;
   readonly depth: number;
   readonly locationId: string;
+  readonly environment?: BedEnvironment;
+  readonly bedType?: BedType;
 }
 
 export interface UpdateBedRequest {
@@ -48,4 +63,6 @@ export interface UpdateBedRequest {
   readonly height?: number;
   readonly depth?: number;
   readonly locationId?: string;
+  readonly environment?: BedEnvironment | null;
+  readonly bedType?: BedType | null;
 }

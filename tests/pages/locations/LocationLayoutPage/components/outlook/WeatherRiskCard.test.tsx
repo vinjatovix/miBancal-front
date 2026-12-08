@@ -3,10 +3,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import '../../../../../../src/i18n/messages/anomalyOutlook';
+import { NO_CROP_CONTEXT } from '../../../../../../src/pages/locations/LocationLayoutPage/components/outlook/threatenedCropsView';
 import WeatherRiskCard from '../../../../../../src/pages/locations/LocationLayoutPage/components/outlook/WeatherRiskCard';
 import type { WeatherRiskEntryView } from '../../../../../../src/pages/locations/LocationLayoutPage/components/outlook/weatherRiskView';
 import type { RemedyPurpose } from '../../../../../../src/types/Anomaly/Anomaly';
 import {
+  buildOutlookCrop,
   buildOutlookRemedy,
   buildSeasonOnlyWeatherRiskEntryView,
   buildWeatherRiskDay,
@@ -356,5 +358,32 @@ describe('WeatherRiskCard - remedies', () => {
     const card = renderCard(buildWeatherRiskEntryView({ remedies: [] }));
 
     expect(card).toHaveTextContent('No hay remedios enlazados en el catálogo.');
+  });
+});
+
+describe('WeatherRiskCard - affected crops', () => {
+  it('lists the crops it threatens under their bed', () => {
+    render(
+      <MemoryRouter>
+        <ul>
+          <WeatherRiskCard
+            entry={buildWeatherRiskEntryView({
+              affectedCrops: [buildOutlookCrop({ bedId: 'bed-1' })]
+            })}
+            asOf={AS_OF}
+            cropContext={{
+              ...NO_CROP_CONTEXT,
+              bedsById: new Map([['bed-1', { name: 'Bancal Ensaladas' }]])
+            }}
+          />
+        </ul>
+      </MemoryRouter>
+    );
+
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Cultivos amenazados' })
+      ).getByText('Bancal Ensaladas')
+    ).toBeVisible();
   });
 });

@@ -8,16 +8,24 @@ import { formatDecimal } from '../../../../../shared/utils/formatDecimal';
 import type { EmergenceWindowView } from './emergenceOutlookView';
 import EmergenceFlightList from './EmergenceFlightList';
 import OutlookAttentionBadge from './OutlookAttentionBadge';
+import OutlookCardAffectedCrops from './OutlookCardAffectedCrops';
 import OutlookRemedyList from './OutlookRemedyList';
 import { describeMissingWeather } from './outlookTexts';
+import {
+  NO_CROP_CONTEXT,
+  type OutlookCropContext
+} from './threatenedCropsView';
 import ThresholdDegreeDaysDetail from './ThresholdDegreeDaysDetail';
 
 export interface EmergenceWindowCardProps {
   readonly window: EmergenceWindowView;
   readonly asOf: string;
+  readonly cropContext?: OutlookCropContext;
 }
 
-function HeatSummary({ window, asOf }: EmergenceWindowCardProps): JSX.Element {
+type HeatSummaryProps = Pick<EmergenceWindowCardProps, 'window' | 'asOf'>;
+
+function HeatSummary({ window, asOf }: HeatSummaryProps): JSX.Element {
   const countFrom = formatCalendarDay(window.countFrom, asOf);
   if (!window.started) {
     return (
@@ -43,7 +51,8 @@ function HeatSummary({ window, asOf }: EmergenceWindowCardProps): JSX.Element {
 
 export default function EmergenceWindowCard({
   window,
-  asOf
+  asOf,
+  cropContext = NO_CROP_CONTEXT
 }: EmergenceWindowCardProps): JSX.Element {
   const titleId = useId();
 
@@ -80,6 +89,10 @@ export default function EmergenceWindowCard({
           )}
           <EmergenceFlightList window={window} asOf={asOf} />
           <ThresholdDegreeDaysDetail flights={window.flights} />
+          <OutlookCardAffectedCrops
+            affectedCrops={window.affectedCrops}
+            context={cropContext}
+          />
         </div>
         <OutlookRemedyList remedies={window.remedies} />
       </article>

@@ -134,11 +134,17 @@
 }
 
 .outlook-card__help,
-.outlook-card__notice {
+.outlook-card__notice,
+.outlook-card__no-threatened-crops {
   margin: 0;
   font: var(--type-body-sm);
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
+}
+
+.outlook-card__no-threatened-crops {
+  font-style: italic;
+  margin-top: var(--space-xs);
 }
 
 .outlook-flights {
@@ -389,6 +395,32 @@
 
 .outlook-unavailable__text {
   margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}
+
+.outlook-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-md);
+  text-align: center;
+  background-color: var(--color-bg-surface);
+  border: 1px dashed var(--color-border-decor);
+  border-radius: var(--radius-md);
+}
+
+.outlook-empty-state__title {
+  margin: 0;
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+}
+
+.outlook-empty-state__desc {
+  margin: 0;
+  max-width: 36rem;
   font: var(--type-body-md);
   color: var(--color-fg-muted);
 }

@@ -2,21 +2,24 @@ import type { JSX } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
 import OutlookEntryGroups from './OutlookEntryGroups';
+import type { OutlookCropContext } from './threatenedCropsView';
 import WeatherRiskCard from './WeatherRiskCard';
 import type { WeatherRiskEntryView } from './weatherRiskView';
 
-interface WeatherRiskListProps {
+export interface WeatherRiskListProps {
   readonly asOf: string;
   readonly prominent: readonly WeatherRiskEntryView[];
   readonly quiet: readonly WeatherRiskEntryView[];
   readonly unrated: readonly WeatherRiskEntryView[];
+  readonly cropContext?: OutlookCropContext;
 }
 
 export default function WeatherRiskList({
   asOf,
   prominent,
   quiet,
-  unrated
+  unrated,
+  cropContext
 }: WeatherRiskListProps): JSX.Element {
   return (
     <OutlookEntryGroups
@@ -33,7 +36,9 @@ export default function WeatherRiskList({
         quietList: t('anomalyOutlook.weatherRisks.list.quietLabel'),
         unratedList: t('anomalyOutlook.weatherRisks.list.unratedLabel')
       }}
-      renderCard={(entry) => <WeatherRiskCard entry={entry} asOf={asOf} />}
+      renderCard={(entry) => (
+        <WeatherRiskCard entry={entry} asOf={asOf} cropContext={cropContext} />
+      )}
     />
   );
 }

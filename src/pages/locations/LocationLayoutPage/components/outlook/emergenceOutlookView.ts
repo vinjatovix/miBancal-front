@@ -2,7 +2,8 @@ import type {
   AnomalyOutlook,
   AnomalyOutlookAvailable,
   AnomalyOutlookUnavailable,
-  EmergenceWindow
+  EmergenceWindow,
+  OutlookCrop
 } from '../../../../../types/Location/AnomalyOutlook';
 import { toFlightViews, type EmergenceFlightView } from './emergenceFlightView';
 import { groupByAttention } from './outlookOrdering';
@@ -27,6 +28,7 @@ export interface EmergenceWindowView {
   readonly approximate: boolean;
   readonly flights: readonly EmergenceFlightView[];
   readonly remedies: readonly OutlookRemedyView[];
+  readonly affectedCrops: readonly OutlookCrop[];
 }
 
 export type EmergenceOutlookView =
@@ -53,7 +55,8 @@ function toWindowView(window: EmergenceWindow): EmergenceWindowView {
     daysWithoutWeather: window.daysWithoutWeather,
     approximate: window.approximate,
     flights: toFlightViews(window.flights),
-    remedies: window.remedies.map(toRemedyView)
+    remedies: window.remedies.map(toRemedyView),
+    affectedCrops: window.affectedCrops
   };
 }
 

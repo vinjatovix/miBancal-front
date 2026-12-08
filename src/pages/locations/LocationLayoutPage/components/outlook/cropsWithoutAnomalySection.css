@@ -1,0 +1,22 @@
+.outlook-crops-without-anomaly {
+  padding: var(--space-md);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+}
+
+.outlook-crops-without-anomaly__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.outlook-crops-without-anomaly__warning {
+  margin: 0;
+  padding: var(--space-sm);
+  font: var(--type-body-sm);
+  color: var(--color-on-warning);
+  background-color: var(--color-warning-bg);
+  border-left: 3px solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
+}

@@ -1,6 +1,7 @@
 import type {
   AnomalyOutlook,
   AnomalyOutlookAvailable,
+  OutlookCrop,
   WeatherRiskDay,
   WeatherRiskEntry
 } from '../../../../../types/Location/AnomalyOutlook';
@@ -39,6 +40,7 @@ export interface WeatherRiskEntryView {
   readonly strip: WeatherRiskStripView | null;
   readonly events: InfectionEventsView;
   readonly remedies: readonly OutlookRemedyView[];
+  readonly affectedCrops: readonly OutlookCrop[];
 }
 
 export interface WeatherRiskSectionView {
@@ -104,7 +106,8 @@ function toEntryView(
       strip,
       hasCriteria
     }),
-    remedies: entry.remedies.map(toRemedyView)
+    remedies: entry.remedies.map(toRemedyView),
+    affectedCrops: entry.affectedCrops
   };
 }
 
