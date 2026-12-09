@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAVIGATION_ITEMS } from '../../../src/components/layout/navigationItems';
 
 describe('navigationItems', () => {
-  it('contains at least one navigation item and plants, families, anomalies, gardenInputs, plantRelations, and locations in order', () => {
+  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations and reminders in order', () => {
     const ids = NAVIGATION_ITEMS.map((item) => item.id);
 
     expect(ids).toEqual([
@@ -12,8 +12,15 @@ describe('navigationItems', () => {
       'anomalies',
       'gardenInputs',
       'plantRelations',
-      'locations'
+      'locations',
+      'reminders'
     ]);
+  });
+
+  it('requires a session for the reminders entry', () => {
+    const item = NAVIGATION_ITEMS.find((entry) => entry.id === 'reminders');
+
+    expect(item?.requiresAuth).toBe(true);
   });
 
   it.each([
@@ -32,7 +39,8 @@ describe('navigationItems', () => {
       '/plant-relations',
       'plant_relations'
     ],
-    ['locations', 'app.nav.locations', '/locations', 'yard']
+    ['locations', 'app.nav.locations', '/locations', 'yard'],
+    ['reminders', 'app.nav.reminders', '/reminders', 'calendar_today']
   ] as const)(
     'configures %s with correct labelKey, path, and icon',
     (id, expectedLabelKey, expectedPath, expectedIcon) => {
@@ -187,6 +195,24 @@ describe('navigationItems', () => {
         const result = locationsItem?.isMatch(pathname);
 
         expect(result).toBe(expectedResult);
+      }
+    );
+
+    it.each([
+      ['/reminders', true],
+      ['/reminders/', true],
+      ['/reminders/x', true],
+      ['/', false],
+      ['/locations', false],
+      ['/remindersx', false]
+    ] as const)(
+      'evaluates reminders.isMatch(%s) to %s',
+      (pathname, expectedResult) => {
+        const remindersItem = NAVIGATION_ITEMS.find(
+          (item) => item.id === 'reminders'
+        );
+
+        expect(remindersItem?.isMatch(pathname)).toBe(expectedResult);
       }
     );
   });

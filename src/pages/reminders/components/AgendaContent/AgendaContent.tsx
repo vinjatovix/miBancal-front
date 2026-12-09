@@ -1,0 +1,97 @@
+import type { ReactNode } from 'react';
+
+import { t } from '../../../../i18n/core/t';
+import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
+import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
+import type { UseReminderAgendaReturn } from '../../hooks/useReminderAgenda';
+import { useLoadMoreFocus } from '../../hooks/useLoadMoreFocus';
+import type { AgendaItem } from '../../utils/agendaGroups';
+import AgendaDayGroup from '../AgendaDayGroup/AgendaDayGroup';
+import AgendaEmptyState, {
+  type AgendaEmptyVariant
+} from '../AgendaEmptyState/AgendaEmptyState';
+import AgendaLoader from '../AgendaLoader/AgendaLoader';
+import AgendaLoadMore from '../AgendaLoadMore/AgendaLoadMore';
+
+import './agendaContent.css';
+
+export interface AgendaContentProps {
+  readonly agenda: UseReminderAgendaReturn;
+  readonly lookup: GardenLookup;
+  readonly today: string;
+  readonly hasActiveFilters: boolean;
+  readonly onCreate?: () => void;
+  readonly onClearFilters: () => void;
+  readonly renderCard: (item: AgendaItem) => ReactNode;
+}
+
+function emptyVariant(
+  lookup: GardenLookup,
+  hasActiveFilters: boolean
+): AgendaEmptyVariant {
+  if (lookup.status === 'success' && lookup.beds.length === 0) return 'noBeds';
+  return hasActiveFilters ? 'filtered' : 'general';
+}
+
+function LookupError({ lookup }: { readonly lookup: GardenLookup }) {
+  if (lookup.status !== 'error') return null;
+  return (
+    <section className="agenda-content__lookup-error">
+      <p className="agenda-content__lookup-text">
+        {t('reminder.lookup.error')}
+      </p>
+      <ErrorResponse error={lookup.error} onRetry={lookup.retry} />
+    </section>
+  );
+}
+
+export default function AgendaContent({
+  agenda,
+  lookup,
+  today,
+  hasActiveFilters,
+  onCreate,
+  onClearFilters,
+  renderCard
+}: AgendaContentProps) {
+  const { query, views, groups } = agenda;
+  const { announcement, loadMore } = useLoadMoreFocus(
+    views,
+    query.fetchNextPage
+  );
+
+  if (query.isPending || lookup.status === 'loading') return <AgendaLoader />;
+  if (query.isError && !query.data) {
+    return (
+      <ErrorResponse error={query.error} onRetry={() => void query.refetch()} />
+    );
+  }
+
+  return (
+    <div className="agenda-content">
+      <LookupError lookup={lookup} />
+      {views.length === 0 ? (
+        <AgendaEmptyState
+          variant={emptyVariant(lookup, hasActiveFilters)}
+          onCreate={onCreate}
+          onClearFilters={onClearFilters}
+        />
+      ) : (
+        groups.map((group) => (
+          <AgendaDayGroup
+            key={group.key}
+            group={group}
+            today={today}
+            renderItem={renderCard}
+          />
+        ))
+      )}
+      <AgendaLoadMore
+        hasNextPage={query.hasNextPage}
+        isLoading={query.isFetchingNextPage}
+        announcement={announcement}
+        onLoadMore={() => void loadMore()}
+      />
+    </div>
+  );
+}

@@ -4,10 +4,19 @@ import {
   calendarDayOfMonth,
   calendarDaysBetween,
   calendarIsoWeekday,
-  formatCalendarDay
+  formatCalendarDay,
+  formatCalendarDayLong,
+  isCalendarDate
 } from '../../../src/shared/utils/calendarDay';
 
 const EXTREME_TIME_ZONES = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+
+const AGENDA_TIME_ZONES = [
+  'UTC',
+  'Europe/Madrid',
+  'America/Los_Angeles',
+  'Pacific/Auckland'
+];
 
 describe('calendarDaysBetween', () => {
   it.each([
@@ -130,4 +139,82 @@ describe.each(EXTREME_TIME_ZONES)('calendar days in %s', (timeZone) => {
       expect(weekdayInZone(date)).toBe(expected);
     }
   );
+});
+
+describe('formatCalendarDayLong', () => {
+  it('names the weekday, day and month in the reference year', () => {
+    expect(formatCalendarDayLong('2026-12-10', '2026-12-09')).toBe(
+      'jueves, 10 de diciembre'
+    );
+  });
+
+  it('adds the year when it differs from the reference year', () => {
+    expect(formatCalendarDayLong('2027-01-04', '2026-12-09')).toBe(
+      'lunes, 4 de enero de 2027'
+    );
+  });
+
+  it.each(['sin fecha', '2026-12-10T00:00:00Z'])(
+    'returns "%s" unchanged when it is not a calendar day',
+    (date) => {
+      expect(formatCalendarDayLong(date, '2026-12-09')).toBe(date);
+    }
+  );
+});
+
+describe('isCalendarDate', () => {
+  it.each(['2026-02-28', '2028-02-29', '2026-12-10'])(
+    'accepts the calendar day %s',
+    (value) => {
+      expect(isCalendarDate(value)).toBe(true);
+    }
+  );
+
+  it.each([
+    '2026-02-30',
+    '2027-02-29',
+    '2026-13-01',
+    '2026-00-10',
+    '2026-1-01',
+    '',
+    'abc',
+    '2026-12-10T00:00'
+  ])('rejects "%s"', (value) => {
+    expect(isCalendarDate(value)).toBe(false);
+  });
+});
+
+describe.each(AGENDA_TIME_ZONES)('agenda calendar days in %s', (timeZone) => {
+  let previousTimeZone: string | undefined;
+
+  beforeEach(() => {
+    previousTimeZone = process.env.TZ;
+    process.env.TZ = timeZone;
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
+  });
+
+  it('formats the long day without shifting it', async () => {
+    const { formatCalendarDayLong: formatInZone } =
+      await import('../../../src/shared/utils/calendarDay');
+
+    expect(formatInZone('2026-12-10', '2026-12-09')).toBe(
+      'jueves, 10 de diciembre'
+    );
+    expect(formatInZone('2027-01-01', '2026-12-09')).toBe(
+      'viernes, 1 de enero de 2027'
+    );
+  });
+
+  it('validates calendar days without shifting them', async () => {
+    const { isCalendarDate: isCalendarDateInZone } =
+      await import('../../../src/shared/utils/calendarDay');
+
+    expect(isCalendarDateInZone('2026-12-31')).toBe(true);
+    expect(isCalendarDateInZone('2026-02-29')).toBe(false);
+  });
 });

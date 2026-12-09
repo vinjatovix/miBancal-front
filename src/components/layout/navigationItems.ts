@@ -28,6 +28,9 @@ const isPlantRelationsMatch = (pathname: string): boolean =>
 const isLocationsMatch = (pathname: string): boolean =>
   pathname === '/locations' || pathname.startsWith('/locations/');
 
+const isRemindersMatch = (pathname: string): boolean =>
+  pathname === '/reminders' || pathname.startsWith('/reminders/');
+
 export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   {
     id: 'plants',
@@ -70,6 +73,14 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     path: '/locations',
     icon: 'yard',
     isMatch: isLocationsMatch,
+    requiresAuth: true
+  },
+  {
+    id: 'reminders',
+    labelKey: 'app.nav.reminders',
+    path: '/reminders',
+    icon: 'calendar_today',
+    isMatch: isRemindersMatch,
     requiresAuth: true
   }
 ] as const;

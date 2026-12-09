@@ -8,10 +8,24 @@ import type {
   LayoutMode,
   ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import { t } from '../../../../i18n/core/t';
+import type { I18nKey } from '../../../../i18n/core/types';
+import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
+import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
+import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
+
+const REMINDER_BLOCK_KEYS: Record<
+  Exclude<SelectionReminderBlock, 'empty'>,
+  I18nKey
+> = {
+  severalBeds: 'bed.layout.reminder_blocked.severalBeds',
+  unsaved: 'bed.layout.reminder_blocked.unsaved',
+  notLiving: 'bed.layout.reminder_blocked.notLiving'
+};
 
 export interface LocationLayoutTopStackProps {
   readonly editor: LayoutEditor;
@@ -41,6 +55,15 @@ export default function LocationLayoutTopStack({
   const offersBedOutlook =
     editor.mode === 'read' && onViewAnomalies !== undefined;
   const showSelectedBedBar = isMobile && (isPosition || offersBedOutlook);
+  const selectionReminder = useLayoutSelectionReminder({
+    selectedCrops: placement.selectedCrops,
+    beds: editor.placedBeds
+  });
+  const { plan: reminderPlan } = selectionReminder;
+  const reminderBlockedReason =
+    reminderPlan.ok || reminderPlan.reason === 'empty'
+      ? undefined
+      : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
 
   return (
     <div className="location-layout-page__top-stack">
@@ -100,6 +123,15 @@ export default function LocationLayoutTopStack({
           onChangeCropStatus={placement.changeSelectedCropsStatus}
           onRetire={placement.retirement.open}
           canRetire={placement.retirement.canRetire}
+          onCreateReminder={selectionReminder.open}
+          reminderBlockedReason={reminderBlockedReason}
+        />
+      )}
+
+      {isPlanting && selectionReminder.selection && (
+        <LayoutSelectionReminderDialog
+          selection={selectionReminder.selection}
+          onClose={selectionReminder.close}
         />
       )}
 

@@ -72,7 +72,9 @@ export const TWEMOJI_ALIASES: Record<string, string> = {
   letter: 'mail',
   envelope: 'mail',
   shield: 'admin_panel_settings',
-  pending_actions: 'hourglass_top'
+  pending_actions: 'hourglass_top',
+  cancel: 'close',
+  restart_alt: 'repeat'
 };
 
 export const CUSTOM_GLYPHS: Record<string, string> = {

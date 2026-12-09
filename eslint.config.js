@@ -7,6 +7,30 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import localRules from './.eslint/plugins/local-rules.js';
 
+const ROLES_WITH_NATIVE_ELEMENT = [
+  'article',
+  'banner',
+  'cell',
+  'checkbox',
+  'columnheader',
+  'contentinfo',
+  'form',
+  'group',
+  'heading',
+  'link',
+  'list',
+  'listitem',
+  'main',
+  'navigation',
+  'region',
+  'row',
+  'rowheader',
+  'table',
+  'textbox'
+];
+
+const NATIVE_ROLE_SELECTOR = `JSXAttribute[name.name='role'][value.value=/^(${ROLES_WITH_NATIVE_ELEMENT.join('|')})$/]`;
+
 export default defineConfig([
   globalIgnores(['dist', 'coverage', 'dev-dist']),
   {
@@ -28,11 +52,36 @@ export default defineConfig([
     }
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],
     plugins: {
       local: localRules,
       sonarjs
     },
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
+    rules: {
+      ...sonarjs.configs.recommended.rules,
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } }
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: NATIVE_ROLE_SELECTOR,
+          message:
+            'Usa el elemento nativo (<fieldset>, <section>, <a>, <h2>…) en lugar del rol ARIA (Sonar S6819).'
+        }
+      ],
+      'local/no-comments': 'error'
+    }
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
     rules: {
       'local/no-hardcoded-ui-text': 'error',
       'sonarjs/cognitive-complexity': ['error', 15]

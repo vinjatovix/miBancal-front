@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
+import { bedKeys } from '../../../src/shared/reactQuery/bedKeys';
 import { locationKeys } from '../../../src/shared/reactQuery/locationKeys';
 import {
   invalidateBedCrops,
@@ -26,6 +27,8 @@ function seededClient(): QueryClient {
   queryClient.setQueryData(locationKeys.detail(USER_ID, 'loc-1'), {
     id: 'loc-1'
   });
+  queryClient.setQueryData(bedKeys.withCrops(USER_ID), []);
+  queryClient.setQueryData(bedKeys.withCrops(OTHER_USER_ID), []);
   return queryClient;
 }
 
@@ -96,6 +99,36 @@ describe('invalidateBedCrops', () => {
 
     expect(isInvalidated(queryClient, USER_ID, ['b1', 'b2'])).toBe(false);
     expect(isKeyInvalidated(queryClient, locationKeys.layout('loc-1'))).toBe(
+      false
+    );
+  });
+
+  it('invalidates the user beds with crops', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(isKeyInvalidated(queryClient, bedKeys.withCrops(USER_ID))).toBe(
+      true
+    );
+  });
+
+  it('does not invalidate beds with crops of another user', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(
+      isKeyInvalidated(queryClient, bedKeys.withCrops(OTHER_USER_ID))
+    ).toBe(false);
+  });
+
+  it('keeps the beds with crops when no bed changed', async () => {
+    const queryClient = seededClient();
+
+    await invalidateBedCrops(queryClient, USER_ID, []);
+
+    expect(isKeyInvalidated(queryClient, bedKeys.withCrops(USER_ID))).toBe(
       false
     );
   });

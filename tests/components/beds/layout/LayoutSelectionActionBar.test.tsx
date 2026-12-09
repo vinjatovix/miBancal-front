@@ -120,6 +120,45 @@ describe('LayoutSelectionActionBar', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('opens the reminder for the selection', async () => {
+    const user = userEvent.setup();
+    const onCreateReminder = vi.fn();
+    renderBar({ onCreateReminder });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Crear recordatorio' })
+    );
+
+    expect(onCreateReminder).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a blocked reminder action reachable and explains why', async () => {
+    const user = userEvent.setup();
+    const onCreateReminder = vi.fn();
+    const reason =
+      'Para crear un recordatorio, selecciona plantas de un solo bancal.';
+    renderBar({ onCreateReminder, reminderBlockedReason: reason });
+
+    const button = screen.getByRole('button', { name: 'Crear recordatorio' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAccessibleDescription(reason);
+
+    await user.click(button);
+    expect(onCreateReminder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['without a selection', { count: 0, onCreateReminder: vi.fn() }],
+    ['without a reminder handler', { count: 1, onCreateReminder: undefined }]
+  ])('hides the reminder action %s', (_label, overrides) => {
+    renderBar(overrides);
+
+    expect(
+      screen.queryByRole('button', { name: 'Crear recordatorio' })
+    ).not.toBeInTheDocument();
+  });
+
   it('describes delete as the action for crops placed by mistake', () => {
     renderBar();
 
