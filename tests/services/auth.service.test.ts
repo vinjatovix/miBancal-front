@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TERMS_OF_USE_VERSION } from '../../src/shared/legal/legalDocuments';
 import * as apiModule from '../../src/services/api';
 import {
   activate,
@@ -30,7 +31,8 @@ describe('authService', () => {
         email: 'hortelano@example.com',
         username: 'hortelano',
         password: 'Password1!',
-        repeatPassword: 'Password1!'
+        repeatPassword: 'Password1!',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       await register(dto);
@@ -83,7 +85,10 @@ describe('authService', () => {
       const apiFetchSpy = vi
         .spyOn(apiModule, 'apiFetch')
         .mockResolvedValueOnce({ token: 'google-jwt-response' });
-      const dto = { idToken: 'google-credential-id-token' };
+      const dto = {
+        idToken: 'google-credential-id-token',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
+      };
 
       const result = await authenticateWithGoogle(dto);
 
@@ -102,7 +107,8 @@ describe('authService', () => {
         .mockResolvedValueOnce({ token: 'github-jwt-response' });
       const dto = {
         code: 'github-code-value',
-        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       const result = await authenticateWithGithub(dto);
@@ -126,7 +132,8 @@ describe('authService', () => {
       );
       const dto = {
         code: 'github-code-value',
-        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       await expect(authenticateWithGithub(dto)).rejects.toMatchObject({
@@ -140,7 +147,8 @@ describe('authService', () => {
       );
       const dto = {
         code: 'github-code-value',
-        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       await expect(authenticateWithGithub(dto)).rejects.toThrow(

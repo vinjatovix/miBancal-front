@@ -26,6 +26,7 @@ import {
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import { t } from '../../../src/i18n/core/t';
+import { TERMS_OF_USE_VERSION } from '../../../src/shared/legal/legalDocuments';
 import { LEGAL_OWNER_NAME } from '../../../src/shared/legal/legalIdentity';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
@@ -550,6 +551,38 @@ describe('Register Page - SSO Error Handling & Placement', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('sends the accepted terms version when signing up via Google SSO', async () => {
+    let capturedCallback: ((res: { credential: string }) => void) | undefined;
+    vi.stubGlobal('google', {
+      accounts: {
+        id: {
+          initialize: vi.fn(
+            (config: { callback: (res: { credential: string }) => void }) => {
+              capturedCallback = config.callback;
+            }
+          ),
+          renderButton: vi.fn(),
+          prompt: vi.fn()
+        }
+      }
+    });
+    const authSpy = vi
+      .spyOn(authServiceModule, 'authenticateWithGoogle')
+      .mockResolvedValueOnce({ token: VALID_TEST_TOKEN });
+    renderWithProviders(<TestApp />, { route: '/register' });
+    await waitFor(() => expect(capturedCallback).toBeDefined());
+
+    await act(async () => {
+      capturedCallback?.({ credential: 'test-id-token' });
+    });
+
+    expect(await screen.findByText('Página principal')).toBeInTheDocument();
+    expect(authSpy).toHaveBeenCalledWith({
+      idToken: 'test-id-token',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
+    });
+  });
+
   it('displays error toast when Google SSO encounters network failure', async () => {
     let capturedCallback: ((res: { credential: string }) => void) | undefined;
     vi.stubGlobal('google', {
@@ -701,7 +734,7 @@ describe('Register Page - Legal terms acceptance (US1)', () => {
     expect(registerSpy).not.toHaveBeenCalled();
   });
 
-  it('sends exact payload keys matching OpenAPI specification without terms or additional fields', async () => {
+  it('sends exact payload keys matching OpenAPI specification with the accepted terms version', async () => {
     const user = userEvent.setup();
     const registerSpy = vi
       .spyOn(authServiceModule, 'register')
@@ -715,12 +748,14 @@ describe('Register Page - Legal terms acceptance (US1)', () => {
     const sentPayload = registerSpy.mock.calls[0][0];
     const payloadKeys = Object.keys(sentPayload).sort();
     expect(payloadKeys).toEqual([
+      'acceptedTermsVersion',
       'email',
       'id',
       'password',
       'repeatPassword',
       'username'
     ]);
+    expect(sentPayload.acceptedTermsVersion).toBe(TERMS_OF_USE_VERSION);
   });
 
   it('preserves form fields and checked terms after 409 conflict error', async () => {

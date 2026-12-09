@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { TERMS_OF_USE_VERSION } from '../../src/shared/legal/legalDocuments';
 import { assertContractRequest, validateRequest } from './openApiContract';
 
 describe('OpenAPI auth contract', () => {
@@ -31,7 +32,8 @@ describe('OpenAPI auth contract', () => {
         email: 'hortelano@example.com',
         username: 'hortelano',
         password: 'Password1!',
-        repeatPassword: 'Password1!'
+        repeatPassword: 'Password1!',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       const assertion = assertContractRequest({
@@ -57,13 +59,39 @@ describe('OpenAPI auth contract', () => {
       await expect(assertion).rejects.toThrow();
     });
 
+    it.each([
+      ['missing', {}],
+      ['empty', { acceptedTermsVersion: '' }]
+    ])(
+      'rejects payload with %s acceptedTermsVersion',
+      async (_case, termsVersion) => {
+        const payload = {
+          id: '00000000-0000-4000-8000-000000000001',
+          email: 'hortelano@example.com',
+          username: 'hortelano',
+          password: 'Password1!',
+          repeatPassword: 'Password1!',
+          ...termsVersion
+        };
+
+        const assertion = assertContractRequest({
+          path: '/api/v1/auth/register',
+          method: 'POST',
+          body: payload
+        });
+
+        await expect(assertion).rejects.toThrow('[body.acceptedTermsVersion]');
+      }
+    );
+
     it('rejects payload with invalid uuid format', async () => {
       const payload = {
         id: 'not-a-uuid',
         email: 'hortelano@example.com',
         username: 'hortelano',
         password: 'Password1!',
-        repeatPassword: 'Password1!'
+        repeatPassword: 'Password1!',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       const assertion = assertContractRequest({
@@ -141,7 +169,8 @@ describe('OpenAPI auth contract', () => {
   describe('AuthenticateWithGoogleRequest', () => {
     it('accepts a valid google authentication payload', async () => {
       const payload = {
-        idToken: 'google-id-token-credential'
+        idToken: 'google-id-token-credential',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       const assertion = assertContractRequest({
@@ -153,16 +182,19 @@ describe('OpenAPI auth contract', () => {
       await expect(assertion).resolves.toBeUndefined();
     });
 
-    it('rejects payload missing idToken', async () => {
-      const payload = {};
-
+    it.each([
+      ['idToken', { acceptedTermsVersion: TERMS_OF_USE_VERSION }],
+      ['acceptedTermsVersion', { idToken: 'google-id-token-credential' }]
+    ])('rejects payload missing %s', async (field, payload) => {
       const assertion = assertContractRequest({
         path: '/api/v1/auth/google',
         method: 'POST',
         body: payload
       });
 
-      await expect(assertion).rejects.toThrow();
+      await expect(assertion).rejects.toThrow(
+        `[body.${field}] Missing required field`
+      );
     });
   });
 
@@ -170,7 +202,8 @@ describe('OpenAPI auth contract', () => {
     it('accepts a valid github authentication payload', async () => {
       const payload = {
         code: 'github-auth-code-12345',
-        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       };
 
       const assertion = assertContractRequest({
@@ -183,22 +216,38 @@ describe('OpenAPI auth contract', () => {
     });
 
     it.each([
-      ['code', { codeVerifier: 'verifier-string' }],
-      ['codeVerifier', { code: 'github-code' }]
-    ])('rejects payload missing %s', async (_field, payload) => {
+      [
+        'code',
+        {
+          codeVerifier: 'verifier-string',
+          acceptedTermsVersion: TERMS_OF_USE_VERSION
+        }
+      ],
+      [
+        'codeVerifier',
+        { code: 'github-code', acceptedTermsVersion: TERMS_OF_USE_VERSION }
+      ],
+      [
+        'acceptedTermsVersion',
+        { code: 'github-code', codeVerifier: 'verifier-string' }
+      ]
+    ])('rejects payload missing %s', async (field, payload) => {
       const assertion = assertContractRequest({
         path: '/api/v1/auth/github',
         method: 'POST',
         body: payload
       });
 
-      await expect(assertion).rejects.toThrow();
+      await expect(assertion).rejects.toThrow(
+        `[body.${field}] Missing required field`
+      );
     });
 
     it('rejects additional properties in payload', async () => {
       const payload = {
         code: 'github-auth-code',
         codeVerifier: 'verifier-string',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION,
         unexpectedField: 'not-allowed'
       };
 

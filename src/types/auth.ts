@@ -33,6 +33,7 @@ export interface RegisterData {
   readonly username: string;
   readonly password: string;
   readonly repeatPassword: string;
+  readonly acceptedTermsVersion: string;
 }
 
 export interface ActivateAccountData {
@@ -51,11 +52,13 @@ export interface ResetPasswordData {
 
 export interface AuthenticateWithGoogleData {
   readonly idToken: string;
+  readonly acceptedTermsVersion: string;
 }
 
 export interface AuthenticateWithGithubData {
   readonly code: string;
   readonly codeVerifier: string;
+  readonly acceptedTermsVersion: string;
 }
 
 export interface AuthTokenResponse {
