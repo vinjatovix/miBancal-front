@@ -15,6 +15,23 @@ const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'UTC'
 });
 
+const WEEKDAY_DAY_MONTH_FORMAT = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC'
+});
+
+const WEEKDAY_DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC'
+});
+
+const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 interface CalendarDayParts {
   readonly year: number;
   readonly month: number;
@@ -45,6 +62,31 @@ export function formatCalendarDay(date: string, referenceDate: string): string {
       ? DAY_MONTH_FORMAT
       : DAY_MONTH_YEAR_FORMAT;
   return format.format(time);
+}
+
+export function formatCalendarDayLong(
+  date: string,
+  referenceDate: string
+): string {
+  const parts = parseCalendarDay(date);
+  const time = toUtcTime(parts);
+  if (Number.isNaN(time)) return date;
+  const format =
+    parts.year === parseCalendarDay(referenceDate).year
+      ? WEEKDAY_DAY_MONTH_FORMAT
+      : WEEKDAY_DAY_MONTH_YEAR_FORMAT;
+  return format.format(time);
+}
+
+export function isCalendarDate(value: string): boolean {
+  if (!CALENDAR_DATE_PATTERN.test(value)) return false;
+  const parts = parseCalendarDay(value);
+  const roundTrip = new Date(toUtcTime(parts));
+  return (
+    roundTrip.getUTCFullYear() === parts.year &&
+    roundTrip.getUTCMonth() === parts.month - 1 &&
+    roundTrip.getUTCDate() === parts.day
+  );
 }
 
 export function calendarDayOfMonth(date: string): number {

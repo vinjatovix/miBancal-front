@@ -54,6 +54,22 @@ export function gardenRoutes(): RouteObject[] {
       }
     },
     {
+      path: '/reminders',
+      lazy: async () => {
+        const [{ default: RemindersPage }] = await Promise.all([
+          import('../pages/reminders/RemindersPage'),
+          import('../i18n/messages/reminders')
+        ]);
+        return {
+          Component: () => (
+            <ProtectedRoute requireAdmin={false}>
+              <RemindersPage />
+            </ProtectedRoute>
+          )
+        };
+      }
+    },
+    {
       path: '/locations/:id/layout',
       lazy: async () => {
         const [{ default: LocationLayoutPage }] = await Promise.all([
@@ -62,6 +78,7 @@ export function gardenRoutes(): RouteObject[] {
           import('../i18n/messages/beds'),
           import('../i18n/messages/locations'),
           import('../i18n/messages/plantRelations'),
+          import('../i18n/messages/reminders'),
           import('../i18n/messages/weather')
         ]);
         return {

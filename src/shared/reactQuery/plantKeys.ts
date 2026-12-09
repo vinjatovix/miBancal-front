@@ -16,6 +16,8 @@ export const plantKeys = {
     scope !== undefined
       ? ([...plantKeys.all, 'family', familyId, scope] as const)
       : ([...plantKeys.all, 'family', familyId] as const),
+  byIds: (ids: readonly string[], scope: PlantRoleScope) =>
+    [...plantKeys.all, 'byIds', ids, scope] as const,
   likeState: (plantId: string, userId?: string) =>
     userId !== undefined
       ? ([...plantKeys.all, 'likeState', plantId, userId] as const)

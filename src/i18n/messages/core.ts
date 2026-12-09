@@ -35,6 +35,7 @@ export const coreMessages = {
       plantRelations: 'Relaciones',
       beds: 'Bancales',
       locations: 'Localizaciones',
+      reminders: 'Agenda',
       menu: 'Menú de navegación',
       menu_title: 'Menú',
       close: 'Cerrar',

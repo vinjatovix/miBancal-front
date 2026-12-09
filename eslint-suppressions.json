@@ -1,0 +1,343 @@
+{
+  "src/components/beds/associations/CropAssociationInspectionModal.tsx": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/components/beds/associations/CropRelationsModal.tsx": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/components/beds/layout/LocationLayoutCanvas.tsx": {
+    "local/no-comments": {
+      "count": 1
+    },
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/components/beds/layout/LocationPlacementLayer.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/components/beds/layout/cropGrowthStatusSelection.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/components/legal/LegalDocumentContent/LegalDocumentContent.tsx": {
+    "sonarjs/function-return-type": {
+      "count": 1
+    }
+  },
+  "src/i18n/messages/core.ts": {
+    "sonarjs/no-hardcoded-passwords": {
+      "count": 1
+    }
+  },
+  "src/pages/gardenInputs/components/RecipeFormCard.tsx": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/pages/locations/LocationLayoutPage/components/LayoutContextPanel.tsx": {
+    "local/no-comments": {
+      "count": 2
+    }
+  },
+  "src/pages/locations/LocationLayoutPage/hooks/useWeatherVariableSelection.ts": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "src/pages/plants/hooks/useCatalogScrollReset.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/pages/plants/utils/parsePlantListSearchParams.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "src/pages/reminders/utils/reminderForm.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    },
+    "sonarjs/function-return-type": {
+      "count": 1
+    }
+  },
+  "src/shared/auth/AuthContext.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/shared/auth/sessionSync.ts": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "src/shared/components/SectionErrorBoundary/SectionErrorBoundary.tsx": {
+    "sonarjs/function-return-type": {
+      "count": 1
+    }
+  },
+  "src/shared/components/Select/Select.tsx": {
+    "sonarjs/function-return-type": {
+      "count": 1
+    }
+  },
+  "src/shared/hooks/useFocusTrap.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 2
+    }
+  },
+  "src/types/Anomaly/Anomaly.ts": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "tests/components/layout/AccountDropdown.test.tsx": {
+    "sonarjs/no-identical-functions": {
+      "count": 1
+    }
+  },
+  "tests/components/plants/PlantFilters/hooks/usePlantFilters.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 2
+    }
+  },
+  "tests/components/plants/plantRelationCardUtils.test.ts": {
+    "local/no-comments": {
+      "count": 8
+    }
+  },
+  "tests/contract/catalogMutations.contract.test.ts": {
+    "sonarjs/no-clear-text-protocols": {
+      "count": 1
+    }
+  },
+  "tests/contract/openApiContract.ts": {
+    "sonarjs/function-return-type": {
+      "count": 2
+    },
+    "sonarjs/super-linear-regex": {
+      "count": 1
+    }
+  },
+  "tests/fixtures/auth/authFixtures.ts": {
+    "sonarjs/no-identical-functions": {
+      "count": 1
+    },
+    "sonarjs/super-linear-regex": {
+      "count": 1
+    }
+  },
+  "tests/fixtures/locations/buildLayoutBudgetScenario.ts": {
+    "sonarjs/no-clear-text-protocols": {
+      "count": 1
+    }
+  },
+  "tests/pages/anomalies/components/AnomalyForm/validateAnomalyForm.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    },
+    "sonarjs/no-clear-text-protocols": {
+      "count": 1
+    }
+  },
+  "tests/pages/anomalies/hooks/useAnomaly.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/anomalies/hooks/useAnomalyForEdit.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/auth/Register.test.tsx": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    }
+  },
+  "tests/pages/auth/ResetPassword.test.tsx": {
+    "sonarjs/no-hardcoded-passwords": {
+      "count": 1
+    }
+  },
+  "tests/pages/auth/utils/authErrorText.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/families/hooks/useFamily.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/families/hooks/useFamilyPlants.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/gardenInputs/hooks/useAnomaliesForGardenInput.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/gardenInputs/hooks/useGardenInput.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/components/weather/weatherCompositeFormat.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 2
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/components/weather/weatherWmoCodes.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 4
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft.test.tsx": {
+    "sonarjs/no-identical-functions": {
+      "count": 1
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraftSave.test.tsx": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 2
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 2
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/useLocationBedCrops.test.tsx": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/hooks/useLocationCropAssociations.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    }
+  },
+  "tests/pages/locations/LocationLayoutPage/layoutRequestBudget.test.tsx": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 3
+    },
+    "sonarjs/no-clear-text-protocols": {
+      "count": 1
+    }
+  },
+  "tests/pages/plants/PlantDetail/components/PlantPestsSection.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/plants/components/PlantForm/utils/plantFormAnomalyMapper.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 2
+    }
+  },
+  "tests/pages/plants/components/PlantForm/utils/validatePlantForm.test.ts": {
+    "sonarjs/no-clear-text-protocols": {
+      "count": 1
+    }
+  },
+  "tests/pages/plants/hooks/usePlant.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/plants/hooks/usePlantLike.test.tsx": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/plants/hooks/usePlantRelations.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/pages/reminders/hooks/useReminderGardenLookup.test.tsx": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    }
+  },
+  "tests/pages/reminders/utils/reminderTexts.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/scripts/iconPaths.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 2
+    }
+  },
+  "tests/services/auth.service.test.ts": {
+    "sonarjs/no-hardcoded-passwords": {
+      "count": 2
+    }
+  },
+  "tests/services/locations.service.test.ts": {
+    "sonarjs/no-floating-point-equality": {
+      "count": 2
+    }
+  },
+  "tests/services/plantListQuery.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 2
+    }
+  },
+  "tests/shared/api/QueryBuilder.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 2
+    }
+  },
+  "tests/shared/components/SectionErrorBoundary/SectionErrorBoundary.test.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "tests/shared/constants/plantListUrlParams.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 2
+    },
+    "sonarjs/no-misleading-array-reverse": {
+      "count": 1
+    }
+  },
+  "tests/shared/errors/spatialConflict.test.ts": {
+    "sonarjs/no-undefined-argument": {
+      "count": 1
+    }
+  },
+  "tests/shared/hooks/useDrawer.test.ts": {
+    "local/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/shared/observability/reportUnexpectedError.test.ts": {
+    "sonarjs/no-alphabetical-sort": {
+      "count": 3
+    }
+  },
+  "tests/shared/utils/pagination/buildPaginationPages.test.ts": {
+    "local/no-comments": {
+      "count": 1
+    }
+  }
+}

@@ -294,6 +294,13 @@ export const bedsMessages = {
       growth_status_confirm_action: 'Marcar como {status}',
       delete_selection_description:
         'Para cultivos puestos por error. No cuenta para la rotación.',
+      create_reminder: 'Crear recordatorio',
+      reminder_blocked: {
+        severalBeds:
+          'Para crear un recordatorio, selecciona plantas de un solo bancal.',
+        unsaved: 'Guarda las plantas nuevas antes de crear un recordatorio.',
+        notLiving: 'Las plantas seleccionadas ya se cosecharon o murieron.'
+      },
       retire_selection: 'Retirar del bancal (fin de ciclo)',
       retire_title: 'Retirar {name} del bancal',
       retire_title_many: 'Retirar {count} cultivos del bancal',

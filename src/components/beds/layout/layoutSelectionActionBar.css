@@ -50,7 +50,10 @@
     color var(--motion-fade) ease;
 }
 
-.layout-selection-action-bar__button:hover:not(:disabled) {
+.layout-selection-action-bar__button:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-bg-surface);
   color: var(--color-primary);
 }
@@ -60,7 +63,8 @@
   color: var(--color-error-text);
 }
 
-.layout-selection-action-bar__button:disabled {
+.layout-selection-action-bar__button:disabled,
+.layout-selection-action-bar__button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }

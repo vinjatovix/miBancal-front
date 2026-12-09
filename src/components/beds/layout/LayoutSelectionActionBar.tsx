@@ -18,6 +18,45 @@ export interface LayoutSelectionActionBarProps {
   readonly onChangeCropStatus?: (status: CropGrowthStatus) => void;
   readonly onRetire?: () => void;
   readonly canRetire?: boolean;
+  readonly onCreateReminder?: () => void;
+  readonly reminderBlockedReason?: string;
+}
+
+interface ReminderButtonProps {
+  readonly descriptionId: string;
+  readonly blockedReason?: string;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}
+
+function ReminderButton({
+  descriptionId,
+  blockedReason,
+  disabled,
+  onClick
+}: ReminderButtonProps): JSX.Element {
+  const isBlocked = blockedReason !== undefined;
+  return (
+    <>
+      <button
+        type="button"
+        className="layout-selection-action-bar__button"
+        disabled={disabled}
+        aria-disabled={isBlocked || undefined}
+        aria-describedby={isBlocked ? descriptionId : undefined}
+        title={blockedReason}
+        onClick={isBlocked ? undefined : onClick}
+      >
+        <Icon name="calendar_today" decorative />
+        <span>{t('bed.layout.create_reminder')}</span>
+      </button>
+      {isBlocked && (
+        <span id={descriptionId} className="sr-only">
+          {blockedReason}
+        </span>
+      )}
+    </>
+  );
 }
 
 export default function LayoutSelectionActionBar({
@@ -29,9 +68,12 @@ export default function LayoutSelectionActionBar({
   selectedCrops = [],
   onChangeCropStatus,
   onRetire,
-  canRetire = false
+  canRetire = false,
+  onCreateReminder,
+  reminderBlockedReason
 }: LayoutSelectionActionBarProps): JSX.Element {
   const deleteDescriptionId = useId();
+  const reminderDescriptionId = useId();
   const hasSelection = count > 0;
   const retire = hasSelection && canRetire ? onRetire : undefined;
   const statusTarget =
@@ -65,6 +107,15 @@ export default function LayoutSelectionActionBar({
 
       {hasSelection && (
         <div className="layout-selection-action-bar__actions">
+          {onCreateReminder && (
+            <ReminderButton
+              descriptionId={reminderDescriptionId}
+              blockedReason={reminderBlockedReason}
+              disabled={disabled}
+              onClick={onCreateReminder}
+            />
+          )}
+
           {retire && (
             <button
               type="button"

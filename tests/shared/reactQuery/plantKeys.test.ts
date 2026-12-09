@@ -118,4 +118,16 @@ describe('plantKeys', () => {
 
     expect(adminKey).not.toEqual(publicKey);
   });
+
+  it.each(['admin', 'public'] as const)(
+    'builds the key of plants read by id with the %s scope',
+    (scope) => {
+      expect(plantKeys.byIds(['p1', 'p2'], scope)).toEqual([
+        'plants',
+        'byIds',
+        ['p1', 'p2'],
+        scope
+      ]);
+    }
+  );
 });

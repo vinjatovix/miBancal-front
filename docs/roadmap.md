@@ -1415,7 +1415,7 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 4: Mis cultivos amenazados
 
-- **Estado (2026-12-02)**: pendiente.
+- **Estado (2026-12-08)**: hecha (spec 070, `070-threatened-crops-outlook`).
 - **Valor entregado**: el usuario pasa de «qué hay en mi zona» a «qué amenaza lo que tengo
   plantado», bancal a bancal, y sabe qué cultivos no tienen todavía información.
 - **Definition of Done**:
@@ -1493,9 +1493,10 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 6: Agenda de recordatorios
 
-- **Estado (2026-12-02)**: pendiente. El contrato publica en su forma final
-  `/api/v1/reminders` (POST, GET lista) y `/api/v1/reminders/{id}` (GET, PATCH, DELETE), pero en
-  `src/` no hay tipos, servicio ni ruta.
+- **Estado (2026-12-09)**: hecha (spec 071, feature `071-care-reminders-agenda`). Tipos, contratos,
+  servicios, hooks, vistas, normalizadores de valores desconocidos, diálogos accesibles (crear,
+  editar, descartar, borrar) y ruta `/reminders` («Agenda» en navegación) implementados y cubiertos
+  por tests unitarios, de contrato y de accesibilidad con cero violaciones de axe.
 - **Valor entregado**: el usuario tiene una agenda con las tareas de cuidado de sus bancales y
   cultivos (riego, abonado, poda, tratamiento, rotación, cosecha y trasplante). Puede crearlas,
   completarlas, descartarlas, reabrirlas, moverlas y borrarlas. La agenda ya sabe pintar los

@@ -44,4 +44,30 @@ describe('bedKeys', () => {
 
     expect(key).toEqual(['beds', USER_ID, 'detail', BED_ID]);
   });
+
+  describe('withCrops', () => {
+    it('lists the beds with their location and crops', () => {
+      expect(bedKeys.withCrops(USER_ID)).toEqual([
+        'beds',
+        USER_ID,
+        'list',
+        { include: 'location,plantInstances' }
+      ]);
+    });
+
+    it('hangs from the user bed lists', () => {
+      const lists = bedKeys.lists(USER_ID);
+
+      expect(bedKeys.withCrops(USER_ID).slice(0, lists.length)).toEqual(lists);
+    });
+
+    it.each([undefined, {}, { locationId: LOCATION_ID }])(
+      'never collides with the shared bed list key %o',
+      (filters) => {
+        expect(bedKeys.withCrops(USER_ID)).not.toEqual(
+          bedKeys.list(USER_ID, filters)
+        );
+      }
+    );
+  });
 });

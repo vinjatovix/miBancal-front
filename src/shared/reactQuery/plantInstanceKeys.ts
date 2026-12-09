@@ -1,5 +1,6 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { sortedUniqueIds } from '../utils/sortedUniqueIds';
+import { bedKeys } from './bedKeys';
 import { locationKeys } from './locationKeys';
 
 export const plantInstanceKeys = {
@@ -41,6 +42,10 @@ export function invalidateBedCrops(
       predicate: (query) =>
         listedBedIds(query).some((bedId) => changedBedIds.has(bedId))
     }),
-    queryClient.invalidateQueries({ queryKey: locationKeys.layouts() })
+    queryClient.invalidateQueries({ queryKey: locationKeys.layouts() }),
+    queryClient.invalidateQueries({
+      queryKey: bedKeys.withCrops(userId),
+      exact: true
+    })
   ]).then(() => undefined);
 }
