@@ -20,6 +20,7 @@ import {
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import { t } from '../../../src/i18n/core/t';
+import { TERMS_OF_USE_VERSION } from '../../../src/shared/legal/legalDocuments';
 import { toastStore } from '../../../src/shared/toast/toastStore';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
@@ -295,11 +296,11 @@ describe('Login Page', () => {
         }
       }
     });
-    vi.spyOn(authServiceModule, 'authenticateWithGoogle').mockResolvedValueOnce(
-      {
+    const authSpy = vi
+      .spyOn(authServiceModule, 'authenticateWithGoogle')
+      .mockResolvedValueOnce({
         token: VALID_TEST_TOKEN
-      }
-    );
+      });
 
     renderWithProviders(<TestApp />, {
       route: '/login'
@@ -317,6 +318,10 @@ describe('Login Page', () => {
     });
 
     expect(await screen.findByText('Página principal')).toBeInTheDocument();
+    expect(authSpy).toHaveBeenCalledWith({
+      idToken: 'test-id-token',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
+    });
   });
 
   it('displays error toast when Google SSO encounters network failure', async () => {

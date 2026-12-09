@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TERMS_OF_USE_VERSION } from '../../../src/shared/legal/legalDocuments';
 import * as authServiceModule from '../../../src/services/auth.service';
 import { AuthProvider } from '../../../src/shared/auth/AuthContext';
 import {
@@ -99,10 +100,16 @@ describe('useAuth & AuthProvider', () => {
     });
 
     await act(async () => {
-      await result.current.googleLogin({ idToken: 'test-google-id-token' });
+      await result.current.googleLogin({
+        idToken: 'test-google-id-token',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
+      });
     });
 
-    expect(googleSpy).toHaveBeenCalledTimes(1);
+    expect(googleSpy).toHaveBeenCalledWith({
+      idToken: 'test-google-id-token',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
+    });
     expect(result.current.isAuthenticated).toBe(true);
   });
 
@@ -118,13 +125,15 @@ describe('useAuth & AuthProvider', () => {
     await act(async () => {
       await result.current.githubLogin({
         code: 'test-github-code',
-        codeVerifier: 'test-pkce-verifier-string-43-chars-long-minimum'
+        codeVerifier: 'test-pkce-verifier-string-43-chars-long-minimum',
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
       });
     });
 
     expect(githubSpy).toHaveBeenCalledWith({
       code: 'test-github-code',
-      codeVerifier: 'test-pkce-verifier-string-43-chars-long-minimum'
+      codeVerifier: 'test-pkce-verifier-string-43-chars-long-minimum',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
     });
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.user?.username).toBe('hortelano');
@@ -145,7 +154,8 @@ describe('useAuth & AuthProvider', () => {
       await expect(
         result.current.githubLogin({
           code: 'invalid-code',
-          codeVerifier: 'verifier'
+          codeVerifier: 'verifier',
+          acceptedTermsVersion: TERMS_OF_USE_VERSION
         })
       ).rejects.toThrow();
     });
@@ -325,7 +335,8 @@ describe('useAuth & AuthProvider', () => {
       email: 'hortelano@example.com',
       username: 'hortelano',
       password: 'Password1!',
-      repeatPassword: 'Password1!'
+      repeatPassword: 'Password1!',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
     };
 
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
@@ -470,7 +481,10 @@ describe('AuthProvider: queryClient cache clearing', () => {
           token: VALID_TEST_TOKEN
         });
         await act(async () => {
-          await result.current.googleLogin({ idToken: 'token' });
+          await result.current.googleLogin({
+            idToken: 'token',
+            acceptedTermsVersion: TERMS_OF_USE_VERSION
+          });
         });
       }
     ],
@@ -484,7 +498,11 @@ describe('AuthProvider: queryClient cache clearing', () => {
           token: VALID_TEST_TOKEN
         });
         await act(async () => {
-          await result.current.githubLogin({ code: 'c', codeVerifier: 'v' });
+          await result.current.githubLogin({
+            code: 'c',
+            codeVerifier: 'v',
+            acceptedTermsVersion: TERMS_OF_USE_VERSION
+          });
         });
       }
     ],

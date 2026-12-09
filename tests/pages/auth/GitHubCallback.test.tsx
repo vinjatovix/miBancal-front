@@ -15,6 +15,7 @@ import {
   clearStoredToken,
   setStoredToken
 } from '../../../src/shared/auth/session';
+import { TERMS_OF_USE_VERSION } from '../../../src/shared/legal/legalDocuments';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
@@ -332,6 +333,27 @@ describe('GitHubCallback - User Story 2 (Authorization Errors & Re-navigation)',
 
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
     expect(getGithubPkceSession().verifier).toBeNull();
+  });
+
+  it('exchanges the code and verifier with the accepted terms version', async () => {
+    saveGithubPkceSession({
+      verifier: 'valid-verifier',
+      state: 'valid-state'
+    });
+    const authSpy = vi
+      .spyOn(authServiceModule, 'authenticateWithGithub')
+      .mockResolvedValueOnce({ token: VALID_TEST_TOKEN });
+
+    renderWithProviders(<TestApp />, {
+      route: '/auth/github/callback?code=valid-code&state=valid-state'
+    });
+
+    expect(await screen.findByTestId('home-page')).toBeInTheDocument();
+    expect(authSpy).toHaveBeenCalledWith({
+      code: 'valid-code',
+      codeVerifier: 'valid-verifier',
+      acceptedTermsVersion: TERMS_OF_USE_VERSION
+    });
   });
 
   it('redirects to custom returnUrl when exchange succeeds', async () => {

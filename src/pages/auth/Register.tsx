@@ -13,6 +13,7 @@ import { t } from '../../i18n/core/t';
 import { useAuth } from '../../shared/auth/useAuth';
 import { validateRegisterForm } from '../../shared/auth/validation';
 import { ApiError } from '../../shared/errors/ApiError';
+import { TERMS_OF_USE_VERSION } from '../../shared/legal/legalDocuments';
 import { normalizeScrollY } from '../../shared/scroll/normalizeScrollY';
 import { useToast } from '../../shared/toast/useToast';
 import type { LoginNavigationState } from '../../types/auth';
@@ -88,7 +89,10 @@ export default function Register() {
     async (idToken: string) => {
       dismissAll();
       try {
-        await googleLogin({ idToken });
+        await googleLogin({
+          idToken,
+          acceptedTermsVersion: TERMS_OF_USE_VERSION
+        });
         navigate(destination, { replace: true, state: restoreScrollState });
       } catch (error) {
         showErrorToast(classifySsoError(error, 'google'));
@@ -140,7 +144,11 @@ export default function Register() {
     setIsSubmitting(true);
     try {
       const id = crypto.randomUUID();
-      await register({ id, ...formData });
+      await register({
+        id,
+        ...formData,
+        acceptedTermsVersion: TERMS_OF_USE_VERSION
+      });
       setIsSubmitted(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {

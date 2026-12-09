@@ -343,6 +343,7 @@ violación nueva falla el lint y una suprimida que desaparece obliga a podar el 
 2. **Tipos de dominio desincronizados con el contrato** (ver 6.2): `pruning.seasons`, `propagation.seasons` y `pollination.types` llegan con otra forma, por lo que hoy se pintan claves i18n crudas. Además hay campos opcionales tratados como obligatorios (`aliases`, `knowledge`, `ecology`), lo que puede provocar un `TypeError` en render. No hay validación en tiempo de ejecución (`apiFetch` hace `as T`).
 3. ~~**Sin `errorElement` ni ErrorBoundary**~~ (corregido en la feature 010): los errores de pintado se contienen en tres niveles (ver 5) y los `throw` por parámetro de ruta de las fichas se eliminaron.
 4. ~~**`FamilyList` ignora `error`**~~ (corregido en la feature 008): pinta `ErrorResponse` si la API falla y «No hay familias registradas.» si no hay familias.
+5. **Versión de los términos acoplada al back** (feature 072): `POST /auth/register`, `/auth/google` y `/auth/github` exigen `acceptedTermsVersion`, que debe ser exactamente el `TERMS_VERSION` configurado en el back (si no, `400`). El front envía `TERMS_OF_USE_VERSION` de `src/shared/legal/legalDocuments.ts`. Al publicar una versión nueva de `docs/legal/terminos-de-uso.md` hay que cambiar esa constante y el `TERMS_VERSION` de todos los entornos del back a la vez y desplegar ambos juntos.
 
 ### Media
 

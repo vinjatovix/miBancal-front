@@ -9,6 +9,7 @@ import {
   getGithubPkceSession,
   type GithubPkceSession
 } from '../../shared/auth/pkce';
+import { TERMS_OF_USE_VERSION } from '../../shared/legal/legalDocuments';
 import { Loader } from '../../shared/components/Loader/Loader';
 import './authPages.css';
 import { resolveRedirectDestination } from './utils/destination';
@@ -123,7 +124,8 @@ export default function GitHubCallback() {
       try {
         await githubLogin({
           code,
-          codeVerifier: session.verifier
+          codeVerifier: session.verifier,
+          acceptedTermsVersion: TERMS_OF_USE_VERSION
         });
         clearGithubPkceSession();
         navigateSafely(safeDestination, {
