@@ -67,6 +67,29 @@ describe('AccountSettings Page', () => {
     ).toBeInTheDocument();
   });
 
+  it('places the personal data section between locations and legal information', () => {
+    renderWithProviders(<TestSettingsApp />, { route: '/settings' });
+
+    const locations = screen.getByRole('region', {
+      name: t('settings.locations_section')
+    });
+    const dataExport = screen.getByRole('region', {
+      name: t('settings.data_export.section')
+    });
+    const legal = screen.getByRole('region', {
+      name: t('settings.legal_section')
+    });
+
+    expect(
+      locations.compareDocumentPosition(dataExport) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      dataExport.compareDocumentPosition(legal) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('renders link to locations settings', () => {
     renderWithProviders(<TestSettingsApp />, { route: '/settings' });
 

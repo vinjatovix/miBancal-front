@@ -45,3 +45,8 @@ export interface UserRolesResult {
   readonly userRoles: UserRolesView;
   readonly etag: string;
 }
+
+export interface PersonalDataExportFile {
+  readonly blob: Blob;
+  readonly fileName: string;
+}

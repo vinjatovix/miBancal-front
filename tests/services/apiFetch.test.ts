@@ -4,12 +4,15 @@ import {
   DEFAULT_TIMEOUT_MS,
   MUTATION_TIMEOUT_MS,
   apiFetch,
-  defaultTimeoutFor
+  apiFetchResponse,
+  defaultTimeoutFor,
+  readResponseBlob
 } from '../../src/services/api';
 import {
   AUTH_TOKEN_STORAGE_KEY,
   clearStoredToken,
-  setStoredToken
+  setStoredToken,
+  subscribeToSessionPurge
 } from '../../src/shared/auth/session';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import { NetworkError } from '../../src/shared/errors/NetworkError';
@@ -17,6 +20,11 @@ import {
   EXPIRED_TEST_TOKEN,
   VALID_TEST_TOKEN
 } from '../fixtures/auth/authFixtures';
+import {
+  stubFetchPendingUntilAbort,
+  stubTimeoutSignalWithFakeTimers
+} from '../test-utils/fakeTimeoutSignal';
+import { API_URL } from '../test-utils/stubFetch';
 
 type MockFetchResponse = {
   ok: boolean;
@@ -658,5 +666,165 @@ describe('apiFetch AbortSignal fallbacks', () => {
 
     expect(error).toBeInstanceOf(DOMException);
     expect((error as DOMException).name).toBe('AbortError');
+  });
+});
+
+describe('apiFetchResponse', () => {
+  const EXPORT_BODY = '{"formatVersion":1}';
+
+  function stubFetchWith(response: Response) {
+    const fetchMock = vi.fn<
+      (...args: [string, RequestInit?]) => Promise<Response>
+    >(() => Promise.resolve(response));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    clearStoredToken();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('returns the response without reading its body on 200', async () => {
+    stubFetchWith(
+      new Response(EXPORT_BODY, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+
+    const response = await apiFetchResponse('/api/v1/users/me/export');
+
+    expect(response.bodyUsed).toBe(false);
+    await expect((await response.blob()).text()).resolves.toBe(EXPORT_BODY);
+  });
+
+  it('sends the bearer token to the API base url', async () => {
+    setStoredToken(VALID_TEST_TOKEN);
+    const fetchMock = stubFetchWith(new Response(EXPORT_BODY));
+
+    await apiFetchResponse('/api/v1/users/me/export');
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${API_URL}/api/v1/users/me/export`);
+    expect(new Headers(init?.headers).get('Authorization')).toBe(
+      `Bearer ${VALID_TEST_TOKEN}`
+    );
+  });
+
+  it('throws ApiError with the error body message on 500', async () => {
+    stubFetchWith(
+      new Response(JSON.stringify({ message: 'Export failed' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+
+    const error = await captureError(
+      apiFetchResponse('/api/v1/users/me/export')
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 500, message: 'Export failed' });
+  });
+
+  it('purges the session and notifies before throwing ApiError on 401', async () => {
+    setStoredToken(VALID_TEST_TOKEN);
+    const onPurge = vi.fn();
+    const unsubscribe = subscribeToSessionPurge(onPurge);
+    stubFetchWith(
+      new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+
+    const error = await captureError(
+      apiFetchResponse('/api/v1/users/me/export')
+    );
+    unsubscribe();
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(401);
+    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(onPurge).toHaveBeenCalledOnce();
+  });
+
+  it('throws NetworkError once the given timeout elapses', async () => {
+    vi.useFakeTimers();
+    stubTimeoutSignalWithFakeTimers();
+    stubFetchPendingUntilAbort();
+
+    const pending = captureError(
+      apiFetchResponse('/api/v1/users/me/export', { timeout: 1000 })
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(pending).resolves.toBeInstanceOf(NetworkError);
+  });
+
+  it('rethrows the AbortError of an aborted signal', async () => {
+    stubFetchPendingUntilAbort();
+    const controller = new AbortController();
+
+    const pending = captureError(
+      apiFetchResponse('/api/v1/users/me/export', { signal: controller.signal })
+    );
+    controller.abort();
+
+    const error = await pending;
+    expect((error as DOMException).name).toBe('AbortError');
+  });
+});
+
+describe('readResponseBlob', () => {
+  function responseFailingToRead(reason: unknown) {
+    const response = new Response('{}');
+    vi.spyOn(response, 'blob').mockRejectedValue(reason);
+    return response;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns the body of the response as a blob', async () => {
+    const blob = await readResponseBlob(new Response('{"formatVersion":1}'));
+
+    await expect(blob.text()).resolves.toBe('{"formatVersion":1}');
+  });
+
+  it.each([
+    ['a connection drop', new TypeError('network error')],
+    [
+      'the timeout',
+      new DOMException(
+        'The operation was aborted due to timeout',
+        'TimeoutError'
+      )
+    ]
+  ])('wraps %s while reading the body in NetworkError', async (_, reason) => {
+    const error = await captureError(
+      readResponseBlob(responseFailingToRead(reason))
+    );
+
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as NetworkError).cause).toBe(reason);
+  });
+
+  it('rethrows the AbortError of a cancelled body read', async () => {
+    const abort = new DOMException('This operation was aborted', 'AbortError');
+
+    const error = await captureError(
+      readResponseBlob(responseFailingToRead(abort))
+    );
+
+    expect(error).toBe(abort);
   });
 });
