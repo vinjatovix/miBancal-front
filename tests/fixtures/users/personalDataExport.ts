@@ -1,0 +1,144 @@
+import type { MockedFunction } from 'vitest';
+
+import type { exportPersonalData } from '../../../src/services/users.service';
+import type { PersonalDataExportFile } from '../../../src/types/users';
+
+type JsonRecord = Readonly<Record<string, unknown>>;
+
+export interface PersonalDataExportFixture {
+  readonly exportedAt: string;
+  readonly formatVersion: number;
+  readonly account: JsonRecord;
+  readonly locations: readonly JsonRecord[];
+  readonly beds: readonly JsonRecord[];
+  readonly crops: readonly JsonRecord[];
+  readonly reminders: readonly JsonRecord[];
+  readonly bookmarks: readonly JsonRecord[];
+  readonly plantLikes: readonly JsonRecord[];
+}
+
+const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const LOCATION_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+const BED_ID = '9b2f4c1e-8a3d-4e6f-9c0b-1d2e3f4a5b6c';
+const CROP_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
+const REMINDER_ID = '2f3e4d5c-6b7a-4899-8a0b-c1d2e3f4a5b7';
+const PLANT_ID = '678efda2-ac3d-4623-81cd-fc1d0ab80315';
+const CREATED_AT = '2026-03-01T09:00:00.000Z';
+const UPDATED_AT = '2026-11-20T18:30:00.000Z';
+
+const PLANT_REFERENCE = {
+  id: PLANT_ID,
+  name: 'Tomate',
+  scientificName: 'Solanum lycopersicum'
+};
+
+function buildExportedAccount(): JsonRecord {
+  return {
+    id: USER_ID,
+    email: 'hortelana@example.com',
+    username: 'hortelana',
+    emailValidated: true,
+    signInMethods: [{ provider: 'local', linkedAt: CREATED_AT }],
+    roles: ['user'],
+    createdAt: CREATED_AT,
+    updatedAt: UPDATED_AT
+  };
+}
+
+export function buildPersonalDataExport(
+  overrides: Partial<PersonalDataExportFixture> = {}
+): PersonalDataExportFixture {
+  return {
+    exportedAt: '2026-12-10T10:15:00.000Z',
+    formatVersion: 1,
+    account: buildExportedAccount(),
+    locations: [],
+    beds: [],
+    crops: [],
+    reminders: [],
+    bookmarks: [],
+    plantLikes: [],
+    ...overrides
+  };
+}
+
+export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixture {
+  return buildPersonalDataExport({
+    locations: [
+      {
+        id: LOCATION_ID,
+        name: 'Huerto de casa',
+        latitude: 40.4168,
+        longitude: -3.7038,
+        status: 'deleted',
+        deletedAt: UPDATED_AT,
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    beds: [
+      {
+        id: BED_ID,
+        locationId: LOCATION_ID,
+        name: 'Bancal norte',
+        width: 120,
+        height: 300,
+        depth: 40,
+        status: 'active',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    crops: [
+      {
+        id: CROP_ID,
+        bedId: BED_ID,
+        plant: PLANT_REFERENCE,
+        growthStatus: 'harvested',
+        instanceStatus: 'removed',
+        sownAt: '2026-03-15',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    reminders: [
+      {
+        id: REMINDER_ID,
+        scope: 'crops',
+        bedId: BED_ID,
+        plantInstanceIds: [CROP_ID],
+        type: 'watering',
+        scheduledDate: '2026-06-01',
+        status: 'completed',
+        origin: 'user',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    bookmarks: [{ plant: PLANT_REFERENCE, bookmarkedAt: CREATED_AT }],
+    plantLikes: [{ plant: PLANT_REFERENCE, likedAt: CREATED_AT }]
+  });
+}
+
+export const PERSONAL_DATA_EXPORT_FILE: PersonalDataExportFile = {
+  blob: new Blob(['{"formatVersion":1}'], { type: 'application/json' }),
+  fileName: 'agro-data-export-2026-12-10.json'
+};
+
+export function holdPersonalDataExport(
+  exportMock: MockedFunction<typeof exportPersonalData>
+) {
+  let resolve: (file: PersonalDataExportFile) => void = () => {};
+  let reject: (reason: unknown) => void = () => {};
+  exportMock.mockImplementationOnce(
+    () =>
+      new Promise<PersonalDataExportFile>((onResolve, onReject) => {
+        resolve = onResolve;
+        reject = onReject;
+      })
+  );
+  return {
+    resolve: (file: PersonalDataExportFile) => resolve(file),
+    reject: (reason: unknown) => reject(reason)
+  };
+}

@@ -261,10 +261,10 @@ export async function apiFetch<T>(
   return result.data;
 }
 
-export async function apiFetchWithMeta<T>(
+export async function apiFetchResponse(
   path: string,
   options?: ApiFetchOptions
-): Promise<{ data: T; etag: string | null }> {
+): Promise<Response> {
   const token = getStoredToken();
   const hadToken = token !== null;
   const headers = mergeHeaders(options?.headers, token);
@@ -287,6 +287,23 @@ export async function apiFetchWithMeta<T>(
     throw await toApiError(finalResponse);
   }
 
+  return finalResponse;
+}
+
+export async function readResponseBlob(response: Response): Promise<Blob> {
+  try {
+    return await response.blob();
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new NetworkError(error);
+  }
+}
+
+export async function apiFetchWithMeta<T>(
+  path: string,
+  options?: ApiFetchOptions
+): Promise<{ data: T; etag: string | null }> {
+  const finalResponse = await apiFetchResponse(path, options);
   const data = await parseResponseBody<T>(finalResponse);
   const rawEtag = finalResponse.headers.get('ETag');
   const etag = rawEtag ? rawEtag.replace(/^W\//i, '') : null;

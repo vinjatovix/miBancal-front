@@ -1,8 +1,17 @@
-import { apiFetchWithMeta } from './api';
+import {
+  MUTATION_TIMEOUT_MS,
+  apiFetchResponse,
+  apiFetchWithMeta,
+  readResponseBlob
+} from './api';
+import { UnexpectedResponseBodyError } from '../shared/errors/UnexpectedResponseBodyError';
+import { isJsonObjectText } from '../shared/utils/isJsonObjectText';
+import { resolveExportFileName } from '../shared/utils/personalDataExportFileName';
 import type {
   UserLookupView,
   UserRolesView,
-  ChangeUserRolesRequest
+  ChangeUserRolesRequest,
+  PersonalDataExportFile
 } from '../types/users';
 
 export async function lookupUser(query: {
@@ -34,4 +43,23 @@ export async function changeUserRoles(
   );
   if (result.etag === null) throw new Error('ETag missing');
   return { userRoles: result.data, etag: result.etag };
+}
+
+export async function exportPersonalData(
+  signal?: AbortSignal
+): Promise<PersonalDataExportFile> {
+  const response = await apiFetchResponse('/api/v1/users/me/export', {
+    method: 'GET',
+    timeout: MUTATION_TIMEOUT_MS,
+    signal
+  });
+  const blob = await readResponseBlob(response);
+  if (!isJsonObjectText(await blob.text())) {
+    throw new UnexpectedResponseBodyError();
+  }
+  const fileName = resolveExportFileName(
+    response.headers.get('Content-Disposition'),
+    new Date()
+  );
+  return { blob, fileName };
 }

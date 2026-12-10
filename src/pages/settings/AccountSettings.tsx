@@ -8,6 +8,7 @@ import { useToast } from '../../shared/toast/useToast';
 import { LegalLinks } from '../../components/legal/LegalLinks/LegalLinks';
 import PasswordField from '../auth/components/PasswordField';
 import PasswordStrengthBar from '../auth/components/PasswordStrengthBar';
+import PersonalDataExportSection from './components/PersonalDataExportSection/PersonalDataExportSection';
 import {
   handlePasswordUpdateError,
   resolveError
@@ -127,19 +128,6 @@ export default function AccountSettings() {
         </section>
 
         <section
-          className="settings-section settings-legal-section"
-          aria-labelledby="legal-heading"
-        >
-          <h2 id="legal-heading" className="settings-section-title">
-            {t('settings.legal_section')}
-          </h2>
-          <p className="settings-section-description">
-            {t('settings.legal_description')}
-          </p>
-          <LegalLinks />
-        </section>
-
-        <section
           className="settings-section settings-security-section"
           aria-labelledby="security-heading"
         >
@@ -200,6 +188,21 @@ export default function AccountSettings() {
               {t('settings.change_password_submit')}
             </button>
           </form>
+        </section>
+
+        <PersonalDataExportSection />
+
+        <section
+          className="settings-section settings-legal-section"
+          aria-labelledby="legal-heading"
+        >
+          <h2 id="legal-heading" className="settings-section-title">
+            {t('settings.legal_section')}
+          </h2>
+          <p className="settings-section-description">
+            {t('settings.legal_description')}
+          </p>
+          <LegalLinks />
         </section>
       </div>
     </main>

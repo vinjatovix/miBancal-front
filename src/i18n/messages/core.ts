@@ -260,7 +260,19 @@ export const coreMessages = {
     locations_description: 'Gestiona los lugares geográficos de tu huerto.',
     locations_link: 'Gestionar mis ubicaciones',
     legal_section: 'Información legal',
-    legal_description: 'Condiciones del servicio y tratamiento de tus datos.'
+    legal_description: 'Condiciones del servicio y tratamiento de tus datos.',
+    data_export: {
+      section: 'Tus datos',
+      description:
+        'Descarga una copia de todo lo que guardamos sobre ti: tu cuenta, tus huertos, bancales, cultivos y recordatorios, y las plantas que guardas o te gustan. Incluye lo que borraste o terminaste.',
+      excluded:
+        'La copia no incluye tu contraseña ni otros datos secretos. Es un archivo JSON que puedes abrir o llevar a otro servicio.',
+      action: 'Descargar mis datos',
+      preparing: 'Preparando tu copia…',
+      preparing_status: 'Preparando la copia de tus datos…',
+      success: 'Tu copia se está descargando.',
+      error: 'No hemos podido preparar tu copia. Inténtalo de nuevo.'
+    }
   },
   legal: {
     nav: {
