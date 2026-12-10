@@ -1,5 +1,6 @@
 import {
   MUTATION_TIMEOUT_MS,
+  apiFetch,
   apiFetchResponse,
   apiFetchWithMeta,
   readResponseBlob
@@ -62,4 +63,8 @@ export async function exportPersonalData(
     new Date()
   );
   return { blob, fileName };
+}
+
+export async function requestAccountDeletion(): Promise<void> {
+  await apiFetch<void>('/api/v1/users/me', { method: 'DELETE' });
 }

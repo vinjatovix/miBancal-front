@@ -619,4 +619,33 @@ describe('AccountSettings Page', () => {
     expect(links[2]).toHaveAttribute('href', '/terminos');
     expect(links[2]).not.toHaveAttribute('target');
   });
+
+  it('renders delete account section between personal data export and legal sections', () => {
+    renderWithProviders(<TestSettingsApp />, { route: '/settings' });
+
+    const exportHeading = screen.getByRole('heading', {
+      level: 2,
+      name: t('settings.data_export.section')
+    });
+    const deleteAccountHeading = screen.getByRole('heading', {
+      level: 2,
+      name: t('settings.delete_account.section')
+    });
+    const legalHeading = screen.getByRole('heading', {
+      level: 2,
+      name: t('settings.legal_section')
+    });
+
+    const positionAgainstExport =
+      exportHeading.compareDocumentPosition(deleteAccountHeading);
+    const positionAgainstLegal =
+      deleteAccountHeading.compareDocumentPosition(legalHeading);
+
+    expect(
+      Boolean(positionAgainstExport & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true);
+    expect(
+      Boolean(positionAgainstLegal & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true);
+  });
 });

@@ -272,6 +272,28 @@ export const coreMessages = {
       preparing_status: 'Preparando la copia de tus datos…',
       success: 'Tu copia se está descargando.',
       error: 'No hemos podido preparar tu copia. Inténtalo de nuevo.'
+    },
+    delete_account: {
+      section: 'Borrar cuenta',
+      description:
+        'Solicita el borrado permanente de tu cuenta y de toda tu información: huertos, bancales, cultivos, recordatorios y favoritos. Esta acción es definitiva y no se puede deshacer.',
+      session_notice:
+        'Tus sesiones activas dejarán de funcionar en un máximo de dos horas. A partir de ese momento, no podrás volver a entrar.',
+      action: 'Borrar mi cuenta',
+      modal_title: '¿Confirmas que deseas borrar tu cuenta?',
+      modal_warning:
+        'Esta acción eliminará de forma irreversible tu cuenta y todos tus datos asociados una vez expiren las sesiones actuales. No podrás recuperar tu información ni volver a iniciar sesión.',
+      confirm_instruction:
+        'Para confirmar, escribe la palabra ELIMINAR a continuación:',
+      confirm_input_label: 'Escribe ELIMINAR para confirmar',
+      confirm_input_placeholder: 'ELIMINAR',
+      confirm_button: 'Borrar cuenta definitivamente',
+      confirm_loading: 'Borrando cuenta…',
+      cancel_button: 'Cancelar',
+      error_message:
+        'No se ha podido procesar la solicitud de borrado. Por favor, inténtalo de nuevo.',
+      success_toast:
+        'Tu solicitud de borrado ha sido registrada. Las sesiones activas expirarán en un máximo de dos horas y tus datos se eliminarán de forma permanente.'
     }
   },
   legal: {

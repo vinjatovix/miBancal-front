@@ -9,6 +9,7 @@ import { LegalLinks } from '../../components/legal/LegalLinks/LegalLinks';
 import PasswordField from '../auth/components/PasswordField';
 import PasswordStrengthBar from '../auth/components/PasswordStrengthBar';
 import PersonalDataExportSection from './components/PersonalDataExportSection/PersonalDataExportSection';
+import DeleteAccountSection from './components/DeleteAccountSection/DeleteAccountSection';
 import {
   handlePasswordUpdateError,
   resolveError
@@ -191,6 +192,8 @@ export default function AccountSettings() {
         </section>
 
         <PersonalDataExportSection />
+
+        <DeleteAccountSection />
 
         <section
           className="settings-section settings-legal-section"

@@ -4,7 +4,8 @@ import * as api from '../../src/services/api';
 import {
   changeUserRoles,
   exportPersonalData,
-  lookupUser
+  lookupUser,
+  requestAccountDeletion
 } from '../../src/services/users.service';
 import {
   AUTH_TOKEN_STORAGE_KEY,
@@ -186,18 +187,18 @@ describe('users.service', () => {
   });
 });
 
+function stubFetchResolving(response: Response) {
+  const fetchMock = vi.fn<
+    (url: string, init?: RequestInit) => Promise<Response>
+  >(() => Promise.resolve(response));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 describe('exportPersonalData', () => {
   const EXPORT_PATH = '/api/v1/users/me/export';
   const SERVER_FILE_NAME = 'agro-data-export-2026-12-10.json';
   const DAY_OTHER_THAN_SERVER_FILE_DATE = new Date('2027-03-01T12:00:00.000Z');
-
-  function stubFetchResolving(response: Response) {
-    const fetchMock = vi.fn<
-      (url: string, init?: RequestInit) => Promise<Response>
-    >(() => Promise.resolve(response));
-    vi.stubGlobal('fetch', fetchMock);
-    return fetchMock;
-  }
 
   function exportResponse(body: string, headers: HeadersInit = {}) {
     return new Response(body, {
@@ -373,5 +374,44 @@ describe('exportPersonalData', () => {
     controller.abort();
 
     await expect(pending).resolves.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('requestAccountDeletion', () => {
+  const DELETION_PATH = '/api/v1/users/me';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('requests DELETE /api/v1/users/me without body nor If-Match header', async () => {
+    const fetchMock = stubFetchResolving(new Response(null, { status: 202 }));
+
+    await requestAccountDeletion();
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${API_URL}${DELETION_PATH}`);
+    expect(init?.method).toBe('DELETE');
+    expect(init?.body).toBeUndefined();
+    expect(init?.headers).not.toHaveProperty('If-Match');
+  });
+
+  it('throws ApiError with the error body message on 500', async () => {
+    stubFetchResolving(
+      new Response(JSON.stringify({ message: 'Internal Server Error' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+
+    const error = await requestAccountDeletion().catch(
+      (caught: unknown) => caught
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 500,
+      message: 'Internal Server Error'
+    });
   });
 });
