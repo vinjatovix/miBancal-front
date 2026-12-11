@@ -22,8 +22,12 @@ function renderNotFound() {
     ],
     { initialEntries: ['/plants/no-existe'] }
   );
-  render(<RouterProvider router={router} />);
-  return router;
+  const view = render(<RouterProvider router={router} />);
+  return { router, view };
+}
+
+function robotsMeta(): Element | null {
+  return document.head.querySelector('meta[name="robots"]');
 }
 
 describe('NotFound', () => {
@@ -42,9 +46,19 @@ describe('NotFound', () => {
   });
 
   it('does not navigate when mounted', () => {
-    const router = renderNotFound();
+    const { router } = renderNotFound();
 
     expect(router.state.location.pathname).toBe('/plants/no-existe');
     expect(router.state.historyAction).toBe('POP');
+  });
+
+  it('asks search engines not to index the page while mounted', () => {
+    const { view } = renderNotFound();
+
+    expect(robotsMeta()).toHaveAttribute('content', 'noindex');
+
+    view.unmount();
+
+    expect(robotsMeta()).toBeNull();
   });
 });

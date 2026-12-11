@@ -8,7 +8,7 @@ export function useDocumentTitle(title: string): void {
     document.title = title;
 
     return () => {
-      if (originalTitleRef.current !== null) {
+      if (originalTitleRef.current !== null && document.title === title) {
         document.title = originalTitleRef.current;
       }
     };

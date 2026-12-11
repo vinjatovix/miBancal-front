@@ -235,15 +235,16 @@ El listado de familias envía `fields[families]=name,scientificName` (feature 00
 
 ## 7. Dependencias externas
 
-| Dependencia                    | Uso                                                                                                | Configuración                                        |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`) |
-| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"` |
-| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                     |
-| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                    |
-| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                 |
-| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                    |
-| **Railway**                    | Hosting y deploy del front                                                                         | `VITE_API_URL` por entorno, configurada a mano       |
+| Dependencia                    | Uso                                                                                                | Configuración                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`)           |
+| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"`           |
+| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                               |
+| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                              |
+| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                           |
+| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                              |
+| **Railway**                    | Hosting y deploy del front (Railpack + Caddy con el `Caddyfile` del repo, ver 8.5)                 | `VITE_API_URL`, `SITE_ENV` y `SITE_ORIGIN` por entorno, a mano |
+| **Cloudflare**                 | DNS, TLS y caché delante de Railway (ver 8.5)                                                      | Panel de Cloudflare, a mano                                    |
 
 No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las fuentes se sirven desde el propio origen (Fontsource).
 
@@ -271,16 +272,17 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 
 ### 8.3 CI/CD (`.github/workflows/`)
 
-| Workflow             | Disparador                           | Pasos                                                                                                                                     |
-| -------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`             | PR (todos) y push a `develop`/`main` | Matriz Node `^24.22.1`: `npm ci`, lint, check:ui-text-bypass, format:check, check:colors, typecheck, check-circular, test:coverage, build |
-| `commitlint.yml`     | PR                                   | `wagoid/commitlint-github-action@v6`                                                                                                      |
-| `sonarqube.yml`      | push a `main`/`develop` y PR         | test:coverage y SonarQube scan (actions fijadas por SHA)                                                                                  |
-| `release-please.yml` | push a `main`                        | `release-please-action@v4`, `release-type: node` (changelog y tag). `version` sigue en `0.0.0`                                            |
+| Workflow             | Disparador                                            | Pasos                                                                                                                                                                                             |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | PR (todos) y push a `develop`/`main`                  | Matriz Node `^24.22.1`: `npm ci`, lint, check:ui-text-bypass, format:check, check:colors, check:csp-hash, check:security-txt, check:caddy-routes, typecheck, check-circular, test:coverage, build |
+| `commitlint.yml`     | PR                                                    | `wagoid/commitlint-github-action@v6`                                                                                                                                                              |
+| `sonarqube.yml`      | push a `main`/`develop` y PR                          | test:coverage y SonarQube scan (actions fijadas por SHA)                                                                                                                                          |
+| `release-please.yml` | push a `main`                                         | `release-please-action@v4`, `release-type: node` (changelog y tag). `version` sigue en `0.0.0`                                                                                                    |
+| `delivery.yml`       | PR, push a `develop`/`main`, lunes 06:00 UTC y manual | `check:security-txt`, build, `caddy validate` y `caddy fmt --diff`, y `smoke:delivery` contra `caddy:2` (fijada por digest) sin `SITE_ENV`, con `production` y con `Production` (ver 8.5)         |
 
 **Colores literales** (feature 009): `npm run check:colors` ejecuta `scripts/checkColorLiterals.ts` con Node (type stripping, sin compilar) y recorre `src/**/*.{css,ts,tsx}` e `index.html`, excepto `src/styles/tokens.css`. Señala hex de 3/4/6/8 dígitos, `rgb()`/`rgba()`/`hsl()`/`hsla()` y los 148 nombres de color CSS: en CSS solo en valores de declaraciones (no en selectores, comentarios, cadenas ni `url()`); en TS/TSX recorre los literales de cadena y de plantilla con la API de `typescript` (ignora el texto JSX, los comentarios y las anclas de `href`/`to`/`src`), y los nombres solo cuando son el literal completo o el valor de un objeto `style`/`CSSProperties`; en `index.html`, los atributos `style`, los bloques `<style>` y `<meta name="theme-color">`. Imprime `ruta:línea:columna  literal` por `stderr` y sale con 1. Las reglas son puras (`scripts/colorLiterals.ts`, `scripts/colorCheckFiles.ts`) y tienen tests en `tests/scripts/`. El paso "Color literals" del CI va justo después de "Format check".
 
-**Deploy**: en **Railway**, fuera de GitHub Actions; no hay ningún workflow ni archivo de configuración de deploy en el repo. Hay dos entornos:
+**Deploy**: en **Railway**, fuera de GitHub Actions. Railpack construye la SPA y la sirve con Caddy usando el `Caddyfile` versionado en la raíz (ver 8.5). Hay dos entornos:
 
 - **dev**: se despliega automáticamente al mergear en `develop`.
 - **prod**: existe pero todavía no tiene nada desplegado. **Se desplegará desde `main`** (confirmado), lo que encaja con `release-please`, que se ejecuta en push a `main`.
@@ -294,6 +296,95 @@ Nota: `npm run typecheck` ejecuta `tsc --noEmit` (sin `-b`) contra el `tsconfig.
 - `.env` (sin versionar): `VITE_API_URL`. Es la única variable leída hoy (`src/services/api.ts`). No hay `.env.example`.
 - Variable prevista (aún sin uso): `VITE_GOOGLE_CLIENT_ID`, que debe coincidir con el `GOOGLE_CLIENT_ID` del back. Es pública. Hoy no hay un valor real en ningún entorno (ver 11.2).
 - Secrets de CI: `SONAR_TOKEN`. No hay feature flags.
+
+### 8.5 Entrega web (feature 074)
+
+**`Caddyfile`** (raíz del repo). Railpack lo detecta, lo copia a `/Caddyfile`, ejecuta
+`caddy fmt --overwrite` y arranca Caddy (`latest`) con él. En runtime solo existen `/Caddyfile` y
+`/app/dist`, así que el archivo es autocontenido: sin `import` de otros archivos, sin comentarios y
+sin `{{`. Variables leídas al arrancar: `SITE_ENV` (solo `production` exacto es producción; ausente,
+`Production` o `prod` caen en no producción), `SITE_ORIGIN` (destino de la redirección del dominio
+técnico) y `VITE_API_URL` (origen del API en `connect-src`).
+
+Cabeceras en toda respuesta (snippet `(security_headers)` y `handle_errors`): `Referrer-Policy`,
+`Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `nosniff`,
+`Strict-Transport-Security: max-age=31536000` y sin `Server`. La CSP (snippet `(content_policy)`)
+se emite como `Content-Security-Policy-Report-Only` fuera de producción y como
+`Content-Security-Policy` en producción; incluye el hash del script inline del tema de
+`index.html`. Fuera de producción, `X-Robots-Tag: noindex, nofollow` en todo; en producción,
+`X-Robots-Tag: noindex` solo en las rutas `private` y `devOnly` del catálogo (`@noindexRoute`).
+
+Orden de evaluación (`route`): `/health` (200, `no-store`) → `*.up.railway.app` (301 a
+`SITE_ORIGIN` + ruta y query) → barra final (301 sin barra, conserva la query) → `/robots.txt` por
+entorno → `/sitemap.xml` (archivo en producción, 404 fuera) → `/.well-known/security.txt` →
+archivo existente → dirección con extensión que no existe (404 texto, `no-store`) → `@appRoute`
+(`index.html` con 200) → resto (`index.html` con 404). Caché: `/assets/*` y `/workbox-*.js` un año
+`immutable`; HTML, `sw.js`, manifiesto, `robots.txt`, `sitemap.xml` y `security.txt` `no-cache`;
+iconos, favicon y `og-image.png` un día.
+
+**Catálogo de rutas** (`src/shared/seo/routeCatalog.ts`): única fuente de la clasificación
+(`public`, `private`, `devOnly`), del mapa del sitio y de los textos de título y descripción
+(`seo.routes.*`). Un test lo compara con `createRoutes(true)`: una ruta nueva sin catalogar rompe
+CI. `npm run caddy:routes` reescribe las líneas `@appRoute` y `path_regexp noindexRoute` del
+`Caddyfile` a partir del catálogo; hay que ejecutarlo tras tocar el catálogo. El plugin
+`sitemapPlugin` de `vite.config.ts` emite `dist/sitemap.xml`. `usePageMetadata` (montado en
+`MainLayout`) actualiza título, descripción y `<link rel="canonical">` (solo rutas públicas,
+origen `https://www.mibancal.app`); `NotFound` añade `<meta name="robots" content="noindex">`.
+
+**Checks** (en `check:static` y en `ci.yml`): `check:csp-hash` (el hash del script inline de
+`index.html` coincide con el del `Caddyfile`; si se edita el script, poner el hash que indica el
+error), `check:security-txt` (campos de RFC 9116 y `Expires` a más de 30 días y como mucho a un
+año; `delivery.yml` lo ejecuta también cada lunes) y `check:caddy-routes` (el `Caddyfile` coincide
+con el catálogo y no tiene comentarios ni `{{`). En local, el smoke se reproduce con
+`quickstart.md` §2 de `specs/074-web-delivery-hardening/`.
+
+**Railway** (a mano, en las variables de cada servicio):
+
+| Variable       | Desarrollo                 | Producción                 | Comprobación                                                                                                     |
+| -------------- | -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `SITE_ENV`     | ausente                    | `production`               | `curl -sI https://dev.mibancal.app/ \| grep -i x-robots-tag` → `noindex, nofollow`; en `www`, sin `X-Robots-Tag` |
+| `SITE_ORIGIN`  | `https://dev.mibancal.app` | `https://www.mibancal.app` | `curl -sI https://<servicio>.up.railway.app/plants?x=1` → 301 a `SITE_ORIGIN/plants?x=1`                         |
+| `VITE_API_URL` | origen del API, sin ruta   | origen del API, sin ruta   | `curl -sI https://<dominio>/ \| grep -i content-security` contiene el origen en `connect-src`                    |
+
+Producción necesita además el dominio propio `www.mibancal.app` en el servicio de Railway
+(Settings → Networking → Custom Domain) y conserva su dominio técnico, que redirige.
+
+**Guía del propietario** (fuera del repo; cada paso con su comprobación):
+
+1. **Cloudflare DNS**: registro `CNAME` `www` → dominio de Railway de producción (el que indica
+   Railway al añadir el dominio propio), con proxy activado. Comprobar con
+   `curl -sI https://www.mibancal.app/health` → 200.
+2. **Cloudflare, redirección del apex**: regla de redirección (Rules → Redirect Rules) de
+   `mibancal.app/*` a `https://www.mibancal.app/${1}`, 301, conservando la query. Comprobar con
+   `curl -sI 'https://mibancal.app/x?y=1'` → un único 301 a `https://www.mibancal.app/x?y=1`.
+3. **Cloudflare SSL/TLS**: modo «Full (strict)» y «Always Use HTTPS» activado. Comprobar con
+   `curl -sI http://www.mibancal.app/x` → un único 301 a `https://www.mibancal.app/x`. Si «Full
+   (strict)» da error 526 con el certificado de Railway, usar «Full» y anotarlo aquí antes de la
+   release.
+4. **Cloudflare caché**: Caching → Configuration → «Browser Cache TTL: Respect existing headers» y
+   ninguna Cache Rule que fuerce TTL en HTML. Comprobar que `curl -sI https://www.mibancal.app/`
+   devuelve `Cache-Control: no-cache`.
+5. **Cloudflare, inyecciones**: desactivar Rocket Loader, Email Obfuscation y la inyección
+   automática de Web Analytics, porque añaden scripts que la CSP bloquea. Comprobar que el HTML de
+   `curl -s https://www.mibancal.app/` no contiene `rocket-loader`, `email-decode` ni
+   `cloudflareinsights`.
+6. **Limitación de `Server`**: Cloudflare añade `Server: cloudflare` y no se puede quitar en el
+   plan gratuito. No revela el software ni la versión del origen (FR-009).
+7. **Email Routing**: alias `security@mibancal.app` hacia el buzón del propietario. Comprobar
+   enviando un correo de prueba.
+8. **Google Cloud** (credencial OAuth de GIS): añadir `https://www.mibancal.app` a «Orígenes de
+   JavaScript autorizados». Comprobar iniciando sesión con Google en `www`.
+9. **GitHub OAuth App**: URL de retorno `https://www.mibancal.app/auth/github/callback`. Comprobar
+   iniciando sesión con GitHub en `www`.
+10. **agro-back**: CORS y retornos de OAuth para `https://www.mibancal.app` (petición entregada
+    por el chat al cerrar el PR 1).
+11. **Search Console**: verificar el dominio `mibancal.app` con un registro DNS `TXT`, enviar
+    `https://www.mibancal.app/sitemap.xml` tras la release y pedir la retirada de las URL de
+    `dev.mibancal.app` y del dominio técnico que ya estén indexadas.
+
+**Orden de la release**: PR 1–4 en `develop` → 7 días con la CSP aplicada en desarrollo sin
+informes de funciones rotas → pasos 1–11 en producción → release a `main` → comprobar con
+`quickstart.md` §4 sobre `https://www.mibancal.app` y con un validador de tarjetas sociales.
 
 ## 9. Cobertura de tests por módulo (aproximada)
 
@@ -336,6 +427,20 @@ elemento nativo (`group`, `region`, `link`… como S6819) y la regla propia `loc
 está congelada en `eslint-suppressions.json` (bulk suppressions nativas de ESLint): una
 violación nueva falla el lint y una suprimida que desaparece obliga a podar el archivo
 (`npx eslint . --prune-suppressions`). El archivo solo puede encoger.
+
+**Hueco de paridad conocido: promesas sin gestionar** (Sonar `typescript:S9383`, «Promises must be
+awaited…»). ESLint no activa `@typescript-eslint/no-floating-promises`, así que una promesa ignorada
+pasa `npm run check` y solo la detecta SonarCloud en el PR, donde baja la fiabilidad del código
+nuevo a C y bloquea el quality gate (exige A). Ocurre de forma recurrente (PR 146, 2026-12-11).
+El caso típico es `navigate()` de React Router 7, que devuelve `void | Promise<void>`. Patrones
+del repo:
+
+- Navegar: `useReportedNavigate('<sección>')` (`src/shared/observability/`), nunca `useNavigate`
+  directo. Envuelve el resultado y reporta el rechazo.
+- Cualquier otra promesa disparada sin `await` (`refetch()`, `handleSearch()`…):
+  `.catch(reportRejection('<sección>'))`.
+- `void promesa` solo cuando el rechazo es imposible o irrelevante
+  (`void queryClient?.cancelQueries()` en `AuthContext`).
 
 ## 10. Deuda técnica y zonas de peligro
 

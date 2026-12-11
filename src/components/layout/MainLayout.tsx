@@ -4,6 +4,7 @@ import { Link, Outlet, ScrollRestoration } from 'react-router-dom';
 import { IS_DEV } from '../../config/env';
 import { t } from '../../i18n/core/t';
 import Icon from '../../shared/components/Icon/Icon';
+import { usePageMetadata } from '../../shared/seo/usePageMetadata';
 import AccountDropdown from './AccountDropdown/AccountDropdown';
 import AppBottomNav from './AppBottomNav/AppBottomNav';
 import AppNavRail from './AppNavRail/AppNavRail';
@@ -19,6 +20,7 @@ export default function MainLayout() {
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useScrollRestore();
+  usePageMetadata();
 
   const shellClassName = IS_DEV ? 'app-shell app-shell--dev' : 'app-shell';
 
