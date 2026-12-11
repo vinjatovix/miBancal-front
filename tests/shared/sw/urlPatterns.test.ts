@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { API_PUBLIC_PLANTS_PATTERN } from '../../../src/shared/sw/urlPatterns';
+import {
+  API_PUBLIC_PLANTS_PATTERN,
+  NAVIGATE_FALLBACK_DENYLIST
+} from '../../../src/shared/sw/urlPatterns';
+
+function isDeniedNavigation(path: string): boolean {
+  return NAVIGATE_FALLBACK_DENYLIST.some((pattern) => pattern.test(path));
+}
 
 describe('urlPatterns', () => {
   describe('API_PUBLIC_PLANTS_PATTERN', () => {
@@ -45,6 +52,46 @@ describe('urlPatterns', () => {
       const duration = performance.now() - start;
 
       expect(isMatched).toBe(false);
+      expect(duration).toBeLessThan(100);
+    });
+  });
+
+  describe('NAVIGATE_FALLBACK_DENYLIST', () => {
+    it.each([
+      ['/api/plants'],
+      ['/robots.txt'],
+      ['/sitemap.xml'],
+      ['/.well-known/security.txt'],
+      ['/.well-known/change-password'],
+      ['/no-existe.png']
+    ])('keeps %s out of the navigation fallback', (path) => {
+      const isDenied = isDeniedNavigation(path);
+
+      expect(isDenied).toBe(true);
+    });
+
+    it.each([['/'], ['/plants'], ['/plants/tomate'], ['/locations/1/layout']])(
+      'serves the app shell for %s',
+      (path) => {
+        const isDenied = isDeniedNavigation(path);
+
+        expect(isDenied).toBe(false);
+      }
+    );
+
+    it('serves the app shell when only the query string contains a dot', () => {
+      const isDenied = isDeniedNavigation('/plants?version=1.2');
+
+      expect(isDenied).toBe(false);
+    });
+
+    it('handles long dotted input efficiently', () => {
+      const maliciousInput = '/' + 'a.'.repeat(5000) + '/';
+      const start = performance.now();
+      const isDenied = isDeniedNavigation(maliciousInput);
+      const duration = performance.now() - start;
+
+      expect(isDenied).toBe(false);
       expect(duration).toBeLessThan(100);
     });
   });

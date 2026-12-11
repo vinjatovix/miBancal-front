@@ -1,11 +1,30 @@
 /// <reference types="vitest" />
 
 import react from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 
-import { API_PUBLIC_PLANTS_PATTERN } from './src/shared/sw/urlPatterns.ts';
+import { ROUTE_CATALOG } from './src/shared/seo/routeCatalog.ts';
+import { renderSitemapXml } from './src/shared/seo/sitemapXml.ts';
+import {
+  API_PUBLIC_PLANTS_PATTERN,
+  NAVIGATE_FALLBACK_DENYLIST
+} from './src/shared/sw/urlPatterns.ts';
+
+function sitemapPlugin(): Plugin {
+  return {
+    name: 'sitemap',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: renderSitemapXml(ROUTE_CATALOG)
+      });
+    }
+  };
+}
 
 export default defineVitestConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -14,6 +33,7 @@ export default defineVitestConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      sitemapPlugin(),
       VitePWA({
         registerType: 'prompt',
         devOptions: {
@@ -22,7 +42,7 @@ export default defineVitestConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api/],
+          navigateFallbackDenylist: [...NAVIGATE_FALLBACK_DENYLIST],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {

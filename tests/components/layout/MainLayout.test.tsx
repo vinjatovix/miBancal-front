@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MainLayout from '../../../src/components/layout/MainLayout';
+import { t } from '../../../src/i18n/core/t';
 import { AuthProvider } from '../../../src/shared/auth/AuthContext';
 import { ThemeProvider } from '../../../src/shared/theme';
 
@@ -23,25 +24,32 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-function renderMainLayout() {
-  const router = createMemoryRouter([
-    {
-      path: '/',
-      element: (
-        <AuthProvider>
-          <ThemeProvider>
-            <MainLayout />
-          </ThemeProvider>
-        </AuthProvider>
-      ),
-      children: [
-        {
-          index: true,
-          element: <div>Contenido de prueba</div>
-        }
-      ]
-    }
-  ]);
+function renderMainLayout(initialPath = '/') {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <AuthProvider>
+            <ThemeProvider>
+              <MainLayout />
+            </ThemeProvider>
+          </AuthProvider>
+        ),
+        children: [
+          {
+            index: true,
+            element: <div>Contenido de prueba</div>
+          },
+          {
+            path: 'plants',
+            element: <div>Catálogo de prueba</div>
+          }
+        ]
+      }
+    ],
+    { initialEntries: [initialPath] }
+  );
 
   return render(<RouterProvider router={router} />);
 }
@@ -161,5 +169,11 @@ describe('MainLayout', () => {
     });
     expect(themeToggle).toBeInTheDocument();
     expect(themeToggle).toHaveClass('theme-toggle');
+  });
+
+  it('applies the title of the mounted route', () => {
+    renderMainLayout('/plants');
+
+    expect(document.title).toBe(t('seo.routes.plants.title'));
   });
 });

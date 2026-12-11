@@ -1,0 +1,76 @@
+name: Delivery
+
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+      - main
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CADDY_IMAGE: caddy:2@sha256:05d7be1eb161002c57802c6e55758fb833decec4de0ad085a91306d42c7dba41
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '^24.22.1'
+          check-latest: true
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: security.txt
+        run: npm run check:security-txt
+
+      - name: Build
+        run: |
+          set -a
+          . ./.env.example
+          set +a
+          npm run build
+
+      - name: Validate Caddyfile
+        run: |
+          docker run --rm -v "$PWD/Caddyfile:/Caddyfile:ro" "$CADDY_IMAGE" \
+            caddy validate --config /Caddyfile --adapter caddyfile
+          docker run --rm -v "$PWD/Caddyfile:/Caddyfile:ro" "$CADDY_IMAGE" \
+            caddy fmt --diff /Caddyfile
+
+      - name: Delivery smoke
+        env:
+          VITE_API_URL: https://api.example.test
+        run: |
+          run_smoke() {
+            local smoke_env=$1 site_origin=$2 site_env=$3
+            local env_args=(-e PORT=8080 -e VITE_API_URL -e "SITE_ORIGIN=$site_origin")
+            if [ -n "$site_env" ]; then
+              env_args+=(-e "SITE_ENV=$site_env")
+            fi
+            echo "::group::SITE_ENV=${site_env:-<ausente>} --env=$smoke_env"
+            docker run -d --name caddy -p 8080:8080 "${env_args[@]}" \
+              -v "$PWD/Caddyfile:/Caddyfile:ro" -v "$PWD/dist:/app/dist:ro" \
+              "$CADDY_IMAGE" caddy run --config /Caddyfile --adapter caddyfile
+            curl --silent --fail --retry 20 --retry-all-errors --retry-delay 1 \
+              http://localhost:8080/health > /dev/null
+            BASE=http://localhost:8080 SITE_ORIGIN="$site_origin" \
+              npm run smoke:delivery -- --env="$smoke_env"
+            docker rm -f caddy > /dev/null
+            echo "::endgroup::"
+          }
+          run_smoke non-production https://dev.mibancal.app ''
+          run_smoke production https://www.mibancal.app production
+          run_smoke non-production https://dev.mibancal.app Production

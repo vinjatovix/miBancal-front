@@ -52,6 +52,15 @@ jobs:
       - name: Test focus
         run: npm run check:test-focus
 
+      - name: CSP inline hash
+        run: npm run check:csp-hash
+
+      - name: security.txt
+        run: npm run check:security-txt
+
+      - name: Caddy routes
+        run: npm run check:caddy-routes
+
       - name: Typecheck
         run: npm run typecheck
 

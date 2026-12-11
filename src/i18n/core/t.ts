@@ -1,5 +1,6 @@
 import '../messages/core';
 import '../messages/pwa';
+import '../messages/seo';
 import '../messages/theme';
 import { getMessages } from './registry';
 import type { I18nKey } from './types';

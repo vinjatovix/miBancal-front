@@ -1,0 +1,131 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	log {
+		format json
+	}
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+(security_headers) {
+	header {
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), magnetometer=(), browsing-topics=(), display-capture=(), geolocation=(self)"
+		Cross-Origin-Opener-Policy same-origin-allow-popups
+		X-Content-Type-Options nosniff
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+(content_policy) {
+	header {args[1]} {args[0]} "default-src 'self'; script-src 'self' 'sha256-2f8YKvozsD0FAtGo3N08cZsCVWRPbp6xMaFxE7t4DKc=' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$VITE_API_URL} https://geocoding-api.open-meteo.com https://accounts.google.com/gsi/; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+}
+
+:{$PORT:80} {
+	root * /app/dist
+	encode gzip zstd
+
+	@production expression `"{$SITE_ENV}" == "production"`
+	@nonProduction not expression `"{$SITE_ENV}" == "production"`
+
+	import security_headers
+	import content_policy Content-Security-Policy-Report-Only @nonProduction
+	import content_policy Content-Security-Policy @production
+	header @nonProduction X-Robots-Tag "noindex, nofollow"
+
+	@noindexRoute {
+		expression `"{$SITE_ENV}" == "production"`
+		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/beds|/beds/[^/]+|/locations|/locations/[^/]+/layout|/reminders|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+	}
+	header @noindexRoute X-Robots-Tag noindex
+
+	@hashedAssets path /assets/* /workbox-*.js
+	@revalidated path / /index.html /sw.js /manifest.webmanifest /robots.txt /sitemap.xml /.well-known/security.txt
+	@shortLived path /icons/* /favicon.svg /og-image.png
+	header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+	header @revalidated Cache-Control no-cache
+	header @shortLived Cache-Control "public, max-age=86400"
+
+	@technicalDomain host *.up.railway.app
+	@trailingSlashWithQuery {
+		path_regexp trailingSlash ^(.*[^/])/+$
+		expression {query} != ""
+	}
+	@trailingSlash path_regexp trailingSlash ^(.*[^/])/+$
+	@existingFile file
+	@missingFile path_regexp missingFile \.[^/]+$
+	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/beds|/beds/[^/]+|/locations|/locations/[^/]+/layout|/reminders|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+
+	route {
+		handle /health {
+			header Cache-Control no-store
+			respond 200
+		}
+		handle @technicalDomain {
+			redir {$SITE_ORIGIN}{uri} 301
+		}
+		handle @trailingSlashWithQuery {
+			redir {re.trailingSlash.1}?{query} 301
+		}
+		handle @trailingSlash {
+			redir {re.trailingSlash.1} 301
+		}
+		handle /robots.txt {
+			header Content-Type "text/plain; charset=utf-8"
+			respond @production <<ROBOTS
+				User-agent: *
+				Allow: /
+				Sitemap: https://www.mibancal.app/sitemap.xml
+
+				ROBOTS 200
+			respond @nonProduction <<ROBOTS
+				User-agent: *
+				Disallow: /
+
+				ROBOTS 200
+		}
+		handle /sitemap.xml {
+			header @production Content-Type "application/xml; charset=utf-8"
+			file_server @production
+			header @nonProduction Cache-Control no-store
+			respond @nonProduction "Not Found" 404
+		}
+		handle /.well-known/security.txt {
+			header Content-Type "text/plain; charset=utf-8"
+			file_server
+		}
+		handle @existingFile {
+			file_server {
+				hide .git .env*
+			}
+		}
+		handle @missingFile {
+			header Content-Type "text/plain; charset=utf-8"
+			header Cache-Control no-store
+			respond "Not Found" 404
+		}
+		handle @appRoute {
+			header Cache-Control no-cache
+			rewrite * /index.html
+			file_server
+		}
+		handle {
+			header Cache-Control no-cache
+			rewrite * /index.html
+			file_server {
+				status 404
+			}
+		}
+	}
+
+	handle_errors {
+		import security_headers
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control no-store
+		respond "{err.status_code} {err.status_text}"
+	}
+}

@@ -20,6 +20,7 @@ export function NotFound({
 }: NotFoundProps) {
   return (
     <div className="not-found">
+      <meta name="robots" content="noindex" />
       <h1 className="not-found__title">{t(titleKey)}</h1>
       <output className="not-found__message">{t(messageKey)}</output>
       <Link to={backTo} className="not-found__back">

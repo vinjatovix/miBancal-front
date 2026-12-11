@@ -31,4 +31,13 @@ describe('useDocumentTitle', () => {
 
     expect(document.title).toBe('Título Original');
   });
+
+  it('keeps a title set by someone else after mounting', () => {
+    const { unmount } = renderHook(() => useDocumentTitle('Título Temporal'));
+    document.title = 'Título de la siguiente página';
+
+    unmount();
+
+    expect(document.title).toBe('Título de la siguiente página');
+  });
 });
