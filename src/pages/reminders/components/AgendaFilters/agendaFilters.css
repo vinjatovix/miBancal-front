@@ -1,0 +1,119 @@
+.agenda-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+}
+
+.agenda-filters__title {
+  margin: 0;
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+}
+
+.agenda-filters__toggle {
+  display: none;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  min-height: var(--target-min);
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-label-md);
+  color: var(--color-secondary-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-secondary-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.agenda-filters__toggle:focus-visible,
+.agenda-filters__date:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.agenda-filters__panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.agenda-filters__group,
+.agenda-filters__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.agenda-filters__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agenda-filters__dates {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  grid-column: span 2;
+}
+
+.agenda-filters__dates .agenda-filters__field {
+  flex: 1 1 10rem;
+}
+
+.agenda-filters__label {
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}
+
+.agenda-filters__date {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+.agenda-filters__date[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+}
+
+.agenda-filters__error {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-error-text);
+}
+
+.agenda-filters__clear {
+  justify-self: start;
+}
+
+@media (max-width: 767px) {
+  .agenda-filters__toggle {
+    display: inline-flex;
+  }
+
+  .agenda-filters__panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-filters__dates {
+    grid-column: auto;
+  }
+
+  .agenda-filters__panel--collapsed {
+    display: none;
+  }
+}

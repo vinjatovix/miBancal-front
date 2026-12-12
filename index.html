@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="MiBancal" />
+    <meta name="theme-color" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>MiBancal</title>
+    <meta
+      name="description"
+      content="Catálogo de plantas de huerto y gestión de tus bancales: calendario de siembra, asociaciones, plagas e insumos en un solo lugar."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MiBancal" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="MiBancal" />
+    <meta
+      property="og:description"
+      content="Catálogo de plantas de huerto y gestión de tus bancales: calendario de siembra, asociaciones, plagas e insumos en un solo lugar."
+    />
+    <meta property="og:image" content="https://www.mibancal.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Logotipo de MiBancal: una planta de maíz con el nombre MiBancal debajo"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('agro_theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

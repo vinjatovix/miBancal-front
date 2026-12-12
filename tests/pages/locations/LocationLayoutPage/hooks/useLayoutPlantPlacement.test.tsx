@@ -1,0 +1,355 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery
+} from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
+import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { batchPlacePlantInstances } from '../../../../../src/services/plantInstances.service';
+import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
+import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
+import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
+import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
+import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
+import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
+
+vi.mock('../../../../../src/shared/auth/useAuth', () => ({
+  useAuth: () => ({ user: { id: 'user-1' } })
+}));
+
+vi.mock('../../../../../src/services/plantInstances.service', () => ({
+  batchPlacePlantInstances: vi.fn(),
+  batchRemovePlantInstances: vi.fn(),
+  batchUpdatePlantInstances: vi.fn()
+}));
+
+const bed: ResolvedBed = {
+  id: 'bed-a',
+  name: 'Bancal A',
+  width: 100,
+  height: 100,
+  shape: { kind: 'rectangle' },
+  position: { x: 0, y: 0 },
+  rotation: 0
+};
+
+const crop = buildCropPlacementItem({
+  id: 'crop-a1',
+  bedId: 'bed-a',
+  position: { x: 50, y: 50 },
+  vitalRadius: 10
+});
+
+const plant = buildPlantListItem({ id: 'plant-1' });
+
+function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
+  const cropsByBed = new Map<string, readonly CropPlacementItem[]>([
+    ['bed-a', crops]
+  ]);
+  const queryClient = createTestQueryClient();
+  return renderHook(
+    () =>
+      useLayoutPlantPlacement({
+        beds: [bed],
+        cropsByBed,
+        activeBedId: 'bed-a'
+      }),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
+      )
+    }
+  );
+}
+
+describe('useLayoutPlantPlacement', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('exposes placement defaults', () => {
+    const { result } = renderPlantPlacement();
+    expect(result.current.toolMode).toBe('brush');
+    expect(result.current.activePlantId).toBeNull();
+    expect(result.current.selectedCropId).toBeNull();
+    expect(result.current.hasChanges).toBe(false);
+    expect(result.current.effectiveCropsByBed.get('bed-a')).toHaveLength(1);
+  });
+
+  it('switches the tool mode', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.setToolMode('select'));
+    expect(result.current.toolMode).toBe('select');
+    act(() => result.current.setToolMode('brush'));
+    expect(result.current.toolMode).toBe('brush');
+  });
+
+  it('selects a palette plant and tap-places it', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+    expect(result.current.activePlantId).toBe('plant-1');
+    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    expect(result.current.hasChanges).toBe(true);
+    expect(result.current.pendingCount).toBeGreaterThan(0);
+  });
+
+  it('selects, toggles, and clears crop selection', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.setToolMode('select'));
+    act(() => result.current.selectCrop('crop-a1'));
+    expect(result.current.selectedCropId).toBe('crop-a1');
+    expect(result.current.selectedCrop?.id).toBe('crop-a1');
+    act(() => result.current.toggleCropSelection('crop-a1'));
+    expect(result.current.selectedCropCount).toBe(0);
+    act(() => result.current.selectCrop('crop-a1'));
+    act(() => result.current.clearSelection());
+    expect(result.current.selectedCropId).toBeNull();
+  });
+
+  it('drives the palette drag-and-drop wrappers', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.dragPalettePlant(plant));
+    act(() => result.current.updateDropPreview({ x: 20, y: 20 }));
+    expect(result.current.preview).toMatchObject({ bedId: 'bed-a' });
+    act(() => result.current.clearPreview());
+    expect(result.current.preview).toBeNull();
+    act(() => result.current.dropPlant({ x: 20, y: 20 }, 'plant-1'));
+    expect(result.current.hasChanges).toBe(true);
+    act(() => result.current.cancelPalettePlant());
+    expect(result.current.activePlantId).toBeNull();
+  });
+
+  it('resets all placement interaction state', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.reset());
+    expect(result.current.activePlantId).toBeNull();
+    expect(result.current.selectedCropId).toBeNull();
+  });
+
+  it('discards staged changes', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    expect(result.current.hasChanges).toBe(true);
+    act(() => result.current.discardChanges());
+    expect(result.current.hasChanges).toBe(false);
+  });
+
+  it.each(['harvested', 'dead'] as const)(
+    'frees the spot of a %s crop removed in the draft',
+    (growthStatus) => {
+      const terminal = { ...crop, growthStatus };
+      const { result } = renderPlantPlacement([terminal]);
+      act(() => result.current.selectPalettePlant(plant));
+
+      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      expect(result.current.hasChanges).toBe(false);
+
+      act(() => result.current.setToolMode('select'));
+      act(() => result.current.selectCrop(terminal.id));
+      act(() => result.current.deleteSelectedCrops());
+      act(() => result.current.setToolMode('brush'));
+      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+
+      const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
+      expect(crops.map((item) => item.id)).not.toContain(terminal.id);
+      expect(crops.filter((item) => item.isNew)).toHaveLength(1);
+    }
+  );
+
+  describe('cache invalidation after saving', () => {
+    const bedB: ResolvedBed = {
+      ...bed,
+      id: 'bed-b',
+      position: { x: 200, y: 0 }
+    };
+
+    function seededClient(): QueryClient {
+      const queryClient = new QueryClient();
+      const keys = [
+        plantInstanceKeys.byBeds('user-1', ['bed-a', 'bed-b', 'bed-c']),
+        plantInstanceKeys.byBeds('user-1', ['bed-d']),
+        plantInstanceKeys.byBeds('user-2', ['bed-a']),
+        bedKeys.detail('user-1', 'bed-a'),
+        bedKeys.detail('user-1', 'bed-b'),
+        layoutCatalogKeys.plant('plant-1', 'public'),
+        layoutCatalogKeys.relations('plant-1', 'public'),
+        locationKeys.layout('loc-1')
+      ];
+      for (const key of keys) queryClient.setQueryData(key, { data: [] });
+      return queryClient;
+    }
+
+    function isInvalidated(
+      queryClient: QueryClient,
+      queryKey: readonly unknown[]
+    ): boolean | undefined {
+      return queryClient.getQueryState(queryKey)?.isInvalidated;
+    }
+
+    it('invalidates the crops of the saved beds and nothing from the plant catalog', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = seededClient();
+      const { result } = renderHook(
+        () =>
+          useLayoutPlantPlacement({
+            beds: [bed, bedB],
+            cropsByBed: new Map([
+              ['bed-a', []],
+              ['bed-b', []]
+            ]),
+            activeBedId: null
+          }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      act(() => result.current.selectPalettePlant(plant));
+      act(() => result.current.tapPlace({ x: 20, y: 20 }));
+      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+
+      await act(async () => {
+        await result.current.save();
+      });
+
+      expect(vi.mocked(batchPlacePlantInstances)).toHaveBeenCalledTimes(2);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-1', ['bed-a', 'bed-b', 'bed-c'])
+        )
+      ).toBe(true);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-1', ['bed-d'])
+        )
+      ).toBe(false);
+      expect(
+        isInvalidated(
+          queryClient,
+          plantInstanceKeys.byBeds('user-2', ['bed-a'])
+        )
+      ).toBe(false);
+      expect(
+        isInvalidated(queryClient, bedKeys.detail('user-1', 'bed-a'))
+      ).toBe(true);
+      expect(
+        isInvalidated(queryClient, bedKeys.detail('user-1', 'bed-b'))
+      ).toBe(true);
+      expect(isInvalidated(queryClient, locationKeys.layout('loc-1'))).toBe(
+        true
+      );
+      expect(
+        isInvalidated(queryClient, layoutCatalogKeys.plant('plant-1', 'public'))
+      ).toBe(false);
+      expect(
+        isInvalidated(
+          queryClient,
+          layoutCatalogKeys.relations('plant-1', 'public')
+        )
+      ).toBe(false);
+    });
+
+    it('invalidates the crops of every saved bed with a single call', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = seededClient();
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result } = renderHook(
+        () =>
+          useLayoutPlantPlacement({
+            beds: [bed, bedB],
+            cropsByBed: new Map([
+              ['bed-a', []],
+              ['bed-b', []]
+            ]),
+            activeBedId: null
+          }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      act(() => result.current.selectPalettePlant(plant));
+      act(() => result.current.tapPlace({ x: 20, y: 20 }));
+      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+
+      await act(async () => {
+        await result.current.save();
+      });
+
+      const cropInvalidations = invalidateSpy.mock.calls.filter(
+        ([filters]) => filters?.queryKey?.[0] === 'plant-instances'
+      );
+      expect(cropInvalidations).toHaveLength(1);
+    });
+
+    it('discards the draft only after the layout has been read again', async () => {
+      vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
+      const queryClient = createTestQueryClient();
+      let releaseLayout: () => void = () => {};
+      const readLayout = vi
+        .fn<() => Promise<{ placedBeds: [] }>>()
+        .mockResolvedValueOnce({ placedBeds: [] })
+        .mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              releaseLayout = () => resolve({ placedBeds: [] });
+            })
+        );
+      const { result } = renderHook(
+        () => {
+          const layout = useQuery({
+            queryKey: locationKeys.layout('loc-1'),
+            queryFn: readLayout
+          });
+          const placement = useLayoutPlantPlacement({
+            beds: [bed],
+            cropsByBed: new Map([['bed-a', []]]),
+            activeBedId: null
+          });
+          return { layout, placement };
+        },
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+      await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
+      act(() => result.current.placement.selectPalettePlant(plant));
+      act(() => result.current.placement.tapPlace({ x: 20, y: 20 }));
+
+      let saving: Promise<unknown> = Promise.resolve();
+      act(() => {
+        saving = result.current.placement.save();
+      });
+      await waitFor(() => expect(readLayout).toHaveBeenCalledTimes(2));
+
+      expect(result.current.placement.hasChanges).toBe(true);
+      await act(async () => {
+        releaseLayout();
+        await saving;
+      });
+      expect(result.current.placement.hasChanges).toBe(false);
+    });
+  });
+});

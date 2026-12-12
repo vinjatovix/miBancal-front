@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+
+import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
+import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
+import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
+import { locationKeys } from '../../../shared/reactQuery/locationKeys';
+import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
+import type { WeatherCoordinates } from '../../../types/Weather/Weather';
+import BedPdfExportModal from './components/BedPdfExportModal/BedPdfExportModal';
+import LocationLayoutContextPanel from './components/LocationLayoutContextPanel';
+import LocationLayoutDialogs from './components/LocationLayoutDialogs';
+import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
+import LocationLayoutHeader from './components/LocationLayoutHeader';
+import LocationLayoutPlantingDialogs from './components/LocationLayoutPlantingDialogs';
+import LocationLayoutTopStack from './components/LocationLayoutTopStack';
+import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
+import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
+import LocationViewTabs from './components/LocationViewTabs';
+import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
+import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
+import {
+  buildLayersProps,
+  resolveWorkspaceActions
+} from './hooks/layoutWorkspaceActions';
+import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
+import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
+import { useLayoutEditor } from './hooks/useLayoutEditor';
+import { useLayoutFitToView } from './hooks/useLayoutFitToView';
+import { useLayoutFullscreen } from './hooks/useLayoutFullscreen';
+import { useLayoutModeController } from './hooks/useLayoutModeController';
+import { useLayoutModeTransitions } from './hooks/useLayoutModeTransitions';
+import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
+import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
+import { useLocationBedActions } from './hooks/useLocationBedActions';
+import { useLocationBedCrops } from './hooks/useLocationBedCrops';
+import { useLocationLayoutShortcuts } from './hooks/useLocationLayoutShortcuts';
+import { useWeatherViewState } from './hooks/useWeatherViewState';
+
+import './locationLayoutPage.css';
+
+export interface LocationLayoutViewProps {
+  readonly id: string;
+  readonly etag: string;
+  readonly layout: LocationLayoutResponse;
+  readonly coordinates: WeatherCoordinates | null;
+}
+
+export default function LocationLayoutView({
+  id,
+  etag,
+  layout,
+  coordinates
+}: LocationLayoutViewProps): JSX.Element {
+  const queryClient = useQueryClient();
+  const weatherView = useWeatherViewState();
+  const isPlano = weatherView.activeTab === 'plano';
+  const editor = useLayoutEditor(id, etag, layout);
+  const viewport = useBedViewport();
+  const isMobile = !useIsDesktop();
+  const [searchParams] = useSearchParams();
+  const pageRef = useRef<HTMLElement>(null);
+  const fullscreen = useLayoutFullscreen(pageRef);
+  const [isExportOpen, setIsExportOpen] = useState(false);
+
+  const modeController = useLayoutModeController({
+    viewport,
+    beds: editor.placedBeds,
+    viewBox: editor.viewBox,
+    initialMode: editor.mode,
+    onModeChange: editor.setMode
+  });
+
+  const isPosition = editor.mode === 'position';
+  const isPlanting = editor.mode === 'plants';
+  const selectedBed = editor.placedBeds.find(
+    (bed) => bed.id === editor.selectedId
+  );
+  const selectedBedId = selectedBed?.id ?? null;
+  const handleViewAnomalies = useBedOutlookShortcut(selectedBedId);
+
+  const visibility = useLayoutVisibilityControls({
+    locationId: id,
+    etag,
+    locationNorthAngle: layout.location.northAngle,
+    selectedRotation: editor.selectedRotation,
+    hasSelectedBed: selectedBed !== undefined,
+    onRotationChange: editor.setSelectedRotation
+  });
+
+  const bedCrops = useLocationBedCrops(editor.placedBeds, layout.placedBeds);
+
+  const placement = useLayoutPlantPlacement({
+    beds: editor.placedBeds,
+    cropsByBed: bedCrops.cropsByBed,
+    activeBedId: selectedBedId
+  });
+
+  const associations = useCropAssociationInspection(
+    editor.placedBeds,
+    placement.associationCropsByBed
+  );
+
+  const bedActions = useLocationBedActions({
+    locationId: id,
+    selectedBed,
+    onDeselectBed: editor.deselectBed
+  });
+
+  const bedParam = searchParams.get('bed');
+  const { selectBed } = editor;
+  useEffect(() => {
+    if (bedParam) selectBed(bedParam);
+  }, [bedParam, selectBed]);
+
+  const transitions = useLayoutModeTransitions({
+    editor,
+    placement,
+    modeController,
+    selectedBedId
+  });
+
+  const handleFitToView = useLayoutFitToView(
+    viewport,
+    editor.placedBeds,
+    editor.viewBox,
+    selectedBed
+  );
+
+  useLocationLayoutShortcuts({
+    editor,
+    placement,
+    selectedBedId,
+    onModeChange: transitions.handleModeChange,
+    onRequestDeleteBed: () => bedActions.setIsDeleteOpen(true),
+    onFitToView: handleFitToView
+  });
+
+  const workspaceActions = resolveWorkspaceActions({
+    editor,
+    placement,
+    onDiscardPlanting: transitions.openDiscardPlanting
+  });
+
+  return (
+    <main
+      ref={pageRef}
+      className={
+        fullscreen.isFullscreen
+          ? 'location-layout-page location-layout-page--fullscreen'
+          : 'location-layout-page'
+      }
+    >
+      <LocationLayoutHeader
+        locationName={layout.location.name}
+        showNewBedButton={isPlano}
+        onCreateBed={() => bedActions.setIsCreateOpen(true)}
+      />
+
+      <LocationViewTabs
+        activeTab={weatherView.activeTab}
+        onChange={weatherView.setActiveTab}
+      />
+
+      <div
+        id="location-view-panel-plano"
+        role="tabpanel"
+        aria-labelledby="location-view-tab-plano"
+        hidden={!isPlano}
+        className="location-layout-page__view-panel"
+      >
+        <LocationLayoutTopStack
+          editor={editor}
+          placement={placement}
+          bedActions={bedActions}
+          selectedBed={selectedBed}
+          isMobile={isMobile}
+          onModeChange={transitions.handleModeChange}
+          onDiscardPlanting={transitions.openDiscardPlanting}
+          onExportPdf={() => setIsExportOpen(true)}
+          onViewAnomalies={handleViewAnomalies}
+        />
+        <LayoutDataStatus
+          {...buildLayoutDataStatusProps(bedCrops, associations.status)}
+        />
+        <div className="location-layout-page__workspace">
+          <LocationLayoutWorkspace
+            editor={editor}
+            viewport={viewport}
+            visibility={visibility}
+            placement={placement}
+            bedActions={bedActions}
+            layout={layout}
+            cropsByBed={placement.markedCropsByBed}
+            selectedBedId={selectedBedId}
+            associationLinks={associations.links}
+            associationFilterMode={associations.associationFilterMode}
+            showAssociations={associations.showAssociations}
+            onSelectAssociationLink={associations.setInspectedLink}
+            onInspectCrop={associations.setInspectedCropId}
+            onViewBedAnomalies={handleViewAnomalies}
+            isMobile={isMobile}
+            {...workspaceActions}
+            onFitToView={handleFitToView}
+            isFullscreen={fullscreen.isFullscreen}
+            onToggleFullscreen={fullscreen.toggleFullscreen}
+            layersProps={buildLayersProps(visibility, associations, isMobile)}
+          />
+
+          <LocationLayoutContextPanel
+            isPlanting={isPlanting}
+            isPosition={isPosition}
+            selectedBed={selectedBed}
+            editor={editor}
+            placement={placement}
+            isMobile={isMobile}
+          />
+        </div>
+
+        {editor.placedBeds.length === 0 && (
+          <LocationLayoutEmptyState
+            hasUnplacedBeds={editor.unplacedBeds.length > 0}
+            onPlaceFirstBed={() => transitions.handleModeChange('position')}
+            onCreateNewBed={() => bedActions.setIsCreateOpen(true)}
+          />
+        )}
+      </div>
+
+      <LocationWeatherTabPanel
+        locationId={id}
+        coordinates={coordinates}
+        viewState={weatherView}
+      />
+
+      <LocationOutlookTabPanel
+        locationId={id}
+        active={weatherView.activeTab === 'plagas'}
+        layout={layout}
+      />
+
+      <LocationLayoutDialogs
+        locationId={id}
+        selectedBedId={selectedBedId}
+        selectedBedName={selectedBed?.name ?? ''}
+        discardOpen={editor.dirty && editor.discardOpen}
+        dirty={editor.dirty}
+        onUpdated={() =>
+          void queryClient.invalidateQueries({
+            queryKey: locationKeys.layout(id)
+          })
+        }
+        onConfirmDiscard={transitions.confirmDiscardPosition}
+        onCancelDiscard={transitions.cancelDiscardPosition}
+        {...bedActions.dialogProps}
+      />
+
+      <LocationLayoutPlantingDialogs
+        hasUnsavedPlanting={isPlanting && placement.hasChanges}
+        transitions={transitions}
+        associations={associations}
+      />
+
+      <BedPdfExportModal
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        layout={layout}
+        placedBeds={editor.placedBeds}
+        cropsByBed={bedCrops.cropsByBed}
+        effectiveNorthAngle={visibility.effectiveNorthAngle}
+        activeGridLayers={visibility.activeGridLayers}
+      />
+    </main>
+  );
+}

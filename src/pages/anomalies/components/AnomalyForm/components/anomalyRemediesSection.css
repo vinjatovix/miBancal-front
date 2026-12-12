@@ -1,0 +1,170 @@
+.anomaly-remedies-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+}
+
+.anomaly-remedies-section__empty {
+  margin: 0;
+  padding: var(--space-md);
+  text-align: center;
+  font: var(--type-body-md);
+  color: var(--color-on-surface-variant);
+  background-color: var(--color-surface-container-low);
+  border: 1px dashed var(--color-outline-variant);
+  border-radius: var(--radius-md);
+}
+
+.anomaly-remedies-section__add-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.anomaly-remedies-section__select {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.anomaly-remedies-section__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.anomaly-remedy-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background-color: var(--color-surface-container-low);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+}
+
+.anomaly-remedy-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.anomaly-remedy-card__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.anomaly-remedy-card__priority {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-full);
+  font: var(--type-label-sm);
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+  font-weight: 700;
+}
+
+.anomaly-remedy-card__name {
+  font: var(--type-title-sm);
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.anomaly-remedy-card__retired-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-full);
+  font: var(--type-label-sm);
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.anomaly-remedy-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.anomaly-remedy-card__purposes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.anomaly-remedy-card__purposes-legend {
+  font: var(--type-label-md);
+  color: var(--color-on-surface-variant);
+  font-weight: 600;
+  margin-bottom: var(--space-2xs);
+}
+
+.anomaly-remedy-card__purposes-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.anomaly-remedy-card__purpose-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--type-body-md);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.anomaly-remedy-card__sources {
+  border-top: 1px solid var(--color-outline-variant);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.anomaly-remedy-card__sources-summary {
+  font: var(--type-label-md);
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.anomaly-remedy-card__sources-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+}
+
+.anomaly-remedy-card__source-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 600px) {
+  .anomaly-remedy-card__source-item {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .anomaly-remedy-card__source-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,16 @@
+.reminder-delete-dialog.modal-card {
+  max-width: 26rem;
+}
+
+.reminder-delete__warning {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}
+
+.reminder-delete__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

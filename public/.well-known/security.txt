@@ -1,0 +1,6 @@
+Contact: mailto:security@mibancal.app
+Contact: mailto:hola@mibancal.app
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://www.mibancal.app/.well-known/security.txt
+Canonical: https://dev.mibancal.app/.well-known/security.txt
