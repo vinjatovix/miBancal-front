@@ -62,7 +62,7 @@ textarea {
   font: inherit;
 }
 
-dialog:not(:modal) {
+:where(dialog:not(:modal)) {
   position: static;
   inset: auto;
   width: auto;

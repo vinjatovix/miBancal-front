@@ -68,11 +68,12 @@
 }
 
 .layout-floating-tool-dock .layers-popover-button__popover {
+  position: absolute;
   top: 0;
   bottom: auto;
   left: calc(100% + var(--space-xs));
   right: auto;
-  max-height: calc(100% - var(--space-xs));
+  max-height: 60vh;
 }
 
 @media (max-width: 768px), (pointer: coarse), (pointer: none) {
