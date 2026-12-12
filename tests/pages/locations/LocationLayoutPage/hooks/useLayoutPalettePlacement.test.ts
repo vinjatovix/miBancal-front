@@ -1,11 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { evaluateStoredPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import {
   toPlacingPlant,
   useLayoutPalettePlacement
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPalettePlacement';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 
 const bed: ResolvedBed = {
@@ -13,6 +15,7 @@ const bed: ResolvedBed = {
   name: 'Bancal A',
   width: 100,
   height: 100,
+  shape: { kind: 'rectangle' },
   position: { x: 0, y: 0 },
   rotation: 0
 };
@@ -148,5 +151,57 @@ describe('useLayoutPalettePlacement', () => {
     act(() => result.current.resetPalette());
     expect(result.current.activePlantId).toBeNull();
     expect(result.current.preview).toBeNull();
+  });
+});
+
+describe('useLayoutPalettePlacement in a seedbed', () => {
+  const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+  const sown = buildCropPlacementItem({
+    id: 'sown',
+    bedId: 'bed-a',
+    position: { x: 50, y: 50 },
+    vitalRadius: 20
+  });
+
+  function setupSeedbed() {
+    const addCrop = vi.fn();
+    const onAnnounceError = vi.fn();
+    const utils = renderHook(() =>
+      useLayoutPalettePlacement({
+        beds: [seedbed],
+        evaluateStored: (target, stored, vitalRadius) =>
+          evaluateStoredPlacement(target, stored, vitalRadius, [sown]),
+        addCrop,
+        onAnnounceError,
+        onClearSelection: vi.fn()
+      })
+    );
+    act(() => utils.result.current.dragPalettePlant(plant));
+    return { ...utils, addCrop, onAnnounceError };
+  }
+
+  it('previews a position inside the spacing of another plant as valid', () => {
+    const { result } = setupSeedbed();
+
+    act(() => result.current.updateDropPreview({ x: 55, y: 50 }));
+
+    expect(result.current.preview).toMatchObject({
+      hasCollision: false,
+      isOutOfBounds: false
+    });
+  });
+
+  it('refuses the exact point of another plant', () => {
+    const { result, addCrop, onAnnounceError } = setupSeedbed();
+
+    act(() => result.current.updateDropPreview({ x: 50, y: 50 }));
+    expect(result.current.preview?.hasCollision).toBe(true);
+
+    act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
+
+    expect(addCrop).not.toHaveBeenCalled();
+    expect(onAnnounceError).toHaveBeenCalledWith(
+      'Ya hay un cultivo en ese punto.'
+    );
   });
 });

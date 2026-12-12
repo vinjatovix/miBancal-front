@@ -1,5 +1,17 @@
 import type { Metadata } from '../Metadata';
-import type { PlantInstanceResponse } from '../PlantInstance/PlantInstance';
+import type {
+  Coordinates,
+  PlantInstanceResponse
+} from '../PlantInstance/PlantInstance';
+import type { BedShape, BedShapeInput } from './BedShape';
+
+export type {
+  BedShape,
+  BedShapeInput,
+  CircleBedShape,
+  KnownBedShapeKind,
+  RectangleBedShape
+} from './BedShape';
 
 export type {
   CropGrowthStatus,
@@ -34,6 +46,9 @@ export interface Bed {
   readonly width: number;
   readonly height: number;
   readonly depth: number;
+  readonly shape: BedShape;
+  readonly position?: Coordinates | null;
+  readonly rotation?: number;
   readonly environment?: BedEnvironment | null;
   readonly bedType?: BedType | null;
   readonly latitude?: number | null;
@@ -53,6 +68,7 @@ export interface CreateBedRequest {
   readonly height: number;
   readonly depth: number;
   readonly locationId: string;
+  readonly shape?: BedShapeInput;
   readonly environment?: BedEnvironment;
   readonly bedType?: BedType;
 }
@@ -63,6 +79,9 @@ export interface UpdateBedRequest {
   readonly height?: number;
   readonly depth?: number;
   readonly locationId?: string;
+  readonly shape?: BedShapeInput;
+  readonly position?: Coordinates;
+  readonly rotation?: number;
   readonly environment?: BedEnvironment | null;
   readonly bedType?: BedType | null;
 }

@@ -7,6 +7,10 @@ import {
   isLocalPointInsideBed
 } from '../../../../../src/components/beds/layout/utils/plantPlacementGeometry';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import {
+  buildCircleShape,
+  buildUnknownShape
+} from '../../../../fixtures/beds/buildBedShape';
 
 function buildBed(overrides: Partial<ResolvedBed> = {}): ResolvedBed {
   return {
@@ -14,6 +18,7 @@ function buildBed(overrides: Partial<ResolvedBed> = {}): ResolvedBed {
     name: 'B1',
     width: 90,
     height: 600,
+    shape: { kind: 'rectangle' },
     position: { x: 100, y: 50 },
     rotation: 0,
     ...overrides
@@ -77,3 +82,43 @@ function globalToBedLocalCenter(bed: ResolvedBed): { x: number; y: number } {
   );
   return { x: sum.x / vertices.length, y: sum.y / vertices.length };
 }
+
+describe('shape-aware hit testing', () => {
+  const round = buildBed({
+    shape: buildCircleShape(),
+    width: 60,
+    height: 60,
+    position: { x: 100, y: 100 },
+    rotation: 0
+  });
+
+  it('does not treat a corner of the square as inside a round bed', () => {
+    expect(isLocalPointInsideBed(round, { x: 2, y: 2 })).toBe(false);
+    expect(findBedAtPoint([round], { x: 102, y: 102 })).toBeNull();
+  });
+
+  it('finds a round bed from a point inside its circle', () => {
+    expect(findBedAtPoint([round], { x: 130, y: 130 })).toBe(round);
+  });
+
+  it('maps global points of a round bed without its stored rotation', () => {
+    const rotatedRound = { ...round, rotation: 90 };
+
+    expect(globalToBedLocal(rotatedRound, { x: 110, y: 120 })).toEqual({
+      x: 10,
+      y: 20
+    });
+  });
+
+  it('treats an unknown shape as its rectangle', () => {
+    const unknown = buildBed({
+      shape: buildUnknownShape(),
+      width: 60,
+      height: 60,
+      position: { x: 0, y: 0 }
+    });
+
+    expect(isLocalPointInsideBed(unknown, { x: 2, y: 2 })).toBe(true);
+    expect(findBedAtPoint([unknown], { x: 2, y: 2 })).toBe(unknown);
+  });
+});

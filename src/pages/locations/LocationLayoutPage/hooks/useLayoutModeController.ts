@@ -1,14 +1,12 @@
 import { useCallback, useState } from 'react';
 
-import {
-  calculateFitBounds,
-  rectAabb
-} from '../../../../components/beds/layout/utils/layoutGeometry';
+import { calculateFitBounds } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type {
   LayoutMode,
   ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { ViewportCoordinates } from '../../../../components/beds/layout/utils/viewportTransition';
+import { bedAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
 
 export interface ViewportAnimator {
   readonly animateTo: (
@@ -36,7 +34,7 @@ function computeBedTarget(
   viewBox: string,
   fillFactor = 0.8
 ): ViewportCoordinates | null {
-  return calculateFitBounds(rectAabb(bed), viewBox, fillFactor);
+  return calculateFitBounds(bedAabb(bed), viewBox, fillFactor);
 }
 
 export function useLayoutModeController({

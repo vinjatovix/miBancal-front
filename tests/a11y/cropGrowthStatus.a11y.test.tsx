@@ -18,6 +18,7 @@ const bed: ResolvedBed = {
   name: 'B1',
   width: 200,
   height: 240,
+  shape: { kind: 'rectangle' },
   position: { x: 10, y: 20 },
   rotation: 0
 };

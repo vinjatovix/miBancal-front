@@ -104,6 +104,7 @@ export default function LocationLayoutWorkspace({
         />
         <LocationLayoutCanvas
           beds={editor.placedBeds}
+          overlappingBedIds={editor.overlappingBedIds}
           viewBox={editor.viewBox}
           label={t('bed.layout.canvas_label', {
             name: layout.location.name

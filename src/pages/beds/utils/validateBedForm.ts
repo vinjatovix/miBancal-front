@@ -1,10 +1,6 @@
-export interface BedFormData {
-  readonly name: string;
-  readonly width: string;
-  readonly height: string;
-  readonly depth: string;
-  readonly locationId: string;
-}
+import { SIZE_FIELDS_BY_SHAPE, type BedFormData } from './bedFormShape';
+
+export type { BedFormData, BedFormShapeKind } from './bedFormShape';
 
 export type BedFormField = keyof BedFormData;
 
@@ -30,33 +26,32 @@ function validateDimension(value: string): string | undefined {
   return undefined;
 }
 
+function validateName(name: string): string | undefined {
+  const trimmedName = name.trim();
+  if (!trimmedName) return 'bed.form.errors.name_required';
+  if (trimmedName.length > 200) return 'bed.form.errors.name_too_long';
+  return undefined;
+}
+
 export function validateBedForm(data: BedFormData): BedValidationResult {
   const errors: BedFormErrors = {};
 
-  const trimmedName = data.name.trim();
-  if (!trimmedName) {
-    errors.name = 'bed.form.errors.name_required';
-  } else if (trimmedName.length > 200) {
-    errors.name = 'bed.form.errors.name_too_long';
+  const nameError = validateName(data.name);
+  if (nameError) {
+    errors.name = nameError;
   }
 
-  const widthError = validateDimension(data.width);
-  if (widthError) {
-    errors.width = widthError;
+  for (const field of [
+    ...SIZE_FIELDS_BY_SHAPE[data.shapeKind],
+    'depth'
+  ] as const) {
+    const dimensionError = validateDimension(data[field]);
+    if (dimensionError) {
+      errors[field] = dimensionError;
+    }
   }
 
-  const heightError = validateDimension(data.height);
-  if (heightError) {
-    errors.height = heightError;
-  }
-
-  const depthError = validateDimension(data.depth);
-  if (depthError) {
-    errors.depth = depthError;
-  }
-
-  const trimmedLocationId = data.locationId.trim();
-  if (!trimmedLocationId) {
+  if (!data.locationId.trim()) {
     errors.locationId = 'bed.form.errors.location_required';
   }
 

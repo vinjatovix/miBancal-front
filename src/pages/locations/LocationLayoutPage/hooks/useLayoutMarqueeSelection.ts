@@ -151,7 +151,7 @@ export function useLayoutMarqueeSelection({
         y: crop.position.y + groupDisplacement.y
       };
       const { hasCollision, isOutOfBounds } = evaluateStoredPlacement(
-        { width: selectionBed.width, height: selectionBed.height },
+        selectionBed,
         local,
         crop.vitalRadius,
         fixedCrops
@@ -301,7 +301,7 @@ export function useLayoutMarqueeSelection({
       const bedTargets = targetCrops.filter((c) => c.bedId === bedId);
       const placements = computeDuplicatePlacements(
         bedTargets,
-        { width: bed.width, height: bed.height },
+        bed,
         cropsByBed.get(bedId) ?? []
       );
       newIds.push(...addCrops(placements));

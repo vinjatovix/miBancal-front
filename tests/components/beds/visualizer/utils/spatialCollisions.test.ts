@@ -10,6 +10,7 @@ import {
   findCollisions,
   type SpatialCrop
 } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
+import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 
 describe('calculateVitalRadius', () => {
   it.each<{
@@ -115,7 +116,7 @@ describe('findCollisions', () => {
 });
 
 describe('evaluatePerimeter', () => {
-  const bed = { width: 200, height: 100 };
+  const bed = { width: 200, height: 100, shape: { kind: 'rectangle' } };
 
   it('flags a center outside the bed boundary', () => {
     const result = evaluatePerimeter(
@@ -146,5 +147,23 @@ describe('evaluatePerimeter', () => {
 
     expect(result.isCenterInside).toBe(true);
     expect(result.isOverflowing).toBe(false);
+  });
+});
+
+describe('evaluatePerimeter with a round bed', () => {
+  it('flags a centre in a corner of the square as outside', () => {
+    const round = { width: 60, height: 60, shape: buildCircleShape() };
+
+    const corner = evaluatePerimeter(
+      { id: 'a', x: 3, y: 3, vitalRadius: 1 },
+      round
+    );
+    const centre = evaluatePerimeter(
+      { id: 'b', x: 30, y: 30, vitalRadius: 1 },
+      round
+    );
+
+    expect(corner.isCenterInside).toBe(false);
+    expect(centre.isCenterInside).toBe(true);
   });
 });

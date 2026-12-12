@@ -1,9 +1,8 @@
+import { geometryForShape } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import type { BedPlacement } from '../../../../shared/utils/bedShape/bedShapeTypes';
+import { bedAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
-import {
-  rectAabb,
-  type BoundingBox,
-  type RotatedRectInput
-} from './layoutGeometry';
+import type { BoundingBox } from './layoutGeometry';
 import type { PointerKind } from './pointerThreshold';
 
 export const SNAP_THRESHOLD_CM = 20;
@@ -82,9 +81,19 @@ function shiftFor(
   return null;
 }
 
+function snappedRotation(
+  dragged: BedPlacement,
+  neighbor: BedPlacement
+): number {
+  const bothRotate =
+    geometryForShape(dragged.shape).allowsRotation &&
+    geometryForShape(neighbor.shape).allowsRotation;
+  return bothRotate ? neighbor.rotation : dragged.rotation;
+}
+
 export function applySnap(
-  dragged: RotatedRectInput,
-  neighbors: readonly RotatedRectInput[],
+  dragged: BedPlacement,
+  neighbors: readonly BedPlacement[],
   options: SnapOptions
 ): SnapResult {
   const base: SnapResult = {
@@ -94,13 +103,13 @@ export function applySnap(
 
   if (options.enabled) {
     const threshold = options.threshold ?? SNAP_THRESHOLD_CM;
-    const draggedBox = rectAabb(dragged);
+    const draggedBox = bedAabb(dragged);
 
     let best: { shift: SnapShift; rotation: number } | null = null;
     for (const neighbor of neighbors) {
-      const shift = shiftFor(draggedBox, rectAabb(neighbor), threshold);
+      const shift = shiftFor(draggedBox, bedAabb(neighbor), threshold);
       if (shift && (!best || shift.gap < best.shift.gap)) {
-        best = { shift, rotation: neighbor.rotation };
+        best = { shift, rotation: snappedRotation(dragged, neighbor) };
       }
     }
 

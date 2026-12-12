@@ -10,6 +10,7 @@ import './layoutBrushPatternBar.css';
 export interface LayoutBrushPatternBarProps {
   readonly activePattern: BrushPatternType;
   readonly onSelectPattern: (pattern: BrushPatternType) => void;
+  readonly allowsPatterns?: boolean;
   readonly disabled?: boolean;
   readonly isMobile?: boolean;
 }
@@ -46,9 +47,13 @@ const PATTERNS: readonly PatternOption[] = [
 export default function LayoutBrushPatternBar({
   activePattern,
   onSelectPattern,
+  allowsPatterns = true,
   disabled = false,
   isMobile = false
 }: LayoutBrushPatternBarProps): JSX.Element {
+  const patterns = allowsPatterns
+    ? PATTERNS
+    : PATTERNS.filter((pattern) => pattern.key === 'individual');
   return (
     <div
       className={
@@ -68,7 +73,7 @@ export default function LayoutBrushPatternBar({
         className="layout-brush-pattern-bar__options"
         aria-label={t('bed.placement.tool_brush')}
       >
-        {PATTERNS.map((pattern) => {
+        {patterns.map((pattern) => {
           const isActive = activePattern === pattern.key;
           const label = t(pattern.labelKey);
           return (

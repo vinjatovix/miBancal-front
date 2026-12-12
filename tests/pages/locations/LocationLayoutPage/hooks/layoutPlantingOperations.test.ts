@@ -14,6 +14,7 @@ import {
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn(),
@@ -26,7 +27,11 @@ const mockedBatchRemove = vi.mocked(batchRemovePlantInstances);
 const mockedBatchUpdate = vi.mocked(batchUpdatePlantInstances);
 
 const BED_ID = 'bed-123';
-const BED_DIMENSIONS = { width: 200, height: 100 };
+const BED_DIMENSIONS = {
+  width: 200,
+  height: 100,
+  shape: { kind: 'rectangle' }
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -37,6 +42,16 @@ afterEach(() => {
 });
 
 describe('evaluateStoredPlacement', () => {
+  it('rejects a plant outside the circle but inside its square', () => {
+    const round = { width: 60, height: 60, shape: buildCircleShape() };
+
+    const corner = evaluateStoredPlacement(round, { x: 3, y: 3 }, 2, []);
+    const centre = evaluateStoredPlacement(round, { x: 30, y: 30 }, 2, []);
+
+    expect(corner.isOutOfBounds).toBe(true);
+    expect(centre.isOutOfBounds).toBe(false);
+  });
+
   it('detects collision when candidate overlaps with an existing crop', () => {
     const existingCrop = buildCropPlacementItem({
       id: 'existing-1',
@@ -341,7 +356,11 @@ describe('computeDuplicatePlacements', () => {
       })
     ];
 
-    const result = computeDuplicatePlacements(crops, { width: 5, height: 5 });
+    const result = computeDuplicatePlacements(crops, {
+      width: 5,
+      height: 5,
+      shape: { kind: 'rectangle' }
+    });
 
     expect(result).toHaveLength(0);
   });
@@ -405,5 +424,86 @@ describe('computeDuplicatePlacements', () => {
       plantId: 'p2',
       position: { x: 71, y: 71 }
     });
+  });
+});
+
+describe('planting rules of a seedbed', () => {
+  const SEEDBED = { ...BED_DIMENSIONS, bedType: 'seedbed' as const };
+  const IN_GROUND = { ...BED_DIMENSIONS, bedType: 'in_ground' as const };
+  const stored = buildCropPlacementItem({
+    id: 'stored',
+    bedId: BED_ID,
+    position: { x: 50, y: 50 },
+    vitalRadius: 20
+  });
+  const drafted = buildCropPlacementItem({
+    id: 'drafted',
+    bedId: BED_ID,
+    position: { x: 80, y: 50 },
+    vitalRadius: 20,
+    isNew: true,
+    version: 0
+  });
+
+  it('accepts a plant closer than its spacing', () => {
+    expect(
+      evaluateStoredPlacement(SEEDBED, { x: 55, y: 50 }, 20, [stored])
+    ).toEqual({
+      hasCollision: false,
+      isOutOfBounds: false,
+      isSamePosition: false
+    });
+  });
+
+  it.each([
+    ['a stored crop', { x: 50, y: 50 }],
+    ['a crop of the draft', { x: 80, y: 50 }]
+  ])('rejects the exact position of %s', (_, position) => {
+    expect(
+      evaluateStoredPlacement(SEEDBED, position, 20, [stored, drafted])
+    ).toEqual({
+      hasCollision: true,
+      isOutOfBounds: false,
+      isSamePosition: true
+    });
+  });
+
+  it('still rejects a plant outside the outline', () => {
+    expect(
+      evaluateStoredPlacement(SEEDBED, { x: 250, y: 50 }, 20, []).isOutOfBounds
+    ).toBe(true);
+  });
+
+  it('keeps the spacing in a bed in the ground', () => {
+    expect(
+      evaluateStoredPlacement(IN_GROUND, { x: 55, y: 50 }, 20, [stored])
+    ).toEqual({
+      hasCollision: true,
+      isOutOfBounds: false,
+      isSamePosition: false
+    });
+  });
+
+  it('duplicates one centimetre away without the vital radius', () => {
+    const result = computeDuplicatePlacements([stored], SEEDBED, [drafted]);
+
+    expect(result[0].position).toEqual({ x: 51, y: 51 });
+  });
+
+  it('skips taken points when duplicating in a seedbed', () => {
+    const neighbour = buildCropPlacementItem({
+      ...drafted,
+      position: { x: 51, y: 51 }
+    });
+
+    const result = computeDuplicatePlacements([stored], SEEDBED, [neighbour]);
+
+    expect(result[0].position).toEqual({ x: 51, y: 50 });
+  });
+
+  it('duplicates beyond the spacing in a bed in the ground', () => {
+    const result = computeDuplicatePlacements([stored], IN_GROUND);
+
+    expect(result[0].position).toEqual({ x: 91, y: 91 });
   });
 });

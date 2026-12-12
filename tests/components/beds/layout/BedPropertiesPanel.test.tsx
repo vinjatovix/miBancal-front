@@ -10,6 +10,7 @@ const MOCK_BED: ResolvedBed = {
   name: 'Bancal Tomates',
   width: 120,
   height: 240,
+  shape: { kind: 'rectangle' },
   position: { x: 50, y: 50 },
   rotation: 45
 };
@@ -176,5 +177,34 @@ describe('BedPropertiesPanel', () => {
     await user.click(btn);
 
     expect(onInspect).toHaveBeenCalledWith(link);
+  });
+
+  it('hides the rotation control for a round bed', () => {
+    render(
+      <BedPropertiesPanel
+        bed={{ ...MOCK_BED, shape: { kind: 'circle' }, width: 60, height: 60 }}
+        onRenameInline={vi.fn()}
+        onOpenFullEdit={vi.fn()}
+        onRotationChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('60 × 60 cm')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('spinbutton', { name: 'Rotación' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the rotation control for an unknown shape', () => {
+    render(
+      <BedPropertiesPanel
+        bed={{ ...MOCK_BED, shape: { kind: 'polygon' } }}
+        onRenameInline={vi.fn()}
+        onOpenFullEdit={vi.fn()}
+        onRotationChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByDisplayValue('45')).toBeInTheDocument();
   });
 });

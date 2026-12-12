@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getLocationLayout } from '../../../../src/services/locations.service';
-import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchUpdatePlantInstances
+} from '../../../../src/services/plantInstances.service';
 import { getPlantRelationsForPlants } from '../../../../src/services/plantRelations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
@@ -113,6 +116,25 @@ function layoutWithTomato() {
     ]
   });
 }
+function stubIdentityCanvasGeometry(): void {
+  class IdentityDOMPoint {
+    x: number;
+    y: number;
+    constructor(x = 0, y = 0) {
+      this.x = x;
+      this.y = y;
+    }
+    matrixTransform(): { x: number; y: number } {
+      return { x: this.x, y: this.y };
+    }
+  }
+  globalThis.DOMPoint = IdentityDOMPoint as unknown as typeof DOMPoint;
+  Object.defineProperty(SVGElement.prototype, 'getScreenCTM', {
+    configurable: true,
+    value: () => ({ inverse: () => ({}) })
+  });
+}
+
 const PATH = '/locations/:id/layout';
 const ROUTE = '/locations/loc-1/layout';
 
@@ -275,25 +297,6 @@ describe('LocationLayoutPage - Planting Mode requests', () => {
   const INSIDE_BED = { clientX: 0, clientY: 300 };
   const mockedGetPlantsByIds = vi.mocked(getPlantsByIds);
   const mockedGetRelations = vi.mocked(getPlantRelationsForPlants);
-
-  function stubIdentityCanvasGeometry(): void {
-    class IdentityDOMPoint {
-      x: number;
-      y: number;
-      constructor(x = 0, y = 0) {
-        this.x = x;
-        this.y = y;
-      }
-      matrixTransform(): { x: number; y: number } {
-        return { x: this.x, y: this.y };
-      }
-    }
-    globalThis.DOMPoint = IdentityDOMPoint as unknown as typeof DOMPoint;
-    Object.defineProperty(SVGElement.prototype, 'getScreenCTM', {
-      configurable: true,
-      value: () => ({ inverse: () => ({}) })
-    });
-  }
 
   function tapCanvas(canvas: Element): void {
     const pointer = { pointerId: 1, pointerType: 'mouse', ...INSIDE_BED };
@@ -715,5 +718,106 @@ describe('LocationLayoutPage - crop growth status', () => {
         ]
       })
     );
+  });
+});
+
+describe('LocationLayoutPage - Planting Mode by bed type', () => {
+  const originalDOMPoint = globalThis.DOMPoint;
+  const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
+  const SEEDLINGS = 50;
+
+  async function openPlantingIn(bedType: 'seedbed' | 'in_ground') {
+    const user = userEvent.setup();
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: buildLocationLayout({
+        placedBeds: [
+          buildPlacedBed({
+            bedType,
+            position: { x: 0, y: 0 },
+            rotation: 0,
+            crops: []
+          })
+        ],
+        unplacedBeds: []
+      }),
+      etag: '"1"'
+    });
+    renderWithProviders(<LocationLayoutPage />, {
+      path: PATH,
+      route: ROUTE,
+      initialToken: VALID_TEST_TOKEN
+    });
+    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.type(
+      await screen.findByPlaceholderText('Busca por nombre o especie'),
+      'Albahaca'
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Sembrar Albahaca' })
+    );
+    return user;
+  }
+
+  function tapCanvasAt(clientX: number, clientY: number): void {
+    const canvas = screen.getByRole('graphics-document', {
+      name: /Plano a escala/
+    });
+    const pointer = { pointerId: 1, pointerType: 'mouse', clientX, clientY };
+    fireEvent.pointerDown(canvas, pointer);
+    fireEvent.pointerUp(canvas, pointer);
+  }
+
+  function sowCloseTogether(): void {
+    for (let index = 0; index < SEEDLINGS; index += 1) {
+      tapCanvasAt(10 + (index % 10) * 2, 10 + Math.floor(index / 10) * 2);
+    }
+  }
+
+  async function saveAndReadSownStatuses(
+    user: ReturnType<typeof userEvent.setup>
+  ): Promise<readonly (CropGrowthStatus | undefined)[]> {
+    await user.click(
+      screen.getAllByRole('button', { name: /^Guardar cambios/ })[0]
+    );
+    await waitFor(() => expect(mockedBatchPlace).toHaveBeenCalledTimes(1));
+    return mockedBatchPlace.mock.calls[0][0].items.map(
+      (item) => item.growthStatus
+    );
+  }
+
+  beforeEach(() => {
+    stubIdentityCanvasGeometry();
+  });
+
+  afterEach(() => {
+    globalThis.DOMPoint = originalDOMPoint;
+    Reflect.deleteProperty(SVGElement.prototype, 'getScreenCTM');
+  });
+
+  it('sows fifty seedlings closer than their spacing in one seeded batch', async () => {
+    const user = await openPlantingIn('seedbed');
+    tapCanvasAt(100, 200);
+
+    expect(
+      screen.queryByRole('button', { name: 'Doble hilera' })
+    ).not.toBeInTheDocument();
+    sowCloseTogether();
+
+    const statuses = await saveAndReadSownStatuses(user);
+    expect(statuses).toHaveLength(SEEDLINGS);
+    expect(new Set(statuses)).toEqual(new Set(['seeded']));
+  });
+
+  it('keeps the spacing, the brushes and the planted status in a bed in the ground', async () => {
+    const user = await openPlantingIn('in_ground');
+    tapCanvasAt(100, 200);
+
+    expect(
+      screen.getByRole('button', { name: 'Doble hilera' })
+    ).toBeInTheDocument();
+    sowCloseTogether();
+
+    const statuses = await saveAndReadSownStatuses(user);
+    expect(statuses).toEqual(['planted']);
   });
 });

@@ -14,6 +14,7 @@ const bed: ResolvedBed = {
   name: 'B1',
   width: 90,
   height: 600,
+  shape: { kind: 'rectangle' },
   position: { x: 10, y: 20 },
   rotation: 90
 };
@@ -126,6 +127,7 @@ describe('LocationPlacementLayer', () => {
       name: 'B2',
       width: 90,
       height: 600,
+      shape: { kind: 'rectangle' },
       position: { x: 200, y: 20 },
       rotation: 0
     };
@@ -262,4 +264,50 @@ describe('LocationPlacementLayer', () => {
       expect(node).toHaveAccessibleName('Acedera en 45, 300 centímetros');
     });
   });
+
+  it('places the crops of a round bed without its stored rotation', () => {
+    const round: ResolvedBed = {
+      ...bed,
+      shape: { kind: 'circle' },
+      width: 60,
+      height: 60,
+      rotation: 30
+    };
+    const { container } = renderLayer({ beds: [round] });
+
+    expect(
+      container.querySelector('[transform="translate(10 20) rotate(0)"]')
+    ).not.toBeNull();
+    expect(container.querySelector('[transform*="rotate(30)"]')).toBeNull();
+  });
+
+  it.each([
+    ['seedbed', 0],
+    ['in_ground', 1]
+  ] as const)(
+    'draws the spacing ring of the preview in a %s bed %i times',
+    (bedType, rings) => {
+      const { container } = renderLayer({
+        beds: [{ ...bed, bedType }],
+        preview: {
+          bedId: 'bed-1',
+          local: { x: 20, y: 20 },
+          vitalRadius: 15,
+          commonName: 'Lechuga',
+          hasCollision: false,
+          isOutOfBounds: false
+        }
+      });
+      const preview = container.querySelector(
+        '.location-placement-layer__preview'
+      );
+
+      expect(
+        preview?.querySelectorAll('.location-placement-layer__radius')
+      ).toHaveLength(rings);
+      expect(
+        preview?.querySelector('.location-placement-layer__center')
+      ).not.toBeNull();
+    }
+  );
 });

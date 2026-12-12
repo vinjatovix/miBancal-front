@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
+import type { BedType } from '../../../../types/Bed/Bed';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -37,11 +39,13 @@ export interface LayoutMoveInput {
 export interface UseLayoutPlantingDraftParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
+  readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
 }
 
 export function useLayoutPlantingDraft({
   cropsByBed,
-  invalidateBeds
+  invalidateBeds,
+  bedsById
 }: UseLayoutPlantingDraftParams) {
   const [created, setCreated] = useState<readonly CropPlacementItem[]>([]);
   const [moved, setMoved] = useState<ReadonlyMap<string, Coordinates>>(
@@ -90,14 +94,15 @@ export function useLayoutPlantingDraft({
         scientificName: input.scientificName,
         position: input.position,
         vitalRadius: input.vitalRadius,
-        growthStatus: 'planted',
+        growthStatus: plantingRulesFor(bedsById?.get(input.bedId)?.bedType)
+          .initialGrowthStatus,
         version: 0,
         isNew: true
       }));
       setCreated((prev) => [...prev, ...newCrops]);
       return newCrops.map((crop) => crop.id);
     },
-    []
+    [bedsById]
   );
 
   const addCrop = useCallback(

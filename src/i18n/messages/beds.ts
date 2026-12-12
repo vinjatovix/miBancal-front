@@ -36,6 +36,18 @@ export const bedsMessages = {
       height_placeholder: 'Ej. 240',
       depth_label: 'Profundidad de sustrato (cm)',
       depth_placeholder: 'Ej. 30',
+      shape_label: 'Forma',
+      shape: {
+        rectangle: 'Rectangular',
+        circle: 'Redonda',
+        unknown: 'Otra forma'
+      },
+      diameter_label: 'Diámetro (cm)',
+      diameter_placeholder: 'Ej. 60',
+      classification_group: 'Tipo y entorno del bancal',
+      type_label: 'Tipo de bancal',
+      environment_label: 'Entorno',
+      not_stated: 'Sin indicar',
       location_label: 'Ubicación',
       location_select_placeholder: 'Selecciona una ubicación',
       location_create_action: 'Crear nueva ubicación',
@@ -49,8 +61,23 @@ export const bedsMessages = {
         dimension_required: 'Las medidas son obligatorias.',
         dimension_invalid: 'La medida debe ser un número válido.',
         dimension_min: 'La medida debe ser mayor que 0 cm.',
-        location_required: 'Debes seleccionar una ubicación para el bancal.'
+        location_required: 'Debes seleccionar una ubicación para el bancal.',
+        crops_outside_shape:
+          'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.',
+        shape_overlaps_bed:
+          'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.'
       }
+    },
+    typeValues: {
+      in_ground: 'En suelo',
+      raised_bed: 'Elevado',
+      container: 'Maceta o contenedor',
+      seedbed: 'Semillero'
+    },
+    environmentValues: {
+      outdoor: 'Exterior',
+      greenhouse: 'Invernadero',
+      indoor: 'Interior'
     },
     edit: {
       title: 'Editar bancal',
@@ -150,6 +177,8 @@ export const bedsMessages = {
       canvas_hint:
         'Usa los controles para acercar, alejar y desplazar el plano.',
       bed_label: 'Bancal {name}, {width} por {height} centímetros',
+      bed_label_round:
+        'Bancal {name}, redondo de {diameter} centímetros de diámetro',
       bed_selected_label: 'Bancal {name} seleccionado',
       mode_group_label: 'Modo de la vista',
       designer_mode_group: 'Modo del diseñador',
@@ -372,6 +401,7 @@ export const bedsMessages = {
       source_label: 'Origen de las plantas',
       source_all: 'Todo el catálogo',
       source_favorites: 'Mis favoritas',
+      same_position: 'Ya hay un cultivo en ese punto.',
       plant_spacing: 'Marco de plantación: {spacing} cm',
       vital_radius: 'Radio vital: {radius} cm',
       plant_drag_hint: 'Arrastra la planta al bancal para sembrarla.',

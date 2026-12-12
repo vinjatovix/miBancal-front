@@ -54,7 +54,11 @@ export function useLayoutPlantPlacement({
     [queryClient, userId]
   );
 
-  const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
+  const draft = useLayoutPlantingDraft({
+    cropsByBed,
+    invalidateBeds,
+    bedsById
+  });
   const effectiveCropsByBed = draft.effectiveCropsByBed;
 
   const evaluateStored = useCallback(
@@ -206,6 +210,7 @@ export function useLayoutPlantPlacement({
     toolMode,
     setToolMode,
     brushPattern: brush.brushPattern,
+    brushAllowsPatterns: brush.allowsBrushPatterns,
     setBrushPattern: brush.setBrushPattern,
     brush,
     marquee,

@@ -9,6 +9,7 @@ export function buildResolvedBed(
     name: 'Bancal Tomates',
     width: 120,
     height: 240,
+    shape: { kind: 'rectangle' },
     position: { x: 300, y: 400 },
     rotation: 0,
     ...overrides

@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
+import type { BedShape } from '../../src/types/Bed/BedShape';
 import { buildBed, buildCreateBedRequest } from '../fixtures/beds/buildBed';
+import {
+  buildCircleShape,
+  buildRectangleShape,
+  buildUnknownShape
+} from '../fixtures/beds/buildBedShape';
+import {
+  buildPlacedBed,
+  buildUnplacedBed
+} from '../fixtures/locations/buildLocationLayout';
 import { assertContractRequest, validateSchema } from './openApiContract';
+
+const SHAPE_VARIANTS: readonly (readonly [string, BedShape])[] = [
+  ['rectangle', buildRectangleShape()],
+  ['circle', buildCircleShape()],
+  ['polygon', buildUnknownShape()]
+];
+
+function toJson(value: unknown): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+}
 
 describe('Bed schema validation', () => {
   it('validates complete Bed fixture against OpenAPI schema', () => {
@@ -87,5 +107,83 @@ describe('CreateBed schema and request contract validation', () => {
     const violations = validateSchema('CreateBed', payload);
 
     expect(violations).not.toEqual([]);
+  });
+});
+
+describe('Bed shape variants in responses', () => {
+  it.each(SHAPE_VARIANTS)(
+    'accepts a Bed with a %s shape',
+    (expectedKind, shape) => {
+      const bed = toJson(buildBed({ shape }));
+
+      expect((bed.shape as BedShape).kind).toBe(expectedKind);
+      expect(validateSchema('Bed', bed)).toEqual([]);
+    }
+  );
+
+  it.each(SHAPE_VARIANTS)(
+    'accepts a PlacedBedSummary with a %s shape',
+    (expectedKind, shape) => {
+      const bed = toJson(buildPlacedBed({ shape, bedType: 'seedbed' }));
+
+      expect((bed.shape as BedShape).kind).toBe(expectedKind);
+      expect(validateSchema('PlacedBedSummary', bed)).toEqual([]);
+    }
+  );
+
+  it.each(SHAPE_VARIANTS)(
+    'accepts an UnplacedBedSummary with a %s shape',
+    (expectedKind, shape) => {
+      const bed = toJson(buildUnplacedBed({ shape }));
+
+      expect((bed.shape as BedShape).kind).toBe(expectedKind);
+      expect(validateSchema('UnplacedBedSummary', bed)).toEqual([]);
+    }
+  );
+
+  it('rejects a Bed without shape', () => {
+    const bed = toJson(buildBed());
+    delete bed.shape;
+
+    expect(validateSchema('Bed', bed)).not.toEqual([]);
+  });
+});
+
+describe('Bed shape in requests', () => {
+  it.each([
+    ['rectangle', buildCreateBedRequest()],
+    [
+      'circle',
+      buildCreateBedRequest({
+        shape: { kind: 'circle' },
+        width: 60,
+        height: 60
+      })
+    ]
+  ])('accepts a CreateBed with a %s shape', (expectedKind, payload) => {
+    expect(payload.shape?.kind).toBe(expectedKind);
+    expect(validateSchema('CreateBed', payload)).toEqual([]);
+  });
+
+  it('accepts an UpdateBed that changes shape, size and placement', () => {
+    const patch = {
+      shape: { kind: 'circle' },
+      width: 60,
+      height: 60,
+      position: { x: 100, y: 120 },
+      rotation: 0
+    };
+
+    expect(validateSchema('UpdateBed', patch)).toEqual([]);
+  });
+
+  it.each([
+    ['an unknown kind', { kind: 'polygon' }],
+    ['extra properties', { kind: 'circle', radius: 1 }]
+  ])('rejects a request shape with %s', (_, shape) => {
+    const create = { ...buildCreateBedRequest(), shape };
+
+    expect(validateSchema('CreateBed', create)).not.toEqual([]);
+    expect(validateSchema('UpdateBed', { shape })).not.toEqual([]);
   });
 });

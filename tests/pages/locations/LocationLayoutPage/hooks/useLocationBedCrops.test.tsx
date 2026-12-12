@@ -50,6 +50,7 @@ function bed(id: string, x = 0): ResolvedBed {
     name: id,
     width: 100,
     height: 200,
+    shape: { kind: 'rectangle' },
     position: { x, y: 0 },
     rotation: 0
   };

@@ -1,4 +1,5 @@
 import type { Bed, CreateBedRequest } from '../../../src/types/Bed/Bed';
+import { buildRectangleShape } from './buildBedShape';
 
 export function buildBed(overrides: Partial<Bed> = {}): Bed {
   return {
@@ -9,6 +10,9 @@ export function buildBed(overrides: Partial<Bed> = {}): Bed {
     width: 120,
     height: 240,
     depth: 30,
+    shape: buildRectangleShape(),
+    position: null,
+    rotation: 0,
     latitude: 40.4168,
     longitude: -3.7038,
     plantInstances: [],
@@ -41,6 +45,7 @@ export function buildCreateBedRequest(
     height: 240,
     depth: 30,
     locationId: '7ca85f64-5717-4562-b3fc-2c963f66afa6',
+    shape: { kind: 'rectangle' },
     ...overrides
   };
 }

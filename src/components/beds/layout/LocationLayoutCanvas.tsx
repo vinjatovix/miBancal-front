@@ -9,7 +9,6 @@ import {
   type PointerEvent
 } from 'react';
 
-import { t } from '../../../i18n/core/t';
 import FloatingObjectActions from './FloatingObjectActions';
 import LayoutBedDimensions from './LayoutBedDimensions';
 import LayoutBedCardinalEdgeLabels from './LayoutBedCardinalEdgeLabels';
@@ -31,8 +30,19 @@ import BedGridLayers from '../visualizer/BedGridLayers';
 import type { BedViewportState } from '../visualizer/hooks/useBedViewport';
 import type { ActiveGridLayers } from '../visualizer/utils/bedGridConfig';
 import {
+  bedCenter,
+  bedFootprint,
+  effectiveRotation
+} from '../../../shared/utils/bedShape/bedShapeGeometry';
+import { footprintAabb } from '../../../shared/utils/bedShape/footprintOverlap';
+import LayoutBedShape from './LayoutBedShape';
+import {
+  canRotateBed,
+  layoutBedLabel,
+  layoutBedTransform
+} from './utils/layoutBedPresentation';
+import {
   pixelToCm,
-  rotatedRectVertices,
   type BoundingBox,
   type Point
 } from './utils/layoutGeometry';
@@ -58,6 +68,7 @@ import './locationLayoutCanvas.css';
 
 export interface LocationLayoutCanvasProps {
   readonly beds: readonly ResolvedBed[];
+  readonly overlappingBedIds?: readonly string[];
   readonly viewBox: string;
   readonly label: string;
   readonly mode: LayoutMode;
@@ -132,18 +143,6 @@ const COARSE_STEP_CM = 25;
 const ROTATE_STEP_DEGREES = 1;
 const FLOOR_DOT_PATTERN_ID = 'location-layout-floor-dots';
 
-function toPoints(vertices: readonly Point[]): string {
-  return vertices.map((vertex) => `${vertex.x},${vertex.y}`).join(' ');
-}
-
-function centroid(vertices: readonly Point[]): Point {
-  const total = vertices.reduce(
-    (acc, vertex) => ({ x: acc.x + vertex.x, y: acc.y + vertex.y }),
-    { x: 0, y: 0 }
-  );
-  return { x: total.x / vertices.length, y: total.y / vertices.length };
-}
-
 function viewBoxBounds(viewBox: string): BoundingBox | null {
   const [x, y, width, height] = viewBox.split(/\s+/).map(Number);
   if ([x, y, width, height].some((value) => !Number.isFinite(value))) {
@@ -179,6 +178,7 @@ function floorBounds(
 
 export default function LocationLayoutCanvas({
   beds,
+  overlappingBedIds = [],
   viewBox,
   label,
   mode,
@@ -366,10 +366,8 @@ export default function LocationLayoutCanvas({
       return { bedAnchor: null, bedAnchorPlacement: 'above' };
     }
 
-    const vertices = rotatedRectVertices(bed);
-    const minY = Math.min(...vertices.map((v) => v.y));
-    const maxY = Math.max(...vertices.map((v) => v.y));
-    const center = centroid(vertices);
+    const { minY, maxY } = footprintAabb(bedFootprint(bed));
+    const center = bedCenter(bed);
     const vbCenter = viewBoxCenter(viewBox);
     const bounds = viewBoxBounds(viewBox);
     const vw = bounds ? bounds.maxX - bounds.minX : 1000;
@@ -735,21 +733,16 @@ export default function LocationLayoutCanvas({
             />
           )}
           {beds.map((bed) => {
-            const vertices = rotatedRectVertices(bed);
-            const center = centroid(vertices);
+            const center = bedCenter(bed);
             const isSelected = bed.id === selectedId;
-            const bedLabel = t('bed.layout.bed_label', {
-              name: bed.name,
-              width: String(bed.width),
-              height: String(bed.height)
-            });
+            const bedLabel = layoutBedLabel(bed);
 
             return (
               <g
                 key={bed.id}
                 className={`location-layout-canvas__bed ${
                   isSelected ? 'location-layout-canvas__bed--selected' : ''
-                }`}
+                } ${overlappingBedIds.includes(bed.id) ? 'location-layout-canvas__bed--overlapping' : ''}`}
                 data-bed-id={bed.id}
                 role="button"
                 tabIndex={0}
@@ -770,14 +763,7 @@ export default function LocationLayoutCanvas({
                 }
                 onKeyDown={(event) => handleBedKeyDown(bed.id, event)}
               >
-                <polygon
-                  className="location-layout-canvas__bed-hit"
-                  points={toPoints(vertices)}
-                />
-                <polygon
-                  className="location-layout-canvas__rect"
-                  points={toPoints(vertices)}
-                />
+                <LayoutBedShape bed={bed} />
                 {showNames && (
                   <text
                     className="location-layout-canvas__name"
@@ -795,7 +781,7 @@ export default function LocationLayoutCanvas({
           {selectedBed && showDimensions && (
             <g
               className="location-layout-canvas__dimensions"
-              transform={`translate(${selectedBed.position.x} ${selectedBed.position.y}) rotate(${selectedBed.rotation})`}
+              transform={layoutBedTransform(selectedBed)}
               pointerEvents="none"
             >
               <LayoutBedDimensions
@@ -807,14 +793,17 @@ export default function LocationLayoutCanvas({
           {selectedBed && showCardinalOrientation && (
             <g
               className="location-layout-canvas__cardinal-labels"
-              transform={`translate(${selectedBed.position.x} ${selectedBed.position.y}) rotate(${selectedBed.rotation})`}
+              transform={layoutBedTransform(selectedBed)}
               pointerEvents="none"
             >
               <LayoutBedCardinalEdgeLabels
                 width={selectedBed.width}
                 height={selectedBed.height}
                 cardinals={getBedEdgeCardinals(
-                  calculateNetAzimuth(northAngle, selectedBed.rotation)
+                  calculateNetAzimuth(
+                    northAngle,
+                    effectiveRotation(selectedBed)
+                  )
                 )}
                 zoom={viewport.zoom}
               />
@@ -826,7 +815,7 @@ export default function LocationLayoutCanvas({
               <g
                 key={`grid-${bed.id}`}
                 className="location-layout-canvas__grid-overlay"
-                transform={`translate(${bed.position.x} ${bed.position.y}) rotate(${bed.rotation})`}
+                transform={layoutBedTransform(bed)}
                 pointerEvents="none"
               >
                 <BedGridLayers
@@ -898,7 +887,9 @@ export default function LocationLayoutCanvas({
             placement={bedAnchorPlacement}
             {...(interactive
               ? {
-                  onRotate: () => onBedRotate?.(selectedId, 90),
+                  onRotate: canRotateBed(selectedBed)
+                    ? () => onBedRotate?.(selectedId, 90)
+                    : undefined,
                   onUnplace: onBedUnplace,
                   onEdit: onBedEdit,
                   onDelete: onBedDelete

@@ -58,6 +58,12 @@
   stroke-width: 3;
 }
 
+.location-layout-canvas__bed--overlapping .location-layout-canvas__rect {
+  fill: var(--color-error-bg);
+  stroke: var(--color-error);
+  stroke-width: 3;
+}
+
 .location-layout-canvas__name {
   fill: var(--color-on-surface);
   font-family: var(--font-ui);

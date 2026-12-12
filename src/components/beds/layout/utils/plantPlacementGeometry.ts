@@ -1,3 +1,8 @@
+import {
+  effectiveRotation,
+  isLocalPointInBed
+} from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import type { ShapedBedSize } from '../../../../shared/utils/bedShape/bedShapeTypes';
 import type { Point } from './layoutGeometry';
 import type { ResolvedBed } from './layoutTypes';
 
@@ -6,7 +11,7 @@ function degreesToRadians(degrees: number): number {
 }
 
 export function globalToBedLocal(bed: ResolvedBed, global: Point): Point {
-  const radians = degreesToRadians(-bed.rotation);
+  const radians = degreesToRadians(-effectiveRotation(bed));
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const dx = global.x - bed.position.x;
@@ -18,15 +23,10 @@ export function globalToBedLocal(bed: ResolvedBed, global: Point): Point {
 }
 
 export function isLocalPointInsideBed(
-  bed: { readonly width: number; readonly height: number },
+  bed: ShapedBedSize,
   local: Point
 ): boolean {
-  return (
-    local.x >= 0 &&
-    local.x <= bed.width &&
-    local.y >= 0 &&
-    local.y <= bed.height
-  );
+  return isLocalPointInBed(bed, local);
 }
 
 export function findBedAtPoint(

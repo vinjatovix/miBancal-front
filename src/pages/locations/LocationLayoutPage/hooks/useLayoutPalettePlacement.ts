@@ -10,7 +10,11 @@ import {
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
-import type { LayoutCreateInput } from './layoutPlantingOperations';
+import {
+  collisionAnnouncementKey,
+  type LayoutCreateInput,
+  type StoredPlacementEvaluation
+} from './layoutPlantingOperations';
 
 export interface LayoutPlacementPreview {
   readonly bedId: string;
@@ -41,7 +45,7 @@ export interface UseLayoutPalettePlacementParams {
     bed: ResolvedBed,
     stored: Coordinates,
     vitalRadius: number
-  ) => { readonly hasCollision: boolean; readonly isOutOfBounds: boolean };
+  ) => StoredPlacementEvaluation;
   readonly addCrop: (input: LayoutCreateInput) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
@@ -79,7 +83,7 @@ export function useLayoutPalettePlacement({
         return;
       }
       if (target.hasCollision) {
-        onAnnounceError(t('bed.placement.announce_collision'));
+        onAnnounceError(t(collisionAnnouncementKey(target)));
         return;
       }
       addCrop({

@@ -101,6 +101,7 @@ describe('useLocationCropAssociations', () => {
       name: 'Bancal A',
       width: 120,
       height: 240,
+      shape: { kind: 'rectangle' },
       position: { x: 100, y: 100 },
       rotation: 0
     };
@@ -110,6 +111,7 @@ describe('useLocationCropAssociations', () => {
       name: 'Bancal B',
       width: 120,
       height: 240,
+      shape: { kind: 'rectangle' },
       position: { x: 260, y: 100 },
       rotation: 0
     };
@@ -169,6 +171,7 @@ describe('useLocationCropAssociations', () => {
       name: 'Bancal Vacío',
       width: 100,
       height: 200,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -198,6 +201,7 @@ describe('useLocationCropAssociations', () => {
     name: 'Bancal A',
     width: 120,
     height: 240,
+    shape: { kind: 'rectangle' },
     position: { x: 0, y: 0 },
     rotation: 0
   };

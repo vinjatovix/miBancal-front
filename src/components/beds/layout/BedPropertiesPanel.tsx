@@ -5,6 +5,7 @@ import Button from '../../../shared/components/Button/Button';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { ActiveAssociationLink } from '../associations/types/cropAssociationTypes';
 import { normalizeAngle } from './utils/cardinalGeometry';
+import { canRotateBed } from './utils/layoutBedPresentation';
 import type { ResolvedBed } from './utils/layoutTypes';
 
 import './bedPropertiesPanel.css';
@@ -105,30 +106,32 @@ export default function BedPropertiesPanel({
         </span>
       </div>
 
-      <div className="bed-properties-panel__field">
-        <label
-          htmlFor="bed-properties-rotation"
-          className="bed-properties-panel__label"
-        >
-          {t('bed.layout.properties_rotation_label')}
-        </label>
-        <input
-          id="bed-properties-rotation"
-          type="number"
-          min={0}
-          max={359}
-          className="bed-properties-panel__input"
-          value={bed.rotation}
-          disabled={disabled || !onRotationChange}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            if (Number.isFinite(val)) {
-              onRotationChange?.(normalizeAngle(val));
-            }
-          }}
-          onKeyDown={handleRotationKeyDown}
-        />
-      </div>
+      {canRotateBed(bed) && (
+        <div className="bed-properties-panel__field">
+          <label
+            htmlFor="bed-properties-rotation"
+            className="bed-properties-panel__label"
+          >
+            {t('bed.layout.properties_rotation_label')}
+          </label>
+          <input
+            id="bed-properties-rotation"
+            type="number"
+            min={0}
+            max={359}
+            className="bed-properties-panel__input"
+            value={bed.rotation}
+            disabled={disabled || !onRotationChange}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              if (Number.isFinite(val)) {
+                onRotationChange?.(normalizeAngle(val));
+              }
+            }}
+            onKeyDown={handleRotationKeyDown}
+          />
+        </div>
+      )}
 
       {activeLinks.length > 0 && (
         <div className="bed-properties-panel__associations">

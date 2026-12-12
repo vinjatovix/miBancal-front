@@ -5,6 +5,7 @@ import {
   buildExportLocationPdfParams as buildParams,
   buildResolvedBed
 } from '../../fixtures/pdf/buildBedPdfExport';
+import { buildCircleShape } from '../../fixtures/beds/buildBedShape';
 import { buildCropPlacementItem } from '../../fixtures/plantInstances/buildPlantInstance';
 
 describe('buildPdfPayload', () => {
@@ -43,6 +44,32 @@ describe('buildPdfPayload', () => {
       maxY: 200
     });
     expect(payload.locationOverview?.orientation).toBe('landscape');
+  });
+
+  it('keeps the shape of each bed and bounds a rotated round bed by its square', () => {
+    const params = buildParams({
+      placedBeds: [
+        buildResolvedBed({
+          id: 'bed-1',
+          shape: buildCircleShape(),
+          position: { x: 10, y: 20 },
+          width: 60,
+          height: 60,
+          rotation: 45
+        })
+      ],
+      options: buildOptions({ selectedBedIds: ['bed-1'] })
+    });
+
+    const overview = buildPdfPayload(params).locationOverview;
+
+    expect(overview?.beds[0]?.shape).toEqual({ kind: 'circle' });
+    expect(overview?.bounds).toEqual({
+      minX: 10,
+      minY: 20,
+      maxX: 70,
+      maxY: 80
+    });
   });
 
   it('omits the overview when the option is disabled', () => {

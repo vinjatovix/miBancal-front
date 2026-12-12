@@ -2,10 +2,13 @@ import type {
   PerimeterEvaluation,
   SpatialCollision
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import {
+  COLLISION_EPSILON_CM,
+  type ShapedBedSize
+} from '../../../../shared/utils/bedShape/bedShapeTypes';
 
 export const DEFAULT_VITAL_RADIUS_CM = 15;
-
-export const COLLISION_EPSILON_CM = 1e-6;
 
 export interface SpatialCrop {
   readonly id: string;
@@ -84,13 +87,9 @@ export function findCollisions(
 
 export function evaluatePerimeter(
   crop: SpatialCrop,
-  bedDimensions: { readonly width: number; readonly height: number }
+  bedDimensions: ShapedBedSize
 ): PerimeterEvaluation {
-  const isCenterInside =
-    crop.x >= 0 &&
-    crop.x <= bedDimensions.width &&
-    crop.y >= 0 &&
-    crop.y <= bedDimensions.height;
+  const isCenterInside = isLocalPointInBed(bedDimensions, crop);
 
   const overflowEdges = {
     left: crop.x - crop.vitalRadius < 0,

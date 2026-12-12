@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { calculateFitBounds } from '../../../../../src/components/beds/layout/utils/layoutGeometry';
-import type { RotatedRectInput } from '../../../../../src/components/beds/layout/utils/layoutGeometry';
+import type { BedPlacement } from '../../../../../src/shared/utils/bedShape/bedShapeTypes';
+import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 import { resolveFitBounds } from '../../../../../src/components/beds/layout/utils/viewportFitTarget';
 
 const VIEW_BOX = '0 0 1000 800';
 
-function bed(overrides: Partial<RotatedRectInput> = {}): RotatedRectInput {
+function bed(overrides: Partial<BedPlacement> = {}): BedPlacement {
   return {
+    shape: { kind: 'rectangle' },
     position: { x: 0, y: 0 },
     width: 200,
     height: 150,
@@ -41,6 +43,22 @@ describe('viewportFitTarget - resolveFitBounds', () => {
       zoom: 1,
       panX: 0,
       panY: 0
+    });
+  });
+
+  it('fits a rotated round bed by its square', () => {
+    const round = bed({
+      shape: buildCircleShape(),
+      width: 60,
+      height: 60,
+      rotation: 45
+    });
+
+    expect(resolveFitBounds(round, [round])).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: 60,
+      maxY: 60
     });
   });
 });

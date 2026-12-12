@@ -75,12 +75,38 @@ describe('computeViewBox', () => {
     const viewBox = computeViewBox({
       location: { width: null, height: null },
       placedBeds: [
-        { position: { x: 100, y: 100 }, width: 100, height: 100, rotation: 0 }
+        {
+          shape: { kind: 'rectangle' },
+          position: { x: 100, y: 100 },
+          width: 100,
+          height: 100,
+          rotation: 0
+        }
       ],
       margin: 20
     });
 
     expect(viewBox).toBe('80 80 140 140');
+  });
+});
+
+describe('computeViewBox with bed shapes', () => {
+  it('does not widen the box of a rotated round bed', () => {
+    const viewBox = computeViewBox({
+      location: { width: null, height: null },
+      placedBeds: [
+        {
+          shape: { kind: 'circle' },
+          position: { x: 100, y: 100 },
+          width: 60,
+          height: 60,
+          rotation: 45
+        }
+      ],
+      margin: 10
+    });
+
+    expect(viewBox).toBe('90 90 80 80');
   });
 });
 

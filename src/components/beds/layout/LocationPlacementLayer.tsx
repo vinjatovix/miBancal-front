@@ -13,6 +13,8 @@ import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
 import { BedSelectionBoundingBox } from '../visualizer/BedSelectionBoundingBox';
 import LocationPlacementCropNode from './LocationPlacementCropNode';
 import type { ResolvedBed } from './utils/layoutTypes';
+import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
+import { layoutBedTransform } from './utils/layoutBedPresentation';
 
 import './locationPlacementLayer.css';
 
@@ -108,10 +110,7 @@ export default function LocationPlacementLayer({
         }
 
         return (
-          <g
-            key={`placement-${bed.id}`}
-            transform={`translate(${bed.position.x} ${bed.position.y}) rotate(${bed.rotation})`}
-          >
+          <g key={`placement-${bed.id}`} transform={layoutBedTransform(bed)}>
             {crops.map((crop) => (
               <LocationPlacementCropNode
                 key={crop.id}
@@ -142,12 +141,14 @@ export default function LocationPlacementLayer({
                 transform={`translate(${preview.local.x} ${preview.local.y})`}
                 pointerEvents="none"
               >
-                <circle
-                  className="location-placement-layer__radius"
-                  cx={0}
-                  cy={0}
-                  r={Math.max(preview.vitalRadius, 1)}
-                />
+                {plantingRulesFor(bed.bedType).enforcesSpacing && (
+                  <circle
+                    className="location-placement-layer__radius"
+                    cx={0}
+                    cy={0}
+                    r={Math.max(preview.vitalRadius, 1)}
+                  />
+                )}
                 <circle
                   className="location-placement-layer__center"
                   cx={0}

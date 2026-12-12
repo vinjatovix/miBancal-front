@@ -43,6 +43,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 10, y: 20 },
       rotation: 30
     };
@@ -70,6 +71,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 50,
       height: 100,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -88,6 +90,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -102,6 +105,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -129,6 +133,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -155,6 +160,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
@@ -183,6 +189,7 @@ describe('LocationCropsLayer', () => {
       name: 'Tomates',
       width: 100,
       height: 50,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     };
