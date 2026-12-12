@@ -32,7 +32,7 @@ const ROLES_WITH_NATIVE_ELEMENT = [
 const NATIVE_ROLE_SELECTOR = `JSXAttribute[name.name='role'][value.value=/^(${ROLES_WITH_NATIVE_ELEMENT.join('|')})$/]`;
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'dev-dist']),
+  globalIgnores(['dist', 'coverage', 'dev-dist', 'build', '**/*.min.js']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
