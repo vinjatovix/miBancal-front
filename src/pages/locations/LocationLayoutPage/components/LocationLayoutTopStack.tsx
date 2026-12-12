@@ -38,6 +38,9 @@ export interface LocationLayoutTopStackProps {
   readonly onDiscardPlanting: () => void;
   readonly onExportPdf: () => void;
   readonly onViewAnomalies?: () => void;
+  readonly onDuplicateBed?: () => void;
+  readonly duplicateDisabledReason?: string;
+  readonly duplicating?: boolean;
 }
 
 export default function LocationLayoutTopStack({
@@ -49,7 +52,10 @@ export default function LocationLayoutTopStack({
   onModeChange,
   onDiscardPlanting,
   onExportPdf,
-  onViewAnomalies
+  onViewAnomalies,
+  onDuplicateBed,
+  duplicateDisabledReason,
+  duplicating = false
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
@@ -103,12 +109,14 @@ export default function LocationLayoutTopStack({
                   : undefined,
                 onUnplace: editor.unplaceSelected,
                 onEdit: () => bedActions.setIsEditOpen(true),
-                onDelete: () => bedActions.setIsDeleteOpen(true)
+                onDelete: () => bedActions.setIsDeleteOpen(true),
+                onDuplicate: onDuplicateBed,
+                duplicateDisabledReason
               }
             : {})}
           onDeselect={bedActions.handleDeselectBed}
           onViewAnomalies={onViewAnomalies}
-          disabled={editor.saving}
+          disabled={editor.saving || duplicating}
         />
       )}
 
