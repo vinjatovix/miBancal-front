@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
@@ -12,6 +12,8 @@ export interface LayoutSelectedBedActionBarProps {
   readonly onUnplace?: () => void;
   readonly onEdit?: () => void;
   readonly onDelete?: () => void;
+  readonly onDuplicate?: () => void;
+  readonly duplicateDisabledReason?: string;
   readonly onDeselect: () => void;
   readonly onViewAnomalies?: () => void;
   readonly disabled?: boolean;
@@ -23,10 +25,13 @@ export default function LayoutSelectedBedActionBar({
   onUnplace,
   onEdit,
   onDelete,
+  onDuplicate,
+  duplicateDisabledReason,
   onDeselect,
   onViewAnomalies,
   disabled = false
 }: LayoutSelectedBedActionBarProps): JSX.Element {
+  const reasonId = useId();
   return (
     <div
       className="layout-selected-bed-action-bar"
@@ -75,6 +80,25 @@ export default function LayoutSelectedBedActionBar({
           >
             <LayoutGlyph name="edit" />
           </button>
+        )}
+
+        {onDuplicate && (
+          <button
+            type="button"
+            className="layout-selected-bed-action-bar__button"
+            disabled={disabled || duplicateDisabledReason !== undefined}
+            onClick={onDuplicate}
+            aria-label={t('bed.duplicate.action')}
+            aria-describedby={duplicateDisabledReason ? reasonId : undefined}
+            title={duplicateDisabledReason ?? t('bed.duplicate.action')}
+          >
+            <Icon name="content_copy" decorative />
+          </button>
+        )}
+        {duplicateDisabledReason && (
+          <span id={reasonId} hidden>
+            {duplicateDisabledReason}
+          </span>
         )}
 
         {onViewAnomalies && (

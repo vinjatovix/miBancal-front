@@ -153,6 +153,42 @@ export const bedsMessages = {
       decimeters_hint: '10 cm',
       fine_hint: '5 cm'
     },
+    duplicate: {
+      action: 'Duplicar bancal',
+      blocked_unsaved:
+        'Guarda o descarta los cambios del plano antes de duplicar.',
+      blocked_saving: 'Espera a que termine el guardado para duplicar.',
+      blocked_shape: 'La forma de este bancal no se puede duplicar.',
+      blocked_unplaced: 'Coloca el bancal en el plano para duplicarlo.',
+      title: 'Duplicar «{name}»',
+      loading: 'Preparando la duplicación...',
+      load_error: 'No se han podido cargar los datos del bancal.',
+      copies_label: 'Número de copias',
+      copies_hint: 'Entre 1 y 20 copias.',
+      copies_error: 'Indica un número entero entre 1 y 20.',
+      copy_crops_label: 'Copiar también sus cultivos',
+      copy_crops_unavailable: 'Este bancal no tiene cultivos vivos que copiar.',
+      confirm: 'Confirmar',
+      cancel: 'Cancelar',
+      progress: 'Creando copia {current} de {total}…',
+      success_one: 'Se ha creado 1 copia de «{name}».',
+      success_many: 'Se han creado {count} copias de «{name}».',
+      success_crops_one: 'Se ha creado 1 copia de «{name}» con sus cultivos.',
+      success_crops_many:
+        'Se han creado {count} copias de «{name}» con sus cultivos.',
+      outside_one: 'Una copia quedó fuera del marco del plano.',
+      outside_many: '{count} copias quedaron fuera del marco del plano.',
+      summary_title: 'Duplicación incompleta',
+      summary_created: 'Se han creado {created} de {requested} copias.',
+      summary_unplaced:
+        'Sin colocar en el plano (colócalas a mano desde los bancales sin colocar): {names}.',
+      summary_without_crops: 'Sin los cultivos copiados: {names}.',
+      summary_outside: 'Fuera del marco del plano: {names}.',
+      summary_concurrency:
+        'El plano cambió mientras se duplicaba. Se ha recargado para que revises el resultado.',
+      summary_layout_error: 'No se han podido colocar las copias en el plano.',
+      summary_close: 'Cerrar'
+    },
     layout: {
       title: 'Disposición de {name}',
       subtitle: 'Coloca y mueve los bancales en el plano de este lugar.',
