@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  computeViewBox,
-  type RotatedRectInput
-} from '../../../../components/beds/layout/utils/layoutGeometry';
+import { computeViewBox } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type {
   DraftPlacement,
   LayoutMode,
@@ -18,26 +15,25 @@ import {
   pointerKind,
   type PointerKind
 } from '../../../../components/beds/layout/utils/pointerThreshold';
+import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import { t } from '../../../../i18n/core/t';
 import { useToast } from '../../../../shared/toast/useToast';
 import type {
-  BedLayoutPlacementInput,
   BedPosition,
   LocationLayoutResponse,
   UnplacedBedSummary
 } from '../../../../types/Location/LocationLayout';
+import { buildMetas } from './layoutBedMetas';
+import {
+  buildLayoutPlacements,
+  findDraftOverlaps,
+  overlapMessage
+} from './layoutDraftOverlaps';
 import { useLayoutDraft, type GetServerPlacement } from './useLayoutDraft';
 import { useLayoutEditHistory, type EditAction } from './useLayoutEditHistory';
 import { useBedsLayoutMutation } from './useBedsLayoutMutation';
 
 const BED_LONG_PRESS_MS = 300;
-
-interface BedMeta {
-  readonly id: string;
-  readonly name: string;
-  readonly width: number;
-  readonly height: number;
-}
 
 export interface LayoutEditor {
   readonly mode: LayoutMode;
@@ -47,6 +43,7 @@ export interface LayoutEditor {
   readonly selectedId: string | null;
   readonly placedBeds: readonly ResolvedBed[];
   readonly unplacedBeds: readonly UnplacedBedSummary[];
+  readonly overlappingBedIds: readonly string[];
   readonly viewBox: string;
   readonly dirty: boolean;
   readonly saving: boolean;
@@ -78,28 +75,6 @@ export interface LayoutEditor {
   readonly canRedo: boolean;
   readonly redo: () => void;
   readonly save: () => void;
-}
-
-function buildMetas(layout: LocationLayoutResponse): Map<string, BedMeta> {
-  const metas = new Map<string, BedMeta>();
-  for (const bed of [...layout.placedBeds, ...layout.unplacedBeds]) {
-    metas.set(bed.id, {
-      id: bed.id,
-      name: bed.name,
-      width: bed.width,
-      height: bed.height
-    });
-  }
-  return metas;
-}
-
-function toRect(bed: ResolvedBed): RotatedRectInput {
-  return {
-    position: bed.position,
-    width: bed.width,
-    height: bed.height,
-    rotation: bed.rotation
-  };
 }
 
 export function useLayoutEditor(
@@ -236,6 +211,11 @@ export function useLayoutEditor(
     });
   }, [metas, draft.placements, getServerPlacement, inlineRenames]);
 
+  const overlappingBedIds = useMemo(
+    () => findDraftOverlaps(placedBeds),
+    [placedBeds]
+  );
+
   const viewBox = useMemo(
     () =>
       computeViewBox({
@@ -243,7 +223,7 @@ export function useLayoutEditor(
           width: layout.location.width,
           height: layout.location.height
         },
-        placedBeds: placedBeds.map(toRect)
+        placedBeds
       }),
     [layout.location.width, layout.location.height, placedBeds]
   );
@@ -255,23 +235,12 @@ export function useLayoutEditor(
       const rawBase = rawDragPositions.current.get(bedId) ?? bed.position;
       const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
       rawDragPositions.current.set(bedId, rawNext);
-      const neighbors = placedBeds
-        .filter((item) => item.id !== bedId)
-        .map(toRect);
-      const snapped = applySnap(
-        {
-          position: rawNext,
-          width: bed.width,
-          height: bed.height,
-          rotation: bed.rotation
-        },
-        neighbors,
-        {
-          enabled: neighborSnapEnabled,
-          threshold: snapThresholdFor(bedDragPointerRef.current),
-          gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
-        }
-      );
+      const neighbors = placedBeds.filter((item) => item.id !== bedId);
+      const snapped = applySnap({ ...bed, position: rawNext }, neighbors, {
+        enabled: neighborSnapEnabled,
+        threshold: snapThresholdFor(bedDragPointerRef.current),
+        gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
+      });
       draft.placeBed(bedId, {
         position: snapped.position,
         rotation: snapped.rotation
@@ -336,17 +305,17 @@ export function useLayoutEditor(
   const rotateBedBy = useCallback(
     (bedId: string, delta: number) => {
       const bed = placedBeds.find((item) => item.id === bedId);
-      if (!bed) return;
-      draft.rotateBed(bedId, bed.rotation + delta);
+      if (canRotateBed(bed)) draft.rotateBed(bedId, bed.rotation + delta);
     },
     [placedBeds, draft]
   );
 
   const setSelectedRotation = useCallback(
     (value: number) => {
-      if (selectedId) draft.rotateBed(selectedId, value);
+      const bed = placedBeds.find((item) => item.id === selectedId);
+      if (canRotateBed(bed)) draft.rotateBed(bed.id, value);
     },
-    [selectedId, draft]
+    [placedBeds, selectedId, draft]
   );
 
   const placeBed = useCallback(
@@ -369,14 +338,15 @@ export function useLayoutEditor(
   }, [selectedId, draft, resetDragPositions]);
 
   const save = useCallback(() => {
-    const placements: BedLayoutPlacementInput[] = [
-      ...draft.placements.entries()
-    ].map(([bedId, placement]) => ({
-      id: bedId,
-      position: placement.position,
-      rotation: placement.rotation
-    }));
+    const placements = buildLayoutPlacements(draft.placements, metas);
     if (placements.length === 0 || etag === '') return;
+    if (overlappingBedIds.length > 0) {
+      toast.showToast({
+        message: overlapMessage(overlappingBedIds, metas),
+        variant: 'error'
+      });
+      return;
+    }
     mutation.mutate(placements, {
       onSuccess: () => {
         draft.markSaved();
@@ -384,7 +354,7 @@ export function useLayoutEditor(
         toast.showSuccessToast(t('bed.layout.save_success'));
       }
     });
-  }, [draft, etag, mutation, history, toast]);
+  }, [draft, metas, etag, overlappingBedIds, mutation, history, toast]);
 
   const toggleMode = useCallback(() => {
     if (mode !== 'position') {
@@ -471,14 +441,8 @@ export function useLayoutEditor(
         variant: 'warning'
       });
     } else if (conflict === 'overlap') {
-      const names = collisionBedIds
-        .map((bedId) => metas.get(bedId)?.name)
-        .filter((name): name is string => Boolean(name));
       toast.showToast({
-        message:
-          names.length >= 2
-            ? t('bed.layout.overlap_error_named', { names: names.join(', ') })
-            : t('bed.layout.overlap_error'),
+        message: overlapMessage(collisionBedIds, metas),
         variant: 'error'
       });
     } else {
@@ -507,6 +471,7 @@ export function useLayoutEditor(
     selectedId,
     placedBeds,
     unplacedBeds,
+    overlappingBedIds,
     viewBox,
     dirty: draft.dirty,
     saving: mutation.isPending,

@@ -163,4 +163,92 @@ describe('BedCreateDrawer', () => {
     ).toBeInTheDocument();
     expect(handleCreated).not.toHaveBeenCalled();
   });
+
+  async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByText('Huerto Norte');
+    await user.type(screen.getByLabelText('Nombre del bancal'), 'Semillero');
+    await user.type(
+      screen.getByLabelText('Profundidad de sustrato (cm)'),
+      '10'
+    );
+    await user.selectOptions(screen.getByLabelText('Ubicación'), 'loc-1');
+  }
+
+  async function fillRectangle(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Ancho (cm)'), '100');
+    await user.type(screen.getByLabelText('Largo (cm)'), '200');
+  }
+
+  function submittedRequest() {
+    return mockedCreateBed.mock.calls[0]?.[0];
+  }
+
+  it('sends the chosen bed type and environment', async () => {
+    mockedCreateBed.mockResolvedValue({ bed: buildBed(), etag: '"1"' });
+    const { user } = renderDrawer();
+    await fillRequiredFields(user);
+    await fillRectangle(user);
+
+    await user.selectOptions(
+      screen.getByLabelText('Tipo de bancal'),
+      'Semillero'
+    );
+    await user.selectOptions(screen.getByLabelText('Entorno'), 'Invernadero');
+    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+
+    await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
+    expect(submittedRequest()).toMatchObject({
+      bedType: 'seedbed',
+      environment: 'greenhouse',
+      shape: { kind: 'rectangle' }
+    });
+  });
+
+  it('omits bed type and environment when they are not chosen', async () => {
+    mockedCreateBed.mockResolvedValue({ bed: buildBed(), etag: '"1"' });
+    const { user } = renderDrawer();
+    await fillRequiredFields(user);
+    await fillRectangle(user);
+
+    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+
+    await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
+    expect(submittedRequest()).not.toHaveProperty('bedType');
+    expect(submittedRequest()).not.toHaveProperty('environment');
+  });
+
+  it('clears only the size errors when the shape changes', async () => {
+    const { user } = renderDrawer();
+    await screen.findByText('Huerto Norte');
+    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    expect(
+      await screen.findAllByText('Las medidas son obligatorias.')
+    ).toHaveLength(3);
+
+    await user.selectOptions(screen.getByLabelText('Forma'), 'Redonda');
+
+    expect(
+      screen.getByText('El nombre del bancal es obligatorio.')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Las medidas son obligatorias.')).toHaveLength(
+      1
+    );
+  });
+
+  it('creates a round bed with its diameter as width and height', async () => {
+    mockedCreateBed.mockResolvedValue({ bed: buildBed(), etag: '"1"' });
+    const { user } = renderDrawer();
+    await fillRequiredFields(user);
+
+    await user.selectOptions(screen.getByLabelText('Forma'), 'Redonda');
+    await user.type(screen.getByLabelText('Diámetro (cm)'), '60');
+    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+
+    await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
+    expect(submittedRequest()).toMatchObject({
+      shape: { kind: 'circle' },
+      width: 60,
+      height: 60
+    });
+  });
 });

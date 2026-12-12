@@ -37,6 +37,7 @@ function buildBeds(): ResolvedBed[] {
       name: 'Bancal Sur',
       width: 400,
       height: 200,
+      shape: { kind: 'rectangle' },
       position: { x: 0, y: 0 },
       rotation: 0
     }

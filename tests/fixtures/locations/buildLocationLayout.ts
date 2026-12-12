@@ -6,6 +6,7 @@ import type {
   PlacedBedSummary,
   UnplacedBedSummary
 } from '../../../src/types/Location/LocationLayout';
+import { buildRectangleShape } from '../beds/buildBedShape';
 
 export function buildBedPosition(
   overrides: Partial<BedPosition> = {}
@@ -35,6 +36,7 @@ export function buildPlacedBed(
     name: 'Bancal Tomates 1',
     width: 120,
     height: 240,
+    shape: buildRectangleShape(),
     position: buildBedPosition(),
     rotation: 90,
     netOrientation: 135,
@@ -51,6 +53,7 @@ export function buildUnplacedBed(
     name: 'Bancal Vivero Auxiliar',
     width: 80,
     height: 120,
+    shape: buildRectangleShape(),
     position: null,
     rotation: 0,
     ...overrides

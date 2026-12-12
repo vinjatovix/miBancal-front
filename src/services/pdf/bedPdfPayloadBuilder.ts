@@ -1,8 +1,5 @@
 import type { ResolvedBed } from '../../components/beds/layout/utils/layoutTypes';
-import {
-  aabbOf,
-  rotatedRectVertices
-} from '../../components/beds/layout/utils/layoutGeometry';
+import { bedsAabb } from '../../shared/utils/bedShape/footprintOverlap';
 import { calculateNetAzimuth } from '../../components/beds/layout/utils/cardinalGeometry';
 import type { LocationLayoutResponse } from '../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../types/PlantInstance/plantPlacementTypes';
@@ -27,7 +24,7 @@ export interface ExportLocationPdfParams {
 }
 
 function unionBounds(beds: readonly ResolvedBed[]): LocationOverviewBounds {
-  return aabbOf(beds.flatMap((bed) => rotatedRectVertices(bed)));
+  return bedsAabb(beds);
 }
 
 function toOverviewBed(bed: ResolvedBed): LocationOverviewBedItem {
@@ -36,6 +33,7 @@ function toOverviewBed(bed: ResolvedBed): LocationOverviewBedItem {
     name: bed.name,
     widthCm: bed.width,
     heightCm: bed.height,
+    shape: bed.shape,
     position: bed.position,
     rotation: bed.rotation
   };

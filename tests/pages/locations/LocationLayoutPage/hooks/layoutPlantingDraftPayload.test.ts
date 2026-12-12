@@ -99,6 +99,27 @@ describe('buildSavePayload', () => {
     expect([...payload.affectedBedIds]).toEqual([BED_B]);
   });
 
+  it('keeps the seeded status of a creation in a seedbed', () => {
+    const created = [
+      buildCropPlacementItem({
+        id: 'draft-1',
+        bedId: BED_A,
+        growthStatus: 'seeded',
+        isNew: true
+      })
+    ];
+
+    const payload = buildSavePayload(
+      created,
+      new Map(),
+      NO_REMOVALS,
+      NO_STATUS_CHANGES,
+      serverById
+    );
+
+    expect(payload.creationsByBed.get(BED_A)?.[0].growthStatus).toBe('seeded');
+  });
+
   it('creates a crop as planted when its draft status is unknown', () => {
     const created = [
       buildCropPlacementItem({

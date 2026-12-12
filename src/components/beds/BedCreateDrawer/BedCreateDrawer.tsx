@@ -5,9 +5,20 @@ import { t } from '../../../i18n/core/t';
 import { useBedMutations } from '../../../pages/beds/hooks/useBedMutations';
 import { mapBedError } from '../../../pages/beds/utils/mapBedError';
 import {
+  applyShapeKindChange,
+  withoutShapeErrors
+} from '../../../pages/beds/utils/applyShapeKindChange';
+import { buildCreateBedRequest } from '../../../pages/beds/utils/buildCreateBedRequest';
+import {
   validateBedForm,
-  type BedFormErrors
+  type BedFormData,
+  type BedFormErrors,
+  type BedFormField
 } from '../../../pages/beds/utils/validateBedForm';
+import type { KnownBedShapeKind } from '../../../types/Bed/BedShape';
+import BedEditField from '../BedEditDrawer/BedEditField';
+import BedClassificationFields from '../BedForm/BedClassificationFields';
+import BedShapeFields from '../BedForm/BedShapeFields';
 import LocationQuickCreateModal from '../LocationQuickCreateModal/LocationQuickCreateModal';
 import { getLocationList } from '../../../services/locations.service';
 import type { LocationListRequest } from '../../../services/locationListQuery';
@@ -31,6 +42,20 @@ const LOCATIONS_REQUEST: LocationListRequest = {
   sort: { field: 'name', direction: 'asc' }
 };
 
+function emptyForm(locationId?: string): BedFormData {
+  return {
+    name: '',
+    shapeKind: 'rectangle',
+    width: '',
+    height: '',
+    diameter: '',
+    depth: '',
+    locationId: locationId ?? '',
+    bedType: '',
+    environment: ''
+  };
+}
+
 export default function BedCreateDrawer({
   isOpen,
   onClose,
@@ -42,11 +67,7 @@ export default function BedCreateDrawer({
   const { create } = useBedMutations();
   const { showErrorToast } = useToast();
 
-  const [name, setName] = useState('');
-  const [width, setWidth] = useState('');
-  const [height, setHeight] = useState('');
-  const [depth, setDepth] = useState('');
-  const [locationId, setLocationId] = useState(initialLocationId ?? '');
+  const [values, setValues] = useState(() => emptyForm(initialLocationId));
   const [errors, setErrors] = useState<BedFormErrors>({});
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
@@ -58,12 +79,21 @@ export default function BedCreateDrawer({
 
   const locations = locationsResponse?.data ?? [];
 
+  const changeField = <K extends BedFormField>(
+    field: K,
+    value: BedFormData[K]
+  ) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
+
+  const changeShapeKind = (kind: KnownBedShapeKind) => {
+    setValues((prev) => applyShapeKindChange(prev, kind));
+    setErrors(withoutShapeErrors);
+  };
+
   const handleClose = () => {
-    setName('');
-    setWidth('');
-    setHeight('');
-    setDepth('');
-    setLocationId(initialLocationId ?? '');
+    setValues(emptyForm(initialLocationId));
     setErrors({});
     setIsLocationModalOpen(false);
     onClose();
@@ -71,7 +101,7 @@ export default function BedCreateDrawer({
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
-    const result = validateBedForm({ name, width, height, depth, locationId });
+    const result = validateBedForm(values);
 
     if (!result.isValid) {
       setErrors(result.errors);
@@ -80,19 +110,14 @@ export default function BedCreateDrawer({
 
     const newBedId = crypto.randomUUID();
     try {
-      const created = await create.mutateAsync({
-        id: newBedId,
-        name: name.trim(),
-        width: Number(width),
-        height: Number(height),
-        depth: Number(depth),
-        locationId: locationId.trim()
-      });
+      const created = await create.mutateAsync(
+        buildCreateBedRequest(values, newBedId)
+      );
 
       onCreated(created?.bed?.id ?? newBedId);
       onClose();
     } catch (error) {
-      const mapped = mapBedError(error);
+      const mapped = mapBedError(error, { shapeKind: values.shapeKind });
       if (mapped.isHandled) {
         setErrors(mapped.fieldErrors);
         return;
@@ -103,7 +128,7 @@ export default function BedCreateDrawer({
 
   const handleLocationCreated = (newLocId?: string) => {
     if (newLocId) {
-      setLocationId(newLocId);
+      changeField('locationId', newLocId);
     }
     setIsLocationModalOpen(false);
   };
@@ -147,115 +172,30 @@ export default function BedCreateDrawer({
               onSubmit={handleSubmit}
               noValidate
             >
-              <div className="bed-create-drawer__field">
-                <label htmlFor="bed-name" className="bed-create-drawer__label">
-                  {t('bed.form.name_label')}
-                </label>
-                <input
-                  id="bed-name"
-                  type="text"
-                  className={`bed-create-drawer__input ${
-                    errors.name ? 'bed-create-drawer__input--error' : ''
-                  }`}
-                  placeholder={t('bed.form.name_placeholder')}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (errors.name) {
-                      setErrors((prev) => ({ ...prev, name: undefined }));
-                    }
-                  }}
-                />
-                {errors.name && (
-                  <span className="bed-create-drawer__error-text">
-                    {t(errors.name as Parameters<typeof t>[0])}
-                  </span>
-                )}
-              </div>
+              <BedEditField
+                id="bed-name"
+                type="text"
+                labelKey="bed.form.name_label"
+                placeholderKey="bed.form.name_placeholder"
+                value={values.name}
+                error={errors.name}
+                onChange={(value) => changeField('name', value)}
+              />
 
-              <div className="bed-create-drawer__field">
-                <label htmlFor="bed-width" className="bed-create-drawer__label">
-                  {t('bed.form.width_label')}
-                </label>
-                <input
-                  id="bed-width"
-                  type="number"
-                  step="any"
-                  className={`bed-create-drawer__input ${
-                    errors.width ? 'bed-create-drawer__input--error' : ''
-                  }`}
-                  placeholder={t('bed.form.width_placeholder')}
-                  value={width}
-                  onChange={(e) => {
-                    setWidth(e.target.value);
-                    if (errors.width) {
-                      setErrors((prev) => ({ ...prev, width: undefined }));
-                    }
-                  }}
-                />
-                {errors.width && (
-                  <span className="bed-create-drawer__error-text">
-                    {t(errors.width as Parameters<typeof t>[0])}
-                  </span>
-                )}
-              </div>
+              <BedShapeFields
+                idPrefix="bed"
+                values={values}
+                errors={errors}
+                onShapeKindChange={changeShapeKind}
+                onFieldChange={changeField}
+              />
 
-              <div className="bed-create-drawer__field">
-                <label
-                  htmlFor="bed-height"
-                  className="bed-create-drawer__label"
-                >
-                  {t('bed.form.height_label')}
-                </label>
-                <input
-                  id="bed-height"
-                  type="number"
-                  step="any"
-                  className={`bed-create-drawer__input ${
-                    errors.height ? 'bed-create-drawer__input--error' : ''
-                  }`}
-                  placeholder={t('bed.form.height_placeholder')}
-                  value={height}
-                  onChange={(e) => {
-                    setHeight(e.target.value);
-                    if (errors.height) {
-                      setErrors((prev) => ({ ...prev, height: undefined }));
-                    }
-                  }}
-                />
-                {errors.height && (
-                  <span className="bed-create-drawer__error-text">
-                    {t(errors.height as Parameters<typeof t>[0])}
-                  </span>
-                )}
-              </div>
-
-              <div className="bed-create-drawer__field">
-                <label htmlFor="bed-depth" className="bed-create-drawer__label">
-                  {t('bed.form.depth_label')}
-                </label>
-                <input
-                  id="bed-depth"
-                  type="number"
-                  step="any"
-                  className={`bed-create-drawer__input ${
-                    errors.depth ? 'bed-create-drawer__input--error' : ''
-                  }`}
-                  placeholder={t('bed.form.depth_placeholder')}
-                  value={depth}
-                  onChange={(e) => {
-                    setDepth(e.target.value);
-                    if (errors.depth) {
-                      setErrors((prev) => ({ ...prev, depth: undefined }));
-                    }
-                  }}
-                />
-                {errors.depth && (
-                  <span className="bed-create-drawer__error-text">
-                    {t(errors.depth as Parameters<typeof t>[0])}
-                  </span>
-                )}
-              </div>
+              <BedClassificationFields
+                idPrefix="bed"
+                bedType={values.bedType}
+                environment={values.environment}
+                onChange={changeField}
+              />
 
               <div className="bed-create-drawer__field">
                 <label
@@ -269,13 +209,8 @@ export default function BedCreateDrawer({
                   className={`bed-create-drawer__select ${
                     errors.locationId ? 'bed-create-drawer__select--error' : ''
                   }`}
-                  value={locationId}
-                  onChange={(e) => {
-                    setLocationId(e.target.value);
-                    if (errors.locationId) {
-                      setErrors((prev) => ({ ...prev, locationId: undefined }));
-                    }
-                  }}
+                  value={values.locationId}
+                  onChange={(e) => changeField('locationId', e.target.value)}
                 >
                   <option value="">
                     {t('bed.form.location_select_placeholder')}

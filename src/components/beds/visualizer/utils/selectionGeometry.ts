@@ -5,7 +5,8 @@ import type {
   MarqueeBox
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import { calculateDistance, COLLISION_EPSILON_CM } from './spatialCollisions';
+import { COLLISION_EPSILON_CM } from '../../../../shared/utils/bedShape/bedShapeTypes';
+import { calculateDistance } from './spatialCollisions';
 
 export function computeMarqueeBox(
   start: Coordinates,

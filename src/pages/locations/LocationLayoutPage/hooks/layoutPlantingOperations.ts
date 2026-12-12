@@ -1,9 +1,16 @@
+import type { I18nKey } from '../../../../i18n/core/types';
 import {
   batchPlacePlantInstances,
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../services/plantInstances.service';
 import { sendPlantInstanceBatch } from '../../../../services/plantInstanceBatch';
+import {
+  occupiesSamePosition,
+  plantingRulesFor
+} from '../../../../shared/utils/bedPlantingRules';
+import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import type { ShapedBedSize } from '../../../../shared/utils/bedShape/bedShapeTypes';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import { runInSeries } from '../../../../shared/utils/runInSeries';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
@@ -11,6 +18,7 @@ import {
   evaluateCollision,
   evaluatePerimeter
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import type { BedType } from '../../../../types/Bed/Bed';
 import type {
   Coordinates,
   CropGrowthStatus
@@ -44,30 +52,79 @@ export interface LayoutCreateInput {
   readonly position: Coordinates;
 }
 
+export interface PlantingBed extends ShapedBedSize {
+  readonly bedType?: BedType;
+}
+
+export interface StoredPlacementEvaluation {
+  readonly hasCollision: boolean;
+  readonly isOutOfBounds: boolean;
+  readonly isSamePosition?: boolean;
+}
+
+interface SpatialObstacle {
+  readonly x: number;
+  readonly y: number;
+  readonly vitalRadius: number;
+}
+
+type ObstacleTest = (
+  position: Coordinates,
+  vitalRadius: number,
+  obstacle: SpatialObstacle
+) => boolean;
+
+const collidesWithSpacing: ObstacleTest = (position, vitalRadius, obstacle) =>
+  evaluateCollision({ x: position.x, y: position.y, vitalRadius }, obstacle);
+
+const sharesPosition: ObstacleTest = (position, _, obstacle) =>
+  occupiesSamePosition(position, obstacle);
+
+function obstacleTestFor(bed: PlantingBed): ObstacleTest {
+  return plantingRulesFor(bed.bedType).enforcesSpacing
+    ? collidesWithSpacing
+    : sharesPosition;
+}
+
+function toObstacle(crop: CropPlacementItem): SpatialObstacle {
+  return {
+    x: crop.position.x,
+    y: crop.position.y,
+    vitalRadius: crop.vitalRadius
+  };
+}
+
+export function collisionAnnouncementKey(
+  evaluation: StoredPlacementEvaluation
+): I18nKey {
+  return evaluation.isSamePosition
+    ? 'bed.placement.same_position'
+    : 'bed.placement.announce_collision';
+}
+
 export function evaluateStoredPlacement(
-  bed: { readonly width: number; readonly height: number },
+  bed: PlantingBed,
   stored: Coordinates,
   vitalRadius: number,
   crops: readonly CropPlacementItem[],
   ignoreCropId?: string
-): { readonly hasCollision: boolean; readonly isOutOfBounds: boolean } {
+): StoredPlacementEvaluation {
   const perimeter = evaluatePerimeter(
     { id: '__candidate__', x: stored.x, y: stored.y, vitalRadius },
-    { width: bed.width, height: bed.height }
+    bed
   );
+  const collides = obstacleTestFor(bed);
   const hasCollision = spaceOccupyingCrops(crops).some(
     (crop) =>
       crop.id !== ignoreCropId &&
-      evaluateCollision(
-        { x: stored.x, y: stored.y, vitalRadius },
-        {
-          x: crop.position.x,
-          y: crop.position.y,
-          vitalRadius: crop.vitalRadius
-        }
-      )
+      collides(stored, vitalRadius, toObstacle(crop))
   );
-  return { hasCollision, isOutOfBounds: !perimeter.isCenterInside };
+  return {
+    hasCollision,
+    isOutOfBounds: !perimeter.isCenterInside,
+    isSamePosition:
+      hasCollision && !plantingRulesFor(bed.bedType).enforcesSpacing
+  };
 }
 
 export async function batchCreateCrops(
@@ -146,51 +203,32 @@ const DUPLICATE_SEARCH_DIRECTIONS: readonly Coordinates[] = [
   { x: -1, y: -1 }
 ];
 
-interface SpatialObstacle {
-  readonly x: number;
-  readonly y: number;
-  readonly vitalRadius: number;
-}
-
-function isCenterInsideBed(
-  position: Coordinates,
-  bed: { readonly width: number; readonly height: number }
-): boolean {
-  return (
-    position.x >= 0 &&
-    position.x <= bed.width &&
-    position.y >= 0 &&
-    position.y <= bed.height
-  );
-}
-
-function collidesWithObstacles(
-  position: Coordinates,
-  vitalRadius: number,
-  obstacles: readonly SpatialObstacle[]
-): boolean {
-  return obstacles.some((obstacle) =>
-    evaluateCollision({ x: position.x, y: position.y, vitalRadius }, obstacle)
-  );
+function duplicateStep(bed: PlantingBed, vitalRadius: number): number {
+  return plantingRulesFor(bed.bedType).enforcesSpacing
+    ? 2 * vitalRadius + DUPLICATE_MARGIN_CM
+    : DUPLICATE_MARGIN_CM;
 }
 
 function findFreeDuplicatePosition(
   origin: Coordinates,
   vitalRadius: number,
-  bed: { readonly width: number; readonly height: number },
+  bed: PlantingBed,
   obstacles: readonly SpatialObstacle[]
 ): Coordinates | null {
-  const step = 2 * vitalRadius + DUPLICATE_MARGIN_CM;
+  const step = duplicateStep(bed, vitalRadius);
+  const collides = obstacleTestFor(bed);
   for (let ring = 1; ring <= MAX_DUPLICATE_PLACEMENT_RINGS; ring += 1) {
     for (const direction of DUPLICATE_SEARCH_DIRECTIONS) {
       const candidate = {
         x: origin.x + direction.x * step * ring,
         y: origin.y + direction.y * step * ring
       };
-      if (!isCenterInsideBed(candidate, bed)) {
+      if (!isLocalPointInBed(bed, candidate)) {
         continue;
       }
-      if (collidesWithObstacles(candidate, vitalRadius, obstacles)) {
+      if (
+        obstacles.some((obstacle) => collides(candidate, vitalRadius, obstacle))
+      ) {
         continue;
       }
       return candidate;
@@ -201,7 +239,7 @@ function findFreeDuplicatePosition(
 
 export function computeDuplicatePlacements(
   cropsToDuplicate: readonly CropPlacementItem[],
-  bed: { readonly width: number; readonly height: number },
+  bed: PlantingBed,
   existingCrops: readonly CropPlacementItem[] = []
 ): readonly LayoutCreateInput[] {
   const obstaclesByBed = new Map<string, SpatialObstacle[]>();
@@ -215,11 +253,7 @@ export function computeDuplicatePlacements(
     ...spaceOccupyingCrops(existingCrops),
     ...cropsToDuplicate
   ]) {
-    seedObstacle(crop.bedId, {
-      x: crop.position.x,
-      y: crop.position.y,
-      vitalRadius: crop.vitalRadius
-    });
+    seedObstacle(crop.bedId, toObstacle(crop));
   }
 
   const placements: LayoutCreateInput[] = [];

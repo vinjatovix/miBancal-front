@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
+import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
 import type {
   LayoutMode,
@@ -97,7 +98,9 @@ export default function LocationLayoutTopStack({
           bedName={selectedBed.name}
           {...(isPosition
             ? {
-                onRotate: () => editor.rotateBedBy(selectedBed.id, 90),
+                onRotate: canRotateBed(selectedBed)
+                  ? () => editor.rotateBedBy(selectedBed.id, 90)
+                  : undefined,
                 onUnplace: editor.unplaceSelected,
                 onEdit: () => bedActions.setIsEditOpen(true),
                 onDelete: () => bedActions.setIsDeleteOpen(true)
@@ -147,6 +150,7 @@ export default function LocationLayoutTopStack({
       {isPlanting && placement.toolMode === 'brush' && (
         <LayoutBrushPatternBar
           activePattern={placement.brushPattern}
+          allowsPatterns={placement.brushAllowsPatterns}
           onSelectPattern={placement.setBrushPattern}
           disabled={placement.isSaving}
           isMobile={isMobile}

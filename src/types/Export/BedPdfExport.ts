@@ -1,3 +1,5 @@
+import type { BedShape } from '../Bed/BedShape';
+
 export interface PdfGridLayer {
   readonly key: string;
   readonly stepCm: number;
@@ -53,6 +55,7 @@ export interface LocationOverviewBedItem {
   readonly name: string;
   readonly widthCm: number;
   readonly heightCm: number;
+  readonly shape: BedShape;
   readonly position: { readonly x: number; readonly y: number };
   readonly rotation: number;
 }

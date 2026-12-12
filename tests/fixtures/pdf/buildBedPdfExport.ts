@@ -27,6 +27,7 @@ export function buildResolvedBed(
     name: 'Bancal Sur',
     width: 400,
     height: 200,
+    shape: { kind: 'rectangle' },
     position: { x: 0, y: 0 },
     rotation: 0,
     ...overrides

@@ -14,6 +14,7 @@ import {
   buildPlacedBed,
   buildUnplacedBed
 } from '../../../../fixtures/locations/buildLocationLayout';
+import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
@@ -234,6 +235,113 @@ describe('useLayoutEditor', () => {
       expect(toasts[1]).toMatchObject({
         variant: 'info'
       });
+    });
+  });
+});
+
+describe('useLayoutEditor with bed shapes', () => {
+  const ROUND_ID = '44444444-4444-4444-8444-444444444441';
+  const SQUARE_ID = '44444444-4444-4444-8444-444444444442';
+  const shapedLayout = buildLocationLayout({
+    placedBeds: [
+      buildPlacedBed({
+        id: ROUND_ID,
+        name: 'Redondo',
+        shape: buildCircleShape(),
+        width: 60,
+        height: 60,
+        position: { x: 300, y: 100 },
+        rotation: 30
+      }),
+      buildPlacedBed({
+        id: SQUARE_ID,
+        name: 'Cuadrado',
+        width: 8,
+        height: 8,
+        position: { x: 100, y: 100 },
+        rotation: 0
+      })
+    ],
+    unplacedBeds: []
+  });
+
+  function renderShapedEditor() {
+    const queryClient = createTestQueryClient();
+    const rendered = renderHook(
+      () => useLayoutEditor('loc-1', '"1"', shapedLayout),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>
+            <ToastProvider>{children}</ToastProvider>
+          </QueryClientProvider>
+        )
+      }
+    );
+    act(() => rendered.result.current.toggleGridSnap());
+    act(() => rendered.result.current.toggleNeighborSnap());
+    return rendered;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    toastStore.clearToasts();
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: shapedLayout,
+      etag: '"2"'
+    });
+  });
+
+  it('does not rotate a round bed', () => {
+    const { result } = renderShapedEditor();
+
+    act(() => result.current.rotateBedBy(ROUND_ID, 90));
+    act(() => result.current.selectBed(ROUND_ID));
+    act(() => result.current.setSelectedRotation(45));
+
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('marks both beds and blocks saving when a rectangle enters the circle', () => {
+    const { result } = renderShapedEditor();
+
+    act(() => result.current.moveBed(SQUARE_ID, 225, 25));
+    act(() => result.current.save());
+
+    expect(result.current.overlappingBedIds).toEqual([ROUND_ID, SQUARE_ID]);
+    expect(mockedUpdateBedsLayout).not.toHaveBeenCalled();
+    expect(toastStore.getSnapshot()[0]).toMatchObject({
+      variant: 'error',
+      message:
+        'Los bancales Redondo, Cuadrado se solapan. Revisa su posición; los cambios siguen pendientes.'
+    });
+  });
+
+  it('saves a rectangle placed in the free corner of the circle square', async () => {
+    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    const { result } = renderShapedEditor();
+
+    act(() => result.current.moveBed(SQUARE_ID, 200, 0));
+    act(() => result.current.save());
+
+    expect(result.current.overlappingBedIds).toEqual([]);
+    await waitFor(() => {
+      expect(mockedUpdateBedsLayout).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('sends a zero rotation for a round bed whatever its summary says', async () => {
+    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    const { result } = renderShapedEditor();
+
+    act(() => result.current.moveBed(ROUND_ID, 0, 200));
+    act(() => result.current.save());
+
+    await waitFor(() => {
+      expect(mockedUpdateBedsLayout).toHaveBeenCalledWith(
+        'loc-1',
+        [{ id: ROUND_ID, position: { x: 300, y: 300 }, rotation: 0 }],
+        '"1"'
+      );
     });
   });
 });

@@ -1,3 +1,5 @@
+import type { BedType } from '../Bed/Bed';
+import type { BedShape } from '../Bed/BedShape';
 import type {
   Coordinates,
   CropGrowthStatus
@@ -22,6 +24,8 @@ export interface PlacedBedSummary {
   readonly name: string;
   readonly width: number;
   readonly height: number;
+  readonly shape: BedShape;
+  readonly bedType?: BedType;
   readonly position: BedPosition;
   readonly rotation: number;
   readonly netOrientation: number;
@@ -33,6 +37,8 @@ export interface UnplacedBedSummary {
   readonly name: string;
   readonly width: number;
   readonly height: number;
+  readonly shape: BedShape;
+  readonly bedType?: BedType;
   readonly position: null;
   readonly rotation: number;
 }

@@ -84,6 +84,7 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         width: 120,
         height: 300,
         depth: 40,
+        shape: { kind: 'rectangle' },
         status: 'active',
         createdAt: CREATED_AT,
         updatedAt: UPDATED_AT

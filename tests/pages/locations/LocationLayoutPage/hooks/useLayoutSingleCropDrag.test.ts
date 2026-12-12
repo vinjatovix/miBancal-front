@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { evaluateStoredPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { useLayoutSingleCropDrag } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutSingleCropDrag';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
@@ -10,6 +11,7 @@ const bed: ResolvedBed = {
   name: 'Bancal A',
   width: 100,
   height: 100,
+  shape: { kind: 'rectangle' },
   position: { x: 0, y: 0 },
   rotation: 0
 };
@@ -205,5 +207,62 @@ describe('useLayoutSingleCropDrag long-press to drag', () => {
 
     act(() => result.current.endCropDrag({ x: 70, y: 70 }));
     expect(moveCrop).toHaveBeenCalledWith('crop-a1', { x: 70, y: 70 });
+  });
+});
+
+describe('useLayoutSingleCropDrag in a seedbed', () => {
+  const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+  const neighbour = buildCropPlacementItem({
+    id: 'crop-a2',
+    bedId: 'bed-a',
+    position: { x: 60, y: 50 },
+    vitalRadius: 10
+  });
+
+  function setupSeedbed() {
+    const crops = [crop, neighbour];
+    const moveCrop = vi.fn();
+    const onAnnounceError = vi.fn();
+    const utils = renderHook(() =>
+      useLayoutSingleCropDrag({
+        bedsById: new Map([['bed-a', seedbed]]),
+        cropsByBed: new Map([['bed-a', crops]]),
+        evaluateStored: (target, stored, vitalRadius, ignoreCropId) =>
+          evaluateStoredPlacement(
+            target,
+            stored,
+            vitalRadius,
+            crops,
+            ignoreCropId
+          ),
+        moveCrop,
+        setPreview: vi.fn(),
+        onSelectSingleCrop: vi.fn(),
+        onAnnounceError
+      })
+    );
+    return { ...utils, moveCrop, onAnnounceError };
+  }
+
+  it('moves a crop inside the spacing of another one', () => {
+    const { result, moveCrop, onAnnounceError } = setupSeedbed();
+
+    act(() => result.current.beginCropDrag('crop-a1', 'bed-a'));
+    act(() => result.current.endCropDrag({ x: 58, y: 50 }));
+
+    expect(moveCrop).toHaveBeenCalledWith('crop-a1', { x: 58, y: 50 });
+    expect(onAnnounceError).not.toHaveBeenCalled();
+  });
+
+  it('refuses the exact point of another crop', () => {
+    const { result, moveCrop, onAnnounceError } = setupSeedbed();
+
+    act(() => result.current.beginCropDrag('crop-a1', 'bed-a'));
+    act(() => result.current.endCropDrag({ x: 60, y: 50 }));
+
+    expect(moveCrop).not.toHaveBeenCalled();
+    expect(onAnnounceError).toHaveBeenCalledWith(
+      'Ya hay un cultivo en ese punto.'
+    );
   });
 });

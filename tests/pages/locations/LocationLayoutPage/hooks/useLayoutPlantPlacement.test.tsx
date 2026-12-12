@@ -34,6 +34,7 @@ const bed: ResolvedBed = {
   name: 'Bancal A',
   width: 100,
   height: 100,
+  shape: { kind: 'rectangle' },
   position: { x: 0, y: 0 },
   rotation: 0
 };

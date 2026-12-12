@@ -10,6 +10,10 @@ import {
 import { pointerKind } from '../../../../components/beds/layout/utils/pointerThreshold';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import {
+  collisionAnnouncementKey,
+  type StoredPlacementEvaluation
+} from './layoutPlantingOperations';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 
 export interface UseLayoutSingleCropDragParams {
@@ -20,7 +24,7 @@ export interface UseLayoutSingleCropDragParams {
     stored: Coordinates,
     vitalRadius: number,
     ignoreCropId?: string
-  ) => { readonly hasCollision: boolean; readonly isOutOfBounds: boolean };
+  ) => StoredPlacementEvaluation;
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly setPreview: (preview: LayoutPlacementPreview | null) => void;
   readonly onSelectSingleCrop: (cropId: string) => void;
@@ -122,7 +126,7 @@ export function useLayoutSingleCropDrag({
         return;
       }
       if (evaluation.hasCollision) {
-        onAnnounceError(t('bed.placement.announce_collision'));
+        onAnnounceError(t(collisionAnnouncementKey(evaluation)));
         return;
       }
       moveCrop(crop.id, local);

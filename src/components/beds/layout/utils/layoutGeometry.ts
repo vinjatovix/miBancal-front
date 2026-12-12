@@ -1,3 +1,5 @@
+import type { BedPlacement } from '../../../../shared/utils/bedShape/bedShapeTypes';
+import { bedsAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
 import type { ViewportCoordinates } from './viewportTransition';
 
@@ -25,7 +27,7 @@ export interface ViewBoxInput {
     readonly width: number | null;
     readonly height: number | null;
   };
-  readonly placedBeds: readonly RotatedRectInput[];
+  readonly placedBeds: readonly BedPlacement[];
   readonly margin?: number;
 }
 
@@ -124,11 +126,6 @@ export function diffAdjustedBedIds(
     .map((item) => item.id);
 }
 
-function placedBedsBox(beds: readonly RotatedRectInput[]): BoundingBox {
-  const vertices = beds.flatMap((bed) => rotatedRectVertices(bed));
-  return aabbOf(vertices);
-}
-
 function toViewBox(
   minX: number,
   minY: number,
@@ -150,7 +147,7 @@ export function computeViewBox(input: ViewBoxInput): string {
     return toViewBox(-margin, -margin, DEFAULT_EXTENT, DEFAULT_EXTENT);
   }
 
-  const box = placedBedsBox(input.placedBeds);
+  const box = bedsAabb(input.placedBeds);
   return toViewBox(
     box.minX - margin,
     box.minY - margin,

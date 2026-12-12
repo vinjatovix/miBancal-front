@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import {
@@ -18,10 +18,16 @@ import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
+import { buildUnknownShape } from '../../../fixtures/beds/buildBedShape';
 import {
   buildLocationLayout,
-  buildLocationLayoutSummary
+  buildLocationLayoutSummary,
+  buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import {
+  restorePointerCapture,
+  stubPointerCapture
+} from '../../../test-utils/pointerCapture';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -733,5 +739,49 @@ describe('LocationLayoutPage', () => {
     expect(
       await screen.findByText('Disposición guardada.')
     ).toBeInTheDocument();
+  });
+
+  it('draws, selects and drags a bed with an unknown shape as its rectangle', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    stubPointerCapture();
+    onTestFinished(() => {
+      consoleError.mockRestore();
+      restorePointerCapture();
+    });
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: buildLocationLayout({
+        placedBeds: [
+          buildPlacedBed({
+            name: 'Bancal Poligonal',
+            shape: buildUnknownShape(),
+            rotation: 0
+          })
+        ],
+        unplacedBeds: []
+      }),
+      etag: '"1"'
+    });
+    const user = userEvent.setup();
+
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    const bed = await screen.findByRole('button', {
+      name: 'Bancal Bancal Poligonal, 120 por 240 centímetros'
+    });
+    expect(bed.querySelector('polygon')).not.toBeNull();
+
+    const mouse = { pointerId: 1, pointerType: 'mouse' };
+    fireEvent.pointerDown(bed, { ...mouse, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(bed, { ...mouse, clientX: 40, clientY: 30 });
+    fireEvent.pointerUp(bed, { ...mouse, clientX: 40, clientY: 30 });
+
+    expect(
+      await screen.findByRole('button', { name: 'Editar bancal' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
+    ).toBeEnabled();
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });

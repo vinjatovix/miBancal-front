@@ -10,6 +10,7 @@ const MOCK_BEDS: readonly ResolvedBed[] = [
     name: 'Bancal A',
     width: 200,
     height: 100,
+    shape: { kind: 'rectangle' },
     position: { x: 50, y: 50 },
     rotation: 0
   }

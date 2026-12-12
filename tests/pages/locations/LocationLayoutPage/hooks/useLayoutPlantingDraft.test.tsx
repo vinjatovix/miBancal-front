@@ -943,3 +943,78 @@ describe('useLayoutPlantingDraft removals with a reason', () => {
     expect(mockedBatchUpdate).not.toHaveBeenCalled();
   });
 });
+
+describe('useLayoutPlantingDraft initial growth status', () => {
+  const lettuce = {
+    bedId: BED_ID,
+    plantId: 'plant-1',
+    commonName: 'Lechuga',
+    vitalRadius: 20,
+    position: { x: 10, y: 10 }
+  };
+
+  function renderTypedDraft(bedType?: 'seedbed' | 'in_ground') {
+    return renderHook(() =>
+      useLayoutPlantingDraft({
+        cropsByBed: buildServer([]),
+        invalidateBeds: vi.fn().mockResolvedValue(undefined),
+        bedsById: new Map([[BED_ID, { bedType }]])
+      })
+    );
+  }
+
+  async function saveAndReadStatuses(
+    result: ReturnType<typeof renderTypedDraft>['result']
+  ): Promise<readonly (CropGrowthStatus | undefined)[]> {
+    mockedBatchPlace.mockResolvedValue({ data: [] });
+    await act(async () => {
+      await result.current.save();
+    });
+    return mockedBatchPlace.mock.calls[0][0].items.map(
+      (item) => item.growthStatus
+    );
+  }
+
+  it('sows crops of a seedbed as seeded', async () => {
+    const { result } = renderTypedDraft('seedbed');
+
+    act(() => {
+      result.current.addCrops([
+        lettuce,
+        { ...lettuce, position: { x: 11, y: 10 } }
+      ]);
+    });
+
+    expect(
+      result.current.effectiveCropsByBed
+        .get(BED_ID)
+        ?.map((crop) => crop.growthStatus)
+    ).toEqual(['seeded', 'seeded']);
+    expect(await saveAndReadStatuses(result)).toEqual(['seeded', 'seeded']);
+  });
+
+  it('sends the status the user chose for a new crop of a seedbed', async () => {
+    const { result } = renderTypedDraft('seedbed');
+    let id = '';
+
+    act(() => {
+      id = result.current.addCrop(lettuce);
+    });
+    act(() => result.current.setCropStatuses([{ id, status: 'growing' }]));
+
+    expect(await saveAndReadStatuses(result)).toEqual(['growing']);
+  });
+
+  it.each([['in_ground' as const], [undefined]])(
+    'plants crops of a %s bed as planted',
+    async (bedType) => {
+      const { result } = renderTypedDraft(bedType);
+
+      act(() => {
+        result.current.addCrop(lettuce);
+      });
+
+      expect(await saveAndReadStatuses(result)).toEqual(['planted']);
+    }
+  );
+});

@@ -19,6 +19,7 @@ import {
   calculateVitalRadius,
   type SpatialCrop
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
@@ -51,6 +52,21 @@ function toObstacles(
     y: crop.position.y,
     vitalRadius: crop.vitalRadius
   }));
+}
+
+function evaluateStroke(
+  bed: ResolvedBed,
+  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
+  rawPositions: readonly Coordinates[],
+  vitalRadius: number
+) {
+  return evaluatePermissiveBrushPlacement({
+    rawPositions,
+    vitalRadius,
+    existingCrops: toObstacles(cropsByBed.get(bed.id) ?? []),
+    bedDimensions: bed,
+    enforcesSpacing: plantingRulesFor(bed.bedType).enforcesSpacing
+  });
 }
 
 export function useLayoutBrushPlacement({
@@ -88,6 +104,17 @@ export function useLayoutBrushPlacement({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDrawing, cancelStroke]);
 
+  const activeBed = useMemo(
+    () => beds.find((bed) => bed.id === activeBedId) ?? null,
+    [beds, activeBedId]
+  );
+  const patternBed = strokeBed ?? activeBed;
+  const effectivePattern: BrushPatternType = plantingRulesFor(
+    patternBed?.bedType
+  ).allowsBrushPatterns
+    ? brushPattern
+    : 'individual';
+
   const directrix = useMemo(() => {
     if (!startPoint || !currentPoint) return null;
     return calculateDirectrix(startPoint, currentPoint);
@@ -95,30 +122,24 @@ export function useLayoutBrushPlacement({
 
   const rawPositions = useMemo(() => {
     if (!directrix || !activePlant) return [];
-    if (brushPattern === 'individual') {
+    if (effectivePattern === 'individual') {
       return [{ x: directrix.end.x, y: directrix.end.y }];
     }
     const spacing = resolveBrushStepSpacing(activePlant.traits.spacingCm?.min);
-    if (brushPattern === 'double-row') {
+    if (effectivePattern === 'double-row') {
       return generateDoubleRowPositions(directrix, spacing);
     }
-    if (brushPattern === 'staggered-triangle') {
+    if (effectivePattern === 'staggered-triangle') {
       return generateStaggeredTrianglePositions(directrix, spacing);
     }
     return generateSingleRowPositions(directrix, spacing);
-  }, [directrix, activePlant, brushPattern]);
+  }, [directrix, activePlant, effectivePattern]);
 
   const candidates = useMemo((): readonly BrushCandidatePosition[] => {
     if (rawPositions.length === 0 || !activePlant || !strokeBed) return [];
-    const spatialCrops = toObstacles(cropsByBed.get(strokeBed.id) ?? []);
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
-    const result = evaluatePermissiveBrushPlacement({
-      rawPositions,
-      vitalRadius,
-      existingCrops: spatialCrops,
-      bedDimensions: { width: strokeBed.width, height: strokeBed.height }
-    });
-    return result.candidates;
+    return evaluateStroke(strokeBed, cropsByBed, rawPositions, vitalRadius)
+      .candidates;
   }, [rawPositions, activePlant, strokeBed, cropsByBed]);
 
   const handlePointerDown = useCallback(
@@ -163,14 +184,13 @@ export function useLayoutBrushPlacement({
       return;
     }
 
-    const spatialCrops = toObstacles(cropsByBed.get(strokeBed.id) ?? []);
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
-    const result = evaluatePermissiveBrushPlacement({
+    const result = evaluateStroke(
+      strokeBed,
+      cropsByBed,
       rawPositions,
-      vitalRadius,
-      existingCrops: spatialCrops,
-      bedDimensions: { width: strokeBed.width, height: strokeBed.height }
-    });
+      vitalRadius
+    );
 
     if (result.accepted.length > 0) {
       addCrops(
@@ -219,7 +239,9 @@ export function useLayoutBrushPlacement({
   ]);
 
   return {
-    brushPattern,
+    brushPattern: effectivePattern,
+    allowsBrushPatterns: plantingRulesFor(activeBed?.bedType)
+      .allowsBrushPatterns,
     setBrushPattern,
     isDrawing,
     strokeBedId: strokeBed?.id ?? null,

@@ -23,6 +23,7 @@ const selectedBed: ResolvedBed = {
   name: 'Bancal Norte',
   width: 120,
   height: 240,
+  shape: { kind: 'rectangle' },
   position: { x: 10, y: 20 },
   rotation: 0
 };
@@ -79,6 +80,7 @@ describe('LocationLayoutContextPanel in position mode', () => {
               name: 'Bancal Sur',
               width: 80,
               height: 100,
+              shape: { kind: 'rectangle' },
               position: null,
               rotation: 0
             }

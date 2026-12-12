@@ -12,6 +12,7 @@ const bed: ResolvedBed = {
   name: 'Bancal A',
   width: 100,
   height: 100,
+  shape: { kind: 'rectangle' },
   position: { x: 0, y: 0 },
   rotation: 0
 };
@@ -204,4 +205,43 @@ describe('useLayoutBrushPlacement', () => {
       expect(addCrops.mock.calls[0][0]).toHaveLength(valid);
     }
   );
+});
+
+describe('useLayoutBrushPlacement in a seedbed', () => {
+  const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+  const sown = buildCropPlacementItem({
+    id: 'sown',
+    bedId: 'bed-a',
+    position: { x: 85, y: 50 },
+    vitalRadius: 10
+  });
+
+  it('turns a row pattern into individual when the active bed is a seedbed', () => {
+    const { result } = setup({ beds: [seedbed], activeBedId: 'bed-a' });
+
+    expect(result.current.brushPattern).toBe('individual');
+    expect(result.current.allowsBrushPatterns).toBe(false);
+  });
+
+  it('keeps the row pattern and offers every pattern in a bed in the ground', () => {
+    const { result } = setup({ activeBedId: 'bed-a' });
+
+    expect(result.current.brushPattern).toBe('single-row');
+    expect(result.current.allowsBrushPatterns).toBe(true);
+  });
+
+  it('places one plant inside the spacing of another when a stroke starts in a seedbed', () => {
+    const { result, addCrops } = setup({
+      beds: [seedbed],
+      cropsByBed: new Map([['bed-a', [sown]]])
+    });
+
+    drawStroke(result);
+    act(() => result.current.handlePointerUp());
+
+    expect(addCrops).toHaveBeenCalledTimes(1);
+    expect(addCrops.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ position: { x: 90, y: 50 } })
+    ]);
+  });
 });

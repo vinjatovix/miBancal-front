@@ -1,10 +1,12 @@
 import type { jsPDF } from 'jspdf';
 
 import { t } from '../../../i18n/core/t';
+import type { Point } from '../../../components/beds/layout/utils/layoutGeometry';
 import {
-  rotatedRectVertices,
-  type Point
-} from '../../../components/beds/layout/utils/layoutGeometry';
+  bedCenter,
+  bedFootprint
+} from '../../../shared/utils/bedShape/bedShapeGeometry';
+import type { Footprint } from '../../../shared/utils/bedShape/bedShapeTypes';
 import { normalizeAngle } from '../../../components/beds/layout/utils/cardinalGeometry';
 import type {
   BedPdfExportOptions,
@@ -51,34 +53,46 @@ function createMapper(
   };
 }
 
+function drawFootprint(
+  doc: jsPDF,
+  footprint: Footprint,
+  mapper: PlanMapper
+): void {
+  if (footprint.type === 'circle') {
+    const center = mapper.toPage(footprint.center);
+    doc.circle(center.x, center.y, footprint.radius * mapper.box.scale, 'S');
+    return;
+  }
+  const corners = footprint.vertices.map(mapper.toPage);
+  corners.forEach((from, index) => {
+    const to = corners[(index + 1) % corners.length] ?? from;
+    doc.line(from.x, from.y, to.x, to.y);
+  });
+}
+
 function drawBed(
   doc: jsPDF,
   bed: LocationOverviewBedItem,
   mapper: PlanMapper
 ): void {
-  const corners = rotatedRectVertices({
+  const placement = {
+    shape: bed.shape,
     position: bed.position,
     width: bed.widthCm,
     height: bed.heightCm,
     rotation: bed.rotation
-  }).map(mapper.toPage);
+  };
+  const footprint = bedFootprint(placement);
 
   doc.setDrawColor(...PDF_INK);
   doc.setLineWidth(LINE_WEIGHT_CONTOUR_MM);
-  for (let index = 0; index < corners.length; index += 1) {
-    const from = corners[index];
-    const to = corners[(index + 1) % corners.length];
-    doc.line(from.x, from.y, to.x, to.y);
-  }
+  drawFootprint(doc, footprint, mapper);
 
-  const centerX =
-    corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length;
-  const centerY =
-    corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length;
+  const center = mapper.toPage(bedCenter(placement));
   doc.setTextColor(...PDF_INK_MUTED);
   doc.setFont(FONT_FAMILY, 'normal');
   doc.setFontSize(FONT_SIZE_LABEL_PT);
-  doc.text(bed.name, centerX, centerY, {
+  doc.text(bed.name, center.x, center.y, {
     align: 'center',
     baseline: 'middle'
   });

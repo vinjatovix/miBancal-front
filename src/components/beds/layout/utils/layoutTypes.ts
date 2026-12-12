@@ -1,3 +1,5 @@
+import type { BedType } from '../../../../types/Bed/Bed';
+import type { BedShape } from '../../../../types/Bed/BedShape';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
 import type { BedGridLayerKey } from '../../visualizer/utils/bedGridConfig';
 
@@ -24,6 +26,8 @@ export interface ResolvedBed {
   readonly name: string;
   readonly width: number;
   readonly height: number;
+  readonly shape: BedShape;
+  readonly bedType?: BedType;
   readonly position: BedPosition;
   readonly rotation: number;
 }

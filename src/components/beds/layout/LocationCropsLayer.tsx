@@ -6,6 +6,7 @@ import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacem
 import CropNodeCenterMark from './CropNodeCenterMark';
 import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
 import type { ResolvedBed } from './utils/layoutTypes';
+import { layoutBedTransform } from './utils/layoutBedPresentation';
 
 import './locationCropsLayer.css';
 
@@ -63,10 +64,7 @@ export default function LocationCropsLayer({
         const crops = cropsByBed.get(bed.id) ?? [];
         if (crops.length === 0) return null;
         return (
-          <g
-            key={`crops-${bed.id}`}
-            transform={`translate(${bed.position.x} ${bed.position.y}) rotate(${bed.rotation})`}
-          >
+          <g key={`crops-${bed.id}`} transform={layoutBedTransform(bed)}>
             {crops.map((crop) => {
               const local = crop.position;
 

@@ -1,3 +1,4 @@
+import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   BrushCandidatePosition,
@@ -8,6 +9,7 @@ import {
   evaluatePerimeter,
   type SpatialCrop
 } from './spatialCollisions';
+import type { ShapedBedSize } from '../../../../shared/utils/bedShape/bedShapeTypes';
 
 export const DEFAULT_BRUSH_SPACING_CM = 30;
 
@@ -169,7 +171,8 @@ export interface PermissiveBrushEvaluationParams {
   readonly rawPositions: readonly Coordinates[];
   readonly vitalRadius: number;
   readonly existingCrops: readonly SpatialCrop[];
-  readonly bedDimensions: { readonly width: number; readonly height: number };
+  readonly bedDimensions: ShapedBedSize;
+  readonly enforcesSpacing?: boolean;
 }
 
 export interface PermissiveBrushEvaluationResult {
@@ -183,6 +186,8 @@ export function evaluatePermissiveBrushPlacement(
   params: PermissiveBrushEvaluationParams
 ): PermissiveBrushEvaluationResult {
   const { rawPositions, vitalRadius, existingCrops, bedDimensions } = params;
+  const collides =
+    params.enforcesSpacing === false ? occupiesSamePosition : evaluateCollision;
   const accepted: Coordinates[] = [];
   const acceptedSpatial: SpatialCrop[] = [];
   const candidates: BrushCandidatePosition[] = [];
@@ -210,7 +215,7 @@ export function evaluatePermissiveBrushPlacement(
     }
 
     const collidesWithFixed = existingCrops.some((crop) =>
-      evaluateCollision(candidatePoint, crop)
+      collides(candidatePoint, crop)
     );
     if (collidesWithFixed) {
       candidates.push({
@@ -225,7 +230,7 @@ export function evaluatePermissiveBrushPlacement(
     }
 
     const collidesWithAccepted = acceptedSpatial.some((crop) =>
-      evaluateCollision(candidatePoint, crop)
+      collides(candidatePoint, crop)
     );
     if (collidesWithAccepted) {
       candidates.push({

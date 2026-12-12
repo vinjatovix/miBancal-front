@@ -303,7 +303,7 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       const { result } = setupWithRealDraft([finalCrop]);
       const placements = computeDuplicatePlacements(
         [finalCrop],
-        { width: 200, height: 200 },
+        { width: 200, height: 200, shape: { kind: 'rectangle' } },
         [finalCrop]
       );
 
@@ -494,7 +494,7 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       const { result } = setupWithRealDraft();
       const placeOnRetiredSpot = () =>
         evaluateStoredPlacement(
-          { width: 200, height: 200 },
+          { width: 200, height: 200, shape: { kind: 'rectangle' } },
           serverCrop.position,
           serverCrop.vitalRadius,
           cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)

@@ -6,6 +6,10 @@ import type { BedViewportState } from '../../../../src/components/beds/visualize
 import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import type { ActiveAssociationLink } from '../../../../src/components/beds/associations/types/cropAssociationTypes';
+import {
+  buildCircleShape,
+  buildUnknownShape
+} from '../../../fixtures/beds/buildBedShape';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
 function buildViewport(): BedViewportState {
@@ -34,6 +38,7 @@ const BEDS: readonly ResolvedBed[] = [
     name: 'Tomates',
     width: 100,
     height: 50,
+    shape: { kind: 'rectangle' },
     position: { x: 0, y: 0 },
     rotation: 0
   },
@@ -42,6 +47,7 @@ const BEDS: readonly ResolvedBed[] = [
     name: 'Lechugas',
     width: 80,
     height: 80,
+    shape: { kind: 'rectangle' },
     position: { x: 200, y: 200 },
     rotation: 0
   }
@@ -670,5 +676,149 @@ describe('LocationLayoutCanvas bed outlook action', () => {
     expect(
       screen.queryByRole('toolbar', { name: 'Acciones de selección' })
     ).not.toBeInTheDocument();
+  });
+
+  describe('bed shapes', () => {
+    const ROUND: ResolvedBed = {
+      id: 'bed-round',
+      name: 'Aromáticas',
+      width: 60,
+      height: 60,
+      shape: buildCircleShape(),
+      position: { x: 100, y: 120 },
+      rotation: 30
+    };
+    const UNKNOWN: ResolvedBed = {
+      id: 'bed-unknown',
+      name: 'Poligonal',
+      width: 90,
+      height: 40,
+      shape: buildUnknownShape(),
+      position: { x: 10, y: 20 },
+      rotation: 30
+    };
+
+    function renderShapes(selectedId: string | null = null) {
+      return render(
+        <LocationLayoutCanvas
+          beds={[ROUND, UNKNOWN]}
+          viewBox="0 0 400 400"
+          label="Layout"
+          mode="read"
+          selectedId={selectedId}
+          northAngle={0}
+          showCardinalOrientation
+          viewport={buildViewport()}
+        />
+      );
+    }
+
+    function bedGroup(container: HTMLElement, id: string): Element {
+      const group = container.querySelector(`[data-bed-id="${id}"]`);
+      expect(group).not.toBeNull();
+      return group as Element;
+    }
+
+    it('draws a round bed as an unrotated circle of half its width', () => {
+      const { container } = renderShapes();
+      const group = bedGroup(container, 'bed-round');
+
+      const outline = group.querySelector(
+        'circle.location-layout-canvas__rect'
+      );
+      const hit = group.querySelector('circle.location-layout-canvas__bed-hit');
+
+      expect(outline?.getAttribute('r')).toBe('30');
+      expect(outline?.getAttribute('cx')).toBe('30');
+      expect(outline?.getAttribute('cy')).toBe('30');
+      expect(hit).not.toBeNull();
+      expect(group.querySelector('polygon')).toBeNull();
+      expect(outline?.parentElement?.getAttribute('transform')).toBe(
+        'translate(100 120) rotate(0)'
+      );
+    });
+
+    it('describes a round bed by its diameter', () => {
+      renderShapes();
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Bancal Aromáticas, redondo de 60 centímetros de diámetro'
+        })
+      ).toBeInTheDocument();
+    });
+
+    it('draws an unknown shape as its rotated rectangle', () => {
+      const { container } = renderShapes();
+      const group = bedGroup(container, 'bed-unknown');
+
+      const outline = group.querySelector(
+        'polygon.location-layout-canvas__rect'
+      );
+
+      expect(outline?.getAttribute('points')).toBe('0,0 90,0 90,40 0,40');
+      expect(outline?.parentElement?.getAttribute('transform')).toBe(
+        'translate(10 20) rotate(30)'
+      );
+    });
+
+    it('orients the cardinal labels of a round bed without rotation', () => {
+      const { container } = renderShapes('bed-round');
+
+      const labels = container.querySelector(
+        '.location-layout-canvas__cardinal-labels'
+      );
+
+      expect(labels?.getAttribute('transform')).toBe(
+        'translate(100 120) rotate(0)'
+      );
+    });
+
+    it.each([
+      ['does not offer', ROUND.id, 0],
+      ['offers', UNKNOWN.id, 1]
+    ])(
+      '%s the rotate action for the selected bed %s',
+      (_, selectedId, expected) => {
+        render(
+          <LocationLayoutCanvas
+            beds={[ROUND, UNKNOWN]}
+            viewBox="0 0 400 400"
+            label="Layout"
+            mode="position"
+            selectedId={selectedId}
+            viewport={buildViewport()}
+            onBedEdit={vi.fn()}
+          />
+        );
+
+        expect(
+          screen.getByRole('button', { name: /Editar bancal/i })
+        ).toBeInTheDocument();
+        expect(
+          screen.queryAllByRole('button', { name: /Rotar bancal/i })
+        ).toHaveLength(expected);
+      }
+    );
+
+    it('marks overlapping beds', () => {
+      const { container } = render(
+        <LocationLayoutCanvas
+          beds={[ROUND, UNKNOWN]}
+          overlappingBedIds={['bed-round']}
+          viewBox="0 0 400 400"
+          label="Layout"
+          mode="position"
+          viewport={buildViewport()}
+        />
+      );
+
+      expect(bedGroup(container, 'bed-round')).toHaveClass(
+        'location-layout-canvas__bed--overlapping'
+      );
+      expect(bedGroup(container, 'bed-unknown')).not.toHaveClass(
+        'location-layout-canvas__bed--overlapping'
+      );
+    });
   });
 });

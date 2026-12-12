@@ -119,3 +119,19 @@ describe('LayoutBrushPatternBar', () => {
     }
   });
 });
+
+describe('LayoutBrushPatternBar for a seedbed', () => {
+  it('offers only the individual pattern', () => {
+    render(
+      <LayoutBrushPatternBar
+        activePattern="individual"
+        allowsPatterns={false}
+        onSelectPattern={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.textContent)
+    ).toEqual(['Individual']);
+  });
+});

@@ -8,6 +8,7 @@ import {
   generateStaggeredTrianglePositions
 } from '../../../../../src/components/beds/visualizer/utils/brushGeometry';
 import type { SpatialCrop } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
+import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 
 describe('brushGeometry', () => {
   describe('calculateDirectrix', () => {
@@ -140,7 +141,11 @@ describe('brushGeometry', () => {
   });
 
   describe('evaluatePermissiveBrushPlacement', () => {
-    const bedDimensions = { width: 200, height: 100 };
+    const bedDimensions = {
+      width: 200,
+      height: 100,
+      shape: { kind: 'rectangle' }
+    };
     const vitalRadius = 15;
 
     it('accepts valid in-bounds positions with no collisions', () => {
@@ -222,6 +227,23 @@ describe('brushGeometry', () => {
       expect(result.candidates[0].isValid).toBe(true);
       expect(result.candidates[1].isValid).toBe(false);
       expect(result.candidates[1].omissionReason).toBe('collision');
+    });
+  });
+
+  describe('evaluatePermissiveBrushPlacement in a round bed', () => {
+    it('drops candidates outside the circle even inside its square', () => {
+      const result = evaluatePermissiveBrushPlacement({
+        rawPositions: [
+          { x: 4, y: 4 },
+          { x: 30, y: 30 }
+        ],
+        vitalRadius: 5,
+        existingCrops: [],
+        bedDimensions: { width: 60, height: 60, shape: buildCircleShape() }
+      });
+
+      expect(result.accepted).toEqual([{ x: 30, y: 30 }]);
+      expect(result.candidates[0]?.omissionReason).toBe('out_of_bounds');
     });
   });
 });

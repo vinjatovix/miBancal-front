@@ -102,6 +102,7 @@ function buildBeds(prefix: string, count: number): PlacedBedSummary[] {
     name: `Bancal ${twoDigits(index + 1)}`,
     width: BED_WIDTH_CM,
     height: BED_HEIGHT_CM,
+    shape: { kind: 'rectangle' },
     position: {
       x: 50 + (index % 5) * 250,
       y: 50 + Math.floor(index / 5) * 400

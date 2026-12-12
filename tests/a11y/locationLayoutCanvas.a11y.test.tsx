@@ -13,6 +13,7 @@ const BEDS: readonly ResolvedBed[] = [
     name: 'Tomates',
     width: 100,
     height: 50,
+    shape: { kind: 'rectangle' },
     position: { x: 0, y: 0 },
     rotation: 0
   },
@@ -21,6 +22,7 @@ const BEDS: readonly ResolvedBed[] = [
     name: 'Lechugas',
     width: 80,
     height: 80,
+    shape: { kind: 'rectangle' },
     position: { x: 200, y: 200 },
     rotation: 0
   }
@@ -64,4 +66,29 @@ describe('LocationLayoutCanvas a11y', () => {
       await expectNoAxeViolations(container);
     }
   );
+
+  it('has no axe violations with a selected round bed', async () => {
+    const round: ResolvedBed = {
+      id: 'bed-round',
+      name: 'Aromáticas',
+      width: 60,
+      height: 60,
+      shape: { kind: 'circle' },
+      position: { x: 100, y: 100 },
+      rotation: 0
+    };
+    const { container } = render(
+      <LocationLayoutCanvas
+        beds={[...BEDS, round]}
+        viewBox="0 0 400 400"
+        label="Plano de Huerto"
+        mode="position"
+        selectedId="bed-round"
+        viewport={buildViewport()}
+      />
+    );
+
+    expect(container.querySelector('circle')).not.toBeNull();
+    await expectNoAxeViolations(container);
+  });
 });
