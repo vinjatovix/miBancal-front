@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
+import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
@@ -28,6 +29,7 @@ import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
+import { useLayoutBedDuplication } from './hooks/useLayoutBedDuplication';
 import { useLayoutFullscreen } from './hooks/useLayoutFullscreen';
 import { useLayoutModeController } from './hooks/useLayoutModeController';
 import { useLayoutModeTransitions } from './hooks/useLayoutModeTransitions';
@@ -128,6 +130,15 @@ export default function LocationLayoutView({
     selectedBed
   );
 
+  const bedDuplication = useLayoutBedDuplication({
+    locationId: id,
+    layout,
+    editor,
+    placement,
+    selectedBed,
+    onFitToView: handleFitToView
+  });
+
   useLocationLayoutShortcuts({
     editor,
     placement,
@@ -180,6 +191,9 @@ export default function LocationLayoutView({
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
           onViewAnomalies={handleViewAnomalies}
+          onDuplicateBed={bedDuplication.onDuplicate}
+          duplicateDisabledReason={bedDuplication.blockedReason}
+          duplicating={bedDuplication.isRunning}
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -200,6 +214,9 @@ export default function LocationLayoutView({
             onSelectAssociationLink={associations.setInspectedLink}
             onInspectCrop={associations.setInspectedCropId}
             onViewBedAnomalies={handleViewAnomalies}
+            onDuplicateBed={bedDuplication.onDuplicate}
+            duplicateDisabledReason={bedDuplication.blockedReason}
+            duplicating={bedDuplication.isRunning}
             isMobile={isMobile}
             {...workspaceActions}
             onFitToView={handleFitToView}
@@ -253,6 +270,19 @@ export default function LocationLayoutView({
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
         {...bedActions.dialogProps}
+      />
+
+      <BedDuplicationDialog
+        phase={bedDuplication.duplication.phase}
+        isLoading={bedDuplication.duplication.isLoading}
+        bedName={bedDuplication.duplication.bedName}
+        hasLiveCrops={bedDuplication.duplication.hasLiveCrops}
+        progress={bedDuplication.duplication.progress}
+        result={bedDuplication.duplication.result}
+        onConfirm={(request) =>
+          void bedDuplication.duplication.confirm(request)
+        }
+        onClose={bedDuplication.duplication.close}
       />
 
       <LocationLayoutPlantingDialogs

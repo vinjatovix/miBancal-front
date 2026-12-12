@@ -61,10 +61,18 @@ function pickFieldErrors(
   }, {});
 }
 
+function isConcurrentModification(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === CONFLICT_STATUS &&
+    parseSpatialConflict(error.errors).cause === 'concurrentModification'
+  );
+}
+
 function conflictFieldErrors(
   error: ApiError,
   changesFootprint: boolean
-): BedFormErrors {
+): BedFormErrors | null {
   const conflictType = error.errors?.conflictType;
   if (parseSpatialConflict(error.errors).cause === 'bounds') {
     return { shapeKind: 'bed.form.errors.crops_outside_shape' };
@@ -72,22 +80,27 @@ function conflictFieldErrors(
   if (conflictType !== undefined || changesFootprint) {
     return { shapeKind: 'bed.form.errors.shape_overlaps_bed' };
   }
-  return { name: 'bed.form.errors.name_duplicate' };
+  return null;
 }
+
+const UNHANDLED: MappedBedError = {
+  fieldErrors: {},
+  isConflict: false,
+  isHandled: false
+};
 
 export function mapBedError(
   error: unknown,
   { changesFootprint = false, shapeKind = 'rectangle' }: MapBedErrorOptions = {}
 ): MappedBedError {
-  if (isPreconditionConflict(error)) {
+  if (isPreconditionConflict(error) || isConcurrentModification(error)) {
     return { fieldErrors: {}, isConflict: true, isHandled: true };
   }
   if (error instanceof ApiError && error.status === CONFLICT_STATUS) {
-    return {
-      fieldErrors: conflictFieldErrors(error, changesFootprint),
-      isConflict: false,
-      isHandled: true
-    };
+    const fieldErrors = conflictFieldErrors(error, changesFootprint);
+    return fieldErrors
+      ? { fieldErrors, isConflict: false, isHandled: true }
+      : UNHANDLED;
   }
   if (
     error instanceof ApiError &&
@@ -101,5 +114,5 @@ export function mapBedError(
       isHandled: Object.keys(fieldErrors).length > 0
     };
   }
-  return { fieldErrors: {}, isConflict: false, isHandled: false };
+  return UNHANDLED;
 }

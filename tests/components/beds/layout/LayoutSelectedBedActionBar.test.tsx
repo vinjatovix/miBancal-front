@@ -132,4 +132,37 @@ describe('LayoutSelectedBedActionBar', () => {
       screen.queryByRole('button', { name: new RegExp(name, 'i') })
     ).not.toBeInTheDocument();
   });
+
+  it('shows the duplicate action only when onDuplicate is provided', async () => {
+    const user = userEvent.setup();
+    const onDuplicate = vi.fn();
+    const { rerender } = render(
+      <LayoutSelectedBedActionBar {...buildProps()} />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Duplicar bancal' })
+    ).not.toBeInTheDocument();
+
+    rerender(<LayoutSelectedBedActionBar {...buildProps({ onDuplicate })} />);
+    await user.click(screen.getByRole('button', { name: 'Duplicar bancal' }));
+
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the duplicate action with an accessible reason', () => {
+    render(
+      <LayoutSelectedBedActionBar
+        {...buildProps({
+          onDuplicate: vi.fn(),
+          duplicateDisabledReason: 'Guarda los cambios antes de duplicar.'
+        })}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Duplicar bancal' });
+    expect(action).toBeDisabled();
+    expect(action).toHaveAccessibleDescription(
+      'Guarda los cambios antes de duplicar.'
+    );
+  });
 });

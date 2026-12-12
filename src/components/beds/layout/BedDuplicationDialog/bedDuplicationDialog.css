@@ -1,0 +1,56 @@
+.bed-duplication-dialog__form,
+.bed-duplication-dialog__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.bed-duplication-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.bed-duplication-dialog__field label {
+  font: var(--type-label-lg);
+}
+
+.bed-duplication-dialog__input {
+  width: 6rem;
+  padding: var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+}
+
+.bed-duplication-dialog__input[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+}
+
+.bed-duplication-dialog__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.bed-duplication-dialog__hint {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.bed-duplication-dialog__error {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-error-text);
+}
+
+.bed-duplication-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

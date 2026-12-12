@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { calculateFitBounds } from '../../../../components/beds/layout/utils/layoutGeometry';
+import {
+  calculateFitBounds,
+  unionAabb
+} from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { bedAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
 import { resolveFitBounds } from '../../../../components/beds/layout/utils/viewportFitTarget';
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 
@@ -13,12 +17,21 @@ export function useLayoutFitToView(
   placedBeds: readonly ResolvedBed[],
   viewBox: string,
   selectedBed: ResolvedBed | undefined
-): () => void {
-  const handleFitToView = useCallback(() => {
-    const bounds = resolveFitBounds(selectedBed ?? null, placedBeds);
-    const target = calculateFitBounds(bounds, viewBox, FIT_TO_VIEW_PADDING);
-    if (target) viewport.animateTo(target);
-  }, [selectedBed, placedBeds, viewBox, viewport]);
+): (bedIds?: readonly string[]) => void {
+  const handleFitToView = useCallback(
+    (bedIds?: readonly string[]) => {
+      const focused = Array.isArray(bedIds)
+        ? placedBeds.filter((bed) => bedIds.includes(bed.id))
+        : [];
+      const bounds =
+        focused.length > 0
+          ? unionAabb(focused.map((bed) => bedAabb(bed)))
+          : resolveFitBounds(selectedBed ?? null, placedBeds);
+      const target = calculateFitBounds(bounds, viewBox, FIT_TO_VIEW_PADDING);
+      if (target) viewport.animateTo(target);
+    },
+    [selectedBed, placedBeds, viewBox, viewport]
+  );
 
   const didInitialFitRef = useRef(false);
   useEffect(() => {

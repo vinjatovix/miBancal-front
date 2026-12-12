@@ -135,6 +135,9 @@ export interface LocationLayoutCanvasProps {
   readonly onBedEdit?: () => void;
   readonly onBedDelete?: () => void;
   readonly onBedViewAnomalies?: () => void;
+  readonly onBedDuplicate?: () => void;
+  readonly bedDuplicateDisabledReason?: string;
+  readonly bedActionsDisabled?: boolean;
   readonly isMobile?: boolean;
 }
 
@@ -237,6 +240,9 @@ export default function LocationLayoutCanvas({
   onBedEdit,
   onBedDelete,
   onBedViewAnomalies,
+  onBedDuplicate,
+  bedDuplicateDisabledReason,
+  bedActionsDisabled = false,
   isMobile = false
 }: LocationLayoutCanvasProps): JSX.Element {
   const interactive = mode === 'position';
@@ -892,10 +898,13 @@ export default function LocationLayoutCanvas({
                     : undefined,
                   onUnplace: onBedUnplace,
                   onEdit: onBedEdit,
-                  onDelete: onBedDelete
+                  onDelete: onBedDelete,
+                  onDuplicateBed: onBedDuplicate,
+                  duplicateBedDisabledReason: bedDuplicateDisabledReason
                 }
               : {})}
             onViewAnomalies={onBedViewAnomalies}
+            disabled={bedActionsDisabled}
           />
         )}
       {showCrops && cropTooltip && (
