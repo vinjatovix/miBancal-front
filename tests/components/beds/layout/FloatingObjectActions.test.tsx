@@ -297,4 +297,54 @@ describe('FloatingObjectActions', () => {
       ).not.toBeInTheDocument();
     }
   );
+
+  it('offers a keyboard-free duplicate action for beds', async () => {
+    const user = userEvent.setup();
+    const onDuplicateBed = vi.fn();
+    render(
+      <FloatingObjectActions
+        anchor={{ x: 100, y: 150 }}
+        kind="bed"
+        onDuplicateBed={onDuplicateBed}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Duplicar bancal' });
+    await user.click(action);
+
+    expect(onDuplicateBed).toHaveBeenCalledTimes(1);
+    expect(action.querySelector('kbd')).toBeNull();
+  });
+
+  it('keeps the crop duplicate shortcut separate from the bed action', () => {
+    render(
+      <FloatingObjectActions
+        anchor={{ x: 100, y: 150 }}
+        kind="crops"
+        onDuplicate={vi.fn()}
+        onDuplicateBed={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Duplicar bancal' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('disables the bed duplicate action with an accessible reason', () => {
+    render(
+      <FloatingObjectActions
+        anchor={{ x: 100, y: 150 }}
+        kind="bed"
+        onDuplicateBed={vi.fn()}
+        duplicateBedDisabledReason="La forma de este bancal no se puede duplicar."
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Duplicar bancal' });
+    expect(action).toBeDisabled();
+    expect(action).toHaveAccessibleDescription(
+      'La forma de este bancal no se puede duplicar.'
+    );
+  });
 });

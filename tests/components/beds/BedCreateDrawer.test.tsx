@@ -140,15 +140,12 @@ describe('BedCreateDrawer', () => {
     expect(handleClose).toHaveBeenCalled();
   });
 
-  it('displays duplicate name error when createBed rejects with conflict', async () => {
-    mockedCreateBed.mockRejectedValue(new ApiError('Duplicate name', 409));
+  it('keeps the form open without blaming the name when createBed rejects with conflict', async () => {
+    mockedCreateBed.mockRejectedValue(new ApiError('Conflict', 409));
     const { user, handleCreated } = renderDrawer({ isOpen: true });
     await screen.findByText('Huerto Norte');
 
-    await user.type(
-      screen.getByLabelText('Nombre del bancal'),
-      'Bancal Duplicado'
-    );
+    await user.type(screen.getByLabelText('Nombre del bancal'), 'Maceta');
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
     await user.type(
@@ -158,9 +155,10 @@ describe('BedCreateDrawer', () => {
     await user.selectOptions(screen.getByLabelText('Ubicación'), 'loc-1');
     await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
 
-    expect(
-      await screen.findByText('Ya tienes un bancal con ese nombre.')
-    ).toBeInTheDocument();
+    await waitFor(() => expect(mockedCreateBed).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre del bancal')).toHaveValue('Maceta');
+    expect(document.querySelector('.bed-create-drawer__error-text')).toBeNull();
     expect(handleCreated).not.toHaveBeenCalled();
   });
 

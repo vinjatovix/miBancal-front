@@ -33,11 +33,25 @@ describe('mapBedError', () => {
     });
   });
 
-  it('keeps the duplicate name for any other 409', () => {
+  it('leaves a 409 without cause outside a footprint change unhandled', () => {
     const error = new ApiError('Conflict', 409);
 
-    expect(mapBedError(error).fieldErrors).toEqual({
-      name: 'bed.form.errors.name_duplicate'
+    expect(mapBedError(error)).toEqual({
+      fieldErrors: {},
+      isConflict: false,
+      isHandled: false
+    });
+  });
+
+  it('treats a concurrent modification as a version conflict', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'concurrentModification'
+    });
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE)).toEqual({
+      fieldErrors: {},
+      isConflict: true,
+      isHandled: true
     });
   });
 

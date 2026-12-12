@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from 'react';
+import { useId, type CSSProperties, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
@@ -16,6 +16,8 @@ export interface FloatingObjectActionsProps {
   readonly onEdit?: () => void;
   readonly onDelete?: () => void;
   readonly onDuplicate?: () => void;
+  readonly onDuplicateBed?: () => void;
+  readonly duplicateBedDisabledReason?: string;
   readonly onClearSelection?: () => void;
   readonly onViewAnomalies?: () => void;
   readonly disabled?: boolean;
@@ -30,10 +32,13 @@ export default function FloatingObjectActions({
   onEdit,
   onDelete,
   onDuplicate,
+  onDuplicateBed,
+  duplicateBedDisabledReason,
   onClearSelection,
   onViewAnomalies,
   disabled = false
 }: FloatingObjectActionsProps): JSX.Element | null {
+  const reasonId = useId();
   if (!anchor || !kind) {
     return null;
   }
@@ -151,6 +156,25 @@ export default function FloatingObjectActions({
           <LayoutGlyph name="edit" />
           <span>{t('bed.layout.edit_bed_action')}</span>
         </button>
+      )}
+
+      {onDuplicateBed && (
+        <button
+          type="button"
+          className="floating-object-actions__button"
+          disabled={disabled || duplicateBedDisabledReason !== undefined}
+          onClick={onDuplicateBed}
+          aria-describedby={duplicateBedDisabledReason ? reasonId : undefined}
+          title={duplicateBedDisabledReason ?? t('bed.duplicate.action')}
+        >
+          <Icon name="content_copy" decorative />
+          <span>{t('bed.duplicate.action')}</span>
+        </button>
+      )}
+      {duplicateBedDisabledReason && (
+        <span id={reasonId} hidden>
+          {duplicateBedDisabledReason}
+        </span>
       )}
 
       {onViewAnomalies && (
