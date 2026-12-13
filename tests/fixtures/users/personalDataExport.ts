@@ -12,6 +12,7 @@ export interface PersonalDataExportFixture {
   readonly locations: readonly JsonRecord[];
   readonly beds: readonly JsonRecord[];
   readonly crops: readonly JsonRecord[];
+  readonly seedLots: readonly JsonRecord[];
   readonly reminders: readonly JsonRecord[];
   readonly bookmarks: readonly JsonRecord[];
   readonly plantLikes: readonly JsonRecord[];
@@ -21,6 +22,7 @@ const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const LOCATION_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const BED_ID = '9b2f4c1e-8a3d-4e6f-9c0b-1d2e3f4a5b6c';
 const CROP_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
+const SEED_LOT_ID = '4a5b6c7d-8e9f-4a0b-8c1d-2e3f4a5b6c7d';
 const REMINDER_ID = '2f3e4d5c-6b7a-4899-8a0b-c1d2e3f4a5b7';
 const PLANT_ID = '678efda2-ac3d-4623-81cd-fc1d0ab80315';
 const CREATED_AT = '2026-03-01T09:00:00.000Z';
@@ -55,6 +57,7 @@ export function buildPersonalDataExport(
     locations: [],
     beds: [],
     crops: [],
+    seedLots: [],
     reminders: [],
     bookmarks: [],
     plantLikes: [],
@@ -98,6 +101,18 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         growthStatus: 'harvested',
         instanceStatus: 'removed',
         sownAt: '2026-03-15',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    seedLots: [
+      {
+        id: SEED_LOT_ID,
+        plant: PLANT_REFERENCE,
+        origin: 'purchased',
+        supplier: 'Vivero del barrio',
+        purchasedAt: '2026-02-14',
+        status: 'active',
         createdAt: CREATED_AT,
         updatedAt: UPDATED_AT
       }
