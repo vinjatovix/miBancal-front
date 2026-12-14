@@ -11,11 +11,9 @@ function buildProps(
 ): BedDuplicationDialogProps {
   return {
     phase: 'form',
-    isLoading: false,
     bedName: 'Maceta',
     hasLiveCrops: true,
-    progress: null,
-    result: null,
+    errorMessage: null,
     onConfirm: vi.fn(),
     onClose: vi.fn(),
     ...overrides
@@ -112,13 +110,6 @@ describe('BedDuplicationDialog', () => {
     });
   });
 
-  it('keeps confirming disabled while the source is loading', () => {
-    render(<BedDuplicationDialog {...buildProps({ isLoading: true })} />);
-
-    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
-    expect(screen.getByText('Preparando la duplicación...')).toBeVisible();
-  });
-
   it('closes from the cancel button', async () => {
     const user = userEvent.setup();
     const props = buildProps();
@@ -129,43 +120,65 @@ describe('BedDuplicationDialog', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('cannot be closed and announces the progress while running', async () => {
+  it('shows no error while the form is fine', () => {
+    render(<BedDuplicationDialog {...buildProps()} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the error of a failed attempt and lets the user confirm again', async () => {
     const user = userEvent.setup();
-    const props = buildProps({
-      phase: 'running',
-      progress: { current: 3, total: 10 }
-    });
+    const props = buildProps({ errorMessage: 'No se han podido crear.' });
     render(<BedDuplicationDialog {...props} />);
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Creando copia 3 de 10…'
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No se han podido crear.'
     );
-    expect(screen.getByRole('button', { name: /Cerrar/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(props.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the typed values, disables the form and cannot be closed while running', async () => {
+    const user = userEvent.setup();
+    const props = buildProps();
+    const { rerender } = render(<BedDuplicationDialog {...props} />);
+    const field = screen.getByLabelText('Número de copias');
+    await user.clear(field);
+    await user.type(field, '7');
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Copiar también sus cultivos' })
+    );
+
+    rerender(<BedDuplicationDialog {...props} phase="running" />);
+
+    expect(screen.getByLabelText('Número de copias')).toHaveValue('7');
+    expect(screen.getByLabelText('Número de copias')).toBeDisabled();
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Copiar también sus cultivos'
+    });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Creando las copias…');
     await user.keyboard('{Escape}');
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it('shows the summary once the run ends partially', () => {
-    render(
-      <BedDuplicationDialog
-        {...buildProps({
-          phase: 'summary',
-          result: {
-            requested: 10,
-            created: [],
-            failedAt: 0,
-            layoutError: null,
-            cropsRequested: false
-          }
-        })}
-      />
+  it('keeps the typed values when a failed attempt returns to the form', async () => {
+    const user = userEvent.setup();
+    const props = buildProps();
+    const { rerender } = render(<BedDuplicationDialog {...props} />);
+    const field = screen.getByLabelText('Número de copias');
+    await user.clear(field);
+    await user.type(field, '4');
+
+    rerender(<BedDuplicationDialog {...props} phase="running" />);
+    rerender(
+      <BedDuplicationDialog {...props} errorMessage="No se han podido crear." />
     );
 
-    expect(
-      screen.getByRole('dialog', { name: 'Duplicación incompleta' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Se han creado 0 de 10 copias.')
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Número de copias')).toHaveValue('4');
+    expect(screen.getByLabelText('Número de copias')).toBeEnabled();
   });
 });

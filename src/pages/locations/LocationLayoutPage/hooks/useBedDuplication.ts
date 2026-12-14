@@ -2,27 +2,28 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import { getBedForEdit, getBedList } from '../../../../services/beds.service';
+import { getLocationLayout } from '../../../../services/locations.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
 import { locationKeys } from '../../../../shared/reactQuery/locationKeys';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import type {
-  DuplicationProgress,
-  DuplicationRequest,
-  DuplicationResult
+  DuplicationOutcome,
+  DuplicationRequest
 } from '../../../../shared/utils/bedDuplication/bedDuplicationTypes';
-import { summarizeDuplication } from '../../../../shared/utils/bedDuplication/duplicationSummary';
 import { hasLivingCrops } from '../../../../shared/utils/bedDuplication/livingCrops';
 import type {
-  LayoutCrop,
   LocationLayoutResponse,
   PlacedBedSummary
 } from '../../../../types/Location/LocationLayout';
+import { classifyBedCopyFailure } from './bedCopyFailure';
 import { runBedDuplication, type DuplicationSource } from './bedDuplicationRun';
-import { duplicationSuccessMessage } from './bedDuplicationMessages';
+import {
+  duplicationFailureMessage,
+  duplicationSuccessMessage
+} from './bedDuplicationMessages';
 
-export type DuplicationPhase = 'idle' | 'form' | 'running' | 'summary';
+export type DuplicationPhase = 'idle' | 'form' | 'running';
 
 export interface UseBedDuplicationParams {
   readonly locationId: string;
@@ -34,62 +35,33 @@ export interface UseBedDuplicationParams {
 
 export interface UseBedDuplicationReturn {
   readonly phase: DuplicationPhase;
-  readonly isLoading: boolean;
   readonly bedName: string;
   readonly hasLiveCrops: boolean;
-  readonly progress: DuplicationProgress | null;
-  readonly result: DuplicationResult | null;
+  readonly errorMessage: string | null;
   readonly open: (bedId: string) => void;
   readonly confirm: (request: DuplicationRequest) => Promise<void>;
   readonly close: () => void;
 }
 
-interface Prepared {
-  readonly source: DuplicationSource;
-  readonly takenNames: readonly string[];
-  readonly liveCrops: readonly LayoutCrop[];
-}
-
-function toSource(
-  bed: PlacedBedSummary,
-  locationId: string,
-  depth: number,
-  environment: DuplicationSource['environment']
-): DuplicationSource {
+function toSource(bed: PlacedBedSummary): DuplicationSource {
   return {
     id: bed.id,
     name: bed.name,
     width: bed.width,
     height: bed.height,
-    depth,
     shape: bed.shape,
-    bedType: bed.bedType,
-    environment,
     position: bed.position,
-    rotation: bed.rotation,
-    locationId
+    rotation: bed.rotation
   };
 }
 
-export function useBedDuplication({
-  locationId,
-  layout,
-  blockedReason,
-  onFitToView,
-  viewBox
-}: UseBedDuplicationParams): UseBedDuplicationReturn {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const userId = user?.id ?? '';
-  const { showSuccessToast, showErrorToast } = useToastActions();
-  const [phase, setPhase] = useState<DuplicationPhase>('idle');
-  const [prepared, setPrepared] = useState<Prepared | null>(null);
-  const [targetName, setTargetName] = useState('');
-  const [progress, setProgress] = useState<DuplicationProgress | null>(null);
-  const [result, setResult] = useState<DuplicationResult | null>(null);
+function useFitCopiesWhenLoaded(
+  phase: DuplicationPhase,
+  layout: LocationLayoutResponse,
+  onFitToView: (bedIds: readonly string[]) => void
+) {
   const pendingFitIds = useRef<readonly string[]>([]);
   const sourceIdRef = useRef('');
-  const openToken = useRef(0);
 
   useEffect(() => {
     const expected = pendingFitIds.current;
@@ -102,116 +74,115 @@ export function useBedDuplication({
     onFitToView([sourceIdRef.current, ...expected]);
   }, [phase, layout, onFitToView]);
 
+  return useCallback((sourceId: string, outcome: DuplicationOutcome) => {
+    if (!outcome.needsFit) return;
+    sourceIdRef.current = sourceId;
+    pendingFitIds.current = outcome.copyIds;
+  }, []);
+}
+
+function useReloadAfterCopy(locationId: string) {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+
+  return useCallback(async () => {
+    const layoutKey = locationKeys.layout(locationId);
+    await queryClient.cancelQueries({ queryKey: layoutKey });
+    await Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: layoutKey,
+        queryFn: () => getLocationLayout(locationId)
+      }),
+      queryClient.invalidateQueries({ queryKey: bedKeys.all(userId) })
+    ]);
+  }, [queryClient, locationId, userId]);
+}
+
+export function useBedDuplication({
+  locationId,
+  layout,
+  blockedReason,
+  onFitToView,
+  viewBox
+}: UseBedDuplicationParams): UseBedDuplicationReturn {
+  const { showSuccessToast, showErrorToast } = useToastActions();
+  const [phase, setPhase] = useState<DuplicationPhase>('idle');
+  const [sourceBed, setSourceBed] = useState<PlacedBedSummary | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const scheduleFit = useFitCopiesWhenLoaded(phase, layout, onFitToView);
+  const reloadAfterCopy = useReloadAfterCopy(locationId);
+
   const close = useCallback(() => {
-    openToken.current += 1;
     setPhase('idle');
-    setPrepared(null);
-    setTargetName('');
-    setProgress(null);
-    setResult(null);
+    setSourceBed(null);
+    setErrorMessage(null);
   }, []);
 
   const open = useCallback(
     (bedId: string) => {
       const bed = layout.placedBeds.find((candidate) => candidate.id === bedId);
       if (!bed || blockedReason) return;
-      openToken.current += 1;
-      const token = openToken.current;
-      sourceIdRef.current = bedId;
+      setSourceBed(bed);
+      setErrorMessage(null);
       setPhase('form');
-      setPrepared(null);
-      setTargetName(bed.name);
-      Promise.all([getBedForEdit(bedId), getBedList()])
-        .then(([{ bed: detail }, beds]) => {
-          if (token !== openToken.current) return;
-          setPrepared({
-            source: toSource(bed, locationId, detail.depth, detail.environment),
-            takenNames: beds.map((candidate) => candidate.name),
-            liveCrops: bed.crops
-          });
-        })
-        .catch((error: unknown) => {
-          if (token !== openToken.current) return;
-          showErrorToast(error, t('bed.duplicate.load_error'));
-          close();
-        });
     },
-    [layout, blockedReason, locationId, showErrorToast, close]
+    [layout, blockedReason]
   );
 
-  const finish = useCallback(
-    (outcome: DuplicationResult, bedName: string) => {
-      const figures = summarizeDuplication(outcome);
-      const needsFit = outcome.created.some(
-        (copy) => copy.placed && (copy.outsideFrame || copy.outsideView)
-      );
-      if (needsFit) {
-        pendingFitIds.current = outcome.created
-          .filter((copy) => copy.placed)
-          .map((copy) => copy.id);
-      }
-      if (figures.isComplete) {
-        showSuccessToast(duplicationSuccessMessage(outcome, bedName));
-        close();
+  const fail = useCallback(
+    async (error: unknown) => {
+      const failure = classifyBedCopyFailure(error);
+      if (failure === 'retryable') {
+        setErrorMessage(t('bed.duplicate.retry_error'));
+        setPhase('form');
         return;
       }
-      setResult(outcome);
-      setProgress(null);
-      setPhase('summary');
+      await reloadAfterCopy();
+      showErrorToast(duplicationFailureMessage(failure));
+      close();
     },
-    [showSuccessToast, close]
+    [reloadAfterCopy, showErrorToast, close]
   );
 
   const confirm = useCallback(
     async (request: DuplicationRequest) => {
-      if (!prepared) return;
+      if (!sourceBed) return;
+      setErrorMessage(null);
       setPhase('running');
-      setProgress({ current: 0, total: request.copies });
-      try {
-        const outcome = await runBedDuplication({
-          source: prepared.source,
-          request,
-          takenNames: prepared.takenNames,
-          obstacles: layout.placedBeds,
-          frame: layout.location,
-          liveCrops: prepared.liveCrops,
-          viewBox,
-          onProgress: setProgress
-        });
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: locationKeys.layout(locationId)
-          }),
-          queryClient.invalidateQueries({
-            queryKey: bedKeys.all(userId)
-          })
-        ]);
-        finish(outcome, prepared.source.name);
-      } catch (error) {
-        showErrorToast(error, t('bed.list.error'));
-        close();
-      }
+      const outcome = await runBedDuplication({
+        source: toSource(sourceBed),
+        request,
+        obstacles: layout.placedBeds,
+        frame: layout.location,
+        viewBox
+      }).catch(async (error: unknown) => {
+        await fail(error);
+        return null;
+      });
+      if (!outcome) return;
+      await reloadAfterCopy();
+      scheduleFit(sourceBed.id, outcome);
+      showSuccessToast(duplicationSuccessMessage(outcome, sourceBed.name));
+      close();
     },
     [
-      prepared,
+      sourceBed,
       layout,
       viewBox,
-      queryClient,
-      locationId,
-      userId,
-      finish,
-      showErrorToast,
-      close
+      reloadAfterCopy,
+      scheduleFit,
+      showSuccessToast,
+      close,
+      fail
     ]
   );
 
   return {
     phase,
-    isLoading: phase === 'form' && prepared === null,
-    bedName: targetName,
-    hasLiveCrops: hasLivingCrops(prepared?.liveCrops ?? []),
-    progress,
-    result,
+    bedName: sourceBed?.name ?? '',
+    hasLiveCrops: hasLivingCrops(sourceBed?.crops ?? []),
+    errorMessage,
     open,
     confirm,
     close

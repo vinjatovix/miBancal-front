@@ -160,8 +160,6 @@ export const bedsMessages = {
       blocked_shape: 'La forma de este bancal no se puede duplicar.',
       blocked_unplaced: 'Coloca el bancal en el plano para duplicarlo.',
       title: 'Duplicar «{name}»',
-      loading: 'Preparando la duplicación...',
-      load_error: 'No se han podido cargar los datos del bancal.',
       copies_label: 'Número de copias',
       copies_hint: 'Entre 1 y 20 copias.',
       copies_error: 'Indica un número entero entre 1 y 20.',
@@ -169,24 +167,21 @@ export const bedsMessages = {
       copy_crops_unavailable: 'Este bancal no tiene cultivos vivos que copiar.',
       confirm: 'Confirmar',
       cancel: 'Cancelar',
-      progress: 'Creando copia {current} de {total}…',
+      running: 'Creando las copias…',
+      retry_error:
+        'No se han podido crear las copias. No se ha creado ninguna; puedes volver a intentarlo.',
+      unconfirmed:
+        'No se ha podido confirmar si se crearon las copias. Se ha recargado el plano para que lo revises.',
+      layout_changed:
+        'El plano había cambiado y no se ha creado ninguna copia. Se ha recargado; puedes volver a duplicar.',
+      source_missing: 'El bancal ya no existe. Se ha recargado el plano.',
       success_one: 'Se ha creado 1 copia de «{name}».',
       success_many: 'Se han creado {count} copias de «{name}».',
       success_crops_one: 'Se ha creado 1 copia de «{name}» con sus cultivos.',
       success_crops_many:
         'Se han creado {count} copias de «{name}» con sus cultivos.',
       outside_one: 'Una copia quedó fuera del marco del plano.',
-      outside_many: '{count} copias quedaron fuera del marco del plano.',
-      summary_title: 'Duplicación incompleta',
-      summary_created: 'Se han creado {created} de {requested} copias.',
-      summary_unplaced:
-        'Sin colocar en el plano (colócalas a mano desde los bancales sin colocar): {names}.',
-      summary_without_crops: 'Sin los cultivos copiados: {names}.',
-      summary_outside: 'Fuera del marco del plano: {names}.',
-      summary_concurrency:
-        'El plano cambió mientras se duplicaba. Se ha recargado para que revises el resultado.',
-      summary_layout_error: 'No se han podido colocar las copias en el plano.',
-      summary_close: 'Cerrar'
+      outside_many: '{count} copias quedaron fuera del marco del plano.'
     },
     layout: {
       title: 'Disposición de {name}',

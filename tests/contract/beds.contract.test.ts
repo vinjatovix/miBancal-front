@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BedShape } from '../../src/types/Bed/BedShape';
+import {
+  BED_COPY_CONFLICT_ERRORS,
+  buildBedCopyConflictBody,
+  buildCopiedBeds,
+  buildCopyBedRequest,
+  buildCopyItems,
+  copyIdAt,
+  DUPLICATION_SOURCE_ID
+} from '../fixtures/beds/bedDuplication';
 import { buildBed, buildCreateBedRequest } from '../fixtures/beds/buildBed';
 import {
   buildCircleShape,
@@ -185,5 +194,61 @@ describe('Bed shape in requests', () => {
 
     expect(validateSchema('CreateBed', create)).not.toEqual([]);
     expect(validateSchema('UpdateBed', { shape })).not.toEqual([]);
+  });
+});
+
+describe('Bed copies contract', () => {
+  it.each([1, 20])('accepts a CopyBed request with %i copies', (count) => {
+    const request = buildCopyBedRequest({ copies: buildCopyItems(count) });
+
+    expect(validateSchema('CopyBed', toJson(request))).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'accepts a CopyBed request with includeCrops %s',
+    (includeCrops) => {
+      const request = buildCopyBedRequest({ includeCrops });
+
+      expect(validateSchema('CopyBed', toJson(request))).toEqual([]);
+    }
+  );
+
+  it.each([0, 21])('rejects a CopyBed request with %i copies', (count) => {
+    const request = buildCopyBedRequest({ copies: buildCopyItems(count) });
+
+    expect(validateSchema('CopyBed', toJson(request))).not.toEqual([]);
+  });
+
+  it('rejects a CopyBed request with an extra property', () => {
+    const request = { ...toJson(buildCopyBedRequest()), rotation: 90 };
+
+    expect(validateSchema('CopyBed', request)).not.toEqual([]);
+  });
+
+  it('accepts the CopyBed request body in POST /api/v1/beds/{id}/copies', async () => {
+    const assertion = assertContractRequest({
+      path: `/api/v1/beds/${DUPLICATION_SOURCE_ID}/copies`,
+      method: 'POST',
+      body: toJson(buildCopyBedRequest({ includeCrops: true }))
+    });
+
+    await expect(assertion).resolves.toBeUndefined();
+  });
+
+  it.each(Object.entries(BED_COPY_CONFLICT_ERRORS))(
+    'accepts the %s conflict body as a BedCopyConflictError',
+    (_variant, errors) => {
+      const body = buildBedCopyConflictBody(errors);
+
+      expect(validateSchema('BedCopyConflictError', toJson(body))).toEqual([]);
+    }
+  );
+
+  it('accepts each copied bed of the response as a Bed', () => {
+    const beds = buildCopiedBeds([copyIdAt(0), copyIdAt(1)]);
+
+    for (const bed of beds) {
+      expect(validateSchema('Bed', toJson(bed))).toEqual([]);
+    }
   });
 });

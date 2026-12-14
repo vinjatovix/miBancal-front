@@ -1424,12 +1424,18 @@ paths:
         active bed of the user nor by an earlier copy of the request, compared
         ignoring case, accents and outer spaces ("ñ" and "n" differ). Names are
         not unique: no response is ever caused by a name. With
-        `includeCrops: true`, each copy gets a new crop for every active crop
-        of the original (same plant and position, sown today in UTC, `seeded`
-        in a seedbed and `planted` otherwise, without variety, notes, seed lot,
-        hole, bought seedling, germination, transplants, harvests or
-        reminders). There is no limit on the number of crops created. No
-        `If-Match` is required.
+        `includeCrops: true`, each copy gets a new crop for every living crop
+        of the original (active and `seeded`, `planted` or `growing`;
+        `harvested` and `dead` crops are not copied): same plant and position,
+        sown today in UTC, `seeded` in a seedbed and `planted` otherwise,
+        without variety, notes, bought seedling, germination, transplants,
+        harvests or reminders. A copied crop keeps the `seedLotId` of its
+        original, or has none if that lot is deleted. Crops that share a
+        `holeId` in the original share a new one in each copy, different between
+        copies and from the original; a crop without a hole gets none. An
+        original with no living crop is not an error: its copies have no crops.
+        There is no limit on the number of crops created. No `If-Match` is
+        required.
       security:
         - bearerAuth: []
       parameters:
@@ -7371,7 +7377,7 @@ components:
       properties:
         includeCrops:
           type: boolean
-          description: Whether each copy gets a new crop for every active crop of the original.
+          description: Whether each copy gets a new crop for every living crop (`seeded`, `planted` or `growing`) of the original.
         copies:
           type: array
           minItems: 1

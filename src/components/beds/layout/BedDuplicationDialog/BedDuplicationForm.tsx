@@ -9,8 +9,9 @@ import {
 } from '../../../../shared/utils/bedDuplication/bedDuplicationTypes';
 
 export interface BedDuplicationFormProps {
-  readonly isLoading: boolean;
+  readonly isRunning: boolean;
   readonly hasLiveCrops: boolean;
+  readonly errorMessage: string | null;
   readonly onConfirm: (request: DuplicationRequest) => void;
   readonly onCancel: () => void;
 }
@@ -27,8 +28,9 @@ function parseCopies(value: string): number | null {
 }
 
 export default function BedDuplicationForm({
-  isLoading,
+  isRunning,
   hasLiveCrops,
+  errorMessage,
   onConfirm,
   onCancel
 }: BedDuplicationFormProps): JSX.Element {
@@ -38,18 +40,16 @@ export default function BedDuplicationForm({
   const [cropsChoice, setCropsChoice] = useState<boolean | null>(null);
   const copies = parseCopies(rawCopies);
   const copyCrops = hasLiveCrops && (cropsChoice ?? true);
-  const canConfirm = copies !== null && !isLoading;
+  const canConfirm = copies !== null && !isRunning;
 
   const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (copies === null || isLoading) return;
+    if (copies === null || isRunning) return;
     onConfirm({ copies, copyCrops });
   };
 
   return (
     <form className="bed-duplication-dialog__form" onSubmit={handleSubmit}>
-      {isLoading && <output>{t('bed.duplicate.loading')}</output>}
-
       <div className="bed-duplication-dialog__field">
         <label htmlFor={fieldId}>{t('bed.duplicate.copies_label')}</label>
         <input
@@ -58,6 +58,7 @@ export default function BedDuplicationForm({
           inputMode="numeric"
           className="bed-duplication-dialog__input"
           value={rawCopies}
+          disabled={isRunning}
           onChange={(event) => setRawCopies(event.target.value)}
           aria-invalid={copies === null}
           aria-describedby={copies === null ? errorId : undefined}
@@ -82,20 +83,32 @@ export default function BedDuplicationForm({
           <input
             type="checkbox"
             checked={copyCrops}
-            disabled={!hasLiveCrops || isLoading}
+            disabled={!hasLiveCrops || isRunning}
             onChange={(event) => setCropsChoice(event.target.checked)}
           />
           <span>{t('bed.duplicate.copy_crops_label')}</span>
         </label>
-        {!hasLiveCrops && !isLoading && (
+        {!hasLiveCrops && (
           <p className="bed-duplication-dialog__hint">
             {t('bed.duplicate.copy_crops_unavailable')}
           </p>
         )}
       </div>
 
+      {isRunning && (
+        <p role="status" aria-live="polite">
+          {t('bed.duplicate.running')}
+        </p>
+      )}
+
+      {errorMessage && !isRunning && (
+        <p role="alert" className="bed-duplication-dialog__error">
+          {errorMessage}
+        </p>
+      )}
+
       <div className="bed-duplication-dialog__actions">
-        <Button variant="neutral" onClick={onCancel}>
+        <Button variant="neutral" onClick={onCancel} disabled={isRunning}>
           {t('bed.duplicate.cancel')}
         </Button>
         <Button variant="primary" type="submit" disabled={!canConfirm}>
