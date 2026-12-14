@@ -1,4 +1,5 @@
 import type { Bed, CreateBedRequest, UpdateBedRequest } from '../types/Bed/Bed';
+import type { CopyBedRequest } from '../types/Bed/BedCopy';
 import { apiFetch, apiFetchWithMeta } from './api';
 import {
   buildBedListQuery,
@@ -10,6 +11,11 @@ const BEDS_PATH = '/api/v1/beds';
 
 export interface BedWithMeta {
   readonly bed: Bed;
+  readonly etag: string;
+}
+
+export interface BedCopiesWithMeta {
+  readonly beds: readonly Bed[];
   readonly etag: string;
 }
 
@@ -35,6 +41,17 @@ export async function createBed(input: CreateBedRequest): Promise<BedWithMeta> {
     body: JSON.stringify(input)
   });
   return { bed: data, etag: etag ?? '' };
+}
+
+export async function copyBed(
+  bedId: string,
+  request: CopyBedRequest
+): Promise<BedCopiesWithMeta> {
+  const { data, etag } = await apiFetchWithMeta<Bed[]>(
+    `${BEDS_PATH}/${bedId}/copies`,
+    { method: 'POST', body: JSON.stringify(request) }
+  );
+  return { beds: data, etag: etag ?? '' };
 }
 
 export async function getBedForEdit(id: string): Promise<BedWithMeta> {

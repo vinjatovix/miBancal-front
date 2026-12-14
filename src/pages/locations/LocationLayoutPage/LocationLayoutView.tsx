@@ -274,11 +274,9 @@ export default function LocationLayoutView({
 
       <BedDuplicationDialog
         phase={bedDuplication.duplication.phase}
-        isLoading={bedDuplication.duplication.isLoading}
         bedName={bedDuplication.duplication.bedName}
         hasLiveCrops={bedDuplication.duplication.hasLiveCrops}
-        progress={bedDuplication.duplication.progress}
-        result={bedDuplication.duplication.result}
+        errorMessage={bedDuplication.duplication.errorMessage}
         onConfirm={(request) =>
           void bedDuplication.duplication.confirm(request)
         }

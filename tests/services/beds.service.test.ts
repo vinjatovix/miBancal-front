@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  copyBed,
   createBed,
   deleteBed,
   getBedById,
@@ -9,6 +10,15 @@ import {
   updateBed
 } from '../../src/services/beds.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
+import {
+  BED_COPY_CONFLICT_ERRORS,
+  buildBedCopyConflictBody,
+  buildCopiedBeds,
+  buildCopyBedRequest,
+  buildCopyItems,
+  copyIdAt,
+  DUPLICATION_SOURCE_ID
+} from '../fixtures/beds/bedDuplication';
 import { buildBed, buildCreateBedRequest } from '../fixtures/beds/buildBed';
 import {
   API_URL,
@@ -203,5 +213,50 @@ describe('deleteBed', () => {
     stubFetchError(409, { message: 'Bed has plants' });
 
     await expect(deleteBed('bed-123', '"etag-v1"')).rejects.toThrow(ApiError);
+  });
+});
+
+describe('copyBed', () => {
+  it('posts the copies of a bed without If-Match and returns them with the layout ETag', async () => {
+    const request = buildCopyBedRequest({
+      includeCrops: true,
+      copies: buildCopyItems(2)
+    });
+    const beds = buildCopiedBeds([copyIdAt(0), copyIdAt(1)]);
+    const fetchMock = stubFetchOk(beds, { ETag: '"layout-2"' });
+
+    const result = await copyBed(DUPLICATION_SOURCE_ID, request);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(`${API_URL}/api/v1/beds/${DUPLICATION_SOURCE_ID}/copies`);
+    expect(init).toEqual({
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(request)
+    });
+    expect(result).toEqual({ beds, etag: '"layout-2"' });
+  });
+
+  it('returns an empty ETag when the response has none', async () => {
+    stubFetchOk(buildCopiedBeds([copyIdAt(0)]));
+
+    const result = await copyBed(DUPLICATION_SOURCE_ID, buildCopyBedRequest());
+
+    expect(result.etag).toBe('');
+  });
+
+  it('rejects a conflict with its status and conflict type', async () => {
+    stubFetchError(
+      409,
+      buildBedCopyConflictBody(BED_COPY_CONFLICT_ERRORS.bedOverlap)
+    );
+
+    const failure = copyBed(DUPLICATION_SOURCE_ID, buildCopyBedRequest());
+
+    await expect(failure).rejects.toBeInstanceOf(ApiError);
+    await expect(failure).rejects.toMatchObject({
+      status: 409,
+      errors: { conflictType: 'bedOverlap' }
+    });
   });
 });

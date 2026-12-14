@@ -1,6 +1,8 @@
 import { t } from '../../../../i18n/core/t';
-import type { DuplicationResult } from '../../../../shared/utils/bedDuplication/bedDuplicationTypes';
-import { summarizeDuplication } from '../../../../shared/utils/bedDuplication/duplicationSummary';
+import type { DuplicationOutcome } from '../../../../shared/utils/bedDuplication/bedDuplicationTypes';
+import type { BedCopyFailure } from './bedCopyFailure';
+
+export type BedCopyReloadFailure = Exclude<BedCopyFailure, 'retryable'>;
 
 function outsideNotice(count: number): string {
   if (count === 0) return '';
@@ -9,14 +11,10 @@ function outsideNotice(count: number): string {
     : t('bed.duplicate.outside_many', { count });
 }
 
-function successSentence(
-  result: DuplicationResult,
-  bedName: string,
-  withCrops: boolean
-): string {
-  const count = result.created.length;
+function successSentence(outcome: DuplicationOutcome, bedName: string): string {
+  const count = outcome.copyIds.length;
   const one = count === 1;
-  if (withCrops) {
+  if (outcome.withCrops) {
     return one
       ? t('bed.duplicate.success_crops_one', { name: bedName })
       : t('bed.duplicate.success_crops_many', { count, name: bedName });
@@ -27,14 +25,26 @@ function successSentence(
 }
 
 export function duplicationSuccessMessage(
-  result: DuplicationResult,
+  outcome: DuplicationOutcome,
   bedName: string
 ): string {
-  const figures = summarizeDuplication(result);
   return [
-    successSentence(result, bedName, result.cropsRequested),
-    outsideNotice(figures.outsideFrameCount)
+    successSentence(outcome, bedName),
+    outsideNotice(outcome.outsideFrameCount)
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+export function duplicationFailureMessage(
+  failure: BedCopyReloadFailure
+): string {
+  switch (failure) {
+    case 'layoutChanged':
+      return t('bed.duplicate.layout_changed');
+    case 'sourceMissing':
+      return t('bed.duplicate.source_missing');
+    case 'unconfirmed':
+      return t('bed.duplicate.unconfirmed');
+  }
 }
