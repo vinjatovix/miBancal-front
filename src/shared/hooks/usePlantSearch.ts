@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { searchPlants } from '../../../services/plants.service';
-import type { PaginatedResponse } from '../../../types/api';
-import type { PlantListItem } from '../../../types/Plants/Plant';
+import { searchPlants } from '../../services/plants.service';
+import type { PaginatedResponse } from '../../types/api';
+import type { PlantListItem } from '../../types/Plants/Plant';
 
 export function useDebounce<T>(value: T, delayMs: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);

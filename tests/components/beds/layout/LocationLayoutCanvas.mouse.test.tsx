@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocationLayoutCanvas from '../../../../src/components/beds/layout/LocationLayoutCanvas';
 import type { BedViewportState } from '../../../../src/components/beds/visualizer/hooks/useBedViewport';
 import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
+import '../../../../src/i18n/messages/seeds';
+import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
 function buildViewport(): BedViewportState {
   return {
@@ -46,7 +48,7 @@ const BEDS: readonly ResolvedBed[] = [
   }
 ];
 
-describe('LocationLayoutCanvas mouse non-regression', () => {
+function useIdentityScreenCoordinates(): void {
   const originalDOMPoint = globalThis.DOMPoint;
 
   beforeEach(() => {
@@ -71,6 +73,10 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
   afterEach(() => {
     globalThis.DOMPoint = originalDOMPoint;
   });
+}
+
+describe('LocationLayoutCanvas mouse non-regression', () => {
+  useIdentityScreenCoordinates();
 
   it('selects a bed with a mouse click without moving it', () => {
     const onSelectBed = vi.fn();
@@ -272,5 +278,100 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
     );
 
     expect(viewport.resetZoom).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('LocationLayoutCanvas crop press threshold', () => {
+  const seedbed: ResolvedBed = { ...BEDS[0], bedType: 'seedbed' };
+  const cropsByBed = new Map([
+    [
+      seedbed.id,
+      [
+        buildCropPlacementItem({
+          id: 'seed-1',
+          bedId: seedbed.id,
+          holeId: 'hole-1',
+          commonName: 'Lechuga',
+          position: { x: 30, y: 25 }
+        })
+      ]
+    ]
+  ]);
+
+  useIdentityScreenCoordinates();
+
+  const at = (x: number, y: number) => ({
+    pointerId: 1,
+    pointerType: 'mouse',
+    clientX: x,
+    clientY: y
+  });
+
+  function renderPlanting(toolMode: 'plant-single' | 'select') {
+    const handlers = {
+      onCropDragStart: vi.fn(),
+      onCropDragMove: vi.fn(),
+      onCropDragEnd: vi.fn(),
+      onMarqueePointerDown: vi.fn(),
+      onMarqueePointerMove: vi.fn()
+    };
+    render(
+      <LocationLayoutCanvas
+        beds={[seedbed]}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="plants"
+        selectedId={seedbed.id}
+        toolMode={toolMode}
+        cropsByBed={cropsByBed}
+        viewport={buildViewport()}
+        {...handlers}
+      />
+    );
+    const mark = screen.getByRole('button', { name: /Golpe de 1/ });
+    return { ...handlers, mark };
+  }
+
+  it('ends a press that barely moved without a drop point', () => {
+    const { mark, onCropDragMove, onCropDragEnd } =
+      renderPlanting('plant-single');
+
+    fireEvent.pointerDown(mark, at(40, 25));
+    fireEvent.pointerMove(mark, at(42, 26));
+    fireEvent.pointerUp(mark, at(42, 26));
+
+    expect(onCropDragMove).not.toHaveBeenCalled();
+    expect(onCropDragEnd).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it('drops the mark where the pointer is once it passes the threshold', () => {
+    const { mark, onCropDragMove, onCropDragEnd } =
+      renderPlanting('plant-single');
+
+    fireEvent.pointerDown(mark, at(30, 25));
+    fireEvent.pointerMove(mark, at(50, 25));
+    fireEvent.pointerUp(mark, at(50, 25));
+
+    expect(onCropDragMove).toHaveBeenCalledWith({ x: 50, y: 25 });
+    expect(onCropDragEnd).toHaveBeenCalledExactlyOnceWith({ x: 50, y: 25 });
+  });
+
+  it('hands the pressed mark to the select tool and waits for a real move', () => {
+    const { mark, onMarqueePointerDown, onMarqueePointerMove } =
+      renderPlanting('select');
+
+    fireEvent.pointerDown(mark, at(30, 25));
+    fireEvent.pointerMove(mark, at(32, 25));
+
+    expect(onMarqueePointerDown).toHaveBeenCalledWith(
+      { x: 30, y: 25 },
+      false,
+      'seed-1'
+    );
+    expect(onMarqueePointerMove).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(mark, at(50, 25));
+
+    expect(onMarqueePointerMove).toHaveBeenCalledWith({ x: 50, y: 25 }, false);
   });
 });

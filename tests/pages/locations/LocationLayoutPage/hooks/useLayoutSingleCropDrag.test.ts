@@ -265,4 +265,67 @@ describe('useLayoutSingleCropDrag in a seedbed', () => {
       'Ya hay un cultivo en ese punto.'
     );
   });
+
+  it('moves the entire hole with the same relative displacement when dragging a seed in a seedbed', () => {
+    const seedbed: ResolvedBed = {
+      ...bed,
+      id: 'seedbed-1',
+      bedType: 'seedbed'
+    };
+    const seed1 = buildCropPlacementItem({
+      id: 's1',
+      bedId: 'seedbed-1',
+      holeId: 'hole-1',
+      position: { x: 20, y: 20 },
+      vitalRadius: 5
+    });
+    const seed2 = buildCropPlacementItem({
+      id: 's2',
+      bedId: 'seedbed-1',
+      holeId: 'hole-1',
+      position: { x: 20.2, y: 20 },
+      vitalRadius: 5
+    });
+    const moveCrop = vi.fn();
+    const moveHole = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutSingleCropDrag({
+        bedsById: new Map([['seedbed-1', seedbed]]),
+        cropsByBed: new Map([['seedbed-1', [seed1, seed2]]]),
+        evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
+        moveCrop,
+        moveHole,
+        setPreview: vi.fn(),
+        onSelectSingleCrop: vi.fn(),
+        onAnnounceError: vi.fn()
+      })
+    );
+
+    act(() => result.current.beginCropDrag('s1', 'seedbed-1'));
+    act(() => result.current.endCropDrag({ x: 30, y: 40 }));
+
+    expect(moveHole).toHaveBeenCalledWith([
+      { id: 's1', position: { x: 30, y: 40 } },
+      { id: 's2', position: { x: 30.2, y: 40 } }
+    ]);
+    expect(moveCrop).not.toHaveBeenCalled();
+  });
+
+  it('moves the crop by what the pointer travelled, not to the pointer', () => {
+    const { result, moveCrop } = setup();
+
+    act(() =>
+      result.current.beginCropDrag('crop-a1', 'bed-a', 'mouse', {
+        x: 60,
+        y: 50
+      })
+    );
+    act(() => result.current.moveCropDrag({ x: 65, y: 50 }));
+    act(() => result.current.endCropDrag({ x: 65, y: 50 }));
+
+    expect(moveCrop).toHaveBeenCalledExactlyOnceWith('crop-a1', {
+      x: 55,
+      y: 50
+    });
+  });
 });

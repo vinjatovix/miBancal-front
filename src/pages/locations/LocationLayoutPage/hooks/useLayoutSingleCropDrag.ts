@@ -10,11 +10,13 @@ import {
 import { pointerKind } from '../../../../components/beds/layout/utils/pointerThreshold';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { planHoleMove } from './holeGroupMove';
 import {
   collisionAnnouncementKey,
   type StoredPlacementEvaluation
 } from './layoutPlantingOperations';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
+import type { CropMoveInput } from './useLayoutPlantingHistory';
 
 export interface UseLayoutSingleCropDragParams {
   readonly bedsById: ReadonlyMap<string, ResolvedBed>;
@@ -26,6 +28,7 @@ export interface UseLayoutSingleCropDragParams {
     ignoreCropId?: string
   ) => StoredPlacementEvaluation;
   readonly moveCrop: (id: string, position: Coordinates) => void;
+  readonly moveHole?: (moves: readonly CropMoveInput[]) => void;
   readonly setPreview: (preview: LayoutPlacementPreview | null) => void;
   readonly onSelectSingleCrop: (cropId: string) => void;
   readonly onAnnounceError: (message: string) => void;
@@ -34,11 +37,27 @@ export interface UseLayoutSingleCropDragParams {
 
 const DEFAULT_LONG_PRESS_MS = 300;
 
+function draggedPosition(
+  bed: ResolvedBed,
+  crop: CropPlacementItem,
+  global: Point,
+  start?: Point
+): Coordinates {
+  const local = globalToBedLocal(bed, global);
+  if (!start) return local;
+  const origin = globalToBedLocal(bed, start);
+  return {
+    x: crop.position.x + (local.x - origin.x),
+    y: crop.position.y + (local.y - origin.y)
+  };
+}
+
 export function useLayoutSingleCropDrag({
   bedsById,
   cropsByBed,
   evaluateStored,
   moveCrop,
+  moveHole,
   setPreview,
   onSelectSingleCrop,
   onAnnounceError,
@@ -47,6 +66,7 @@ export function useLayoutSingleCropDrag({
   const cropDragRef = useRef<{
     readonly cropId: string;
     readonly bedId: string;
+    readonly start?: Point;
   } | null>(null);
   const armedRef = useRef(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,8 +80,8 @@ export function useLayoutSingleCropDrag({
   }, []);
 
   const beginCropDrag = useCallback(
-    (cropId: string, bedId: string, pointerType = 'mouse') => {
-      cropDragRef.current = { cropId, bedId };
+    (cropId: string, bedId: string, pointerType = 'mouse', start?: Point) => {
+      cropDragRef.current = { cropId, bedId, start };
       onSelectSingleCrop(cropId);
       clearLongPress();
       if (pointerKind(pointerType) === 'mouse') {
@@ -88,7 +108,7 @@ export function useLayoutSingleCropDrag({
       const crops = cropsByBed.get(bed.id) ?? [];
       const crop = crops.find((item) => item.id === drag.cropId);
       if (!crop) return;
-      const local = globalToBedLocal(bed, global);
+      const local = draggedPosition(bed, crop, global, drag.start);
       const evaluation = evaluateStored(bed, local, crop.vitalRadius, crop.id);
       setPreview({
         bedId: bed.id,
@@ -117,9 +137,26 @@ export function useLayoutSingleCropDrag({
       const crops = cropsByBed.get(bed.id) ?? [];
       const crop = crops.find((item) => item.id === drag.cropId);
       if (!crop) return;
-      const local = globalToBedLocal(bed, global);
+      const local = draggedPosition(bed, crop, global, drag.start);
       if (!isLocalPointInsideBed(bed, local)) return;
       if (local.x === crop.position.x && local.y === crop.position.y) return;
+
+      if (bed.bedType === 'seedbed' && crop.holeId && moveHole) {
+        const displacement = {
+          x: local.x - crop.position.x,
+          y: local.y - crop.position.y
+        };
+        const holeCrops = crops.filter((item) => item.holeId === crop.holeId);
+        const holeIds = new Set(holeCrops.map((item) => item.id));
+        const plan = planHoleMove(bed, crops, holeIds, displacement);
+        if (!plan.isValid) {
+          onAnnounceError(t('bed.placement.group_move_conflict'));
+          return;
+        }
+        moveHole(plan.moves);
+        return;
+      }
+
       const evaluation = evaluateStored(bed, local, crop.vitalRadius, crop.id);
       if (evaluation.isOutOfBounds) {
         onAnnounceError(t('bed.placement.announce_out_of_bounds'));
@@ -136,6 +173,7 @@ export function useLayoutSingleCropDrag({
       cropsByBed,
       evaluateStored,
       moveCrop,
+      moveHole,
       setPreview,
       onAnnounceError,
       clearLongPress

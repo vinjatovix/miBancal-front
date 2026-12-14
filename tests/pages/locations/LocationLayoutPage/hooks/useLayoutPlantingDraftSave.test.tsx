@@ -314,6 +314,78 @@ describe('useLayoutPlantingDraft save results', () => {
       expect(result.current.pendingCount).toBe(1);
     });
 
+    it('sends holeId and seedLotId for crops sown in a hole and omits them for solitary crops', async () => {
+      const HOLE_ID = '00000000-0000-4000-8000-000000000001';
+      const SEED_LOT_ID = '00000000-0000-4000-8000-000000000002';
+      const { result } = renderDraft();
+
+      act(() => {
+        result.current.addCrops([
+          {
+            bedId: BED_A,
+            plantId: 'plant-1',
+            commonName: 'Tomate',
+            vitalRadius: 10,
+            position: { x: 10, y: 10 },
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          },
+          {
+            bedId: BED_A,
+            plantId: 'plant-1',
+            commonName: 'Tomate',
+            vitalRadius: 10,
+            position: { x: 10, y: 11 },
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          },
+          {
+            bedId: BED_A,
+            plantId: 'plant-1',
+            commonName: 'Tomate',
+            vitalRadius: 10,
+            position: { x: 11, y: 10 },
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          },
+          {
+            bedId: BED_A,
+            plantId: 'plant-2',
+            commonName: 'Lechuga',
+            vitalRadius: 15,
+            position: { x: 50, y: 50 }
+          }
+        ]);
+      });
+
+      await save(result);
+
+      expect(mockedBatchPlace).toHaveBeenCalledWith({
+        bedId: BED_A,
+        items: [
+          expect.objectContaining({
+            plantId: 'plant-1',
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          }),
+          expect.objectContaining({
+            plantId: 'plant-1',
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          }),
+          expect.objectContaining({
+            plantId: 'plant-1',
+            holeId: HOLE_ID,
+            seedLotId: SEED_LOT_ID
+          }),
+          expect.not.objectContaining({
+            holeId: expect.anything(),
+            seedLotId: expect.anything()
+          })
+        ]
+      });
+    });
+
     it('reports an invalid end day as a save error and keeps the retirement', async () => {
       mockedBatchRemove.mockRejectedValueOnce(
         new ApiError('Validation failed', 400, {

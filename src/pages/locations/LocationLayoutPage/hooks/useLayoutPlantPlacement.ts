@@ -5,22 +5,22 @@ import type { Point } from '../../../../components/beds/layout/utils/layoutGeome
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { useToast } from '../../../../shared/toast/useToast';
-import type {
-  Coordinates,
-  CropGrowthStatus
-} from '../../../../types/PlantInstance/PlantInstance';
+import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import { buildAssociationCropsByBed } from './associationPreviewCrops';
+import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
-import { buildBrushPreviewCrops } from './layoutBrushPreview';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
+import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
+import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
+import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
 import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
 import { useLayoutPlantingDraft } from './useLayoutPlantingDraft';
 import { useLayoutPlantingHistory } from './useLayoutPlantingHistory';
-import { useLayoutCropRetirement } from './useLayoutCropRetirement';
+import { useLayoutSelectedCropsState } from './useLayoutSelectedCropsState';
+import { useSeedLotCorrection } from './useSeedLotCorrection';
 import { useLayoutSaveActions } from './useLayoutSaveActions';
 import { useLayoutSingleCropDrag } from './useLayoutSingleCropDrag';
 
@@ -42,11 +42,7 @@ export function useLayoutPlantPlacement({
 
   const [toolMode, setToolMode] = useState<PlantingToolMode>('brush');
 
-  const bedsById = useMemo(() => {
-    const map = new Map<string, ResolvedBed>();
-    for (const bed of beds) map.set(bed.id, bed);
-    return map;
-  }, [beds]);
+  const bedsById = useMemo(() => new Map(beds.map((b) => [b.id, b])), [beds]);
 
   const invalidateBeds = useCallback(
     (bedIds: readonly string[]) =>
@@ -67,20 +63,22 @@ export function useLayoutPlantPlacement({
       stored: Coordinates,
       vitalRadius: number,
       ignoreCropId?: string
-    ) => {
-      const others = effectiveCropsByBed.get(bed.id) ?? [];
-      return evaluateStoredPlacement(
+    ) =>
+      evaluateStoredPlacement(
         bed,
         stored,
         vitalRadius,
-        others,
+        effectiveCropsByBed.get(bed.id) ?? [],
         ignoreCropId
-      );
-    },
+      ),
     [effectiveCropsByBed]
   );
 
   const history = useLayoutPlantingHistory(draft, effectiveCropsByBed);
+  const announceError = useCallback(
+    (msg: string) => showErrorToast(null, msg),
+    [showErrorToast]
+  );
 
   const marquee = useLayoutMarqueeSelection({
     isEnabled: toolMode === 'select',
@@ -89,15 +87,23 @@ export function useLayoutPlantPlacement({
     activeBedId,
     addCrops: history.addCrops,
     moveCrops: history.moveCrops,
+    moveHole: history.moveHole,
     removeCrops: history.removeCrops,
-    onAnnounceError: (msg) => showErrorToast(null, msg)
+    onAnnounceError: announceError
+  });
+
+  const holeSowing = useHoleSowing({
+    addCrops: history.addCrops,
+    onAnnounceError: announceError,
+    cropsByBed: effectiveCropsByBed
   });
 
   const palette = useLayoutPalettePlacement({
     beds,
     evaluateStored,
     addCrop: history.addCrop,
-    onAnnounceError: (msg) => showErrorToast(null, msg),
+    placeHole: holeSowing.placeHole,
+    onAnnounceError: announceError,
     onClearSelection: marquee.clearSelection
   });
 
@@ -110,8 +116,9 @@ export function useLayoutPlantPlacement({
     initialPattern: 'individual',
     onAnnounceSuccess: (msg) => showSuccessToast(msg),
     onAnnounceWarning: (msg) => showToast({ message: msg, variant: 'warning' }),
-    onAnnounceError: (msg) => showErrorToast(null, msg),
-    addCrops: history.addCrops
+    onAnnounceError: announceError,
+    addCrops: history.addCrops,
+    placeHole: holeSowing.placeHole
   });
 
   const cropDrag = useLayoutSingleCropDrag({
@@ -119,9 +126,10 @@ export function useLayoutPlantPlacement({
     cropsByBed: effectiveCropsByBed,
     evaluateStored,
     moveCrop: history.moveCrop,
+    moveHole: history.moveHole,
     setPreview: palette.setPreview,
     onSelectSingleCrop: marquee.selectSingleCrop,
-    onAnnounceError: (msg) => showErrorToast(null, msg)
+    onAnnounceError: announceError
   });
 
   const { preview: palettePreview } = palette;
@@ -134,77 +142,65 @@ export function useLayoutPlantPlacement({
     strokeBedId: brushStrokeBedId,
     candidates: brushCandidates
   } = brush;
-  const brushPreviewCrops = useMemo(
-    () =>
-      buildBrushPreviewCrops({
-        isDrawing: isBrushDrawing,
-        strokeBedId: brushStrokeBedId,
-        candidates: brushCandidates,
-        activePlant
-      }),
-    [isBrushDrawing, brushStrokeBedId, brushCandidates, activePlant]
-  );
-
-  const associationCropsByBed = useMemo(
-    () =>
-      buildAssociationCropsByBed({
-        effectiveCropsByBed,
-        draggingCropId,
-        singlePreview: palettePreview,
-        groupMovePreview,
-        brushPreviewCrops
-      }),
-    [
-      effectiveCropsByBed,
-      draggingCropId,
-      palettePreview,
-      groupMovePreview,
-      brushPreviewCrops
-    ]
-  );
-
-  const { selectedCropIds } = marquee;
-  const selectedCrops = useMemo(() => {
-    if (selectedCropIds.size === 0) return [];
-    return [...effectiveCropsByBed.values()]
-      .flat()
-      .filter((crop) => selectedCropIds.has(crop.id));
-  }, [selectedCropIds, effectiveCropsByBed]);
-  const selectedCrop =
-    selectedCropIds.size === 1 && selectedCrops.length === 1
-      ? selectedCrops[0]
-      : null;
-  const selectedCropId = selectedCrop?.id ?? null;
-
-  const { changeCropsStatus } = history;
-  const changeSelectedCropsStatus = useCallback(
-    (status: CropGrowthStatus) => {
-      changeCropsStatus(
-        selectedCrops.map((crop) => crop.id),
-        status
-      );
-    },
-    [selectedCrops, changeCropsStatus]
-  );
-
-  const retirement = useLayoutCropRetirement({
-    selectedCrops,
-    removeCrops: history.removeCrops,
-    selectCropIds: marquee.selectCropIds
+  const { associationCropsByBed } = useAssociationPreviewCrops({
+    effectiveCropsByBed,
+    draggingCropId,
+    palettePreview,
+    groupMovePreview,
+    activePlant,
+    isBrushDrawing,
+    brushStrokeBedId,
+    brushCandidates
   });
+
+  const {
+    selectedCrops,
+    selectedCrop,
+    selectedCropId,
+    changeSelectedCropsStatus,
+    retirement
+  } = useLayoutSelectedCropsState({
+    selectedCropIds: marquee.selectedCropIds,
+    effectiveCropsByBed,
+    changeCropsStatus: history.changeCropsStatus,
+    removeCrops: history.removeCrops,
+    selectCropIds: marquee.selectCropIds,
+    bedsById
+  });
+
+  const holeSelection = useMemo(
+    () => resolveHoleSelection(selectedCrops, bedsById),
+    [selectedCrops, bedsById]
+  );
 
   const reset = useCallback(() => {
     palette.resetPalette();
     cropDrag.resetCropDrag();
     marquee.clearSelection();
     brush.cancelStroke();
-  }, [palette, cropDrag, marquee, brush]);
+    holeSowing.reset();
+  }, [palette, cropDrag, marquee, brush, holeSowing]);
+
+  const seedLotCorrection = useSeedLotCorrection({
+    effectiveCropsByBed,
+    replacePendingSeedLot: draft.replacePendingSeedLot
+  });
 
   const { save, discardChanges, markedCropsByBed } = useLayoutSaveActions({
     draft,
     history,
-    effectiveCropsByBed
+    effectiveCropsByBed,
+    onSeedLotRejected: seedLotCorrection.open
   });
+
+  const selectPalettePlant = useCallback(
+    (plant: PlantListItem | null) => {
+      if (plant) palette.selectPalettePlant(plant);
+      else palette.cancelPalettePlant();
+      holeSowing.choosePlant(plant?.id ?? null);
+    },
+    [palette, holeSowing]
+  );
 
   return {
     toolMode,
@@ -237,12 +233,14 @@ export function useLayoutPlantPlacement({
     undo: history.undo,
     canRedo: history.canRedo,
     redo: history.redo,
-    selectPalettePlant: palette.selectPalettePlant,
+    selectPalettePlant,
     cancelPalettePlant: palette.cancelPalettePlant,
     dragPalettePlant: palette.dragPalettePlant,
     updateDropPreview: palette.updateDropPreview,
     clearPreview: palette.clearPreview,
     dropPlant: palette.dropPlant,
+    holeSowing,
+    holeSelection,
     tapPlace: (g: Point) => {
       if (
         toolMode === 'plant-single' ||
@@ -252,13 +250,17 @@ export function useLayoutPlantPlacement({
       }
     },
     selectCrop: marquee.selectSingleCrop,
+    selectCropIds: marquee.selectCropIds,
     toggleCropSelection: marquee.toggleCropSelection,
     clearSelection: marquee.clearSelection,
     deleteSelectedCrops: marquee.deleteSelectedCrops,
     duplicateSelectedCrops: marquee.duplicateSelectedCrops,
+    removeCrops: history.removeCrops,
+    replacePendingSeedLot: draft.replacePendingSeedLot,
     beginCropDrag: cropDrag.beginCropDrag,
     moveCropDrag: cropDrag.moveCropDrag,
     endCropDrag: cropDrag.endCropDrag,
+    seedLotCorrection,
     reset
   };
 }

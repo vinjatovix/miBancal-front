@@ -1,0 +1,23 @@
+.hole-mark-node__circle {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-primary);
+  stroke-width: 1.5px;
+}
+
+.hole-mark-node--selected .hole-mark-node__circle {
+  fill: var(--color-primary);
+  stroke: var(--color-focus);
+  stroke-width: 2.5px;
+}
+
+.hole-mark-node__count {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--color-fg);
+  user-select: none;
+  pointer-events: none;
+}
+
+.hole-mark-node--selected .hole-mark-node__count {
+  fill: var(--color-bg-surface);
+}

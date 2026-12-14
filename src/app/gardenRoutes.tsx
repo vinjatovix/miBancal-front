@@ -70,6 +70,23 @@ export function gardenRoutes(): RouteObject[] {
       }
     },
     {
+      path: '/seeds',
+      lazy: async () => {
+        const [{ default: SeedsPage }] = await Promise.all([
+          import('../pages/seeds/SeedsPage'),
+          import('../i18n/messages/seeds'),
+          import('../i18n/messages/plantRelations')
+        ]);
+        return {
+          Component: () => (
+            <ProtectedRoute requireAdmin={false}>
+              <SeedsPage />
+            </ProtectedRoute>
+          )
+        };
+      }
+    },
+    {
       path: '/locations/:id/layout',
       lazy: async () => {
         const [{ default: LocationLayoutPage }] = await Promise.all([
@@ -79,6 +96,7 @@ export function gardenRoutes(): RouteObject[] {
           import('../i18n/messages/locations'),
           import('../i18n/messages/plantRelations'),
           import('../i18n/messages/reminders'),
+          import('../i18n/messages/seeds'),
           import('../i18n/messages/weather')
         ]);
         return {

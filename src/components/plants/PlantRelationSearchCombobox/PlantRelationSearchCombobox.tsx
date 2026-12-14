@@ -4,7 +4,7 @@ import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import ScientificName from '../../../shared/components/ScientificName/ScientificName';
 import type { PlantListItem } from '../../../types/Plants/Plant';
-import { usePlantSearch } from '../hooks/usePlantSearch';
+import { usePlantSearch } from '../../../shared/hooks/usePlantSearch';
 import './plantRelationSearchCombobox.css';
 
 export interface PlantRelationSearchComboboxProps {

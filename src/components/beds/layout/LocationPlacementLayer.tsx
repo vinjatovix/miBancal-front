@@ -11,9 +11,11 @@ import type {
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
 import { BedSelectionBoundingBox } from '../visualizer/BedSelectionBoundingBox';
+import HoleMarkNode from './HoleMarkNode';
 import LocationPlacementCropNode from './LocationPlacementCropNode';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
+import { groupHoleMarks } from '../../../shared/utils/sowingHole/holeMarks';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
 
 import './locationPlacementLayer.css';
@@ -109,15 +111,38 @@ export default function LocationPlacementLayer({
           return null;
         }
 
+        const isSeedbed = bed.bedType === 'seedbed';
+        const { marks, loose } = isSeedbed
+          ? groupHoleMarks(crops)
+          : { marks: [], loose: crops };
+
         return (
           <g key={`placement-${bed.id}`} transform={layoutBedTransform(bed)}>
-            {crops.map((crop) => (
+            {loose.map((crop) => (
               <LocationPlacementCropNode
                 key={crop.id}
                 crop={crop}
                 bedId={bed.id}
                 isSingleSelected={crop.id === selectedCropId}
                 isGroupMember={selectedCropIds.has(crop.id)}
+                onSelectCrop={onSelectCrop}
+                onCropClick={onCropClick}
+                onCropPointerDown={onCropPointerDown}
+                onCropPointerMove={onCropPointerMove}
+                onCropPointerUp={onCropPointerUp}
+              />
+            ))}
+            {marks.map((mark) => (
+              <HoleMarkNode
+                key={mark.id}
+                mark={mark}
+                bedId={bed.id}
+                isSingleSelected={mark.crops.some(
+                  (c) => c.id === selectedCropId
+                )}
+                isGroupMember={mark.crops.some((c) =>
+                  selectedCropIds.has(c.id)
+                )}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}

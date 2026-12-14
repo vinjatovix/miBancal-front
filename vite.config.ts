@@ -99,6 +99,7 @@ export default defineVitestConfig(({ mode }) => {
     ],
 
     build: {
+      target: 'es2023',
       manifest: true
     },
 

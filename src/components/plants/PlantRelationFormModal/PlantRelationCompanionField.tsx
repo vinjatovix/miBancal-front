@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { t } from '../../../i18n/core/t';
 import { tValue } from '../../../i18n/core/tValue';
-import PlantRelationSearchCombobox from '../../../pages/plantRelations/components/PlantRelationSearchCombobox';
+import PlantRelationSearchCombobox from '../PlantRelationSearchCombobox/PlantRelationSearchCombobox';
 import Select from '../../../shared/components/Select/Select';
 import type { RelationTargetScopeType } from '../../../types/Plants/PlantRelation';
 import PlantRelationFamilySelect from './PlantRelationFamilySelect';

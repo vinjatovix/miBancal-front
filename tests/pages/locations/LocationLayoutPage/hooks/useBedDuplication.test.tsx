@@ -268,6 +268,7 @@ describe('useBedDuplication', () => {
         .mockReturnValueOnce(new Promise(() => undefined))
         .mockResolvedValueOnce(freshLayout);
       const hook = renderDuplication();
+      hook.queryClient.setDefaultOptions({ queries: { gcTime: 60_000 } });
       void hook.queryClient.prefetchQuery({
         queryKey: locationKeys.layout(LOCATION_ID),
         queryFn: () => getLocationLayout(LOCATION_ID)

@@ -22,6 +22,14 @@ export type EditAction =
       readonly to: Point;
     }
   | {
+      readonly type: 'move-crops';
+      readonly moves: readonly {
+        readonly cropId: string;
+        readonly from: Point;
+        readonly to: Point;
+      }[];
+    }
+  | {
       readonly type: 'plant';
       readonly cropIds: readonly string[];
       readonly bedId: string;

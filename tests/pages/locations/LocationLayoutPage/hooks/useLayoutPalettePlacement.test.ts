@@ -204,4 +204,66 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
       'Ya hay un cultivo en ese punto.'
     );
   });
+
+  it('delegates to placeHole in a seedbed on tapPlace and dropPlant', () => {
+    const placeHole = vi.fn();
+    const addCrop = vi.fn();
+    const seedbedBed: ResolvedBed = {
+      ...bed,
+      id: 'seedbed-1',
+      bedType: 'seedbed'
+    };
+    const { result } = renderHook(() =>
+      useLayoutPalettePlacement({
+        beds: [seedbedBed],
+        evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
+        addCrop,
+        placeHole,
+        onAnnounceError: vi.fn(),
+        onClearSelection: vi.fn()
+      })
+    );
+
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+
+    expect(placeHole).toHaveBeenCalledTimes(1);
+    expect(addCrop).not.toHaveBeenCalled();
+
+    act(() => result.current.dropPlant({ x: 60, y: 60 }, plant.id));
+
+    expect(placeHole).toHaveBeenCalledTimes(2);
+    expect(addCrop).not.toHaveBeenCalled();
+  });
+
+  it('calls addCrop in a normal bed on tapPlace and dropPlant', () => {
+    const placeHole = vi.fn();
+    const addCrop = vi.fn();
+    const inGroundBed: ResolvedBed = {
+      ...bed,
+      id: 'ground-1',
+      bedType: 'in_ground'
+    };
+    const { result } = renderHook(() =>
+      useLayoutPalettePlacement({
+        beds: [inGroundBed],
+        evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
+        addCrop,
+        placeHole,
+        onAnnounceError: vi.fn(),
+        onClearSelection: vi.fn()
+      })
+    );
+
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+
+    expect(addCrop).toHaveBeenCalledTimes(1);
+    expect(placeHole).not.toHaveBeenCalled();
+
+    act(() => result.current.dropPlant({ x: 60, y: 60 }, plant.id));
+
+    expect(addCrop).toHaveBeenCalledTimes(2);
+    expect(placeHole).not.toHaveBeenCalled();
+  });
 });

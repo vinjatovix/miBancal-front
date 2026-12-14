@@ -12,6 +12,7 @@ import type { plantMessages } from '../messages/plant';
 import type { plantRelationsMessages } from '../messages/plantRelations';
 import type { pwaMessages } from '../messages/pwa';
 import type { remindersMessages } from '../messages/reminders';
+import type { seedsMessages } from '../messages/seeds';
 import type { seoMessages } from '../messages/seo';
 import type { themeMessages } from '../messages/theme';
 import type { weatherMessages } from '../messages/weather';
@@ -32,6 +33,7 @@ export type Dictionary = typeof coreMessages &
   typeof weatherMessages &
   typeof anomalyOutlookMessages &
   typeof remindersMessages &
+  typeof seedsMessages &
   typeof seoMessages;
 
 type Join<K, P> = K extends string

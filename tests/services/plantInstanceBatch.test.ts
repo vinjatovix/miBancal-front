@@ -154,4 +154,100 @@ describe('sendPlantInstanceBatch', () => {
     expect((error as BatchRequestError).cause).toBe(conflict);
     expect((error as BatchRequestError).itemIds).toEqual(['item-2', 'item-3']);
   });
+
+  describe('with groupKey', () => {
+    interface HoleItem extends Item {
+      readonly holeId?: string;
+    }
+
+    const byHole = (item: HoleItem) => item.holeId;
+
+    it('does not split a hole across the 1000-item chunk boundary', async () => {
+      const items: HoleItem[] = Array.from({ length: 1002 }, (_, i) => ({
+        id: `item-${i}`
+      }));
+      items[998] = { id: 'item-998', holeId: 'hole-near-boundary' };
+      items[999] = { id: 'item-999', holeId: 'hole-near-boundary' };
+      items[1000] = { id: 'item-1000', holeId: 'hole-near-boundary' };
+
+      const send = vi.fn().mockResolvedValue(undefined);
+      await sendPlantInstanceBatch(items, send, vi.fn(), byHole);
+
+      expect(send).toHaveBeenCalledTimes(2);
+      const firstChunkIds = ids(send.mock.calls[0][0]);
+      const secondChunkIds = ids(send.mock.calls[1][0]);
+      expect(firstChunkIds).not.toContain('item-1000');
+      expect(firstChunkIds).not.toContain('item-999');
+      expect(firstChunkIds).not.toContain('item-998');
+      expect(secondChunkIds).toContain('item-998');
+      expect(secondChunkIds).toContain('item-999');
+      expect(secondChunkIds).toContain('item-1000');
+    });
+
+    it('never splits a hole across two requests on 413', async () => {
+      const items: readonly HoleItem[] = [
+        { id: 'h1-a', holeId: 'hole-1' },
+        { id: 'h1-b', holeId: 'hole-1' },
+        { id: 'h2-a', holeId: 'hole-2' },
+        { id: 'h2-b', holeId: 'hole-2' }
+      ];
+      const send = vi
+        .fn()
+        .mockRejectedValueOnce(tooLarge())
+        .mockResolvedValue(undefined);
+      const onSent = vi.fn();
+
+      await sendPlantInstanceBatch(items, send, onSent, byHole);
+
+      expect(send.mock.calls.map(([part]) => ids(part))).toEqual([
+        ['h1-a', 'h1-b', 'h2-a', 'h2-b'],
+        ['h1-a', 'h1-b'],
+        ['h2-a', 'h2-b']
+      ]);
+    });
+
+    it('splits at nearest group boundary when midpoint falls inside a hole', async () => {
+      const items: readonly HoleItem[] = [
+        { id: 'h1-a', holeId: 'hole-1' },
+        { id: 'h1-b', holeId: 'hole-1' },
+        { id: 'h1-c', holeId: 'hole-1' },
+        { id: 'h2-a', holeId: 'hole-2' }
+      ];
+      const send = vi
+        .fn()
+        .mockRejectedValueOnce(tooLarge())
+        .mockResolvedValue(undefined);
+      const onSent = vi.fn();
+
+      await sendPlantInstanceBatch(items, send, onSent, byHole);
+
+      expect(send.mock.calls.map(([part]) => ids(part))).toEqual([
+        ['h1-a', 'h1-b', 'h1-c', 'h2-a'],
+        ['h1-a', 'h1-b', 'h1-c'],
+        ['h2-a']
+      ]);
+    });
+
+    it('fails when a single hole receives 413 and cannot be split further', async () => {
+      const items: readonly HoleItem[] = [
+        { id: 'h1-a', holeId: 'hole-1' },
+        { id: 'h1-b', holeId: 'hole-1' },
+        { id: 'h1-c', holeId: 'hole-1' }
+      ];
+      const cause = tooLarge();
+      const send = vi.fn().mockRejectedValue(cause);
+
+      const error = await captureError(
+        sendPlantInstanceBatch(items, send, vi.fn(), byHole)
+      );
+
+      expect(error).toBeInstanceOf(BatchRequestError);
+      expect((error as BatchRequestError).cause).toBe(cause);
+      expect((error as BatchRequestError).itemIds).toEqual([
+        'h1-a',
+        'h1-b',
+        'h1-c'
+      ]);
+    });
+  });
 });

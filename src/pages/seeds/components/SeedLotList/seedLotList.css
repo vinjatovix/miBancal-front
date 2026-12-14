@@ -1,0 +1,77 @@
+.seed-lot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.seed-lot-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: var(--elevation-sm);
+  gap: 12px;
+}
+
+.seed-lot-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seed-lot-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.seed-lot-card__plant {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.seed-lot-card__variety {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--color-fg-muted);
+}
+
+.seed-lot-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.seed-lot-card__meta-item {
+  display: flex;
+  gap: 6px;
+}
+
+.seed-lot-card__meta-label {
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.seed-lot-card__meta-value {
+  margin: 0;
+  color: var(--color-fg);
+}
+
+.seed-lot-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--color-border-decor);
+  padding-top: 10px;
+}

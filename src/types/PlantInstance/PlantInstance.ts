@@ -56,6 +56,8 @@ export interface PlantInstanceResponse {
   readonly notes?: string;
   readonly metadata: Metadata;
   readonly version: number;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
 }
 
 export interface PaginatedPlantInstances {
@@ -71,6 +73,8 @@ export interface BatchPlacePlantInstanceItem {
   readonly sownAt: string;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
 }
 
 export interface BatchPlacePlantInstancesRequest {

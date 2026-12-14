@@ -6,9 +6,11 @@ import type {
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
-  CropRemoval
+  CropRemoval,
+  LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import { revertEditAction, toStatusUpdates } from './layoutHistoryRevert';
 import { MISTAKE_REMOVAL } from './layoutPlantingDraftRemovals';
 import type { CropStatusUpdate } from './layoutPlantingDraftStatus';
 import {
@@ -16,7 +18,6 @@ import {
   type CropStatusTransition,
   type EditAction
 } from './useLayoutEditHistory';
-import type { LayoutCreateInput } from './layoutPlantingOperations';
 
 export type CropMoveInput = {
   readonly id: string;
@@ -42,6 +43,7 @@ export interface LayoutPlantingHistory {
   ) => readonly string[];
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
+  readonly moveHole: (moves: readonly CropMoveInput[]) => void;
   readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
   readonly changeCropsStatus: (
     ids: readonly string[],
@@ -53,13 +55,6 @@ export interface LayoutPlantingHistory {
   readonly redo: () => void;
   readonly clear: () => void;
   readonly reset: () => void;
-}
-
-function toStatusUpdates(
-  changes: readonly CropStatusTransition[],
-  side: 'from' | 'to'
-): readonly CropStatusUpdate[] {
-  return changes.map((change) => ({ id: change.cropId, status: change[side] }));
 }
 
 export function useLayoutPlantingHistory(
@@ -87,33 +82,14 @@ export function useLayoutPlantingHistory(
   );
 
   const onRevert = useCallback(
-    (action: EditAction): (() => void) | void => {
-      if (action.type === 'move-crop') {
-        draftMoveCrop(action.cropId, action.from);
-        return () => draftMoveCrop(action.cropId, action.to);
-      }
-      if (action.type === 'plant') {
-        const planted = action.cropIds
-          .map((cropId) => findCrop(cropId))
-          .filter((crop): crop is CropPlacementItem => crop !== null);
-        draftRemoveCrops(action.cropIds);
-        return () => draftRestoreCrops(planted);
-      }
-      if (action.type === 'remove-crop') {
-        draftRestoreCrops(action.crops);
-        return () =>
-          draftRemoveCrops(
-            action.crops.map((crop) => crop.id),
-            action.removal
-          );
-      }
-      if (action.type === 'change-crop-status') {
-        draftSetCropStatuses(toStatusUpdates(action.changes, 'from'));
-        return () =>
-          draftSetCropStatuses(toStatusUpdates(action.changes, 'to'));
-      }
-      return undefined;
-    },
+    (action: EditAction): (() => void) | void =>
+      revertEditAction(action, {
+        moveCrop: draftMoveCrop,
+        removeCrops: draftRemoveCrops,
+        restoreCrops: draftRestoreCrops,
+        setCropStatuses: draftSetCropStatuses,
+        findCrop
+      }),
     [
       draftMoveCrop,
       draftRemoveCrops,
@@ -167,6 +143,34 @@ export function useLayoutPlantingHistory(
           });
         }
       }
+    },
+    [draftMoveCrops, findCrop, push]
+  );
+
+  const moveHole = useCallback(
+    (moves: readonly CropMoveInput[]): void => {
+      const records: {
+        readonly cropId: string;
+        readonly from: Coordinates;
+        readonly to: Coordinates;
+      }[] = [];
+      for (const { id, position } of moves) {
+        const current = findCrop(id);
+        if (
+          current &&
+          (current.position.x !== position.x ||
+            current.position.y !== position.y)
+        ) {
+          records.push({
+            cropId: id,
+            from: current.position,
+            to: position
+          });
+        }
+      }
+      if (records.length === 0) return;
+      draftMoveCrops(moves);
+      push({ type: 'move-crops', moves: records });
     },
     [draftMoveCrops, findCrop, push]
   );
@@ -226,6 +230,7 @@ export function useLayoutPlantingHistory(
       addCrops,
       moveCrop,
       moveCrops,
+      moveHole,
       removeCrops,
       changeCropsStatus,
       canUndo,
@@ -240,6 +245,7 @@ export function useLayoutPlantingHistory(
       addCrops,
       moveCrop,
       moveCrops,
+      moveHole,
       removeCrops,
       changeCropsStatus,
       canUndo,

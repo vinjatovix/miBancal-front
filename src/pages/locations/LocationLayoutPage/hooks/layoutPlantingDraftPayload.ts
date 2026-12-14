@@ -70,7 +70,9 @@ function groupCreations(
       position: crop.position,
       growthStatus: isKnownGrowthStatus(crop.growthStatus)
         ? crop.growthStatus
-        : DEFAULT_CREATION_STATUS
+        : DEFAULT_CREATION_STATUS,
+      ...(crop.holeId && { holeId: crop.holeId }),
+      ...(crop.seedLotId && { seedLotId: crop.seedLotId })
     });
   }
   return creationsByBed;

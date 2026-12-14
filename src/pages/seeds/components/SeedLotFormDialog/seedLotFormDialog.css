@@ -1,0 +1,75 @@
+.seed-lot-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.seed-lot-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.seed-lot-form__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+.seed-lot-form__input,
+.seed-lot-form__textarea {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-fg);
+  box-sizing: border-box;
+}
+
+.seed-lot-form__input:focus,
+.seed-lot-form__textarea:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.seed-lot-form__input[aria-invalid='true'],
+.seed-lot-form__textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.seed-lot-form__readonly-plant {
+  padding: 8px 12px;
+  background-color: var(--color-bg-container);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  color: var(--color-fg);
+  font-weight: 500;
+}
+
+.seed-lot-form__row {
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .seed-lot-form__row {
+    flex-direction: column;
+  }
+}
+
+.seed-lot-form__error {
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.seed-lot-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-decor);
+}

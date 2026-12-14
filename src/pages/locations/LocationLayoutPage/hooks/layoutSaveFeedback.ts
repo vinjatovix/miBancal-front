@@ -93,6 +93,8 @@ export function notifyLayoutSaveResult(
         t('bed.placement.save_failure.payload_too_large')
       );
       return;
+    case 'seedLotRejected':
+      return;
     case 'error':
       actions.showErrorToast(null, t('bed.placement.save_error'));
       return;

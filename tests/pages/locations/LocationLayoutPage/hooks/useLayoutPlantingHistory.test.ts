@@ -5,10 +5,8 @@ import {
   useLayoutPlantingHistory,
   type PlantingDraftOps
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory';
-import {
-  computeDuplicatePlacements,
-  evaluateStoredPlacement
-} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { evaluateStoredPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { computeDuplicatePlacements } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutDuplicatePlacements';
 import { batchRemovePlantInstances } from '../../../../../src/services/plantInstances.service';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
 import { MISTAKE_REMOVAL } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
@@ -125,6 +123,23 @@ describe('useLayoutPlantingHistory', () => {
         { id: 'crop-2', position: { x: 80, y: 80 } }
       ])
     );
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it('moveHole pushes a move-crops action and undoing it reverts all seeds at once', () => {
+    const { result, draft } = setup([serverCrop, secondServerCrop]);
+    act(() =>
+      result.current.moveHole([
+        { id: 'crop-1', position: { x: 60, y: 60 } },
+        { id: 'crop-2', position: { x: 90, y: 90 } }
+      ])
+    );
+    expect(draft.moveCrops).toHaveBeenCalledTimes(1);
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => result.current.undo());
+    expect(draft.moveCrop).toHaveBeenCalledWith('crop-1', { x: 50, y: 50 });
+    expect(draft.moveCrop).toHaveBeenCalledWith('crop-2', { x: 80, y: 80 });
     expect(result.current.canUndo).toBe(false);
   });
 
@@ -303,7 +318,7 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       const { result } = setupWithRealDraft([finalCrop]);
       const placements = computeDuplicatePlacements(
         [finalCrop],
-        { width: 200, height: 200, shape: { kind: 'rectangle' } },
+        { id: 'bed-1', width: 200, height: 200, shape: { kind: 'rectangle' } },
         [finalCrop]
       );
 
@@ -494,7 +509,12 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       const { result } = setupWithRealDraft();
       const placeOnRetiredSpot = () =>
         evaluateStoredPlacement(
-          { width: 200, height: 200, shape: { kind: 'rectangle' } },
+          {
+            id: 'bed-1',
+            width: 200,
+            height: 200,
+            shape: { kind: 'rectangle' }
+          },
           serverCrop.position,
           serverCrop.vitalRadius,
           cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)

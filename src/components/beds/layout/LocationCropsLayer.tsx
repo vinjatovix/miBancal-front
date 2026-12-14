@@ -7,8 +7,10 @@ import CropNodeCenterMark from './CropNodeCenterMark';
 import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
+import { groupHoleMarks } from '../../../shared/utils/sowingHole/holeMarks';
 
 import './locationCropsLayer.css';
+import './holeMarkNode.css';
 
 const BLOCK = 'location-crops-layer';
 
@@ -63,9 +65,13 @@ export default function LocationCropsLayer({
       {beds.map((bed) => {
         const crops = cropsByBed.get(bed.id) ?? [];
         if (crops.length === 0) return null;
+        const isSeedbed = bed.bedType === 'seedbed';
+        const { marks, loose } = isSeedbed
+          ? groupHoleMarks(crops)
+          : { marks: [], loose: crops };
         return (
           <g key={`crops-${bed.id}`} transform={layoutBedTransform(bed)}>
-            {crops.map((crop) => {
+            {loose.map((crop) => {
               const local = crop.position;
 
               const handlePointerDown = (event: PointerEvent<SVGGElement>) => {
@@ -125,6 +131,74 @@ export default function LocationCropsLayer({
                     block={BLOCK}
                     status={crop.growthStatus}
                   />
+                </g>
+              );
+            })}
+            {marks.map((mark) => {
+              const firstCrop = mark.crops[0];
+              const firstCropId = firstCrop.id;
+              const local = mark.position;
+
+              const handlePointerDown = (event: PointerEvent<SVGGElement>) => {
+                event.stopPropagation();
+              };
+
+              const handleClick = (event: MouseEvent<SVGGElement>) => {
+                event.stopPropagation();
+                onInspectCrop?.(firstCropId);
+                onSelectCrop?.(firstCropId);
+              };
+
+              const handleKeyDown = (event: KeyboardEvent<SVGGElement>) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onInspectCrop?.(firstCropId);
+                  onSelectCrop?.(firstCropId);
+                }
+              };
+
+              const label = t('seeds.sowing.mark_aria_label', {
+                count: String(mark.count)
+              });
+
+              const interactiveProps = decorative
+                ? { 'aria-hidden': true }
+                : {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': label,
+                    onPointerDown: handlePointerDown,
+                    onPointerEnter: (event: PointerEvent<SVGGElement>) =>
+                      onCropHoverEnter?.(firstCropId, label, event),
+                    onPointerMove: onCropHoverMove,
+                    onPointerLeave: onCropHoverLeave,
+                    onClick: handleClick,
+                    onKeyDown: handleKeyDown
+                  };
+
+              return (
+                <g
+                  key={mark.id}
+                  className={`${BLOCK}__node hole-mark-node`}
+                  transform={`translate(${local.x} ${local.y})`}
+                  {...interactiveProps}
+                >
+                  <circle
+                    className="hole-mark-node__circle"
+                    cx={0}
+                    cy={0}
+                    r={Math.max(firstCrop.vitalRadius, 8)}
+                  />
+                  <text
+                    className="hole-mark-node__count"
+                    x={0}
+                    y={0}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {mark.count}
+                  </text>
                 </g>
               );
             })}

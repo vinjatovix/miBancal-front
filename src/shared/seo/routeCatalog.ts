@@ -59,6 +59,7 @@ export const ROUTE_CATALOG: readonly RouteCatalogEntry[] = [
   route('/locations', 'locations', 'private'),
   route('/locations/:id/layout', 'locationLayout', 'private'),
   route('/reminders', 'reminders', 'private'),
+  route('/seeds', 'seeds', 'private'),
   route('/settings', 'settings', 'private'),
   route('/settings/locations', 'settingsLocations', 'private'),
   route('/admin', 'admin', 'private'),

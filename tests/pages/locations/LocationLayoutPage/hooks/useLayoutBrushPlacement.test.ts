@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import '../../../../../src/i18n/messages/beds';
+
 import { useLayoutBrushPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutBrushPlacement';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
@@ -243,5 +245,36 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
     expect(addCrops.mock.calls[0][0]).toEqual([
       expect.objectContaining({ position: { x: 90, y: 50 } })
     ]);
+  });
+
+  it('delegates to placeHole for each candidate center when stroke is in a seedbed', () => {
+    const placeHole = vi.fn().mockReturnValue(['id-1']);
+    const addCrops = vi.fn();
+    const { result } = setup({
+      beds: [seedbed],
+      placeHole,
+      addCrops
+    });
+
+    drawStroke(result);
+    act(() => result.current.handlePointerUp());
+
+    expect(placeHole).toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [['id-1', 'id-2', 'id-3'], 'Se colocaron 3 plantas'],
+    [['id-1'], 'Se colocó 1 planta']
+  ])('announces the seeds sown, not the holes: %s', (ids, message) => {
+    const { result, onAnnounceSuccess } = setup({
+      beds: [seedbed],
+      placeHole: vi.fn().mockReturnValue(ids)
+    });
+
+    drawStroke(result);
+    act(() => result.current.handlePointerUp());
+
+    expect(onAnnounceSuccess).toHaveBeenCalledWith(message);
   });
 });

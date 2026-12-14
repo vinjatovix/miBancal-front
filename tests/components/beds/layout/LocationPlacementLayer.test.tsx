@@ -8,6 +8,7 @@ import type {
   CropPlacementItem
 } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import '../../../../src/i18n/messages/beds';
+import '../../../../src/i18n/messages/seeds';
 
 const bed: ResolvedBed = {
   id: 'bed-1',
@@ -310,4 +311,89 @@ describe('LocationPlacementLayer', () => {
       ).not.toBeNull();
     }
   );
+
+  it('renders a single hole mark button with «3» in a seedbed for 3 crops sharing a holeId', () => {
+    const seedbedBed: ResolvedBed = {
+      ...bed,
+      id: 'seedbed-1',
+      bedType: 'seedbed'
+    };
+    const holeCrops: CropPlacementItem[] = [
+      {
+        ...crop,
+        id: 's1',
+        bedId: 'seedbed-1',
+        holeId: 'hole-1',
+        position: { x: 40, y: 40 }
+      },
+      {
+        ...crop,
+        id: 's2',
+        bedId: 'seedbed-1',
+        holeId: 'hole-1',
+        position: { x: 40.2, y: 40 }
+      },
+      {
+        ...crop,
+        id: 's3',
+        bedId: 'seedbed-1',
+        holeId: 'hole-1',
+        position: { x: 40.1, y: 40.2 }
+      }
+    ];
+
+    const { container } = renderLayer({
+      beds: [seedbedBed],
+      cropsByBed: new Map([['seedbed-1', holeCrops]])
+    });
+
+    const buttons = container.querySelectorAll('.hole-mark-node');
+    expect(buttons).toHaveLength(1);
+    expect(
+      buttons[0].querySelector('.hole-mark-node__count')?.textContent
+    ).toBe('3');
+  });
+
+  it('renders 3 separate nodes in another bed type even if crops have holeId', () => {
+    const inGroundBed: ResolvedBed = {
+      ...bed,
+      id: 'ground-1',
+      bedType: 'in_ground'
+    };
+    const holeCrops: CropPlacementItem[] = [
+      {
+        ...crop,
+        id: 's1',
+        bedId: 'ground-1',
+        holeId: 'hole-1',
+        position: { x: 40, y: 40 }
+      },
+      {
+        ...crop,
+        id: 's2',
+        bedId: 'ground-1',
+        holeId: 'hole-1',
+        position: { x: 40.2, y: 40 }
+      },
+      {
+        ...crop,
+        id: 's3',
+        bedId: 'ground-1',
+        holeId: 'hole-1',
+        position: { x: 40.1, y: 40.2 }
+      }
+    ];
+
+    const { container } = renderLayer({
+      beds: [inGroundBed],
+      cropsByBed: new Map([['ground-1', holeCrops]])
+    });
+
+    const holeMarks = container.querySelectorAll('.hole-mark-node');
+    expect(holeMarks).toHaveLength(0);
+    const standardNodes = container.querySelectorAll(
+      '.location-placement-layer__node'
+    );
+    expect(standardNodes).toHaveLength(3);
+  });
 });

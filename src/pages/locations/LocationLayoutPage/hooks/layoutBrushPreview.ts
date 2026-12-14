@@ -14,7 +14,10 @@ export interface BrushPreviewCrops {
   readonly crops: readonly CropPlacementItem[];
 }
 
-function familyIdOf(family: PlantListItem['identity']['family']): string {
+function familyIdOf(
+  family: PlantListItem['identity']['family'] | undefined
+): string | undefined {
+  if (!family) return undefined;
   return typeof family === 'string' ? family : family.id;
 }
 

@@ -121,14 +121,19 @@ export interface LocationLayoutCanvasProps {
   readonly onCropDragStart?: (
     cropId: string,
     bedId: string,
-    pointerType: string
+    pointerType: string,
+    start: Point
   ) => void;
   readonly onCropDragMove?: (global: Point) => void;
-  readonly onCropDragEnd?: (global: Point) => void;
+  readonly onCropDragEnd?: (global: Point | null) => void;
   readonly onBrushPointerDown?: (global: Point) => void;
   readonly onBrushPointerMove?: (global: Point) => void;
   readonly onBrushPointerUp?: () => void;
-  readonly onMarqueePointerDown?: (global: Point, shiftKey: boolean) => void;
+  readonly onMarqueePointerDown?: (
+    global: Point,
+    shiftKey: boolean,
+    pressedCropId: string | null
+  ) => void;
   readonly onMarqueePointerMove?: (global: Point, shiftKey: boolean) => void;
   readonly onMarqueePointerUp?: () => void;
   readonly onBedUnplace?: () => void;
@@ -267,6 +272,10 @@ export default function LocationLayoutCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const transformGroupRef = useRef<SVGGElement>(null);
   const cropDragActiveRef = useRef(false);
+  const pressRef = useRef<{ x: number; y: number; moved: boolean } | null>(
+    null
+  );
+  const pressedHoleCropRef = useRef<string | null>(null);
   const surfaceGestureRef = useRef<'brush' | 'select' | 'pan' | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -445,26 +454,50 @@ export default function LocationLayoutCanvas({
     return resolveCropAtPoint(globalToBedLocal(bed, global), crops);
   };
 
+  const startPress = (event: PointerEvent<SVGElement>): void => {
+    pressRef.current = { x: event.clientX, y: event.clientY, moved: false };
+  };
+
+  const hasLeftPress = (event: PointerEvent<SVGElement>): boolean => {
+    const press = pressRef.current;
+    if (!press) return true;
+    press.moved =
+      press.moved ||
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) >
+        moveThresholdForPointerType(event.pointerType);
+    return press.moved;
+  };
+
+  const findHoleCropId = (cropId: string, bedId: string): string | null => {
+    const isSeedbed = beds.some(
+      (bed) => bed.id === bedId && bed.bedType === 'seedbed'
+    );
+    const crop = cropsByBed?.get(bedId)?.find((item) => item.id === cropId);
+    return isSeedbed && crop?.holeId ? crop.id : null;
+  };
+
   const handleCropPointerDown = (
     cropId: string,
     bedId: string,
     event: PointerEvent<SVGGElement>
   ): void => {
     if (isPlanting && toolMode === 'select') {
+      pressedHoleCropRef.current = findHoleCropId(cropId, bedId);
       return;
     }
     event.stopPropagation();
+    startPress(event);
     const global = clientToGlobal(event.clientX, event.clientY);
     const resolvedId = resolveCropForTap(global, bedId) ?? cropId;
     onCropSelect?.(resolvedId);
     if (!global || !onCropDragStart) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     cropDragActiveRef.current = true;
-    onCropDragStart(resolvedId, bedId, event.pointerType);
+    onCropDragStart(resolvedId, bedId, event.pointerType, global);
   };
 
   const handleCropPointerMove = (event: PointerEvent<SVGGElement>): void => {
-    if (!cropDragActiveRef.current) return;
+    if (!cropDragActiveRef.current || !hasLeftPress(event)) return;
     const global = clientToGlobal(event.clientX, event.clientY);
     if (global) onCropDragMove?.(global);
   };
@@ -473,6 +506,10 @@ export default function LocationLayoutCanvas({
     if (!cropDragActiveRef.current) return;
     cropDragActiveRef.current = false;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
+    if (!hasLeftPress(event)) {
+      onCropDragEnd?.(null);
+      return;
+    }
     const global = clientToGlobal(event.clientX, event.clientY);
     if (global) onCropDragEnd?.(global);
   };
@@ -486,6 +523,8 @@ export default function LocationLayoutCanvas({
   const handleSurfacePointerDown = (
     event: PointerEvent<SVGSVGElement>
   ): void => {
+    const pressedHoleCropId = pressedHoleCropRef.current;
+    pressedHoleCropRef.current = null;
     if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
       const global = clientToGlobal(event.clientX, event.clientY);
       const insideBed = global ? findBedAtPoint(beds, global) : null;
@@ -502,7 +541,8 @@ export default function LocationLayoutCanvas({
         onBrushPointerDown?.(global);
       } else {
         surfaceGestureRef.current = 'select';
-        onMarqueePointerDown?.(global, event.shiftKey);
+        startPress(event);
+        onMarqueePointerDown?.(global, event.shiftKey, pressedHoleCropId);
       }
       return;
     }
@@ -515,6 +555,9 @@ export default function LocationLayoutCanvas({
     if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
       if (surfaceGestureRef.current === 'pan') {
         viewport.onPointerMove(event);
+        return;
+      }
+      if (surfaceGestureRef.current === 'select' && !hasLeftPress(event)) {
         return;
       }
       const global = clientToGlobal(event.clientX, event.clientY);

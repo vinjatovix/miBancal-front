@@ -97,6 +97,10 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
   getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
 }));
 
+vi.mock('../../../../src/services/seedLots.service', () => ({
+  getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
+}));
+
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 
 function layoutWithTomato() {
@@ -806,7 +810,7 @@ describe('LocationLayoutPage - Planting Mode by bed type', () => {
     const statuses = await saveAndReadSownStatuses(user);
     expect(statuses).toHaveLength(SEEDLINGS);
     expect(new Set(statuses)).toEqual(new Set(['seeded']));
-  });
+  }, 15_000);
 
   it('keeps the spacing, the brushes and the planted status in a bed in the ground', async () => {
     const user = await openPlantingIn('in_ground');

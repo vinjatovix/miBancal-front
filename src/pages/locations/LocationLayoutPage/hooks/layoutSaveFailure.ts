@@ -27,6 +27,10 @@ export type LayoutSaveResult =
   | { readonly kind: 'preconditionFailed' }
   | { readonly kind: 'payloadTooLarge' }
   | { readonly kind: 'generalConflict' }
+  | {
+      readonly kind: 'seedLotRejected';
+      readonly rejectedLotIds: readonly string[];
+    }
   | { readonly kind: 'error' };
 
 export type LayoutSaveFailure = Exclude<
@@ -38,6 +42,8 @@ type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
 
 const PAYLOAD_TOO_LARGE_STATUS = 413;
 const CONFLICT_STATUS = 409;
+const BAD_REQUEST_STATUS = 400;
+const SEED_LOT_REJECTED_KEY = /^items\.(\d+)\.seedLotId$/;
 
 function unwrap(error: unknown): {
   readonly cause: unknown;
@@ -64,6 +70,27 @@ function itemIdAt(
   index: number | undefined
 ): string | undefined {
   return index === undefined ? undefined : itemIds[index];
+}
+
+function extractRejectedLotIds(
+  errors: Record<string, string> | undefined,
+  itemIds: readonly string[],
+  cropsByBed: CropsByBed
+): readonly string[] {
+  if (!errors) return [];
+  const rejected = new Set<string>();
+  for (const key of Object.keys(errors)) {
+    const match = SEED_LOT_REJECTED_KEY.exec(key);
+    if (!match) continue;
+    const index = Number(match[1]);
+    const cropId = itemIdAt(itemIds, index);
+    if (!cropId) continue;
+    const crop = findCrop(cropsByBed, cropId);
+    if (crop?.seedLotId) {
+      rejected.add(crop.seedLotId);
+    }
+  }
+  return Array.from(rejected);
 }
 
 function collidingCropId(
@@ -128,6 +155,17 @@ export function classifyLayoutSaveError(
   }
   if (cause.status === CONFLICT_STATUS) {
     return classifyConflict(cause, itemIds, effectiveCropsByBed);
+  }
+  if (cause.status === BAD_REQUEST_STATUS) {
+    const rejectedLotIds = extractRejectedLotIds(
+      cause.errors,
+      itemIds,
+      effectiveCropsByBed
+    );
+    if (rejectedLotIds.length > 0) {
+      return { kind: 'seedLotRejected', rejectedLotIds };
+    }
+    return { kind: 'error' };
   }
   return { kind: 'error' };
 }

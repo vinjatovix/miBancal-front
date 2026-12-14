@@ -127,6 +127,53 @@ describe('LocationCropsLayer', () => {
     expect(onInspectCrop).toHaveBeenCalledWith('crop-42');
   });
 
+  it('calls onInspectCrop and onSelectCrop with the first seed id when hole mark is clicked in seedbed', () => {
+    const seedbedBed: ResolvedBed = {
+      id: 'bed-seedbed',
+      name: 'Semillero',
+      width: 100,
+      height: 50,
+      shape: { kind: 'rectangle' },
+      position: { x: 0, y: 0 },
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+    const onInspectCrop = vi.fn();
+    const onSelectCrop = vi.fn();
+    const holeCrops = [
+      buildCrop({
+        id: 's1',
+        bedId: 'bed-seedbed',
+        holeId: 'h1',
+        position: { x: 20, y: 20 }
+      }),
+      buildCrop({
+        id: 's2',
+        bedId: 'bed-seedbed',
+        holeId: 'h1',
+        position: { x: 20.2, y: 20 }
+      })
+    ];
+
+    const { container } = render(
+      <svg>
+        <LocationCropsLayer
+          beds={[seedbedBed]}
+          cropsByBed={new Map([['bed-seedbed', holeCrops]])}
+          onInspectCrop={onInspectCrop}
+          onSelectCrop={onSelectCrop}
+        />
+      </svg>
+    );
+
+    const mark = container.querySelector('.hole-mark-node');
+    expect(mark).not.toBeNull();
+    fireEvent.click(mark as Element);
+
+    expect(onInspectCrop).toHaveBeenCalledWith('s1');
+    expect(onSelectCrop).toHaveBeenCalledWith('s1');
+  });
+
   it('renders a decorative layer hidden from accessibility when decorative is true', () => {
     const bed: ResolvedBed = {
       id: 'bed-1',

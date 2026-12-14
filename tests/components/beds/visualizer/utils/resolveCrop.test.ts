@@ -123,6 +123,18 @@ describe('resolveCrop with a crop read from the layout', () => {
     expect(crop.enteredAt).toBe('2026-04-15');
   });
 
+  it('copies holeId and seedLotId when present', () => {
+    const layoutCrop = buildLayoutCrop({
+      holeId: '00000000-0000-4000-8000-000000000123',
+      seedLotId: '00000000-0000-4000-8000-000000000456'
+    });
+
+    const crop = resolveCrop({ ...layoutCrop, bedId: 'bed-1' }, plant);
+
+    expect(crop.holeId).toBe('00000000-0000-4000-8000-000000000123');
+    expect(crop.seedLotId).toBe('00000000-0000-4000-8000-000000000456');
+  });
+
   it('places a layout crop without position at the bed origin', () => {
     const { id, plantId, growthStatus, version, enteredAt } = buildLayoutCrop();
 

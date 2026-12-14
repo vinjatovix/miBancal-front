@@ -1,4 +1,12 @@
+import type { BedType } from '../Bed/Bed';
+import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
 import type { Coordinates, CropGrowthStatus } from './PlantInstance';
+
+export interface PlantingBed extends ShapedBedSize {
+  readonly id: string;
+  readonly name?: string;
+  readonly bedType?: BedType;
+}
 
 export type CropGrowthStatusView = CropGrowthStatus | 'unknown';
 
@@ -21,11 +29,24 @@ export interface CropPlacementItem {
   readonly familyName?: string;
   readonly genus?: string;
   readonly enteredAt?: string;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
 }
 
 export interface CropRetirement {
   readonly reason: 'harvested' | 'dead';
   readonly endedAt: string;
+}
+
+export interface LayoutCreateInput {
+  readonly bedId: string;
+  readonly plantId: string;
+  readonly commonName: string;
+  readonly scientificName?: string;
+  readonly vitalRadius: number;
+  readonly position: Coordinates;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
 }
 
 export type CropRemoval = { readonly reason: 'mistake' } | CropRetirement;

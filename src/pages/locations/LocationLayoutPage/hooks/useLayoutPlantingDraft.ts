@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import type { BedType } from '../../../../types/Bed/Bed';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
   CropRemoval,
-  CropRemovals
+  CropRemovals,
+  LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { runLayoutDraftSave } from './layoutDraftSave';
+import { buildNewCrops } from './layoutPlantingDraftCrops';
 import { restoreMovedPositions } from './layoutPlantingDraftMoves';
 import { buildEffectiveCropsByBed } from './layoutPlantingDraftOverlay';
 import {
@@ -28,7 +29,6 @@ import {
   type CropStatusUpdate,
   type StatusChanges
 } from './layoutPlantingDraftStatus';
-import type { LayoutCreateInput } from './layoutPlantingOperations';
 import type { LayoutSaveResult } from './layoutSaveFailure';
 
 export interface LayoutMoveInput {
@@ -86,19 +86,7 @@ export function useLayoutPlantingDraft({
   const addCrops = useCallback(
     (inputs: readonly LayoutCreateInput[]): readonly string[] => {
       if (inputs.length === 0) return [];
-      const newCrops: CropPlacementItem[] = inputs.map((input) => ({
-        id: crypto.randomUUID(),
-        bedId: input.bedId,
-        plantId: input.plantId,
-        commonName: input.commonName,
-        scientificName: input.scientificName,
-        position: input.position,
-        vitalRadius: input.vitalRadius,
-        growthStatus: plantingRulesFor(bedsById?.get(input.bedId)?.bedType)
-          .initialGrowthStatus,
-        version: 0,
-        isNew: true
-      }));
+      const newCrops = buildNewCrops(inputs, bedsById);
       setCreated((prev) => [...prev, ...newCrops]);
       return newCrops.map((crop) => crop.id);
     },
@@ -214,6 +202,21 @@ export function useLayoutPlantingDraft({
     setStatusChanges((prev) => withoutStatusChanges(prev, ids));
   }, []);
 
+  const replacePendingSeedLot = useCallback(
+    (oldId: string, newId: string | null) => {
+      setCreated((prev) =>
+        prev.map((crop) => {
+          if (crop.seedLotId !== oldId) return crop;
+          return {
+            ...crop,
+            seedLotId: newId ?? undefined
+          };
+        })
+      );
+    },
+    []
+  );
+
   const save = useCallback(async (): Promise<LayoutSaveResult> => {
     if (isSaving || !hasChanges) return { kind: 'noop' };
     setIsSaving(true);
@@ -262,6 +265,7 @@ export function useLayoutPlantingDraft({
     removeCrops,
     restoreCrops,
     setCropStatuses,
+    replacePendingSeedLot,
     discardChanges,
     save
   };

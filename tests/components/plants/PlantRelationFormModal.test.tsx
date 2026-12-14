@@ -23,7 +23,7 @@ vi.mock(
     useUpdatePlantRelation: vi.fn()
   })
 );
-vi.mock('../../../src/pages/plantRelations/hooks/usePlantSearch', () => ({
+vi.mock('../../../src/shared/hooks/usePlantSearch', () => ({
   usePlantSearch: vi.fn(() => ({
     data: listPlantsResponse,
     isLoading: false

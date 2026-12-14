@@ -1018,3 +1018,62 @@ describe('useLayoutPlantingDraft initial growth status', () => {
     }
   );
 });
+
+describe('useLayoutPlantingDraft replacePendingSeedLot', () => {
+  it('replaces the seedLotId of pending created crops with the new lot id', () => {
+    const { result } = renderDraft(buildServer([]));
+    act(() => {
+      result.current.addCrops([
+        {
+          bedId: BED_ID,
+          plantId: 'p1',
+          commonName: 'Tomate',
+          vitalRadius: 5,
+          position: { x: 10, y: 10 },
+          seedLotId: 'old-lot'
+        },
+        {
+          bedId: BED_ID,
+          plantId: 'p2',
+          commonName: 'Pimiento',
+          vitalRadius: 5,
+          position: { x: 20, y: 20 },
+          seedLotId: 'other-lot'
+        }
+      ]);
+    });
+
+    act(() => {
+      result.current.replacePendingSeedLot('old-lot', 'new-lot');
+    });
+
+    const crops = result.current.effectiveCropsByBed.get(BED_ID) ?? [];
+    expect(crops.find((c) => c.commonName === 'Tomate')?.seedLotId).toBe(
+      'new-lot'
+    );
+    expect(crops.find((c) => c.commonName === 'Pimiento')?.seedLotId).toBe(
+      'other-lot'
+    );
+  });
+
+  it('removes the seedLotId from pending created crops when newId is null', () => {
+    const { result } = renderDraft(buildServer([]));
+    act(() => {
+      result.current.addCrop({
+        bedId: BED_ID,
+        plantId: 'p1',
+        commonName: 'Tomate',
+        vitalRadius: 5,
+        position: { x: 10, y: 10 },
+        seedLotId: 'old-lot'
+      });
+    });
+
+    act(() => {
+      result.current.replacePendingSeedLot('old-lot', null);
+    });
+
+    const crops = result.current.effectiveCropsByBed.get(BED_ID) ?? [];
+    expect(crops[0].seedLotId).toBeUndefined();
+  });
+});

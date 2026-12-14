@@ -447,7 +447,8 @@ describe('LocationLayoutCanvas', () => {
       expect(onCropDragStart).toHaveBeenCalledWith(
         'crop-far',
         'bed-1',
-        'touch'
+        'touch',
+        expect.anything()
       );
     });
 

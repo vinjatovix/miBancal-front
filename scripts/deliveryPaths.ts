@@ -19,7 +19,8 @@ export const NOINDEX_PATHS = [
   '/plants/new',
   '/settings',
   '/admin',
-  '/offline'
+  '/offline',
+  '/seeds'
 ];
 
 export const INDEXABLE_PATHS = [
@@ -45,6 +46,7 @@ export const NON_PRODUCTION_ROBOTS_PATHS = [
   '/beds/1',
   '/plants/new',
   '/settings',
+  '/seeds',
   '/offline',
   '/no-existe',
   '/no-existe.png',

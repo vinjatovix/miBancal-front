@@ -10,9 +10,9 @@ import {
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import type { LayoutCreateInput } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
   collisionAnnouncementKey,
-  type LayoutCreateInput,
   type StoredPlacementEvaluation
 } from './layoutPlantingOperations';
 
@@ -47,6 +47,11 @@ export interface UseLayoutPalettePlacementParams {
     vitalRadius: number
   ) => StoredPlacementEvaluation;
   readonly addCrop: (input: LayoutCreateInput) => void;
+  readonly placeHole?: (
+    center: Coordinates,
+    bed: ResolvedBed,
+    plant: PlacingPlant
+  ) => readonly string[] | null;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
 }
@@ -55,6 +60,7 @@ export function useLayoutPalettePlacement({
   beds,
   evaluateStored,
   addCrop,
+  placeHole,
   onAnnounceError,
   onClearSelection
 }: UseLayoutPalettePlacementParams) {
@@ -78,6 +84,10 @@ export function useLayoutPalettePlacement({
     (global: Point, plant: PlacingPlant) => {
       const target = resolveTarget(global, plant.vitalRadius);
       if (!target) return;
+      if (target.bed.bedType === 'seedbed' && placeHole) {
+        placeHole(target.stored, target.bed, plant);
+        return;
+      }
       if (target.isOutOfBounds) {
         onAnnounceError(t('bed.placement.announce_out_of_bounds'));
         return;
@@ -94,7 +104,7 @@ export function useLayoutPalettePlacement({
         position: target.stored
       });
     },
-    [resolveTarget, addCrop, onAnnounceError]
+    [resolveTarget, placeHole, addCrop, onAnnounceError]
   );
 
   const dropPlant = useCallback(
