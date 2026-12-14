@@ -191,6 +191,15 @@ describe('layout crops conform to LayoutCrop', () => {
 
     expect(validateSchema('LayoutCrop', withoutEnteredAt)).not.toEqual([]);
   });
+
+  it('accepts a crop with its seed lot and hole', () => {
+    const crop = buildLayoutCrop({
+      seedLotId: '66666666-6666-4666-8666-666666666661',
+      holeId: '77777777-7777-4777-8777-777777777771'
+    });
+
+    expect(validateSchema('LayoutCrop', crop)).toEqual([]);
+  });
 });
 
 describe('location layout responses conform to LocationLayoutResponse', () => {
