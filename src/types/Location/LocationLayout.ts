@@ -17,6 +17,8 @@ export interface LayoutCrop {
   readonly growthStatus: CropGrowthStatus;
   readonly version: number;
   readonly enteredAt: string;
+  readonly seedLotId?: string;
+  readonly holeId?: string;
 }
 
 export interface PlacedBedSummary {
