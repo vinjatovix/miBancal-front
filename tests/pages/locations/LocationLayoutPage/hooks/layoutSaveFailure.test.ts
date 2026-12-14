@@ -68,6 +68,77 @@ describe('classifyLayoutSaveError', () => {
     });
   });
 
+  describe('400 bad request and seed lot rejection', () => {
+    it('classifies a 400 with items.1.seedLotId as seedLotRejected with the lot of itemIds[1]', () => {
+      const cropWithLot = buildCropPlacementItem({
+        id: 'b',
+        bedId: BED_ID,
+        seedLotId: 'lot-x'
+      });
+      const localCropsByBed = new Map([[BED_ID, [cropA, cropWithLot]]]);
+      const error = inBatch(
+        new ApiError('Bad request', 400, {
+          'items.1.seedLotId': 'Lote no válido'
+        }),
+        ['a', 'b']
+      );
+
+      const result = classifyLayoutSaveError(error, localCropsByBed);
+
+      expect(result).toEqual({
+        kind: 'seedLotRejected',
+        rejectedLotIds: ['lot-x']
+      });
+    });
+
+    it('deduplicates multiple rejections of the same lot and preserves distinct lots once each', () => {
+      const crop1 = buildCropPlacementItem({
+        id: 'c1',
+        bedId: BED_ID,
+        seedLotId: 'lot-1'
+      });
+      const crop2 = buildCropPlacementItem({
+        id: 'c2',
+        bedId: BED_ID,
+        seedLotId: 'lot-1'
+      });
+      const crop3 = buildCropPlacementItem({
+        id: 'c3',
+        bedId: BED_ID,
+        seedLotId: 'lot-2'
+      });
+      const localCropsByBed = new Map([[BED_ID, [crop1, crop2, crop3]]]);
+      const error = inBatch(
+        new ApiError('Bad request', 400, {
+          'items.0.seedLotId': 'Lote no válido',
+          'items.1.seedLotId': 'Lote no válido',
+          'items.2.seedLotId': 'Lote no válido'
+        }),
+        ['c1', 'c2', 'c3']
+      );
+
+      const result = classifyLayoutSaveError(error, localCropsByBed);
+
+      expect(result).toEqual({
+        kind: 'seedLotRejected',
+        rejectedLotIds: ['lot-1', 'lot-2']
+      });
+    });
+
+    it('classifies other 400 errors without seedLotId as error', () => {
+      const error = inBatch(
+        new ApiError('Bad request', 400, {
+          'items.0.position': 'Posición fuera del bancal'
+        }),
+        ['a', 'b']
+      );
+
+      const result = classifyLayoutSaveError(error, cropsByBed);
+
+      expect(result).toEqual({ kind: 'error' });
+    });
+  });
+
   describe.each(['Spatial conflict', 'Bed 9 is too small'])(
     'with message %j',
     (message) => {

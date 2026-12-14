@@ -30,7 +30,7 @@ import {
   buildSortOptions,
   splitSortValue
 } from '../plants/utils/buildSortOptions';
-import PlantRelationSearchCombobox from './components/PlantRelationSearchCombobox';
+import PlantRelationSearchCombobox from '../../components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox';
 import PlantRelationTabs from './components/PlantRelationTabs';
 import {
   buildPlantRelationsSearchParams,

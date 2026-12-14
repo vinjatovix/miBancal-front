@@ -41,6 +41,8 @@ export function resolveCrop(
     growthStatus: toCropGrowthStatusView(instance.growthStatus),
     etag,
     version: instance.version,
-    enteredAt: instance.enteredAt
+    enteredAt: instance.enteredAt,
+    holeId: instance.holeId,
+    seedLotId: instance.seedLotId
   };
 }

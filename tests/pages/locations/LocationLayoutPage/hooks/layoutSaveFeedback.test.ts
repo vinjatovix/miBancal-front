@@ -156,4 +156,12 @@ describe('notifyLayoutSaveResult', () => {
     );
     expect(clearHistory).not.toHaveBeenCalled();
   });
+
+  it('does not show generic error toast nor clear history on seedLotRejected', () => {
+    notify({ kind: 'seedLotRejected', rejectedLotIds: ['lot-1'] });
+
+    expect(showErrorToast).not.toHaveBeenCalled();
+    expect(showSuccessToast).not.toHaveBeenCalled();
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
 });

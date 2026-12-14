@@ -2,7 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLayoutCropRetirement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCropRetirement';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  PlantingBed
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const saved = buildCropPlacementItem({ id: 'saved', enteredAt: '2026-03-01' });
@@ -104,5 +107,142 @@ describe('useLayoutCropRetirement', () => {
     expect(result.current.isOpen).toBe(false);
     expect(removeCrops).not.toHaveBeenCalled();
     expect(selectCropIds).not.toHaveBeenCalled();
+  });
+
+  it('retires all seeds of the hole in a seedbed even if only one was selected', () => {
+    const seedbedBed: PlantingBed = {
+      id: 'bed-seedbed',
+      name: 'Semillero',
+      width: 100,
+      height: 100,
+      shape: { kind: 'rectangle' },
+      bedType: 'seedbed'
+    };
+    const seed1 = buildCropPlacementItem({
+      id: 's1',
+      bedId: 'bed-seedbed',
+      holeId: 'hole-1',
+      enteredAt: '2026-03-01'
+    });
+    const seed2 = buildCropPlacementItem({
+      id: 's2',
+      bedId: 'bed-seedbed',
+      holeId: 'hole-1',
+      enteredAt: '2026-03-01'
+    });
+    const removeCrops = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutCropRetirement({
+        selectedCrops: [seed1],
+        removeCrops,
+        selectCropIds: vi.fn(),
+        allCrops: [seed1, seed2],
+        bedsById: new Map([['bed-seedbed', seedbedBed]])
+      })
+    );
+
+    act(() => result.current.open());
+    act(() => result.current.confirm(HARVESTED));
+
+    expect(removeCrops).toHaveBeenCalledWith(['s1', 's2'], HARVESTED);
+  });
+
+  it('retires only selected crop in a normal bed', () => {
+    const normalBed: PlantingBed = {
+      id: 'bed-ground',
+      name: 'Bancal suelo',
+      width: 100,
+      height: 100,
+      shape: { kind: 'rectangle' },
+      bedType: 'in_ground'
+    };
+    const crop1 = buildCropPlacementItem({
+      id: 'c1',
+      bedId: 'bed-ground',
+      holeId: 'hole-1',
+      enteredAt: '2026-03-01'
+    });
+    const crop2 = buildCropPlacementItem({
+      id: 'c2',
+      bedId: 'bed-ground',
+      holeId: 'hole-1',
+      enteredAt: '2026-03-01'
+    });
+    const removeCrops = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutCropRetirement({
+        selectedCrops: [crop1],
+        removeCrops,
+        selectCropIds: vi.fn(),
+        allCrops: [crop1, crop2],
+        bedsById: new Map([['bed-ground', normalBed]])
+      })
+    );
+
+    act(() => result.current.open());
+    act(() => result.current.confirm(HARVESTED));
+
+    expect(removeCrops).toHaveBeenCalledWith(['c1'], HARVESTED);
+  });
+
+  it('openFor retires only specified crops and keeps the provided keep set selected', () => {
+    const cropToRetire = buildCropPlacementItem({
+      id: 'r1',
+      enteredAt: '2026-03-01'
+    });
+    const cropToKeep = buildCropPlacementItem({
+      id: 'k1',
+      enteredAt: '2026-03-01'
+    });
+    const removeCrops = vi.fn();
+    const selectCropIds = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutCropRetirement({
+        selectedCrops: [cropToRetire, cropToKeep],
+        removeCrops,
+        selectCropIds
+      })
+    );
+
+    act(() => result.current.openFor([cropToRetire], new Set(['k1'])));
+    act(() => result.current.confirm(HARVESTED));
+
+    expect(removeCrops).toHaveBeenCalledWith(['r1'], HARVESTED);
+    expect(selectCropIds).toHaveBeenCalledWith(new Set(['k1']));
+  });
+
+  it('openFor retires a single seed without dragging the rest of its hole', () => {
+    const seedbed: PlantingBed = {
+      id: 'bed-seedbed',
+      name: 'Semillero',
+      width: 100,
+      height: 100,
+      shape: { kind: 'rectangle' },
+      bedType: 'seedbed'
+    };
+    const [first, second] = ['s1', 's2'].map((id) =>
+      buildCropPlacementItem({
+        id,
+        bedId: seedbed.id,
+        holeId: 'hole-1',
+        enteredAt: '2026-03-01'
+      })
+    );
+    const removeCrops = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutCropRetirement({
+        selectedCrops: [first, second],
+        removeCrops,
+        selectCropIds: vi.fn(),
+        allCrops: [first, second],
+        bedsById: new Map([[seedbed.id, seedbed]])
+      })
+    );
+
+    act(() => result.current.openFor([first], new Set(['s2'])));
+    expect(result.current.plan.toRemove).toEqual([first]);
+    act(() => result.current.confirm(HARVESTED));
+
+    expect(removeCrops).toHaveBeenCalledExactlyOnceWith(['s1'], HARVESTED);
   });
 });

@@ -511,6 +511,7 @@ export const bedsMessages = {
       brush_result_summary:
         'Se colocaron {planted} de {total} plantas; {omitted} omitidas por colisión o desbordamiento',
       brush_result_all: 'Se colocaron {planted} plantas',
+      brush_result_one: 'Se colocó 1 planta',
       brush_result_none:
         'No se colocó ninguna planta: todas colisionan o desbordan el bancal',
       brush_requires_plant:

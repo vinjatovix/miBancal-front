@@ -1,0 +1,18 @@
+.seed-lot-rejected-dialog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.seed-lot-rejected-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seed-lot-rejected-dialog__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fg);
+}

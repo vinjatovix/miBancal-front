@@ -36,6 +36,7 @@ export const coreMessages = {
       beds: 'Bancales',
       locations: 'Localizaciones',
       reminders: 'Agenda',
+      seeds: 'Semillas',
       menu: 'Menú de navegación',
       menu_title: 'Menú',
       close: 'Cerrar',

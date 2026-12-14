@@ -36,7 +36,8 @@ export async function runLayoutDraftSave(
     await persistPerBed(
       payload.creationsByBed,
       (items, bedId) => batchCreateCrops(bedId, items),
-      markPersisted
+      markPersisted,
+      (item) => item.holeId
     );
     await invalidateAll();
     deps.onSaved();

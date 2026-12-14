@@ -5,6 +5,8 @@ import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrus
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
+import SowingHoleBar from '../../../../components/beds/layout/SowingHoleBar';
+import SowingHolePanel from '../../../../components/beds/layout/SowingHolePanel';
 import type {
   LayoutMode,
   ResolvedBed
@@ -16,8 +18,10 @@ import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
+import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
+import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
 
 const REMINDER_BLOCK_KEYS: Record<
   Exclude<SelectionReminderBlock, 'empty'>,
@@ -71,6 +75,11 @@ export default function LocationLayoutTopStack({
     reminderPlan.ok || reminderPlan.reason === 'empty'
       ? undefined
       : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
+
+  const activePlantId = placement.activePlant?.id;
+  const plantSeedLotsQuery = usePlantSeedLots(
+    isPlanting ? activePlantId : undefined
+  );
 
   return (
     <div className="location-layout-page__top-stack">
@@ -139,6 +148,69 @@ export default function LocationLayoutTopStack({
         />
       )}
 
+      {isPlanting &&
+        placement.toolMode === 'select' &&
+        (placement.holeSelection ||
+          (placement.selectedCrops.length === 1 &&
+            Boolean(placement.selectedCrops[0].seedLotId))) && (
+          <SowingHolePanel
+            count={placement.holeSelection?.crops.length}
+            seedLotId={
+              placement.holeSelection
+                ? placement.holeSelection.crops[0]?.seedLotId
+                : placement.selectedCrops[0]?.seedLotId
+            }
+            seeds={
+              placement.holeSelection
+                ? placement.holeSelection.crops.map((c, index) => ({
+                    id: c.id,
+                    number: index + 1,
+                    isSaved: !c.isNew
+                  }))
+                : undefined
+            }
+            onRemoveSeed={(seedId) => {
+              if (!placement.holeSelection) return;
+              const remaining = placement.holeSelection.crops
+                .filter((c) => c.id !== seedId)
+                .map((c) => c.id);
+              placement.removeCrops([seedId]);
+              placement.selectCropIds(new Set(remaining));
+            }}
+            onRetireSeed={(seedId) => {
+              if (!placement.holeSelection) return;
+              const crop = placement.holeSelection.crops.find(
+                (c) => c.id === seedId
+              );
+              if (!crop) return;
+              const remaining = placement.holeSelection.crops
+                .filter((c) => c.id !== seedId)
+                .map((c) => c.id);
+              placement.retirement.openFor([crop], new Set(remaining));
+            }}
+          />
+        )}
+
+      {isPlanting &&
+        Boolean(placement.activePlant) &&
+        (
+          selectedBed ??
+          (editor.placedBeds.length === 1 ? editor.placedBeds[0] : undefined)
+        )?.bedType === 'seedbed' && (
+          <SowingHoleBar
+            seedsText={placement.holeSowing.seedsText}
+            onSeedsTextChange={placement.holeSowing.setSeedsText}
+            isValid={placement.holeSowing.isValid}
+            isLoading={placement.holeSowing.isLoading}
+            seedLotId={placement.holeSowing.seedLotId}
+            onSeedLotChange={placement.holeSowing.setSeedLotId}
+            seedLots={plantSeedLotsQuery.data}
+            isSeedLotsLoading={plantSeedLotsQuery.isLoading}
+            isSeedLotsError={plantSeedLotsQuery.isError}
+            onRetrySeedLots={() => void plantSeedLotsQuery.refetch()}
+          />
+        )}
+
       {isPlanting && selectionReminder.selection && (
         <LayoutSelectionReminderDialog
           selection={selectionReminder.selection}
@@ -152,6 +224,15 @@ export default function LocationLayoutTopStack({
           plan={placement.retirement.plan}
           onConfirm={placement.retirement.confirm}
           onCancel={placement.retirement.cancel}
+        />
+      )}
+
+      {isPlanting && (
+        <SeedLotRejectedDialogContainer
+          isOpen={placement.seedLotCorrection.isOpen}
+          items={placement.seedLotCorrection.items}
+          onConfirm={placement.seedLotCorrection.confirm}
+          onCancel={placement.seedLotCorrection.close}
         />
       )}
 

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  computeDuplicatePlacements,
-  evaluateStoredPlacement
-} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { evaluateStoredPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { computeDuplicatePlacements } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutDuplicatePlacements';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
-const BED = { width: 1000, height: 1000, shape: { kind: 'rectangle' } };
+const BED = {
+  id: 'bed-1',
+  width: 1000,
+  height: 1000,
+  shape: { kind: 'rectangle' }
+};
 const GRID_SIZE = 32;
 const GRID_STEP = 30;
 
@@ -80,7 +83,7 @@ describe.each(['harvested', 'dead'] as const)(
 
       const [placement] = computeDuplicatePlacements(
         [source],
-        { width: 200, height: 200, shape: { kind: 'rectangle' } },
+        { id: 'bed-1', width: 200, height: 200, shape: { kind: 'rectangle' } },
         [terminal]
       );
 

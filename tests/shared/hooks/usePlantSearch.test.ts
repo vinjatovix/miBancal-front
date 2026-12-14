@@ -2,12 +2,12 @@ import React from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePlantSearch } from '../../../../src/pages/plantRelations/hooks/usePlantSearch';
-import { searchPlants } from '../../../../src/services/plants.service';
-import { listPlantsResponse } from '../../../fixtures/plants/listPlants';
-import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
+import { usePlantSearch } from '../../../src/shared/hooks/usePlantSearch';
+import { searchPlants } from '../../../src/services/plants.service';
+import { listPlantsResponse } from '../../fixtures/plants/listPlants';
+import { createTestQueryClient } from '../../test-utils/createTestQueryClient';
 
-vi.mock('../../../../src/services/plants.service', () => ({
+vi.mock('../../../src/services/plants.service', () => ({
   searchPlants: vi.fn()
 }));
 

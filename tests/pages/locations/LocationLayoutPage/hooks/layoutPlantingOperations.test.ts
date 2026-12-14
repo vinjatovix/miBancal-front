@@ -4,9 +4,9 @@ import {
   batchCreateCrops,
   batchRemoveCrops,
   batchUpdateCrops,
-  computeDuplicatePlacements,
   evaluateStoredPlacement
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import { computeDuplicatePlacements } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutDuplicatePlacements';
 import { MISTAKE_REMOVAL } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
 import {
   batchPlacePlantInstances,
@@ -28,6 +28,7 @@ const mockedBatchUpdate = vi.mocked(batchUpdatePlantInstances);
 
 const BED_ID = 'bed-123';
 const BED_DIMENSIONS = {
+  id: 'bed-1',
   width: 200,
   height: 100,
   shape: { kind: 'rectangle' }
@@ -43,7 +44,12 @@ afterEach(() => {
 
 describe('evaluateStoredPlacement', () => {
   it('rejects a plant outside the circle but inside its square', () => {
-    const round = { width: 60, height: 60, shape: buildCircleShape() };
+    const round = {
+      id: 'round-1',
+      width: 60,
+      height: 60,
+      shape: buildCircleShape()
+    };
 
     const corner = evaluateStoredPlacement(round, { x: 3, y: 3 }, 2, []);
     const centre = evaluateStoredPlacement(round, { x: 30, y: 30 }, 2, []);
@@ -357,6 +363,7 @@ describe('computeDuplicatePlacements', () => {
     ];
 
     const result = computeDuplicatePlacements(crops, {
+      id: 'bed-small',
       width: 5,
       height: 5,
       shape: { kind: 'rectangle' }

@@ -26,9 +26,12 @@ import type {
   BrushCandidatePosition,
   BrushPatternType
 } from '../../../../types/PlantInstance/brushSelectionTypes';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
-import type { LayoutCreateInput } from './layoutPlantingOperations';
+import type { PlacingPlant } from './useLayoutPalettePlacement';
 
 export interface UseLayoutBrushPlacementParams {
   readonly isEnabled: boolean;
@@ -41,6 +44,11 @@ export interface UseLayoutBrushPlacementParams {
   readonly onAnnounceWarning: (message: string) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly addCrops: (inputs: readonly LayoutCreateInput[]) => void;
+  readonly placeHole?: (
+    center: Coordinates,
+    bed: ResolvedBed,
+    plant: PlacingPlant
+  ) => readonly string[] | null;
 }
 
 function toObstacles(
@@ -69,6 +77,41 @@ function evaluateStroke(
   });
 }
 
+function placedMessage(planted: number): string {
+  return planted === 1
+    ? t('bed.placement.brush_result_one')
+    : t('bed.placement.brush_result_all', { planted: String(planted) });
+}
+
+function applySeedbedStroke(
+  positions: readonly Coordinates[],
+  bed: ResolvedBed,
+  plant: PlantListItem,
+  placeHole: (
+    center: Coordinates,
+    bed: ResolvedBed,
+    plant: PlacingPlant
+  ) => readonly string[] | null,
+  onSuccess: (message: string) => void,
+  onWarning: (message: string) => void
+): void {
+  const placing = {
+    plantId: plant.id,
+    commonName: plant.identity.name.primary,
+    vitalRadius: calculateVitalRadius(plant.traits.spacingCm?.min)
+  };
+  let plantedCount = 0;
+  for (const pos of positions) {
+    const placed = placeHole(pos, bed, placing);
+    plantedCount += placed?.length ?? 0;
+  }
+  if (plantedCount === 0) {
+    onWarning(t('bed.placement.brush_result_none'));
+  } else {
+    onSuccess(placedMessage(plantedCount));
+  }
+}
+
 export function useLayoutBrushPlacement({
   isEnabled,
   beds,
@@ -79,7 +122,8 @@ export function useLayoutBrushPlacement({
   onAnnounceSuccess,
   onAnnounceWarning,
   onAnnounceError,
-  addCrops
+  addCrops,
+  placeHole
 }: UseLayoutBrushPlacementParams) {
   const [brushPattern, setBrushPattern] =
     useState<BrushPatternType>(initialPattern);
@@ -185,6 +229,20 @@ export function useLayoutBrushPlacement({
     }
 
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
+
+    if (strokeBed.bedType === 'seedbed' && placeHole) {
+      applySeedbedStroke(
+        rawPositions,
+        strokeBed,
+        activePlant,
+        placeHole,
+        onAnnounceSuccess,
+        onAnnounceWarning
+      );
+      cancelStroke();
+      return;
+    }
+
     const result = evaluateStroke(
       strokeBed,
       cropsByBed,
@@ -215,11 +273,7 @@ export function useLayoutBrushPlacement({
         })
       );
     } else {
-      onAnnounceSuccess(
-        t('bed.placement.brush_result_all', {
-          planted: String(result.plantedCount)
-        })
-      );
+      onAnnounceSuccess(placedMessage(result.plantedCount));
     }
 
     cancelStroke();
@@ -233,6 +287,7 @@ export function useLayoutBrushPlacement({
     cropsByBed,
     rawPositions,
     addCrops,
+    placeHole,
     onAnnounceSuccess,
     onAnnounceWarning,
     cancelStroke

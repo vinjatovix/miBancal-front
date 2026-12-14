@@ -176,31 +176,6 @@ const closeGlyph = (
   />
 );
 
-const computerGlyph = (
-  <>
-    <path
-      fill="#CCD6DD"
-      d="M34 29.096c-.417-.963-.896-2.008-2-2.008h-1c1.104 0 2-.899 2-2.008V8.008A2.004 2.004 0 0 0 31 6H5c-1.104 0-2 .899-2 2.008V25.08c0 1.109.896 2.008 2 2.008H4c-1.104 0-1.667 1.004-2 2.008l-2 4.895C0 35.101.896 36 2 36h32c1.104 0 2-.899 2-2.008l-2-4.896z"
-    />
-    <path
-      fill="#9AAAB4"
-      d="m.008 34.075.006.057.17.692A1.998 1.998 0 0 0 2 36h32a2 2 0 0 0 1.992-1.925H.008z"
-    />
-    <path
-      fill="#5DADEC"
-      d="M31 24.075c0 .555-.447 1.004-1 1.004H6c-.552 0-1-.449-1-1.004V9.013c0-.555.448-1.004 1-1.004h24c.553 0 1 .45 1 1.004v15.062z"
-    />
-    <path
-      fill="#AEBBC1"
-      d="m32.906 31.042-.76-2.175c-.239-.46-.635-.837-1.188-.837H5.11c-.552 0-.906.408-1.156 1.036l-.688 1.977c-.219.596.448 1.004 1 1.004h7.578s.937-.047 1.103-.608c.192-.648.415-1.624.463-1.796.074-.264.388-.531.856-.531h8.578c.5 0 .746.253.811.566.042.204.312 1.141.438 1.782.111.571 1.221.586 1.221.586h6.594c.551 0 1.217-.471.998-1.004z"
-    />
-    <path
-      fill="#9AAAB4"
-      d="M22.375 33.113h-7.781c-.375 0-.538-.343-.484-.675.054-.331.359-1.793.383-1.963.023-.171.274-.375.524-.375h7.015c.297 0 .49.163.55.489.059.327.302 1.641.321 1.941.019.301-.169.583-.528.583z"
-    />
-  </>
-);
-
 const content_cutGlyph = (
   <>
     <path
@@ -1361,28 +1336,6 @@ const content_copyGlyph = (
   </>
 );
 
-const copyGlyph = (
-  <>
-    <rect
-      x="12"
-      y="12"
-      width="18"
-      height="18"
-      rx="2"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    />
-    <path
-      d="M6 24V8a2 2 0 0 1 2-2h16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-    />
-  </>
-);
-
 const thumb_upGlyph = (
   <path
     fill="currentColor"
@@ -1394,13 +1347,6 @@ const thumb_up_filledGlyph = (
   <path
     fill="currentColor"
     d="M 1.5 31.5h 6V 13.5H 1.5v 18zm 33 -16.5c 0 -1.65 -1.35 -3 -3 -3h -9.465l 1.425 -6.855 0.045 -0.48c 0 -0.615 -0.255 -1.185 -0.66 -1.59L 21.255 1.5 11.385 11.385C 10.83 11.925 10.5 12.675 10.5 13.5v 15c 0 1.65 1.35 3 3 3h 13.5c 1.245 0 2.31 -0.75 2.76 -1.83l 4.53 -10.575c 0.135 -0.345 0.21 -0.705 0.21 -1.095v -3z"
-  />
-);
-
-const tickGlyph = (
-  <path
-    fill="currentColor"
-    d="M31.25 7.42a2.5 2.5 0 0 0-3.53 0L13.88 21.25l-5.6-5.6a2.5 2.5 0 1 0-3.54 3.53l7.37 7.37a2.5 2.5 0 0 0 3.54 0l15.6-15.6a2.5 2.5 0 0 0 0-3.53z"
   />
 );
 
@@ -1453,69 +1399,6 @@ const visibility_offGlyph = (
   </>
 );
 
-const zoom_inGlyph = (
-  <>
-    <circle
-      cx="15"
-      cy="15"
-      r="9"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    />
-    <path
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      d="m21.5 21.5 8 8M15 11v8M11 15h8"
-    />
-  </>
-);
-
-const zoom_outGlyph = (
-  <>
-    <circle
-      cx="15"
-      cy="15"
-      r="9"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    />
-    <path
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      d="m21.5 21.5 8 8M11 15h8"
-    />
-  </>
-);
-
-const fit_screenGlyph = (
-  <>
-    <path
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 6H6v6M24 6h6v6M6 24v6h6M30 24v6h-6"
-    />
-    <rect
-      x="12"
-      y="12"
-      width="12"
-      height="12"
-      rx="1.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-  </>
-);
-
 const imageGlyph = (
   <>
     <rect
@@ -1559,10 +1442,8 @@ export const ICON_GLYPHS = {
   chevron_up: chevron_upGlyph,
   clear_all: clear_allGlyph,
   close: closeGlyph,
-  computer: computerGlyph,
   content_copy: content_copyGlyph,
   content_cut: content_cutGlyph,
-  copy: copyGlyph,
   crisis_alert: crisis_alertGlyph,
   cross_mark: closeGlyph,
   dangerous: dangerousGlyph,
@@ -1580,7 +1461,6 @@ export const ICON_GLYPHS = {
   extension: extensionGlyph,
   favorite_filled: favorite_filledGlyph,
   favorite: favoriteGlyph,
-  fit_screen: fit_screenGlyph,
   grain: grainGlyph,
   herb: ecoGlyph,
   hourglass_top: hourglass_topGlyph,
@@ -1629,14 +1509,11 @@ export const ICON_GLYPHS = {
   thermostat: thermostatGlyph,
   thumb_up_filled: thumb_up_filledGlyph,
   thumb_up: thumb_upGlyph,
-  tick: tickGlyph,
   visibility_off: visibility_offGlyph,
   visibility: visibilityGlyph,
   warning: warningGlyph,
   water_drop: water_dropGlyph,
-  yard: yardGlyph,
-  zoom_in: zoom_inGlyph,
-  zoom_out: zoom_outGlyph
+  yard: yardGlyph
 } as const;
 
 export type IconName = keyof typeof ICON_GLYPHS;

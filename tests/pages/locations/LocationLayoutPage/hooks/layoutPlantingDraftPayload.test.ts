@@ -120,6 +120,40 @@ describe('buildSavePayload', () => {
     expect(payload.creationsByBed.get(BED_A)?.[0].growthStatus).toBe('seeded');
   });
 
+  it('preserves holeId and seedLotId on creations that carry them', () => {
+    const created = [
+      buildCropPlacementItem({
+        id: 'draft-hole-1',
+        bedId: BED_A,
+        plantId: 'plant-1',
+        position: { x: 10, y: 10 },
+        growthStatus: 'seeded',
+        holeId: 'hole-123',
+        seedLotId: 'lot-456',
+        isNew: true
+      })
+    ];
+
+    const payload = buildSavePayload(
+      created,
+      new Map(),
+      NO_REMOVALS,
+      NO_STATUS_CHANGES,
+      serverById
+    );
+
+    expect(payload.creationsByBed.get(BED_A)).toEqual([
+      {
+        id: 'draft-hole-1',
+        plantId: 'plant-1',
+        position: { x: 10, y: 10 },
+        growthStatus: 'seeded',
+        holeId: 'hole-123',
+        seedLotId: 'lot-456'
+      }
+    ]);
+  });
+
   it('creates a crop as planted when its draft status is unknown', () => {
     const created = [
       buildCropPlacementItem({

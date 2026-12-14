@@ -351,5 +351,73 @@ describe('useLayoutPlantPlacement', () => {
       });
       expect(result.current.placement.hasChanges).toBe(false);
     });
+
+    it('undoes and redoes an entire hole in a single action', () => {
+      const seedbedBed: ResolvedBed = {
+        id: 'seedbed-a',
+        name: 'Semillero A',
+        width: 100,
+        height: 100,
+        shape: { kind: 'rectangle' },
+        bedType: 'seedbed',
+        position: { x: 0, y: 0 },
+        rotation: 0
+      };
+      const cropsByBed = new Map<string, readonly CropPlacementItem[]>([
+        ['seedbed-a', []]
+      ]);
+      const queryClient = createTestQueryClient();
+      const { result } = renderHook(
+        () =>
+          useLayoutPlantPlacement({
+            beds: [seedbedBed],
+            cropsByBed,
+            activeBedId: 'seedbed-a'
+          }),
+        {
+          wrapper: ({ children }: { readonly children: React.ReactNode }) => (
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+          )
+        }
+      );
+
+      act(() => {
+        result.current.setToolMode('plant-single');
+        result.current.holeSowing.setSeedsText('3');
+      });
+
+      act(() => {
+        result.current.holeSowing.placeHole({ x: 30, y: 30 }, seedbedBed, {
+          plantId: 'plant-1',
+          commonName: 'Tomate',
+          scientificName: 'Solanum lycopersicum',
+          vitalRadius: 5
+        });
+      });
+
+      expect(result.current.effectiveCropsByBed.get('seedbed-a')).toHaveLength(
+        3
+      );
+      expect(result.current.canUndo).toBe(true);
+
+      act(() => {
+        result.current.undo();
+      });
+
+      expect(result.current.effectiveCropsByBed.get('seedbed-a')).toHaveLength(
+        0
+      );
+      expect(result.current.canRedo).toBe(true);
+
+      act(() => {
+        result.current.redo();
+      });
+
+      expect(result.current.effectiveCropsByBed.get('seedbed-a')).toHaveLength(
+        3
+      );
+    });
   });
 });

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PlantRelationsPage from '../../../src/pages/plantRelations/PlantRelationsPage';
 import { usePlant } from '../../../src/pages/plants/hooks/usePlant';
 import { usePlantRelations } from '../../../src/pages/plants/hooks/usePlantRelations';
-import { usePlantSearch } from '../../../src/pages/plantRelations/hooks/usePlantSearch';
+import { usePlantSearch } from '../../../src/shared/hooks/usePlantSearch';
 import { listPlantsResponse } from '../../fixtures/plants/listPlants';
 import { clearStoredToken } from '../../../src/shared/auth/session';
 import { createTestJwt } from '../../fixtures/auth/authFixtures';
@@ -20,7 +20,7 @@ vi.mock('../../../src/pages/plants/hooks/usePlant', () => ({
 vi.mock('../../../src/pages/plants/hooks/usePlantRelations', () => ({
   usePlantRelations: vi.fn()
 }));
-vi.mock('../../../src/pages/plantRelations/hooks/usePlantSearch', () => ({
+vi.mock('../../../src/shared/hooks/usePlantSearch', () => ({
   usePlantSearch: vi.fn()
 }));
 

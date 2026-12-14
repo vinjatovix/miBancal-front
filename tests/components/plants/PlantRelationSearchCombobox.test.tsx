@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import PlantRelationSearchCombobox from '../../../../src/pages/plantRelations/components/PlantRelationSearchCombobox';
-import { usePlantSearch } from '../../../../src/pages/plantRelations/hooks/usePlantSearch';
-import { listPlantsResponse } from '../../../fixtures/plants/listPlants';
+import PlantRelationSearchCombobox from '../../../src/components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox';
+import { usePlantSearch } from '../../../src/shared/hooks/usePlantSearch';
+import { listPlantsResponse } from '../../fixtures/plants/listPlants';
 
-vi.mock('../../../../src/pages/plantRelations/hooks/usePlantSearch', () => ({
+vi.mock('../../../src/shared/hooks/usePlantSearch', () => ({
   usePlantSearch: vi.fn()
 }));
 

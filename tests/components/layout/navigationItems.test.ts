@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAVIGATION_ITEMS } from '../../../src/components/layout/navigationItems';
 
 describe('navigationItems', () => {
-  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations and reminders in order', () => {
+  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations, reminders and seeds in order', () => {
     const ids = NAVIGATION_ITEMS.map((item) => item.id);
 
     expect(ids).toEqual([
@@ -13,12 +13,19 @@ describe('navigationItems', () => {
       'gardenInputs',
       'plantRelations',
       'locations',
-      'reminders'
+      'reminders',
+      'seeds'
     ]);
   });
 
   it('requires a session for the reminders entry', () => {
     const item = NAVIGATION_ITEMS.find((entry) => entry.id === 'reminders');
+
+    expect(item?.requiresAuth).toBe(true);
+  });
+
+  it('requires a session for the seeds entry', () => {
+    const item = NAVIGATION_ITEMS.find((entry) => entry.id === 'seeds');
 
     expect(item?.requiresAuth).toBe(true);
   });
@@ -40,7 +47,8 @@ describe('navigationItems', () => {
       'plant_relations'
     ],
     ['locations', 'app.nav.locations', '/locations', 'yard'],
-    ['reminders', 'app.nav.reminders', '/reminders', 'calendar_today']
+    ['reminders', 'app.nav.reminders', '/reminders', 'calendar_today'],
+    ['seeds', 'app.nav.seeds', '/seeds', 'grain']
   ] as const)(
     'configures %s with correct labelKey, path, and icon',
     (id, expectedLabelKey, expectedPath, expectedIcon) => {
@@ -213,6 +221,22 @@ describe('navigationItems', () => {
         );
 
         expect(remindersItem?.isMatch(pathname)).toBe(expectedResult);
+      }
+    );
+
+    it.each([
+      ['/seeds', true],
+      ['/seeds/', true],
+      ['/seeds/x', true],
+      ['/', false],
+      ['/plants', false],
+      ['/seedsx', false]
+    ] as const)(
+      'evaluates seeds.isMatch(%s) to %s',
+      (pathname, expectedResult) => {
+        const seedsItem = NAVIGATION_ITEMS.find((item) => item.id === 'seeds');
+
+        expect(seedsItem?.isMatch(pathname)).toBe(expectedResult);
       }
     );
   });

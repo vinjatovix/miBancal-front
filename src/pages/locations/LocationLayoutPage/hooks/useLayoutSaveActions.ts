@@ -19,12 +19,14 @@ export interface UseLayoutSaveActionsParams {
     string,
     readonly CropPlacementItem[]
   >;
+  readonly onSeedLotRejected?: (rejectedLotIds: readonly string[]) => void;
 }
 
 export function useLayoutSaveActions({
   draft,
   history,
-  effectiveCropsByBed
+  effectiveCropsByBed,
+  onSeedLotRejected
 }: UseLayoutSaveActionsParams) {
   const { showErrorToast, showSuccessToast } = useToast();
   const { save: draftSave, discardChanges: draftDiscardChanges } = draft;
@@ -36,6 +38,9 @@ export function useLayoutSaveActions({
     clear();
     const result = await draftSave();
     if (result.kind === 'spatialConflict') report(result.mark);
+    if (result.kind === 'seedLotRejected') {
+      onSeedLotRejected?.(result.rejectedLotIds);
+    }
     notifyLayoutSaveResult(result, {
       showErrorToast,
       showSuccessToast,
@@ -45,6 +50,7 @@ export function useLayoutSaveActions({
     draftSave,
     clear,
     report,
+    onSeedLotRejected,
     clearHistory,
     showErrorToast,
     showSuccessToast

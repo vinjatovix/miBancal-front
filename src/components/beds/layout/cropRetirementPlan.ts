@@ -1,6 +1,7 @@
 import type {
   CropPlacementItem,
-  CropRetirement
+  CropRetirement,
+  PlantingBed
 } from '../../../types/PlantInstance/plantPlacementTypes';
 
 export type CropRetirementReason = CropRetirement['reason'];
@@ -62,13 +63,57 @@ function sharedReason(
   );
 }
 
+function collectCropOrHole(
+  crop: CropPlacementItem,
+  allCrops: readonly CropPlacementItem[],
+  bedsById: ReadonlyMap<string, PlantingBed>
+): readonly CropPlacementItem[] {
+  const bed = bedsById.get(crop.bedId);
+  if (bed?.bedType === 'seedbed' && crop.holeId) {
+    return allCrops.filter(
+      (c) => c.bedId === crop.bedId && c.holeId === crop.holeId
+    );
+  }
+  return [crop];
+}
+
+export function expandHolesInSeedbeds(
+  selected: readonly CropPlacementItem[],
+  allCrops?: readonly CropPlacementItem[],
+  bedsById?: ReadonlyMap<string, PlantingBed>
+): readonly CropPlacementItem[] {
+  if (!allCrops || !bedsById) return selected;
+
+  const result: CropPlacementItem[] = [];
+  const visitedIds = new Set<string>();
+
+  for (const crop of selected) {
+    const items = collectCropOrHole(crop, allCrops, bedsById);
+    for (const item of items) {
+      if (!visitedIds.has(item.id)) {
+        visitedIds.add(item.id);
+        result.push(item);
+      }
+    }
+  }
+
+  return result;
+}
+
 export function planCropRetirement(
   selected: readonly CropPlacementItem[],
-  today: string
+  today: string,
+  allCrops?: readonly CropPlacementItem[],
+  bedsById?: ReadonlyMap<string, PlantingBed>
 ): CropRetirementPlan {
-  const retirable = selected.filter((crop) => isRetirable(crop, today));
-  const unsaved = selected.filter((crop) => crop.isNew);
-  const futureEntry = selected.filter((crop) => entersAfter(crop, today));
+  const effectiveSelected = expandHolesInSeedbeds(selected, allCrops, bedsById);
+  const retirable = effectiveSelected.filter((crop) =>
+    isRetirable(crop, today)
+  );
+  const unsaved = effectiveSelected.filter((crop) => crop.isNew);
+  const futureEntry = effectiveSelected.filter((crop) =>
+    entersAfter(crop, today)
+  );
   return {
     retirable,
     unsaved,
@@ -76,7 +121,7 @@ export function planCropRetirement(
     canRetire: retirable.length > 0,
     minEndDay: latestEntry(retirable),
     maxEndDay: today,
-    proposedReason: sharedReason(selected),
+    proposedReason: sharedReason(effectiveSelected),
     toRemove: [...retirable, ...unsaved],
     keepSelected: new Set(futureEntry.map((crop) => crop.id))
   };

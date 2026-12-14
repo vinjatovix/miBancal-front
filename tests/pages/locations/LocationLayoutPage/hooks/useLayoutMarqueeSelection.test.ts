@@ -2,10 +2,21 @@ import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import '../../../../../src/i18n/messages/seeds';
 import { useLayoutMarqueeSelection } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutMarqueeSelection';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { getSeedLot } from '../../../../../src/services/seedLots.service';
+import { ApiError } from '../../../../../src/shared/errors/ApiError';
+import { toastActions } from '../../../../../src/shared/toast/useToast';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+
+vi.mock('../../../../../src/services/seedLots.service', () => ({
+  getSeedLot: vi.fn().mockResolvedValue({})
+}));
 
 function buildBed(overrides: Partial<ResolvedBed> = {}): ResolvedBed {
   return {
@@ -227,5 +238,161 @@ describe('useLayoutMarqueeSelection', () => {
     expect(result.current.isMarqueeActive).toBe(false);
     expect(result.current.marqueeBox).toBeNull();
     expect(result.current.selectedCropCount).toBe(0);
+  });
+
+  it('selectSingleCrop expands to the entire hole', () => {
+    const cropH1 = buildCropPlacementItem({
+      id: 'h1',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 20, y: 20 }
+    });
+    const cropH2 = buildCropPlacementItem({
+      id: 'h2',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 21, y: 20 }
+    });
+    const { result } = setup({
+      cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
+    });
+
+    act(() => result.current.selectSingleCrop('h1'));
+
+    expect(result.current.selectedCropIds).toEqual(new Set(['h1', 'h2']));
+  });
+
+  it('handleCropClick expands to the entire hole on click and shift+click', () => {
+    const cropH1 = buildCropPlacementItem({
+      id: 'h1',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 20, y: 20 }
+    });
+    const cropH2 = buildCropPlacementItem({
+      id: 'h2',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 21, y: 20 }
+    });
+    const { result } = setup({
+      cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
+    });
+
+    const stopPropagation = vi.fn();
+    act(() =>
+      result.current.handleCropClick(
+        { stopPropagation, shiftKey: false } as unknown as React.MouseEvent,
+        'h1'
+      )
+    );
+    expect(result.current.selectedCropIds).toEqual(new Set(['h1', 'h2']));
+
+    act(() =>
+      result.current.handleCropClick(
+        { stopPropagation, shiftKey: true } as unknown as React.MouseEvent,
+        'h1'
+      )
+    );
+    expect(result.current.selectedCropIds).toEqual(new Set([]));
+  });
+
+  it('marquee box selection expands to the entire hole', () => {
+    const cropH1 = buildCropPlacementItem({
+      id: 'h1',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 20, y: 20 }
+    });
+    const cropH2 = buildCropPlacementItem({
+      id: 'h2',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      position: { x: 21, y: 20 }
+    });
+    const { result } = setup({
+      cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
+    });
+
+    act(() => result.current.handlePointerDown({ x: 10, y: 10 }));
+    act(() => result.current.handlePointerMove({ x: 20.5, y: 25 }));
+
+    expect(result.current.selectedCropIds).toEqual(new Set(['h1', 'h2']));
+  });
+
+  it('duplicates crops without seedLotId when their seed lot is deleted (404)', async () => {
+    const deletedCrop = buildCropPlacementItem({
+      id: 'h1',
+      bedId: 'bed-a',
+      holeId: 'hole-x',
+      seedLotId: 'lot-deleted',
+      position: { x: 20, y: 20 }
+    });
+    vi.mocked(getSeedLot).mockRejectedValueOnce(new ApiError('Not found', 404));
+    const toastSpy = vi.spyOn(toastActions, 'showToast');
+
+    const { result, addCrops } = setup({
+      cropsByBed: new Map([['bed-a', [deletedCrop]]])
+    });
+
+    act(() => result.current.selectSingleCrop('h1'));
+
+    await act(async () => {
+      result.current.duplicateSelectedCrops();
+    });
+
+    expect(addCrops).toHaveBeenCalledTimes(1);
+    const addedItems = addCrops.mock
+      .calls[0][0] as readonly LayoutCreateInput[];
+    expect(addedItems[0].seedLotId).toBeUndefined();
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'El lote ya no está disponible; se guardará sin lote.',
+        variant: 'warning'
+      })
+    );
+  });
+});
+
+describe('useLayoutMarqueeSelection pressing an unselected hole', () => {
+  const seedbed = buildBed({ bedType: 'seedbed' });
+  const seeds = ['s1', 's2'].map((id, index) =>
+    buildCropPlacementItem({
+      id,
+      bedId: seedbed.id,
+      holeId: 'hole-1',
+      position: { x: 30 + index * 0.2, y: 30 }
+    })
+  );
+  const params = () => ({
+    beds: [seedbed],
+    cropsByBed: buildCropsByBed(seeds)
+  });
+
+  it('drags and selects the whole hole in one gesture', () => {
+    const { result, moveCrops } = setup(params());
+
+    act(() => result.current.handlePointerDown({ x: 30, y: 30 }, false, 's1'));
+    expect(result.current.selectedCropIds.size).toBe(0);
+    act(() => result.current.handlePointerMove({ x: 50, y: 30 }));
+    expect(result.current.groupMovePreview?.items).toHaveLength(2);
+    expect(result.current.marqueeBox).toBeNull();
+    act(() => result.current.handlePointerUp());
+
+    expect(result.current.selectedCropIds).toEqual(new Set(['s1', 's2']));
+    expect(moveCrops.mock.calls[0][0]).toEqual([
+      { id: 's1', position: { x: 50, y: 30 } },
+      { id: 's2', position: { x: 50.2, y: 30 } }
+    ]);
+  });
+
+  it('neither moves nor selects on a press without movement', () => {
+    const { result, moveCrops } = setup(params());
+
+    act(() => result.current.handlePointerDown({ x: 30, y: 30 }, false, 's1'));
+    act(() => result.current.handlePointerUp());
+
+    expect(moveCrops).not.toHaveBeenCalled();
+    expect(result.current.selectedCropIds.size).toBe(0);
   });
 });
