@@ -1,7 +1,8 @@
-import { type SubmitEvent, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
 import Button from '../../../../../shared/components/Button/Button';
+import { useOverflowHint } from '../../../../../shared/hooks/useOverflowHint';
 import { useToast } from '../../../../../shared/toast/useToast';
 import type { Location } from '../../../../../types/Location/Location';
 import { useLocationMutations } from '../../hooks/useLocationMutations';
@@ -72,6 +73,8 @@ export function LocationFormBody({
   );
   const [errors, setErrors] = useState<LocationFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const hasMoreBelow = useOverflowHint(scrollRef);
 
   function handleFieldChange<K extends keyof LocationFormValues>(
     field: K,
@@ -162,12 +165,21 @@ export function LocationFormBody({
       onSubmit={handleSubmit}
       className="location-form-modal__body"
     >
-      <LocationFormFields
-        values={values}
-        errors={errors}
-        disabled={isSubmitting}
-        onChange={handleFieldChange}
-      />
+      <div
+        ref={scrollRef}
+        className={
+          hasMoreBelow
+            ? 'location-form-modal__scroll location-form-modal__scroll--has-more'
+            : 'location-form-modal__scroll'
+        }
+      >
+        <LocationFormFields
+          values={values}
+          errors={errors}
+          disabled={isSubmitting}
+          onChange={handleFieldChange}
+        />
+      </div>
       <div className="location-form-modal__footer">
         <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>
           {t('location.form.cancel')}
