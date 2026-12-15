@@ -534,7 +534,7 @@ describe('LocationLayoutPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('hides cardinal edge badges when toggling orientation button off without hiding compass HUD', async () => {
+  it('opens with cardinal edge badges hidden and shows them when toggling orientation on', async () => {
     mockedGetLocationLayout.mockResolvedValueOnce({
       layout: buildLocationLayout(),
       etag: '"1"'
@@ -555,39 +555,7 @@ describe('LocationLayoutPage', () => {
     const toggleCardinalBtn = screen.getByRole('switch', {
       name: 'Orientación cardinal'
     });
-    await user.click(toggleCardinalBtn);
-
     expect(toggleCardinalBtn).toHaveAttribute('aria-checked', 'false');
-    expect(
-      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
-    ).toHaveLength(0);
-    expect(
-      screen.getByRole('region', { name: 'Brújula y orientación cardinal' })
-    ).toBeInTheDocument();
-  });
-
-  it('restores cardinal edge badges when toggling orientation button back on', async () => {
-    mockedGetLocationLayout.mockResolvedValueOnce({
-      layout: buildLocationLayout(),
-      etag: '"1"'
-    });
-    const user = userEvent.setup();
-
-    const { container } = renderWithProviders(<LocationLayoutPage />, {
-      path: PATH,
-      route: ROUTE
-    });
-
-    const bed = await screen.findByRole('button', {
-      name: /^Bancal Bancal Tomates 1,/
-    });
-    fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
-
-    await user.click(screen.getByRole('button', { name: 'Capas' }));
-    const toggleCardinalBtn = screen.getByRole('switch', {
-      name: 'Orientación cardinal'
-    });
-    await user.click(toggleCardinalBtn);
     expect(
       container.querySelectorAll('.layout-bed-cardinal-labels__badge')
     ).toHaveLength(0);
@@ -598,6 +566,43 @@ describe('LocationLayoutPage', () => {
     expect(
       container.querySelectorAll('.layout-bed-cardinal-labels__badge')
     ).toHaveLength(4);
+  });
+
+  it('hides cardinal edge badges when toggling orientation back off without hiding compass HUD', async () => {
+    mockedGetLocationLayout.mockResolvedValueOnce({
+      layout: buildLocationLayout(),
+      etag: '"1"'
+    });
+    const user = userEvent.setup();
+
+    const { container } = renderWithProviders(<LocationLayoutPage />, {
+      path: PATH,
+      route: ROUTE
+    });
+
+    const bed = await screen.findByRole('button', {
+      name: /^Bancal Bancal Tomates 1,/
+    });
+    fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+
+    await user.click(screen.getByRole('button', { name: 'Capas' }));
+    const toggleCardinalBtn = screen.getByRole('switch', {
+      name: 'Orientación cardinal'
+    });
+    await user.click(toggleCardinalBtn);
+    expect(
+      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
+    ).toHaveLength(4);
+
+    await user.click(toggleCardinalBtn);
+
+    expect(toggleCardinalBtn).toHaveAttribute('aria-checked', 'false');
+    expect(
+      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
+    ).toHaveLength(0);
+    expect(
+      screen.getByRole('region', { name: 'Brújula y orientación cardinal' })
+    ).toBeInTheDocument();
   });
 
   it('displays planting tools and allows switching modes and brush patterns in planting mode', async () => {
