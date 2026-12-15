@@ -77,7 +77,10 @@ export default defineConfig([
             'Usa el elemento nativo (<fieldset>, <section>, <a>, <h2>…) en lugar del rol ARIA (Sonar S6819).'
         }
       ],
-      'local/no-comments': 'error'
+      'local/no-comments': 'error',
+      'local/no-reexport': 'error',
+      'no-unneeded-ternary': ['error', { defaultAssignment: false }],
+      '@typescript-eslint/prefer-optional-chain': 'error'
     }
   },
   {
