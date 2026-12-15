@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +7,8 @@ import LocationLayoutContextPanel from '../../../../../src/pages/locations/Locat
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { LayoutEditor } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
+import { t } from '../../../../../src/i18n/core/t';
+import '../../../../../src/i18n/messages/beds';
 
 type Placement = ReturnType<typeof useLayoutPlantPlacement>;
 
@@ -161,5 +164,46 @@ describe('LocationLayoutContextPanel in position mode', () => {
     expect(sheet).not.toBeNull();
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe('LocationLayoutContextPanel botanical catalog', () => {
+  const CLOSE_NAME = 'Cerrar catálogo de plantas';
+
+  it('has no close control in the catalog header on desktop', () => {
+    renderWithClient(
+      <LocationLayoutContextPanel
+        isPlanting
+        isPosition={false}
+        editor={buildEditor({ mode: 'plants' })}
+        placement={buildPlacement()}
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { name: t('bed.placement.palette_title') })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: CLOSE_NAME })
+    ).not.toBeInTheDocument();
+  });
+
+  it('folds the catalog with its close control on mobile and offers to reopen it', async () => {
+    const user = userEvent.setup();
+    renderWithClient(
+      <LocationLayoutContextPanel
+        isPlanting
+        isPosition={false}
+        editor={buildEditor({ mode: 'plants' })}
+        placement={buildPlacement()}
+        isMobile
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: CLOSE_NAME }));
+
+    expect(
+      screen.getByRole('button', { name: t('bed.placement.palette_title') })
+    ).toBeInTheDocument();
   });
 });
