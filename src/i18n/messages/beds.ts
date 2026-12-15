@@ -229,6 +229,7 @@ export const bedsMessages = {
       layer_cardinal: 'Orientación cardinal',
       layer_grids: 'Cuadrículas agronómicas',
       floating_actions_label: 'Acciones de selección',
+      actions_menu_trigger: 'Acciones del bancal {name}',
       rotate_cw: 'Girar 90 grados',
       rotate_ccw: 'Girar 90 grados a la izquierda',
       rotate_action: 'Rotar bancal',

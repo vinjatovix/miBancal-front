@@ -110,6 +110,8 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
     '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M4 18C7.5 11 12.5 8 18 8s10.5 3 14 10c-3.5 7-8.5 10-14 10S7.5 25 4 18Z"/><circle cx="18" cy="18" r="4.5" fill="none" stroke="currentColor" strokeWidth="2.5"/>',
   visibility_off:
     '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M4 18C7.5 11 12.5 8 18 8s10.5 3 14 10c-3.5 7-8.5 10-14 10S7.5 25 4 18Z"/><circle cx="18" cy="18" r="4.5" fill="none" stroke="currentColor" strokeWidth="2.5"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" d="m6 6 24 24"/>',
+  more_vert:
+    '<circle cx="18" cy="8" r="3" fill="currentColor"/><circle cx="18" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="28" r="3" fill="currentColor"/>',
   image:
     '<rect x="4" y="6" width="28" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="2.5"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="m6 26 8-8 6 6 5-5 5 5"/>'
 };

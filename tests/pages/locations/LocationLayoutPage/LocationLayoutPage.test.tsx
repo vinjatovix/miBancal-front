@@ -162,12 +162,17 @@ describe('LocationLayoutPage', () => {
     await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Tomates 1'
+      })
+    );
     expect(
-      await screen.findByRole('button', { name: 'Editar bancal' })
+      await screen.findByRole('menuitem', { name: 'Editar bancal' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Propiedades del bancal' })
@@ -285,7 +290,10 @@ describe('LocationLayoutPage', () => {
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
-    const deleteBtn = await screen.findByRole('button', {
+    await user.click(
+      await screen.findByRole('button', { name: /^Acciones del bancal/ })
+    );
+    const deleteBtn = await screen.findByRole('menuitem', {
       name: 'Eliminar bancal'
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
@@ -392,7 +400,7 @@ describe('LocationLayoutPage', () => {
     await user.click(modeToggle);
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -539,7 +547,7 @@ describe('LocationLayoutPage', () => {
     });
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -571,7 +579,7 @@ describe('LocationLayoutPage', () => {
     });
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -714,7 +722,7 @@ describe('LocationLayoutPage', () => {
     await user.click(modeToggle);
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -797,7 +805,9 @@ describe('LocationLayoutPage', () => {
     fireEvent.pointerUp(bed, { ...mouse, clientX: 40, clientY: 30 });
 
     expect(
-      await screen.findByRole('button', { name: 'Editar bancal' })
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Poligonal'
+      })
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
