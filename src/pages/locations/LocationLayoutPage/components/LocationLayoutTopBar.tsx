@@ -32,6 +32,7 @@ export interface LocationLayoutTopBarProps {
   readonly onToggleNeighborSnap: () => void;
   readonly onExportPdf: () => void;
   readonly exportDisabled?: boolean;
+  readonly onCreateBed?: () => void;
   readonly isMobile?: boolean;
 }
 
@@ -69,6 +70,7 @@ export default function LocationLayoutTopBar({
   onToggleNeighborSnap,
   onExportPdf,
   exportDisabled = false,
+  onCreateBed,
   isMobile = false
 }: LocationLayoutTopBarProps): JSX.Element {
   return (
@@ -159,6 +161,16 @@ export default function LocationLayoutTopBar({
                 iconOnly={isMobile}
               />
             </fieldset>
+          )}
+          {onCreateBed && !isPlanting && !isPosition && (
+            <Button
+              variant="primary"
+              size="sm"
+              className="layout-top-bar__new-bed"
+              onClick={onCreateBed}
+            >
+              {t('bed.layout.new_bed')}
+            </Button>
           )}
           <Button
             variant="secondary"

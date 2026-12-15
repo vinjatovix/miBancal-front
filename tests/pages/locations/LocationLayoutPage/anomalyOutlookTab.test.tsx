@@ -256,8 +256,8 @@ describe('Location pests and diseases tab - loading', () => {
     await screen.findByRole('tab', { name: 'Plano' });
 
     expect(
-      screen.getByRole('button', { name: 'Nuevo bancal' })
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Nuevo bancal' }).length
+    ).toBeGreaterThan(0);
     expect(mockedGetAnomalyOutlook).not.toHaveBeenCalled();
   });
 
