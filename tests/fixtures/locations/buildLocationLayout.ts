@@ -7,6 +7,7 @@ import type {
   UnplacedBedSummary
 } from '../../../src/types/Location/LocationLayout';
 import { buildRectangleShape } from '../beds/buildBedShape';
+import { omitKeys } from '../omitKeys';
 
 export function buildBedPosition(
   overrides: Partial<BedPosition> = {}
@@ -83,4 +84,13 @@ export function buildLocationLayout(
     unplacedBeds: [buildUnplacedBed()],
     ...overrides
   };
+}
+
+export function buildLocationLayoutWithoutNorth(
+  overrides: Partial<LocationLayoutResponse> = {}
+): LocationLayoutResponse {
+  return buildLocationLayout({
+    location: omitKeys(buildLocationLayoutSummary(), ['northAngle']),
+    ...overrides
+  });
 }

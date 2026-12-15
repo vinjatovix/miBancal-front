@@ -48,7 +48,7 @@ export interface UnplacedBedSummary {
 export interface LocationLayoutSummary {
   readonly id: string;
   readonly name: string;
-  readonly northAngle: number | null;
+  readonly northAngle?: number;
   readonly width: number | null;
   readonly height: number | null;
   readonly version: number;

@@ -11,7 +11,10 @@ import {
   setStoredToken
 } from '../../../../../src/shared/auth/session';
 import { VALID_TEST_TOKEN } from '../../../../fixtures/auth/authFixtures';
-import { buildLocation } from '../../../../fixtures/locations/buildLocation';
+import {
+  buildLocation,
+  buildLocationWithoutCoordinates
+} from '../../../../fixtures/locations/buildLocation';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
@@ -60,11 +63,10 @@ describe('useLocationCoordinates', () => {
   });
 
   it('devuelve null cuando falta alguna coordenada', async () => {
-    const location = buildLocation({
-      id: 'loc-2',
-      latitude: null,
+    const location = {
+      ...buildLocationWithoutCoordinates({ id: 'loc-2' }),
       longitude: -5.99
-    });
+    };
     mockedGetLocationForEdit.mockResolvedValue({ location, etag: '"1"' });
 
     const { result } = renderCoordinates('loc-2');

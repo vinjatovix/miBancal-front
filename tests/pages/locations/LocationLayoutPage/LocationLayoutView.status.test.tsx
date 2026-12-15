@@ -11,6 +11,7 @@ import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import {
   buildLayoutCrop,
   buildLocationLayout,
+  buildLocationLayoutWithoutNorth,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildPlantLayoutInfo } from '../../../fixtures/plants/buildPlantLayoutInfo';
@@ -151,6 +152,24 @@ describe('LocationLayoutView - data status', () => {
         {},
         { timeout: 2000 }
       )
+    ).toBeInTheDocument();
+  });
+
+  it('shows the standard plan north when the location has no north angle', async () => {
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: buildLocationLayoutWithoutNorth({ placedBeds: [BED] }),
+      etag: '"1"'
+    });
+    const user = userEvent.setup();
+
+    renderLayout();
+    await user.click(await screen.findByRole('button', { name: 'Capas' }));
+    await user.click(
+      screen.getByRole('switch', { name: 'Orientación cardinal' })
+    );
+
+    expect(
+      await screen.findByText('Norte estándar del plano (0°)')
     ).toBeInTheDocument();
   });
 });

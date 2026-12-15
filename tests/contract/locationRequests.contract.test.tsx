@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildCreateLocationRequest,
-  buildLocation
+  buildLocation,
+  buildLocationWithoutCoordinates
 } from '../fixtures/locations/buildLocation';
 import {
   buildLayoutCrop,
   buildLocationLayout,
+  buildLocationLayoutWithoutNorth,
   buildPlacedBed,
   buildUnplacedBed
 } from '../fixtures/locations/buildLocationLayout';
@@ -39,6 +41,12 @@ describe('listed locations conform to Location schema', () => {
     delete withoutCoords.longitude;
 
     expect(validateSchema('Location', withoutCoords)).toEqual([]);
+  });
+
+  it('accepts a location without coordinates nor north angle keys', () => {
+    expect(
+      validateSchema('Location', buildLocationWithoutCoordinates())
+    ).toEqual([]);
   });
 });
 
@@ -227,6 +235,23 @@ describe('location layout responses conform to LocationLayoutResponse', () => {
     });
 
     await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
+  });
+
+  it('accepts a layout whose location has a version and no north angle', async () => {
+    const layout = buildLocationLayoutWithoutNorth();
+
+    expect(layout.location).not.toHaveProperty('northAngle');
+    await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
+  });
+
+  it('rejects a layout whose location has no version', async () => {
+    const layout = buildLocationLayout();
+    const location: Record<string, unknown> = { ...layout.location };
+    delete location.version;
+
+    await expect(assertLayoutResponse({ ...layout, location })).rejects.toThrow(
+      /version/
+    );
   });
 
   it('rejects a layout crop with a property the contract does not declare', async () => {
