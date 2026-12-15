@@ -1,0 +1,102 @@
+.legal-document-content h1 {
+  font: var(--type-headline-lg);
+  color: var(--color-fg);
+  margin-top: 0;
+  margin-bottom: var(--space-sm);
+}
+
+.legal-document-content h2 {
+  font: var(--type-headline-md);
+  color: var(--color-fg);
+  margin-top: var(--space-xl);
+  margin-bottom: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-decor);
+}
+
+.legal-document-content h3 {
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+  margin-top: var(--space-lg);
+  margin-bottom: var(--space-xs);
+}
+
+.legal-document-content h4,
+.legal-document-content h5,
+.legal-document-content h6 {
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+  margin-top: var(--space-md);
+  margin-bottom: var(--space-xs);
+}
+
+.legal-document-content p,
+.legal-document-content ul,
+.legal-document-content ol {
+  font: var(--type-body-lg);
+  color: var(--color-fg);
+  margin-top: 0;
+  margin-bottom: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+.legal-document-content strong {
+  font-weight: 600;
+}
+
+.legal-document-content ul,
+.legal-document-content ol {
+  padding-left: var(--space-lg);
+}
+
+.legal-document-content li {
+  margin-bottom: var(--space-xs);
+  overflow-wrap: anywhere;
+}
+
+.legal-document-content a {
+  color: var(--color-fg-link);
+  text-decoration: underline;
+}
+
+.legal-document-content a:hover {
+  text-decoration: none;
+}
+
+.legal-document__table-scroll {
+  overflow-x: auto;
+  margin-top: var(--space-md);
+  margin-bottom: var(--space-lg);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-sm);
+}
+
+.legal-document__table-scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.legal-document__table-scroll table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-md);
+}
+
+.legal-document__table-scroll th,
+.legal-document__table-scroll td {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border-decor);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.legal-document__table-scroll th {
+  background-color: var(--color-bg-sunken);
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+.legal-document__table-scroll td {
+  color: var(--color-fg);
+}

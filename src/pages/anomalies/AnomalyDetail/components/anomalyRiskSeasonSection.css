@@ -1,0 +1,59 @@
+.anomaly-risk-season-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.anomaly-risk-season-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.anomaly-risk-season-section__temperature {
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  margin: 0;
+}
+
+.anomaly-risk-season-section__infection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-default);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.anomaly-risk-season-section__infection-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.anomaly-risk-season-section__infection-title {
+  font: var(--type-title-sm);
+  color: var(--color-fg);
+  margin: 0;
+}
+
+.anomaly-risk-season-section__infection-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anomaly-risk-season-section__condition-chip {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-default);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg);
+  font: var(--type-body-sm);
+  border: 1px solid var(--color-border-subtle);
+}

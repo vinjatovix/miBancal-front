@@ -1,0 +1,22 @@
+.agenda-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.agenda-content__lookup-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+}
+
+.agenda-content__lookup-text {
+  margin: 0;
+  font: var(--type-label-md);
+  color: var(--color-on-warning);
+}

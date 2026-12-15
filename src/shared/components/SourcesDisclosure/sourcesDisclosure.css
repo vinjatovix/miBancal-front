@@ -1,0 +1,28 @@
+.sources-disclosure {
+  margin-top: var(--space-xs);
+}
+
+.sources-disclosure__summary {
+  cursor: pointer;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  user-select: none;
+}
+
+.sources-disclosure__summary:hover {
+  color: var(--color-fg-link);
+}
+
+.sources-disclosure__summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sources-disclosure__list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}

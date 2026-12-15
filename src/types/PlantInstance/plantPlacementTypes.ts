@@ -1,0 +1,88 @@
+import type { BedType } from '../Bed/Bed';
+import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
+import type { Coordinates, CropGrowthStatus } from './PlantInstance';
+
+export interface PlantingBed extends ShapedBedSize {
+  readonly id: string;
+  readonly name?: string;
+  readonly bedType?: BedType;
+}
+
+export type CropGrowthStatusView = CropGrowthStatus | 'unknown';
+
+export interface CropPlacementItem {
+  readonly id: string;
+  readonly bedId: string;
+  readonly plantId: string;
+  readonly commonName: string;
+  readonly scientificName?: string;
+  readonly position: Coordinates;
+  readonly vitalRadius: number;
+  readonly growthStatus: CropGrowthStatusView;
+  readonly etag?: string;
+  readonly version: number;
+  readonly isNew?: boolean;
+  readonly hasMoved?: boolean;
+  readonly hasStatusChange?: boolean;
+  readonly saveConflict?: 'offending' | 'colliding';
+  readonly familyId?: string;
+  readonly familyName?: string;
+  readonly genus?: string;
+  readonly enteredAt?: string;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
+}
+
+export interface CropRetirement {
+  readonly reason: 'harvested' | 'dead';
+  readonly endedAt: string;
+}
+
+export interface LayoutCreateInput {
+  readonly bedId: string;
+  readonly plantId: string;
+  readonly commonName: string;
+  readonly scientificName?: string;
+  readonly vitalRadius: number;
+  readonly position: Coordinates;
+  readonly holeId?: string;
+  readonly seedLotId?: string;
+}
+
+export type CropRemoval = { readonly reason: 'mistake' } | CropRetirement;
+
+export type CropRemovals = ReadonlyMap<string, CropRemoval>;
+
+export interface SpatialCollision {
+  readonly cropIdA: string;
+  readonly cropIdB: string;
+  readonly distance: number;
+  readonly requiredDistance: number;
+}
+
+export interface PerimeterEvaluation {
+  readonly cropId: string;
+  readonly isCenterInside: boolean;
+  readonly isOverflowing: boolean;
+  readonly overflowEdges: {
+    readonly left: boolean;
+    readonly right: boolean;
+    readonly top: boolean;
+    readonly bottom: boolean;
+  };
+}
+
+export interface BedPlacementDraft {
+  readonly bedId: string;
+  readonly initialCrops: readonly CropPlacementItem[];
+  readonly currentCrops: readonly CropPlacementItem[];
+  readonly pendingCreations: readonly CropPlacementItem[];
+  readonly pendingUpdates: readonly CropPlacementItem[];
+  readonly pendingDeletions: readonly CropPlacementItem[];
+  readonly selectedCropId: string | null;
+  readonly collisions: readonly SpatialCollision[];
+  readonly perimeterWarnings: ReadonlySet<string>;
+  readonly hasChanges: boolean;
+  readonly isSaving: boolean;
+  readonly saveError: string | null;
+}

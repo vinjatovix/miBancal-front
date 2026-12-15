@@ -1,0 +1,93 @@
+.crop-retirement-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.crop-retirement-dialog__excluded {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.crop-retirement-dialog__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.crop-retirement-dialog__legend,
+.crop-retirement-dialog__label {
+  margin-bottom: var(--space-xs);
+  padding: 0;
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}
+
+.crop-retirement-dialog__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--target-min);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.crop-retirement-dialog__radio {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.crop-retirement-dialog__radio:focus-visible,
+.crop-retirement-dialog__date:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.crop-retirement-dialog__field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crop-retirement-dialog__date {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 14rem;
+  min-height: var(--target-min);
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+.crop-retirement-dialog__date[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+}
+
+.crop-retirement-dialog__hint,
+.crop-retirement-dialog__error {
+  margin: var(--space-2xs) 0 0;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.crop-retirement-dialog__hint {
+  color: var(--color-fg-muted);
+}
+
+.crop-retirement-dialog__error {
+  color: var(--color-error-text);
+}

@@ -1,0 +1,33 @@
+.agenda-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.agenda-day__title {
+  margin: 0;
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+}
+
+.agenda-day__title::first-letter {
+  text-transform: uppercase;
+}
+
+.agenda-day__title--overdue {
+  color: var(--color-error-text);
+}
+
+.agenda-day__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda-day__item {
+  min-width: 0;
+}

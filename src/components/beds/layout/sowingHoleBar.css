@@ -1,0 +1,60 @@
+.sowing-hole-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-sm);
+  flex-wrap: wrap;
+}
+
+.sowing-hole-bar__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sowing-hole-bar__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.sowing-hole-bar__input {
+  width: 70px;
+  padding: 4px 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-fg);
+  box-sizing: border-box;
+}
+
+.sowing-hole-bar__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.sowing-hole-bar__error {
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.sowing-hole-bar__lot-status {
+  font-size: 0.8125rem;
+  color: var(--color-fg-muted);
+}
+
+.sowing-hole-bar__lot-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}

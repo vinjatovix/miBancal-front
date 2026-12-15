@@ -1,0 +1,248 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  createReminder,
+  deleteReminder,
+  getReminder,
+  getReminderPage,
+  updateReminder
+} from '../../src/services/reminders.service';
+import type { ReminderResolutionCode } from '../../src/types/Reminder/Reminder';
+import {
+  buildCreateCropReminderRequest,
+  buildCreateReminderRequest
+} from '../fixtures/reminders/buildCreateReminderRequest';
+import {
+  buildCompletedReminder,
+  buildCropReminder,
+  buildDismissedReminder,
+  buildReminder,
+  REMINDER_BED_ID,
+  REMINDER_CROP_ID,
+  REMINDER_ID
+} from '../fixtures/reminders/buildReminder';
+import { SECOND_TOMATO_CROP_ID } from '../fixtures/reminders/buildGardenBed';
+import { buildReminderPage } from '../fixtures/reminders/buildReminderPage';
+import {
+  buildSystemReminder,
+  type SystemCauseVariant
+} from '../fixtures/reminders/buildSystemReminder';
+import {
+  lastRequest,
+  stubFetchOk,
+  type FetchMock
+} from '../test-utils/stubFetch';
+import {
+  assertContractRequest,
+  validateRequest,
+  validateSchema
+} from './openApiContract';
+
+const RESOLUTION_CODES: readonly ReminderResolutionCode[] = [
+  'actionLogged',
+  'anomalyRecovered',
+  'instanceRemoved',
+  'bedRemoved',
+  'bedEmptied',
+  'riskSubsided'
+];
+
+const CROP_SET = [REMINDER_CROP_ID, SECOND_TOMATO_CROP_ID];
+
+const CAUSE_VARIANTS: readonly SystemCauseVariant[] = [
+  'emergenceWindow',
+  'weatherRisk',
+  'followUp'
+];
+
+function asJson(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function checkLastRequestAgainstContract(fetchMock: FetchMock): Promise<void> {
+  const { url, init } = lastRequest(fetchMock);
+  return assertContractRequest({
+    req: {
+      url,
+      method: init?.method ?? 'GET',
+      headers: init?.headers,
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
+    }
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('Reminder schema', () => {
+  it.each([
+    ['a bed reminder', buildReminder()],
+    ['a one-plant reminder', buildCropReminder()],
+    [
+      'a reminder for a set of plants',
+      buildCropReminder({ plantInstanceIds: CROP_SET })
+    ],
+    ['a completed reminder', buildCompletedReminder()],
+    ['a dismissed reminder with a reason', buildDismissedReminder()],
+    ['a reminder with notes', buildReminder({ notes: 'Regar por la mañana' })]
+  ])('accepts %s', (_label, reminder) => {
+    expect(validateSchema('Reminder', asJson(reminder))).toEqual([]);
+  });
+
+  it.each(CAUSE_VARIANTS)('accepts a system reminder caused by %s', (cause) => {
+    expect(
+      validateSchema('Reminder', asJson(buildSystemReminder(cause)))
+    ).toEqual([]);
+  });
+
+  it('accepts a system reminder moved by rain', () => {
+    const reminder = buildSystemReminder('weatherRisk', {
+      deferral: { originalDate: '2026-12-08', reason: 'rain' }
+    });
+
+    expect(validateSchema('Reminder', asJson(reminder))).toEqual([]);
+  });
+
+  it.each(RESOLUTION_CODES)(
+    'accepts a system reminder closed with %s',
+    (resolutionCode) => {
+      const reminder = buildSystemReminder('weatherRisk', { resolutionCode });
+
+      expect(validateSchema('Reminder', asJson(reminder))).toEqual([]);
+    }
+  );
+
+  it('accepts a list page of reminders', () => {
+    const page = buildReminderPage([buildReminder(), buildCropReminder()]);
+
+    expect(validateSchema('Reminder', asJson(page.data[0]))).toEqual([]);
+    expect(validateSchema('PaginationResponse', page.pagination)).toEqual([]);
+  });
+});
+
+describe('CreateReminder schema', () => {
+  it.each([
+    ['a bed reminder without notes', buildCreateReminderRequest()],
+    ['a one-plant reminder with notes', buildCreateCropReminderRequest()],
+    [
+      'a reminder for a set of plants',
+      buildCreateCropReminderRequest({ plantInstanceIds: CROP_SET })
+    ]
+  ])('accepts %s', (_label, request) => {
+    expect(validateSchema('CreateReminder', request)).toEqual([]);
+  });
+
+  it('rejects the retired single-crop shape', () => {
+    const request = {
+      ...buildCreateReminderRequest(),
+      scope: 'instance',
+      plantInstanceId: REMINDER_CROP_ID
+    };
+
+    expect(validateSchema('CreateReminder', request)).not.toEqual([]);
+  });
+});
+
+describe('UpdateReminder schema', () => {
+  it.each([
+    ['complete', { status: 'completed' }],
+    ['dismiss without a reason', { status: 'dismissed' }],
+    [
+      'dismiss with a reason',
+      { status: 'dismissed', dismissedReason: 'Ha llovido' }
+    ],
+    ['reopen', { status: 'pending' }],
+    [
+      'edit with cleared notes',
+      { scheduledDate: '2026-12-12', type: 'pruning', notes: null }
+    ]
+  ])('accepts the %s body', (_label, body) => {
+    expect(validateSchema('UpdateReminder', body)).toEqual([]);
+  });
+});
+
+describe('reminders service requests', () => {
+  it('lists the default agenda with declared parameters only', async () => {
+    const fetchMock = stubFetchOk(buildReminderPage([buildReminder()]));
+
+    await getReminderPage({ status: 'pending', page: 1, limit: 50 });
+
+    const { url } = lastRequest(fetchMock);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('lists a filtered agenda with declared parameters only', async () => {
+    const fetchMock = stubFetchOk(buildReminderPage([]));
+
+    await getReminderPage({
+      type: 'watering',
+      bedId: REMINDER_BED_ID,
+      scheduledFrom: '2026-12-01',
+      scheduledTo: '2026-12-31',
+      page: 2,
+      limit: 50
+    });
+
+    const { url } = lastRequest(fetchMock);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('reads one reminder', async () => {
+    const fetchMock = stubFetchOk(buildReminder());
+
+    await getReminder(REMINDER_ID);
+
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('creates a reminder for a set of plants', async () => {
+    const fetchMock = stubFetchOk(
+      buildCropReminder({ plantInstanceIds: CROP_SET })
+    );
+
+    await createReminder(
+      buildCreateCropReminderRequest({ plantInstanceIds: CROP_SET })
+    );
+
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('updates a reminder with If-Match', async () => {
+    const fetchMock = stubFetchOk(buildCompletedReminder());
+
+    await updateReminder(buildReminder({ version: 3 }), {
+      status: 'completed'
+    });
+
+    const { init } = lastRequest(fetchMock);
+    expect(new Headers(init?.headers).get('If-Match')).toBe('"3"');
+
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('deletes a reminder with If-Match', async () => {
+    const fetchMock = stubFetchOk(undefined, { 'content-length': '0' });
+
+    await deleteReminder(buildReminder({ version: 2 }));
+
+    const { init } = lastRequest(fetchMock);
+    expect(new Headers(init?.headers).get('If-Match')).toBe('"2"');
+
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+});

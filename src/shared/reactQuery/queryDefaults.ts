@@ -1,0 +1,40 @@
+export const QUERY_CACHE_TIMES = {
+  ONE_MINUTE: 1000 * 60,
+  FIVE_MINUTES: 1000 * 60 * 5,
+  TEN_MINUTES: 1000 * 60 * 10,
+
+  ONE_HOUR: 1000 * 60 * 60,
+  SIX_HOURS: 1000 * 60 * 60 * 6,
+  ONE_DAY: 1000 * 60 * 60 * 24,
+  SEVEN_DAYS: 1000 * 60 * 60 * 24 * 7
+} as const;
+
+export const QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.ONE_DAY,
+  gcTime: QUERY_CACHE_TIMES.SEVEN_DAYS
+} as const;
+
+export const LOCATION_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.FIVE_MINUTES,
+  gcTime: QUERY_CACHE_TIMES.SEVEN_DAYS
+} as const;
+
+export const WEATHER_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.TEN_MINUTES * 3,
+  gcTime: QUERY_CACHE_TIMES.ONE_HOUR
+} as const;
+
+export const LAYOUT_RELATION_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.FIVE_MINUTES,
+  gcTime: QUERY_CACHE_TIMES.SEVEN_DAYS
+} as const;
+
+export const ANOMALY_OUTLOOK_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.TEN_MINUTES,
+  gcTime: QUERY_CACHE_TIMES.ONE_HOUR
+} as const;
+
+export const REMINDER_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.ONE_MINUTE,
+  gcTime: QUERY_CACHE_TIMES.ONE_HOUR
+} as const;

@@ -1,0 +1,66 @@
+.sowing-hole-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-sm);
+  max-width: 400px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sowing-hole-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sowing-hole-panel__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.sowing-hole-panel__lot {
+  font-size: 0.8125rem;
+  color: var(--color-fg-muted);
+}
+
+.sowing-hole-panel__lot-unavailable {
+  color: var(--color-danger);
+  font-style: italic;
+}
+
+.sowing-hole-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sowing-hole-panel__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--color-bg-container);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-sm);
+}
+
+.sowing-hole-panel__seed-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+.sowing-hole-panel__item-actions {
+  display: flex;
+  gap: 8px;
+}

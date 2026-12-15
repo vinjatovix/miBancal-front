@@ -1,0 +1,88 @@
+.seeds-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.seeds-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.seeds-page__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.seeds-page__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.seeds-page__description {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-fg-muted);
+}
+
+.seeds-page__filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.seeds-page__filter-combobox {
+  width: 100%;
+  max-width: 320px;
+}
+
+.seeds-page__content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.seeds-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 16px;
+  border: 1px dashed var(--color-border-decor);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  gap: 16px;
+}
+
+.seeds-page__empty-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.seeds-page__empty-description {
+  margin: 0;
+  max-width: 420px;
+  font-size: 0.9375rem;
+  color: var(--color-fg-muted);
+}
+
+.seeds-page__pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}

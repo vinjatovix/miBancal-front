@@ -1,0 +1,140 @@
+import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
+import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import { spiralCandidates } from '../../../../shared/utils/bedDuplication/spiralCandidates';
+import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
+import { holeMarkRadius } from '../../../../shared/utils/sowingHole/holeMarks';
+import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput,
+  PlantingBed
+} from '../../../../types/PlantInstance/plantPlacementTypes';
+
+const SPIRAL_STEP_CM = 1;
+const MARK_GAP_CM = 1;
+const MAX_SPIRAL_RINGS = 24;
+
+function computeGroupCentroid(
+  crops: readonly CropPlacementItem[]
+): Coordinates {
+  let sumX = 0;
+  let sumY = 0;
+  for (const crop of crops) {
+    sumX += crop.position.x;
+    sumY += crop.position.y;
+  }
+  return {
+    x: sumX / crops.length,
+    y: sumY / crops.length
+  };
+}
+
+function groupCropsByHole(
+  crops: readonly CropPlacementItem[]
+): Map<string, CropPlacementItem[]> {
+  const holes = new Map<string, CropPlacementItem[]>();
+  for (const crop of crops) {
+    if (crop.holeId) {
+      const list = holes.get(crop.holeId) ?? [];
+      list.push(crop);
+      holes.set(crop.holeId, list);
+    }
+  }
+  return holes;
+}
+
+function findHoleDuplicatePositions(
+  centroid: Coordinates,
+  count: number,
+  bed: PlantingBed,
+  isFree: (p: Coordinates) => boolean,
+  step: number,
+  isClear: (center: Coordinates) => boolean = () => true
+): readonly Coordinates[] | null {
+  for (const { dx, dy } of spiralCandidates(step, MAX_SPIRAL_RINGS)) {
+    const candidateCenter = {
+      x: centroid.x + dx,
+      y: centroid.y + dy
+    };
+    if (!isLocalPointInBed(bed, candidateCenter) || !isClear(candidateCenter)) {
+      continue;
+    }
+    const candidatePositions = placeHoleSeeds(candidateCenter, count, isFree);
+    if (candidatePositions) {
+      return candidatePositions;
+    }
+  }
+  return null;
+}
+
+export function computeHoleDuplicates(
+  cropsToDuplicate: readonly CropPlacementItem[],
+  bed: PlantingBed,
+  existingCrops: readonly CropPlacementItem[] = [],
+  deletedLotIds?: ReadonlySet<string>
+): readonly LayoutCreateInput[] {
+  const holes = groupCropsByHole(cropsToDuplicate);
+
+  const allPositions: Coordinates[] = [
+    ...existingCrops.map((c) => c.position),
+    ...cropsToDuplicate.map((c) => c.position)
+  ];
+
+  const isFree = (p: Coordinates): boolean => {
+    if (!isLocalPointInBed(bed, p)) return false;
+    return !allPositions.some((pos) => occupiesSamePosition(pos, p));
+  };
+
+  const placements: LayoutCreateInput[] = [];
+
+  for (const holeCrops of holes.values()) {
+    const centroid = computeGroupCentroid(holeCrops);
+    const markDiameter = 2 * holeMarkRadius(holeCrops[0].vitalRadius);
+    const isClearOfMarks = (center: Coordinates): boolean =>
+      allPositions.every(
+        (pos) => Math.hypot(pos.x - center.x, pos.y - center.y) >= markDiameter
+      );
+    const placedPositions =
+      findHoleDuplicatePositions(
+        centroid,
+        holeCrops.length,
+        bed,
+        isFree,
+        markDiameter + MARK_GAP_CM,
+        isClearOfMarks
+      ) ??
+      findHoleDuplicatePositions(
+        centroid,
+        holeCrops.length,
+        bed,
+        isFree,
+        SPIRAL_STEP_CM
+      );
+
+    if (!placedPositions) {
+      continue;
+    }
+
+    const newHoleId = crypto.randomUUID();
+    const template = holeCrops[0];
+    const isLotDeleted =
+      template.seedLotId && deletedLotIds?.has(template.seedLotId);
+    const effectiveSeedLotId = isLotDeleted ? undefined : template.seedLotId;
+
+    for (const position of placedPositions) {
+      allPositions.push(position);
+      placements.push({
+        bedId: bed.id,
+        plantId: template.plantId,
+        commonName: template.commonName,
+        scientificName: template.scientificName,
+        vitalRadius: template.vitalRadius,
+        position,
+        holeId: newHoleId,
+        ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
+      });
+    }
+  }
+
+  return placements;
+}

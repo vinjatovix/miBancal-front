@@ -1,0 +1,51 @@
+.plant-thermal__explanation {
+  margin: 0 0 var(--space-md);
+  color: var(--color-fg-muted);
+}
+
+.plant-thermal__temperatures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-xl);
+  margin: 0 0 var(--space-md);
+}
+
+.plant-thermal__temperature dt {
+  font: var(--type-label-md);
+  color: var(--color-fg-muted);
+}
+
+.plant-thermal__temperature dd {
+  margin: 0;
+  font: var(--type-body-lg);
+  color: var(--color-fg);
+}
+
+.plant-thermal__milestones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plant-thermal__milestone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.plant-thermal__milestone-description {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.plant-thermal__source {
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}

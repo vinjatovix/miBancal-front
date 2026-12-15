@@ -1,0 +1,1663 @@
+# Roadmap: Catálogo fiel al contrato y con el diseño Botanical Precision
+
+## Objetivo final (reformulado)
+
+Que el catálogo público que ya existe (listado y ficha de plantas, listado y ficha de familias)
+funcione exactamente según `contracts/openapi.yaml`, muestre todos sus datos correctamente en
+castellano y tenga la identidad visual de `docs/design.md`. Todo ello verificado por los quality
+gates que exige la constitución.
+
+Se considera cumplido cuando:
+
+1. Ninguna petición del front viola el contrato: claves de orden, operadores, límites,
+   `fields`/`include` y forma de las respuestas. Lo demuestran los tests de servicio (URL exacta)
+   y las fixtures validadas contra el OpenAPI en CI.
+2. La ficha de planta muestra bien todos los campos que el contrato devuelve y no se rompe cuando
+   faltan los opcionales. No aparece ninguna clave i18n cruda ni ningún UUID donde debería haber
+   un nombre.
+3. La UI usa solo tokens de color, tipografía y espaciado de `docs/design.md`, iconos Material
+   Symbols (cero emojis) y la distribución por breakpoints definida allí.
+4. Todos los gates de CI de la constitución que dependen del código están activos y en verde.
+
+**Fuera de alcance**: autenticación y sesión, CRUD de admin, bancales, enciclopedias y feature
+flags, selección de varios meses de siembra, Lighthouse post-deploy, protección de ramas en
+GitHub y destino de observabilidad en producción.
+
+**Mapa de dependencias** (el resto de iteraciones son independientes entre sí):
+
+- 5 → 4 · 7 → 4, 5
+- 12 → 10 · 13 → 10 · 14 → 4, 10 · 15 → 6, 10
+- Se recomienda cerrar 1 y 2 antes que las demás, para que ya se verifiquen con los gates.
+
+## Estado a 2026-11-17
+
+Revisado contra el código real, los tests de contrato y las 55 especificaciones completadas en `specs/`. Los prompts de cada iteración describen el problema de partida y se conservan como contexto histórico.
+
+| It. | Título                                     | Estado    | Evidencia / estado actual                                                                                                                                                                                                              |
+| --- | ------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Gates de tipado y lint                     | Parcial   | `strict`, lint `--max-warnings=0`, regla custom `local/no-hardcoded-ui-text`, `sonarjs/cognitive-complexity` (≤ 15) y `skott` contra dependencias circulares. Pendiente: `max-lines` formal (250) e imports de capas.                  |
+| 2   | Gates de tests, build y dependencias       | Hecha     | Specs 002 y 015. `vite.config.ts` con thresholds (85/85/85/80 global, 95 % en `services` y `shared/`), `.env.example` (`check:env`), bundle budget (150 KB JS / 20 KB CSS gzip en `check:bundle`), `check:audit` y `check:test-focus`. |
+| 3   | Listado de plantas que respeta el contrato | Hecha     | Spec 003. Orden `sort[name]`/`sort[scientificName]`, límite ≤ 100, tests de URL exacta en `tests/contract/` y umbral del 95 % en `services/` activo.                                                                                   |
+| 4   | Ficha de planta fiel al modelo             | Hecha     | Spec 004 y commit `d4aa28e`. `Plant` con `seasons[]`, opcionales y validación estricta de esquemas OpenAPI en CI con `pure-openapi-assert` (`openApiContract.ts`).                                                                     |
+| 5   | Nombre de la familia en las plantas        | Hecha     | Commit `a8c6866`. Familia embebida con enlace por slug y degradación elegante ("Familia no disponible").                                                                                                                               |
+| 6   | Familias robustas                          | Hecha     | Commit `e1f528a` y spec 008. Resolución por ID o slug, paginación completa hasta `totalPages` y selector ordenado.                                                                                                                     |
+| 7   | Peticiones ligeras en los listados         | Hecha     | Specs 007 y 008. Sparse fieldsets en plantas (−82,6 %) y familias (−95,7 %).                                                                                                                                                           |
+| 8   | Errores, rutas inválidas y vacíos          | Hecha     | Specs 010 y 032. Error boundary por sección/página/app, pantallas no encontrado y toasts unificados de error.                                                                                                                          |
+| 9   | Toda la interfaz en castellano             | Hecha     | Spec 011. Diccionario i18n, meses en castellano, regla `no-hardcoded-ui-text` y gate `check:ui-text-bypass`.                                                                                                                           |
+| 10  | Tokens de diseño                           | Hecha     | Specs 009, 038 y 039. Newsreader y Manrope (`@fontsource`), tokens en `src/styles/tokens.css`, soporte claro/oscuro y gate `check:colors`.                                                                                             |
+| 11  | Iconos en lugar de emojis                  | Hecha     | Spec 012. 0 emojis en `src/`, componente `Icon` y gate `check:emoji`.                                                                                                                                                                  |
+| 12  | Estructura de la aplicación                | Hecha     | Specs 016, 027 y 031. Rail lateral en escritorio (colapsable/expandible, tooltips, activo resaltado), barra inferior en móvil y `CatalogLayout` unificado sin scroll a 320 px.                                                         |
+| 13  | Catálogo de plantas con el nuevo diseño    | Hecha     | Specs 013 y 031. Grid responsive, tarjetas con imagen 4:3 diferida (`PlantCard`), filtros laterales sticky / drawer móvil y paginación pill.                                                                                           |
+| 14  | Ficha de planta con el nuevo diseño        | Hecha     | `PlantHero`, secciones (`QuickFacts`, `Cultivation`, `Ecology`, `Calendar`, etc.), likes (028/029) y exportación a PDF imprimible (spec 055).                                                                                          |
+| 15  | Familias con el nuevo diseño               | Hecha     | Listado de familias en grid responsive y ficha jerarquizada (`FamilyHero`, `FamilyInfo`, `FamilyPlants`).                                                                                                                              |
+| 16  | Accesibilidad base                         | Hecha     | Spec 039. Contraste WCAG 2.2 AAA en claro y oscuro (`check:contrast`), focus trap en modales/drawers, soporte de teclado y tests a11y en `tests/a11y/`.                                                                                |
+| 17  | Pantallas de acceso y menú MiBancal        | Hecha     | Specs 016, 017, 018, 019, 020, 021 y 042. Login, registro, activación, recuperación de clave, SSO Google/GitHub y sincronización de sesión entre pestañas.                                                                             |
+| 18  | Lenguaje claro en los textos               | Hecha     | Spec 040. `docs/guia-redaccion.md`, glosario agronómico accesible y gate de CI `check:readability` (INFLESZ ≥ 55).                                                                                                                     |
+| 19  | Regresión visual por captura               | Pendiente | Descartada de la spec 039. Sin suite de capturas en CI.                                                                                                                                                                                |
+| 20  | Fotografías adaptadas al tema oscuro       | Pendiente | Descartada de la spec 039. Sin atenuación de fotos en oscuro.                                                                                                                                                                          |
+| 21  | Estructura de títulos y regiones de página | Parcial   | `h1` único por página y landmarks declarados auditados en spec 039; pendiente test global estricto de jerarquía.                                                                                                                       |
+| 22  | Cumplimiento legal y acceso a documentos   | Pendiente | Borradores en `docs/legal/`; pendiente aceptación de términos, primera capa informativa, cláusula SSO y rutas públicas `/legal`, `/privacidad`, `/terminos`.                                                                           |
+
+Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, calidad estática, accesibilidad, autenticación, administración, insumos, anomalías, PWA, ubicaciones y el diseñador interactivo de bancales.
+
+## Iteración 1: Gates de tipado y lint
+
+- **Estado (2026-11-17)**: parcial. Hecho: `typecheck` sobre `src/` con `strict`, lint con
+  `--max-warnings=0`, regla custom `local/no-hardcoded-ui-text`, `sonarjs/cognitive-complexity` (≤ 15)
+  y control de dependencias circulares con `skott`. Pendiente: regla formal de `max-lines` (250) y
+  regla específica de restricciones de capas en ESLint.
+- **Valor entregado**: el CI comprueba de verdad los tipos y no admite warnings ni complejidad
+  cognitiva descontrolada.
+- **Definition of Done**:
+  - `typecheck` comprueba `src/` y `strict` está activo.
+  - ESLint pasa con `--max-warnings=0` e incluye `complexity` ≤ 10 (con las 4 funciones
+    conocidas como excepciones documentadas), `max-lines`, `no-console` y las restricciones de
+    imports entre capas.
+  - Las 3 importaciones que hoy violan las capas están corregidas.
+  - CI en verde y sin cambios visibles para el usuario.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - `strict` puede destapar errores que hoy no se ven, porque el typecheck no compila nada.
+  - Las excepciones de complejidad no deben convertirse en permanentes.
+- **Prompt para /speckit.specify**:
+  ```
+  Queremos que la integración continua de agro-front verifique de verdad la calidad estática del
+  código, tal como exige la constitución del proyecto. Hoy el paso de typecheck no comprueba
+  ningún archivo, TypeScript no está en modo estricto, el lint admite warnings y nada impide que
+  aparezcan funciones demasiado complejas, archivos enormes, console.* sueltos o importaciones que
+  rompen el sentido de las capas (páginas → componentes → shared; hooks → servicios). Por qué: sin
+  estas comprobaciones automáticas, cualquier cambio posterior puede degradar el código sin que
+  nadie lo note. Resultado esperado: un PR falla si introduce errores de tipos en modo estricto,
+  cualquier warning de lint, una función con complejidad ciclomática mayor que 10, un archivo de
+  más de 250 líneas útiles (salvo el diccionario de traducciones), console.* fuera del módulo de
+  observabilidad o una importación entre capas no permitida. Las cuatro funciones que hoy superan
+  la complejidad quedan registradas como excepciones explícitas y temporales. Las importaciones
+  que hoy violan las capas se corrigen. El comportamiento de la aplicación no cambia.
+  ```
+
+## Iteración 2: Gates de tests, build y dependencias
+
+- **Estado (2026-11-17)**: hecha (specs 002 y 015). `vite.config.ts` cuenta con umbrales estrictos
+  (85/85/85/80 global y 95 % en `services` y módulos de `shared/`), `.env.example` verificado en CI
+  mediante `check:env`, presupuesto de bundle en `check:bundle` (150 KB JS gzip / 20 KB CSS gzip),
+  `npm audit` en `check:audit` y prohibición de tests con `.only` o `.skip` en `check:test-focus`.
+- **Valor entregado**: la cobertura, el tamaño del bundle, las vulnerabilidades y las variables
+  de entorno quedan vigiladas en cada PR, con los umbrales de la constitución.
+- **Definition of Done**:
+  - La cobertura se mide sobre todo `src/` y falla por debajo de 85/85/85/80 (líneas,
+    statements, funciones, ramas).
+  - Los directorios de lógica que ya cumplen ≥ 95 % tienen ese umbral activo.
+  - CI falla si el JS inicial supera 150 KB gzip o el CSS 20 KB, si `npm audit` encuentra algo
+    de severidad alta, si una variable `VITE_*` usada no está en `.env.example`, o si hay
+    `.only`, o `.skip` sin incidencia.
+  - Existe `.env.example`.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - `npm audit` puede fallar hoy por dependencias transitivas.
+  - `services/` (77 %) no cumple todavía el 95 %, así que su umbral no se activa en esta
+    iteración.
+- **Prompt para /speckit.specify**:
+  ```
+  Queremos que cada PR de agro-front se rechace automáticamente si empeora la red de seguridad
+  del proyecto. Hoy la cobertura solo cuenta los archivos que algún test importa y no tiene mínimo,
+  el tamaño del bundle no se vigila, no se auditan vulnerabilidades, no existe un .env.example que
+  documente las variables públicas y nada impide subir tests marcados con .only o .skip. Por qué:
+  la constitución fija estos umbrales y, mientras no se comprueben en CI, solo son buenas
+  intenciones. Resultado esperado: la cobertura se mide sobre todo el código fuente y bloquea el
+  PR por debajo de 85 % en líneas, statements y funciones o de 80 % en ramas; los directorios de
+  lógica que ya alcanzan el 95 % de líneas quedan protegidos con ese umbral; el PR falla si el
+  JavaScript inicial supera 150 KB gzip o el CSS 20 KB gzip, si hay vulnerabilidades de severidad
+  alta en dependencias de producción, si se usa una variable VITE_* que no figura en .env.example,
+  o si hay tests con .only, o con .skip sin referencia a una incidencia. Hoy todo esto debe quedar
+  en verde.
+  ```
+
+## Iteración 3: Listado de plantas que respeta el contrato
+
+- **Estado (2026-11-17)**: hecha. Criterios de ordenación `sort[name]` y `sort[scientificName]`,
+  límite máximo de 100 (`PAGINATION_LIMIT_MAX`), tests de contrato en `tests/contract/` con URL exacta
+  y umbral de cobertura del 95 % en `src/services/**` activo.
+- **Valor entregado**: el listado de plantas deja de pedir un orden que el contrato rechaza con
+  400 y permite ordenar por nombre común o científico.
+- **Definition of Done**:
+  - Las peticiones usan solo `sort[name]` o `sort[scientificName]`, y `pagination[limit]` ≤ 100
+    aunque la URL diga otra cosa.
+  - Cada función del servicio de plantas tiene un test que comprueba la URL exacta.
+  - El servicio queda en complejidad ≤ 10 y sale de la lista de excepciones.
+  - El umbral de cobertura del 95 % en `services/` queda activo.
+  - CI en verde.
+- **Dependencias**: ninguna (se recomienda tras la 1 y la 2).
+- **Riesgos**: si el back de dev todavía acepta la clave antigua, el error no se ve en dev. La
+  verificación se hace contra el contrato, no contra el entorno.
+- **Prompt para /speckit.specify**:
+  ```
+  El listado público de plantas de agro-front pide a la API un criterio de orden que el contrato
+  vigente (contracts/openapi.yaml) no declara, y el contrato responde 400 a cualquier clave de
+  orden desconocida. Además, el número de resultados por página se toma de la URL sin límite,
+  aunque el contrato admite 100 como máximo. Por qué: el contrato es la fuente de verdad y el
+  catálogo es la funcionalidad principal; si el listado falla, la aplicación no sirve. Resultado
+  esperado: el usuario puede ordenar las plantas por nombre común o por nombre científico, en
+  orden ascendente o descendente; cualquier valor de la URL fuera de lo que admite el contrato se
+  corrige a un valor válido en lugar de provocar un error; y queda demostrado con tests que cada
+  petición del listado coincide exactamente con lo que declara el contrato (ruta, filtros,
+  paginación y orden).
+  ```
+
+## Iteración 4: Ficha de planta fiel al modelo del contrato
+
+- **Estado (2026-11-17)**: hecha. Tipos de `Plant` con `seasons[]`, `pollination` y campos
+  opcionales en `src/types/Plants/Plant.ts`, estaciones de poda y propagación, y validación estricta
+  contra el schema OpenAPI en CI a través de `tests/contract/openApiContract.ts` con
+  `pure-openapi-assert` (commit `d4aa28e`). Render verificado ante ausencia de opcionales.
+- **Valor entregado**: la ficha muestra bien las estaciones de poda y propagación y no se rompe
+  cuando faltan datos opcionales. Las fixtures pasan a validarse contra el contrato.
+- **Definition of Done**:
+  - Los tipos de planta reflejan el schema `Plant` (opcionalidad, `seasons[]`,
+    `pollination.types[]`, `status` sin `INACTIVE`, fechas como string, texto libre donde no hay
+    `enum`).
+  - Las fixtures cumplen el schema y CI lo valida.
+  - Una planta con solo los campos obligatorios se renderiza sin errores.
+  - Ninguna clave i18n cruda aparece en pantalla.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - Es la iteración más ancha porque toca tipos usados en todo el catálogo.
+  - Puede haber datos reales en dev con claves que el diccionario aún no tiene.
+- **Prompt para /speckit.specify**:
+  ```
+  La ficha de planta de agro-front se construye sobre un modelo de datos que ya no coincide con
+  el contrato de la API (contracts/openapi.yaml): las estaciones de poda y de propagación llegan
+  como listas y el front espera un único valor, la polinización tiene otra forma, hay campos que
+  el contrato marca como opcionales y el front da por presentes, y campos de texto libre que el
+  front trata como listas cerradas. Consecuencias: en la ficha aparecen claves de traducción sin
+  traducir y una planta sin ciertos datos opcionales puede romper la pantalla. Además, los datos
+  de prueba de los tests siguen la forma antigua, así que los tests no detectan nada de esto. Por
+  qué: el contrato es la fuente de verdad y el usuario debe ver información correcta y completa.
+  Resultado esperado: la ficha muestra todas las estaciones de cada método de poda y propagación,
+  sigue funcionando con una planta que solo tenga los campos obligatorios, nunca enseña una clave
+  de traducción (si llega un valor sin traducir se muestra el valor recibido) y los datos de
+  prueba se validan automáticamente contra el contrato para que cualquier divergencia futura haga
+  fallar el CI.
+  ```
+
+## Iteración 5: Nombre de la familia en las plantas
+
+- **Estado (2026-10-10)**: hecha (`a8c6866`). La ficha muestra el nombre de la familia con enlace por
+  slug y, si no se resuelve, «Familia no disponible» sin enlace.
+
+- **Valor entregado**: la ficha de planta muestra el nombre de su familia, que hoy aparece como
+  un UUID, y enlaza a su ficha.
+- **Definition of Done**:
+  - La ficha pide la familia embebida tal como permite el contrato y muestra su nombre.
+  - Si la familia no se encuentra, la pantalla se degrada sin romperse: no muestra un UUID ni un
+    enlace roto.
+  - Existe un test para cada uno de los dos casos.
+  - CI en verde.
+- **Dependencias**: 4 (forma de `identity.family`).
+- **Riesgos**: con la familia embebida, la respuesta no trae `ETag`. Hoy es irrelevante porque el
+  catálogo es de solo lectura.
+- **Prompt para /speckit.specify**:
+  ```
+  En la ficha de planta de agro-front, la familia botánica aparece como un identificador interno
+  ilegible en lugar de su nombre, porque el front no aprovecha que la API puede devolver un
+  resumen de la familia (identificador, nombre y slug) junto con la planta. Por qué: el usuario
+  necesita saber a qué familia pertenece una planta y poder navegar a ella; un UUID no le dice
+  nada. Resultado esperado: la ficha de planta muestra el nombre de la familia y enlaza a su
+  ficha; si la API no encuentra la familia y solo devuelve el identificador, la pantalla lo
+  gestiona sin mostrar el identificador en crudo ni un enlace que lleve a un error. Todo conforme
+  a lo que declara contracts/openapi.yaml.
+  ```
+
+## Iteración 6: Familias robustas
+
+- **Estado (2026-10-10)**: hecha (`e1f528a`). La ficha resuelve la familia por id o slug y pide sus
+  plantas con el id real. Muestra «Mostrando X de Y plantas» o «Y plantas en total» con enlace al
+  listado filtrado. El selector muestra nombres ordenados. Riesgo resuelto en la spec 008: `getFamilyList`
+  pide todas las páginas de 100 familias hasta `totalPages`.
+
+- **Valor entregado**: las fichas de familia funcionan tanto por id como por slug, y el selector
+  de familias muestra nombres legibles en lugar de slugs.
+- **Definition of Done**:
+  - Abrir `/families/<slug>` muestra la familia y sus plantas, filtrando por el id real.
+  - La ficha indica cuántas plantas tiene la familia y enlaza al listado filtrado.
+  - El selector de familia del listado de plantas muestra nombres ordenados.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: resuelto en la spec 008 (`getFamilyList` pide todas las páginas).
+- **Prompt para /speckit.specify**:
+  ```
+  Las pantallas de familias de agro-front tienen comportamientos incorrectos frente al contrato
+  de la API (contracts/openapi.yaml). Si se entra en la ficha de una familia por su slug, la lista
+  de sus plantas falla, porque la API exige el identificador real para filtrar plantas por
+  familia. La ficha solo enseña las primeras plantas sin indicar que hay más. Y el selector de
+  familia del listado de plantas muestra slugs técnicos en lugar de nombres. Por qué: las familias
+  son la segunda vía de navegación del catálogo y deben funcionar con cualquier enlace válido.
+  Resultado esperado: la ficha de familia funciona igual por identificador que por slug, muestra
+  sus plantas e indica cuántas hay en total con un acceso al listado filtrado por esa familia, y
+  el selector de familias muestra los nombres en castellano, ordenados alfabéticamente.
+  ```
+
+## Iteración 7: Peticiones ligeras en los listados
+
+- **Estado (2026-10-10)**: hecha (spec 007). El listado pide
+  `fields[plants]=identity,traits,image,status` y la ficha de familia
+  `fields[plants]=identity,status`. Medición en
+  [measurements.md](../specs/007-lightweight-list-requests/measurements.md), hecha contra el back
+  local porque no hay URL de dev documentada: la familia baja un 94,5 % y el listado un 82,6 %.
+  El riesgo de `knowledge` se resolvió con el campo `image` del contrato (2026-10-10).
+  Spec 008 (2026-10-11): el listado de familias que comparten el selector de `/plants` y
+  `/families` pide `fields[families]=name,scientificName` y baja un 95,7 % (161 336 B → 6 887 B;
+  [measurements.md](../specs/008-lightweight-family-list/measurements.md)).
+- **Valor entregado**: los listados descargan solo los campos que pintan, en lugar de la planta
+  completa, lo que reduce de forma apreciable el tamaño de las respuestas.
+- **Definition of Done**:
+  - El listado de plantas y las plantas de una familia piden solo los campos que muestran,
+    usando `fields` del contrato.
+  - Los tests de servicio comprueban esos parámetros.
+  - Existe una comparación documentada del tamaño de la respuesta antes y después en dev.
+  - CI en verde.
+- **Dependencias**: 4 (tipos de respuesta parcial) y 5 (`include` solo funciona si se pide
+  `identity`).
+- **Riesgos**: si la tarjeta necesita un campo anidado (la imagen está en `knowledge.resources`),
+  hay que pedir `knowledge` completo y el ahorro es menor.
+- **Prompt para /speckit.specify**:
+  ```
+  Los listados del catálogo de agro-front (plantas y plantas de una familia) descargan cada
+  planta completa, con todo su bloque de conocimiento agronómico, aunque solo pintan el nombre, el
+  nombre científico, los alias y la imagen. El contrato (contracts/openapi.yaml) permite pedir
+  solo determinados campos de cada recurso. Por qué: la constitución obliga a que los listados
+  pidan únicamente lo que muestran, y el público objetivo navega a menudo desde el móvil con
+  conexiones limitadas. Resultado esperado: los listados piden únicamente los campos que
+  necesitan, muestran exactamente lo mismo que antes y queda medida la reducción del tamaño de las
+  respuestas.
+  ```
+
+## Iteración 8: Errores, rutas inválidas y estados vacíos
+
+- **Valor entregado**: ningún fallo de la API ni ninguna URL inválida deja al usuario ante una
+  pantalla en blanco o una lista vacía engañosa.
+- **Definition of Done**:
+  - Cada ruta tiene una pantalla de error y existe una página de "no encontrado".
+  - El listado de familias muestra un error si la API falla.
+  - Los listados sin resultados muestran un mensaje propio.
+  - Una planta o familia inexistente muestra "no encontrado".
+  - Ningún render lanza excepciones.
+  - Tests de cada estado. CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: el destino de los errores en producción sigue sin definir; esta iteración los
+  canaliza por un único punto, pero no los envía a ningún sitio.
+- **Prompt para /speckit.specify**:
+  ```
+  Hoy, en agro-front, algunos fallos dejan al usuario sin explicación: si la API falla al cargar
+  las familias se muestra una lista vacía como si no hubiera datos, una URL con un identificador
+  inexistente o una excepción al pintar tumba la aplicación entera, no existe una página de "no
+  encontrado" y los listados sin resultados no dicen nada. Por qué: la constitución exige que toda
+  vista con datos asíncronos tenga estados de carga, error y vacío, y que ningún dato o parámetro
+  inválido provoque una excepción en pantalla. Resultado esperado: cualquier error de la API se
+  explica al usuario en castellano; una planta o familia inexistente, o una ruta desconocida,
+  lleva a una pantalla de "no encontrado" con forma de volver; los listados vacíos muestran un
+  mensaje claro (por ejemplo, que ningún resultado coincide con los filtros); y un error
+  inesperado al pintar queda contenido en su sección sin tirar la aplicación. Los errores
+  inesperados se registran a través de un único punto de observabilidad.
+  ```
+
+## Iteración 9: Toda la interfaz en castellano
+
+- **Valor entregado**: desaparecen los textos en inglés y las traducciones duplicadas o
+  incoherentes; todo texto visible sale del diccionario.
+- **Definition of Done**:
+  - Los meses aparecen en castellano.
+  - No quedan literales de UI fuera del diccionario, tampoco en `aria-label`, `alt`, `title` ni
+    `placeholder`.
+  - Las etiquetas duplicadas de los datos rápidos se unifican con el diccionario ("Sol pleno"
+    frente a "Pleno sol").
+  - La regla de lint cubre también esos atributos.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: ampliar la regla puede sacar muchos avisos en los tests. Hay que limitarla a
+  `src/`.
+- **Prompt para /speckit.specify**:
+  ```
+  agro-front se dirige a todo el público hispanohablante y su interfaz debe estar íntegramente en
+  castellano, pero hoy los meses del calendario y de los filtros aparecen en inglés, algunos
+  textos de accesibilidad están en inglés, y la sección de datos rápidos de la ficha de planta usa
+  sus propias etiquetas, que no coinciden con las de los filtros (por ejemplo, "Pleno sol" frente a
+  "Sol pleno"). Además, la comprobación automática de textos sin traducir no mira los atributos
+  de accesibilidad ni los textos alternativos. Por qué: la constitución exige que todo texto
+  visible pase por el diccionario, para que la terminología sea coherente. Resultado esperado:
+  ningún texto de la interfaz ni de sus atributos de accesibilidad aparece en otro idioma, cada
+  concepto se nombra igual en todas las pantallas y el CI detecta cualquier texto visible o
+  atributo accesible escrito fuera del diccionario.
+  ```
+
+## Iteración 10: Tokens de diseño
+
+- **Valor entregado**: toda la aplicación adopta la paleta, la tipografía y el espaciado de
+  `docs/design.md` sin cambiar la distribución de las pantallas.
+- **Definition of Done**:
+  - Todos los colores, fuentes, radios, sombras y espaciados salen de tokens definidos una sola
+    vez.
+  - No queda ningún literal de color fuera del archivo de tokens, y CI lo comprueba.
+  - Newsreader y Manrope se cargan y se aplican según los estilos de `docs/design.md`.
+  - El CSS inicial sigue por debajo de 20 KB gzip.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - Cargar las fuentes puede afectar al LCP y producir saltos de layout si no se gestiona.
+  - Hay contraste que revisar en combinaciones no emparejadas.
+- **Prompt para /speckit.specify**:
+  ```
+  La interfaz de agro-front usa grises sueltos, la fuente del sistema y valores de color escritos
+  a mano en cada hoja de estilos, sin relación con la identidad visual definida en
+  docs/design.md (paleta Material 3 "Botanical Precision", Newsreader para titulares y nombres
+  científicos, Manrope para la interfaz, radios, espaciado en múltiplos de 8 px y sombras
+  tintadas). Por qué: una identidad coherente da al catálogo la credibilidad de una referencia
+  botánica, y centralizar los valores evita que cada pantalla se desvíe. Resultado esperado: todas
+  las pantallas existentes usan exclusivamente la paleta, las tipografías, los radios, las sombras
+  y el espaciado de docs/design.md, definidos una única vez; los nombres científicos se ven en
+  cursiva con su estilo propio; ningún color queda escrito fuera de esa definición y el CI lo
+  impide; la distribución de las pantallas no cambia y la carga de las fuentes no provoca saltos
+  visibles del contenido.
+  ```
+
+## Iteración 11: Iconos en lugar de emojis
+
+- **Valor entregado**: los emojis desaparecen de la interfaz y en su lugar hay iconos Material
+  Symbols coherentes y accesibles.
+- **Definition of Done**:
+  - Todos los iconos se pintan con un único componente de icono.
+  - No queda ningún emoji en `src/`, y CI lo comprueba.
+  - Los iconos decorativos se ocultan a lectores de pantalla y los que tienen significado llevan
+    nombre accesible.
+  - Los identificadores de test ya no dependen de emojis.
+  - El JS inicial sigue por debajo de 150 KB gzip.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - Elegir el paquete de iconos (SVG empaquetado) afecta al tamaño del bundle.
+  - Algunos conceptos pueden no tener un icono equivalente obvio.
+- **Prompt para /speckit.specify**:
+  ```
+  agro-front usa emojis como iconos en toda la interfaz (navegación, secciones de la ficha,
+  filtros, insignias, errores), lo que da un aspecto poco profesional, se ve distinto en cada
+  sistema operativo y no es accesible. La decisión de diseño (docs/design.md) es usar iconos
+  Material Symbols Outlined. Por qué: el catálogo aspira a una estética de referencia botánica y
+  los iconos deben verse igual en todos los dispositivos y ser comprensibles para lectores de
+  pantalla. Resultado esperado: cada icono actual se sustituye por su equivalente de Material
+  Symbols; no queda ningún emoji en la interfaz y el CI impide reintroducirlos; los iconos
+  puramente decorativos no se anuncian a lectores de pantalla y los que transmiten significado
+  tienen un nombre accesible en castellano; y el peso de la aplicación se mantiene dentro de su
+  presupuesto.
+  ```
+
+## Iteración 12: Estructura de la aplicación
+
+- **Estado (2026-11-17)**: hecha y superada (specs 016, 027 y 031). Rail lateral persistente en
+  escritorio (con estado colapsado/expandido recordado y tooltips), barra inferior en móvil y
+  componente unificado `CatalogLayout`.
+- **Valor entregado**: la aplicación tiene la barra superior, la navegación y los márgenes de
+  `docs/design.md` en todos los tamaños de pantalla.
+- **Definition of Done**:
+  - Barra superior fija de 64 px con marca y navegación, con la sección activa resaltada.
+  - Contenido con los márgenes y gutters de cada breakpoint (< 768, 768–1199, ≥ 1200).
+  - Sin scroll horizontal a 320 px.
+  - Tests de la navegación activa. CI en verde.
+- **Dependencias**: 10 (tokens).
+- **Riesgos**: una barra fija puede tapar los anclajes y la cabecera sticky de la ficha de
+  planta; hay que comprobarlo.
+- **Prompt para /speckit.specify**:
+  ```
+  La estructura general de agro-front (cabecera, navegación y área de contenido) no sigue la
+  distribución definida en docs/design.md: no hay una barra superior fija con la marca, la
+  navegación no indica en qué sección está el usuario y los márgenes no se adaptan a móvil,
+  tablet y escritorio. Por qué: la estructura común es lo primero que percibe el usuario y la base
+  sobre la que se apoyan todas las pantallas del catálogo. Resultado esperado: en todas las
+  pantallas hay una barra superior fija con la marca y los accesos a Plantas y Familias, con la
+  sección activa claramente marcada; el contenido respeta los márgenes de cada tamaño de pantalla
+  definidos en docs/design.md; y la aplicación se usa sin desplazamiento horizontal desde 320 px
+  de ancho.
+  ```
+
+## Iteración 13: Catálogo de plantas con el nuevo diseño
+
+- **Estado (2026-11-17)**: hecha (specs 013 y 031). Grid responsive adaptable, tarjetas de planta
+  con imagen 4:3 diferida (`PlantCard`), barra lateral sticky en escritorio, drawer en móvil y
+  paginación con pills.
+- **Valor entregado**: el listado de plantas adopta la distribución de `docs/design.md`: filtros
+  laterales, grid adaptable y tarjetas con imagen y taxonomía.
+- **Definition of Done**:
+  - En escritorio, la barra lateral de filtros es sticky de 320 px.
+  - En tablet y móvil los filtros están en un panel desplegable.
+  - El grid es de 3–4, 2–3 o 1 columnas según el breakpoint.
+  - Las tarjetas tienen imagen 4:3 con carga diferida y dimensiones reservadas, nombre común y
+    nombre científico en cursiva.
+  - Los toggles, chips de mes y paginación tienen forma de pill.
+  - CI en verde.
+- **Dependencias**: 10 (tokens).
+- **Riesgos**: cambiar el panel de filtros en móvil afecta a la accesibilidad (foco y Escape).
+  Hay que mantener el comportamiento actual.
+- **Prompt para /speckit.specify**:
+  ```
+  El listado de plantas de agro-front no sigue la distribución definida en docs/design.md: los
+  filtros, el grid y las tarjetas no se adaptan a los tamaños de pantalla previstos y las tarjetas
+  no destacan la imagen ni la taxonomía. Por qué: es la pantalla principal del catálogo y donde el
+  usuario pasa más tiempo filtrando y comparando plantas. Resultado esperado: en escritorio los
+  filtros quedan en una columna lateral fija mientras se recorre el listado; en tablet y móvil se
+  abren desde un acceso visible y se cierran sin perder lo seleccionado; el número de tarjetas por
+  fila se adapta a cada tamaño de pantalla; cada tarjeta muestra la imagen con proporción fija sin
+  provocar saltos al cargar, el nombre común destacado y el nombre científico diferenciado en
+  cursiva; y los controles de filtro, meses y paginación siguen el estilo de docs/design.md. Los
+  filtros, el orden y la paginación conservan exactamente su comportamiento actual.
+  ```
+
+## Iteración 14: Ficha de planta con el nuevo diseño
+
+- **Estado (2026-11-17)**: hecha y ampliada. Cabecera herbario con imagen de proporción fija
+  (`PlantHero`), secciones jerarquizadas (`QuickFacts`, `PlantCultivation`, `PlantEcology`,
+  `PlantNotes`, `PlantResources`, `PlantCalendar`), likes (specs 028/029) y exportación a PDF (spec 055).
+- **Valor entregado**: la ficha de planta se lee como una ficha de herbario: cabecera con imagen
+  y taxonomía, y secciones jerarquizadas según `docs/design.md`.
+- **Definition of Done**:
+  - Cabecera con imagen de proporción fija, nombre en Newsreader, nombre científico en cursiva y
+    alias.
+  - Secciones (calendario, datos rápidos, cultivo, ecología, notas y recursos) con la jerarquía
+    tipográfica y las superficies de `docs/design.md`.
+  - Calendario de meses legible en móvil.
+  - Vídeos con carga diferida.
+  - CI en verde.
+- **Dependencias**: 4 (modelo de planta) y 10 (tokens).
+- **Riesgos**: los vídeos embebidos y las imágenes grandes pueden empeorar el LCP de la ficha.
+- **Prompt para /speckit.specify**:
+  ```
+  La ficha de planta de agro-front presenta mucha información agronómica (calendario de siembra,
+  floración y cosecha, datos rápidos, cultivo, poda, propagación, ecología, notas y recursos) con
+  una jerarquía visual plana que no sigue docs/design.md, lo que dificulta encontrar un dato
+  concreto, sobre todo en el móvil. Por qué: la ficha es la referencia que el usuario consulta
+  mientras trabaja en el huerto; debe poder escanearse de un vistazo. Resultado esperado: la ficha
+  abre con una cabecera que muestra la imagen con proporción fija, el nombre común destacado, el
+  nombre científico en cursiva y los alias; cada sección se distingue claramente con la jerarquía
+  tipográfica y las superficies de docs/design.md; el calendario de meses se lee bien desde 320 px;
+  y las imágenes y vídeos no retrasan la carga inicial ni provocan saltos del contenido. La
+  información mostrada no cambia.
+  ```
+
+## Iteración 15: Familias con el nuevo diseño
+
+- **Estado (2026-11-17)**: hecha. Listado de familias en grid responsive y ficha jerarquizada con
+  `FamilyHero`, `FamilyInfo` y `FamilyPlants`.
+- **Valor entregado**: el listado y la ficha de familias adoptan la distribución y los estilos de
+  `docs/design.md`, en coherencia con el catálogo de plantas.
+- **Definition of Done**:
+  - El listado de familias es un grid adaptable de tarjetas con nombre común y nombre científico
+    en cursiva.
+  - La ficha tiene cabecera taxonómica (orden, nombre científico, especies, distribución, alias),
+    secciones de descripción y destacados, y el bloque de plantas de la familia, con los tokens y
+    breakpoints de `docs/design.md`.
+  - CI en verde.
+- **Dependencias**: 6 (comportamiento de familias) y 10 (tokens).
+- **Riesgos**: bajo. Es la iteración visual más acotada.
+- **Prompt para /speckit.specify**:
+  ```
+  Las pantallas de familias botánicas de agro-front (listado y ficha) no siguen la distribución
+  ni los estilos definidos en docs/design.md y desentonan con el resto del catálogo. Por qué: las
+  familias son la segunda vía de exploración del catálogo y deben transmitir la misma identidad de
+  referencia botánica que las plantas. Resultado esperado: el listado de familias se presenta como
+  un grid de tarjetas que se adapta a móvil, tablet y escritorio, cada una con el nombre común y el
+  nombre científico diferenciado en cursiva; la ficha de familia presenta de forma jerarquizada su
+  taxonomía (orden, nombre científico, número de especies, distribución y alias), su descripción,
+  sus rasgos destacados y sus plantas, con los estilos de docs/design.md. La información mostrada
+  y la navegación no cambian.
+  ```
+
+## Iteración 16: Accesibilidad base
+
+- **Estado (2026-11-17)**: hecha (spec 039). Diálogos con `role="dialog"`, `aria-modal`, focus trap,
+  cierre con Escape, navegación por teclado, soporte de lectores de pantalla y cumplimiento de
+  contraste WCAG 2.2 AAA.
+- **Valor entregado**: la aplicación se puede usar con teclado y lector de pantalla, y el CI
+  detecta las regresiones de accesibilidad.
+- **Definition of Done**:
+  - El panel de filtros móvil se comporta como un diálogo: se anuncia como tal, atrapa el foco,
+    se cierra con Escape y devuelve el foco al cerrarse.
+  - Todos los controles tienen etiqueta accesible.
+  - Las pestañas de recursos se manejan con flechas.
+  - Las reglas de lint de accesibilidad están activas en CI.
+  - Tests con consultas por rol. CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: activar las reglas de lint de accesibilidad puede destapar bastantes avisos en
+  componentes existentes.
+- **Prompt para /speckit.specify**:
+  ```
+  agro-front no es plenamente utilizable con teclado ni con lector de pantalla: el panel de
+  filtros en el móvil no se comporta como un diálogo (no retiene el foco ni lo devuelve al
+  cerrarse), algunos controles carecen de etiqueta accesible, las pestañas de recursos de la ficha
+  de planta no se manejan como pestañas y nada en el CI detecta problemas de accesibilidad. Por
+  qué: el catálogo es público y debe poder usarlo cualquier persona; la constitución exige
+  diálogos accesibles, controles con nombre accesible y elementos interactivos semánticos.
+  Resultado esperado: todo el catálogo se recorre y se usa solo con teclado; el panel de filtros
+  móvil se anuncia como diálogo, mantiene el foco dentro mientras está abierto, se cierra con
+  Escape y devuelve el foco al control que lo abrió; cada control tiene un nombre accesible en
+  castellano; las pestañas de recursos se navegan con las flechas; y el CI falla ante nuevas
+  infracciones de accesibilidad detectables estáticamente.
+  ```
+
+## Iteración 18: Lenguaje claro en los textos de la app
+
+- **Estado (2026-11-17)**: hecha (spec 040). Guía de redacción en `docs/guia-redaccion.md`, glosario
+  agronómico accesible en `src/i18n/glossary`, popovers accesibles y verificación automática en CI
+  mediante `npm run check:readability` (INFLESZ ≥ 55).
+- **Origen**: descartado inicialmente de la spec 039; abordado y completado de forma dedicada en
+  la spec 040.
+- **Valor entregado**: cualquier persona entiende etiquetas, ayudas, errores y descripciones a la
+  primera, incluidas personas con dificultades cognitivas o de lectura.
+- **Definition of Done**:
+  - Guía de redacción en `docs/` (tono, frases cortas, voz activa, términos del glosario).
+  - Los textos de interfaz del diccionario i18n se revisan contra la guía.
+  - Los términos técnicos de agronomía se explican la primera vez que aparecen o tienen ayuda.
+- **Dependencias**: ninguna (mejor después de la 039, que reescribe los mensajes de error).
+- **Prompt para /speckit.specify**:
+  ```
+  Los textos de agro-front (etiquetas, ayudas, mensajes y descripciones) no siguen una guía de
+  redacción y usan términos técnicos de agronomía sin explicarlos. Por qué: WCAG 3.1.5 (AAA) pide
+  textos comprensibles sin un nivel de lectura avanzado, y la app la usan personas sin
+  formación agronómica. Resultado esperado: una guía de redacción documentada y todos los textos
+  del diccionario revisados con ella, con los términos técnicos explicados o con ayuda.
+  ```
+
+## Iteración 19: Regresión visual por captura en ambos temas
+
+- **Origen**: descartado del alcance de la spec 039; esta solo vigila tokens y pares de color.
+- **Valor entregado**: un cambio de estilos que rompe un componente en claro u oscuro se detecta
+  en CI antes de llegar a producción.
+- **Definition of Done**:
+  - Capturas de referencia de los componentes del catálogo y de las pantallas principales, en
+    ambos temas y en móvil y escritorio.
+  - CI compara las capturas y falla ante diferencias no aprobadas.
+- **Dependencias**: spec 039 cerrada (catálogo de componentes estable).
+- **Riesgos**: falsos positivos por fuentes y antialiasing entre entornos; coste de tiempo de CI.
+- **Prompt para /speckit.specify**:
+  ```
+  Nada en el CI de agro-front detecta que un cambio de estilos rompa visualmente un componente en
+  el tema claro o en el oscuro: la verificación de la spec 039 solo comprueba tokens y pares de
+  contraste. Por qué: con dos temas y un catálogo común, un cambio en un componente afecta a
+  muchas pantallas. Resultado esperado: capturas de referencia de componentes y pantallas
+  principales en ambos temas y tamaños, comparadas en CI, que fallan ante cambios no aprobados.
+  ```
+
+## Iteración 20: Fotografías adaptadas al tema oscuro
+
+- **Origen**: descartado del alcance de la spec 039 por ser cosmético.
+- **Valor entregado**: en el tema oscuro las fotos de plantas y anomalías no deslumbran.
+- **Definition of Done**:
+  - En el tema oscuro las fotos se atenúan ligeramente y recuperan su brillo al ampliarlas.
+  - La atenuación no altera los colores que sirven para identificar una plaga o una planta.
+- **Dependencias**: spec 039.
+- **Prompt para /speckit.specify**:
+  ```
+  En el tema oscuro de agro-front las fotografías de plantas y anomalías se ven mucho más
+  brillantes que el resto de la interfaz y deslumbran de noche. Por qué: el tema oscuro debe ser
+  cómodo en penumbra. Resultado esperado: fotos ligeramente atenuadas en oscuro, con brillo
+  completo al ampliarlas y sin alterar los colores útiles para identificar plantas o plagas.
+  ```
+
+## Iteración 21: Estructura de títulos y regiones de página
+
+- **Origen**: descartado del alcance de la spec 039 por ser accesibilidad semántica, no visual.
+  Complementa la iteración 16.
+- **Valor entregado**: quien usa lector de pantalla salta directamente a la sección que busca.
+- **Definition of Done**:
+  - Cada página tiene un único título principal y una jerarquía de títulos sin saltos.
+  - Las regiones de cabecera, navegación, contenido principal y pie están declaradas, y hay un
+    enlace visible con el foco para saltar al contenido.
+  - Test automático de la jerarquía de títulos en las pantallas principales.
+- **Dependencias**: ninguna.
+- **Prompt para /speckit.specify**:
+  ```
+  Las páginas de agro-front no garantizan una jerarquía de títulos coherente ni regiones de
+  página declaradas, y no hay enlace para saltar al contenido. Por qué: las personas que usan
+  lector de pantalla navegan por títulos y regiones (WCAG 1.3.1, 2.4.1, 2.4.6). Resultado
+  esperado: un título principal por página, jerarquía sin saltos, regiones declaradas, enlace
+  de salto visible con el foco y un test que lo verifique.
+  ```
+
+## Iteración 22: Cumplimiento legal en el registro y acceso a documentos legales
+
+- **Origen**: preparación para producción. Antes de abrir el registro público, la aplicación debe
+  formalizar la aceptación de las condiciones del servicio (Términos de Uso), cumplir con el
+  deber de información por capas sobre protección de datos personales (Art. 13 RGPD y Art. 11
+  LOPDGDD) y garantizar acceso permanente a los documentos legales (LSSI-CE Art. 10). Hoy se
+  pueden crear cuentas sin validar la aceptación de los términos ni informar de la política de
+  privacidad por tres vías: el formulario con contraseña de `Register.tsx` y los botones SSO de
+  Google y GitHub, que crean la cuenta en el primer inicio de sesión tanto desde `Register.tsx`
+  como desde `Login.tsx` (`contracts/openapi.yaml`, `/api/v1/auth/google` y
+  `/api/v1/auth/github`). Además, no existe ninguna ruta en la app para consultar el aviso legal,
+  la política de privacidad ni los términos de uso; los borradores existen en `docs/legal/`.
+- **Valor entregado**: el alta de usuarios queda alineada con la normativa española y europea
+  (RGPD, LOPDGDD y LSSI-CE) por cualquiera de las vías de alta: la persona acepta los Términos de
+  Uso, declara
+  tener al menos 14 años, recibe la información básica de privacidad en primera capa antes de enviar
+  sus datos y puede consultar en cualquier momento los tres textos legales completos desde la app.
+- **Definition of Done**:
+  - En `Register.tsx`, el formulario con contraseña incluye un checkbox obligatorio, no premarcado,
+    con el texto: «Declaro que tengo al menos 14 años, acepto los Términos de Uso y he leído la
+    Política de Privacidad» (con enlaces directos a sus respectivas rutas que no pierdan los datos del
+    formulario).
+  - El envío del registro queda bloqueado mientras no esté marcado el checkbox, mostrando el mensaje
+    de validación correspondiente conforme a los estándares de validación y accesibilidad existentes.
+  - `Register.tsx` muestra un bloque resumen de información básica sobre protección de datos
+    (primera capa exigida por Art. 11 LOPDGDD), visible antes de cualquiera de las vías de alta
+    (formulario con contraseña y botones SSO), no solo dentro del formulario. Texto propuesto:
+    «**Responsable:** [titular de mibancal]. **Finalidad:** gestionar tu cuenta y prestarte el
+    servicio. **Legitimación:** ejecución de las condiciones de uso. **Destinatarios:** proveedores
+    que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas; no
+    se ceden datos a terceros salvo obligación legal. **Derechos:** acceso, rectificación,
+    supresión y demás derechos en hola@mibancal.app. **Más información:** Política de
+    Privacidad.» El nombre del titular debe ser el mismo que el de `docs/legal/`.
+  - Los bloques SSO (Google y GitHub) de `Register.tsx` **y de `Login.tsx`** incluyen una leyenda
+    legal contigua: «Al continuar con Google o GitHub, declaras tener al menos 14 años, aceptas los
+    Términos de Uso y confirmas haber leído la Política de Privacidad», con enlaces a ambas rutas.
+  - Existen tres rutas públicas accesibles (`/legal`, `/privacidad`, `/terminos`) que renderizan
+    los documentos de `docs/legal/` con tipografía, espaciado y contraste de `docs/design.md`,
+    navegables con teclado y lectores de pantalla, y sin exceder el presupuesto de bundle. Los
+    enlaces internos entre documentos (`./aviso-legal.md`, `./politica-privacidad.md`,
+    `./terminos-de-uso.md`) se resuelven a esas rutas.
+  - Enlaces permanentes a los tres documentos disponibles desde el pie de las pantallas de acceso
+    (`authPages`) y desde la navegación/ajustes de la aplicación general.
+  - La petición a la API de registro (`POST /api/v1/auth/register`) no altera su payload, respetando
+    estrictamente el contrato OpenAPI (`additionalProperties: false`).
+  - Tests unitarios y de integración para la validación del checkbox en el registro, la presencia
+    del bloque de primera capa, la presencia de la leyenda SSO en `Register.tsx` y en `Login.tsx`
+    y el renderizado de las tres rutas legales con sus enlaces internos resueltos.
+  - CI en verde.
+- **Dependencias**: ninguna técnica; debe completarse antes de abrir el registro a usuarios reales.
+- **Riesgos**:
+  - Los borradores de `docs/legal/` ya reflejan la infraestructura real (MongoDB Atlas y Railway en
+    Países Bajos, Resend para el email, OpenStreetMap y Open-Meteo consultados desde el navegador),
+    pero mantienen marcadores que solo puede completar el titular: nombre y apellidos, NIF/DNI,
+    domicilio y fecha de publicación. Deben resolverse antes de publicar en producción.
+  - Fuera del código, antes de abrir el registro: aceptar el acuerdo de tratamiento de datos (DPA)
+    de MongoDB Atlas, Railway y Resend, y comprobar en dataprivacyframework.gov que siguen
+    certificados en el Marco de Privacidad de Datos UE-EE. UU.
+  - Con el payload de registro intacto, el backend no registra qué versión de los Términos aceptó
+    cada usuario ni cuándo. Es aceptable para el lanzamiento (la fecha de alta y el historial de
+    `docs/legal/` sirven de referencia), pero conviene planificar una iteración de backend que
+    guarde `termsVersion` y `acceptedAt`.
+  - Cualquier iteración que añada la integración meteorológica (Open-Meteo desde el backend) u
+    otras categorías de datos debe actualizar antes `docs/legal/politica-privacidad.md`.
+  - Vigilar que el renderizado de los textos legales no introduzca dependencias pesadas de markdown
+    que violen el presupuesto de bundle de CI (`check:bundle`).
+- **Prompt para /speckit.specify**:
+  ```
+  agro-front no formaliza la aceptación de los términos de servicio ni informa del tratamiento de
+  datos personales al crear una cuenta, ni dispone de pantallas para consultar el aviso legal, la
+  política de privacidad o los términos de uso, cuyos borradores están en docs/legal/. Las cuentas
+  se crean por tres vías: el formulario con contraseña de Register y los botones de Google y
+  GitHub, que crean la cuenta en el primer inicio de sesión tanto desde Register como desde Login.
+  Por qué: antes de abrir el registro a usuarios reales, la normativa (RGPD Art. 13, LOPDGDD
+  Art. 11 y LSSI-CE Art. 10) exige que la persona acepte las condiciones de uso, declare la edad
+  mínima (14 años), reciba la información básica de privacidad en primera capa antes de facilitar
+  sus datos y pueda consultar los textos legales completos en cualquier momento, sea cual sea la
+  vía de alta. Resultado esperado: el formulario con contraseña incluye un checkbox sin marcar por
+  defecto para declarar tener al menos 14 años, aceptar los Términos de Uso y reconocer la lectura
+  de la Política de Privacidad, que bloquea el envío con su propio mensaje accesible, y cuyos
+  enlaces abren los documentos sin perder los datos del formulario; Register muestra el bloque de
+  primera capa (responsable, finalidad, legitimación, destinatarios, derechos y enlace a la
+  política completa) visible tanto para el formulario como para SSO; los bloques SSO de Register y
+  de Login muestran la leyenda «Al continuar con Google o GitHub, declaras tener al menos 14 años,
+  aceptas los Términos de Uso y confirmas haber leído la Política de Privacidad»; existen tres
+  rutas públicas (/legal, /privacidad, /terminos) que renderizan los documentos de docs/legal/ con
+  los tokens de diseño y accesibilidad, resolviendo los enlaces internos entre documentos a esas
+  rutas y sin dependencias que excedan check:bundle; y hay accesos permanentes a los tres
+  documentos desde el pie de las pantallas de autenticación y desde la navegación/ajustes de la
+  app. El payload de POST /api/v1/auth/register no cambia (contrato OpenAPI con
+  additionalProperties: false).
+  ```
+
+## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
+
+- **Estado**: subsumida y estructurada en el roadmap del diseñador de bancales.
+
+---
+
+## Épicas y funcionalidades entregadas fuera del alcance inicial (Specs 017–042, 051, 055, 057–061)
+
+A lo largo del desarrollo de la aplicación se han completado especificaciones que no formaban
+parte del alcance original del catálogo, convirtiendo la aplicación en una plataforma agronómica
+completa:
+
+1. **Autenticación y Sesión Avanzada**:
+   - Spec 017: Recuperación de contraseña (`ForgotPassword`).
+   - Spec 018: Toggle de visibilidad de contraseña en formularios.
+   - Spec 019: Ajustes de cuenta y perfil (`AccountSettings`).
+   - Specs 020 y 021: Inicio de sesión social SSO con Google y GitHub, con gestión robusta de errores de callback.
+   - Spec 042: Sincronización multi-pestaña del estado de sesión y token JWT.
+2. **Administración y Edición del Catálogo**:
+   - Specs 022 y 023: Roles de usuario (`admin` y `user`), ruta protegida `AdminRoute` e indicadores de rol.
+   - Specs 024 y 025: Formularios de creación y edición de Plantas y Familias con validaciones completas e integridad referencial.
+3. **Comunidad y Marcadores**:
+   - Spec 026: Guardado de plantas favoritas (`/bookmarks`).
+   - Specs 028 y 029: Contador público y botón de 'me gusta' en plantas (`PlantLikesButton`).
+4. **Nuevos Catálogos Agronómicos**:
+   - Specs 030 y 033: Catálogo completo de Anomalías (plagas, enfermedades y carencias) con filtros, carrusel y sección "confundido con".
+   - Spec 034: Catálogo de Insumos del huerto (abonos, enmiendas, fitosanitarios).
+   - Specs 035 y 036: Catálogo de Relaciones entre plantas (matriz de alelopatías y asociaciones benéficas).
+5. **PWA y Soporte Offline**:
+   - Spec 037: PWA completa con Service Worker (`vite-plugin-pwa`), avisos de actualización (`UpdatePrompt`), iconos maskable y pantalla `OfflinePage`.
+6. **Tema Claro / Oscuro**:
+   - Spec 038: Soporte global para alternar entre tema claro y tema oscuro con persistencia.
+7. **Gestión de Ubicaciones y Huertos**:
+   - Spec 041: CRUD de ubicaciones/parcelas del usuario con geocodificación y mapas interactivos Leaflet.
+8. **Exportación de Ficha de Planta a PDF**:
+   - Spec 055: Generación en cliente de fichas técnicas botánicas imprimibles con código QR y metadatos de cultivo.
+9. **Clima y anomalías**:
+   - Specs 057 y 058: Pestaña Clima en el layout de la ubicación (previsión, histórico y variables agronómicas).
+   - Specs 059 y 060: Remedios enlazados a insumos, con propósito y fuentes, en la ficha y la edición de anomalías.
+   - Spec 061: Anomalías y perfil térmico en la ficha y el formulario de planta.
+
+---
+
+# Roadmap del objetivo: Diseñador interactivo de bancales y motor espacial agronómico
+
+> **Estado a 2026-11-17**: El diseñador interactivo está **completamente integrado y operativo** sobre
+> **`/locations/:id/layout`** (`LocationLayoutPage`), habiendo quedado `/beds/:id` congelado.
+>
+> - **Features 043 a 050**: Todas entregadas e integradas (lienzo métrico, orientación, colisiones, brochas, asociaciones ecológicas y PDF).
+> - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
+> - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
+> - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
+> - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
+
+| It. | Título                                | Estado  | Especificaciones / Evidencia                                                                                                                            |
+| --- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha   | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
+| 2   | Rosa de los vientos y orientación     | Hecha   | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
+| 3   | Emplazamiento de plantas y colisiones | Hecha   | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
+| 4   | Red espacial de relaciones ecológicas | Hecha   | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
+| 5   | Exportación técnica del plano a PDF   | Hecha   | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
+| 6   | Rotación de cultivos (6a, 6b y 6c)    | Parcial | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
+| 7   | Plano con número fijo de peticiones   | Hecha   | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
+
+## Objetivo final
+
+Dotar a agro-front de un diseñador visual de bancales interactivo, accesible y de alta precisión métrica que permita a hortelanos y agricultores planificar la disposición de sus cultivos sobre el terreno real. El sistema traduce las dimensiones físicas del bancal (`width`, `height`, `depth`) a un lienzo vectorial enriquecido con capas de cuadrículas agrícolas (Square Foot Gardening de 30 cm, decímetros y centímetros), líneas de cota acotadas exteriores y una brújula o rosa de los vientos interactiva que refleje la orientación cardinal (azimut Norte) para optimizar la exposición solar de las especies.
+
+Sobre este lienzo, un motor espacial en cliente evalúa en tiempo real el posicionamiento de las plantas mediante arrastre y soltado desde el catálogo. El motor vigila los radios de desarrollo botánico y los límites físicos del bancal para advertir colisiones por solapamiento excesivo (destacado en rojo), y calcula la distancia euclidiana entre especies vecinas para proyectar una red ecológica en vivo: líneas de conexión verdes para asociaciones simbióticas en rango de interacción biológica, rojas para incompatibilidades o efectos alelopáticos perjudiciales, y neutralidad visual para plantas sin interacción.
+
+La solución se completa con herramientas profesionales de gestión sobre el terreno: la exportación del plano métrico a PDF vectorial imprimible con cotas y leyenda agronómica, y una vista dividida (split-view) estacional que permita comparar la temporada anterior frente a la actual para planificar rotaciones de cultivo eficaces y prevenir el agotamiento del suelo o la proliferación de plagas. Todo ello respetando estrictamente el contrato OpenAPI existente, el sistema de tokens de diseño y los principios de calidad de la constitución.
+
+**Mapa de dependencias entre iteraciones**:
+
+- Iteración 1 (Lienzo métrico y cuadrículas) es la base visual.
+- Iteración 2 (Orientación y brújula) depende de la Iteración 1.
+- Iteración 3 (Emplazamiento y motor de colisiones físicas) depende de la Iteración 1.
+- Iteración 4 (Red espacial de relaciones ecológicas) depende de la Iteración 3.
+- Iteración 5 (Exportación técnica a PDF) depende de la Iteración 1 (opcionalmente incluye capas de 2 y 3 si están presentes).
+- Iteración 6 (Comparador de temporadas en pantalla dividida) depende de la Iteración 3.
+- Iteración 7 (Plano con número fijo de peticiones) depende de la Iteración 4 y de los filtros `in` del backend.
+
+---
+
+## Iteración 1: Lienzo métrico del bancal con cotas y cuadrículas agrícolas
+
+- **Estado (2026-11-17)**: hecha (spec 043). Lienzo SVG a escala real, cotas exteriores acotadas
+  (`BedDimensionLines`), capas de cuadrículas SFG (30x30, 10 cm, 1 cm) y controles de zoom/pan.
+- **Valor entregado**: Permite a los usuarios visualizar las dimensiones físicas de sus bancales a escala métrica real, alternando capas de cuadrícula (SFG 30x30 cm, 10 cm, 15 cm) y leyendo cotas arquitectónicas proyectadas fuera del perímetro.
+  **Definition of Done**:
+
+- El componente del bancal renderiza las dimensiones exactas (`width` y `height` en cm) de forma escalable y responsive sin deformaciones de aspecto.
+- Líneas de cota acotadas exteriores en el margen superior e izquierdo proyectan los centímetros totales con tipografía y flechas delimitadoras legibles.
+- Tres capas de cuadrícula independientes (Square Foot Gardening 30 cm, decímetros 10 cm y cuadrícula fina de 1 cm) pueden activarse y desactivarse mediante controles accesibles.
+- Controles de zoom y desplazamiento (pan) permiten examinar bancales de grandes dimensiones en cualquier dispositivo.
+- Todos los textos visibles e indicaciones de cota están en castellano mediante `t()`, usan tokens de diseño y cumplen cobertura de tests unitarios (AAA).
+  **Riesgos / dependencias**:
+- Depende de los datos del bancal según `contracts/openapi.yaml` (`GET /api/v1/beds/{id}`).
+- Riesgo de sobrecarga visual o de renderizado si las cuadrículas métricas finas se instanciaran como nodos DOM individuales; deben resolverse como patrones vectoriales repetitivos ligeros.
+  **Prompt para /speckit.specify**:
+
+```
+En agro-front no existe ninguna representación gráfica de los bancales registrados por el usuario, mostrándose únicamente como registros alfanuméricos sin contexto espacial. Por qué: para planificar un huerto es imprescindible percibir visualmente el espacio físico disponible, entender las proporciones métricas reales del bancal y disponer de referencias modulares de siembra antes de decidir qué plantar. Qué necesitamos: una vista visual del bancal que dibuje a escala métrica precisa sus dimensiones (ancho y largo en centímetros), proyecte líneas de cota acotadas fuera de su perímetro indicando las medidas totales, y ofrezca selectores para superponer o alternar de forma independiente cuadrículas agrícolas estándar (Square Foot Gardening de 30x30 cm, decímetros y centímetros), contando con navegación fluida de zoom y desplazamiento adaptable a dispositivos móviles y escritorio.
+```
+
+---
+
+## Iteración 2: Rosa de los vientos y orientación cardinal del bancal
+
+- **Estado (2026-11-17)**: hecha (spec 044). Widget HUD interactivo (`CompassHud`), orientación magnética
+  Norte, azimut en grados e indicadores cardinales accesibles.
+- **Valor entregado**: Facilita orientar geográficamente el bancal respecto al Norte magnético mediante una brújula interactiva, permitiendo al hortelano anticipar la trayectoria solar y el asoleamiento de sus plantas.
+  **Definition of Done**:
+
+- Un widget interactivo de rosa de los vientos / brújula se visualiza en la vista del bancal, indicando los puntos cardinales (N, S, E, O) y el acimut en grados.
+- El usuario puede ajustar y fijar la orientación geográfica del bancal mediante manipulación directa de la brújula o selección de rumbo cardinal.
+- Indicadores cardinales sutiles en los bordes del bancal reflejan visualmente qué lados corresponden al Norte, Sur, Este y Oeste en todo momento.
+- La orientación seleccionada se conserva durante la sesión y es operable íntegramente mediante teclado y lector de pantalla con etiquetas accesibles.
+- Cobertura de tests unitarios estricta (AAA) para la lógica de rotación angular y cálculo de rumbos.
+  **Riesgos / dependencias**:
+- Depende de la Iteración 1 (lienzo visual del bancal).
+- El contrato actual `Bed` en OpenAPI no incluye aún un campo de persistencia de acimut; la orientación debe gestionarse en el estado de visualización del cliente o vincularse a la ubicación geográfica (`latitude`, `longitude`) sin romper el contrato del backend.
+  **Prompt para /speckit.specify**:
+
+```
+El visor de bancales no ofrece ninguna indicación sobre la orientación geográfica del bancal respecto a los puntos cardinales. Por qué: en agronomía y permacultura la orientación cardinal respecto al Norte es decisiva para la captación solar, la exposición a vientos dominantes y la correcta disposición de cultivos altos para no proyectar sombras perjudiciales sobre cultivos bajos. Qué necesitamos: incorporar una rosa de los vientos o brújula interactiva asociada al bancal que permita al usuario fijar e inspeccionar el rumbo y azimut del bancal, mostrando de forma visual e inequívoca qué lados del terreno corresponden al Norte, Sur, Este y Oeste, con controles accesibles por teclado y etiquetas descriptivas en castellano.
+```
+
+---
+
+## Iteración 3: Emplazamiento de plantas y motor espacial de colisiones físicas
+
+- **Estado (2026-11-17)**: hecha (specs 045, 046, 047 y 048). Paleta de cultivo, radios botánicos
+  (`BedCropNode`), motor euclidiano (`cropCollision.ts`), brochas de siembra múltiple y rediseño de UX
+  en 3 modos (Ver, Colocar, Sembrar).
+- **Valor entregado**: Permite a los usuarios arrastrar y ubicar plantas del catálogo en el bancal, con un motor espacial que valida en tiempo real los radios botánicos y resalta en rojo las colisiones o desbordamientos del perímetro.
+  **Definition of Done**:
+
+- El usuario puede arrastrar una planta desde el catálogo o paleta lateral y soltarla en coordenadas específicas $(x, y)$ del bancal, o mover plantas ya sembradas.
+- Cada instancia de planta renderiza su centro y su circunferencia de radio de espaciado agronómico según las características de la especie.
+- Un motor espacial matemático en cliente calcula en tiempo real distancias euclidianas y alerta visualmente (circunferencia en rojo y aviso de proximidad) cuando dos plantas solapan excesivamente sus radios vitales o cuando una planta sobrepasa los bordes físicos del bancal.
+- La acción de posicionar, mover o retirar persiste la instancia de cultivo a través de los endpoints oficiales (`/api/v1/plant-instances`) respetando `contracts/openapi.yaml`.
+- Suite de tests unitarios de lógica pura (AAA) para el detector de colisiones y límites geométricos con cobertura ≥ 95 %.
+  **Riesgos / dependencias**:
+- Depende de la Iteración 1 (lienzo del bancal) y de la disponibilidad de la API de `plant-instances`.
+- Riesgo de degradación de fluidez durante el arrastre; el cálculo geométrico debe ejecutarse en cliente en memoria sin peticiones de red en eventos de movimiento.
+  **Prompt para /speckit.specify**:
+
+```
+Actualmente los usuarios no pueden ubicar plantas en el lienzo del bancal ni conocer si el espacio disponible es suficiente para el desarrollo radicular y aéreo de cada especie. Por qué: sembrar cultivos a una distancia inferior a su marco de plantación recomendado provoca competencia nociva por nutrientes, agua y luz, reduciendo drásticamente la productividad o asfixiando los cultivos. Qué necesitamos: permitir arrastrar plantas desde el catálogo lateral hacia el interior del bancal para registrarlas en coordenadas concretas en centímetros, calculando automáticamente su radio vital de ocupación y alertando de forma visual e inmediata (mediante halos o circunferencias rojas) cuando dos plantas colisionen por proximidad excesiva o cuando un cultivo quede fuera de los márgenes del bancal, persistiendo los cambios según el contrato de instancias de cultivo de la API.
+```
+
+---
+
+## Iteración 4: Red espacial de relaciones ecológicas en tiempo real
+
+- **Estado (2026-11-17)**: hecha (spec 049). Matriz botánica precargada en memoria (`botanicalRelationIndex.ts`),
+  cálculo euclidiano en tiempo real (`cropAssociationGeometry.ts`), líneas verdes/rojas continuas y
+  discontinuas, cero peticiones al arrastrar y modal de inspección (`CropAssociationInspectionModal`).
+- **Valor entregado**: Proyecta sobre el bancal una red visual dinámica de compatibilidades botánicas, enlazando con líneas verdes las asociaciones beneficiosas en rango y con líneas rojas las incompatibilidades perjudiciales.
+  **Definition of Done**:
+
+- Al mover o ubicar una planta, el motor evalúa en caliente las relaciones ecológicas con las demás plantas presentes en el bancal utilizando la matriz botánica del catálogo (`/api/v1/plant-relations`).
+- Si dos plantas poseen una relación benéfica y su distancia euclidiana está dentro de su radio de interacción biológica, se dibuja una línea verde continua de conexión entre ambas.
+- Si la relación es perjudicial o alelopática y están dentro del rango de interferencia, se dibuja una línea roja discontinua de advertencia; las relaciones neutras o fuera de rango permanecen invisibles.
+- Al interactuar con una línea o nodo se despliega información accesible del beneficio o perjuicio agronómico correspondiente.
+- Cero peticiones de red durante el movimiento del cursor gracias a la precarga indexada de relaciones de las especies involucradas.
+- Cobertura de tests exhaustiva (AAA) para el evaluador de proximidad ecológica.
+  **Riesgos / dependencias**:
+- Depende de la Iteración 3 (emplazamiento y coordenadas de plantas) y del catálogo de `plant-relations`.
+- Complejidad en bancales densamente poblados; debe incluirse un control para alternar o filtrar la visibilidad de la red ecológica para no saturar la vista.
+  **Prompt para /speckit.specify**:
+
+```
+Los hortelanos que diseñan la distribución de su bancal no reciben asistencia visual sobre cómo interactúan biológicamente las plantas que han colocado unas junto a otras en el espacio físico. Por qué: la asociación de cultivos es el pilar de la agricultura ecológica; juntar plantas compañeras potencia su crecimiento y repele plagas, mientras que ubicar plantas incompatibles a corta distancia frena su desarrollo por alelopatías o atracción de patógenos comunes. Qué necesitamos: un sistema que evalúe en tiempo real las distancias físicas entre todas las plantas situadas en el bancal y dibuje dinámicamente líneas de conexión que unan a las plantas vecinas (verdes para asociaciones simbióticas y rojas de advertencia para incompatibilidades perjudiciales) únicamente cuando la distancia entre ellas esté dentro del alcance biológico efectivo de la relación, manteniendo la interfaz despejada ante especies neutras o lejanas.
+```
+
+---
+
+## Iteración 5: Exportación técnica del plano del bancal a PDF
+
+- **Estado (2026-11-17)**: hecha (spec 050). Generación de PDF vectorial con `jspdf` del plano acotado
+  con cotas, cuadrícula, orientación Norte y leyenda con tabla técnica de especies y ejemplares, tanto
+  para el bancal individual como para la vista general de la ubicación.
+- **Valor entregado**: Permite al usuario generar y descargar un documento PDF vectorial a escala con el plano acotado del bancal, su orientación cardinal y la lista de cultivos para llevar al huerto físico.
+  **Definition of Done**:
+
+- Un botón accesible de exportación genera un documento PDF descargable con maquetación limpia y nítida a cualquier resolución.
+- El PDF incluye el dibujo a escala del bancal con sus líneas de cota totales, la cuadrícula activa seleccionada, la flecha/rosa de orientación Norte y la ubicación de cada planta.
+- Se adjunta una leyenda técnica con el listado de especies presentes, número de ejemplares y dimensiones generales del bancal.
+- La generación ocurre íntegramente en cliente de forma asíncrona sin bloquear la interfaz de usuario ni depender de servicios externos.
+- Tests automatizados que validan la generación del documento y la inclusión de los metadatos requeridos.
+  **Riesgos / dependencias**:
+- Depende de la Iteración 1 (lienzo y cotas) y opcionalmente refleja los elementos de las Iteraciones 2 y 3.
+- Cuidar el peso del bundle evitando librerías de generación masivas que vulneren los presupuestos de rendimiento (constitution Principle V).
+  **Prompt para /speckit.specify**:
+
+```
+Los usuarios que planifican digitalmente su bancal no disponen de ningún mecanismo para trasladar fácilmente su diseño a la práctica cuando van a trabajar sobre la tierra. Por qué: en el huerto o parcela exterior el uso de teléfonos o pantallas puede ser incómodo o inviable por reflejos solares, suciedad o falta de cobertura, siendo necesario contar con una ficha técnica en papel o documento imprimible. Qué necesitamos: permitir al usuario exportar en un clic el diseño de su bancal a un documento PDF de alta fidelidad vectorial que reproduzca a escala el plano del bancal con sus cotas de dimensiones, su orientación respecto al Norte, la cuadrícula activa y la posición exacta de cada cultivo junto a una tabla resumen con las especies sembradas.
+```
+
+---
+
+## Iteración 6: Rotación de cultivos
+
+- **Estado (2026-12-06)**: parcial. 6a hecha (spec 066); 6b y 6c pendientes. Se parte en tres
+  entregas (6a, 6b y 6c) que se hacen en ese orden. El 2026-12-06 se pidió al back lo que falta;
+  ya ha respondido y el contrato ya lo recoge (`CropEndReason`, `GET /api/v1/plant-instances/history`; ver
+  «Dependencias»).
+- **Valor entregado**: al planificar una siembra, el usuario sabe qué familias botánicas ocuparon
+  cada zona del bancal en las temporadas anteriores y la app le avisa si va a repetir familia en
+  el mismo suelo, para no agotar nutrientes ni acumular plagas y enfermedades propias de esa
+  familia.
+- **Situación de partida** (código y contrato a 2026-12-06):
+  - Eliminar un cultivo en el modo siembra envía `DELETE /api/v1/plant-instances/batch`. El
+    servidor solo lo marca `instanceStatus: removed` con `removedAt`, pero
+    `GET /api/v1/plant-instances` devuelve únicamente cultivos activos y el contrato no permite
+    leer los retirados.
+  - La eliminación no lleva motivo: no se distingue un fin de ciclo de un cultivo puesto por
+    error.
+  - Desde la spec 063 se puede marcar un cultivo como `harvested` o `dead`, pero si se marca y se
+    elimina antes de guardar, la eliminación prevalece y el cultivo se retira con su último
+    estado vivo. Para que conste el fin de ciclo hay que guardar entre los dos pasos.
+  - Cada cultivo del plano ya conoce su familia y su género (`CropPlacementItem.familyId`,
+    `genus`), y el motor de colisiones (`cropCollision`, `cropSpaceOccupancy.ts`) ya sabe si dos
+    círculos se solapan.
+- **Dependencias**: backend. Petición del 2026-12-06:
+  - Retirar cultivos por lotes indicando el motivo del fin (`harvested`, `dead` o retirado por
+    error, que no cuenta para la rotación) y la fecha del fin, en una sola operación atómica por
+    bancal y con OCC.
+  - Leer, paginado, el histórico de cultivos retirados de uno o varios bancales en un rango de
+    fechas: planta, familia y género (o algo para resolverlos sin pedir cada planta), posición,
+    radio, `sownAt`, fecha y motivo del fin y `growthStatus` final.
+- **Respuestas del back (2026-12-06)**, ya en el contrato:
+  - **Motivo obligatorio**: la retirada individual y la de lotes exigen motivo; un `DELETE` sin
+    motivo responde 400. «Eliminar» ya envía `mistake` en cada item, así que eliminar desde el
+    plano no depende de 6a.
+  - **Sin restaurar**: una retirada guardada no se puede deshacer; restaurar irá en una entrega
+    aparte, porque exige comprobar que el sitio sigue libre. Lo que hoy es eliminar por error pasa
+    a ser una retirada con motivo `mistake` (retirado por error), que nunca cuenta para la rotación. Un
+    motivo o una fecha equivocados se corrigen volviendo a colocar el cultivo como nuevo (con otro
+    id).
+  - **Fecha de fin solo al retirar**: es cuando el cultivo libera su sitio. Un cultivo `harvested`
+    o `dead` que se queda en el bancal sigue sin fecha y sigue ocupando espacio. Las cosechas
+    repetidas y la liberación de espacio por fecha quedan para más adelante.
+  - **Conservación**: los retirados se guardan siempre. El cálculo de rotación previsto por el back
+    mira 36 meses atrás.
+  - **Histórico por estancias**: cada estancia de un cultivo en un bancal es una entrada del
+    histórico de ese bancal. Si salió por un trasplante, aparece en el bancal de origen con motivo
+    `transplanted`, la fecha del trasplante y **sin `position`** (al trasplantar no se guarda dónde
+    estaba). Su estancia en el último bancal aparece al retirarlo. La estancia actual de un cultivo
+    activo nunca sale. Los retirados con `mistake` no salen salvo que se pidan expresamente.
+  - **Literal del motivo «retirado por error»**: `mistake` (acordado con el back el 2026-12-06).
+    Los motivos del enum son `harvested`, `dead`, `transplanted` y `mistake`; un motivo desconocido
+    se trata como «no disponible».
+  - **Agregado por zona o familia**: lo hará el back en una iteración posterior; en esta solo da el
+    histórico sin agregar, así que 6b calcula los avisos en el cliente.
+
+### 6a: Retirar un cultivo al terminar su ciclo
+
+- **Estado (2026-12-06)**: hecha (spec 066, `066-crop-cycle-end-removal`).
+- **Definition of Done**:
+  - Con uno o varios cultivos seleccionados en el modo siembra, la barra de selección ofrece
+    «Retirar del bancal (fin de ciclo)», separada de «Eliminar», que queda para los errores. Pide
+    el motivo (cosechado o muerto) y la fecha del fin (hoy por defecto, nunca anterior a la
+    siembra).
+  - La retirada entra en el borrador como el resto de cambios (contador, deshacer, rehacer,
+    descartar) y se envía al guardar con la operación del back, en un lote por bancal. Libera el
+    espacio en el plano.
+  - «Eliminar» envía el motivo `mistake`, que el back exige (ya hecho junto a la spec 063).
+  - Deshacer y descartar funcionan mientras la retirada no se ha guardado. Una vez guardada no se
+    puede deshacer: el diálogo de confirmación lo dice y explica que, si el motivo o la fecha están
+    mal, hay que volver a colocar el cultivo.
+  - Los rechazos (412, 409 `concurrentModification`, 400) usan los avisos de guardado existentes.
+  - Tests de borrador, historial, payload validado contra el contrato y flujo en la página. CI en
+    verde.
+- **Riesgos**:
+  - El historial de deshacer del modo siembra no debe ofrecer deshacer retiradas ya guardadas
+    (tras guardar, el historial ya se vacía hoy).
+- **Prompt para /speckit.specify**:
+
+```
+En el plano de una ubicación, para sacar un cultivo que ha terminado su ciclo el usuario solo
+puede eliminarlo, y la eliminación no dice por qué sale: no se distingue una lechuga cosechada de
+un cultivo puesto por error. Además, si marca el cultivo como cosechado y lo elimina antes de
+guardar, se pierde el estado cosechado. El backend permite ya retirar cultivos por lotes con el
+motivo del fin (harvested, dead o mistake, retirado por error) y la fecha del fin (ver
+contracts/openapi.yaml). Por qué: la rotación de cultivos necesita un histórico fiable de qué
+ocupó cada zona y cuándo terminó; los cultivos quitados por error no deben contar. Resultado
+esperado: con uno o varios cultivos seleccionados en el modo siembra, la barra de selección
+ofrece «Retirar del bancal (fin de ciclo)», que pide el motivo y la fecha del fin (hoy por
+defecto) y libera el espacio; «Eliminar» queda para los errores y envía el motivo mistake,
+porque el servidor exige motivo en toda retirada. La retirada es un cambio pendiente más
+del borrador: cuenta, se deshace, se rehace, se descarta y se envía al guardar en un lote por
+bancal. Una vez guardada no se puede deshacer: el diálogo lo avisa y explica que, si el motivo o
+la fecha están mal, hay que volver a colocar el cultivo como nuevo. Los rechazos del servidor
+usan los avisos de guardado que ya existen.
+```
+
+### 6b: Aviso de rotación al sembrar
+
+- **Definition of Done**:
+  - El plano lee, en lote y con un número fijo de peticiones (como la iteración 7), el histórico
+    de cultivos retirados por fin de ciclo de los bancales de la ubicación dentro de la ventana de
+    rotación.
+    Pide `pagination[limit]=500` (acordado con el back el 2026-12-06: una ubicación normal cabe en
+    una petición) y solo pide más páginas, en paralelo, si `totalPages` es mayor que 1. El contrato
+    lo admite con `CropHistoryPagination` (máximo 500).
+  - Al sembrar (individual, brocha, duplicar o mover) una planta cuya familia ocupó esa zona
+    dentro de la ventana, la previsualización lo marca y se anuncia con texto accesible, sin
+    depender solo del color. Es un aviso: no impide sembrar.
+  - Un cultivo vivo puede mostrar con qué cultivo retirado choca: planta, familia y fecha del fin.
+  - Una capa del plano, activable desde el menú de capas, muestra de forma tenue las huellas de
+    los cultivos retirados en la ventana (solo las entradas con `position`).
+  - Cuando el back publique el histórico agregado por zona o familia, se valora sustituir el
+    cálculo del cliente.
+  - La detección es una función pura (solape de círculos más misma familia más dentro de la
+    ventana) con tests primero. CI en verde.
+- **Decisiones abiertas** (para `/speckit.clarify`):
+  - Ventana de rotación: el back prevé 36 meses en su cálculo. ¿Usamos esos 36 meses fijos, un
+    valor por familia o uno configurable?
+  - Entradas sin `position` (estancias que terminaron en un trasplante): ¿avisan para todo el
+    bancal («esta familia estuvo en este bancal») o se ignoran?
+  - ¿Qué cuenta como misma zona: solape de los radios vitales o un margen extra?
+  - ¿Solo familia o también género?
+  - ¿Cuentan los cultivos muertos igual que los cosechados?
+- **Prompt para /speckit.specify**:
+
+```
+Al sembrar en el plano de una ubicación, el usuario no sabe qué familias botánicas ocuparon antes
+cada zona del bancal, así que puede repetir familia en el mismo suelo sin darse cuenta. El
+backend ofrece ya el histórico de cultivos retirados de cada bancal, una entrada por estancia,
+con su planta, familia, posición, radio, motivo y fecha del fin; las estancias que terminaron en
+un trasplante llegan con motivo transplanted y sin posición, y los retirados con mistake no salen
+(ver contracts/openapi.yaml). Por qué: repetir familia en el
+mismo suelo agota los mismos nutrientes y acumula las plagas y enfermedades propias de esa
+familia. Resultado esperado: el plano lee el histórico de la ubicación con un número fijo de
+peticiones; al sembrar, duplicar o mover una planta cuya familia ocupó esa zona dentro de la
+ventana de rotación, la previsualización lo marca y se anuncia con texto accesible, sin impedir
+sembrar; una capa opcional muestra de forma tenue las huellas de los cultivos retirados. Los
+cultivos quitados por error no cuentan.
+```
+
+### 6c: Comparador de temporadas
+
+- **Definition of Done**:
+  - Vista dividida: a un lado el bancal en una temporada anterior elegida (solo lectura, con los
+    cultivos de esa temporada) y al otro el plano actual editable. El zoom y el desplazamiento se
+    pueden sincronizar.
+  - En pantallas estrechas se sustituye por pestañas de temporada accesibles, sin scroll
+    horizontal a 320 px.
+  - Reutiliza la lectura del histórico y la detección de 6b.
+  - Tests de integración y de accesibilidad. CI en verde.
+- **Dependencias**: 6b.
+- **Riesgos**: dibujar dos lienzos a la vez puede costar en móvil; medirlo antes de decidir si
+  se usa la vista dividida en tabletas.
+- **Prompt para /speckit.specify**:
+
+```
+Al planificar una temporada, el usuario quiere ver el bancal de una temporada anterior junto al
+plano actual para decidir dónde sembrar cada familia. El plano ya lee el histórico de cultivos
+retirados y avisa al repetir familia en la misma zona. Resultado esperado: una vista dividida con
+la temporada anterior elegida en solo lectura y el plano actual editable, con zoom y
+desplazamiento sincronizables; en pantallas estrechas, pestañas de temporada accesibles. Los
+avisos de rotación se ven en los dos lados.
+```
+
+## Iteración 7: Plano de ubicación con un número fijo de peticiones
+
+- **Estado (2026-12-05)**: hecha (spec 065, `065-layout-batched-requests`). El contrato incluye
+  `filter[appliesToPlantId][in]` en `GET /plant-relations` y `filter[id][in]` en `GET /plants` (de 1 a 100 ids, `FilterUuidBatchList`;
+  más de 100 → 400), con paginación estable (todo orden termina en `id asc`).
+  `filter[bedId][in]` en `GET /plant-instances` ya estaba.
+- **Valor entregado**: entrar en el plano deja de agotar el límite de peticiones (300 cada 15 minutos
+  por IP en el backend) y su coste ya no crece con el número de bancales ni de plantas.
+- **Situación de partida** (código a 2026-12-04):
+  - `useLocationBedCrops`: una petición de cultivos por bancal (más sus páginas) y un
+    `GET /plants/{id}?include=family` por cada planta distinta.
+  - `useBedCropAssociations`: un `GET /plant-relations?filter[appliesToPlantId][eq]` por cada planta
+    distinta, siempre con los cuatro `include`, aunque el plano no los usa (los nombres vienen de
+    los cultivos).
+  - Con B bancales y P plantas distintas se hacen unas B + 2P peticiones al entrar: unas 60 con
+    10 bancales y 25 plantas.
+- **Definition of Done**:
+  - Entrar en una ubicación con hasta 100 bancales y 100 plantas distintas hace como mucho una
+    petición de cultivos, una de plantas y una de relaciones, más las páginas adicionales, que se
+    piden en paralelo tras la primera. Los conjuntos mayores se trocean en grupos de 100 ids.
+  - Plantas y relaciones se guardan en caché por planta. Añadir una planta nueva en modo siembra o
+    abrir otra ubicación pide solo las que faltan, nunca todas otra vez. Arrastrar no hace ninguna
+    petición.
+  - La consulta de relaciones del plano no pide `include`. La ficha de planta y la página de
+    relaciones siguen usando `eq` con sus `include` y una clave de caché distinta.
+  - Los ids van ordenados en la URL, para que la misma combinación reutilice la caché.
+  - Guardar la siembra refresca los cultivos de la ubicación sin volver a pedir plantas ni
+    relaciones de las que ya están en caché.
+  - Un test de integración (MSW) cuenta las peticiones al entrar en una ubicación de ejemplo y
+    falla si se pasa del presupuesto. CI en verde.
+- **Dependencias**: 4 y backend (filtros `in` descritos en el estado).
+- **Riesgos**:
+  - Con `in`, las relaciones no traen `appliesVia` ni `role`. Para guardarlas por planta, el front
+    las reparte con el mismo emparejamiento por planta, género y familia que ya usa
+    `buildBotanicalRelationIndex`. El género tiene que salir del mismo dato que usa el backend
+    (`identity.genus`, que deriva del nombre científico).
+  - Las claves de caché de cultivos por bancal (`plantInstanceKeys.byBed`) se invalidan desde
+    otras vistas. Hay que decidir en `/speckit.plan` si conviven con la consulta por ubicación o
+    se sustituyen.
+  - Si el plano llega a pedir más de 100 relaciones, salen varias páginas. La paginación del
+    backend tiene que ser estable para poder pedirlas en paralelo.
+- **Prompt para /speckit.specify**:
+
+```
+Al abrir el plano de una ubicación, el front hace una petición de cultivos por cada bancal, una
+ficha de planta por cada planta distinta y una petición de relaciones botánicas por cada planta
+distinta (filter[appliesToPlantId][eq]). Con 10 bancales y 25 plantas son unas 60 peticiones solo
+al entrar. El backend limita a 300 peticiones cada 15 minutos por IP, así que unas pocas visitas
+agotan el cupo, y el coste crece con cada planta que se añade. El backend ya ofrece lecturas en
+lote: filter[bedId][in] en GET /plant-instances, filter[id][in] en GET /plants y
+filter[appliesToPlantId][in] en GET /plant-relations, con hasta 100 ids por petición; con in, las
+relaciones no traen appliesVia ni role. Por qué: el plano tiene que poder usarse sin agotar el
+límite, y su coste no debe depender del tamaño del huerto. Resultado esperado: entrar en una
+ubicación con hasta 100 bancales y 100 plantas distintas cuesta como mucho una petición de
+cultivos, una de plantas y una de relaciones, más las páginas adicionales que hagan falta, pedidas
+en paralelo. Los conjuntos mayores se trocean en grupos de 100. Las plantas y relaciones ya
+cargadas se reutilizan por planta: añadir una planta nueva en modo siembra o abrir otra ubicación
+pide solo las que faltan, nunca todas otra vez, y arrastrar no pide nada. La consulta de
+relaciones del plano no pide include, porque los nombres ya vienen de los cultivos; la ficha de
+planta y la página de relaciones siguen igual. Guardar la siembra refresca los cultivos de la
+ubicación sin volver a pedir plantas ni relaciones ya cargadas. Un test de integración cuenta las
+peticiones al entrar en una ubicación de ejemplo y falla si se pasa del presupuesto.
+```
+
+---
+
+# Roadmap del objetivo: Avisos de plagas y enfermedades según el clima
+
+> **Estado a 2026-12-07**: el backend ha cerrado con su forma final dos contratos: la perspectiva
+> de plagas y enfermedades de una ubicación (`GET /api/v1/locations/{id}/anomaly-outlook`) y los
+> recordatorios (`/api/v1/reminders` y `/api/v1/reminders/{id}`), que ya se enlazan con las
+> anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día.
+> Las iteraciones 1 (spec 063), 2 (spec 067) y 3 (spec 068) están hechas: la perspectiva ya tiene
+> tipos, servicio, hook, fixtures y la pestaña «Plagas y enfermedades», que pinta las ventanas de
+> emergencia y los riesgos por el clima. De los recordatorios todavía no hay nada en `src/`.
+> Este bloque se apoya en lo ya entregado: la pestaña Clima del layout (specs 057 y 058), los
+> remedios enlazados y las fuentes de las anomalías (059 y 060) y las anomalías y el perfil térmico
+> en la ficha de planta (061).
+
+| It. | Título                                        | Estado    | Evidencia / estado actual                                                                                                       |
+| --- | --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cultivos cosechados y muertos                 | Hecha     | Spec 063 (`063-crop-growth-status`): estado de crecimiento editable en el plano, con `dead` y confirmación de estados finales.  |
+| 2   | Perspectiva de la zona y ventanas de plagas   | Hecha     | Spec 067 (`067-pest-emergence-outlook`): pestaña «Plagas y enfermedades» con las ventanas de emergencia por vuelos y atención.  |
+| 3   | Riesgo por el clima día a día                 | Hecha     | Spec 068 (`068-favourable-conditions-strip`): sección «Riesgos por el clima» con franja de días y condiciones de infección.     |
+| 4   | Mis cultivos amenazados                       | Pendiente | Desbloqueada. `affectedCrops` y `cropsWithoutAnomalyList` ya llegan en la respuesta de la 2, pero no se pintan.                 |
+| 5   | Fichas conectadas: plantas afectadas          | Parcial   | Remedios en la ficha (`include=remedies`) e insumo → anomalías hechos (059 y 060). Faltan `filter[anomaly]` y el 409 al borrar. |
+| 6   | Agenda de recordatorios                       | Pendiente | Ni tipos, ni servicio, ni ruta de `/api/v1/reminders`.                                                                          |
+| 7   | Del aviso a la acción: planificar tratamiento | Pendiente | Depende de la 4 y la 6.                                                                                                         |
+| 8   | Avisos de atención en la app                  | Pendiente | Depende de la 4. Hay que decidir antes cómo pedir el panorama de todas las ubicaciones (ver la iteración).                      |
+| 9   | Avisos de atención en el plano                | Propuesta | Depende de la 4. No la pide el backend: es una propuesta del front.                                                             |
+
+## Objetivo final
+
+Cerrar el ciclo **clima → riesgo → acción → seguimiento**. Quien cultiva sabe en cada ubicación
+qué plagas y enfermedades conviene vigilar ahora y en los próximos días según el clima de su
+zona, a qué cultivos suyos afectan y qué remedios tiene. La app se lo avisa sin que tenga que ir a
+buscarlo, le deja planificar el tratamiento en un paso, le indica si ya lo tiene planificado y le
+muestra en su agenda los recordatorios suyos y los que cree la app. Todo de forma orientativa: la
+aplicación no diagnostica ni promete que un cultivo esté a salvo.
+
+**Reglas de presentación** (obligatorias en todas las iteraciones de este bloque):
+
+- Todo es orientativo. Las fechas de plagas se presentan como «empieza a vigilar» y los tramos
+  favorables como «condiciones favorables: inspecciona o protege». Nunca «infección», «riesgo de
+  infección», «diagnóstico» ni «sin riesgo».
+- Lo que llega con `approximate: true` se muestra como aproximado: una ventana de plaga en el
+  hemisferio sur, un umbral concreto o unas condiciones que dependen de la hoja mojada.
+- El front no recalcula el riesgo: solo ordena y colorea por `attention` (`now` > `soon` >
+  `watch` > `none` > valor desconocido). No hay escala de gravedad. El color nunca es la única
+  señal: siempre va con icono y texto, usa solo los tokens de `src/styles/tokens.css` y cumple el
+  contraste de `check:contrast`.
+- Compatibilidad hacia delante: un valor de enum desconocido se trata como «no disponible». No
+  rompe la UI ni oculta la entrada o el recordatorio. Aplica a `attention`, `reason` y `warnings`
+  de la perspectiva, y a `cause.kind`, `outlookEntry`, `deferral.reason` y `resolutionCode` de
+  los recordatorios. Por prudencia, se aplica a todos los enums de ambas respuestas.
+- Las fechas son `CalendarDate`. Se formatean sin pasar por `new Date('YYYY-MM-DD')`, que desplaza
+  un día según la zona horaria. El «hoy» de la perspectiva es `asOf`, no el reloj del dispositivo.
+- «Sin información todavía» (`cropsWithoutAnomalyList`) nunca se presenta como «sin riesgo».
+- El front nunca envía `origin`, `cause`, `deferral` ni `resolutionCode` (400), ni `anomalySlug`
+  en un `PATCH`.
+
+**Fuera de alcance**: crear recordatorios automáticos por clima (los crea el backend; cuando
+existan, aparecerán en la lista con `origin: system` sin cambiar el contrato, y la agenda ya los
+sabrá pintar), las notificaciones push o por email (no están en el roadmap del backend) y
+recalcular el riesgo en el cliente.
+
+**Mapa de dependencias**:
+
+- 1, 5 y 6 son independientes. Conviene cerrar la 1 pronto: los cultivos muertos salen de la
+  perspectiva, «Mis cultivos» solo es fiable si el estado de cada cultivo está al día y
+  `POST /reminders` rechaza con 409 un cultivo cosechado o muerto.
+- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (se recomienda tras la 7)
+  · 9 → 4.
+
+---
+
+## Iteración 1: Cultivos cosechados y muertos
+
+- **Estado (2026-12-06)**: hecha (spec 063, `063-crop-growth-status`). El plano permite cambiar el
+  estado de crecimiento, incluido `dead`, y los estados finales piden confirmación.
+- **Valor entregado**: el hortelano registra que un cultivo se ha cosechado o ha muerto. Deja de
+  contar como vivo en la perspectiva de plagas y en la red de asociaciones, el plano lo distingue
+  de un vistazo, la app no ofrece trasplantarlo y no se le pueden planificar recordatorios.
+- **Definition of Done**:
+  - `CropGrowthStatus` incluye `dead` y `CropThermalProgressUnavailable.reason` incluye `dead`
+    (un motivo desconocido se trata como no disponible). Las fixtures se validan contra el
+    OpenAPI.
+  - Al seleccionar un cultivo en el plano, la barra fija de acciones contextuales permite cambiar
+    su estado de crecimiento. `harvested` y `dead` piden confirmación y explican que son estados
+    finales.
+  - Un cultivo cosechado o muerto se distingue en el plano con estilo y texto accesible (no solo
+    color). No muestra líneas de asociación, no se ofrece trasplantarlo y, si llega un 409, se
+    explica con un toast comprensible.
+  - El cambio respeta el modelo de guardado del layout: borrador hasta «guardar cambios» o
+    guardado inmediato, a decidir en `/speckit.clarify`. Pasa por `history.*` para que deshacer
+    funcione, siempre que el backend admita revertir el estado (ver riesgos).
+  - Tests AAA de la acción, de la confirmación y del estilo. CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - El contrato llama «terminales» a `harvested` y `dead`, pero no dice si
+    `PATCH /api/v1/plant-instances/{id}` rechaza volver a `growing`. Eso decide si se puede
+    deshacer.
+  - No está claro si un cultivo muerto sigue ocupando espacio en el cálculo de colisiones de
+    siembra del backend. El motor `cropCollision` del cliente debe seguir el mismo criterio.
+- **Peticiones al back (2026-12-06, spec 063)**:
+  - Registro de cosechas repetidas con fecha y cantidad, separado del estado de crecimiento:
+    `harvested` solo marca la cosecha final.
+  - Fecha en que un cultivo pasa a un estado terminado (`harvested` o `dead`).
+  - Aviso: el back prevé, sin fecha, que los cultivos terminados dejen de ocupar espacio. Antes
+    de desplegarlo cambiará el contrato; el front tendrá que ajustar `cropSpaceOccupancy.ts`.
+- **Prompt para /speckit.specify**:
+  ```
+  En el plano de una ubicación de agro-front no se puede cambiar el estado de crecimiento de un
+  cultivo: todo se siembra como «plantado» y se queda así, aunque el contrato admite sembrado,
+  plantado, creciendo, cosechado y, desde ahora, muerto. El contrato considera finales los
+  estados cosechado y muerto: el cultivo deja de contar como vivo, sale de la perspectiva de
+  plagas y enfermedades y de la red de asociaciones, no se puede trasplantar y no admite
+  recordatorios nuevos. El servidor nunca marca un cultivo como muerto por su cuenta. Por qué: si
+  el usuario no puede registrar que un cultivo se ha cosechado o se ha secado, la app le avisará
+  de plagas sobre plantas que ya no existen. Resultado esperado: al seleccionar un cultivo en el
+  plano, el usuario puede cambiar su estado de crecimiento desde la barra de acciones; los
+  estados finales piden confirmación y explican que son definitivos; los cultivos cosechados o
+  muertos se distinguen visualmente y con texto accesible, no muestran asociaciones y no ofrecen
+  trasplante; un rechazo del servidor se explica con un mensaje claro. Todo conforme a
+  contracts/openapi.yaml.
+  ```
+
+## Iteración 2: Perspectiva de la zona y ventanas de plagas
+
+- **Estado (2026-12-06)**: hecha (spec 067, `067-pest-emergence-outlook`). Diferencias con la
+  Definition of Done de abajo:
+  - El contrato cambió durante la iteración: cada `EmergenceWindow` trae `flights` (1–5 vuelos
+    `EmergenceFlightOutlook` con `generation`, `state` y sus umbrales) en lugar de `thresholds`.
+    La tarjeta destaca el vuelo en curso o el siguiente previsto y resume los demás.
+  - Los tipos viven en `src/types/Location/AnomalyOutlook.ts`, no en `src/types/AnomalyOutlook/`.
+    El hook es `useAnomalyOutlook(locationId, active)`, con `ANOMALY_OUTLOOK_QUERY_DEFAULTS`
+    (10 minutos vigente, 1 hora en caché).
+  - No se pinta un contenedor de acciones vacío: la iteración 7 añadirá un pie a la tarjeta sin
+    reestructurarla.
+- **Valor entregado**: dentro de su ubicación, el usuario ve qué plagas empiezan a aparecer según
+  los grados-día acumulados en su zona, ordenadas por lo que urge vigilarlas, con su ficha y sus
+  remedios a un clic.
+- **Definition of Done**:
+  - Tipos discriminados en `src/types/AnomalyOutlook/` fieles al contrato: `AnomalyOutlook`
+    (`available` / `unavailable`), `EmergenceWindow`, `EmergenceThresholdOutlook`
+    (`reached` / `expected`), `EmergenceProjection` (`forecast` / `typicalRange` con `latestAt` o
+    `latestAfter` / `unavailable`), `FavourableConditionsEntry`, `OutlookCrop`, `OutlookRemedy` y
+    `OutlookAttention`. Un único servicio arma la URL, con su test de URL exacta. Las fixtures
+    `available` y `unavailable` se validan con `pure-openapi-assert`.
+  - Un normalizador en la capa de servicio o hook convierte cualquier valor de enum desconocido
+    en un valor «desconocido» tipado. Se prueba con valores inventados de `attention`, de cada
+    `reason` y de `warnings`.
+  - Un único hook y una única clave de React Query por ubicación, que reutilizarán las
+    iteraciones 7, 8 y 9 sin volver a pedir los datos.
+  - Nueva vista «Plagas y enfermedades» en `LocationViewTabs`, junto a Plano y Clima, dentro del
+    mismo tablist accesible. Solo pide datos al abrirla. El estado de carga explica que la
+    primera consulta de una zona puede tardar, y un error permite reintentar.
+  - `unavailable` (`noSiteCoordinates` o un motivo desconocido) muestra un estado guía que invita
+    a fijar la ubicación en el mapa, con enlace a la edición de la ubicación (mismo patrón que
+    `WeatherMissingCoordinates`).
+  - La cabecera muestra la fecha de los datos (`asOf`). En el hemisferio sur avisa de que las
+    fechas son aproximadas.
+  - Las ventanas de emergencia se ordenan por `attention` y luego por nombre. Cada tarjeta
+    muestra: el nombre con enlace a `/anomalies/:slug` y el nombre científico; el nivel de
+    atención con icono y texto; los grados-día acumulados; qué significa `started: false`; y cada
+    umbral (inicio, pico, fin) como «alcanzado el…», «previsto el…», «entre… y…», «a partir del…»
+    o «sin fecha» con su motivo en lenguaje claro. Lleva la marca «aproximada» si la ventana o el
+    umbral lo son. Las entradas con atención `none` se pueden plegar.
+  - Remedios de cada entrada en el orden recibido (preventivos primero), con su propósito y
+    enlace a `/garden-inputs/:slug`.
+  - La tarjeta tiene una zona de acciones, vacía hasta la iteración 7.
+  - Textos con `t()` según `docs/guia-redaccion.md`. Un test impide «infección» y «diagnóstico» en
+    los mensajes de la perspectiva. Sin scroll horizontal a 320 px, operable con teclado y lector
+    de pantalla, y CI en verde.
+- **Dependencias**: ninguna (se recomienda tras la 1).
+- **Riesgos**:
+  - Sin `ETag` y con la primera lectura lenta. Hace falta un `staleTime` razonable, no volver a
+    pedir al cambiar de pestaña y no sondear.
+  - Se listan todas las plagas con modelo, afecten o no al usuario, así que la lista puede ser
+    larga. Por eso se ordena por atención y se puede plegar `none`.
+  - Fechas desplazadas un día si se parsean como UTC.
+- **Prompt para /speckit.specify**:
+  ```
+  El backend calcula para cada ubicación una perspectiva de plagas y enfermedades según el clima
+  de la zona (GET /api/v1/locations/{id}/anomaly-outlook), pero agro-front no la muestra en
+  ningún sitio. Para cada plaga con modelo de emergencia, la perspectiva indica los grados-día
+  acumulados en la temporada y, para cada umbral (inicio, pico, fin), el día en que se alcanzó o
+  cuándo se espera: un día concreto de la previsión, un rango según las temperaturas típicas de la
+  zona o ninguna fecha con su motivo. Cada entrada trae además un nivel de atención calculado por
+  el servidor (ahora, pronto, vigilar, nada) y sus remedios, con los preventivos primero. Si la
+  ubicación no tiene coordenadas, la respuesta dice que no está disponible. Por qué: el usuario
+  necesita saber cuándo empezar a vigilar cada plaga en su zona sin interpretar datos
+  meteorológicos. Resultado esperado: dentro de la ubicación hay una vista «Plagas y
+  enfermedades», junto a Plano y Clima, que muestra las ventanas de emergencia ordenadas por
+  atención, con fechas en lenguaje claro presentadas como «empieza a vigilar», marcas de
+  «aproximado» donde corresponda y enlaces a la ficha de cada plaga y a sus remedios. Mientras
+  carga muestra un estado de espera (la primera consulta puede tardar). Si no hay coordenadas,
+  invita a fijar la ubicación en el mapa. Un valor desconocido del servidor se trata como «no
+  disponible» sin romper la pantalla. El front no recalcula el riesgo: solo ordena y colorea por
+  el nivel de atención. Nunca habla de infección ni de diagnóstico.
+  ```
+
+## Iteración 3: Riesgo por el clima día a día
+
+- **Estado (2026-12-07)**: hecha (spec 068, `068-favourable-conditions-strip`). Diferencias con la
+  Definition of Done de abajo:
+  - El contrato cambió antes de empezar: `weatherRisks` sustituye a `favourableConditions`. Cada
+    entrada trae la temporada de riesgo (`inSeason` por día) y, si la ficha tiene criterios, el
+    estado de cada día frente a ellos (`met`, `notMet`, `withoutWeather`) y sus
+    `infectionEvents`. La redacción pasa a «condiciones de infección: inspecciona o protege»;
+    «infección» solo aparece dentro de «condiciones de infección».
+  - La franja no tiene scroll ni agrupa el pasado: los 23 días van en una fila con celdas de
+    unos 10 px a 320 px (padding del panel y de las tarjetas a `--space-sm` por debajo de
+    768 px). Es una lista con nombre y un texto oculto por día, sin paradas de teclado.
+  - Hueco pendiente del backend: un día de temporada con temperatura media desconocida llega
+    como `inSeason: false` y, sin criterios, no se distingue de uno fuera de temporada. La
+    leyenda lo aclara («Fuera de temporada, o sin temperatura media conocida»).
+- **Valor entregado**: el usuario ve qué enfermedades y plagas han tenido o tendrán condiciones
+  favorables en los 7 días anteriores y los 16 siguientes, para inspeccionar o proteger a tiempo.
+- **Definition of Done**:
+  - Sección de condiciones favorables en la vista de la iteración 2, con la misma ordenación por
+    `attention` y los mismos componentes compartidos de atención, remedios y enlaces. La tarjeta
+    queda lista para el pie de acciones de la iteración 7, como las de emergencia.
+  - Una franja de hasta 23 días por entrada, con cada día favorable, no favorable o sin datos.
+    `asOf` se marca como hoy y se distingue lo ya ocurrido de la previsión. Accesible: no solo
+    color, y con una alternativa en tabla o lista para lector de pantalla.
+  - Los tramos se muestran con su momento («terminó», «en curso», «previsto»), su primer día, el
+    día en que se cumplen los `consecutiveDays` requeridos y su último día. Un tramo que toca el
+    borde de la franja indica que pudo empezar antes o seguir después.
+  - `approximate: true` se marca como aproximado, con la explicación de que la hoja mojada es una
+    estimación. Si hay `daysWithoutWeather`, se avisa, y si no se pudo obtener la previsión, se
+    explica.
+  - Redacción: «condiciones favorables: inspecciona o protege». CI en verde.
+- **Dependencias**: 2.
+- **Riesgos**: 23 celdas son mucho a 320 px. Hay que diseñar la franja para móvil (scroll interno
+  accesible o agrupar el pasado).
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación incluye, para cada enfermedad o plaga
+  con condiciones favorables definidas, los 7 días anteriores a hoy y hasta 16 de previsión. Cada
+  día viene marcado como favorable, no favorable o sin datos, y la respuesta trae los tramos de
+  días favorables seguidos lo bastante largos como para importar, cada uno ya terminado, en curso
+  o previsto. agro-front no muestra nada de esto. Por qué: muchas enfermedades de hongos dependen
+  de varios días seguidos de humedad y temperatura, y saberlo a tiempo permite revisar o proteger
+  los cultivos antes de que aparezcan síntomas. Resultado esperado: en la vista «Plagas y
+  enfermedades» de la ubicación, cada entrada muestra una franja de días legible y accesible,
+  donde hoy queda marcado y se distingue el pasado de la previsión, y sus tramos favorables
+  explicados como «condiciones favorables: inspecciona o protege», nunca como infección. Las
+  estimaciones (por ejemplo, la hoja mojada) se marcan como aproximadas, y los días sin datos se
+  avisan. Las entradas se ordenan por el nivel de atención que da el servidor.
+  ```
+
+## Iteración 4: Mis cultivos amenazados
+
+- **Estado (2026-12-08)**: hecha (spec 070, `070-threatened-crops-outlook`).
+- **Valor entregado**: el usuario pasa de «qué hay en mi zona» a «qué amenaza lo que tengo
+  plantado», bancal a bancal, y sabe qué cultivos no tienen todavía información.
+- **Definition of Done**:
+  - Selector «Toda la zona» / «Mis cultivos» que filtra en el cliente, sin nueva petición. «Mis
+    cultivos» son las entradas con `affectedCrops` no vacío; un `affectedCrops` vacío es un riesgo
+    de la zona que no afecta a sus cultivos. Hay un filtro adicional por bancal (`bedId`), y la
+    selección se conserva en la URL.
+  - Cada entrada lista sus cultivos afectados agrupados por bancal: el nombre de la planta
+    (resuelto desde `plantSlug`, o el slug si la planta está retirada), el nombre del bancal y la
+    variedad si la hay. El aviso `greenhouse` se muestra con su explicación: «en invernadero, el
+    clima exterior puede subestimar el riesgo». Un aviso desconocido se ignora sin romper la vista.
+  - Sección «Sin información todavía» para `cropsWithoutAnomalyList`, con un texto explícito de
+    que no significa «sin riesgo» y nunca con un estilo de «todo bien».
+  - Se explica que los bancales de interior no tienen perspectiva. Si «Mis cultivos» queda
+    vacío, el mensaje es neutro y no da a entender que los cultivos estén seguros.
+  - Desde el plano, un bancal seleccionado ofrece «Ver plagas y enfermedades de este bancal», que
+    abre la vista ya filtrada.
+  - Los nombres se resuelven sin una petición por cultivo: se reutilizan los bancales y plantas
+    que ya carga el layout. CI en verde.
+- **Dependencias**: 2 (se recomienda tras la 1 y la 3, para cubrir las dos listas).
+- **Riesgos**: el backend no lista en ningún sitio los cultivos cuya planta declara anomalías sin
+  modelo meteorológico. Ni aparecen en `affectedCrops` ni en `cropsWithoutAnomalyList`, así que
+  la UI no puede decir nada de ellos (duda abierta con back).
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación indica en cada entrada qué cultivos
+  vivos del usuario amenaza (bancal, planta y avisos, como el de invernadero, donde el clima
+  exterior puede subestimar el riesgo). También lista los cultivos cuya planta aún no tiene
+  plagas ni enfermedades catalogadas. Hoy la vista solo muestra la zona entera. Por qué: al
+  usuario le importa sobre todo lo que tiene plantado, y debe saber qué cultivos aún no tienen
+  información sin confundirlo con que estén a salvo. Resultado esperado: un selector alterna
+  entre «Toda la zona» y «Mis cultivos» sin volver a pedir datos, con un filtro por bancal que se
+  conserva en la URL. Cada entrada muestra los cultivos afectados agrupados por bancal, con nombre
+  de planta y avisos explicados. Una sección «Sin información todavía» lista los cultivos sin
+  plagas catalogadas y deja claro que eso no significa sin riesgo. Desde un bancal del plano se
+  puede abrir la vista filtrada por ese bancal. Los cultivos de bancales de interior no tienen
+  perspectiva, y la vista lo explica.
+  ```
+
+## Iteración 5: Fichas conectadas: plantas afectadas por cada anomalía
+
+- **Estado (2026-12-02)**: parcial. Hecho: la ficha de anomalía muestra los remedios resumidos
+  (`include=remedies`, specs 059 y 060), la ficha de insumo lista las anomalías que trata
+  (`filter[remedy]`) y la ficha de planta muestra sus anomalías (spec 061). Pendiente: filtrar
+  plantas por anomalía y el nuevo 409 al borrar una anomalía que alguna planta usa.
+- **Valor entregado**: desde una plaga o enfermedad se ve qué plantas del catálogo afecta, y el
+  borrado editorial ya no puede dejar plantas apuntando a una anomalía retirada sin avisar.
+- **Definition of Done**:
+  - El filtro del listado de plantas admite `anomaly` (`eq` / `in`), con un test de URL exacta.
+  - La ficha de anomalía tiene una sección «Plantas del catálogo afectadas», con
+    `GET /api/v1/plants?filter[anomaly][eq]=<slug>`, sparse fieldsets, paginación, enlaces a cada
+    ficha y un estado vacío. Su nombre la distingue de «Cultivos afectados», el texto libre de la
+    propia ficha.
+  - El catálogo de plantas acepta el filtro por anomalía desde la URL, con un chip visible para
+    quitarlo.
+  - Al borrar una anomalía (rol editor), un 409 muestra cuántas plantas la usan y enlaza al
+    listado filtrado, en lugar de un error genérico.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: el filtro no comprueba el catálogo de anomalías. Una planta que todavía nombra una
+  anomalía retirada aparece en el listado, y la ficha debe tolerarlo.
+- **Prompt para /speckit.specify**:
+  ```
+  La API permite listar las plantas afectadas por una plaga, enfermedad o desorden
+  (GET /api/v1/plants?filter[anomaly][eq]=<slug>), y ahora rechaza con 409 el borrado de una
+  anomalía mientras alguna planta activa la nombre, indicando cuántas. agro-front no usa ninguna
+  de las dos cosas: desde la ficha de una anomalía no se puede ver qué plantas afecta, y el
+  rechazo del borrado aparecería como un error genérico. Por qué: conectar los catálogos ayuda a
+  entender el alcance de una plaga, y el equipo editorial debe saber qué plantas corregir antes de
+  retirar una anomalía. Resultado esperado: la ficha de anomalía muestra, paginadas, las plantas
+  del catálogo que la nombran, distinguidas del texto libre de cultivos afectados de la propia
+  ficha. El catálogo de plantas se puede filtrar por anomalía desde la URL. El intento de borrar
+  una anomalía en uso explica cuántas plantas la usan y enlaza a ese listado filtrado.
+  ```
+
+## Iteración 6: Agenda de recordatorios
+
+- **Estado (2026-12-09)**: hecha (spec 071, feature `071-care-reminders-agenda`). Tipos, contratos,
+  servicios, hooks, vistas, normalizadores de valores desconocidos, diálogos accesibles (crear,
+  editar, descartar, borrar) y ruta `/reminders` («Agenda» en navegación) implementados y cubiertos
+  por tests unitarios, de contrato y de accesibilidad con cero violaciones de axe.
+- **Valor entregado**: el usuario tiene una agenda con las tareas de cuidado de sus bancales y
+  cultivos (riego, abonado, poda, tratamiento, rotación, cosecha y trasplante). Puede crearlas,
+  completarlas, descartarlas, reabrirlas, moverlas y borrarlas. La agenda ya sabe pintar los
+  recordatorios que creará la app, aunque hoy todavía no exista ninguno.
+- **Definition of Done**:
+  - Tipos en `src/types/Reminder/` fieles al contrato: `Reminder`, `CreateReminder`,
+    `UpdateReminder`, `ReminderScope` (`bed` / `instance`), `ReminderType`, `ReminderStatus`,
+    `ReminderOrigin`, `ReminderCause` (discriminado por `kind`: `anomalyRisk` con `outlookEntry`
+    / `followUp` con `previousReminderId`), `ReminderDeferral` y `ReminderResolutionCode`.
+  - Un servicio con listar, ver, crear, editar y borrar. `PATCH` y `DELETE` envían `If-Match` con
+    la versión y tratan el 412 con el patrón de `PreconditionFailedError`. La lista arma
+    `filter[status]`, `filter[type]`, `filter[bedId]`, `filter[plantInstanceId]`,
+    `filter[anomaly][eq|in]`, `filter[scheduledDate][gte|lte]`, `sort[scheduledDate]` y la
+    paginación, con tests de URL exacta. Las fixtures (de usuario y de sistema, con `cause`,
+    `deferral` y `resolutionCode`) se validan con `pure-openapi-assert`.
+  - Un normalizador convierte en «desconocido» cualquier valor no previsto de `cause.kind`,
+    `outlookEntry`, `deferral.reason` y `resolutionCode`, con tests de valores inventados.
+  - Nueva ruta de agenda en la navegación principal. Agrupa por día (vencidos, hoy, próximos) y
+    filtra por estado, tipo, bancal y rango de fechas; los filtros se conservan en la URL.
+  - Cada recordatorio muestra el tipo, el bancal y el cultivo, la fecha, las notas y el estado.
+    Si lo creó la app (`origin: system`), lo indica y explica la causa: «por las condiciones de
+    <anomalía>» (ventana de plaga o condiciones favorables) o «seguimiento de un recordatorio
+    anterior», que puede haberse borrado. Con `deferral` muestra «movido por lluvia desde el…»; con
+    `resolutionCode`, por qué lo cerró la app (acción registrada, cultivo recuperado, cultivo o
+    bancal retirado, bancal vacío, riesgo pasado). Con `anomalySlug`, enlaza a la ficha de la
+    anomalía y tolera que esté retirada. Un valor desconocido se muestra como «no disponible».
+  - Formulario de crear y editar: ámbito bancal o cultivo; selector de bancal y, si es de cultivo,
+    de sus cultivos vivos; tipo, fecha y notas. El `id` se genera en el cliente
+    (`crypto.randomUUID`). Al editar, `type` se desactiva si el recordatorio es del sistema o
+    tiene `anomalySlug` (el servidor responde 409), y la fecha, el tipo y las notas solo se editan
+    mientras está pendiente.
+  - Completar, descartar (con motivo opcional), reabrir y borrar (con confirmación). Los errores
+    del contrato (404 bancal o cultivo inexistente, 400 cultivo de otro bancal, 409 cultivo
+    cosechado o muerto, 412) se explican con mensajes comprensibles.
+  - Textos con `t()`, sin scroll horizontal a 320 px, accesible con teclado y lector de pantalla.
+    CI en verde.
+- **Dependencias**: ninguna (se recomienda tras la 1, por el 409 de cultivos cosechados o
+  muertos).
+- **Riesgos**:
+  - Un recordatorio solo trae `bedId` y `plantInstanceId`. Resolver los nombres sin una petición
+    por fila exige reutilizar los bancales del usuario y sus cultivos; un bancal o cultivo
+    retirado debe mostrarse sin romper la fila.
+  - No hay filtro por ubicación. Para la agenda de una ubicación habría que usar
+    `filter[bedId][in]` con sus bancales (máximo 200).
+  - El «hoy» de la agenda es la fecha local del dispositivo, no UTC, y `scheduledDate` nunca se
+    parsea con `new Date('YYYY-MM-DD')`.
+- **Prompt para /speckit.specify**:
+  ```
+  El backend publica los recordatorios de cuidado del usuario (/api/v1/reminders): tareas de
+  riego, abonado, poda, tratamiento, rotación, cosecha o trasplante de un bancal o de un cultivo,
+  con un día previsto y un estado (pendiente, completado o descartado). agro-front no los usa en
+  ningún sitio. Algunos recordatorios los creará en el futuro la propia app (por ejemplo, un
+  tratamiento por el riesgo de una plaga según el clima): traen quién los creó, por qué, si se
+  movieron por lluvia y por qué los cerró la app. Hoy todavía no existe ninguno, pero el contrato
+  ya es definitivo. Por qué: el usuario necesita una agenda donde planificar y seguir el cuidado
+  de sus cultivos, y que esté preparada para los avisos que generará la app. Resultado esperado:
+  una agenda accesible desde la navegación, agrupada por día y filtrable por estado, tipo, bancal
+  y fechas, donde el usuario crea, edita, completa, descarta, reabre y borra recordatorios. Los
+  recordatorios creados por la app se distinguen y explican su causa, su aplazamiento por lluvia
+  y su cierre automático. Un valor desconocido del servidor se muestra como «no disponible» sin
+  romper la pantalla. Los errores de versión y de cultivos que ya no están vivos se explican con
+  mensajes claros. Todo conforme a contracts/openapi.yaml.
+  ```
+
+## Iteración 7: Del aviso a la acción: planificar tratamiento
+
+- **Estado (2026-12-02)**: pendiente.
+- **Valor entregado**: desde una plaga o enfermedad que amenaza sus cultivos, el usuario planifica
+  el tratamiento en un paso, con las notas sacadas de los remedios, y ve si ya tiene uno
+  planificado (suyo o creado por la app).
+- **Definition of Done**:
+  - En las tarjetas de las iteraciones 2 y 3 con `affectedCrops` no vacío, la zona de acciones
+    ofrece «Planificar tratamiento». Abre el formulario de la iteración 6 con `type: treatment`
+    fijo, `anomalySlug`, el bancal (`scope: bed`) o el cultivo (`scope: instance` con
+    `plantInstanceId`), la fecha propuesta y unas notas editables con los remedios y su propósito
+    (preventivos primero, recortadas a 1000 caracteres).
+  - «Tratamiento ya planificado»: una sola petición por vista,
+    `GET /api/v1/reminders?filter[anomaly][in]=<slugs>&filter[status][eq]=pending`, con los slugs
+    de las entradas que afectan a sus cultivos (máximo 200 por petición). Se cruza por anomalía y
+    por bancal o cultivo, incluye los recordatorios del sistema y muestra la fecha con un enlace a
+    la agenda.
+  - Al crear o editar un recordatorio se invalidan las consultas de recordatorios para que la
+    marca se actualice. No se vuelve a pedir la perspectiva.
+  - Errores explicados: anomalía retirada (400), cultivo cosechado o muerto (409), bancal o
+    cultivo retirado (404).
+  - CI en verde.
+- **Dependencias**: 4 y 6.
+- **Riesgos**:
+  - Por decidir en `/speckit.clarify`: si una anomalía afecta a varios cultivos del mismo bancal,
+    ¿un recordatorio por bancal o uno por cultivo? No hay creación en lote: varios cultivos
+    significan varios `POST`.
+  - `anomalySlug` no se puede cambiar después de crear. Si el usuario se equivoca de anomalía,
+    tiene que borrar el recordatorio y crear otro.
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades de una ubicación indica qué cultivos del usuario
+  amenaza cada plaga o enfermedad y qué remedios tiene, y los recordatorios admiten enlazar un
+  tratamiento a la anomalía que trata (anomalySlug). También se pueden buscar los recordatorios
+  pendientes de una o varias anomalías, tanto del usuario como de la app. agro-front no conecta
+  ambas cosas. Por qué: saber que una plaga amenaza tus cultivos solo es útil si puedes actuar a
+  tiempo y no duplicar tratamientos ya planificados. Resultado esperado: en cada entrada que
+  afecta a sus cultivos, el usuario puede planificar un tratamiento en un paso, con la anomalía,
+  el bancal o cultivo y unas notas con los remedios ya rellenos; si ya hay un tratamiento
+  pendiente para esa anomalía y ese bancal o cultivo, la entrada lo indica con su fecha y enlaza
+  a la agenda. Los rechazos del servidor (anomalía retirada, cultivo que ya no está vivo) se
+  explican con mensajes claros.
+  ```
+
+## Iteración 8: Avisos de atención en la app
+
+- **Estado (2026-12-02)**: pendiente. Requiere una decisión antes de especificarla (ver riesgos).
+- **Valor entregado**: el usuario se entera, sin entrar en cada ubicación, de que algo amenaza
+  ahora o pronto a sus cultivos.
+- **Definition of Done**:
+  - Una insignia en la navegación y un banner en el inicio aparecen cuando alguna ubicación tiene
+    entradas `now` o `soon` con `affectedCrops` no vacío. Indican cuántas ubicaciones y entradas
+    y enlazan a la vista «Mis cultivos» de cada ubicación (iteración 4).
+  - Las entradas con tratamiento ya planificado (iteración 7) se distinguen o no cuentan, a
+    decidir en `/speckit.clarify`.
+  - Solo se piden las ubicaciones con coordenadas, con el mismo hook y la misma caché de la
+    iteración 2: abrir después la ubicación no repite la petición. Sin sondeo, sin repetir la
+    petición al recuperar el foco y con concurrencia limitada.
+  - Un error o la falta de conexión no muestra ningún aviso de error: simplemente no hay insignia.
+  - Texto accesible (la insignia no es solo un número ni un color). CI en verde.
+- **Dependencias**: 4 (se recomienda tras la 7).
+- **Riesgos y decisión previa**:
+  - No hay endpoint agregado: hay que pedir el panorama de cada ubicación del usuario, la lista
+    de ubicaciones está paginada y la primera lectura de cada zona es lenta. Con muchas
+    ubicaciones, el coste al arrancar la app puede ser alto.
+  - Decidir antes de `/speckit.specify`: (a) pedirlas una a una, de forma diferida y con
+    concurrencia limitada, o (b) proponer al backend un endpoint que resuma la atención de todas
+    las ubicaciones. Recomendación: empezar con (a) y enviar (b) como propuesta, sin inventar su
+    forma en el front.
+- **Prompt para /speckit.specify**:
+  ```
+  La perspectiva de plagas y enfermedades se calcula por ubicación y marca cada entrada con un
+  nivel de atención (ahora, pronto, vigilar, nada) y los cultivos del usuario a los que afecta.
+  Hoy el usuario solo la ve si entra en cada ubicación. No existe un endpoint que junte todas las
+  ubicaciones, así que hay que pedir la perspectiva de cada ubicación con coordenadas. Por qué:
+  un aviso solo sirve si llega sin que el usuario tenga que ir a buscarlo. Resultado esperado:
+  una insignia en la navegación y un banner en el inicio aparecen cuando alguna ubicación tiene
+  plagas o enfermedades que requieren atención ahora o pronto sobre sus cultivos, con un texto
+  accesible y un enlace a la vista de sus cultivos amenazados en cada ubicación. Los datos se
+  piden sin bloquear la app, se reutilizan al abrir la ubicación y nunca generan un error
+  visible; si no se pueden obtener, no hay aviso.
+  ```
+
+## Iteración 9: Avisos de atención en el plano (propuesta)
+
+- **Estado (2026-12-02)**: propuesta del front, no pedida por el backend.
+- **Valor entregado**: sin cambiar de pestaña, el usuario ve en el plano qué bancales y cultivos
+  tienen algo que vigilar ahora o pronto.
+- **Definition of Done**:
+  - Una capa del plano que se puede activar y desactivar marca los cultivos y bancales con el
+    nivel de atención más alto de sus entradas (solo `now` y `soon`), con icono y texto
+    accesible.
+  - Tocar o hacer clic en la marca abre un resumen con las entradas y un enlace a la vista
+    filtrada (iteración 4).
+  - La perspectiva no se recalcula ni se pide al abrir el plano. Se reutiliza si ya está en
+    caché y, si no, se pide al activar la capa. No hay ninguna petición al arrastrar.
+  - CI en verde.
+- **Dependencias**: 4.
+- **Riesgos**: se puede saturar el plano junto a las líneas de asociación, y la perspectiva es
+  lenta en frío, por eso se pide solo bajo demanda.

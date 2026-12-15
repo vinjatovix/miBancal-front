@@ -1,0 +1,331 @@
+.weather-risk-section__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.weather-risk-section__note {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.weather-risk-card__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-xs);
+  margin: 0;
+}
+
+.weather-risk-card__category {
+  font: var(--type-label-md);
+  color: var(--color-fg-muted);
+}
+
+.weather-risk-card__category + .scientific-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.weather-risk-card__category + .scientific-name::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 3px;
+  height: 3px;
+  background-color: var(--color-fg-muted);
+  border-radius: var(--radius-full);
+}
+
+.weather-risk-card__season {
+  margin: 0;
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.weather-risk-legend__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather-risk-legend__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.weather-risk-legend__sample {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: var(--space-lg);
+  padding-inline-start: var(--space-xs);
+}
+
+.weather-risk-legend__sample .weather-risk-day {
+  flex: 1 1 auto;
+  grid-template-rows: 1.25rem 4px;
+}
+
+.weather-risk-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.weather-risk-strip__weekdays,
+.weather-risk-strip__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weather-risk-strip__weekdays {
+  font: var(--type-label-sm);
+  color: var(--color-fg-muted);
+  text-align: center;
+}
+
+.weather-risk-strip__days {
+  row-gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather-risk-strip__days > :first-child {
+  grid-column-start: var(--weather-risk-first-weekday, 1);
+}
+
+.weather-risk-strip__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font: var(--type-label-sm);
+  color: var(--color-fg-muted);
+}
+
+.weather-risk-day {
+  position: relative;
+  display: grid;
+  grid-template-rows: 2.75rem 4px;
+  row-gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.weather-risk-day__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.weather-risk-strip .weather-risk-day__cell {
+  padding-inline: 2px;
+}
+
+.weather-risk-day__number {
+  font: var(--type-label-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+  text-align: center;
+}
+
+.weather-risk-day--past .weather-risk-day__number {
+  color: var(--color-fg-muted);
+}
+
+.weather-risk-day__mark {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.weather-risk-day--today .weather-risk-day__mark {
+  outline: 2px solid var(--color-fg);
+}
+
+.weather-risk-day--in-season .weather-risk-day__mark {
+  background-color: var(--color-info-icon);
+  color: var(--color-bg-surface);
+}
+
+.weather-risk-day--out-of-season .weather-risk-day__mark {
+  border: 1px solid var(--color-border-control);
+  color: var(--color-fg);
+}
+
+.weather-risk-day--met .weather-risk-day__mark::after,
+.weather-risk-day--without-weather .weather-risk-day__mark::after,
+.weather-risk-day--unknown .weather-risk-day__mark::after {
+  content: '';
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 6px;
+}
+
+.weather-risk-day--met .weather-risk-day__mark::after {
+  height: 6px;
+  background-color: currentColor;
+  border-radius: var(--radius-full);
+}
+
+.weather-risk-day--without-weather .weather-risk-day__mark::after {
+  height: 2px;
+  background-color: currentColor;
+}
+
+.weather-risk-day--unknown .weather-risk-day__mark::after {
+  height: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-full);
+}
+
+.weather-risk-day__event {
+  grid-row: 2;
+  background-color: var(--color-warning-icon);
+}
+
+.weather-risk-day--event-start .weather-risk-day__event {
+  border-start-start-radius: var(--radius-full);
+  border-end-start-radius: var(--radius-full);
+}
+
+.weather-risk-day--event-end .weather-risk-day__event {
+  border-start-end-radius: var(--radius-full);
+  border-end-end-radius: var(--radius-full);
+}
+
+.weather-risk-day--event-single .weather-risk-day__event {
+  border-radius: var(--radius-full);
+}
+
+.weather-risk-day__today {
+  display: none;
+}
+
+.infection-events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.infection-events__title {
+  margin: 0;
+  font: var(--type-label-lg);
+}
+
+.infection-events__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.infection-events__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-inline-start: var(--space-sm);
+  border-inline-start: 3px solid var(--color-warning-icon);
+}
+
+.infection-events__timing {
+  margin: 0;
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}
+
+.infection-events__phrase,
+.infection-events__empty {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .weather-risk-legend__list {
+    flex-flow: row wrap;
+    column-gap: var(--space-md);
+  }
+
+  .weather-risk-strip__weekdays {
+    display: none;
+  }
+
+  .weather-risk-strip__days {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 2px;
+    row-gap: 0;
+    padding-top: var(--space-md);
+  }
+
+  .weather-risk-strip__days > :first-child {
+    grid-column-start: auto;
+  }
+
+  .weather-risk-strip .weather-risk-day__cell {
+    padding-inline: 0;
+  }
+
+  .weather-risk-day {
+    grid-template-rows: 2.5rem 4px;
+  }
+
+  .weather-risk-day--today .weather-risk-day__mark {
+    outline: none;
+  }
+
+  .weather-risk-day--event-start .weather-risk-day__event,
+  .weather-risk-day--event-middle .weather-risk-day__event {
+    margin-inline-end: -2px;
+  }
+
+  .weather-risk-day--today::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -2px;
+    width: 2px;
+    background-color: var(--color-fg);
+  }
+
+  .weather-risk-day__today {
+    display: block;
+    position: absolute;
+    bottom: 100%;
+    inset-inline-start: -2px;
+    padding-inline-start: var(--space-2xs);
+    border-inline-start: 2px solid var(--color-fg);
+    font: var(--type-label-sm);
+    color: var(--color-fg);
+    white-space: nowrap;
+  }
+
+  .weather-risk-day:last-child .weather-risk-day__today {
+    inset-inline: auto 0;
+    padding-inline: 0 var(--space-2xs);
+    border-inline-start: 0;
+    border-inline-end: 2px solid var(--color-fg);
+  }
+}

@@ -1,0 +1,42 @@
+.garden-input-indicated-anomalies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.garden-input-indicated-anomalies__heading {
+  font: var(--type-headline-sm);
+  color: var(--color-on-surface);
+  margin: 0;
+}
+
+.garden-input-indicated-anomalies__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.garden-input-indicated-anomalies__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  text-decoration: none;
+  font: var(--type-label-lg);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.garden-input-indicated-anomalies__chip:hover {
+  background: var(--color-surface-container-high);
+  border-color: var(--color-outline);
+}
+
+.garden-input-indicated-anomalies__chip-name {
+  font-weight: 500;
+}

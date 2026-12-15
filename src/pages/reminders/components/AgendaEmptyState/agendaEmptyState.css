@@ -1,0 +1,22 @@
+.agenda-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-md);
+  background-color: var(--color-bg-sunken);
+  border: 1px dashed var(--color-border-decor);
+  border-radius: var(--radius-lg);
+}
+
+.agenda-empty__title {
+  margin: 0;
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+}
+
+.agenda-empty__text {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}

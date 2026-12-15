@@ -1,0 +1,41 @@
+.weather-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  background-color: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-full);
+}
+
+.weather-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: var(--space-xs) var(--space-md);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  color: var(--color-fg-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fade) ease,
+    color var(--motion-fade) ease;
+}
+
+.weather-segmented__item:hover:not(:disabled) {
+  color: var(--color-fg);
+}
+
+.weather-segmented__item.is-active {
+  background-color: var(--color-bg-surface);
+  color: var(--color-primary);
+  box-shadow: var(--elevation-1);
+}
+
+.weather-segmented__item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

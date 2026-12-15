@@ -1,0 +1,78 @@
+.anomaly-risk-season-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-block: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-default);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.anomaly-risk-season-fields__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.anomaly-risk-season-fields__months {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.anomaly-risk-season-fields__months > legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.anomaly-risk-season-fields__month-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.anomaly-risk-season-fields__month-btn {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-default);
+  border: 1px solid var(--color-border-control);
+  background: var(--color-bg-surface);
+  color: var(--color-fg-muted);
+  font: var(--type-label-md);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease,
+    color var(--motion-fade) ease,
+    border-color var(--motion-fade) ease;
+}
+
+.anomaly-risk-season-fields__month-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-fg);
+}
+
+.anomaly-risk-season-fields__month-btn--active {
+  background: var(--color-selected-bg);
+  color: var(--color-on-selected);
+  border: 2px solid var(--color-selected-indicator);
+  font-weight: 700;
+}
+
+.anomaly-risk-season-fields__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-sm);
+}
+
+.anomaly-risk-season-fields__checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  cursor: pointer;
+}

@@ -1,0 +1,67 @@
+.reminder-dismiss-dialog.modal-card {
+  max-width: 28rem;
+}
+
+.reminder-dismiss__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.reminder-dismiss__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.reminder-dismiss__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.reminder-dismiss__label {
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}
+
+.reminder-dismiss__counter {
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.reminder-dismiss__textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+.reminder-dismiss__textarea:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.reminder-dismiss__textarea--invalid {
+  border-color: var(--color-error-border);
+}
+
+.reminder-dismiss__error {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-error-text);
+}
+
+.reminder-dismiss__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

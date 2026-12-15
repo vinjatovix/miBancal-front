@@ -1,0 +1,28 @@
+.legal-links {
+  display: block;
+}
+
+.legal-links__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.legal-links__list li {
+  margin: 0;
+  padding: 0;
+}
+
+.legal-links a {
+  color: var(--color-fg-link);
+  text-decoration: underline;
+}
+
+.legal-links a:hover {
+  text-decoration: none;
+}

@@ -1,0 +1,29 @@
+.anomaly-remedy__source-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.anomaly-remedy__source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-fg-link);
+  text-decoration: none;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.anomaly-remedy__source-link:hover {
+  text-decoration: underline;
+}
+
+.anomaly-remedy__source-icon {
+  flex-shrink: 0;
+}
+
+.anomaly-remedy__source-origin {
+  font: var(--type-label-sm);
+  color: var(--color-fg-muted);
+  padding-left: calc(1.25em + var(--space-xs));
+}

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+
+import { mapBedError } from '../../../../src/pages/beds/utils/mapBedError';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
+import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
+
+const FOOTPRINT_CHANGE = { changesFootprint: true };
+
+describe('mapBedError', () => {
+  it('explains a 409 caused by crops outside the new shape', () => {
+    const error = new ApiError('Conflict', 409, { conflictType: 'bounds' });
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE)).toEqual({
+      fieldErrors: { shapeKind: 'bed.form.errors.crops_outside_shape' },
+      isConflict: false,
+      isHandled: true
+    });
+  });
+
+  it('explains a 409 with another spatial cause as an overlap', () => {
+    const error = new ApiError('Conflict', 409, { conflictType: 'existing' });
+
+    expect(mapBedError(error).fieldErrors).toEqual({
+      shapeKind: 'bed.form.errors.shape_overlaps_bed'
+    });
+  });
+
+  it('explains a 409 without cause on a footprint change as an overlap', () => {
+    const error = new ApiError('Conflict', 409);
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE).fieldErrors).toEqual({
+      shapeKind: 'bed.form.errors.shape_overlaps_bed'
+    });
+  });
+
+  it('leaves a 409 without cause outside a footprint change unhandled', () => {
+    const error = new ApiError('Conflict', 409);
+
+    expect(mapBedError(error)).toEqual({
+      fieldErrors: {},
+      isConflict: false,
+      isHandled: false
+    });
+  });
+
+  it('treats a concurrent modification as a version conflict', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'concurrentModification'
+    });
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE)).toEqual({
+      fieldErrors: {},
+      isConflict: true,
+      isHandled: true
+    });
+  });
+
+  it.each([
+    ['412', new PreconditionFailedError('Stale')],
+    ['428', new ApiError('Missing', 428)]
+  ])('treats a %s as a version conflict', (_, error) => {
+    expect(mapBedError(error, FOOTPRINT_CHANGE)).toEqual({
+      fieldErrors: {},
+      isConflict: true,
+      isHandled: true
+    });
+  });
+
+  it('maps declared field errors of a 400', () => {
+    const error = new ApiError('Invalid', 400, {
+      width: 'too big',
+      other: 'x'
+    });
+
+    expect(mapBedError(error)).toEqual({
+      fieldErrors: { width: 'too big' },
+      isConflict: false,
+      isHandled: true
+    });
+  });
+
+  it.each(['width', 'height'])(
+    'shows a %s error of a round bed on its diameter',
+    (serverField) => {
+      const error = new ApiError('Invalid', 400, { [serverField]: 'too big' });
+
+      expect(mapBedError(error, { shapeKind: 'circle' })).toEqual({
+        fieldErrors: { diameter: 'too big' },
+        isConflict: false,
+        isHandled: true
+      });
+    }
+  );
+
+  it('shows a shape error of a 400 on the shape selector', () => {
+    const error = new ApiError('Invalid', 400, { shape: 'not round' });
+
+    expect(mapBedError(error).fieldErrors).toEqual({ shapeKind: 'not round' });
+  });
+
+  it('leaves unknown errors unhandled', () => {
+    expect(mapBedError(new Error('boom')).isHandled).toBe(false);
+  });
+});

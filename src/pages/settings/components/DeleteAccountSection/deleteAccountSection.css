@@ -1,0 +1,102 @@
+.delete-account-section {
+  border-color: var(--color-error-border);
+}
+
+.delete-account-section__notice {
+  font-weight: 600;
+  color: var(--color-error-text);
+}
+
+.delete-account-section__action {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .delete-account-section__action {
+    align-self: stretch;
+  }
+}
+
+.delete-account-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.delete-account-modal__warning {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  font: var(--type-body-sm);
+  line-height: 1.4;
+}
+
+.delete-account-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.delete-account-modal__instruction {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.delete-account-modal__label {
+  font: var(--type-label-md);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.delete-account-modal__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-fg);
+  font: var(--type-body-md);
+  letter-spacing: 0.05em;
+}
+
+.delete-account-modal__input:focus {
+  outline: var(--focus-ring-width, 2px) solid
+    var(--focus-ring-color, var(--color-action-bg));
+  outline-offset: 1px;
+}
+
+.delete-account-modal__error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  font: var(--type-body-sm);
+}
+
+.delete-account-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .delete-account-modal__actions {
+    flex-direction: column-reverse;
+  }
+
+  .delete-account-modal__actions > button {
+    width: 100%;
+  }
+}

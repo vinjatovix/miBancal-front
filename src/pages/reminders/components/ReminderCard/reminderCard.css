@@ -1,0 +1,136 @@
+.reminder-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-md);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1);
+  overflow-wrap: anywhere;
+}
+
+.reminder-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.reminder-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.reminder-card__title {
+  margin: 0;
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+}
+
+.reminder-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.reminder-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-xs);
+  font: var(--type-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  color: var(--color-fg);
+  background-color: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-full);
+}
+
+.reminder-card__badge--overdue {
+  color: var(--color-on-warning);
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.reminder-card__badge--completed {
+  color: var(--color-on-success);
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+
+.reminder-card__badge--system {
+  color: var(--color-on-info);
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.reminder-card__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.reminder-card__line-icon {
+  flex: none;
+  color: var(--color-fg-muted);
+}
+
+.reminder-card__day {
+  color: var(--color-fg-muted);
+}
+
+.reminder-card__place,
+.reminder-card__closure,
+.reminder-card__system {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.reminder-card__notes {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  white-space: pre-wrap;
+  background-color: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.reminder-card__reason,
+.reminder-card__closure {
+  color: var(--color-fg-muted);
+}
+
+.reminder-card__link {
+  color: var(--color-fg-link);
+  text-decoration: underline;
+}
+
+.reminder-card__link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.reminder-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.reminder-card__hint {
+  margin: var(--space-2xs) 0 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
