@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  projectLayoutBox,
+  projectLayoutPoint,
+  viewBoxPixelScale,
+  type LayoutProjection
+} from '../../../../../src/components/beds/layout/utils/layoutScreenProjection';
+
+function projection(
+  overrides: Partial<LayoutProjection> = {}
+): LayoutProjection {
+  return {
+    viewBox: '0 0 400 300',
+    size: { width: 800, height: 900 },
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    ...overrides
+  };
+}
+
+describe('viewBoxPixelScale', () => {
+  it('uses the smaller ratio, like preserveAspectRatio meet', () => {
+    expect(viewBoxPixelScale('0 0 400 300', { width: 800, height: 900 })).toBe(
+      2
+    );
+  });
+
+  it.each([
+    ['', { width: 800, height: 900 }],
+    ['0 0 400', { width: 800, height: 900 }],
+    ['0 0 0 300', { width: 800, height: 900 }],
+    ['0 0 400 300', { width: 0, height: 900 }],
+    ['0 0 400 300', { width: 800, height: 0 }]
+  ])('returns 0 for viewBox "%s" and an invalid size', (viewBox, size) => {
+    expect(viewBoxPixelScale(viewBox, size)).toBe(0);
+  });
+});
+
+describe('projectLayoutPoint', () => {
+  it('projects a point with zoom 1 and no pan, centring the letterbox', () => {
+    expect(projectLayoutPoint({ x: 100, y: 50 }, projection())).toEqual({
+      x: 200,
+      y: 250
+    });
+  });
+
+  it('applies the zoom around the viewBox centre and the pan in plan units', () => {
+    expect(
+      projectLayoutPoint(
+        { x: 100, y: 50 },
+        projection({ zoom: 2, panX: 10, panY: -5 })
+      )
+    ).toEqual({ x: 20, y: 40 });
+  });
+
+  it('maps the origin of a negative viewBox to the container corner', () => {
+    expect(
+      projectLayoutPoint(
+        { x: -100, y: -50 },
+        projection({
+          viewBox: '-100 -50 400 300',
+          size: { width: 400, height: 300 }
+        })
+      )
+    ).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('projectLayoutBox', () => {
+  it('matches the projection of its corners', () => {
+    const layout = projection({ zoom: 1.5, panX: -20, panY: 12 });
+    const box = { minX: 40, minY: 60, maxX: 160, maxY: 120 };
+
+    const topLeft = projectLayoutPoint({ x: 40, y: 60 }, layout);
+    const bottomRight = projectLayoutPoint({ x: 160, y: 120 }, layout);
+
+    expect(projectLayoutBox(box, layout)).toEqual({
+      minX: topLeft.x,
+      minY: topLeft.y,
+      maxX: bottomRight.x,
+      maxY: bottomRight.y
+    });
+  });
+});
