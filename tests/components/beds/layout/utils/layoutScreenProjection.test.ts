@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  layoutMaxZoom,
   projectLayoutBox,
   projectLayoutPoint,
   viewBoxPixelScale,
@@ -83,4 +84,21 @@ describe('projectLayoutBox', () => {
       maxY: bottomRight.y
     });
   });
+});
+
+describe('layoutMaxZoom', () => {
+  it('allows zooming until a centimetre spans 20 pixels', () => {
+    expect(layoutMaxZoom(0.5)).toBeCloseTo(40, 10);
+  });
+
+  it('never goes below the default maximum of 5', () => {
+    expect(layoutMaxZoom(10)).toBe(5);
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'falls back to the default maximum for scale %s',
+    (scale) => {
+      expect(layoutMaxZoom(scale)).toBe(5);
+    }
+  );
 });

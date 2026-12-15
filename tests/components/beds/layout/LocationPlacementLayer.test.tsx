@@ -452,4 +452,45 @@ describe('LocationPlacementLayer', () => {
       );
     }
   });
+
+  describe('hole hit area while sowing', () => {
+    const seedbed: ResolvedBed = {
+      ...bed,
+      id: 'seedbed-1',
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+    const holeCrop: CropPlacementItem = {
+      ...crop,
+      id: 'h1',
+      bedId: 'seedbed-1',
+      holeId: 'hole-1',
+      position: { x: 20, y: 20 }
+    };
+
+    function hitReach(isSowing: boolean): number {
+      const { container } = renderLayer({
+        beds: [seedbed],
+        cropsByBed: new Map([['seedbed-1', [holeCrop]]]),
+        pxPerCm: 1,
+        isSowing
+      });
+      const points = (
+        container
+          .querySelector('polygon.hole-mark-node__hit')
+          ?.getAttribute('points') ?? ''
+      )
+        .split(' ')
+        .map((pair) => pair.split(',').map(Number));
+      return Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
+    }
+
+    it('shrinks the hit area to the drawn mark while a plant is being sown', () => {
+      expect(hitReach(true)).toBeLessThan(1.6);
+    });
+
+    it('keeps the 24 px hit area when no plant is being sown', () => {
+      expect(hitReach(false)).toBeGreaterThan(11);
+    });
+  });
 });

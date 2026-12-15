@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { holeHitPolygon } from '../../../../shared/utils/sowingHole/holeHitArea';
 import {
   groupHoleMarks,
+  HOLE_MARK_RADIUS_CM,
   holeHitRadiusCm,
   type HoleMark
 } from '../../../../shared/utils/sowingHole/holeMarks';
@@ -60,9 +61,10 @@ export function buildBedHoleMarks(
 export function useBedHoleMarks(
   beds: readonly ResolvedBed[],
   cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  pxPerCm: number
+  pxPerCm: number,
+  isSowing = false
 ): (bedId: string) => BedHoleMarks {
-  const hitRadiusCm = holeHitRadiusCm(pxPerCm);
+  const hitRadiusCm = isSowing ? HOLE_MARK_RADIUS_CM : holeHitRadiusCm(pxPerCm);
   return useMemo(() => {
     const byBed = new Map(
       beds.map((bed) => [

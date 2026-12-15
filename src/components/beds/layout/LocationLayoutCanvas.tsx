@@ -23,6 +23,7 @@ import {
 } from './utils/plantPlacementGeometry';
 import { resolveCropAtPoint } from './utils/touchSelection';
 import {
+  layoutMaxZoom,
   projectLayoutBox,
   viewBoxPixelScale
 } from './utils/layoutScreenProjection';
@@ -96,6 +97,7 @@ export interface LocationLayoutCanvasProps {
   readonly selectedCropId?: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly toolMode?: PlantingToolMode;
+  readonly isSowing?: boolean;
   readonly brushDirectrix?: BrushDirectrix | null;
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
@@ -214,6 +216,7 @@ export default function LocationLayoutCanvas({
   selectedCropId = null,
   selectedCropIds = new Set<string>(),
   toolMode = 'plant-single',
+  isSowing = false,
   brushDirectrix = null,
   brushCandidates = [],
   isBrushDrawing = false,
@@ -314,6 +317,12 @@ export default function LocationLayoutCanvas({
     observer.observe(svg);
     return () => observer.disconnect();
   }, []);
+
+  const basePxPerCm = viewBoxPixelScale(viewBox, containerSize);
+  const { setMaxZoom } = viewport;
+  useEffect(() => {
+    setMaxZoom(layoutMaxZoom(basePxPerCm));
+  }, [setMaxZoom, basePxPerCm]);
 
   useEffect(() => {
     return () => {
@@ -603,7 +612,7 @@ export default function LocationLayoutCanvas({
     }
     finishSurfaceTapUp(event);
   };
-  const pxPerCm = viewBoxPixelScale(viewBox, containerSize) * viewport.zoom;
+  const pxPerCm = basePxPerCm * viewport.zoom;
   const center = viewBoxCenter(viewBox);
   const transform = `translate(${viewport.panX}, ${viewport.panY}) translate(${center.x}, ${center.y}) scale(${viewport.zoom}) translate(${-center.x}, ${-center.y})`;
 
@@ -882,6 +891,7 @@ export default function LocationLayoutCanvas({
               beds={beds}
               cropsByBed={cropsByBed}
               pxPerCm={pxPerCm}
+              isSowing={isSowing}
               selectedCropId={selectedCropId}
               selectedCropIds={selectedCropIds}
               preview={placementPreview}
