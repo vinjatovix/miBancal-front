@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updatePlant } from '../../../services/plants.service';
 import { invalidatePlantQueries } from '../../../shared/reactQuery/catalogMutationKeys';
-import type { UpdatePlantRequest } from '../../../types/Plants/Plant';
+import type { UpdatePlantRequest } from '../../../types/Plants/PlantMutation';
 
 interface UpdatePlantParams {
   readonly id: string;

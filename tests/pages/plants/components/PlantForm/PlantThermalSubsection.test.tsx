@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { PlantThermalSubsection } from '../../../../../src/pages/plants/components/PlantForm/PlantThermalSubsection';
 import type { PlantFormState } from '../../../../../src/pages/plants/components/PlantForm/types';
-import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 const SWITCH_NAME = 'Esta planta tiene necesidades de calor registradas';
 

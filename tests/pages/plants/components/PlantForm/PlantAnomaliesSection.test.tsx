@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { PlantAnomaliesSection } from '../../../../../src/pages/plants/components/PlantForm/PlantAnomaliesSection';
 import type { PlantFormState } from '../../../../../src/pages/plants/components/PlantForm/types';
-import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 import {
   getAnomalyCatalogSummaries,
   getAnomalySummariesBySlugs

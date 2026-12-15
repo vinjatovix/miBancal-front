@@ -7,7 +7,7 @@ import {
   thermalToFormState,
   toThermalPayload
 } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormThermalMapper';
-import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 import type {
   PlantFormState,
   ThermalFormState

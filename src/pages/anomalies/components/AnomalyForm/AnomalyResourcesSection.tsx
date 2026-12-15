@@ -7,7 +7,7 @@ import type {
   ArticleResourceFormItem,
   ImageResourceFormItem,
   VideoResourceFormItem
-} from './types';
+} from '../../../../shared/types/ResourceFormItem';
 
 interface Props {
   readonly images: readonly ImageResourceFormItem[];

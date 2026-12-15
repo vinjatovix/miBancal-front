@@ -5,21 +5,6 @@ import type {
 } from '../PlantInstance/PlantInstance';
 import type { BedShape, BedShapeInput } from './BedShape';
 
-export type {
-  BedShape,
-  BedShapeInput,
-  CircleBedShape,
-  KnownBedShapeKind,
-  RectangleBedShape
-} from './BedShape';
-
-export type {
-  CropGrowthStatus,
-  PlantCoordinates,
-  PlantInstanceLifecycleStatus,
-  PlantInstanceResponse
-} from '../PlantInstance/PlantInstance';
-
 export const BED_ENVIRONMENTS = ['outdoor', 'greenhouse', 'indoor'] as const;
 export type BedEnvironment = (typeof BED_ENVIRONMENTS)[number];
 

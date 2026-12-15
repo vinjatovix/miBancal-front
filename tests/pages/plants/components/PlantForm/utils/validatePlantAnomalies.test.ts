@@ -1,5 +1,5 @@
 import { validatePlantAnomalies } from '../../../../../../src/pages/plants/components/PlantForm/utils/validatePlantAnomalies';
-import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 function slugs(count: number): string[] {
   return Array.from({ length: count }, (_, index) => `anomalia-${index}`);

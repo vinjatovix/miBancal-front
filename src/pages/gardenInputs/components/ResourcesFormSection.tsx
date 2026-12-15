@@ -7,7 +7,7 @@ import type {
   ArticleResourceFormItem,
   ImageResourceFormItem,
   VideoResourceFormItem
-} from '../utils/gardenInputValidation';
+} from '../../../shared/types/ResourceFormItem';
 
 interface Props {
   readonly images: readonly ImageResourceFormItem[];

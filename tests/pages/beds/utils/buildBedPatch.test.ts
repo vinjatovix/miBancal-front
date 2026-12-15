@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildBedPatch } from '../../../../src/pages/beds/utils/buildBedPatch';
-import type { BedFormData } from '../../../../src/pages/beds/utils/validateBedForm';
+import type { BedFormData } from '../../../../src/pages/beds/utils/bedFormShape';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildBedFormData } from '../../../fixtures/beds/buildBedFormData';
 import {

@@ -13,8 +13,6 @@ import type {
 } from '../types/auth';
 import { apiFetch } from './api';
 
-export type { AuthServiceContract };
-
 export async function register(dto: RegisterData): Promise<void> {
   return apiFetch<void>('/api/v1/auth/register', {
     method: 'POST',

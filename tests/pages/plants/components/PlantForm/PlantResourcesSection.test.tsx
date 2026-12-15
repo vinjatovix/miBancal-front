@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlantResourcesSection } from '../../../../../src/pages/plants/components/PlantForm/PlantResourcesSection';
-import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 describe('PlantResourcesSection', () => {
   it('renders primary image inputs and empty messages for videos and articles', () => {

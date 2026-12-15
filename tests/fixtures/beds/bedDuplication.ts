@@ -6,7 +6,6 @@ import type {
   BedCopyItem,
   CopyBedRequest
 } from '../../../src/types/Bed/BedCopy';
-import { buildLayoutCrop } from '../locations/buildLocationLayout';
 import { buildBed } from './buildBed';
 import {
   buildCircleShape,
@@ -125,5 +124,3 @@ export function buildBedCopyConflictBody(
     ...(errors ? { errors } : {})
   };
 }
-
-export { buildLayoutCrop };

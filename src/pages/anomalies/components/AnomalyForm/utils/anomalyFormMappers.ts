@@ -22,10 +22,6 @@ import {
   initialSeasonFormState
 } from './anomalyRiskSeasonMappers';
 
-export * from './anomalyRemedyMappers';
-export * from './anomalyRiskSeasonMappers';
-export * from './anomalyApiErrors';
-
 export function initialAnomalyFormState(): AnomalyFormState {
   return {
     slug: '',

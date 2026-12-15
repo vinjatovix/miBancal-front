@@ -12,8 +12,6 @@ import {
 import { renderBedSheet } from './renderers/renderBedSheet';
 import { renderLocationOverviewSheet } from './renderers/renderLocationOverviewSheet';
 
-export type { ExportLocationPdfParams };
-
 export interface ExportLocationPdfResult {
   readonly success: boolean;
   readonly filename: string;

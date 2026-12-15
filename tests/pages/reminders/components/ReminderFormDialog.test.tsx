@@ -4,9 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/reminders';
-import ReminderFormDialog, {
-  type ReminderFormLookup
-} from '../../../../src/pages/reminders/components/ReminderFormDialog/ReminderFormDialog';
+import ReminderFormDialog from '../../../../src/pages/reminders/components/ReminderFormDialog/ReminderFormDialog';
+import type { ReminderFormLookup } from '../../../../src/pages/reminders/components/ReminderFormDialog/ReminderDialogTarget';
 import type { ReminderDialogState } from '../../../../src/pages/reminders/hooks/useReminderDialog';
 import { groupCropsByPlant } from '../../../../src/pages/reminders/utils/gardenLookup';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';

@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 
-import type {
-  LayoutMode,
-  PlantingToolMode
-} from '../../../../components/beds/layout/utils/layoutTypes';
+import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 
 export interface UseLayoutKeyboardShortcutsConfig {
   readonly mode: LayoutMode;

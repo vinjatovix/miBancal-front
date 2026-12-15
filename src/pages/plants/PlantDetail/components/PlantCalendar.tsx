@@ -3,9 +3,9 @@ import BodySection from '../../../../shared/components/BodySection/BodySection';
 import type { Plant } from '../../../../types/Plants/Plant';
 
 import CalendarRow from './CalendarRow';
-import HemisphereToggle from './HemisphereToggle';
+import HemisphereToggle from '../../../../shared/components/HemisphereToggle/HemisphereToggle';
 import InfoRow from './InfoRow';
-import MonthChips from './MonthChips';
+import MonthChips from '../../../../shared/components/MonthChips/MonthChips';
 
 import './plantCalendar.css';
 

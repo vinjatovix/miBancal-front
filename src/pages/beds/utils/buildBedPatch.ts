@@ -6,8 +6,12 @@ import {
   type BedShapeInput
 } from '../../../types/Bed/BedShape';
 import { recenterPlacement } from '../../../shared/utils/bedShape/recenterPlacement';
-import { formSize, type BedFormSize } from './bedFormShape';
-import type { BedFormData, BedFormShapeKind } from './validateBedForm';
+import {
+  formSize,
+  type BedFormData,
+  type BedFormShapeKind,
+  type BedFormSize
+} from './bedFormShape';
 
 function changed<T>(next: T, previous: T | null | undefined): T | undefined {
   return next === previous ? undefined : next;

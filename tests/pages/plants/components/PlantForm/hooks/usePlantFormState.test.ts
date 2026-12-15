@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { usePlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/hooks/usePlantFormState';
-import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 describe('usePlantFormState', () => {
   it('initializes with given initial state and isDirty as false', () => {

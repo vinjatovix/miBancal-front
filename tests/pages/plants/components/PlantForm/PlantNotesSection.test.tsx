@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlantNotesSection } from '../../../../../src/pages/plants/components/PlantForm/PlantNotesSection';
-import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 describe('PlantNotesSection', () => {
   it('renders empty message when no notes exist', () => {

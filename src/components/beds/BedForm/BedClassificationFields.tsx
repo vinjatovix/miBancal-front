@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { t } from '../../../i18n/core/t';
-import type { BedFormData } from '../../../pages/beds/utils/validateBedForm';
+import type { BedFormData } from '../../../pages/beds/utils/bedFormShape';
 import { tValue, type ValueGroup } from '../../../i18n/core/tValue';
 import Select, {
   type SelectOption

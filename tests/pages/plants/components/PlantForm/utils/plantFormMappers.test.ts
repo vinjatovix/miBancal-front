@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canonicalPlantToFormState,
-  formStateToCreatePlantRequest,
-  formStateToUpdatePlantRequest,
   initialPlantFormState
-} from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+} from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
+import {
+  formStateToCreatePlantRequest,
+  formStateToUpdatePlantRequest
+} from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormRequestMappers';
 import {
   buildPlant,
   buildPlantWithAnomalies,

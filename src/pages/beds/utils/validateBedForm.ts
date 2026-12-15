@@ -1,7 +1,5 @@
 import { SIZE_FIELDS_BY_SHAPE, type BedFormData } from './bedFormShape';
 
-export type { BedFormData, BedFormShapeKind } from './bedFormShape';
-
 export type BedFormField = keyof BedFormData;
 
 export type BedFormErrors = Partial<Record<BedFormField, string>>;

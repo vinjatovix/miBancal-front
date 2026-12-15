@@ -7,7 +7,7 @@ import { PlantPestsSection } from '../../../src/pages/plants/PlantDetail/compone
 import { PlantThermalSection } from '../../../src/pages/plants/PlantDetail/components/PlantThermalSection';
 import { PlantAnomaliesSection } from '../../../src/pages/plants/components/PlantForm/PlantAnomaliesSection';
 import { PlantThermalSubsection } from '../../../src/pages/plants/components/PlantForm/PlantThermalSubsection';
-import { initialPlantFormState } from '../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 import {
   getAnomalyCatalogSummaries,
   getAnomalySummariesBySlugs

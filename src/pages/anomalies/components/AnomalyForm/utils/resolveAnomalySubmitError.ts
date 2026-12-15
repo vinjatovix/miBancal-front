@@ -1,7 +1,7 @@
 import { t } from '../../../../../i18n/core/t';
 import { ApiError } from '../../../../../shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../../shared/errors/PreconditionFailedError';
-import { normalizeAnomalyApiErrors } from './anomalyFormMappers';
+import { normalizeAnomalyApiErrors } from './anomalyApiErrors';
 
 export type AnomalySubmitFailure =
   | { readonly kind: 'conflict' }

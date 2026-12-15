@@ -1,9 +1,6 @@
 import type { KnownBedShapeKind } from '../../../types/Bed/BedShape';
-import type {
-  BedFormData,
-  BedFormErrors,
-  BedFormField
-} from './validateBedForm';
+import type { BedFormErrors, BedFormField } from './validateBedForm';
+import type { BedFormData } from './bedFormShape';
 
 const SHAPE_DEPENDENT_FIELDS: readonly BedFormField[] = [
   'shapeKind',

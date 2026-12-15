@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlantPhenologySection } from '../../../../../src/pages/plants/components/PlantForm/PlantPhenologySection';
-import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 
 describe('PlantPhenologySection', () => {
   it('renders section title and sowing range inputs', () => {

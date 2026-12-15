@@ -1,4 +1,4 @@
-import type { BedFormData } from '../../../src/pages/beds/utils/validateBedForm';
+import type { BedFormData } from '../../../src/pages/beds/utils/bedFormShape';
 
 export function buildBedFormData(
   overrides: Partial<BedFormData> = {}

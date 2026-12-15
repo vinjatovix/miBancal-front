@@ -1,7 +1,6 @@
 import type { CreateBedRequest } from '../../../types/Bed/Bed';
 import { toBedShapeInput } from '../../../types/Bed/BedShape';
-import { formShapeKind, formSize } from './bedFormShape';
-import type { BedFormData } from './validateBedForm';
+import { formShapeKind, formSize, type BedFormData } from './bedFormShape';
 
 export function buildCreateBedRequest(
   values: BedFormData,
