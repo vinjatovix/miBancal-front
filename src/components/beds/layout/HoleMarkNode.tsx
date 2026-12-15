@@ -1,19 +1,18 @@
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
-import {
-  holeMarkRadius,
-  type HoleMark
-} from '../../../shared/utils/sowingHole/holeMarks';
+import type { HoleMark } from '../../../shared/utils/sowingHole/holeMarks';
+import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
 import { cropNodeStatusModifier } from './cropNodeStatus';
-
-import './holeMarkNode.css';
+import HoleMarkGlyph from './HoleMarkGlyph';
 
 export interface HoleMarkNodeProps {
   readonly mark: HoleMark;
   readonly bedId: string;
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
+  readonly pxPerCm: number;
+  readonly hitPolygon: readonly Coordinates[];
   readonly onSelectCrop: (cropId: string) => void;
   readonly onCropClick?: (
     event: MouseEvent<SVGGElement>,
@@ -36,6 +35,8 @@ export default function HoleMarkNode({
   bedId,
   isSingleSelected,
   isGroupMember,
+  pxPerCm,
+  hitPolygon,
   onSelectCrop,
   onCropClick,
   onCropPointerDown,
@@ -99,21 +100,11 @@ export default function HoleMarkNode({
       onPointerMove={onCropPointerMove}
       onPointerUp={onCropPointerUp}
     >
-      <circle
-        className="hole-mark-node__circle"
-        cx={0}
-        cy={0}
-        r={holeMarkRadius(firstCrop.vitalRadius)}
+      <HoleMarkGlyph
+        count={mark.count}
+        pxPerCm={pxPerCm}
+        hitPolygon={hitPolygon}
       />
-      <text
-        className="hole-mark-node__count"
-        x={0}
-        y={0}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {mark.count}
-      </text>
     </g>
   );
 }

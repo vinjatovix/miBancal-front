@@ -4,7 +4,8 @@ import {
   bedCenter,
   bedFootprint,
   effectiveRotation,
-  geometryForShape
+  geometryForShape,
+  isLocalDiscInBed
 } from '../../../../src/shared/utils/bedShape/bedShapeGeometry';
 import { circleGeometry } from '../../../../src/shared/utils/bedShape/circleGeometry';
 import { rectangleGeometry } from '../../../../src/shared/utils/bedShape/rectangleGeometry';
@@ -97,5 +98,30 @@ describe('sizeDescription', () => {
     expect(geometryForShape(buildCircleShape()).sizeDescription).toBe(
       'diameter'
     );
+  });
+});
+
+describe('isLocalDiscInBed', () => {
+  const CORNER = { x: 2, y: 2 };
+
+  it('applies the rectangle rule to a rectangle', () => {
+    const bed = { width: 40, height: 40, shape: buildRectangleShape() };
+
+    expect(isLocalDiscInBed(bed, CORNER, 1.5)).toBe(true);
+    expect(isLocalDiscInBed(bed, { x: 1, y: 20 }, 1.5)).toBe(false);
+  });
+
+  it('applies the circle rule to a circle', () => {
+    const bed = { width: 40, height: 40, shape: buildCircleShape() };
+
+    expect(isLocalDiscInBed(bed, CORNER, 1.5)).toBe(false);
+    expect(isLocalDiscInBed(bed, { x: 20, y: 20 }, 1.5)).toBe(true);
+  });
+
+  it('applies the rectangle rule to an unknown shape', () => {
+    const bed = { width: 40, height: 40, shape: buildUnknownShape() };
+
+    expect(isLocalDiscInBed(bed, CORNER, 1.5)).toBe(true);
+    expect(isLocalDiscInBed(bed, { x: 39, y: 20 }, 1.5)).toBe(false);
   });
 });

@@ -18,6 +18,11 @@ export const rectangleGeometry: BedShapeGeometry = {
     local.x <= size.width &&
     local.y >= 0 &&
     local.y <= size.height,
+  containsLocalDisc: (size, center, radius) =>
+    center.x - radius >= 0 &&
+    center.x + radius <= size.width &&
+    center.y - radius >= 0 &&
+    center.y + radius <= size.height,
   outline: (size) => ({ type: 'polygon', points: corners(size) }),
   footprint: (placement) => ({
     type: 'polygon',

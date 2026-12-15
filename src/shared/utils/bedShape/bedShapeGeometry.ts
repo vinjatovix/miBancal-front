@@ -39,6 +39,14 @@ export function isLocalPointInBed(bed: ShapedBedSize, local: Point): boolean {
   return geometryForShape(bed.shape).containsLocalPoint(bed, local);
 }
 
+export function isLocalDiscInBed(
+  bed: ShapedBedSize,
+  center: Point,
+  radius: number
+): boolean {
+  return geometryForShape(bed.shape).containsLocalDisc(bed, center, radius);
+}
+
 export function bedFootprint(placement: BedPlacement): Footprint {
   return geometryForShape(placement.shape).footprint(placement);
 }

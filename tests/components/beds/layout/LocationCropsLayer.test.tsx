@@ -31,7 +31,7 @@ function renderLayer(
 ) {
   return render(
     <svg>
-      <LocationCropsLayer beds={beds} cropsByBed={cropsByBed} />
+      <LocationCropsLayer pxPerCm={10} beds={beds} cropsByBed={cropsByBed} />
     </svg>
   );
 }
@@ -113,6 +113,7 @@ describe('LocationCropsLayer', () => {
     const { container } = render(
       <svg>
         <LocationCropsLayer
+          pxPerCm={10}
           beds={[bed]}
           cropsByBed={new Map([['bed-1', [buildCrop({ id: 'crop-42' })]]])}
           onInspectCrop={onInspectCrop}
@@ -158,6 +159,7 @@ describe('LocationCropsLayer', () => {
     const { container } = render(
       <svg>
         <LocationCropsLayer
+          pxPerCm={10}
           beds={[seedbedBed]}
           cropsByBed={new Map([['bed-seedbed', holeCrops]])}
           onInspectCrop={onInspectCrop}
@@ -174,6 +176,63 @@ describe('LocationCropsLayer', () => {
     expect(onSelectCrop).toHaveBeenCalledWith('s1');
   });
 
+  it('draws the hole mark in view mode at 3 cm whatever the vital radius', () => {
+    const seedbedBed: ResolvedBed = {
+      id: 'bed-seedbed',
+      name: 'Semillero',
+      width: 40,
+      height: 30,
+      shape: { kind: 'rectangle' },
+      position: { x: 0, y: 0 },
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+    const holeCrop = buildCrop({
+      id: 's1',
+      bedId: 'bed-seedbed',
+      holeId: 'h1',
+      position: { x: 10, y: 10 },
+      vitalRadius: 20
+    });
+
+    const { container } = renderLayer(
+      [seedbedBed],
+      new Map([['bed-seedbed', [holeCrop]]])
+    );
+
+    expect(
+      container.querySelector('.hole-mark-node__circle')?.getAttribute('r')
+    ).toBe('1.5');
+  });
+
+  it('keeps drawing a loose plant with its hit and vital circles', () => {
+    const bed: ResolvedBed = {
+      id: 'bed-1',
+      name: 'Tomates',
+      width: 100,
+      height: 50,
+      shape: { kind: 'rectangle' },
+      position: { x: 0, y: 0 },
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+
+    const { container } = renderLayer(
+      [bed],
+      new Map([['bed-1', [buildCrop({ vitalRadius: 5 })]]])
+    );
+
+    expect(
+      container.querySelector('.location-crops-layer__hit')?.getAttribute('r')
+    ).toBe('8');
+    expect(
+      container
+        .querySelector('.location-crops-layer__radius')
+        ?.getAttribute('r')
+    ).toBe('5');
+    expect(container.querySelector('.hole-mark-node')).toBeNull();
+  });
+
   it('renders a decorative layer hidden from accessibility when decorative is true', () => {
     const bed: ResolvedBed = {
       id: 'bed-1',
@@ -188,6 +247,7 @@ describe('LocationCropsLayer', () => {
     const { container } = render(
       <svg>
         <LocationCropsLayer
+          pxPerCm={10}
           beds={[bed]}
           cropsByBed={new Map([['bed-1', [buildCrop()]]])}
           decorative
@@ -215,6 +275,7 @@ describe('LocationCropsLayer', () => {
     const { container } = render(
       <svg>
         <LocationCropsLayer
+          pxPerCm={10}
           beds={[bed]}
           cropsByBed={new Map([['bed-1', [buildCrop({ id: 'crop-42' })]]])}
           decorative
@@ -248,6 +309,7 @@ describe('LocationCropsLayer', () => {
       render(
         <svg>
           <LocationCropsLayer
+            pxPerCm={10}
             beds={[statusBed]}
             cropsByBed={new Map([['bed-1', [buildCrop({ growthStatus })]]])}
             onCropHoverEnter={onCropHoverEnter}

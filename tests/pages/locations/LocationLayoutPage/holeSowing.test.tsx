@@ -246,9 +246,7 @@ describe('holeSowing integration', () => {
 
     const marks = canvas.querySelectorAll('.hole-mark-node');
     expect(marks).toHaveLength(4);
-    expect(marks[0].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
+    expect(marks[0]).toHaveAccessibleName('Golpe de 3 semillas');
 
     await user.click(
       screen.getAllByRole('button', { name: /^Guardar cambios/ })[0]
@@ -284,9 +282,7 @@ describe('holeSowing integration', () => {
     fireEvent.click(removeButtons[0]);
 
     await waitFor(() => {
-      expect(newMark.querySelector('.hole-mark-node__count')?.textContent).toBe(
-        '2'
-      );
+      expect(newMark).toHaveAccessibleName('Golpe de 2 semillas');
     });
   });
 
@@ -393,11 +389,7 @@ describe('holeSowing integration', () => {
     });
     const marks = canvas.querySelectorAll('.hole-mark-node');
     expect(marks).toHaveLength(2);
-    expect(marks[0].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
-    expect(marks[1].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
+    expect(marks[0]).toHaveAccessibleName('Golpe de 3 semillas');
+    expect(marks[1]).toHaveAccessibleName('Golpe de 3 semillas');
   });
 });

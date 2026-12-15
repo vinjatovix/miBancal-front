@@ -37,6 +37,7 @@ function renderLayer(
   return render(
     <svg>
       <LocationPlacementLayer
+        pxPerCm={10}
         beds={[bed]}
         cropsByBed={new Map([['bed-1', [crop]]])}
         selectedCropId={null}
@@ -395,5 +396,60 @@ describe('LocationPlacementLayer', () => {
       '.location-placement-layer__node'
     );
     expect(standardNodes).toHaveLength(3);
+  });
+
+  it('gives each of two holes 4 cm apart its own side of the hit area', () => {
+    const seedbedBed: ResolvedBed = {
+      ...bed,
+      id: 'seedbed-1',
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+    const first = { x: 20, y: 20 };
+    const second = { x: 24, y: 20 };
+    const holeCrops: CropPlacementItem[] = [
+      {
+        ...crop,
+        id: 'h1',
+        bedId: 'seedbed-1',
+        holeId: 'hole-1',
+        position: first
+      },
+      {
+        ...crop,
+        id: 'h2',
+        bedId: 'seedbed-1',
+        holeId: 'hole-2',
+        position: second
+      }
+    ];
+
+    const { container } = renderLayer({
+      beds: [seedbedBed],
+      cropsByBed: new Map([['seedbed-1', holeCrops]]),
+      pxPerCm: 1
+    });
+
+    const marks = container.querySelectorAll('.hole-mark-node');
+    const firstMark = [...marks].find(
+      (mark) => mark.getAttribute('transform') === 'translate(20 20)'
+    );
+    const points = (
+      firstMark
+        ?.querySelector('polygon.hole-mark-node__hit')
+        ?.getAttribute('points') ?? ''
+    )
+      .split(' ')
+      .map((pair) => pair.split(',').map(Number))
+      .map(([x, y]) => ({ x: first.x + x, y: first.y + y }));
+
+    expect(points.length).toBeGreaterThan(2);
+    for (const point of points) {
+      expect(
+        Math.hypot(point.x - first.x, point.y - first.y)
+      ).toBeLessThanOrEqual(
+        Math.hypot(point.x - second.x, point.y - second.y) + 1e-9
+      );
+    }
   });
 });

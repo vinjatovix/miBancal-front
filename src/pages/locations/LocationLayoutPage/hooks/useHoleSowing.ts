@@ -2,9 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
-import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import {
+  isLocalDiscInBed,
+  isLocalPointInBed
+} from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
+import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
 import {
   parseSeedsPerHole,
   proposeSeedsPerHole
@@ -91,7 +95,7 @@ export function useHoleSowing({
         return null;
       }
 
-      if (!isLocalPointInBed(bed, center)) {
+      if (!isLocalDiscInBed(bed, center, HOLE_MARK_RADIUS_CM)) {
         onAnnounceError(t('bed.placement.announce_out_of_bounds'));
         return null;
       }
