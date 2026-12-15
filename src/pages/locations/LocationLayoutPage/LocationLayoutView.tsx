@@ -109,6 +109,7 @@ export default function LocationLayoutView({
     selectedBed,
     onDeselectBed: editor.deselectBed
   });
+  const openCreateBed = () => bedActions.setIsCreateOpen(true);
 
   const bedParam = searchParams.get('bed');
   const { selectBed } = editor;
@@ -166,7 +167,7 @@ export default function LocationLayoutView({
       <LocationLayoutHeader
         locationName={layout.location.name}
         showNewBedButton={isPlano}
-        onCreateBed={() => bedActions.setIsCreateOpen(true)}
+        onCreateBed={openCreateBed}
       />
 
       <LocationViewTabs
@@ -190,6 +191,7 @@ export default function LocationLayoutView({
           onModeChange={transitions.handleModeChange}
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
+          onCreateBed={openCreateBed}
           onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
@@ -239,7 +241,7 @@ export default function LocationLayoutView({
           <LocationLayoutEmptyState
             hasUnplacedBeds={editor.unplacedBeds.length > 0}
             onPlaceFirstBed={() => transitions.handleModeChange('position')}
-            onCreateNewBed={() => bedActions.setIsCreateOpen(true)}
+            onCreateNewBed={openCreateBed}
           />
         )}
       </div>

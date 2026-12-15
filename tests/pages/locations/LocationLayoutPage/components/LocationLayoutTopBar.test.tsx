@@ -132,3 +132,37 @@ describe('LocationLayoutTopBar snap toggles', () => {
     expect(screen.getByText('Bancales')).toBeInTheDocument();
   });
 });
+
+describe('LocationLayoutTopBar new bed action', () => {
+  it('opens bed creation from the top bar in read mode', async () => {
+    const onCreateBed = vi.fn();
+    render(<LocationLayoutTopBar {...buildProps({ onCreateBed })} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo bancal' }));
+
+    expect(onCreateBed).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<Partial<LocationLayoutTopBarProps>>([
+    { mode: 'position', isPosition: true },
+    { mode: 'plants', isPlanting: true }
+  ])('hides the new bed action in $mode mode', (modeProps) => {
+    render(
+      <LocationLayoutTopBar
+        {...buildProps({ onCreateBed: vi.fn(), ...modeProps })}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Nuevo bancal' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('omits the new bed action when no handler is given', () => {
+    render(<LocationLayoutTopBar {...buildProps()} />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Nuevo bancal' })
+    ).not.toBeInTheDocument();
+  });
+});

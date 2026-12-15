@@ -111,8 +111,8 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     expect(
-      await screen.findByRole('button', { name: 'Nuevo bancal' })
-    ).toBeInTheDocument();
+      await screen.findAllByRole('button', { name: 'Nuevo bancal' })
+    ).toHaveLength(2);
     expect(
       screen.queryByText('No hay bancales sin colocar.')
     ).not.toBeInTheDocument();
@@ -311,6 +311,26 @@ describe('LocationLayoutPage', () => {
     });
   });
 
+  it('opens bed creation from the designer toolbar', async () => {
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: buildLocationLayout(),
+      etag: '"1"'
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+    const toolbar = await screen.findByRole('toolbar', {
+      name: 'Modo del diseñador'
+    });
+
+    await user.click(
+      within(toolbar).getByRole('button', { name: 'Nuevo bancal' })
+    );
+
+    expect(
+      await screen.findByLabelText('Nombre del bancal')
+    ).toBeInTheDocument();
+  });
+
   it('invalidates layout query when a new bed is created', async () => {
     mockedGetLocationLayout.mockResolvedValue({
       layout: buildLocationLayout(),
@@ -331,7 +351,7 @@ describe('LocationLayoutPage', () => {
       route: ROUTE
     });
 
-    const newBedButton = await screen.findByRole('button', {
+    const [newBedButton] = await screen.findAllByRole('button', {
       name: 'Nuevo bancal'
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');

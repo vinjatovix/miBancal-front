@@ -36,6 +36,14 @@
   display: none;
 }
 
+.layout-top-bar .layout-top-bar__new-bed {
+  display: none;
+}
+
+.location-layout-page--fullscreen .layout-top-bar .layout-top-bar__new-bed {
+  display: inline-flex;
+}
+
 .location-layout-page--fullscreen .location-layout-page__workspace {
   flex: 1 1 auto;
   min-height: 0;
@@ -516,6 +524,10 @@
   .location-layout-page__header {
     display: none;
   }
+
+  .layout-top-bar .layout-top-bar__new-bed {
+    display: inline-flex;
+  }
 }
 
 @media (orientation: landscape) {
@@ -537,6 +549,10 @@
 @media (max-width: 768px), (pointer: coarse), (pointer: none) {
   .location-layout-page__header {
     display: none;
+  }
+
+  .layout-top-bar .layout-top-bar__new-bed {
+    display: inline-flex;
   }
 
   .location-layout-page {

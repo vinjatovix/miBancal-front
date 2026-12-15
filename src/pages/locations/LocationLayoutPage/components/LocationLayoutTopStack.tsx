@@ -41,6 +41,7 @@ export interface LocationLayoutTopStackProps {
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onDiscardPlanting: () => void;
   readonly onExportPdf: () => void;
+  readonly onCreateBed?: () => void;
   readonly onViewAnomalies?: () => void;
   readonly onDuplicateBed?: () => void;
   readonly duplicateDisabledReason?: string;
@@ -56,6 +57,7 @@ export default function LocationLayoutTopStack({
   onModeChange,
   onDiscardPlanting,
   onExportPdf,
+  onCreateBed,
   onViewAnomalies,
   onDuplicateBed,
   duplicateDisabledReason,
@@ -105,6 +107,7 @@ export default function LocationLayoutTopStack({
         onToggleNeighborSnap={editor.toggleNeighborSnap}
         onExportPdf={onExportPdf}
         exportDisabled={editor.placedBeds.length === 0}
+        onCreateBed={onCreateBed}
         isMobile={isMobile}
       />
 
