@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BedPdfExportModal from '../../../../../../src/pages/locations/LocationLayoutPage/components/BedPdfExportModal/BedPdfExportModal';
 import type { ResolvedBed } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
-import type { LocationLayoutResponse } from '../../../../../../src/types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { DEFAULT_ACTIVE_GRID_LAYERS } from '../../../../../../src/components/beds/visualizer/utils/bedGridConfig';
 import { toastStore } from '../../../../../../src/shared/toast/toastStore';
 import '../../../../../../src/i18n/messages/beds';
+import {
+  buildPdfLocationLayout,
+  buildResolvedBed
+} from '../../../../../fixtures/pdf/buildBedPdfExport';
 
 const exportMock = vi.fn();
 
@@ -16,44 +19,16 @@ vi.mock('../../../../../../src/services/pdf/bedPdfExport.service', () => ({
   exportLocationLayoutToPdf: (...args: unknown[]) => exportMock(...args)
 }));
 
-function buildLayout(): LocationLayoutResponse {
-  return {
-    location: {
-      id: 'loc-1',
-      name: 'Huerto Norte',
-      northAngle: 0,
-      width: 1000,
-      height: 800
-    },
-    placedBeds: [],
-    unplacedBeds: []
-  };
-}
-
-function buildBeds(): ResolvedBed[] {
-  return [
-    {
-      id: 'bed-1',
-      name: 'Bancal Sur',
-      width: 400,
-      height: 200,
-      shape: { kind: 'rectangle' },
-      position: { x: 0, y: 0 },
-      rotation: 0
-    }
-  ];
-}
-
 function buildModal(
   isOpen: boolean,
   onClose: () => void = vi.fn(),
-  placedBeds: ResolvedBed[] = buildBeds()
+  placedBeds: ResolvedBed[] = [buildResolvedBed()]
 ) {
   return (
     <BedPdfExportModal
       isOpen={isOpen}
       onClose={onClose}
-      layout={buildLayout()}
+      layout={buildPdfLocationLayout()}
       placedBeds={placedBeds}
       cropsByBed={new Map<string, readonly CropPlacementItem[]>()}
       effectiveNorthAngle={0}
@@ -64,7 +39,7 @@ function buildModal(
 
 function renderModal(
   onClose: () => void = vi.fn(),
-  placedBeds: ResolvedBed[] = buildBeds()
+  placedBeds: ResolvedBed[] = [buildResolvedBed()]
 ) {
   return render(buildModal(true, onClose, placedBeds));
 }

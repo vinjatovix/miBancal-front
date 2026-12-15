@@ -51,6 +51,7 @@ export interface LocationLayoutSummary {
   readonly northAngle: number | null;
   readonly width: number | null;
   readonly height: number | null;
+  readonly version: number;
 }
 
 export interface LocationLayoutResponse {

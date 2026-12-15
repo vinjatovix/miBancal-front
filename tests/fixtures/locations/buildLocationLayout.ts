@@ -69,6 +69,7 @@ export function buildLocationLayoutSummary(
     northAngle: 45,
     width: 1500,
     height: 1000,
+    version: 1,
     ...overrides
   };
 }
