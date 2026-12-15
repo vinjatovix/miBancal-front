@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
+import { t } from '../../../i18n/core/t';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
@@ -149,6 +150,9 @@ export default function LocationLayoutView({
     onFitToView: handleFitToView
   });
 
+  const hasPendingPlanting = isPlanting && placement.hasChanges;
+  const isSaving = editor.saving || placement.isSaving;
+
   const workspaceActions = resolveWorkspaceActions({
     editor,
     placement,
@@ -263,7 +267,13 @@ export default function LocationLayoutView({
         selectedBedId={selectedBedId}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}
-        dirty={editor.dirty}
+        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
+        pendingPrompt={t(
+          hasPendingPlanting
+            ? 'bed.placement.unsaved_message'
+            : 'bed.layout.discard_message'
+        )}
+        onDiscardPendingChanges={transitions.discardPendingChanges}
         onUpdated={() =>
           void queryClient.invalidateQueries({
             queryKey: locationKeys.layout(id)
@@ -286,7 +296,6 @@ export default function LocationLayoutView({
       />
 
       <LocationLayoutPlantingDialogs
-        hasUnsavedPlanting={isPlanting && placement.hasChanges}
         transitions={transitions}
         associations={associations}
       />

@@ -6,8 +6,10 @@ import {
   todayCivilDate
 } from '../../../../services/weatherQuery';
 import type { WeatherHistoryRange } from '../../../../types/Weather/Weather';
-
-export type LocationViewTab = 'plano' | 'clima' | 'plagas';
+import {
+  resolveLocationViewTab,
+  type LocationViewTab
+} from './locationTabNavigation';
 export type WeatherSubview = 'forecast' | 'history';
 export type WeatherDisplayMode = 'table' | 'chart';
 
@@ -34,9 +36,7 @@ function buildDefaultHistoryRange(): WeatherHistoryRange {
 
 export function useWeatherViewState(): UseWeatherViewStateReturn {
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab');
-  const activeTab: LocationViewTab =
-    tabParam === 'clima' || tabParam === 'plagas' ? tabParam : 'plano';
+  const activeTab = resolveLocationViewTab(searchParams.get('tab'));
 
   const [subview, setSubview] = useState<WeatherSubview>('forecast');
   const [forecastDays, setForecastDays] = useState(DEFAULT_FORECAST_DAYS);
