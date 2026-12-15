@@ -436,7 +436,11 @@ mismas reglas que SonarCloud: `assertions-in-tests`, `parameterized-tests`,
 (`checksVoidReturn.attributes: false`, como S6544), `no-restricted-syntax` para roles ARIA con
 elemento nativo (`group`, `region`, `link`… como S6819) y la regla propia `local/no-comments`
 (anti-patrón 16; admite solo directivas `eslint-*`, `@ts-expect-error` con motivo y
-`/// <reference>`). La deuda previa (100 violaciones en 64 archivos, ninguna de código nuevo)
+`/// <reference>`). Desde 2026-12-15 también `local/no-reexport` (prohíbe re-exportar fuera de
+un `index.ts(x)`: `export { x }` de un import, `export … from`, `export *` y `export default` de un
+import; cubre Sonar S7763 obligando a importar desde el módulo de origen), `no-unneeded-ternary`
+(`defaultAssignment: false`, como S6644) y `@typescript-eslint/prefer-optional-chain` (S6582). La
+deuda previa (100 violaciones en 64 archivos, ninguna de código nuevo)
 está congelada en `eslint-suppressions.json` (bulk suppressions nativas de ESLint): una
 violación nueva falla el lint y una suprimida que desaparece obliga a podar el archivo
 (`npx eslint . --prune-suppressions`). El archivo solo puede encoger.
