@@ -289,7 +289,7 @@ describe('holeSowing integration', () => {
       expect(screen.getByText('Golpe de semillas (3)')).toBeInTheDocument();
     });
 
-    const removeButtons = screen.getAllByRole('button', { name: 'Quitar' });
+    const removeButtons = screen.getAllByRole('button', { name: 'Borrar' });
     fireEvent.click(removeButtons[0]);
 
     await waitFor(() => {

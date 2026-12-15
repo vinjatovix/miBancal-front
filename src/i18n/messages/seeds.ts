@@ -75,8 +75,12 @@ export const seedsMessages = {
       mark_aria_label: 'Golpe de {count} semillas',
       panel_title: 'Golpe de semillas',
       seed_row: 'Semilla {number}',
-      remove_mistake: 'Quitar',
-      retire: 'Retirar',
+      remove_mistake: 'Borrar',
+      remove_mistake_description:
+        'Para una semilla sembrada por error. Se borra sin dejar rastro y no cuenta para la rotación.',
+      thin: 'Aclarar…',
+      thin_description:
+        'Para una plántula sobrante o una semilla que no germinó. Queda en el historial como muerta.',
       lot_label: 'Lote de semilla',
       lot_none: 'Ninguno',
       lots_loading: 'Cargando lotes…',

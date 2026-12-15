@@ -9,6 +9,7 @@ import type { CropRetirement } from '../../../types/PlantInstance/plantPlacement
 import {
   validateCropRetirement,
   type CropRetirementErrors,
+  type CropRetirementKind,
   type CropRetirementPlan,
   type CropRetirementReason
 } from './cropRetirementPlan';
@@ -27,8 +28,30 @@ export interface CropRetirementDialogProps extends CropRetirementFormProps {
 
 const REASONS: readonly CropRetirementReason[] = ['harvested', 'dead'];
 
+interface RetirementCopy {
+  readonly dayLabel: I18nKey;
+  readonly warning: I18nKey;
+  readonly confirm: I18nKey;
+}
+
+const COPY_BY_KIND: Record<CropRetirementKind, RetirementCopy> = {
+  endOfCycle: {
+    dayLabel: 'bed.layout.retire_end_day_label',
+    warning: 'bed.layout.retire_warning',
+    confirm: 'bed.layout.retire_confirm'
+  },
+  thinning: {
+    dayLabel: 'bed.layout.thin_day_label',
+    warning: 'bed.layout.thin_warning',
+    confirm: 'bed.layout.thin_confirm'
+  }
+};
+
 function retirementTitle(plan: CropRetirementPlan): string {
   const [first] = plan.toRemove;
+  if (plan.kind === 'thinning') {
+    return t('bed.layout.thin_title', { name: first.commonName });
+  }
   return plan.toRemove.length === 1
     ? t('bed.layout.retire_title', { name: first.commonName })
     : t('bed.layout.retire_title_many', { count: plan.toRemove.length });
@@ -121,7 +144,7 @@ function EndDayField({
   return (
     <div className="crop-retirement-dialog__field">
       <label htmlFor={inputId} className="crop-retirement-dialog__label">
-        {t('bed.layout.retire_end_day_label')}
+        {t(COPY_BY_KIND[plan.kind].dayLabel)}
       </label>
       <input
         ref={inputRef}
@@ -157,6 +180,7 @@ function CropRetirementForm({
   const [errors, setErrors] = useState<CropRetirementErrors>({});
   const firstRadioRef = useRef<HTMLInputElement>(null);
   const dayRef = useRef<HTMLInputElement>(null);
+  const copy = COPY_BY_KIND[plan.kind];
 
   const confirm = () => {
     const result = validateCropRetirement({ reason, endedAt }, plan);
@@ -173,9 +197,9 @@ function CropRetirementForm({
       isOpen
       variant="warning"
       title={retirementTitle(plan)}
-      warningText={t('bed.layout.retire_warning')}
+      warningText={t(copy.warning)}
       describedByWarning
-      confirmText={t('bed.layout.retire_confirm')}
+      confirmText={t(copy.confirm)}
       cancelText={t('bed.layout.retire_cancel')}
       onConfirm={confirm}
       onCancel={onCancel}
@@ -191,15 +215,21 @@ function CropRetirementForm({
           oneKey="bed.layout.retire_future_excluded_one"
           manyKey="bed.layout.retire_future_excluded"
         />
-        <ReasonField
-          reason={reason}
-          hasError={errors.reason !== undefined}
-          firstRadioRef={firstRadioRef}
-          onChange={(next) => {
-            setReason(next);
-            setErrors(({ endedAt: dayError }) => ({ endedAt: dayError }));
-          }}
-        />
+        {plan.kind === 'thinning' ? (
+          <p className="crop-retirement-dialog__note">
+            {t('bed.layout.thin_note')}
+          </p>
+        ) : (
+          <ReasonField
+            reason={reason}
+            hasError={errors.reason !== undefined}
+            firstRadioRef={firstRadioRef}
+            onChange={(next) => {
+              setReason(next);
+              setErrors(({ endedAt: dayError }) => ({ endedAt: dayError }));
+            }}
+          />
+        )}
         <EndDayField
           plan={plan}
           endedAt={endedAt}

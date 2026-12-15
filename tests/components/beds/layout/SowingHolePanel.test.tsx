@@ -27,7 +27,7 @@ describe('SowingHolePanel', () => {
 
   it('lists each seed and calls onRemoveSeed for unsaved seed', () => {
     const onRemoveSeed = vi.fn();
-    const onRetireSeed = vi.fn();
+    const onThinSeed = vi.fn();
     const seeds: readonly SowingHoleSeedItem[] = [
       { id: 's1', number: 1, isSaved: false },
       { id: 's2', number: 2, isSaved: true }
@@ -38,19 +38,19 @@ describe('SowingHolePanel', () => {
         count={2}
         seeds={seeds}
         onRemoveSeed={onRemoveSeed}
-        onRetireSeed={onRetireSeed}
+        onThinSeed={onThinSeed}
       />
     );
 
     expect(screen.getByText('Semilla 1')).toBeInTheDocument();
     expect(screen.getByText('Semilla 2')).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Quitar' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Borrar' })[0]);
     expect(onRemoveSeed).toHaveBeenCalledWith('s1');
-    expect(screen.getAllByRole('button', { name: 'Retirar' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Aclarar…' })).toHaveLength(1);
   });
 
-  it('offers both Quitar and Retirar on a saved seed', () => {
+  it('offers both Borrar and Aclarar on a saved seed', () => {
     const onRemoveSeed = vi.fn();
 
     render(
@@ -61,14 +61,16 @@ describe('SowingHolePanel', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar' }));
     expect(onRemoveSeed).toHaveBeenCalledWith('s1');
-    expect(screen.getByRole('button', { name: 'Retirar' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Aclarar…' })
+    ).toBeInTheDocument();
   });
 
-  it('calls onRetireSeed when clicking Retirar on a saved seed', () => {
+  it('calls onThinSeed when clicking Aclarar on a saved seed', () => {
     const onRemoveSeed = vi.fn();
-    const onRetireSeed = vi.fn();
+    const onThinSeed = vi.fn();
     const seeds: readonly SowingHoleSeedItem[] = [
       { id: 's1', number: 1, isSaved: true }
     ];
@@ -78,12 +80,32 @@ describe('SowingHolePanel', () => {
         count={1}
         seeds={seeds}
         onRemoveSeed={onRemoveSeed}
-        onRetireSeed={onRetireSeed}
+        onThinSeed={onThinSeed}
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar' }));
-    expect(onRetireSeed).toHaveBeenCalledWith('s1');
+    fireEvent.click(screen.getByRole('button', { name: 'Aclarar…' }));
+    expect(onThinSeed).toHaveBeenCalledWith('s1');
+  });
+
+  it('explains what each action leaves in the record', () => {
+    render(
+      <SowingHolePanel
+        count={1}
+        seeds={[{ id: 's1', number: 1, isSaved: true }]}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Borrar' })
+    ).toHaveAccessibleDescription(
+      'Para una semilla sembrada por error. Se borra sin dejar rastro y no cuenta para la rotación.'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Aclarar…' })
+    ).toHaveAccessibleDescription(
+      'Para una plántula sobrante o una semilla que no germinó. Queda en el historial como muerta.'
+    );
   });
 
   it('shows seed lot label when seedLotId is provided and loaded', () => {

@@ -15,6 +15,7 @@ const future = buildCropPlacementItem({
   enteredAt: '2026-12-20'
 });
 const HARVESTED = { reason: 'harvested', endedAt: '2026-12-06' } as const;
+const DEAD = { reason: 'dead', endedAt: '2026-12-06' } as const;
 
 function setup(initialCrops: readonly CropPlacementItem[]) {
   const removeCrops = vi.fn();
@@ -185,7 +186,7 @@ describe('useLayoutCropRetirement', () => {
     expect(removeCrops).toHaveBeenCalledWith(['c1'], HARVESTED);
   });
 
-  it('openFor retires only specified crops and keeps the provided keep set selected', () => {
+  it('openThinning removes only the given seed as dead and keeps the provided keep set selected', () => {
     const cropToRetire = buildCropPlacementItem({
       id: 'r1',
       enteredAt: '2026-03-01'
@@ -204,14 +205,16 @@ describe('useLayoutCropRetirement', () => {
       })
     );
 
-    act(() => result.current.openFor([cropToRetire], new Set(['k1'])));
-    act(() => result.current.confirm(HARVESTED));
+    act(() => result.current.openThinning(cropToRetire, new Set(['k1'])));
+    expect(result.current.plan.kind).toBe('thinning');
+    expect(result.current.plan.proposedReason).toBe('dead');
+    act(() => result.current.confirm(DEAD));
 
-    expect(removeCrops).toHaveBeenCalledWith(['r1'], HARVESTED);
+    expect(removeCrops).toHaveBeenCalledWith(['r1'], DEAD);
     expect(selectCropIds).toHaveBeenCalledWith(new Set(['k1']));
   });
 
-  it('openFor retires a single seed without dragging the rest of its hole', () => {
+  it('openThinning thins a single seed without dragging the rest of its hole', () => {
     const seedbed: PlantingBed = {
       id: 'bed-seedbed',
       name: 'Semillero',
@@ -239,10 +242,10 @@ describe('useLayoutCropRetirement', () => {
       })
     );
 
-    act(() => result.current.openFor([first], new Set(['s2'])));
+    act(() => result.current.openThinning(first, new Set(['s2'])));
     expect(result.current.plan.toRemove).toEqual([first]);
-    act(() => result.current.confirm(HARVESTED));
+    act(() => result.current.confirm(DEAD));
 
-    expect(removeCrops).toHaveBeenCalledExactlyOnceWith(['s1'], HARVESTED);
+    expect(removeCrops).toHaveBeenCalledExactlyOnceWith(['s1'], DEAD);
   });
 });
