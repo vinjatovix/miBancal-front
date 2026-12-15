@@ -44,6 +44,60 @@ describe('useBedViewport', () => {
     expect(result.current.zoom).toBe(5);
   });
 
+  it('lets zoomIn reach a raised maximum zoom', () => {
+    const { result } = renderHook(() => useBedViewport());
+
+    act(() => result.current.setMaxZoom(12));
+    act(() => {
+      for (let i = 0; i < 30; i++) {
+        result.current.zoomIn();
+      }
+    });
+
+    expect(result.current.zoom).toBe(12);
+  });
+
+  it('caps wheel zoom at the raised maximum zoom', () => {
+    const { result } = renderHook(() => useBedViewport());
+    const svg = {
+      getBoundingClientRect: () => ({
+        left: 0,
+        top: 0,
+        width: 800,
+        height: 600
+      })
+    } as unknown as SVGSVGElement;
+
+    act(() => result.current.setMaxZoom(8));
+    act(() => {
+      for (let i = 0; i < 60; i++) {
+        result.current.onWheel({
+          preventDefault: () => {},
+          deltaY: -100,
+          clientX: 400,
+          clientY: 300,
+          currentTarget: svg
+        } as unknown as React.WheelEvent<SVGSVGElement>);
+      }
+    });
+
+    expect(result.current.zoom).toBe(8);
+  });
+
+  it('brings the zoom down when the maximum drops below it', () => {
+    const { result } = renderHook(() => useBedViewport());
+
+    act(() => result.current.setMaxZoom(10));
+    act(() => {
+      for (let i = 0; i < 30; i++) {
+        result.current.zoomIn();
+      }
+    });
+    act(() => result.current.setMaxZoom(6));
+
+    expect(result.current.zoom).toBe(6);
+  });
+
   it('clamps zoom level to minimum bound of 0.25', () => {
     const { result } = renderHook(() => useBedViewport());
 

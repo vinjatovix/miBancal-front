@@ -33,6 +33,7 @@ export interface LocationPlacementLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly pxPerCm: number;
+  readonly isSowing?: boolean;
   readonly selectedCropId: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly preview: LocationPlacementPreview | null;
@@ -64,6 +65,7 @@ export default function LocationPlacementLayer({
   beds,
   cropsByBed,
   pxPerCm,
+  isSowing = false,
   selectedCropId,
   selectedCropIds = new Set<string>(),
   preview,
@@ -82,7 +84,7 @@ export default function LocationPlacementLayer({
   onCropPointerMove,
   onCropPointerUp
 }: LocationPlacementLayerProps): JSX.Element {
-  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
+  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm, isSowing);
   return (
     <g
       className="location-placement-layer"
@@ -96,10 +98,7 @@ export default function LocationPlacementLayer({
         const groupMove =
           groupMovePreview?.bedId === bed.id ? groupMovePreview : null;
         const showBounding = Boolean(
-          !groupMove &&
-          boundingBox &&
-          boundingBoxBedId &&
-          boundingBoxBedId === bed.id
+          !groupMove && boundingBox && boundingBoxBedId === bed.id
         );
         const showMarquee = marqueeBox && marqueeBedId === bed.id;
 

@@ -29,7 +29,8 @@ function buildViewport(): BedViewportState {
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
-    onWheel: vi.fn()
+    onWheel: vi.fn(),
+    setMaxZoom: vi.fn()
   };
 }
 
@@ -55,6 +56,22 @@ const BEDS: readonly ResolvedBed[] = [
 ];
 
 describe('LocationLayoutCanvas', () => {
+  it('raises the zoom limit so a centimetre can span 20 pixels', () => {
+    const viewport = buildViewport();
+
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={viewport}
+      />
+    );
+
+    expect(viewport.setMaxZoom).toHaveBeenLastCalledWith(50);
+  });
+
   it('renders an accessible group with the provided label', () => {
     render(
       <LocationLayoutCanvas

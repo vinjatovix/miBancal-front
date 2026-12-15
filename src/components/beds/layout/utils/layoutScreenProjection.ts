@@ -15,8 +15,16 @@ interface ParsedViewBox {
   readonly height: number;
 }
 
+export const DEFAULT_MAX_ZOOM = 5;
+const MAX_PX_PER_CM = 20;
+
 function isPositive(value: number): boolean {
   return Number.isFinite(value) && value > 0;
+}
+
+export function layoutMaxZoom(basePxPerCm: number): number {
+  if (!isPositive(basePxPerCm)) return DEFAULT_MAX_ZOOM;
+  return Math.max(DEFAULT_MAX_ZOOM, MAX_PX_PER_CM / basePxPerCm);
 }
 
 function parseViewBox(viewBox: string): ParsedViewBox | null {

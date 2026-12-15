@@ -137,6 +137,9 @@ export default function LocationLayoutWorkspace({
           selectedCropId={placement.selectedCropId}
           selectedCropIds={placement.selectedCropIds}
           toolMode={placement.toolMode}
+          isSowing={
+            placement.activePlantId !== null && placement.toolMode !== 'select'
+          }
           brushDirectrix={placement.brush.directrix}
           brushCandidates={placement.brush.candidates}
           isBrushDrawing={placement.brush.isDrawing}
