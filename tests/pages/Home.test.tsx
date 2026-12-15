@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
+import { coreMessages } from '../../src/i18n/messages/core';
 import Home from '../../src/pages/Home';
 
 function renderHome() {
@@ -22,6 +23,24 @@ describe('Home Page', () => {
     const emailLink = screen.getByRole('link', { name: 'hola@mibancal.app' });
     expect(emailLink).toBeInTheDocument();
     expect(emailLink).toHaveAttribute('href', 'mailto:hola@mibancal.app');
+  });
+
+  it('invites to write in plural before the contact email', () => {
+    renderHome();
+
+    const emailLink = screen.getByRole('link', { name: 'hola@mibancal.app' });
+    expect(emailLink.parentElement).toHaveTextContent(
+      /^Escríbenos a hola@mibancal\.app$/
+    );
+  });
+
+  it('keeps the app information texts free of first person singular', () => {
+    const singular =
+      /(^|[^\p{L}])(escríbeme|me|mi|mío|yo|soy|estoy)(?!\p{L})/iu;
+
+    for (const text of Object.values(coreMessages.app.info)) {
+      expect(text).not.toMatch(singular);
+    }
   });
 
   it('does not render github issues links', () => {
