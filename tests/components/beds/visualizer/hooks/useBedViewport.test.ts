@@ -32,6 +32,43 @@ describe('useBedViewport', () => {
     expect(result.current.zoom).toBeLessThan(1);
   });
 
+  it('keeps the plan point at the centre of the view fixed on zoomIn and zoomOut', () => {
+    const { result } = renderHook(() => useBedViewport());
+
+    act(() => result.current.setMaxZoom(40));
+    act(() => {
+      result.current.animateTo({ zoom: 8, panX: -400, panY: 240 }, 0);
+    });
+    act(() => result.current.zoomIn());
+
+    expect(result.current.zoom).toBe(10);
+    expect(result.current.panX).toBeCloseTo(-500, 5);
+    expect(result.current.panY).toBeCloseTo(300, 5);
+
+    act(() => result.current.zoomOut());
+
+    expect(result.current.zoom).toBe(8);
+    expect(result.current.panX).toBeCloseTo(-400, 5);
+    expect(result.current.panY).toBeCloseTo(240, 5);
+  });
+
+  it('scales the pan only as much as the zoom moves when the maximum caps it', () => {
+    const { result } = renderHook(() => useBedViewport());
+
+    act(() => result.current.setMaxZoom(9));
+    act(() => {
+      result.current.animateTo({ zoom: 8, panX: -400, panY: 240 }, 0);
+    });
+    act(() => {
+      result.current.zoomIn();
+      result.current.zoomIn();
+    });
+
+    expect(result.current.zoom).toBe(9);
+    expect(result.current.panX).toBeCloseTo(-450, 5);
+    expect(result.current.panY).toBeCloseTo(270, 5);
+  });
+
   it('clamps zoom level to maximum bound of 5.0', () => {
     const { result } = renderHook(() => useBedViewport());
 
