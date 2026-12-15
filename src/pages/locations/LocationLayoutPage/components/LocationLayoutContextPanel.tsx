@@ -42,7 +42,7 @@ export default function LocationLayoutContextPanel({
     panelContent = (
       <PlantPlacementPalette
         isOpen
-        onClose={() => setCatalogDismissed(true)}
+        onClose={isMobile ? () => setCatalogDismissed(true) : undefined}
         onSelectPlant={(plant) => {
           placement.selectPalettePlant(plant);
           if (isMobile) {
