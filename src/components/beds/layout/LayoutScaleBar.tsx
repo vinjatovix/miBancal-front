@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 
+import { viewBoxPixelScale } from './utils/layoutScreenProjection';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 
 import './layoutScaleBar.css';
@@ -14,14 +15,6 @@ const TARGET_PX = 120;
 interface Size {
   readonly width: number;
   readonly height: number;
-}
-
-function parseViewBox(viewBox: string): Size | null {
-  const [, , width, height] = viewBox.split(/\s+/).map(Number);
-  if (![width, height].every((value) => Number.isFinite(value) && value > 0)) {
-    return null;
-  }
-  return { width, height };
 }
 
 function gridMultipleCm(raw: number): number {
@@ -68,12 +61,7 @@ export default function LayoutScaleBar({
     return () => observer.disconnect();
   }, []);
 
-  const parsed = parseViewBox(viewBox);
-  const pxPerViewBoxUnit =
-    parsed && size.width > 0 && size.height > 0
-      ? Math.min(size.width / parsed.width, size.height / parsed.height)
-      : 0;
-  const pxPerCm = pxPerViewBoxUnit * zoom;
+  const pxPerCm = viewBoxPixelScale(viewBox, size) * zoom;
 
   const hasScale = Number.isFinite(pxPerCm) && pxPerCm > 0;
   const lengthCm = hasScale ? gridMultipleCm(TARGET_PX / pxPerCm) : 0;
