@@ -8,10 +8,8 @@ import PlantCard from '../../../../src/pages/plants/PlantCard/PlantCard';
 import { getBookmarkedPlantIds } from '../../../../src/services/bookmarks.service';
 import { capitalizeFirstLetter } from '../../../../src/shared/utils/capitalizeFirstLetter';
 import { clearStoredToken } from '../../../../src/shared/auth/session';
-import type {
-  Plant,
-  PlantEcologicalTraits
-} from '../../../../src/types/Plants/Plant';
+import type { Plant } from '../../../../src/types/Plants/Plant';
+import type { PlantEcologicalTraits } from '../../../../src/types/Plants/PlantMutation';
 import {
   buildPlantListItem,
   buildPlantListItemWithEcological

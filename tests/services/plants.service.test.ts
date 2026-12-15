@@ -14,7 +14,7 @@ import { PreconditionFailedError } from '../../src/shared/errors/PreconditionFai
 import type {
   CreatePlantRequest,
   UpdatePlantRequest
-} from '../../src/types/Plants/Plant';
+} from '../../src/types/Plants/PlantMutation';
 import { buildPlant } from '../fixtures/plants/buildPlant';
 import { listPlantsResponse } from '../fixtures/plants/listPlants';
 import { validateRequest } from '../contract/openApiContract';

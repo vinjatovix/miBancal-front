@@ -19,12 +19,6 @@ import {
   type VideoResourceFormItem
 } from '../../../shared/types/ResourceFormItem';
 
-export type {
-  ArticleResourceFormItem,
-  ImageResourceFormItem,
-  VideoResourceFormItem
-};
-
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESOURCE_URL_REGEX = /^https?:\/\//;
 

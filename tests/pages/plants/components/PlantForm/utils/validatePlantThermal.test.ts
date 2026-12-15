@@ -1,5 +1,5 @@
 import { validatePlantThermal } from '../../../../../../src/pages/plants/components/PlantForm/utils/validatePlantThermal';
-import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 import type {
   PlantFormState,
   ThermalFormState,

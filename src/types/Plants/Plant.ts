@@ -146,12 +146,3 @@ export type PlantLifecycle = Plant['traits']['lifecycle'];
 export type LightType = Plant['knowledge']['light']['type'];
 
 export type SowingMethod = keyof Plant['phenology']['sowing']['methods'];
-
-export type {
-  CreatePlantRequest,
-  PartialRange,
-  PlantEcologicalTraits,
-  PlantResourceInput,
-  RootSystem,
-  UpdatePlantRequest
-} from './PlantMutation';

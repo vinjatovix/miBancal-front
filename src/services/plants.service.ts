@@ -3,12 +3,14 @@ import type { PaginatedResponse } from '../types/api';
 import type { PaginationParams } from '../types/Pagination';
 import type { PlantLayoutInfo } from '../types/Plants/PlantLayoutInfo';
 import type {
-  CreatePlantRequest,
   FamilyPlantItem,
   Plant,
-  PlantListItem,
-  UpdatePlantRequest
+  PlantListItem
 } from '../types/Plants/Plant';
+import type {
+  CreatePlantRequest,
+  UpdatePlantRequest
+} from '../types/Plants/PlantMutation';
 import { apiFetch, apiFetchWithMeta } from './api';
 import { readAllInBatches, type BatchGroup } from './batchRead';
 import { PAGINATION_LIMIT_MAX, PAGINATION_QUERY_KEYS } from './listQuery';
@@ -26,8 +28,6 @@ import {
   type PlantListRequest,
   type PlantSort
 } from './plantListQuery';
-
-export type { PlantFilterParams };
 
 type FilterValue = PlantFilterParams[keyof PlantFilterParams];
 

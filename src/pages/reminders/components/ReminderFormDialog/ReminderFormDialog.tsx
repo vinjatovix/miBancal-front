@@ -33,8 +33,6 @@ import ReminderTaskFields from './ReminderTaskFields';
 
 import './reminderFormDialog.css';
 
-export type { ReminderFormLookup };
-
 export interface ReminderFormDialogProps {
   readonly dialog: ReminderDialogState;
   readonly lookup?: ReminderFormLookup;

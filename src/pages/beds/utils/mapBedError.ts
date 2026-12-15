@@ -1,10 +1,7 @@
 import { ApiError } from '../../../shared/errors/ApiError';
 import { parseSpatialConflict } from '../../../shared/errors/spatialConflict';
-import type {
-  BedFormErrors,
-  BedFormField,
-  BedFormShapeKind
-} from './validateBedForm';
+import type { BedFormErrors, BedFormField } from './validateBedForm';
+import type { BedFormShapeKind } from './bedFormShape';
 
 const CONFLICT_STATUS = 409;
 const VALIDATION_STATUS = 400;

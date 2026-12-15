@@ -12,13 +12,12 @@ import {
   LIST_LABEL_KEYS,
   LIST_PLACEHOLDER_KEYS
 } from './utils/anomalyTextListKeys';
+import type { AnomalyFormMode, AnomalyFormState } from './types';
 import type {
-  AnomalyFormMode,
-  AnomalyFormState,
   ArticleResourceFormItem,
   ImageResourceFormItem,
   VideoResourceFormItem
-} from './types';
+} from '../../../../shared/types/ResourceFormItem';
 
 interface Props {
   readonly mode: AnomalyFormMode;

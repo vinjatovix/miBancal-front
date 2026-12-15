@@ -6,9 +6,9 @@ import {
   anomalyToFormState,
   formStateToCreateAnomalyRequest,
   formStateToUpdateAnomalyRequest,
-  initialAnomalyFormState,
-  normalizeAnomalyApiErrors
+  initialAnomalyFormState
 } from '../../../../../src/pages/anomalies/components/AnomalyForm/utils/anomalyFormMappers';
+import { normalizeAnomalyApiErrors } from '../../../../../src/pages/anomalies/components/AnomalyForm/utils/anomalyApiErrors';
 import { buildAnomaly } from '../../../../fixtures/anomalies/buildAnomaly';
 
 function validState(

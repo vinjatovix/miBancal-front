@@ -1,5 +1,5 @@
 import type { ResolvedBed } from '../../../src/components/beds/layout/utils/layoutTypes';
-import type { ExportLocationPdfParams } from '../../../src/services/pdf/bedPdfExport.service';
+import type { ExportLocationPdfParams } from '../../../src/services/pdf/bedPdfPayloadBuilder';
 import type { BedPdfExportOptions } from '../../../src/types/Export/BedPdfExport';
 import type { LocationLayoutResponse } from '../../../src/types/Location/LocationLayout';
 

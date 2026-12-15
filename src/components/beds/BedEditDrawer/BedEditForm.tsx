@@ -10,11 +10,13 @@ import { buildBedPatch } from '../../../pages/beds/utils/buildBedPatch';
 import { mapBedError } from '../../../pages/beds/utils/mapBedError';
 import {
   validateBedForm,
-  type BedFormData,
   type BedFormErrors,
-  type BedFormField,
-  type BedFormShapeKind
+  type BedFormField
 } from '../../../pages/beds/utils/validateBedForm';
+import type {
+  BedFormData,
+  BedFormShapeKind
+} from '../../../pages/beds/utils/bedFormShape';
 import Button from '../../../shared/components/Button/Button';
 import { useToast } from '../../../shared/toast/useToast';
 import type { Bed, UpdateBedRequest } from '../../../types/Bed/Bed';

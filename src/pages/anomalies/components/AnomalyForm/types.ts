@@ -9,12 +9,6 @@ import type {
   VideoResourceFormItem
 } from '../../../../shared/types/ResourceFormItem';
 
-export type {
-  ArticleResourceFormItem,
-  ImageResourceFormItem,
-  VideoResourceFormItem
-};
-
 export interface SupportResourceFormItem {
   readonly id: string;
   readonly url: string;

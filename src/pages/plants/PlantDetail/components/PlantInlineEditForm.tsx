@@ -17,12 +17,12 @@ import { PlantNotesSection } from '../../components/PlantForm/PlantNotesSection'
 import { PlantPhenologySection } from '../../components/PlantForm/PlantPhenologySection';
 import { PlantResourcesSection } from '../../components/PlantForm/PlantResourcesSection';
 import { PlantTraitsSection } from '../../components/PlantForm/PlantTraitsSection';
+import { canonicalPlantToFormState } from '../../components/PlantForm/utils/plantFormStateMappers';
 import {
-  canonicalPlantToFormState,
   focusFirstPlantError,
-  formStateToUpdatePlantRequest,
   handlePlantSubmitError
-} from '../../components/PlantForm/utils/plantFormMappers';
+} from '../../components/PlantForm/utils/normalizePlantApiErrors';
+import { formStateToUpdatePlantRequest } from '../../components/PlantForm/utils/plantFormRequestMappers';
 import { NO_ANOMALIES } from '../../components/PlantForm/utils/plantFormAnomalyMapper';
 import { useDeletePlant } from '../../hooks/useDeletePlant';
 import { useUpdatePlant } from '../../hooks/useUpdatePlant';

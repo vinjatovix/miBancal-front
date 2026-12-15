@@ -11,10 +11,10 @@ import {
 import { buildCreateBedRequest } from '../../../pages/beds/utils/buildCreateBedRequest';
 import {
   validateBedForm,
-  type BedFormData,
   type BedFormErrors,
   type BedFormField
 } from '../../../pages/beds/utils/validateBedForm';
+import type { BedFormData } from '../../../pages/beds/utils/bedFormShape';
 import type { KnownBedShapeKind } from '../../../types/Bed/BedShape';
 import BedEditField from '../BedEditDrawer/BedEditField';
 import BedClassificationFields from '../BedForm/BedClassificationFields';

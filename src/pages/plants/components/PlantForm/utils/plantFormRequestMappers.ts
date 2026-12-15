@@ -1,8 +1,8 @@
+import type { Plant } from '../../../../../types/Plants/Plant';
 import type {
   CreatePlantRequest,
-  Plant,
   UpdatePlantRequest
-} from '../../../../../types/Plants/Plant';
+} from '../../../../../types/Plants/PlantMutation';
 import type { PlantFormState } from '../types';
 import {
   buildCreateAnomalies,

@@ -5,8 +5,6 @@ import type { BedGridLayerKey } from '../../visualizer/utils/bedGridConfig';
 
 export type LayoutMode = 'read' | 'position' | 'plants';
 
-export type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
-
 export type GridLayerKey = BedGridLayerKey;
 
 export interface AnchorPoint {

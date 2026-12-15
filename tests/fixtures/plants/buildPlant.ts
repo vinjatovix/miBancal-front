@@ -1,8 +1,6 @@
 import type { PlantFamilyRef } from '../../../src/types/FamilySummary';
-import type {
-  Plant,
-  PlantEcologicalTraits
-} from '../../../src/types/Plants/Plant';
+import type { Plant } from '../../../src/types/Plants/Plant';
+import type { PlantEcologicalTraits } from '../../../src/types/Plants/PlantMutation';
 import type { PlantThermal } from '../../../src/types/Plants/PlantThermal';
 import { listPlantsResponse } from './listPlants';
 

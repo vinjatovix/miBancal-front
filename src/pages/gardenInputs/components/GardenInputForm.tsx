@@ -12,12 +12,14 @@ import {
 } from '../../../types/GardenInput/GardenInput';
 import {
   validateGardenInputForm,
-  type ArticleResourceFormItem,
   type GardenInputFormErrors,
-  type GardenInputFormValues,
-  type ImageResourceFormItem,
-  type VideoResourceFormItem
+  type GardenInputFormValues
 } from '../utils/gardenInputValidation';
+import type {
+  ArticleResourceFormItem,
+  ImageResourceFormItem,
+  VideoResourceFormItem
+} from '../../../shared/types/ResourceFormItem';
 import RecipeFormSection from './RecipeFormSection';
 import ResourcesFormSection from './ResourcesFormSection';
 

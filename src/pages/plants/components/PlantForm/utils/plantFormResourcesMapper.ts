@@ -1,7 +1,5 @@
-import type {
-  Plant,
-  PlantResourceInput
-} from '../../../../../types/Plants/Plant';
+import type { Plant } from '../../../../../types/Plants/Plant';
+import type { PlantResourceInput } from '../../../../../types/Plants/PlantMutation';
 import type { PlantFormState } from '../types';
 
 export function buildResources(state: PlantFormState): PlantResourceInput[] {

@@ -6,8 +6,6 @@ import type { ViewMode } from './viewMode';
 
 import './viewModeToggle.css';
 
-export type { ViewMode } from './viewMode';
-
 function segmentClass(active: boolean): string {
   return active
     ? 'view-toggle__segment view-toggle__segment--active'

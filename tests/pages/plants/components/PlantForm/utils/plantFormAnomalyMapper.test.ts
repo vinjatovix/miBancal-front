@@ -6,7 +6,7 @@ import {
   filterAnomalyOptions,
   findRetiredSlugs
 } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormAnomalyMapper';
-import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormMappers';
+import { initialPlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/utils/plantFormStateMappers';
 import type { PlantFormState } from '../../../../../../src/pages/plants/components/PlantForm/types';
 import {
   buildAnomalySummary,

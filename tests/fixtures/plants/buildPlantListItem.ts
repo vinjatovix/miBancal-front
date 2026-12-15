@@ -1,7 +1,5 @@
-import type {
-  PlantEcologicalTraits,
-  PlantListItem
-} from '../../../src/types/Plants/Plant';
+import type { PlantListItem } from '../../../src/types/Plants/Plant';
+import type { PlantEcologicalTraits } from '../../../src/types/Plants/PlantMutation';
 import { buildPlant } from './buildPlant';
 
 export function buildPlantListItem(

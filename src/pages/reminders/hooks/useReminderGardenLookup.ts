@@ -22,8 +22,6 @@ import {
   type CropOption
 } from '../utils/gardenLookup';
 
-export type { BedOption, CropGroup, CropOption };
-
 export type GardenLookupStatus = 'loading' | 'error' | 'success';
 
 export interface GardenLookup {

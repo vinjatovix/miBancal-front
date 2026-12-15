@@ -4,13 +4,11 @@ import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import {
   SIZE_FIELDS_BY_SHAPE,
+  type BedFormData,
+  type BedFormShapeKind,
   type BedSizeField
 } from '../../../pages/beds/utils/bedFormShape';
-import type {
-  BedFormData,
-  BedFormErrors,
-  BedFormShapeKind
-} from '../../../pages/beds/utils/validateBedForm';
+import type { BedFormErrors } from '../../../pages/beds/utils/validateBedForm';
 import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';

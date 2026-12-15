@@ -1,4 +1,3 @@
-export type { EvaluatedSearchTerm, SearchTermKind } from '../../../types/users';
 import type { EvaluatedSearchTerm } from '../../../types/users';
 
 export function detectSearchQuery(raw: string): EvaluatedSearchTerm {

@@ -3,27 +3,50 @@ import { describe, expect, it } from 'vitest';
 
 import { MonthChips } from '../../../../src/shared/components/MonthChips/MonthChips';
 
+const SHORT_NAMES = [
+  'Ene',
+  'Feb',
+  'Mar',
+  'Abr',
+  'May',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dic'
+];
+
+const LONG_NAMES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+];
+
 describe('MonthChips', () => {
-  it('renders all twelve month chips with accessible labels', () => {
+  it('announces the full month names only to assistive technology', () => {
     render(<MonthChips months={[4, 5]} hemisphere="north" />);
 
-    const months = [
-      'enero',
-      'febrero',
-      'marzo',
-      'abril',
-      'mayo',
-      'junio',
-      'julio',
-      'agosto',
-      'septiembre',
-      'octubre',
-      'noviembre',
-      'diciembre'
-    ];
+    for (const name of LONG_NAMES) {
+      expect(screen.getByText(name)).toHaveClass('sr-only');
+    }
+  });
 
-    for (const name of months) {
-      expect(screen.getByText(name)).toBeInTheDocument();
+  it('hides the abbreviations from assistive technology', () => {
+    render(<MonthChips months={[4, 5]} hemisphere="north" />);
+
+    for (const name of SHORT_NAMES) {
+      expect(screen.getByText(name)).toHaveAttribute('aria-hidden', 'true');
     }
   });
 
@@ -54,5 +77,13 @@ describe('MonthChips', () => {
     expect(activeChips).toHaveLength(2);
     expect(activeChips[0]?.textContent).toContain('enero');
     expect(activeChips[1]?.textContent).toContain('diciembre');
+  });
+
+  it('ignores a month out of range', () => {
+    const { container } = render(
+      <MonthChips months={[13]} hemisphere="north" />
+    );
+
+    expect(container.querySelectorAll('.month-chip--active')).toHaveLength(0);
   });
 });

@@ -16,10 +16,10 @@ import { PlantResourcesSection } from './components/PlantForm/PlantResourcesSect
 import { PlantTraitsSection } from './components/PlantForm/PlantTraitsSection';
 import {
   focusFirstPlantError,
-  formStateToCreatePlantRequest,
-  handlePlantSubmitError,
-  initialPlantFormState
-} from './components/PlantForm/utils/plantFormMappers';
+  handlePlantSubmitError
+} from './components/PlantForm/utils/normalizePlantApiErrors';
+import { formStateToCreatePlantRequest } from './components/PlantForm/utils/plantFormRequestMappers';
+import { initialPlantFormState } from './components/PlantForm/utils/plantFormStateMappers';
 import { NO_ANOMALIES } from './components/PlantForm/utils/plantFormAnomalyMapper';
 import { useCreatePlant } from './hooks/useCreatePlant';
 
