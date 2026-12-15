@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import {
   planCropRetirement,
+  planSeedThinning,
   type CropRetirementPlan
 } from '../../../../components/beds/layout/cropRetirementPlan';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
@@ -24,8 +25,8 @@ export interface LayoutCropRetirement {
   readonly isOpen: boolean;
   readonly plan: CropRetirementPlan;
   readonly open: () => void;
-  readonly openFor: (
-    crops: readonly CropPlacementItem[],
+  readonly openThinning: (
+    seed: CropPlacementItem,
     keep?: ReadonlySet<string>
   ) => void;
   readonly confirm: (retirement: CropRetirement) => void;
@@ -57,9 +58,9 @@ export function useLayoutCropRetirement({
     setOverrideKeep(null);
   }, [selectedCrops, allCrops, bedsById]);
 
-  const openFor = useCallback(
-    (crops: readonly CropPlacementItem[], keep?: ReadonlySet<string>) => {
-      setOpenPlan(planCropRetirement(crops, todayCalendarDate()));
+  const openThinning = useCallback(
+    (seed: CropPlacementItem, keep?: ReadonlySet<string>) => {
+      setOpenPlan(planSeedThinning(seed, todayCalendarDate()));
       setOverrideKeep(keep ?? null);
     },
     []
@@ -88,7 +89,7 @@ export function useLayoutCropRetirement({
     isOpen: openPlan !== null,
     plan: openPlan ?? livePlan,
     open,
-    openFor,
+    openThinning,
     confirm,
     cancel
   };

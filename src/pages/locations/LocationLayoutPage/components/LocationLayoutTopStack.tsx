@@ -180,7 +180,7 @@ export default function LocationLayoutTopStack({
               placement.removeCrops([seedId]);
               placement.selectCropIds(new Set(remaining));
             }}
-            onRetireSeed={(seedId) => {
+            onThinSeed={(seedId) => {
               if (!placement.holeSelection) return;
               const crop = placement.holeSelection.crops.find(
                 (c) => c.id === seedId
@@ -189,7 +189,7 @@ export default function LocationLayoutTopStack({
               const remaining = placement.holeSelection.crops
                 .filter((c) => c.id !== seedId)
                 .map((c) => c.id);
-              placement.retirement.openFor([crop], new Set(remaining));
+              placement.retirement.openThinning(crop, new Set(remaining));
             }}
           />
         )}

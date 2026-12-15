@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   planCropRetirement,
+  planSeedThinning,
   validateCropRetirement
 } from '../../../../src/components/beds/layout/cropRetirementPlan';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
@@ -119,6 +120,22 @@ describe('planCropRetirement', () => {
     ]
   ])('proposes no reason with %s', (_label, selected) => {
     expect(planCropRetirement(selected, TODAY).proposedReason).toBeNull();
+  });
+});
+
+describe('planSeedThinning', () => {
+  it('plans to end one seed as dead, bounded like a retirement', () => {
+    const plan = planSeedThinning(savedLate, TODAY);
+
+    expect(plan.kind).toBe('thinning');
+    expect(plan.proposedReason).toBe('dead');
+    expect(plan.toRemove).toEqual([savedLate]);
+    expect(plan.minEndDay).toBe('2026-05-10');
+    expect(plan.maxEndDay).toBe(TODAY);
+  });
+
+  it('marks an ordinary retirement as the end of a cycle', () => {
+    expect(planCropRetirement([savedEarly], TODAY).kind).toBe('endOfCycle');
   });
 });
 
