@@ -22,6 +22,7 @@ import {
   globalToBedLocal
 } from './utils/plantPlacementGeometry';
 import { resolveCropAtPoint } from './utils/touchSelection';
+import { viewBoxPixelScale } from './utils/layoutScreenProjection';
 import {
   calculateNetAzimuth,
   getBedEdgeCardinals
@@ -629,6 +630,7 @@ export default function LocationLayoutCanvas({
     }
     finishSurfaceTapUp(event);
   };
+  const pxPerCm = viewBoxPixelScale(viewBox, containerSize) * viewport.zoom;
   const center = viewBoxCenter(viewBox);
   const transform = `translate(${viewport.panX}, ${viewport.panY}) translate(${center.x}, ${center.y}) scale(${viewport.zoom}) translate(${-center.x}, ${-center.y})`;
 
@@ -886,6 +888,7 @@ export default function LocationLayoutCanvas({
             <LocationCropsLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
               decorative
             />
           )}
@@ -893,6 +896,7 @@ export default function LocationLayoutCanvas({
             <LocationCropsLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
               onInspectCrop={onInspectCrop}
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
               onCropHoverEnter={handleCropHoverEnter}
@@ -904,6 +908,7 @@ export default function LocationLayoutCanvas({
             <LocationPlacementLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
               selectedCropId={selectedCropId}
               selectedCropIds={selectedCropIds}
               preview={placementPreview}

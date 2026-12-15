@@ -15,7 +15,7 @@ import HoleMarkNode from './HoleMarkNode';
 import LocationPlacementCropNode from './LocationPlacementCropNode';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
-import { groupHoleMarks } from '../../../shared/utils/sowingHole/holeMarks';
+import { useBedHoleMarks } from './hooks/useBedHoleMarks';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
 
 import './locationPlacementLayer.css';
@@ -32,6 +32,7 @@ export interface LocationPlacementPreview {
 export interface LocationPlacementLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly pxPerCm: number;
   readonly selectedCropId: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly preview: LocationPlacementPreview | null;
@@ -62,6 +63,7 @@ export interface LocationPlacementLayerProps {
 export default function LocationPlacementLayer({
   beds,
   cropsByBed,
+  pxPerCm,
   selectedCropId,
   selectedCropIds = new Set<string>(),
   preview,
@@ -80,6 +82,7 @@ export default function LocationPlacementLayer({
   onCropPointerMove,
   onCropPointerUp
 }: LocationPlacementLayerProps): JSX.Element {
+  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   return (
     <g
       className="location-placement-layer"
@@ -111,10 +114,7 @@ export default function LocationPlacementLayer({
           return null;
         }
 
-        const isSeedbed = bed.bedType === 'seedbed';
-        const { marks, loose } = isSeedbed
-          ? groupHoleMarks(crops)
-          : { marks: [], loose: crops };
+        const { marks, loose, hitPolygons } = holeMarksOf(bed.id);
 
         return (
           <g key={`placement-${bed.id}`} transform={layoutBedTransform(bed)}>
@@ -143,6 +143,8 @@ export default function LocationPlacementLayer({
                 isGroupMember={mark.crops.some((c) =>
                   selectedCropIds.has(c.id)
                 )}
+                pxPerCm={pxPerCm}
+                hitPolygon={hitPolygons.get(mark.id) ?? []}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}

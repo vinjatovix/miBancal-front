@@ -6,6 +6,7 @@ import {
   type SowingPlantItem
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useHoleSowing';
 import { usePlant } from '../../../../../src/pages/plants/hooks/usePlant';
+import { t } from '../../../../../src/i18n/core/t';
 import type { PlantingBed } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 
 vi.mock('../../../../../src/pages/plants/hooks/usePlant', () => ({
@@ -183,6 +184,35 @@ describe('useHoleSowing placeHole', () => {
 
     expect(result).toBeNull();
     expect(addCrops).not.toHaveBeenCalled();
+  });
+
+  it('rejects a hole whose 3 cm mark crosses the bed edge', () => {
+    const { hook, addCrops, onAnnounceError } = setUp();
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    act(() => {
+      hook.result.current.placeHole({ x: 1, y: 50 }, SEEDBED, PLANT);
+    });
+
+    expect(addCrops).not.toHaveBeenCalled();
+    expect(onAnnounceError).toHaveBeenCalledWith(
+      t('bed.placement.announce_out_of_bounds')
+    );
+  });
+
+  it('places a hole whose 3 cm mark fits inside the bed', () => {
+    const { hook, addCrops } = setUp();
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    act(() => {
+      hook.result.current.placeHole({ x: 2, y: 50 }, SEEDBED, PLANT);
+    });
+
+    expect(addCrops).toHaveBeenCalledTimes(1);
   });
 
   it('announces out of bounds when hole center is outside the bed', () => {

@@ -42,6 +42,7 @@ describe('LocationPlacementLayer save conflict a11y', () => {
       const { container } = render(
         <svg>
           <LocationPlacementLayer
+            pxPerCm={10}
             beds={[bed]}
             cropsByBed={
               new Map([

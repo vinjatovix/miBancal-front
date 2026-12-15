@@ -52,6 +52,11 @@ export interface BedShapeGeometry {
   readonly allowsRotation: boolean;
   readonly sizeDescription: BedSizeDescription;
   readonly containsLocalPoint: (size: BedSize, local: Point) => boolean;
+  readonly containsLocalDisc: (
+    size: BedSize,
+    center: Point,
+    radius: number
+  ) => boolean;
   readonly outline: (size: BedSize) => BedOutline;
   readonly footprint: (placement: BedPlacement) => Footprint;
 }

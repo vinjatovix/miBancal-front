@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupHoleMarks } from '../../../../src/shared/utils/sowingHole/holeMarks';
+import {
+  groupHoleMarks,
+  HOLE_MARK_COUNT_FONT_CM,
+  HOLE_MARK_RADIUS_CM,
+  holeHitRadiusCm,
+  isHoleCountVisible
+} from '../../../../src/shared/utils/sowingHole/holeMarks';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
 const BED_ID = '00000000-0000-4000-8000-000000000001';
@@ -82,4 +88,44 @@ describe('groupHoleMarks', () => {
     const counts = result.marks.map((m) => m.count).sort((a, b) => a - b);
     expect(counts).toEqual([1, 2]);
   });
+});
+
+describe('hole mark size', () => {
+  it('draws every mark with a fixed 3 cm diameter', () => {
+    expect(HOLE_MARK_RADIUS_CM).toBe(1.5);
+  });
+
+  it('writes the seed count with a 1.6 cm body', () => {
+    expect(HOLE_MARK_COUNT_FONT_CM).toBeCloseTo(1.6, 10);
+  });
+});
+
+describe('isHoleCountVisible', () => {
+  it.each([5, 10])('shows the count at %s px per cm', (pxPerCm) => {
+    expect(isHoleCountVisible(pxPerCm)).toBe(true);
+  });
+
+  it.each([4.99, 0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'hides the count at %s px per cm',
+    (pxPerCm) => {
+      expect(isHoleCountVisible(pxPerCm)).toBe(false);
+    }
+  );
+});
+
+describe('holeHitRadiusCm', () => {
+  it('keeps a 12 px radius when the mark is small on screen', () => {
+    expect(holeHitRadiusCm(1)).toBe(12);
+  });
+
+  it('uses the mark radius when the mark is larger than 24 px', () => {
+    expect(holeHitRadiusCm(10)).toBe(1.5);
+  });
+
+  it.each([0, Number.NaN, Number.POSITIVE_INFINITY])(
+    'falls back to the mark radius at %s px per cm',
+    (pxPerCm) => {
+      expect(holeHitRadiusCm(pxPerCm)).toBe(1.5);
+    }
+  );
 });

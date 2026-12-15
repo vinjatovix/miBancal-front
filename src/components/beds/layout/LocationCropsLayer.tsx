@@ -7,10 +7,10 @@ import CropNodeCenterMark from './CropNodeCenterMark';
 import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
-import { groupHoleMarks } from '../../../shared/utils/sowingHole/holeMarks';
+import HoleMarkGlyph from './HoleMarkGlyph';
+import { useBedHoleMarks } from './hooks/useBedHoleMarks';
 
 import './locationCropsLayer.css';
-import './holeMarkNode.css';
 
 const BLOCK = 'location-crops-layer';
 
@@ -29,6 +29,7 @@ function cropNodeClassName(crop: CropPlacementItem): string {
 export interface LocationCropsLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly pxPerCm: number;
   readonly decorative?: boolean;
   readonly onInspectCrop?: (cropId: string) => void;
   readonly onSelectCrop?: (cropId: string) => void;
@@ -44,6 +45,7 @@ export interface LocationCropsLayerProps {
 export default function LocationCropsLayer({
   beds,
   cropsByBed,
+  pxPerCm,
   decorative = false,
   onInspectCrop,
   onSelectCrop,
@@ -51,6 +53,7 @@ export default function LocationCropsLayer({
   onCropHoverMove,
   onCropHoverLeave
 }: LocationCropsLayerProps): JSX.Element {
+  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   const rootClassName = decorative
     ? 'location-crops-layer location-crops-layer--decorative'
     : 'location-crops-layer';
@@ -63,12 +66,8 @@ export default function LocationCropsLayer({
   return (
     <g className={rootClassName} {...rootAriaProps}>
       {beds.map((bed) => {
-        const crops = cropsByBed.get(bed.id) ?? [];
-        if (crops.length === 0) return null;
-        const isSeedbed = bed.bedType === 'seedbed';
-        const { marks, loose } = isSeedbed
-          ? groupHoleMarks(crops)
-          : { marks: [], loose: crops };
+        if ((cropsByBed.get(bed.id) ?? []).length === 0) return null;
+        const { marks, loose, hitPolygons } = holeMarksOf(bed.id);
         return (
           <g key={`crops-${bed.id}`} transform={layoutBedTransform(bed)}>
             {loose.map((crop) => {
@@ -184,21 +183,11 @@ export default function LocationCropsLayer({
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >
-                  <circle
-                    className="hole-mark-node__circle"
-                    cx={0}
-                    cy={0}
-                    r={Math.max(firstCrop.vitalRadius, 8)}
+                  <HoleMarkGlyph
+                    count={mark.count}
+                    pxPerCm={pxPerCm}
+                    hitPolygon={hitPolygons.get(mark.id) ?? []}
                   />
-                  <text
-                    className="hole-mark-node__count"
-                    x={0}
-                    y={0}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                  >
-                    {mark.count}
-                  </text>
                 </g>
               );
             })}

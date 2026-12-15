@@ -58,7 +58,11 @@ describe('crop growth status a11y', () => {
     async (theme) => {
       const { container } = render(
         <svg>
-          <LocationCropsLayer beds={[bed]} cropsByBed={cropsByBed} />
+          <LocationCropsLayer
+            pxPerCm={10}
+            beds={[bed]}
+            cropsByBed={cropsByBed}
+          />
         </svg>
       );
 
@@ -72,6 +76,7 @@ describe('crop growth status a11y', () => {
       const { container } = render(
         <svg>
           <LocationPlacementLayer
+            pxPerCm={10}
             beds={[bed]}
             cropsByBed={cropsByBed}
             selectedCropId="crop-harvested"

@@ -107,20 +107,39 @@ describe('computeHoleDuplicates', () => {
     expect(placements[0].seedLotId).toBe(SEED_LOT_ID);
   });
 
-  it('places the copy where its mark does not overlap the original', () => {
+  it('separates the copy by the 3 cm mark, not by the vital radius', () => {
     const seed = buildCropPlacementItem({
       id: 's1',
       bedId: SEEDBED.id,
       holeId: HOLE_ID,
       position: { x: 50, y: 50 },
-      vitalRadius: 12.5
+      vitalRadius: 20
     });
 
     const [copy] = computeHoleDuplicates([seed], SEEDBED, [seed]);
+    const gap = Math.hypot(copy.position.x - 50, copy.position.y - 50);
 
-    expect(
-      Math.hypot(copy.position.x - 50, copy.position.y - 50)
-    ).toBeGreaterThanOrEqual(25);
+    expect(gap).toBeGreaterThanOrEqual(3);
+    expect(gap).toBeLessThan(20);
+  });
+
+  it('skips the positions where the 3 cm mark would cross the bed edge', () => {
+    const tinySeedbed: PlantingBed = { ...SEEDBED, width: 5, height: 4 };
+    const seed = buildCropPlacementItem({
+      id: 's1',
+      bedId: tinySeedbed.id,
+      holeId: HOLE_ID,
+      position: { x: 2.5, y: 2 },
+      vitalRadius: 1
+    });
+
+    const [copy] = computeHoleDuplicates([seed], tinySeedbed, [seed]);
+    const { x, y } = copy.position;
+
+    expect(x - 1.5).toBeGreaterThanOrEqual(0);
+    expect(x + 1.5).toBeLessThanOrEqual(5);
+    expect(y - 1.5).toBeGreaterThanOrEqual(0);
+    expect(y + 1.5).toBeLessThanOrEqual(4);
   });
 
   it('falls back to a tight spot when no clear one is left in the bed', () => {

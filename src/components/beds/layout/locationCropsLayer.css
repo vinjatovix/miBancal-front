@@ -10,6 +10,10 @@
   cursor: default;
 }
 
+.location-crops-layer--decorative .hole-mark-node__hit {
+  pointer-events: none;
+}
+
 .location-crops-layer__node {
   cursor: pointer;
   outline: none;
