@@ -6,6 +6,7 @@ import DeleteBedModal from '../../../../components/beds/DeleteBedModal/DeleteBed
 import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelConfirmModal';
 import { UnsavedChangesGuard } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { t } from '../../../../i18n/core/t';
+import { isLocationViewChange } from '../hooks/locationTabNavigation';
 
 export interface LocationLayoutDialogsProps {
   readonly locationId: string;
@@ -16,7 +17,9 @@ export interface LocationLayoutDialogsProps {
   readonly isDeleteOpen: boolean;
   readonly isDeleting: boolean;
   readonly discardOpen: boolean;
-  readonly dirty: boolean;
+  readonly hasPendingChanges: boolean;
+  readonly pendingPrompt: string;
+  readonly onDiscardPendingChanges: () => void;
   readonly onCloseCreate: () => void;
   readonly onCloseEdit: () => void;
   readonly onCloseDelete: () => void;
@@ -36,7 +39,9 @@ export default function LocationLayoutDialogs({
   isDeleteOpen,
   isDeleting,
   discardOpen,
-  dirty,
+  hasPendingChanges,
+  pendingPrompt,
+  onDiscardPendingChanges,
   onCloseCreate,
   onCloseEdit,
   onCloseDelete,
@@ -81,8 +86,10 @@ export default function LocationLayoutDialogs({
       />
 
       <UnsavedChangesGuard
-        when={dirty}
-        prompt={t('bed.layout.discard_message')}
+        when={hasPendingChanges}
+        prompt={pendingPrompt}
+        onConfirm={onDiscardPendingChanges}
+        shouldBlock={isLocationViewChange}
       />
     </>
   );

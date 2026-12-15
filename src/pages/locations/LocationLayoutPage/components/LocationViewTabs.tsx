@@ -4,7 +4,7 @@ import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import Icon from '../../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../../shared/components/Icon/iconPaths';
-import type { LocationViewTab } from '../hooks/useWeatherViewState';
+import type { LocationViewTab } from '../hooks/locationTabNavigation';
 
 import './locationViewTabs.css';
 

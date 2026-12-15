@@ -83,6 +83,13 @@ export function useLayoutModeTransitions({
     editor.cancelDiscard();
   }, [editor]);
 
+  const discardPendingChanges = useCallback(() => {
+    editor.discard();
+    editor.cancelDiscard();
+    placement.discardChanges();
+    setPendingLeaveMode(null);
+  }, [editor, placement]);
+
   const openDiscardPlanting = useCallback(
     () => setIsDiscardPlantingOpen(true),
     []
@@ -105,6 +112,7 @@ export function useLayoutModeTransitions({
     cancelLeavePlanting,
     confirmDiscardPosition,
     cancelDiscardPosition,
+    discardPendingChanges,
     isDiscardPlantingOpen,
     openDiscardPlanting,
     confirmDiscardPlanting,

@@ -1,11 +1,22 @@
 import { useContext, useEffect } from 'react';
-import { UNSAFE_DataRouterContext, useBlocker } from 'react-router-dom';
+import {
+  UNSAFE_DataRouterContext,
+  useBlocker,
+  type Location
+} from 'react-router-dom';
 
 import { CancelConfirmModal } from '../Modal/CancelConfirmModal';
+
+export interface NavigationTransition {
+  readonly currentLocation: Pick<Location, 'pathname' | 'search'>;
+  readonly nextLocation: Pick<Location, 'pathname' | 'search'>;
+}
 
 interface Props {
   readonly when: boolean;
   readonly prompt: string;
+  readonly onConfirm?: () => void;
+  readonly shouldBlock?: (transition: NavigationTransition) => boolean;
 }
 
 function useBeforeUnloadGuard(when: boolean): void {
@@ -19,24 +30,41 @@ function useBeforeUnloadGuard(when: boolean): void {
   }, [when]);
 }
 
-function NavigationBlocker({ when, prompt }: Props) {
-  const blocker = useBlocker(when);
+function NavigationBlocker({ when, prompt, onConfirm, shouldBlock }: Props) {
+  const blocker = useBlocker(
+    shouldBlock
+      ? (transition: NavigationTransition) => when && shouldBlock(transition)
+      : when
+  );
 
   return (
     <CancelConfirmModal
       isOpen={blocker.state === 'blocked'}
       prompt={prompt}
-      onConfirm={() => blocker.proceed?.()}
+      onConfirm={() => {
+        onConfirm?.();
+        blocker.proceed?.();
+      }}
       onCancel={() => blocker.reset?.()}
     />
   );
 }
 
-export function UnsavedChangesGuard({ when, prompt }: Props) {
+export function UnsavedChangesGuard({
+  when,
+  prompt,
+  onConfirm,
+  shouldBlock
+}: Props) {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
   useBeforeUnloadGuard(when);
 
   return hasDataRouter ? (
-    <NavigationBlocker when={when} prompt={prompt} />
+    <NavigationBlocker
+      when={when}
+      prompt={prompt}
+      onConfirm={onConfirm}
+      shouldBlock={shouldBlock}
+    />
   ) : null;
 }

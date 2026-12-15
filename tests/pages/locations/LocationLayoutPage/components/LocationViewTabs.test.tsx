@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import '../../../../../src/i18n/messages/weather';
 import LocationViewTabs from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationViewTabs';
-import type { LocationViewTab } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useWeatherViewState';
+import type { LocationViewTab } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/locationTabNavigation';
 
 const TAB_NAMES: ReadonlyArray<readonly [LocationViewTab, string]> = [
   ['plano', 'Plano'],
