@@ -46,9 +46,9 @@ export const locationsMessages = {
       geolocation_error: 'No se ha podido obtener tu ubicación actual.',
       geolocation_not_supported: 'Tu navegador no admite geolocalización.',
       map_instructions:
-        'Haz clic en el mapa o arrastra el marcador para situar tu huerto. No hace falta que sea exacto: basta con tu localidad o región aproximada.',
+        'Pulsa en el mapa o arrastra el marcador. Basta con tu localidad aproximada.',
       map_purpose:
-        'Solo usamos la ubicación para situar tu huerto y, cuando esté disponible, para la predicción del tiempo de tu zona.',
+        'Solo la usamos para situar tu huerto y darte el tiempo de tu zona.',
       map_label: 'Mapa interactivo de selección de coordenadas',
       latitude: 'Latitud',
       latitude_placeholder: 'Ej. 40.4168',
