@@ -718,10 +718,19 @@ async function openBedOutlookFromLayout(finePointer: boolean) {
   );
   renderLocation();
   const user = userEvent.setup();
-  const bed = await screen.findByRole('button', { name: /Bancal Tomates 1/ });
+  const bed = await screen.findByRole('button', {
+    name: /^Bancal Bancal Tomates 1,/
+  });
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+  if (finePointer) {
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Tomates 1'
+      })
+    );
+  }
   await user.click(
-    await screen.findByRole('button', {
+    await screen.findByRole(finePointer ? 'menuitem' : 'button', {
       name: 'Ver plagas y enfermedades de este bancal'
     })
   );

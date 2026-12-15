@@ -9,7 +9,7 @@ import {
   type PointerEvent
 } from 'react';
 
-import FloatingObjectActions from './FloatingObjectActions';
+import BedActionsMenu from './BedActionsMenu';
 import LayoutBedDimensions from './LayoutBedDimensions';
 import LayoutBedCardinalEdgeLabels from './LayoutBedCardinalEdgeLabels';
 import LocationCropsLayer from './LocationCropsLayer';
@@ -22,7 +22,10 @@ import {
   globalToBedLocal
 } from './utils/plantPlacementGeometry';
 import { resolveCropAtPoint } from './utils/touchSelection';
-import { viewBoxPixelScale } from './utils/layoutScreenProjection';
+import {
+  projectLayoutBox,
+  viewBoxPixelScale
+} from './utils/layoutScreenProjection';
 import {
   calculateNetAzimuth,
   getBedEdgeCardinals
@@ -49,7 +52,7 @@ import {
 } from './utils/layoutGeometry';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import { moveThresholdForPointerType } from './utils/pointerThreshold';
-import type { AnchorPoint, LayoutMode, ResolvedBed } from './utils/layoutTypes';
+import type { LayoutMode, ResolvedBed } from './utils/layoutTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import type {
   BrushCandidatePosition,
@@ -370,57 +373,27 @@ export default function LocationLayoutCanvas({
     setCropTooltip(null);
   };
 
-  const { bedAnchor, bedAnchorPlacement } = useMemo<{
-    readonly bedAnchor: AnchorPoint | null;
-    readonly bedAnchorPlacement: 'above' | 'below';
-  }>(() => {
-    if (!showBedActions || !selectedId) {
-      return { bedAnchor: null, bedAnchorPlacement: 'above' };
-    }
-    const bed = beds.find((b) => b.id === selectedId);
-    if (!bed) {
-      return { bedAnchor: null, bedAnchorPlacement: 'above' };
-    }
-
-    const { minY, maxY } = footprintAabb(bedFootprint(bed));
-    const center = bedCenter(bed);
-    const vbCenter = viewBoxCenter(viewBox);
-    const bounds = viewBoxBounds(viewBox);
-    const vw = bounds ? bounds.maxX - bounds.minX : 1000;
-
-    const svgWidth = containerSize.width;
-    const svgHeight = containerSize.height;
-    const scale = (svgWidth / vw) * viewport.zoom;
-
-    const screenX =
-      svgWidth / 2 + viewport.panX + (center.x - vbCenter.x) * scale;
-    const screenTopY =
-      svgHeight / 2 + viewport.panY + (minY - vbCenter.y) * scale;
-    const screenBottomY =
-      svgHeight / 2 + viewport.panY + (maxY - vbCenter.y) * scale;
-
-    const placeBelow = screenTopY < 64;
-    const clampedX = Math.max(
-      110,
-      Math.min(svgWidth - 110, Math.round(screenX))
-    );
-    const y = placeBelow ? Math.round(screenBottomY) : Math.round(screenTopY);
-
-    return {
-      bedAnchor: { x: clampedX, y },
-      bedAnchorPlacement: placeBelow ? 'below' : 'above'
-    };
-  }, [
-    showBedActions,
-    selectedId,
-    beds,
-    viewBox,
-    containerSize.width,
-    containerSize.height,
-    viewport.zoom,
-    viewport.panX,
-    viewport.panY
-  ]);
+  const selectedBedBox = useMemo(
+    () =>
+      showBedActions && selectedBed
+        ? projectLayoutBox(footprintAabb(bedFootprint(selectedBed)), {
+            viewBox,
+            size: containerSize,
+            zoom: viewport.zoom,
+            panX: viewport.panX,
+            panY: viewport.panY
+          })
+        : null,
+    [
+      showBedActions,
+      selectedBed,
+      viewBox,
+      containerSize,
+      viewport.zoom,
+      viewport.panX,
+      viewport.panY
+    ]
+  );
 
   const clientToGlobal = (clientX: number, clientY: number): Point | null => {
     const group = transformGroupRef.current;
@@ -930,31 +903,28 @@ export default function LocationLayoutCanvas({
           )}
         </g>
       </svg>
-      {showBedActions &&
-        selectedId &&
-        bedAnchor &&
-        !isDraggingBed &&
-        !isMobile && (
-          <FloatingObjectActions
-            anchor={bedAnchor}
-            kind="bed"
-            placement={bedAnchorPlacement}
-            {...(interactive
-              ? {
-                  onRotate: canRotateBed(selectedBed)
-                    ? () => onBedRotate?.(selectedId, 90)
-                    : undefined,
-                  onUnplace: onBedUnplace,
-                  onEdit: onBedEdit,
-                  onDelete: onBedDelete,
-                  onDuplicateBed: onBedDuplicate,
-                  duplicateBedDisabledReason: bedDuplicateDisabledReason
-                }
-              : {})}
-            onViewAnomalies={onBedViewAnomalies}
-            disabled={bedActionsDisabled}
-          />
-        )}
+      {selectedId && selectedBedBox && !isDraggingBed && !isMobile && (
+        <BedActionsMenu
+          key={selectedId}
+          bedName={selectedBed?.name ?? ''}
+          bedBox={selectedBedBox}
+          container={containerSize}
+          {...(interactive
+            ? {
+                onRotate: canRotateBed(selectedBed)
+                  ? () => onBedRotate?.(selectedId, 90)
+                  : undefined,
+                onUnplace: onBedUnplace,
+                onEdit: onBedEdit,
+                onDelete: onBedDelete,
+                onDuplicateBed: onBedDuplicate,
+                duplicateBedDisabledReason: bedDuplicateDisabledReason
+              }
+            : {})}
+          onViewAnomalies={onBedViewAnomalies}
+          disabled={bedActionsDisabled}
+        />
+      )}
       {showCrops && cropTooltip && (
         <div
           className="location-layout-canvas__crop-tooltip"

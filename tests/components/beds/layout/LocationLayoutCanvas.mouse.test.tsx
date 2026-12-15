@@ -94,7 +94,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -130,7 +130,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -170,7 +170,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.keyDown(bed, { key: 'ArrowRight' });
 
     expect(onBedMove).toHaveBeenCalledWith('bed-1', 5, 0);

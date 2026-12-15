@@ -1399,6 +1399,14 @@ const visibility_offGlyph = (
   </>
 );
 
+const more_vertGlyph = (
+  <>
+    <circle cx="18" cy="8" r="3" fill="currentColor" />
+    <circle cx="18" cy="18" r="3" fill="currentColor" />
+    <circle cx="18" cy="28" r="3" fill="currentColor" />
+  </>
+);
+
 const imageGlyph = (
   <>
     <rect
@@ -1478,6 +1486,7 @@ export const ICON_GLYPHS = {
   memo: edit_noteGlyph,
   menu_book: menu_bookGlyph,
   microscope: microscopeGlyph,
+  more_vert: more_vertGlyph,
   movie: movieGlyph,
   pending_actions: hourglass_topGlyph,
   person_add: person_addGlyph,
