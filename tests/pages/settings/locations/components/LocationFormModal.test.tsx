@@ -15,7 +15,10 @@ import { setStoredToken } from '../../../../../src/shared/auth/session';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { VALID_TEST_TOKEN } from '../../../../fixtures/auth/authFixtures';
-import { buildLocation } from '../../../../fixtures/locations/buildLocation';
+import {
+  buildLocation,
+  buildLocationWithoutCoordinates
+} from '../../../../fixtures/locations/buildLocation';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
@@ -224,11 +227,9 @@ describe('LocationFormModal - edit mode', () => {
   });
 
   it('precarga campos de coordenadas vacíos cuando la ubicación no tiene coordenadas', async () => {
-    const existing = buildLocation({
+    const existing = buildLocationWithoutCoordinates({
       id: 'loc-1',
-      name: 'Sin coordenadas',
-      latitude: null,
-      longitude: null
+      name: 'Sin coordenadas'
     });
     mockedGetLocationForEdit.mockResolvedValue({
       location: existing,

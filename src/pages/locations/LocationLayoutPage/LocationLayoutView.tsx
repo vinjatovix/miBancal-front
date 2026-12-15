@@ -86,7 +86,7 @@ export default function LocationLayoutView({
   const visibility = useLayoutVisibilityControls({
     locationId: id,
     etag,
-    locationNorthAngle: layout.location.northAngle,
+    locationNorthAngle: layout.location.northAngle ?? null,
     selectedRotation: editor.selectedRotation,
     hasSelectedBed: selectedBed !== undefined,
     onRotationChange: editor.setSelectedRotation
