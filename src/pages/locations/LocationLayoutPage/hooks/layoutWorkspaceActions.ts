@@ -1,4 +1,7 @@
+import type { BedDuplicationDialogProps } from '../../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
+import type { AddGreenhouseButtonProps } from '../components/AddGreenhouseButton';
+import type { UseBedDuplicationReturn } from './useBedDuplication';
 import type { useCropAssociationInspection } from './useCropAssociationInspection';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
@@ -69,5 +72,31 @@ export function buildLayersProps(
     associationFilterMode: associations.associationFilterMode,
     onSelectAssociationFilterMode: associations.setAssociationFilterMode,
     isMobile
+  };
+}
+
+export function buildAddGreenhouseProps(
+  editor: LayoutEditor,
+  isPlano: boolean,
+  onAddGreenhouse: () => void
+): AddGreenhouseButtonProps | undefined {
+  if (!isPlano || editor.mode === 'plants') return undefined;
+  return {
+    hasPositionChanges: editor.dirty,
+    isSavingPosition: editor.saving,
+    onAddGreenhouse
+  };
+}
+
+export function buildDuplicationDialogProps(
+  duplication: UseBedDuplicationReturn
+): BedDuplicationDialogProps {
+  return {
+    phase: duplication.phase,
+    bedName: duplication.bedName,
+    hasLiveCrops: duplication.hasLiveCrops,
+    errorMessage: duplication.errorMessage,
+    onConfirm: (request) => void duplication.confirm(request),
+    onClose: duplication.close
   };
 }

@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -9,7 +8,9 @@ import {
   type PointerEvent
 } from 'react';
 
-import BedActionsMenu from './BedActionsMenu';
+import LayoutSelectionActionsMenu from './LayoutSelectionActionsMenu';
+import type { BedAction } from './bedActionItems';
+import { selectionMenu } from './utils/layoutSelectionMenu';
 import LayoutBedDimensions from './LayoutBedDimensions';
 import LayoutBedCardinalEdgeLabels from './LayoutBedCardinalEdgeLabels';
 import LocationCropsLayer from './LocationCropsLayer';
@@ -24,7 +25,6 @@ import {
 import { resolveCropAtPoint } from './utils/touchSelection';
 import {
   layoutMaxZoom,
-  projectLayoutBox,
   viewBoxPixelScale
 } from './utils/layoutScreenProjection';
 import {
@@ -36,12 +36,12 @@ import type { BedViewportState } from '../visualizer/hooks/useBedViewport';
 import type { ActiveGridLayers } from '../visualizer/utils/bedGridConfig';
 import {
   bedCenter,
-  bedFootprint,
   effectiveRotation
 } from '../../../shared/utils/bedShape/bedShapeGeometry';
-import { footprintAabb } from '../../../shared/utils/bedShape/footprintOverlap';
 import LayoutBedShape from './LayoutBedShape';
-import LayoutGreenhouseLayer from './LayoutGreenhouseLayer';
+import LayoutGreenhouseLayer, {
+  type GreenhouseLayerHandlers
+} from './LayoutGreenhouseLayer';
 import {
   canRotateBed,
   layoutBedLabel,
@@ -80,6 +80,10 @@ export interface LocationLayoutCanvasProps {
   readonly beds: readonly ResolvedBed[];
   readonly greenhouses?: readonly ResolvedGreenhouse[];
   readonly conflictingGreenhouseIds?: readonly string[];
+  readonly selectedGreenhouseId?: string | null;
+  readonly greenhouseHandlers?: GreenhouseLayerHandlers;
+  readonly onSurfaceTap?: (global: Point) => void;
+  readonly greenhouseActions?: readonly BedAction[];
   readonly overlappingBedIds?: readonly string[];
   readonly viewBox: string;
   readonly label: string;
@@ -201,6 +205,10 @@ export default function LocationLayoutCanvas({
   beds,
   greenhouses = [],
   conflictingGreenhouseIds = [],
+  selectedGreenhouseId = null,
+  greenhouseHandlers,
+  onSurfaceTap,
+  greenhouseActions,
   overlappingBedIds = [],
   viewBox,
   label,
@@ -391,27 +399,26 @@ export default function LocationLayoutCanvas({
     setCropTooltip(null);
   };
 
-  const selectedBedBox = useMemo(
-    () =>
-      showBedActions && selectedBed
-        ? projectLayoutBox(footprintAabb(bedFootprint(selectedBed)), {
-            viewBox,
-            size: containerSize,
-            zoom: viewport.zoom,
-            panX: viewport.panX,
-            panY: viewport.panY
-          })
-        : null,
-    [
-      showBedActions,
-      selectedBed,
-      viewBox,
-      containerSize,
-      viewport.zoom,
-      viewport.panX,
-      viewport.panY
-    ]
-  );
+  const selectedMenu = selectionMenu({
+    selectedBed,
+    selectedGreenhouse: greenhouses.find(
+      (item) => item.id === selectedGreenhouseId
+    ),
+    interactive,
+    showBedActions,
+    greenhouseActions,
+    bedHandlers: {
+      onRotate: canRotateBed(selectedBed)
+        ? () => onBedRotate?.(selectedBed.id, 90)
+        : undefined,
+      onUnplace: onBedUnplace,
+      onEdit: onBedEdit,
+      onDelete: onBedDelete,
+      onDuplicateBed: onBedDuplicate,
+      duplicateBedDisabledReason: bedDuplicateDisabledReason,
+      onViewAnomalies: onBedViewAnomalies
+    }
+  });
 
   const clientToGlobal = (clientX: number, clientY: number): Point | null => {
     const group = transformGroupRef.current;
@@ -612,6 +619,8 @@ export default function LocationLayoutCanvas({
       return;
     }
     onDeselect?.();
+    const global = interactive && clientToGlobal(event.clientX, event.clientY);
+    if (global) onSurfaceTap?.(global);
   };
 
   const handleSurfacePointerUp = (event: PointerEvent<SVGSVGElement>): void => {
@@ -776,9 +785,11 @@ export default function LocationLayoutCanvas({
           )}
           <LayoutGreenhouseLayer
             greenhouses={greenhouses}
-            interactive={false}
-            selectedId={null}
+            interactive={mode === 'position'}
+            selectedId={selectedGreenhouseId}
             conflictingIds={conflictingGreenhouseIds}
+            pxPerCm={pxPerCm}
+            {...greenhouseHandlers}
           />
           {beds.map((bed) => {
             const center = bedCenter(bed);
@@ -928,25 +939,18 @@ export default function LocationLayoutCanvas({
           )}
         </g>
       </svg>
-      {selectedId && selectedBedBox && !isDraggingBed && !isMobile && (
-        <BedActionsMenu
-          key={selectedId}
-          bedName={selectedBed?.name ?? ''}
-          bedBox={selectedBedBox}
+      {selectedMenu && !isDraggingBed && !isMobile && (
+        <LayoutSelectionActionsMenu
+          key={selectedMenu.key}
+          placement={selectedMenu.placement}
+          itemName={selectedMenu.itemName}
+          actions={selectedMenu.actions}
+          triggerLabel={selectedMenu.triggerLabel}
+          viewBox={viewBox}
           container={containerSize}
-          {...(interactive
-            ? {
-                onRotate: canRotateBed(selectedBed)
-                  ? () => onBedRotate?.(selectedId, 90)
-                  : undefined,
-                onUnplace: onBedUnplace,
-                onEdit: onBedEdit,
-                onDelete: onBedDelete,
-                onDuplicateBed: onBedDuplicate,
-                duplicateBedDisabledReason: bedDuplicateDisabledReason
-              }
-            : {})}
-          onViewAnomalies={onBedViewAnomalies}
+          zoom={viewport.zoom}
+          panX={viewport.panX}
+          panY={viewport.panY}
           disabled={bedActionsDisabled}
         />
       )}

@@ -92,4 +92,40 @@ describe('UnplacedBedsTray', () => {
       screen.queryByRole('button', { name: /Colocar el bancal/ })
     ).toBeNull();
   });
+
+  it('places an unplaced greenhouse from its own button in position mode', async () => {
+    const user = userEvent.setup();
+    const onPlaceGreenhouse = vi.fn();
+    render(
+      <UnplacedBedsTray
+        beds={[]}
+        unplacedGreenhouses={[GREENHOUSE]}
+        mode="position"
+        onPlaceGreenhouse={onPlaceGreenhouse}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Colocar el invernadero Invernadero norte'
+      })
+    );
+
+    expect(onPlaceGreenhouse).toHaveBeenCalledExactlyOnceWith('gh-1');
+  });
+
+  it('offers no greenhouse button in read mode', () => {
+    render(
+      <UnplacedBedsTray
+        beds={[]}
+        unplacedGreenhouses={[GREENHOUSE]}
+        mode="read"
+        onPlaceGreenhouse={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Colocar el invernadero/ })
+    ).toBeNull();
+  });
 });

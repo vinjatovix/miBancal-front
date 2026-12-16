@@ -6,6 +6,7 @@ import LocationLayoutTopBar, {
   type LocationLayoutTopBarProps
 } from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutTopBar';
 import '../../../../../src/i18n/messages/beds';
+import { toastStore } from '../../../../../src/shared/toast/toastStore';
 
 function buildProps(
   overrides: Partial<LocationLayoutTopBarProps> = {}
@@ -164,5 +165,75 @@ describe('LocationLayoutTopBar new bed action', () => {
     expect(
       screen.queryByRole('button', { name: 'Nuevo bancal' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('LocationLayoutTopBar add greenhouse action', () => {
+  it.each([
+    ['read', { mode: 'read', isPosition: false }, true],
+    ['position', { mode: 'position', isPosition: true }, true],
+    ['plants', { mode: 'plants', isPlanting: true }, false]
+  ] as const)(
+    'in %s mode the button is present: %s',
+    (_mode, state, present) => {
+      render(
+        <LocationLayoutTopBar
+          {...buildProps({ onAddGreenhouse: vi.fn(), ...state })}
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: 'Añadir invernadero' }) !== null
+      ).toBe(present);
+    }
+  );
+
+  it('opens the dialog when the plan has no pending changes', async () => {
+    const onAddGreenhouse = vi.fn();
+    render(
+      <LocationLayoutTopBar
+        {...buildProps({ onAddGreenhouse, mode: 'position', isPosition: true })}
+      />
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Añadir invernadero' })
+    );
+
+    expect(onAddGreenhouse).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      { hasPositionChanges: true },
+      'Guarda o descarta los cambios del plano antes de añadir un invernadero.'
+    ],
+    [
+      { hasPositionChanges: true, isSavingPosition: true },
+      'Espera a que termine el guardado del plano.'
+    ]
+  ])('explains why adding is disabled for %o', async (state, reason) => {
+    toastStore.clearToasts();
+    const onAddGreenhouse = vi.fn();
+    render(
+      <LocationLayoutTopBar
+        {...buildProps({
+          onAddGreenhouse,
+          mode: 'position',
+          isPosition: true,
+          ...state
+        })}
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Añadir invernadero' });
+
+    await userEvent.click(button);
+
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(reason);
+    expect(onAddGreenhouse).toHaveBeenCalledTimes(0);
+    expect(toastStore.getSnapshot().map((toast) => toast.message)).toEqual([
+      reason
+    ]);
   });
 });

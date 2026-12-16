@@ -16,7 +16,7 @@ import {
   focusFirstMenuItem,
   handleBedActionsMenuKeyDown
 } from './bedActionsMenuKeyboard';
-import { bedActions, type BedActionHandlers } from './bedActionItems';
+import type { BedAction } from './bedActionItems';
 import BedActionsMenuItem from './BedActionsMenuItem';
 import type { BoundingBox } from './utils/layoutGeometry';
 import {
@@ -31,8 +31,10 @@ interface Size {
   readonly height: number;
 }
 
-export interface BedActionsMenuProps extends BedActionHandlers {
-  readonly bedName: string;
+export interface BedActionsMenuProps {
+  readonly itemName: string;
+  readonly actions: readonly BedAction[];
+  readonly triggerLabel?: string;
   readonly bedBox: BoundingBox;
   readonly container: Size;
   readonly disabled?: boolean;
@@ -75,10 +77,14 @@ function useCloseOnOutsidePress(
   }, [isOpen, close, rootRef]);
 }
 
-export default function BedActionsMenu(
-  props: BedActionsMenuProps
-): JSX.Element {
-  const { bedName, bedBox, container, disabled = false } = props;
+export default function BedActionsMenu({
+  itemName,
+  actions,
+  triggerLabel,
+  bedBox,
+  container,
+  disabled = false
+}: BedActionsMenuProps): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -117,7 +123,10 @@ export default function BedActionsMenu(
         size="sm"
         className="bed-actions-menu__trigger"
         style={{ left: `${trigger.x}px`, top: `${trigger.y}px` }}
-        aria-label={t('bed.layout.actions_menu_trigger', { name: bedName })}
+        aria-label={
+          triggerLabel ??
+          t('bed.layout.actions_menu_trigger', { name: itemName })
+        }
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
@@ -141,7 +150,7 @@ export default function BedActionsMenu(
             handleBedActionsMenuKeyDown(event, menuRef.current, close)
           }
         >
-          {bedActions(props).map((action) => (
+          {actions.map((action) => (
             <BedActionsMenuItem
               key={action.key}
               action={action}

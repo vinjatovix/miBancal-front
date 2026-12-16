@@ -98,6 +98,14 @@ describe('buildLayoutPlacements', () => {
     expect(body).toEqual({ beds: [{ id: BED_ID, position: null }] });
   });
 
+  it('ignores position differences of at most 1e-6 cm', () => {
+    expect(
+      build([
+        [BED_ID, { position: { x: 10 + 4e-7, y: 10 - 4e-7 }, rotation: 90 }]
+      ])
+    ).toBeNull();
+  });
+
   it('returns null when nothing changed', () => {
     expect(build([[UNPLACED_ID, { position: null, rotation: 0 }]])).toBeNull();
     expect(build([])).toBeNull();

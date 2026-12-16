@@ -186,6 +186,7 @@ export default function BedEditForm({
           idPrefix="bed-edit"
           bedType={values.bedType}
           environment={values.environment}
+          environmentError={errors.environment}
           onChange={changeField}
         />
         <BedEditLocationField

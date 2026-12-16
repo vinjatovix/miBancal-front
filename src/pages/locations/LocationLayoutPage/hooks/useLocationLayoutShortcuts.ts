@@ -48,10 +48,14 @@ export function useLocationLayoutShortcuts(
     setMode: onModeChange,
     setTool: placement.setToolMode,
     onRotateSelected: () => {
-      if (isPosition && selectedBedId) editor.rotateBedBy(selectedBedId, 90);
+      if (!isPosition) return;
+      if (editor.selectedGreenhouseId) editor.greenhouse.rotate(90);
+      else if (selectedBedId) editor.rotateBedBy(selectedBedId, 90);
     },
     onUnplaceSelected: () => {
-      if (isPosition && selectedBedId) editor.unplaceSelected();
+      if (!isPosition) return;
+      if (editor.selectedGreenhouseId) editor.greenhouse.unplace();
+      else if (selectedBedId) editor.unplaceSelected();
     },
     onDeleteSelected: () => deleteSelection(params),
     onDuplicateSelected: () => {

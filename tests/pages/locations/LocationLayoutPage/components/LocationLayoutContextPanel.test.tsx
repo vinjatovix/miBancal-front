@@ -38,6 +38,7 @@ function buildEditor(overrides: Partial<LayoutEditor> = {}): LayoutEditor {
     unplacedGreenhouses: [],
     placedBeds: [selectedBed],
     placeBed: vi.fn(),
+    greenhouse: { place: vi.fn() },
     deselectBed: vi.fn(),
     renameBedInline: vi.fn(),
     setSelectedRotation: vi.fn(),

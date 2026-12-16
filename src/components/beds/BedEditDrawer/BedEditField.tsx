@@ -22,6 +22,7 @@ export default function BedEditField({
   error,
   onChange
 }: BedEditFieldProps): ReactElement {
+  const errorId = `${id}-error`;
   return (
     <div className="bed-create-drawer__field">
       <label htmlFor={id} className="bed-create-drawer__label">
@@ -36,10 +37,12 @@ export default function BedEditField({
         }`}
         placeholder={t(placeholderKey)}
         value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
       {error && (
-        <span className="bed-create-drawer__error-text">
+        <span id={errorId} className="bed-create-drawer__error-text">
           {t(error as I18nKey)}
         </span>
       )}

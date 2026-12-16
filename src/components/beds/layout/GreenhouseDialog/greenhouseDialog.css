@@ -1,0 +1,19 @@
+.greenhouse-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.greenhouse-dialog__error {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-error-text);
+}
+
+.greenhouse-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

@@ -4,8 +4,17 @@ import type { EnvironmentChange } from '../../../../shared/utils/greenhouse/envi
 
 export type NameOf = (id: string) => string;
 
-function named(id: string | undefined, nameOf: NameOf): string {
-  return id ? nameOf(id) : '';
+function knownName(id: string | undefined, nameOf: NameOf): string | null {
+  if (!id) return null;
+  const name = nameOf(id);
+  return name === id ? null : name;
+}
+
+function allKnown(
+  ids: readonly (string | undefined)[],
+  nameOf: NameOf
+): boolean {
+  return ids.every((id) => knownName(id, nameOf) !== null);
 }
 
 export function greenhouseOverlapMessage(
@@ -32,6 +41,10 @@ export function ruleConflictMessage(
   nameOf: NameOf
 ): string {
   if (conflict.cause === 'greenhouseOverlap') {
+    const ids = [conflict.greenhouseId, conflict.otherGreenhouseId];
+    if (!allKnown(ids, nameOf)) {
+      return t('bed.layout.greenhouse.overlap_unnamed');
+    }
     return greenhouseOverlapMessage(
       conflict.greenhouseId ?? '',
       conflict.otherGreenhouseId ?? '',
@@ -39,6 +52,10 @@ export function ruleConflictMessage(
     );
   }
   if (conflict.cause === 'structureBoundary') {
+    const ids = [conflict.bedId, conflict.greenhouseId];
+    if (!allKnown(ids, nameOf)) {
+      return t('bed.layout.greenhouse.wall_crossing_unnamed');
+    }
     return wallCrossingMessage(
       conflict.bedId ?? '',
       conflict.greenhouseId ?? '',
@@ -46,8 +63,8 @@ export function ruleConflictMessage(
     );
   }
   const names = [conflict.bedId, conflict.otherBedId]
-    .map((id) => named(id, nameOf))
-    .filter(Boolean);
+    .map((id) => knownName(id, nameOf))
+    .filter((name) => name !== null);
   return names.length >= 2
     ? t('bed.layout.overlap_error_named', { names: names.join(', ') })
     : t('bed.layout.overlap_error');
