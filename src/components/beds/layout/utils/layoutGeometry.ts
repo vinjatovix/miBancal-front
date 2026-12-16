@@ -1,6 +1,8 @@
 import type { BedPlacement } from '../../../../shared/utils/bedShape/bedShapeTypes';
 import { bedsAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
+import { greenhouseToPlacement } from '../../../../shared/utils/greenhouse/greenhousePlacement';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
+import type { ResolvedGreenhouse } from './layoutTypes';
 import type { ViewportCoordinates } from './viewportTransition';
 
 export interface Point {
@@ -28,6 +30,7 @@ export interface ViewBoxInput {
     readonly height: number | null;
   };
   readonly placedBeds: readonly BedPlacement[];
+  readonly greenhouses?: readonly ResolvedGreenhouse[];
   readonly margin?: number;
 }
 
@@ -143,11 +146,15 @@ export function computeViewBox(input: ViewBoxInput): string {
     return toViewBox(-margin, -margin, width + margin * 2, height + margin * 2);
   }
 
-  if (input.placedBeds.length === 0) {
+  const placements = [
+    ...input.placedBeds,
+    ...(input.greenhouses ?? []).map(greenhouseToPlacement)
+  ];
+  if (placements.length === 0) {
     return toViewBox(-margin, -margin, DEFAULT_EXTENT, DEFAULT_EXTENT);
   }
 
-  const box = bedsAabb(input.placedBeds);
+  const box = bedsAabb(placements);
   return toViewBox(
     box.minX - margin,
     box.minY - margin,

@@ -53,6 +53,16 @@ describe('OpenAPI personal data export contract', () => {
     expect(validateSchema('PersonalDataExport', fixture)).toEqual([]);
   });
 
+  it('the one-of-each fixture lists an active and a deleted greenhouse', () => {
+    const fixture = buildPersonalDataExportWithOneOfEach();
+
+    expect(fixture.greenhouses).toHaveLength(2);
+    expect(
+      fixture.greenhouses.filter((item) => item.status === 'deleted')
+    ).toHaveLength(1);
+    expect(validateSchema('PersonalDataExport', fixture)).toEqual([]);
+  });
+
   it('exportPersonalData sends a request declared by exportPersonalData', async () => {
     const fetchMock = stubExportFetch();
 

@@ -4,7 +4,10 @@ import type {
   DraftPlacement,
   ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
-import type { BedPosition } from '../../../../types/Location/LocationLayout';
+import type {
+  BedPosition,
+  LocationLayoutResponse
+} from '../../../../types/Location/LocationLayout';
 
 export type GetServerPlacement = (id: string) => DraftPlacement;
 
@@ -21,6 +24,17 @@ export interface LayoutDraft {
 
 export function normalizeRotation(rotation: number): number {
   return ((Math.round(rotation) % 360) + 360) % 360;
+}
+
+export function serverPlacementLookup(
+  layout: LocationLayoutResponse
+): GetServerPlacement {
+  const placements = new Map<string, DraftPlacement>(
+    [...layout.placedBeds, ...layout.unplacedBeds, ...layout.greenhouses].map(
+      (item) => [item.id, { position: item.position, rotation: item.rotation }]
+    )
+  );
+  return (id) => placements.get(id) ?? { position: null, rotation: 0 };
 }
 
 export function resolvePlacement(

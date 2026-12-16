@@ -15,7 +15,7 @@ import {
   getAnomalyOutlook,
   getLocationForEdit,
   getLocationLayout,
-  updateBedsLayout
+  updateLocationLayout
 } from '../../../../src/services/locations.service';
 import { getWeatherForecast } from '../../../../src/services/weather.service';
 import { AuthProvider } from '../../../../src/shared/auth/AuthContext';
@@ -47,7 +47,7 @@ vi.mock('../../../../src/services/locations.service', () => ({
     pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
   }),
   updateLocation: vi.fn(),
-  updateBedsLayout: vi.fn()
+  updateLocationLayout: vi.fn()
 }));
 
 vi.mock('../../../../src/services/beds.service', () => ({
@@ -398,7 +398,7 @@ describe('Location layout - unsaved changes on tab navigation', () => {
   });
 
   it('shows the weather tab without the dialog while a save is running', async () => {
-    vi.mocked(updateBedsLayout).mockReturnValue(new Promise(() => {}));
+    vi.mocked(updateLocationLayout).mockReturnValue(new Promise(() => {}));
     const { user } = renderLocationRouter();
     await rotateBedInPositionMode(user);
 

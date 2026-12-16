@@ -8,6 +8,13 @@ import {
   buildUnplacedBed as makeBed
 } from '../../../fixtures/locations/buildLocationLayout';
 
+const GREENHOUSE = {
+  id: 'gh-1',
+  name: 'Invernadero norte',
+  width: 600,
+  height: 300
+};
+
 const BEDS = [
   makeBed({ id: 'bed-1', name: 'Vivero' }),
   buildUnplacedBed({ id: 'bed-2', name: 'Semillero' })
@@ -18,7 +25,7 @@ describe('UnplacedBedsTray', () => {
     render(<UnplacedBedsTray beds={BEDS} mode="read" />);
 
     const region = screen.getByRole('region', {
-      name: 'Bancales sin colocar'
+      name: 'Elementos sin colocar'
     });
     expect(region).toBeInTheDocument();
     expect(screen.getByText('Vivero')).toBeInTheDocument();
@@ -29,7 +36,7 @@ describe('UnplacedBedsTray', () => {
     render(<UnplacedBedsTray beds={[]} mode="read" />);
 
     expect(
-      screen.getByText('No hay bancales sin colocar.')
+      screen.getByText('No hay elementos sin colocar.')
     ).toBeInTheDocument();
   });
 
@@ -46,6 +53,36 @@ describe('UnplacedBedsTray', () => {
     );
 
     expect(onPlace).toHaveBeenCalledWith('bed-1');
+  });
+
+  it('lists unplaced greenhouses after the beds with a visible label and size', () => {
+    render(
+      <UnplacedBedsTray
+        beds={BEDS}
+        unplacedGreenhouses={[GREENHOUSE]}
+        mode="read"
+      />
+    );
+
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    const last = items[2];
+    expect(last).toHaveTextContent('Invernadero norte');
+    expect(last).toHaveTextContent('Invernadero');
+    expect(last).toHaveTextContent('600 cm × 300 cm');
+  });
+
+  it('hides the empty message when only a greenhouse is unplaced', () => {
+    render(
+      <UnplacedBedsTray
+        beds={[]}
+        unplacedGreenhouses={[GREENHOUSE]}
+        mode="read"
+      />
+    );
+
+    expect(screen.queryByText('No hay elementos sin colocar.')).toBeNull();
+    expect(screen.getByText('Invernadero norte')).toBeInTheDocument();
   });
 
   it('does not render place actions in read mode', () => {

@@ -11,7 +11,7 @@ import {
 } from '../../../../src/services/beds.service';
 import {
   getLocationLayout,
-  updateBedsLayout
+  updateLocationLayout
 } from '../../../../src/services/locations.service';
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
@@ -42,7 +42,7 @@ vi.mock('../../../../src/services/locations.service', () => ({
     pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
   }),
   updateLocation: vi.fn(),
-  updateBedsLayout: vi.fn()
+  updateLocationLayout: vi.fn()
 }));
 
 vi.mock('../../../../src/services/beds.service', () => ({
@@ -77,7 +77,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 }));
 
 const mockedGetLayout = vi.mocked(getLocationLayout);
-const mockedUpdateLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLayout = vi.mocked(updateLocationLayout);
 const mockedCopyBed = vi.mocked(copyBed);
 const mockedCreateBed = vi.mocked(createBed);
 const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
@@ -190,7 +190,10 @@ beforeEach(() => {
     beds: buildCopiedBeds(request.copies.map((copy) => copy.id)),
     etag: '"2"'
   }));
-  mockedUpdateLayout.mockResolvedValue({ etag: '"3"' });
+  mockedUpdateLayout.mockResolvedValue({
+    layout: buildLocationLayout(),
+    etag: '"3"'
+  });
 });
 
 describe('bed duplication from the layout', () => {

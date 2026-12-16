@@ -22,3 +22,15 @@ export interface DraftPlacement {
   readonly position: BedPosition | null;
   readonly rotation: number;
 }
+
+export interface GreenhouseMeta {
+  readonly id: string;
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ResolvedGreenhouse extends GreenhouseMeta {
+  readonly position: BedPosition;
+  readonly rotation: number;
+}

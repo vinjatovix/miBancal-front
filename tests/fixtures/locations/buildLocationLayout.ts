@@ -82,6 +82,7 @@ export function buildLocationLayout(
     location: buildLocationLayoutSummary(),
     placedBeds: [buildPlacedBed()],
     unplacedBeds: [buildUnplacedBed()],
+    greenhouses: [],
     ...overrides
   };
 }

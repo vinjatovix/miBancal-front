@@ -62,11 +62,15 @@ export default function LocationLayoutContextPanel({
         />
       </>
     );
-  } else if (editor.unplacedBeds.length > 0) {
+  } else if (
+    editor.unplacedBeds.length > 0 ||
+    editor.unplacedGreenhouses.length > 0
+  ) {
     panelVariant = 'tray';
     panelContent = (
       <UnplacedBedsTray
         beds={editor.unplacedBeds}
+        unplacedGreenhouses={editor.unplacedGreenhouses}
         mode={editor.mode}
         onPlace={editor.placeBed}
       />

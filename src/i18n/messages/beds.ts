@@ -283,8 +283,8 @@ export const bedsMessages = {
       zoom_percent: '{percent}%',
       fit_to_view: 'Encajar en la vista',
       scale_bar_label: 'Escala: {meters} m',
-      tray_title: 'Bancales sin colocar',
-      tray_empty: 'No hay bancales sin colocar.',
+      tray_title: 'Elementos sin colocar',
+      tray_empty: 'No hay elementos sin colocar.',
       tray_place_action: 'Colocar el bancal {name} en el plano',
       unplace_action: 'Devolver {name} a sin colocar',
       manage_plants: 'Gestionar plantas de {name}',
@@ -386,7 +386,19 @@ export const bedsMessages = {
       thin_day_label: 'Día del aclareo',
       thin_warning:
         'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.',
-      thin_confirm: 'Aclarar'
+      thin_confirm: 'Aclarar',
+      greenhouse: {
+        layer_label: 'Invernaderos',
+        label: 'Invernadero {name}, {width} × {height} cm',
+        environment_changed_one: 'El bancal «{name}» pasa a «Invernadero».',
+        environment_changed_other:
+          '{count} bancales pasan a «Invernadero»: {names}.',
+        overlap: 'Los invernaderos «{a}» y «{b}» se solapan.',
+        wall_crossing:
+          'El bancal «{bed}» cruza la pared del invernadero «{greenhouse}». Mételo entero dentro o sácalo entero fuera.',
+        more_conflicts: 'y {count} conflictos más.',
+        tray_badge: 'Invernadero'
+      }
     },
     cardinal: {
       compass_hud_label: 'Brújula y orientación cardinal',

@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLayoutEditor } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
 import {
   getLocationLayout,
-  updateBedsLayout
+  updateLocationLayout
 } from '../../../../../src/services/locations.service';
+import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import {
   buildLocationLayout,
@@ -17,11 +18,11 @@ import {
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
-  updateBedsLayout: vi.fn(),
+  updateLocationLayout: vi.fn(),
   getLocationLayout: vi.fn()
 }));
 
-const mockedUpdateBedsLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLocationLayout = vi.mocked(updateLocationLayout);
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 
 const PLACED_ID = '22222222-2222-4222-8222-222222222221';
@@ -40,7 +41,11 @@ function renderEditor(etag = '"1"') {
     createElement(
       QueryClientProvider,
       { client: queryClient },
-      createElement(ToastProvider, null, children)
+      createElement(
+        AuthProvider,
+        null,
+        createElement(ToastProvider, null, children)
+      )
     );
   return renderHook(() => useLayoutEditor('loc-1', etag, layout), { wrapper });
 }
@@ -98,7 +103,7 @@ describe('useLayoutEditor bed drag history', () => {
   });
 
   it('clears the undo stack after a successful save', async () => {
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     mockedGetLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     const { result } = renderEditor();
     act(() => result.current.beginBedDrag(PLACED_ID, 'mouse'));

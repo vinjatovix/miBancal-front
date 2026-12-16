@@ -1,0 +1,57 @@
+.layout-greenhouses--inert {
+  pointer-events: none;
+}
+
+.layout-greenhouse__interior {
+  fill: var(--color-tertiary-container);
+  fill-opacity: 0.35;
+  pointer-events: none;
+}
+
+.layout-greenhouse__wall {
+  fill: none;
+  stroke: var(--color-tertiary);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.layout-greenhouse__wall-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+
+.layout-greenhouses--inert .layout-greenhouse__wall-hit {
+  pointer-events: none;
+}
+
+.layout-greenhouse__label {
+  fill: var(--color-on-tertiary-container);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  cursor: grab;
+}
+
+.layout-greenhouse__label:focus-visible {
+  outline: none;
+}
+
+.layout-greenhouse__label:focus-visible text {
+  text-decoration: underline;
+}
+
+.layout-greenhouse--selected .layout-greenhouse__wall {
+  stroke: var(--color-focus);
+  stroke-width: 4;
+}
+
+.layout-greenhouse--conflict .layout-greenhouse__interior {
+  fill: var(--color-error-bg);
+}
+
+.layout-greenhouse--conflict .layout-greenhouse__wall {
+  stroke: var(--color-error);
+}

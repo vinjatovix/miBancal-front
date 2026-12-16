@@ -113,6 +113,7 @@ export type SpatialConflictErrorDetailKey =
   | 'collidingWithCropId'
   | 'cropId'
   | 'bedId'
+  | 'greenhouseId'
   | 'rule'
   | 'distance'
   | 'minRequired'
