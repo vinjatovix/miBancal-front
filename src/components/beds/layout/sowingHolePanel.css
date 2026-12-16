@@ -14,8 +14,8 @@
 
 .sowing-hole-panel__header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .sowing-hole-panel__title {
@@ -38,7 +38,9 @@
 .sowing-hole-panel__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
+  max-height: calc(5 * 2.75rem + 4 * var(--space-sm));
+  overflow-y: auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -48,6 +50,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  flex-shrink: 0;
   padding: 6px 10px;
   background: var(--color-bg-container);
   border: 1px solid var(--color-border-decor);

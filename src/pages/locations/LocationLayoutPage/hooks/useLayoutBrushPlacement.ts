@@ -31,6 +31,7 @@ import type {
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { resolveActiveBed } from './sowingSurfaces';
 import type { PlacingPlant } from './useLayoutPalettePlacement';
 
 export interface UseLayoutBrushPlacementParams {
@@ -149,7 +150,7 @@ export function useLayoutBrushPlacement({
   }, [isDrawing, cancelStroke]);
 
   const activeBed = useMemo(
-    () => beds.find((bed) => bed.id === activeBedId) ?? null,
+    () => resolveActiveBed(beds, activeBedId),
     [beds, activeBedId]
   );
   const patternBed = strokeBed ?? activeBed;
@@ -295,8 +296,6 @@ export function useLayoutBrushPlacement({
 
   return {
     brushPattern: effectivePattern,
-    allowsBrushPatterns: plantingRulesFor(activeBed?.bedType)
-      .allowsBrushPatterns,
     setBrushPattern,
     isDrawing,
     strokeBedId: strokeBed?.id ?? null,

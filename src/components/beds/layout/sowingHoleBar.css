@@ -58,3 +58,35 @@
   font-size: 0.8125rem;
   color: var(--color-danger);
 }
+
+.sowing-hole-bar--column {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-sm);
+  width: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  box-sizing: border-box;
+}
+
+.sowing-hole-bar__heading {
+  margin: 0;
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+}
+
+.sowing-hole-bar--column .sowing-hole-bar__field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+}
+
+.sowing-hole-bar--column .app-select {
+  width: 100%;
+}
+
+.sowing-hole-bar--column .sowing-hole-bar__input {
+  align-self: flex-start;
+}

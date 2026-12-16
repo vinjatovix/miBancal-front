@@ -1,0 +1,611 @@
+import '../../../../src/i18n/messages/seeds';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
+import { getLocationLayout } from '../../../../src/services/locations.service';
+import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  getAllSeedLotsByPlant,
+  getSeedLot
+} from '../../../../src/services/seedLots.service';
+import type {
+  LayoutCrop,
+  PlacedBedSummary
+} from '../../../../src/types/Location/LocationLayout';
+import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import {
+  buildLayoutCrop,
+  buildLocationLayout,
+  buildPlacedBed
+} from '../../../fixtures/locations/buildLocationLayout';
+import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
+import {
+  restorePointerCapture,
+  stubPointerCapture
+} from '../../../test-utils/pointerCapture';
+import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+
+vi.mock('../../../../src/services/locations.service', () => ({
+  getLocationLayout: vi.fn(),
+  getLocationList: vi.fn().mockResolvedValue({
+    data: [],
+    pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
+  }),
+  updateLocation: vi.fn()
+}));
+
+vi.mock('../../../../src/services/seedLots.service', () => ({
+  getAllSeedLotsByPlant: vi.fn(),
+  getSeedLot: vi.fn()
+}));
+
+vi.mock('../../../../src/services/beds.service', () => ({
+  createBed: vi.fn(),
+  deleteBed: vi.fn(),
+  getBedForEdit: vi.fn().mockResolvedValue({
+    id: 'seedbed-1',
+    name: 'Semillero',
+    bedType: 'seedbed',
+    shape: 'rectangle',
+    width: 100,
+    height: 100
+  }),
+  getBedList: vi.fn(),
+  updateBed: vi.fn(),
+  copyBed: vi.fn().mockResolvedValue({
+    data: [],
+    pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
+  })
+}));
+
+vi.mock('../../../../src/services/plants.service', () => {
+  const tomato = {
+    id: 'plant-1',
+    identity: { name: { primary: 'Tomate' } },
+    traits: { spacingCm: { min: 40 } }
+  };
+  return {
+    getPlantsByIds: vi.fn().mockResolvedValue(new Map([['plant-1', tomato]])),
+    getPlantById: vi.fn().mockResolvedValue({
+      ...tomato,
+      phenology: { sowing: { seedsPerHole: { min: 3 } } }
+    }),
+    getPlantList: vi.fn().mockResolvedValue({
+      data: [tomato],
+      pagination: { page: 1, limit: 50, totalPages: 1, totalItems: 1 }
+    })
+  };
+});
+
+vi.mock(
+  '../../../../src/services/plantInstances.service',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../../../../src/services/plantInstances.service')
+    >()),
+    batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
+    batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
+  })
+);
+
+vi.mock('../../../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn().mockResolvedValue([])
+}));
+
+const mockedGetLocationLayout = vi.mocked(getLocationLayout);
+const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
+const mockedGetAllSeedLotsByPlant = vi.mocked(getAllSeedLotsByPlant);
+const mockedGetSeedLot = vi.mocked(getSeedLot);
+
+const PATH = '/locations/:id/layout';
+const SELECTED_SEEDBED = '?bed=seedbed-1';
+const CATALOG = 'Catálogo botánico';
+const HOLE_CARD = /Golpe de semillas/;
+const SOWING_CONTROLS = 'Sembrando: Tomate';
+const SEEDS_PER_HOLE = 'Semillas por golpe';
+const PATTERNS = 'Brochas de siembra';
+
+const lot = buildSeedLot({
+  id: 'lot-1',
+  plantId: 'plant-1',
+  variety: 'Tomate Raf',
+  season: '2026',
+  expiresAt: '2027-12-31'
+});
+
+type User = ReturnType<typeof userEvent.setup>;
+
+function catalogColumn(): HTMLElement {
+  return screen.getAllByRole('region', { name: CATALOG })[0];
+}
+
+function stubIdentityCanvasGeometry(): void {
+  class IdentityDOMPoint {
+    x: number;
+    y: number;
+    constructor(x = 0, y = 0) {
+      this.x = x;
+      this.y = y;
+    }
+    matrixTransform(): { x: number; y: number } {
+      return { x: this.x, y: this.y };
+    }
+  }
+  globalThis.DOMPoint = IdentityDOMPoint as unknown as typeof DOMPoint;
+  Object.defineProperty(SVGElement.prototype, 'getScreenCTM', {
+    configurable: true,
+    value: () => ({ inverse: () => ({}) })
+  });
+}
+
+function coarsePointerQuery(query: string) {
+  return {
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn()
+  };
+}
+
+const desktopMatchMedia = window.matchMedia;
+
+function emulateCoarsePointer(): void {
+  window.matchMedia = vi.fn(coarsePointerQuery);
+}
+
+function seedbed(crops: readonly LayoutCrop[] = []): PlacedBedSummary {
+  return buildPlacedBed({
+    id: 'seedbed-1',
+    name: 'Semillero',
+    bedType: 'seedbed',
+    position: { x: 0, y: 0 },
+    width: 100,
+    height: 100,
+    rotation: 0,
+    crops: [...crops]
+  });
+}
+
+function groundBed(crops: readonly LayoutCrop[] = []): PlacedBedSummary {
+  return buildPlacedBed({
+    id: 'ground-1',
+    name: 'Bancal Suelo',
+    bedType: 'in_ground',
+    position: { x: 200, y: 0 },
+    width: 100,
+    height: 100,
+    rotation: 0,
+    crops: [...crops]
+  });
+}
+
+function savedHole(): readonly LayoutCrop[] {
+  return Array.from({ length: 20 }, (_, index) =>
+    buildLayoutCrop({
+      id: `seed-${index + 1}`,
+      plantId: 'plant-1',
+      holeId: 'hole-1',
+      seedLotId: 'lot-1',
+      growthStatus: 'seeded',
+      position: { x: 30 + index * 0.01, y: 30 }
+    })
+  );
+}
+
+function serveBeds(beds: readonly PlacedBedSummary[]): void {
+  mockedGetLocationLayout.mockResolvedValue({
+    layout: buildLocationLayout({ placedBeds: [...beds], unplacedBeds: [] }),
+    etag: '"1"'
+  });
+}
+
+async function openPlanting(
+  beds: readonly PlacedBedSummary[],
+  bedQuery = ''
+): Promise<User> {
+  const user = userEvent.setup();
+  serveBeds(beds);
+  renderWithProviders(<LocationLayoutPage />, {
+    path: PATH,
+    route: `/locations/loc-1/layout${bedQuery}`,
+    initialToken: VALID_TEST_TOKEN
+  });
+  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  return user;
+}
+
+async function chooseTomato(user: User): Promise<void> {
+  await user.type(
+    screen.getByPlaceholderText('Busca por nombre o especie'),
+    'Tomate'
+  );
+  await user.click(
+    await screen.findByRole('button', { name: 'Sembrar Tomate' })
+  );
+}
+
+async function pickSelectTool(user: User): Promise<void> {
+  await user.click(
+    screen.getByRole('button', { name: /^Seleccionar y mover/ })
+  );
+}
+
+async function pickBrushTool(user: User): Promise<void> {
+  await user.click(screen.getByRole('button', { name: /^Brochas de siembra/ }));
+}
+
+function canvas(): HTMLElement {
+  return screen.getByRole('graphics-document', { name: /Plano a escala/ });
+}
+
+function tapCanvasAt(clientX: number, clientY: number): void {
+  const pointer = { pointerId: 1, pointerType: 'mouse', clientX, clientY };
+  fireEvent.pointerDown(canvas(), pointer);
+  fireEvent.pointerUp(canvas(), pointer);
+}
+
+async function selectSavedHole(user: User): Promise<void> {
+  await pickSelectTool(user);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Golpe de 20 semillas' })
+  );
+  await screen.findAllByText('20 plantas seleccionadas');
+}
+
+describe('sowing column', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stubPointerCapture();
+    stubIdentityCanvasGeometry();
+    mockedGetAllSeedLotsByPlant.mockResolvedValue([lot]);
+    mockedGetSeedLot.mockResolvedValue(lot);
+  });
+
+  afterEach(() => {
+    window.matchMedia = desktopMatchMedia;
+    restorePointerCapture();
+    vi.restoreAllMocks();
+  });
+
+  describe('hole card on desktop', () => {
+    it('shows the selected hole once, above the catalog', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+
+      await selectSavedHole(user);
+
+      expect(
+        within(catalogColumn()).getByRole('region', { name: HOLE_CARD })
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('region', { name: HOLE_CARD })).toHaveLength(
+        1
+      );
+    });
+
+    it('lists every seed of a 20 seed hole', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+
+      await selectSavedHole(user);
+
+      const card = within(catalogColumn()).getByRole('region', {
+        name: HOLE_CARD
+      });
+      expect(within(card).getAllByRole('listitem')).toHaveLength(20);
+      expect(within(card).getByText('Semilla 20')).toBeInTheDocument();
+    });
+
+    it('removes a new seed from the hole', async () => {
+      const user = await openPlanting([seedbed()], SELECTED_SEEDBED);
+      await chooseTomato(user);
+      await waitFor(() => {
+        expect(screen.getByLabelText(SEEDS_PER_HOLE)).toHaveValue(3);
+      });
+      tapCanvasAt(20, 20);
+      await pickSelectTool(user);
+      const mark = screen.getByRole('button', { name: 'Golpe de 3 semillas' });
+      fireEvent.click(mark);
+
+      const card = await within(catalogColumn()).findByRole('region', {
+        name: HOLE_CARD
+      });
+      await user.click(
+        within(card).getAllByRole('button', { name: 'Borrar' })[0]
+      );
+
+      await waitFor(() => {
+        expect(mark).toHaveAccessibleName('Golpe de 2 semillas');
+      });
+      const remaining = within(catalogColumn()).getByRole('region', {
+        name: HOLE_CARD
+      });
+      expect(within(remaining).getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('hides the card when the selection is cleared', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+
+      await user.click(
+        screen.getByRole('button', { name: /^Limpiar selección/ })
+      );
+
+      expect(
+        screen.queryByRole('region', { name: HOLE_CARD })
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows no card for several crops that are not a hole', async () => {
+      const user = await openPlanting([
+        groundBed([
+          buildLayoutCrop({
+            id: 'crop-a',
+            plantId: 'plant-1',
+            seedLotId: 'lot-1',
+            position: { x: 20, y: 20 }
+          }),
+          buildLayoutCrop({
+            id: 'crop-b',
+            plantId: 'plant-1',
+            seedLotId: 'lot-1',
+            position: { x: 70, y: 70 }
+          })
+        ])
+      ]);
+      await pickSelectTool(user);
+      const [first, second] = await screen.findAllByRole('button', {
+        name: /^Tomate/
+      });
+
+      await user.click(first);
+      await user.keyboard('{Shift>}');
+      await user.click(second);
+      await user.keyboard('{/Shift}');
+
+      expect(
+        await screen.findAllByText('2 plantas seleccionadas')
+      ).not.toHaveLength(0);
+      expect(
+        screen.queryByRole('region', { name: HOLE_CARD })
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the card in the column for a single crop with a lot outside a hole', async () => {
+      const user = await openPlanting([
+        groundBed([
+          buildLayoutCrop({
+            id: 'crop-a',
+            plantId: 'plant-1',
+            seedLotId: 'lot-1',
+            position: { x: 20, y: 20 }
+          })
+        ])
+      ]);
+      await pickSelectTool(user);
+
+      await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
+
+      expect(
+        await within(catalogColumn()).findByRole('region', { name: HOLE_CARD })
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('hole card on mobile', () => {
+    it('keeps the card out of the catalog', async () => {
+      emulateCoarsePointer();
+      const user = await openPlanting([seedbed(savedHole())]);
+
+      await selectSavedHole(user);
+
+      const card = screen.getByRole('region', { name: HOLE_CARD });
+      const catalogs = screen.queryAllByRole('region', { name: CATALOG });
+      expect(catalogs.some((catalog) => catalog.contains(card))).toBe(false);
+    });
+  });
+
+  describe('sowing controls on desktop', () => {
+    it('shows the controls once, above the catalog, with a seedbed, the brush and a plant', async () => {
+      const user = await openPlanting([seedbed()]);
+
+      await chooseTomato(user);
+
+      expect(
+        await within(catalogColumn()).findByRole('group', {
+          name: SOWING_CONTROLS
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('group', { name: SOWING_CONTROLS })
+      ).toHaveLength(1);
+    });
+
+    it('hides the controls with the select tool', async () => {
+      const user = await openPlanting([seedbed()]);
+      await chooseTomato(user);
+      await screen.findByRole('group', { name: SOWING_CONTROLS });
+
+      await pickSelectTool(user);
+
+      expect(
+        screen.queryByRole('group', { name: SOWING_CONTROLS })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(SEEDS_PER_HOLE)).not.toBeInTheDocument();
+    });
+
+    it('hides the controls when the chosen plant is cancelled', async () => {
+      const user = await openPlanting([seedbed()]);
+      await chooseTomato(user);
+      await screen.findByRole('group', { name: SOWING_CONTROLS });
+
+      await user.click(screen.getByRole('button', { name: 'Sembrar Tomate' }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('group', { name: SOWING_CONTROLS })
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    it('shows no controls in a bed in the ground', async () => {
+      const user = await openPlanting([groundBed()]);
+
+      await chooseTomato(user);
+
+      expect(screen.queryByLabelText(SEEDS_PER_HOLE)).not.toBeInTheDocument();
+    });
+
+    it('requests the seed lots of the plant while the controls are shown', async () => {
+      const user = await openPlanting([seedbed()]);
+
+      await chooseTomato(user);
+
+      await waitFor(() => {
+        expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith('plant-1');
+      });
+    });
+
+    it('requests no seed lots in a bed in the ground', async () => {
+      const user = await openPlanting([groundBed()]);
+
+      await chooseTomato(user);
+      await screen.findByRole('toolbar', { name: PATTERNS });
+
+      expect(mockedGetAllSeedLotsByPlant).not.toHaveBeenCalled();
+    });
+
+    it('shows no controls with several beds and none selected', async () => {
+      const user = await openPlanting([seedbed(), groundBed()]);
+
+      await chooseTomato(user);
+
+      expect(screen.queryByLabelText(SEEDS_PER_HOLE)).not.toBeInTheDocument();
+    });
+
+    it('sows a hole with the seeds and the lot chosen in the column', async () => {
+      const user = await openPlanting([seedbed()], SELECTED_SEEDBED);
+      await chooseTomato(user);
+      const controls = await within(catalogColumn()).findByRole('group', {
+        name: SOWING_CONTROLS
+      });
+      const seeds = within(controls).getByRole('spinbutton', {
+        name: SEEDS_PER_HOLE
+      });
+      await waitFor(() => {
+        expect(seeds).toHaveValue(3);
+      });
+
+      await user.clear(seeds);
+      await user.type(seeds, '4');
+      await user.selectOptions(
+        await within(controls).findByRole('combobox', {
+          name: 'Lote de semilla'
+        }),
+        'lot-1'
+      );
+      tapCanvasAt(20, 20);
+      await user.click(
+        screen.getAllByRole('button', { name: /^Guardar cambios/ })[0]
+      );
+
+      await waitFor(() => {
+        expect(mockedBatchPlace).toHaveBeenCalledTimes(1);
+      });
+      const items = mockedBatchPlace.mock.calls[0][0].items;
+      expect(items).toHaveLength(4);
+      expect(items.every((item) => item.seedLotId === 'lot-1')).toBe(true);
+    });
+  });
+
+  describe('sowing controls on mobile', () => {
+    it('keeps the controls out of the reopened catalog', async () => {
+      emulateCoarsePointer();
+      const user = await openPlanting([seedbed()]);
+      await chooseTomato(user);
+
+      await user.click(screen.getByRole('button', { name: CATALOG }));
+
+      const [seeds, ...duplicates] = screen.getAllByRole('spinbutton', {
+        name: SEEDS_PER_HOLE
+      });
+      expect(duplicates).toHaveLength(0);
+      expect(catalogColumn()).not.toContainElement(seeds);
+    });
+
+    it('hides the controls with the select tool', async () => {
+      emulateCoarsePointer();
+      const user = await openPlanting([seedbed()]);
+      await chooseTomato(user);
+      await screen.findByRole('spinbutton', { name: SEEDS_PER_HOLE });
+
+      await pickSelectTool(user);
+
+      expect(
+        screen.queryByRole('spinbutton', { name: SEEDS_PER_HOLE })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('brush pattern bar', () => {
+    it('is not shown with a seedbed and the brush', async () => {
+      await openPlanting([seedbed()]);
+
+      await screen.findByRole('button', { name: /^Brochas de siembra/ });
+
+      expect(
+        screen.queryByRole('toolbar', { name: PATTERNS })
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers the four patterns in a bed in the ground', async () => {
+      await openPlanting([groundBed()]);
+
+      const toolbar = await screen.findByRole('toolbar', { name: PATTERNS });
+
+      expect(within(toolbar).getAllByRole('button')).toHaveLength(4);
+    });
+
+    it('sows one hole per tap in a seedbed', async () => {
+      const user = await openPlanting([seedbed()], SELECTED_SEEDBED);
+      await chooseTomato(user);
+      await waitFor(() => {
+        expect(screen.getByLabelText(SEEDS_PER_HOLE)).toHaveValue(3);
+      });
+
+      tapCanvasAt(20, 20);
+      tapCanvasAt(60, 20);
+
+      expect(
+        screen.getAllByRole('button', { name: 'Golpe de 3 semillas' })
+      ).toHaveLength(2);
+    });
+
+    it('is not shown on mobile with a seedbed', async () => {
+      emulateCoarsePointer();
+      await openPlanting([seedbed()]);
+
+      await screen.findByRole('button', { name: /^Brochas de siembra/ });
+
+      expect(
+        screen.queryByRole('toolbar', { name: PATTERNS })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows the controls again when going back to the brush', async () => {
+    const user = await openPlanting([seedbed()]);
+    await chooseTomato(user);
+    await pickSelectTool(user);
+
+    await pickBrushTool(user);
+
+    expect(
+      await screen.findByRole('group', { name: SOWING_CONTROLS })
+    ).toBeInTheDocument();
+  });
+});

@@ -1,16 +1,21 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import SowingHoleBar from '../../../../src/components/beds/layout/SowingHoleBar';
+import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
-describe('SowingHoleBar', () => {
+const VARIANTS = ['bar', 'column'] as const;
+
+describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
   it('renders input with current value and calls onSeedsTextChange', () => {
     const onSeedsTextChange = vi.fn();
 
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="4"
         onSeedsTextChange={onSeedsTextChange}
         isValid={true}
@@ -28,6 +33,8 @@ describe('SowingHoleBar', () => {
   it('disables input and shows placeholder while loading', () => {
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText=""
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -43,6 +50,8 @@ describe('SowingHoleBar', () => {
   it('shows validation error when value is invalid and not loading', () => {
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="0"
         onSeedsTextChange={vi.fn()}
         isValid={false}
@@ -58,13 +67,15 @@ describe('SowingHoleBar', () => {
   });
 });
 
-describe('SowingHoleBar seed lots', () => {
+describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
   it('renders seed lot selector with Ninguno and options', () => {
     const lot1 = buildSeedLot({ id: 'lot-1', variety: 'Cherry' });
     const onSeedLotChange = vi.fn();
 
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -93,6 +104,8 @@ describe('SowingHoleBar seed lots', () => {
 
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -109,6 +122,8 @@ describe('SowingHoleBar seed lots', () => {
   it('displays Sin lotes when list is empty and not loading', () => {
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -123,6 +138,8 @@ describe('SowingHoleBar seed lots', () => {
   it('displays loading state for seed lots', () => {
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -139,6 +156,8 @@ describe('SowingHoleBar seed lots', () => {
 
     render(
       <SowingHoleBar
+        variant={variant}
+        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -155,5 +174,47 @@ describe('SowingHoleBar seed lots', () => {
 
     const seedsInput = screen.getByLabelText('Semillas por golpe');
     expect(seedsInput).toBeEnabled();
+  });
+});
+
+describe('SowingHoleBar column variant', () => {
+  it('groups the controls under a heading with the plant name', () => {
+    render(
+      <SowingHoleBar
+        variant="column"
+        plantName="Tomate"
+        seedsText="3"
+        onSeedsTextChange={vi.fn()}
+        isValid={true}
+        isLoading={false}
+        seedLots={[buildSeedLot({ id: 'lot-1', variety: 'Cherry' })]}
+      />
+    );
+
+    const group = screen.getByRole('group', { name: 'Sembrando: Tomate' });
+    expect(
+      within(group).getByRole('heading', { name: 'Sembrando: Tomate' })
+    ).toBeInTheDocument();
+    expect(
+      within(group).getByRole('spinbutton', { name: 'Semillas por golpe' })
+    ).toBeInTheDocument();
+    expect(
+      within(group).getByRole('combobox', { name: 'Lote de semilla' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows no group nor heading as a bar', () => {
+    render(
+      <SowingHoleBar
+        plantName="Tomate"
+        seedsText="3"
+        onSeedsTextChange={vi.fn()}
+        isValid={true}
+        isLoading={false}
+      />
+    );
+
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

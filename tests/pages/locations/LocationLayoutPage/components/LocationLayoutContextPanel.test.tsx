@@ -46,6 +46,10 @@ function buildEditor(overrides: Partial<LayoutEditor> = {}): LayoutEditor {
 
 function buildPlacement(): Placement {
   return {
+    toolMode: 'brush',
+    activePlant: null,
+    holeSelection: null,
+    selectedCrops: [],
     cancelPalettePlant: vi.fn()
   } as unknown as Placement;
 }
