@@ -61,6 +61,34 @@ describe('pixelToCm', () => {
 });
 
 describe('computeViewBox', () => {
+  it('includes a greenhouse placed far from the beds', () => {
+    const viewBox = computeViewBox({
+      location: { width: null, height: null },
+      placedBeds: [
+        {
+          shape: { kind: 'rectangle' },
+          position: { x: 100, y: 100 },
+          width: 100,
+          height: 100,
+          rotation: 0
+        }
+      ],
+      greenhouses: [
+        {
+          id: 'gh-1',
+          name: 'Norte',
+          width: 600,
+          height: 300,
+          position: { x: 1000, y: 100 },
+          rotation: 0
+        }
+      ],
+      margin: 20
+    });
+
+    expect(viewBox).toBe('80 80 1540 340');
+  });
+
   it('uses the location canvas with a margin when dimensions exist', () => {
     const viewBox = computeViewBox({
       location: { width: 1000, height: 600 },

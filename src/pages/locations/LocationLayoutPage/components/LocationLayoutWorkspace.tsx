@@ -110,6 +110,8 @@ export default function LocationLayoutWorkspace({
         />
         <LocationLayoutCanvas
           beds={editor.placedBeds}
+          greenhouses={editor.placedGreenhouses}
+          conflictingGreenhouseIds={editor.conflictingGreenhouseIds}
           overlappingBedIds={editor.overlappingBedIds}
           viewBox={editor.viewBox}
           label={t('bed.layout.canvas_label', {

@@ -41,6 +41,7 @@ import {
 } from '../../../shared/utils/bedShape/bedShapeGeometry';
 import { footprintAabb } from '../../../shared/utils/bedShape/footprintOverlap';
 import LayoutBedShape from './LayoutBedShape';
+import LayoutGreenhouseLayer from './LayoutGreenhouseLayer';
 import {
   canRotateBed,
   layoutBedLabel,
@@ -53,7 +54,11 @@ import {
 } from './utils/layoutGeometry';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import { moveThresholdForPointerType } from './utils/pointerThreshold';
-import type { LayoutMode, ResolvedBed } from './utils/layoutTypes';
+import type {
+  LayoutMode,
+  ResolvedBed,
+  ResolvedGreenhouse
+} from './utils/layoutTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import type {
   BrushCandidatePosition,
@@ -73,6 +78,8 @@ import './locationLayoutCanvas.css';
 
 export interface LocationLayoutCanvasProps {
   readonly beds: readonly ResolvedBed[];
+  readonly greenhouses?: readonly ResolvedGreenhouse[];
+  readonly conflictingGreenhouseIds?: readonly string[];
   readonly overlappingBedIds?: readonly string[];
   readonly viewBox: string;
   readonly label: string;
@@ -192,6 +199,8 @@ function floorBounds(
 
 export default function LocationLayoutCanvas({
   beds,
+  greenhouses = [],
+  conflictingGreenhouseIds = [],
   overlappingBedIds = [],
   viewBox,
   label,
@@ -765,6 +774,12 @@ export default function LocationLayoutCanvas({
               pointerEvents="none"
             />
           )}
+          <LayoutGreenhouseLayer
+            greenhouses={greenhouses}
+            interactive={false}
+            selectedId={null}
+            conflictingIds={conflictingGreenhouseIds}
+          />
           {beds.map((bed) => {
             const center = bedCenter(bed);
             const isSelected = bed.id === selectedId;

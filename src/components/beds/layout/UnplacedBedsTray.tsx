@@ -2,18 +2,45 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { UnplacedBedSummary } from '../../../types/Location/LocationLayout';
-import type { LayoutMode } from './utils/layoutTypes';
+import type { GreenhouseMeta, LayoutMode } from './utils/layoutTypes';
 
 import './unplacedBedsTray.css';
 
 export interface UnplacedBedsTrayProps {
   readonly beds: readonly UnplacedBedSummary[];
+  readonly unplacedGreenhouses?: readonly GreenhouseMeta[];
   readonly mode: LayoutMode;
   readonly onPlace?: (id: string) => void;
 }
 
+function sizeText(item: { width: number; height: number }): string {
+  return t('bed.technical_header.dimensions_value', {
+    width: String(item.width),
+    height: String(item.height)
+  });
+}
+
+function GreenhouseItem({
+  greenhouse
+}: Readonly<{ greenhouse: GreenhouseMeta }>) {
+  return (
+    <li className="unplaced-beds-tray__item">
+      <div className="unplaced-beds-tray__static">
+        <span className="unplaced-beds-tray__badge">
+          {t('bed.layout.greenhouse.tray_badge')}
+        </span>
+        <span className="unplaced-beds-tray__name">{greenhouse.name}</span>
+        <span className="unplaced-beds-tray__dimensions">
+          {sizeText(greenhouse)}
+        </span>
+      </div>
+    </li>
+  );
+}
+
 export default function UnplacedBedsTray({
   beds,
+  unplacedGreenhouses = [],
   mode,
   onPlace
 }: UnplacedBedsTrayProps): JSX.Element {
@@ -27,7 +54,7 @@ export default function UnplacedBedsTray({
       <h2 className="unplaced-beds-tray__title">
         {t('bed.layout.tray_title')}
       </h2>
-      {beds.length === 0 ? (
+      {beds.length === 0 && unplacedGreenhouses.length === 0 ? (
         <p className="unplaced-beds-tray__empty">
           {t('bed.layout.tray_empty')}
         </p>
@@ -46,10 +73,7 @@ export default function UnplacedBedsTray({
                 >
                   <span className="unplaced-beds-tray__name">{bed.name}</span>
                   <span className="unplaced-beds-tray__dimensions">
-                    {t('bed.technical_header.dimensions_value', {
-                      width: String(bed.width),
-                      height: String(bed.height)
-                    })}
+                    {sizeText(bed)}
                   </span>
                 </button>
               ) : (
@@ -58,6 +82,9 @@ export default function UnplacedBedsTray({
                 </div>
               )}
             </li>
+          ))}
+          {unplacedGreenhouses.map((greenhouse) => (
+            <GreenhouseItem key={greenhouse.id} greenhouse={greenhouse} />
           ))}
         </ul>
       )}

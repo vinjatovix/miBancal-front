@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLayoutEditor } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
 import {
   getLocationLayout,
-  updateBedsLayout
+  updateLocationLayout
 } from '../../../../../src/services/locations.service';
+import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { toastStore } from '../../../../../src/shared/toast/toastStore';
 import {
@@ -18,11 +19,11 @@ import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
-  updateBedsLayout: vi.fn(),
+  updateLocationLayout: vi.fn(),
   getLocationLayout: vi.fn()
 }));
 
-const mockedUpdateBedsLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLocationLayout = vi.mocked(updateLocationLayout);
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 
 const PLACED_ID = '22222222-2222-4222-8222-222222222221';
@@ -40,7 +41,9 @@ function renderEditor(etag = '"1"') {
   return renderHook(() => useLayoutEditor('loc-1', etag, layout), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>{children}</ToastProvider>
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
       </QueryClientProvider>
     )
   });
@@ -163,23 +166,23 @@ describe('useLayoutEditor', () => {
   it('does not save when there are no pending placements', () => {
     const { result } = renderEditor();
     act(() => result.current.save());
-    expect(mockedUpdateBedsLayout).not.toHaveBeenCalled();
+    expect(mockedUpdateLocationLayout).not.toHaveBeenCalled();
   });
 
   it('does not save when the etag is empty', () => {
     const { result } = renderEditor('');
     act(() => result.current.moveBed(PLACED_ID, 5, 5));
     act(() => result.current.save());
-    expect(mockedUpdateBedsLayout).not.toHaveBeenCalled();
+    expect(mockedUpdateLocationLayout).not.toHaveBeenCalled();
   });
 
   it('saves pending placements through the mutation', async () => {
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     const { result } = renderEditor();
     act(() => result.current.moveBed(PLACED_ID, 5, 5));
     act(() => result.current.save());
     await waitFor(() => {
-      expect(mockedUpdateBedsLayout).toHaveBeenCalledTimes(1);
+      expect(mockedUpdateLocationLayout).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -194,8 +197,7 @@ describe('useLayoutEditor', () => {
       ],
       unplacedBeds: [buildUnplacedBed({ id: UNPLACED_ID })]
     });
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
-    mockedGetLocationLayout.mockResolvedValue({
+    mockedUpdateLocationLayout.mockResolvedValueOnce({
       layout: savedLayout,
       etag: '"2"'
     });
@@ -215,11 +217,7 @@ describe('useLayoutEditor', () => {
   });
 
   it('displays both success toast and adjustment notice when server adjusts bed positions', async () => {
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
-    mockedGetLocationLayout.mockResolvedValue({
-      layout,
-      etag: '"2"'
-    });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     const { result } = renderEditor();
     act(() => result.current.moveBed(PLACED_ID, 20, 20));
 
@@ -272,7 +270,9 @@ describe('useLayoutEditor with bed shapes', () => {
       {
         wrapper: ({ children }) => (
           <QueryClientProvider client={queryClient}>
-            <ToastProvider>{children}</ToastProvider>
+            <AuthProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </AuthProvider>
           </QueryClientProvider>
         )
       }
@@ -308,7 +308,7 @@ describe('useLayoutEditor with bed shapes', () => {
     act(() => result.current.save());
 
     expect(result.current.overlappingBedIds).toEqual([ROUND_ID, SQUARE_ID]);
-    expect(mockedUpdateBedsLayout).not.toHaveBeenCalled();
+    expect(mockedUpdateLocationLayout).not.toHaveBeenCalled();
     expect(toastStore.getSnapshot()[0]).toMatchObject({
       variant: 'error',
       message:
@@ -317,7 +317,10 @@ describe('useLayoutEditor with bed shapes', () => {
   });
 
   it('saves a rectangle placed in the free corner of the circle square', async () => {
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({
+      layout: shapedLayout,
+      etag: '"2"'
+    });
     const { result } = renderShapedEditor();
 
     act(() => result.current.moveBed(SQUARE_ID, 200, 0));
@@ -325,21 +328,24 @@ describe('useLayoutEditor with bed shapes', () => {
 
     expect(result.current.overlappingBedIds).toEqual([]);
     await waitFor(() => {
-      expect(mockedUpdateBedsLayout).toHaveBeenCalledTimes(1);
+      expect(mockedUpdateLocationLayout).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('sends a zero rotation for a round bed whatever its summary says', async () => {
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+  it('omits the rotation of a round bed whatever its summary says', async () => {
+    mockedUpdateLocationLayout.mockResolvedValueOnce({
+      layout: shapedLayout,
+      etag: '"2"'
+    });
     const { result } = renderShapedEditor();
 
     act(() => result.current.moveBed(ROUND_ID, 0, 200));
     act(() => result.current.save());
 
     await waitFor(() => {
-      expect(mockedUpdateBedsLayout).toHaveBeenCalledWith(
+      expect(mockedUpdateLocationLayout).toHaveBeenCalledWith(
         'loc-1',
-        [{ id: ROUND_ID, position: { x: 300, y: 300 }, rotation: 0 }],
+        { beds: [{ id: ROUND_ID, position: { x: 300, y: 300 } }] },
         '"1"'
       );
     });

@@ -252,3 +252,30 @@ describe('Bed copies contract', () => {
     }
   });
 });
+
+describe('Greenhouse conflicts of bed writes', () => {
+  const GREENHOUSE_ID = '66666666-6666-4666-8666-666666666661';
+
+  it.each(['structureBoundary', 'greenhouseEnvironment'])(
+    'accepts a PATCH /beds/{id} %s conflict with the greenhouse',
+    (conflictType) => {
+      const body = {
+        message: 'Bed conflict',
+        errors: { conflictType, greenhouseId: GREENHOUSE_ID }
+      };
+
+      expect(validateSchema('BedUpdateConflictError', body)).toEqual([]);
+    }
+  );
+
+  it('accepts a structureBoundary copy conflict with its copy index and greenhouse', () => {
+    const body = buildBedCopyConflictBody({
+      conflictType: 'structureBoundary',
+      bedId: copyIdAt(1),
+      copyIndex: '1',
+      greenhouseId: GREENHOUSE_ID
+    });
+
+    expect(validateSchema('BedCopyConflictError', toJson(body))).toEqual([]);
+  });
+});

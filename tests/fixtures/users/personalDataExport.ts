@@ -11,6 +11,7 @@ export interface PersonalDataExportFixture {
   readonly account: JsonRecord;
   readonly locations: readonly JsonRecord[];
   readonly beds: readonly JsonRecord[];
+  readonly greenhouses: readonly JsonRecord[];
   readonly crops: readonly JsonRecord[];
   readonly seedLots: readonly JsonRecord[];
   readonly reminders: readonly JsonRecord[];
@@ -21,6 +22,8 @@ export interface PersonalDataExportFixture {
 const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const LOCATION_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const BED_ID = '9b2f4c1e-8a3d-4e6f-9c0b-1d2e3f4a5b6c';
+const GREENHOUSE_ID = '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f';
+const DELETED_GREENHOUSE_ID = '6d7e8f9a-0b1c-4d2e-9f3a-4b5c6d7e8f9a';
 const CROP_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
 const SEED_LOT_ID = '4a5b6c7d-8e9f-4a0b-8c1d-2e3f4a5b6c7d';
 const REMINDER_ID = '2f3e4d5c-6b7a-4899-8a0b-c1d2e3f4a5b7';
@@ -56,6 +59,7 @@ export function buildPersonalDataExport(
     account: buildExportedAccount(),
     locations: [],
     beds: [],
+    greenhouses: [],
     crops: [],
     seedLots: [],
     reminders: [],
@@ -89,6 +93,33 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         depth: 40,
         shape: { kind: 'rectangle' },
         status: 'active',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      }
+    ],
+    greenhouses: [
+      {
+        id: GREENHOUSE_ID,
+        locationId: LOCATION_ID,
+        name: 'Invernadero norte',
+        width: 600,
+        height: 300,
+        shape: { kind: 'rectangle' },
+        position: { x: 0, y: 0 },
+        rotation: 0,
+        status: 'active',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
+      },
+      {
+        id: DELETED_GREENHOUSE_ID,
+        locationId: LOCATION_ID,
+        name: 'Invernadero viejo',
+        width: 400,
+        height: 200,
+        shape: { kind: 'rectangle' },
+        status: 'deleted',
+        deletedAt: UPDATED_AT,
         createdAt: CREATED_AT,
         updatedAt: UPDATED_AT
       }

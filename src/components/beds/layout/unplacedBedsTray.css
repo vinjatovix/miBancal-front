@@ -68,3 +68,12 @@
   font-size: var(--font-size-sm);
   color: var(--color-fg-muted);
 }
+
+.unplaced-beds-tray__badge {
+  align-self: flex-start;
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+  font-size: 0.75rem;
+}

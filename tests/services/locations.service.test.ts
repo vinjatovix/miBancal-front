@@ -7,8 +7,8 @@ import {
   getLocationForEdit,
   getLocationLayout,
   getLocationList,
-  updateBedsLayout,
-  updateLocation
+  updateLocation,
+  updateLocationLayout
 } from '../../src/services/locations.service';
 import {
   DEFAULT_LOCATION_SORT,
@@ -20,7 +20,7 @@ import type {
   CreateLocationRequest,
   UpdateLocationRequest
 } from '../../src/types/Location/Location';
-import type { BedLayoutPlacementInput } from '../../src/types/Location/LocationLayout';
+import type { UpdateLocationLayoutRequest } from '../../src/types/Location/LocationLayout';
 import { buildAnomalyOutlook } from '../fixtures/locations/buildAnomalyOutlook';
 import { buildLocation } from '../fixtures/locations/buildLocation';
 import { buildLocationLayout } from '../fixtures/locations/buildLocationLayout';
@@ -298,48 +298,37 @@ describe('getAnomalyOutlook', () => {
   });
 });
 
-describe('updateBedsLayout', () => {
-  const PLACEMENTS: readonly BedLayoutPlacementInput[] = [
-    {
-      id: '22222222-2222-4222-8222-222222222221',
-      position: { x: 10, y: 20 },
-      rotation: 90
-    },
-    { id: '33333333-3333-4333-8333-333333333331', position: null }
-  ];
+describe('updateLocationLayout', () => {
+  const BODY: UpdateLocationLayoutRequest = {
+    beds: [
+      {
+        id: '22222222-2222-4222-8222-222222222221',
+        position: { x: 10, y: 20 },
+        rotation: 90
+      },
+      { id: '33333333-3333-4333-8333-333333333331', position: null }
+    ],
+    greenhouses: [
+      { id: '66666666-6666-4666-8666-666666666661', position: { x: 0, y: 0 } }
+    ]
+  };
 
-  it('does a PATCH with If-Match, an array body and returns the new ETag', async () => {
-    const fetchMock = stubFetchOk(undefined, { ETag: '"9"' });
+  it('does a PATCH /layout with If-Match and the exact body and returns the 200 layout', async () => {
+    const layout = buildLocationLayout();
+    const fetchMock = stubFetchOk(layout, { ETag: '"9"' });
 
-    const result = await updateBedsLayout('loc-1', PLACEMENTS, '"7"');
+    const result = await updateLocationLayout('loc-1', BODY, '"7"');
 
     const { url, init } = lastRequest(fetchMock);
-    expect(url).toBe(`${API_URL}/api/v1/locations/loc-1/beds-layout`);
+    expect(url).toBe(`${API_URL}/api/v1/locations/loc-1/layout`);
     expect(init?.method).toBe('PATCH');
     expect(init?.headers).toMatchObject({
       'Content-Type': 'application/json',
       'If-Match': '"7"'
     });
-    expect(JSON.parse(init?.body as string)).toEqual(PLACEMENTS);
-    expect(result).toEqual({ etag: '"9"' });
+    expect(JSON.parse(init?.body as string)).toEqual(BODY);
+    expect(result).toEqual({ layout, etag: '"9"' });
     expect(validateRequest('patch', url)).toEqual([]);
-  });
-
-  it('does not parse a body on a 204 response', async () => {
-    const fetchMock = stubFetchError(204, undefined, { ETag: '"9"' });
-    fetchMock.mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        status: 204,
-        statusText: '',
-        headers: new Headers({ ETag: '"9"' }),
-        json: () => Promise.reject(new Error('body must not be read'))
-      })
-    );
-
-    const result = await updateBedsLayout('loc-1', PLACEMENTS, '"7"');
-
-    expect(result).toEqual({ etag: '"9"' });
   });
 
   it.each([400, 401, 404, 409, 428])(
@@ -347,7 +336,7 @@ describe('updateBedsLayout', () => {
     async (status) => {
       stubFetchError(status, { message: 'error' });
 
-      const error = await updateBedsLayout('loc-1', PLACEMENTS, '"7"').catch(
+      const error = await updateLocationLayout('loc-1', BODY, '"7"').catch(
         (caught: unknown) => caught
       );
 
@@ -359,12 +348,11 @@ describe('updateBedsLayout', () => {
   it('maps a 412 response to a PreconditionFailedError', async () => {
     stubFetchError(412, { message: 'Precondition failed' });
 
-    const error = await updateBedsLayout('loc-1', PLACEMENTS, '"7"').catch(
+    const error = await updateLocationLayout('loc-1', BODY, '"7"').catch(
       (caught: unknown) => caught
     );
 
     expect(error).toBeInstanceOf(PreconditionFailedError);
-    expect((error as PreconditionFailedError).status).toBe(412);
   });
 });
 

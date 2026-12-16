@@ -10,8 +10,8 @@ import {
 } from '../../../../src/services/beds.service';
 import {
   getLocationLayout,
-  updateBedsLayout,
-  updateLocation
+  updateLocation,
+  updateLocationLayout
 } from '../../../../src/services/locations.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
@@ -19,6 +19,7 @@ import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import { buildUnknownShape } from '../../../fixtures/beds/buildBedShape';
+import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import {
   buildLocationLayout,
   buildLocationLayoutSummary,
@@ -37,7 +38,7 @@ vi.mock('../../../../src/services/locations.service', () => ({
     pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
   }),
   updateLocation: vi.fn(),
-  updateBedsLayout: vi.fn()
+  updateLocationLayout: vi.fn()
 }));
 
 vi.mock('../../../../src/services/beds.service', () => ({
@@ -62,7 +63,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 const mockedUpdateLocation = vi.mocked(updateLocation);
-const mockedUpdateBedsLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLocationLayout = vi.mocked(updateLocationLayout);
 const mockedDeleteBed = vi.mocked(deleteBed);
 const mockedGetBedForEdit = vi.mocked(getBedForEdit);
 const mockedCreateBed = vi.mocked(createBed);
@@ -114,7 +115,7 @@ describe('LocationLayoutPage', () => {
       await screen.findAllByRole('button', { name: 'Nuevo bancal' })
     ).toHaveLength(2);
     expect(
-      screen.queryByText('No hay bancales sin colocar.')
+      screen.queryByText('No hay elementos sin colocar.')
     ).not.toBeInTheDocument();
   });
 
@@ -754,7 +755,7 @@ describe('LocationLayoutPage', () => {
       layout,
       etag: '"1"'
     });
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
@@ -772,6 +773,79 @@ describe('LocationLayoutPage', () => {
     expect(
       await screen.findByText('Disposición guardada.')
     ).toBeInTheDocument();
+  });
+
+  it('saves a moved bed with one layout request and draws the returned position', async () => {
+    const bedId = buildPlacedBed().id;
+    const layout = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({ position: { x: 150, y: 200 }, rotation: 0 })
+      ],
+      unplacedBeds: [],
+      greenhouses: [buildGreenhouseSummary({ position: { x: 2000, y: 0 } })]
+    });
+    mockedGetLocationLayout.mockResolvedValue({ layout, etag: '"1"' });
+    mockedUpdateLocationLayout.mockImplementationOnce((_id, body) => {
+      const position = body.beds?.[0]?.position ?? { x: 0, y: 0 };
+      return Promise.resolve({
+        layout: buildLocationLayout({
+          ...layout,
+          placedBeds: [buildPlacedBed({ position, rotation: 0 })]
+        }),
+        etag: '"2"'
+      });
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    const bed = await screen.findByRole('button', {
+      name: /^Bancal Bancal Tomates 1,/
+    });
+    expect(
+      screen.getByRole('button', {
+        name: 'Invernadero Invernadero norte, 600 × 300 cm'
+      })
+    ).toBeInTheDocument();
+    bed.focus();
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+    await user.click(
+      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+    );
+
+    expect(
+      await screen.findByText('Disposición guardada.')
+    ).toBeInTheDocument();
+    expect(mockedUpdateLocationLayout).toHaveBeenCalledTimes(1);
+    const [, body, etag] = mockedUpdateLocationLayout.mock.calls[0]!;
+    expect(etag).toBe('"1"');
+    expect(body.greenhouses).toBeUndefined();
+    expect(body.beds).toHaveLength(1);
+    const sent = body.beds?.[0];
+    expect(sent).toMatchObject({ id: bedId });
+    expect(sent).not.toHaveProperty('rotation');
+    expect(sent?.position?.x).toBeGreaterThan(150);
+    expect(mockedGetLocationLayout).toHaveBeenCalledTimes(1);
+    expect(bed.querySelector('g')?.getAttribute('transform')).toBe(
+      `translate(${sent?.position?.x} ${sent?.position?.y}) rotate(0)`
+    );
+  });
+
+  it('shows the tray with an unplaced greenhouse when no bed is unplaced', async () => {
+    mockedGetLocationLayout.mockResolvedValueOnce({
+      layout: buildLocationLayout({
+        unplacedBeds: [],
+        greenhouses: [buildGreenhouseSummary({ position: null })]
+      }),
+      etag: '"1"'
+    });
+
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    const [tray] = await screen.findAllByRole('region', {
+      name: 'Elementos sin colocar'
+    });
+    expect(within(tray!).getByText('Invernadero norte')).toBeInTheDocument();
   });
 
   it('draws, selects and drags a bed with an unknown shape as its rectangle', async () => {

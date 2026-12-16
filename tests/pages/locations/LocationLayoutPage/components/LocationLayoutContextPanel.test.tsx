@@ -35,6 +35,7 @@ function buildEditor(overrides: Partial<LayoutEditor> = {}): LayoutEditor {
   return {
     mode: 'position',
     unplacedBeds: [],
+    unplacedGreenhouses: [],
     placedBeds: [selectedBed],
     placeBed: vi.fn(),
     deselectBed: vi.fn(),
@@ -98,7 +99,7 @@ describe('LocationLayoutContextPanel in position mode', () => {
     );
 
     expect(
-      screen.getAllByRole('region', { name: 'Bancales sin colocar' }).length
+      screen.getAllByRole('region', { name: 'Elementos sin colocar' }).length
     ).toBeGreaterThan(0);
   });
 

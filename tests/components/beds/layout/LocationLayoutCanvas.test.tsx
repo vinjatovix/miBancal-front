@@ -106,6 +106,34 @@ describe('LocationLayoutCanvas', () => {
     expect(polygons[0]?.getAttribute('points')).toBe('0,0 100,0 100,50 0,50');
   });
 
+  it('draws the greenhouse layer before the first bed', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        greenhouses={[
+          {
+            id: 'gh-1',
+            name: 'Norte',
+            width: 600,
+            height: 300,
+            position: { x: 0, y: 0 },
+            rotation: 0
+          }
+        ]}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="read"
+        viewport={buildViewport()}
+      />
+    );
+
+    const layer = screen.getByRole('graphics-object', { name: 'Invernaderos' });
+    const firstBed = screen.getByRole('button', { name: /Bancal Tomates/ });
+    expect(
+      layer.compareDocumentPosition(firstBed) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('shows each bed name', () => {
     render(
       <LocationLayoutCanvas
