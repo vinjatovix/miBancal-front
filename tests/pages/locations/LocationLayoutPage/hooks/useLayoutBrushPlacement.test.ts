@@ -222,14 +222,39 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
     const { result } = setup({ beds: [seedbed], activeBedId: 'bed-a' });
 
     expect(result.current.brushPattern).toBe('individual');
-    expect(result.current.allowsBrushPatterns).toBe(false);
   });
 
-  it('keeps the row pattern and offers every pattern in a bed in the ground', () => {
+  it('keeps the row pattern in a bed in the ground', () => {
     const { result } = setup({ activeBedId: 'bed-a' });
 
     expect(result.current.brushPattern).toBe('single-row');
-    expect(result.current.allowsBrushPatterns).toBe(true);
+  });
+
+  it('turns a row pattern into individual in the only placed seedbed when nothing is selected', () => {
+    const { result } = setup({ beds: [seedbed], activeBedId: null });
+
+    expect(result.current.brushPattern).toBe('individual');
+  });
+
+  it('restores the row pattern when the active bed goes from a seedbed back to a bed in the ground', () => {
+    const { result, rerender } = setup({ activeBedId: 'bed-a' });
+    const params = (beds: readonly ResolvedBed[]): Params => ({
+      isEnabled: true,
+      beds,
+      cropsByBed: new Map<string, readonly CropPlacementItem[]>(),
+      activePlant: plant,
+      activeBedId: 'bed-a',
+      onAnnounceSuccess: vi.fn(),
+      onAnnounceWarning: vi.fn(),
+      onAnnounceError: vi.fn(),
+      addCrops: vi.fn()
+    });
+
+    rerender(params([seedbed]));
+    expect(result.current.brushPattern).toBe('individual');
+
+    rerender(params([bed]));
+    expect(result.current.brushPattern).toBe('single-row');
   });
 
   it('places one plant inside the spacing of another when a stroke starts in a seedbed', () => {

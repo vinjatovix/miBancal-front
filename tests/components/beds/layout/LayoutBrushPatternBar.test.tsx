@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import LayoutBrushPatternBar from '../../../../src/components/beds/layout/LayoutBrushPatternBar';
 
 describe('LayoutBrushPatternBar', () => {
-  it('renders the brush pattern options including individual', () => {
+  it('offers the four brush patterns inside the brush toolbar', () => {
     render(
       <LayoutBrushPatternBar
         activePattern="double-row"
@@ -13,18 +13,17 @@ describe('LayoutBrushPatternBar', () => {
       />
     );
 
+    const toolbar = screen.getByRole('toolbar', { name: 'Brochas de siembra' });
     expect(
-      screen.getByRole('button', { name: 'Individual' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Hilera simple' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Doble hilera' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Tresbolillo (triangular)' })
-    ).toBeInTheDocument();
+      within(toolbar)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label'))
+    ).toEqual([
+      'Individual',
+      'Hilera simple',
+      'Doble hilera',
+      'Tresbolillo (triangular)'
+    ]);
   });
 
   it('marks the active pattern with aria-pressed true', () => {
@@ -117,21 +116,5 @@ describe('LayoutBrushPatternBar', () => {
     for (const span of optionLabels) {
       expect(span).not.toHaveClass('sr-only');
     }
-  });
-});
-
-describe('LayoutBrushPatternBar for a seedbed', () => {
-  it('offers only the individual pattern', () => {
-    render(
-      <LayoutBrushPatternBar
-        activePattern="individual"
-        allowsPatterns={false}
-        onSelectPattern={vi.fn()}
-      />
-    );
-
-    expect(
-      screen.getAllByRole('button').map((button) => button.textContent)
-    ).toEqual(['Individual']);
   });
 });
