@@ -282,7 +282,7 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 
 - `pre-commit`: `lint-staged` (`eslint --fix` + `prettier --write` sobre ts/tsx; prettier sobre json/md/css).
 - `commit-msg`: commitlint.
-- `pre-push`: `check-circular` + `npm run test`.
+- `pre-push`: `npm run check` (checks estáticos, entre ellos `check-circular`; typecheck con `tsc -b`, lint y formato) + `npm run test:coverage`.
 
 ### 8.3 CI/CD (`.github/workflows/`)
 
@@ -299,18 +299,22 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 **Deploy**: en **Railway**, fuera de GitHub Actions. Railpack construye la SPA y la sirve con Caddy usando el `Caddyfile` versionado en la raíz (ver 8.5). Hay dos entornos:
 
 - **dev**: se despliega automáticamente al mergear en `develop`.
-- **prod**: existe pero todavía no tiene nada desplegado. **Se desplegará desde `main`** (confirmado), al que llega cada release desde `develop`.
+- **prod**: se despliega desde `main`, al que llega cada release desde `develop`.
 
 **Releases**: `release-please` (`release-type: node`, sin componente en el tag) mantiene abierto en `develop` un PR `chore(develop): release X.Y.Z` desde la rama `release-please--branches--develop--components--agro-front`. Al mergearlo sube `version` en `package.json` y `package-lock.json`, la versión de `.release-please-manifest.json` y el badge del `README.md` (línea marcada con `<!-- x-release-please-version -->`), escribe `CHANGELOG.md` y crea el tag `vX.Y.Z` con su GitHub release. Después, `develop` se mergea en `main` con un PR «Release vX.Y.Z». La versión sale de los Conventional Commits: `fix` sube el parche, `feat` la menor y `!` o `BREAKING CHANGE` la mayor.
 
 `VITE_API_URL` se configura **a mano** en las variables de cada entorno. Como Vite incrusta `import.meta.env` al compilar, cambiar una variable exige volver a construir.
 
-Nota: `npm run typecheck` ejecuta `tsc --noEmit` (sin `-b`) contra el `tsconfig.json` raíz, que tiene `"files": []` y solo `references`. Sin `-b`, `tsc` no sigue las referencias, así que **ese paso no comprueba ningún archivo**. El chequeo de tipos real en CI ocurre en el paso `build` (`tsc -b`).
+`npm run typecheck` ejecuta `tsc -b`, que sigue las `references` del `tsconfig.json` raíz y comprueba la app, los scripts y los tests.
 
 ### 8.4 Configuración y secrets
 
-- `.env` (sin versionar): `VITE_API_URL`. Es la única variable leída hoy (`src/services/api.ts`). No hay `.env.example`.
-- Variable prevista (aún sin uso): `VITE_GOOGLE_CLIENT_ID`, que debe coincidir con el `GOOGLE_CLIENT_ID` del back. Es pública. Hoy no hay un valor real en ningún entorno (ver 11.2).
+- `.env` (sin versionar) parte de `.env.example` (versionado). `src/config/env.ts` lee cuatro variables:
+  - `VITE_API_URL`: obligatoria; sin ella la app lanza un error al arrancar.
+  - `VITE_GOOGLE_CLIENT_ID`: opcional; debe coincidir con el `GOOGLE_CLIENT_ID` del back (ver 11.2). Es pública.
+  - `VITE_GITHUB_CLIENT_ID`: opcional; client ID del login con GitHub.
+  - `VITE_SHOW_DEV_BANNER`: solo `true` muestra el `DevBanner` que marca un build que no es de producción.
+- `npm run check:env` (en `check` y en CI) falla si el código lee una variable `VITE_*` que `.env.example` no declara.
 - Secrets de CI: `SONAR_TOKEN`. No hay feature flags.
 
 ### 8.5 Entrega web (feature 074)
@@ -483,7 +487,7 @@ del repo:
 11. **`sowingMonth` singular**: la UI permite un solo mes aunque el contrato admite `hasAny` con varios.
 12. **`useSliderFilter`** sincroniza estado en un `useEffect` con `eslint-disable react-hooks/set-state-in-effect`.
 13. ~~**Convenciones de retorno de hooks inconsistentes**~~ (corregido en la feature 010: `useFamilies` y `useFamilyPlants` devuelven el `UseQueryResult`).
-14. **`tsconfig.app.json` sin `strict`**, y el script `typecheck` no comprueba nada (`tsc --noEmit` sobre un `tsconfig` con `files: []`). Solo `build` (`tsc -b`) detecta errores de tipos. Ni `npm run check` ni el `pre-push` los detectan.
+14. ~~**`tsconfig.app.json` sin `strict`**, y el script `typecheck` no comprueba nada~~ (corregido: `strict: true`, y `typecheck` ejecuta `tsc -b` dentro de `npm run check`, que corre en el `pre-push`).
 
 ### Baja / higiene
 
@@ -493,8 +497,8 @@ del repo:
 18. **`BodySection`** genera `data-testid` a partir del título con emoji (`section-🌿 plantas`), lo que lo hace frágil.
 19. **`Drawer`** sin foco atrapado ni `role="dialog"`/`aria-modal`. Los `<iframe>` de YouTube no tienen `loading="lazy"` ni `sandbox`.
 20. **`loader.css`** tiene 474 líneas (animación decorativa), un tercio del CSS total.
-21. **README** con una sola línea; `docs/` estaba vacío; no existe `.env.example`.
-22. **`.tool-versions`** modificado localmente (Node 22.14.0 → 22.23.2) sin commitear.
+21. ~~**README** con una sola línea; `docs/` estaba vacío; no existe `.env.example`~~ (corregido: README completo, `docs/` con contexto, diseño, guía de redacción y textos legales, y `.env.example` vigilado por `check:env`).
+22. ~~**`.tool-versions`** modificado localmente (Node 22.14.0 → 22.23.2) sin commitear~~ (corregido: Node 24.22.1 en `.tool-versions` y `.nvmrc`).
 
 ### Riesgos que aparecerán al implementar auth (detectados al cruzar con las respuestas del back)
 
