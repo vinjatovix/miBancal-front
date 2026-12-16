@@ -71,10 +71,19 @@ function conflictFieldErrors(
   changesFootprint: boolean
 ): BedFormErrors | null {
   const conflictType = error.errors?.conflictType;
+  if (conflictType === 'greenhouseEnvironment') {
+    return { environment: 'bed.form.errors.environment_in_greenhouse' };
+  }
+  if (conflictType === 'structureBoundary') {
+    return { shapeKind: 'bed.form.errors.shape_crosses_greenhouse' };
+  }
   if (parseSpatialConflict(error.errors).cause === 'bounds') {
     return { shapeKind: 'bed.form.errors.crops_outside_shape' };
   }
-  if (conflictType !== undefined || changesFootprint) {
+  if (
+    conflictType === 'bedOverlap' ||
+    (conflictType === undefined && changesFootprint)
+  ) {
     return { shapeKind: 'bed.form.errors.shape_overlaps_bed' };
   }
   return null;

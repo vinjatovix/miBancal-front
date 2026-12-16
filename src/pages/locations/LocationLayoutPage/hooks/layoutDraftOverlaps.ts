@@ -4,17 +4,16 @@ import type {
   GreenhouseMeta,
   ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
-import { t } from '../../../../i18n/core/t';
 import { effectiveRotation } from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import { findOverlappingBedIds } from '../../../../shared/utils/bedShape/footprintOverlap';
 import type { BedShape } from '../../../../types/Bed/BedShape';
 import type {
-  BedPosition,
   LayoutPlacementItem,
   LocationLayoutResponse,
   UpdateLocationLayoutRequest
 } from '../../../../types/Location/LocationLayout';
 import type { BedMeta } from './layoutBedMetas';
+import { samePosition } from './placementEquality';
 import { serverPlacementLookup } from './useLayoutDraft';
 import type { LayoutSaveRequest } from './useLayoutSaveMutation';
 
@@ -33,18 +32,6 @@ export function findDraftOverlaps(
   );
 }
 
-export function overlapMessage(
-  bedIds: readonly string[],
-  metas: ReadonlyMap<string, BedMeta>
-): string {
-  const names = bedIds
-    .map((bedId) => metas.get(bedId)?.name)
-    .filter((name): name is string => Boolean(name));
-  return names.length >= 2
-    ? t('bed.layout.overlap_error_named', { names: names.join(', ') })
-    : t('bed.layout.overlap_error');
-}
-
 type ShapeOf = (id: string) => BedShape | null;
 
 interface ChangedItem {
@@ -53,11 +40,6 @@ interface ChangedItem {
 }
 
 const GREENHOUSE_SHAPE: BedShape = { kind: 'rectangle' };
-
-function samePosition(a: BedPosition | null, b: BedPosition | null): boolean {
-  if (a === null || b === null) return a === b;
-  return a.x === b.x && a.y === b.y;
-}
 
 function changedItem(
   id: string,

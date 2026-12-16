@@ -30,6 +30,7 @@ import {
   ruleConflictMessage,
   type NameOf
 } from './layoutConflictMessages';
+import { useLayoutFeedbackToasts } from './useLayoutFeedbackToasts';
 import { useLayoutRefresh } from './useLayoutRefresh';
 
 export interface LayoutSaveRequest {
@@ -65,6 +66,8 @@ export interface UseLayoutSaveMutationReturn {
   readonly saving: boolean;
   readonly serverMarks: ServerConflictMarks;
   readonly clearServerMarks: () => void;
+  readonly showConflict: (message: string) => void;
+  readonly dismissConflict: () => void;
 }
 
 const RULE_CAUSES = new Set([
@@ -118,6 +121,7 @@ export function useLayoutSaveMutation({
   onConcurrent
 }: UseLayoutSaveMutationParams): UseLayoutSaveMutationReturn {
   const toast = useToastActions();
+  const feedback = useLayoutFeedbackToasts();
   const refresh = useLayoutRefresh(locationId);
   const [serverMarks, setServerMarks] = useState<ServerConflictMarks>(NO_MARKS);
 
@@ -156,6 +160,7 @@ export function useLayoutSaveMutation({
       const previous = refresh.cached()?.layout ?? layout;
       refresh.write(saved);
       setServerMarks(NO_MARKS);
+      feedback.dismissAll();
       await refresh.invalidateRelated();
       const adjustedIds = diffAdjustedBedIds(
         request.snapshots,
@@ -165,7 +170,7 @@ export function useLayoutSaveMutation({
       announceSaved(adjustedIds, changes);
       return { kind: 'saved', adjustedIds, environmentChanges: changes };
     },
-    [refresh, layout, announceSaved]
+    [refresh, layout, announceSaved, feedback]
   );
 
   const fail = useCallback(
@@ -182,16 +187,13 @@ export function useLayoutSaveMutation({
       }
       if (conflict && RULE_CAUSES.has(conflict.cause)) {
         setServerMarks(marksOf(conflict));
-        toast.showToast({
-          message: ruleConflictMessage(conflict, nameOf),
-          variant: 'error'
-        });
+        feedback.showConflict(ruleConflictMessage(conflict, nameOf));
         return { kind: 'ruleConflict', conflict };
       }
-      toast.showErrorToast(error);
+      feedback.showError(error);
       return { kind: 'error' };
     },
-    [refresh, onConcurrent, toast, nameOf]
+    [refresh, onConcurrent, toast, nameOf, feedback]
   );
 
   const { mutateAsync } = mutation;
@@ -214,8 +216,10 @@ export function useLayoutSaveMutation({
       save,
       saving: mutation.isPending,
       serverMarks,
-      clearServerMarks
+      clearServerMarks,
+      showConflict: feedback.showConflict,
+      dismissConflict: feedback.dismissConflict
     }),
-    [save, mutation.isPending, serverMarks, clearServerMarks]
+    [save, mutation.isPending, serverMarks, clearServerMarks, feedback]
   );
 }

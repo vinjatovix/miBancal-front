@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revertPlacementAction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlacementRevert';
 import {
   useLayoutEditHistory,
   type EditAction,
@@ -178,5 +179,56 @@ describe('useLayoutEditHistory', () => {
     act(() => result.current.undo());
     act(() => action(result.current));
     expect(result.current.canRedo).toBe(false);
+  });
+});
+
+describe('useLayoutEditHistory move-group', () => {
+  const moveGroup: EditAction = {
+    type: 'move-group',
+    moves: [
+      {
+        id: 'gh-1',
+        from: { position: { x: 0, y: 0 }, rotation: 0 },
+        to: { position: { x: 100, y: 0 }, rotation: 0 }
+      },
+      {
+        id: 'bed-1',
+        from: { position: { x: 10, y: 10 }, rotation: 90 },
+        to: { position: { x: 110, y: 10 }, rotation: 90 }
+      }
+    ]
+  };
+
+  it('undoes every move with one placeMany call and redoes them with another', () => {
+    const placeMany = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutEditHistory({
+        onRevert: (action) =>
+          revertPlacementAction(action, {
+            placeMany,
+            current: () => ({ position: null, rotation: 0 })
+          })
+      })
+    );
+
+    act(() => result.current.push(moveGroup));
+    act(() => result.current.undo());
+
+    expect(placeMany).toHaveBeenCalledTimes(1);
+    expect(placeMany).toHaveBeenLastCalledWith([
+      { id: 'gh-1', placement: { position: { x: 0, y: 0 }, rotation: 0 } },
+      { id: 'bed-1', placement: { position: { x: 10, y: 10 }, rotation: 90 } }
+    ]);
+
+    act(() => result.current.redo());
+
+    expect(placeMany).toHaveBeenCalledTimes(2);
+    expect(placeMany).toHaveBeenLastCalledWith([
+      { id: 'gh-1', placement: { position: { x: 100, y: 0 }, rotation: 0 } },
+      {
+        id: 'bed-1',
+        placement: { position: { x: 110, y: 10 }, rotation: 90 }
+      }
+    ]);
   });
 });

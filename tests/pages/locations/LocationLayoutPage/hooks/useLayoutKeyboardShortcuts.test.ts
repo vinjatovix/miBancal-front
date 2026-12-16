@@ -6,6 +6,7 @@ import CropRetirementDialog from '../../../../../src/components/beds/layout/Crop
 import { planCropRetirement } from '../../../../../src/components/beds/layout/cropRetirementPlan';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
+import { useLocationLayoutShortcuts } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLocationLayoutShortcuts';
 import { useLayoutKeyboardShortcuts } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutKeyboardShortcuts';
 
 describe('useLayoutKeyboardShortcuts', () => {
@@ -259,4 +260,66 @@ describe('useLayoutKeyboardShortcuts', () => {
       expect(onDuplicateSelected).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('useLocationLayoutShortcuts with a greenhouse selected', () => {
+  function setup(selectedGreenhouseId: string | null) {
+    const editor = {
+      mode: 'position',
+      selectedGreenhouseId,
+      greenhouse: { rotate: vi.fn(), unplace: vi.fn() },
+      rotateBedBy: vi.fn(),
+      unplaceSelected: vi.fn(),
+      deselectBed: vi.fn(),
+      save: vi.fn(),
+      dirty: false,
+      saving: false
+    };
+    renderHook(() =>
+      useLocationLayoutShortcuts({
+        editor: editor as never,
+        placement: {} as never,
+        selectedBedId: null,
+        onModeChange: vi.fn(),
+        onRequestDeleteBed: vi.fn(),
+        onFitToView: vi.fn()
+      })
+    );
+    return editor;
+  }
+
+  it('rotates the greenhouse ninety degrees on R', () => {
+    const editor = setup('gh-1');
+
+    fireEvent.keyDown(window, { key: 'r' });
+
+    expect(editor.greenhouse.rotate).toHaveBeenCalledExactlyOnceWith(90);
+    expect(editor.rotateBedBy).not.toHaveBeenCalled();
+  });
+
+  it('takes the greenhouse out of the plan on U', () => {
+    const editor = setup('gh-1');
+
+    fireEvent.keyDown(window, { key: 'u' });
+
+    expect(editor.greenhouse.unplace).toHaveBeenCalledTimes(1);
+    expect(editor.unplaceSelected).not.toHaveBeenCalled();
+  });
+
+  it('clears the selection on Escape', () => {
+    const editor = setup('gh-1');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(editor.deselectBed).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing on R with no selection', () => {
+    const editor = setup(null);
+
+    fireEvent.keyDown(window, { key: 'r' });
+
+    expect(editor.greenhouse.rotate).not.toHaveBeenCalled();
+    expect(editor.rotateBedBy).not.toHaveBeenCalled();
+  });
 });

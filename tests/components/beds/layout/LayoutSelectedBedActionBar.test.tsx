@@ -2,15 +2,37 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import LayoutSelectedBedActionBar, {
-  type LayoutSelectedBedActionBarProps
-} from '../../../../src/components/beds/layout/LayoutSelectedBedActionBar';
+import {
+  bedActions,
+  type BedActionHandlers
+} from '../../../../src/components/beds/layout/bedActionItems';
+import { greenhouseActions } from '../../../../src/components/beds/layout/greenhouseActionItems';
+import LayoutSelectedBedActionBarBase from '../../../../src/components/beds/layout/LayoutSelectedBedActionBar';
 
-function buildProps(
-  overrides: Partial<LayoutSelectedBedActionBarProps> = {}
-): LayoutSelectedBedActionBarProps {
+interface BarTestProps extends BedActionHandlers {
+  readonly itemName?: string;
+  readonly onDeselect: () => void;
+  readonly disabled?: boolean;
+}
+
+function LayoutSelectedBedActionBar({
+  itemName = 'Bancal Nabizas',
+  onDeselect,
+  disabled,
+  ...handlers
+}: BarTestProps) {
+  return (
+    <LayoutSelectedBedActionBarBase
+      itemName={itemName}
+      actions={bedActions(handlers)}
+      onDeselect={onDeselect}
+      disabled={disabled}
+    />
+  );
+}
+
+function buildProps(overrides: Partial<BarTestProps> = {}): BarTestProps {
   return {
-    bedName: 'Bancal Nabizas',
     onRotate: vi.fn(),
     onUnplace: vi.fn(),
     onEdit: vi.fn(),
@@ -122,7 +144,6 @@ describe('LayoutSelectedBedActionBar', () => {
   ])('omits the %s action when its handler is not provided', (name) => {
     render(
       <LayoutSelectedBedActionBar
-        bedName="Bancal Nabizas"
         onDeselect={vi.fn()}
         onViewAnomalies={vi.fn()}
       />
@@ -143,7 +164,11 @@ describe('LayoutSelectedBedActionBar', () => {
       screen.queryByRole('button', { name: 'Duplicar bancal' })
     ).not.toBeInTheDocument();
 
-    rerender(<LayoutSelectedBedActionBar {...buildProps({ onDuplicate })} />);
+    rerender(
+      <LayoutSelectedBedActionBar
+        {...buildProps({ onDuplicateBed: onDuplicate })}
+      />
+    );
     await user.click(screen.getByRole('button', { name: 'Duplicar bancal' }));
 
     expect(onDuplicate).toHaveBeenCalledTimes(1);
@@ -153,8 +178,8 @@ describe('LayoutSelectedBedActionBar', () => {
     render(
       <LayoutSelectedBedActionBar
         {...buildProps({
-          onDuplicate: vi.fn(),
-          duplicateDisabledReason: 'Guarda los cambios antes de duplicar.'
+          onDuplicateBed: vi.fn(),
+          duplicateBedDisabledReason: 'Guarda los cambios antes de duplicar.'
         })}
       />
     );
@@ -164,5 +189,67 @@ describe('LayoutSelectedBedActionBar', () => {
     expect(action).toHaveAccessibleDescription(
       'Guarda los cambios antes de duplicar.'
     );
+  });
+
+  describe('with greenhouse actions', () => {
+    function renderGreenhouseBar(writeDisabledReason?: string) {
+      const handlers = {
+        onEdit: vi.fn(),
+        onRotate: vi.fn(),
+        onUnplace: vi.fn(),
+        onDelete: vi.fn()
+      };
+      render(
+        <LayoutSelectedBedActionBarBase
+          itemName="Norte"
+          kind="greenhouse"
+          actions={greenhouseActions({
+            placed: true,
+            writeDisabledReason,
+            ...handlers
+          })}
+          onDeselect={vi.fn()}
+        />
+      );
+      return handlers;
+    }
+
+    it('offers the greenhouse actions in order', () => {
+      renderGreenhouseBar();
+
+      expect(
+        screen
+          .getAllByRole('button')
+          .map((button) => button.getAttribute('aria-label'))
+      ).toEqual([
+        'Editar',
+        'Girar',
+        'Sacar del plano',
+        'Borrar',
+        'Deseleccionar invernadero'
+      ]);
+    });
+
+    it('runs the chosen greenhouse action', async () => {
+      const user = userEvent.setup();
+      const handlers = renderGreenhouseBar();
+
+      await user.click(screen.getByRole('button', { name: 'Girar' }));
+
+      expect(handlers.onRotate).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables edit and delete with their reason but keeps rotate', () => {
+      renderGreenhouseBar('Guarda o descarta los cambios.');
+
+      for (const name of ['Editar', 'Borrar']) {
+        const button = screen.getByRole('button', { name });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription(
+          'Guarda o descarta los cambios.'
+        );
+      }
+      expect(screen.getByRole('button', { name: 'Girar' })).toBeEnabled();
+    });
   });
 });

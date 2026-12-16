@@ -19,9 +19,19 @@
 .layout-greenhouse__wall-hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 12;
+  stroke-width: 16;
   vector-effect: non-scaling-stroke;
   pointer-events: stroke;
+  cursor: grab;
+}
+
+.layout-greenhouse__wall-hit:hover {
+  stroke: var(--color-focus);
+  stroke-opacity: 0.3;
+}
+
+.layout-greenhouse__wall-hit:active {
+  cursor: grabbing;
 }
 
 .layout-greenhouses--inert .layout-greenhouse__wall-hit {
@@ -33,6 +43,10 @@
   font-family: var(--font-ui);
   font-weight: 600;
   cursor: grab;
+}
+
+.layout-greenhouse__label-hit {
+  fill: transparent;
 }
 
 .layout-greenhouse__label:focus-visible {

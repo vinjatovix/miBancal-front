@@ -64,7 +64,11 @@ export const bedsMessages = {
         crops_outside_shape:
           'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.',
         shape_overlaps_bed:
-          'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.'
+          'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.',
+        shape_crosses_greenhouse:
+          'La nueva forma cruzaría la pared de un invernadero. Ajusta las medidas o mueve el bancal.',
+        environment_in_greenhouse:
+          'El bancal está dentro de un invernadero, así que su entorno solo puede ser invernadero. Muévelo fuera para cambiarlo.'
       }
     },
     typeValues: {
@@ -394,10 +398,60 @@ export const bedsMessages = {
         environment_changed_other:
           '{count} bancales pasan a «Invernadero»: {names}.',
         overlap: 'Los invernaderos «{a}» y «{b}» se solapan.',
+        overlap_unnamed:
+          'Dos invernaderos se solapan. Revisa su posición; los cambios siguen pendientes.',
         wall_crossing:
           'El bancal «{bed}» cruza la pared del invernadero «{greenhouse}». Mételo entero dentro o sácalo entero fuera.',
-        more_conflicts: 'y {count} conflictos más.',
-        tray_badge: 'Invernadero'
+        wall_crossing_unnamed:
+          'Un bancal cruza la pared de un invernadero. Mételo entero dentro o sácalo entero fuera.',
+        more_conflicts_one: 'y 1 conflicto más.',
+        more_conflicts_many: 'y {count} conflictos más.',
+        drag_hint: 'Arrastra la pared o la etiqueta para mover el invernadero.',
+        deselect: 'Deseleccionar invernadero',
+        no_room: 'No hay hueco libre para el invernadero {name}.',
+        actions: {
+          trigger: 'Acciones de {name}',
+          edit: 'Editar',
+          rotate: 'Girar',
+          unplace: 'Sacar del plano',
+          place: 'Colocar',
+          delete: 'Borrar',
+          tray_place: 'Colocar el invernadero {name}',
+          disabled_dirty:
+            'Guarda o descarta los cambios del plano antes de editar o borrar un invernadero.'
+        },
+        tray_badge: 'Invernadero',
+        add: 'Añadir invernadero',
+        disabled_dirty:
+          'Guarda o descarta los cambios del plano antes de añadir un invernadero.',
+        disabled_saving: 'Espera a que termine el guardado del plano.',
+        created: 'Invernadero «{name}» añadido.',
+        created_unplaced:
+          'Invernadero «{name}» añadido sin colocar: no hay hueco libre en el plano.',
+        not_found: 'El invernadero ya no existe. Hemos recargado el plano.',
+        create_unconfirmed:
+          'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.',
+        form: {
+          create_title: 'Añadir invernadero',
+          create_submit: 'Añadir',
+          edit_title: 'Editar invernadero',
+          edit_submit: 'Guardar',
+          cancel: 'Cancelar',
+          name_label: 'Nombre',
+          name_placeholder: 'Invernadero norte',
+          width_label: 'Ancho (cm)',
+          width_placeholder: '600',
+          height_label: 'Largo (cm)',
+          height_placeholder: '300',
+          name_required: 'Escribe un nombre.',
+          name_too_long: 'El nombre admite hasta 100 caracteres.',
+          width_invalid: 'Escribe un ancho mayor que 0.',
+          height_invalid: 'Escribe un largo mayor que 0.',
+          overlap_error:
+            'El invernadero se solaparía con el invernadero «{name}».',
+          boundary_error:
+            'El bancal «{name}» cruzaría la pared del invernadero.'
+        }
       }
     },
     cardinal: {

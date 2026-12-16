@@ -51,6 +51,48 @@ describe('ruleConflictMessage', () => {
       'El bancal «Tomates» cruza la pared del invernadero «Norte». Mételo entero dentro o sácalo entero fuera.'
     );
   });
+
+  describe('with ids that are not in the layout', () => {
+    const UNKNOWN = '00000000-0000-4000-8000-000000000001';
+    const OTHER_UNKNOWN = '00000000-0000-4000-8000-000000000002';
+
+    it('does not show ids for a greenhouse overlap', () => {
+      const message = ruleConflictMessage(
+        {
+          cause: 'greenhouseOverlap',
+          greenhouseId: UNKNOWN,
+          otherGreenhouseId: 'g2'
+        },
+        nameOf
+      );
+
+      expect(message).toBe(
+        'Dos invernaderos se solapan. Revisa su posición; los cambios siguen pendientes.'
+      );
+    });
+
+    it('does not show ids for a wall crossing', () => {
+      const message = ruleConflictMessage(
+        { cause: 'structureBoundary', bedId: 'b1', greenhouseId: UNKNOWN },
+        nameOf
+      );
+
+      expect(message).toBe(
+        'Un bancal cruza la pared de un invernadero. Mételo entero dentro o sácalo entero fuera.'
+      );
+    });
+
+    it('falls back to the unnamed bed overlap', () => {
+      const message = ruleConflictMessage(
+        { cause: 'bedOverlap', bedId: UNKNOWN, otherBedId: OTHER_UNKNOWN },
+        nameOf
+      );
+
+      expect(message).toBe(
+        'Algunos bancales se solapan. Revisa su posición; los cambios siguen pendientes.'
+      );
+    });
+  });
 });
 
 describe('environmentChangedMessage', () => {

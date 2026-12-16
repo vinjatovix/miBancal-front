@@ -67,6 +67,78 @@ describe('useLayoutDraft', () => {
     });
   });
 
+  it('places several items in one render and marks dirty', () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useLayoutDraft(getServerPlacement);
+    });
+    const before = renders;
+
+    act(() => {
+      result.current.placeMany([
+        { id: 'a', placement: { position: { x: 1, y: 2 }, rotation: 370 } },
+        { id: 'b', placement: { position: { x: 3, y: 4 }, rotation: 0 } }
+      ]);
+    });
+
+    expect(renders - before).toBe(1);
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.placements.get('a')).toEqual({
+      position: { x: 1, y: 2 },
+      rotation: 10
+    });
+    expect(result.current.placements.get('b')).toEqual({
+      position: { x: 3, y: 4 },
+      rotation: 0
+    });
+  });
+
+  it('drops an item that returns to its server placement', () => {
+    const { result } = renderDraft();
+
+    act(() => {
+      result.current.moveBed('a', { x: 55, y: 60 });
+    });
+    act(() => {
+      result.current.moveBed('a', { x: 10, y: 10 });
+    });
+
+    expect(result.current.placements.has('a')).toBe(false);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('treats a difference of at most 1e-6 cm as the server placement', () => {
+    const { result } = renderDraft();
+
+    act(() => {
+      result.current.placeMany([
+        {
+          id: 'a',
+          placement: { position: { x: 10 + 5e-7, y: 10 - 5e-7 }, rotation: 390 }
+        }
+      ]);
+    });
+
+    expect(result.current.placements.has('a')).toBe(false);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('keeps an item whose rotation differs from the server', () => {
+    const { result } = renderDraft();
+
+    act(() => {
+      result.current.placeMany([
+        { id: 'a', placement: { position: { x: 10, y: 10 }, rotation: 31 } }
+      ]);
+    });
+
+    expect(result.current.placements.get('a')).toEqual({
+      position: { x: 10, y: 10 },
+      rotation: 31
+    });
+  });
+
   it('discarding empties the draft', () => {
     const { result } = renderDraft();
 

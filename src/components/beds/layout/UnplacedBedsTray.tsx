@@ -11,6 +11,7 @@ export interface UnplacedBedsTrayProps {
   readonly unplacedGreenhouses?: readonly GreenhouseMeta[];
   readonly mode: LayoutMode;
   readonly onPlace?: (id: string) => void;
+  readonly onPlaceGreenhouse?: (id: string) => void;
 }
 
 function sizeText(item: { width: number; height: number }): string {
@@ -21,19 +22,36 @@ function sizeText(item: { width: number; height: number }): string {
 }
 
 function GreenhouseItem({
-  greenhouse
-}: Readonly<{ greenhouse: GreenhouseMeta }>) {
+  greenhouse,
+  onPlace
+}: Readonly<{ greenhouse: GreenhouseMeta; onPlace?: () => void }>) {
+  const content = (
+    <>
+      <span className="unplaced-beds-tray__badge">
+        {t('bed.layout.greenhouse.tray_badge')}
+      </span>
+      <span className="unplaced-beds-tray__name">{greenhouse.name}</span>
+      <span className="unplaced-beds-tray__dimensions">
+        {sizeText(greenhouse)}
+      </span>
+    </>
+  );
   return (
     <li className="unplaced-beds-tray__item">
-      <div className="unplaced-beds-tray__static">
-        <span className="unplaced-beds-tray__badge">
-          {t('bed.layout.greenhouse.tray_badge')}
-        </span>
-        <span className="unplaced-beds-tray__name">{greenhouse.name}</span>
-        <span className="unplaced-beds-tray__dimensions">
-          {sizeText(greenhouse)}
-        </span>
-      </div>
+      {onPlace ? (
+        <button
+          type="button"
+          className="unplaced-beds-tray__place"
+          onClick={onPlace}
+          aria-label={t('bed.layout.greenhouse.actions.tray_place', {
+            name: greenhouse.name
+          })}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="unplaced-beds-tray__static">{content}</div>
+      )}
     </li>
   );
 }
@@ -42,7 +60,8 @@ export default function UnplacedBedsTray({
   beds,
   unplacedGreenhouses = [],
   mode,
-  onPlace
+  onPlace,
+  onPlaceGreenhouse
 }: UnplacedBedsTrayProps): JSX.Element {
   const interactive = mode === 'position';
 
@@ -84,7 +103,15 @@ export default function UnplacedBedsTray({
             </li>
           ))}
           {unplacedGreenhouses.map((greenhouse) => (
-            <GreenhouseItem key={greenhouse.id} greenhouse={greenhouse} />
+            <GreenhouseItem
+              key={greenhouse.id}
+              greenhouse={greenhouse}
+              onPlace={
+                interactive && onPlaceGreenhouse
+                  ? () => onPlaceGreenhouse(greenhouse.id)
+                  : undefined
+              }
+            />
           ))}
         </ul>
       )}

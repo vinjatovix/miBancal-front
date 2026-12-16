@@ -14,6 +14,7 @@ import type {
   ActiveAssociationLink,
   AssociationFilterMode
 } from '../../../../components/beds/associations/types/cropAssociationTypes';
+import { useGreenhouseCanvasProps } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityControls';
@@ -87,6 +88,7 @@ export default function LocationLayoutWorkspace({
   layersProps
 }: LocationLayoutWorkspaceProps): JSX.Element {
   const isPosition = editor.mode === 'position';
+  const greenhouseCanvas = useGreenhouseCanvasProps(editor);
 
   return (
     <>
@@ -111,7 +113,9 @@ export default function LocationLayoutWorkspace({
         <LocationLayoutCanvas
           beds={editor.placedBeds}
           greenhouses={editor.placedGreenhouses}
+          selectedGreenhouseId={editor.selectedGreenhouseId}
           conflictingGreenhouseIds={editor.conflictingGreenhouseIds}
+          {...greenhouseCanvas}
           overlappingBedIds={editor.overlappingBedIds}
           viewBox={editor.viewBox}
           label={t('bed.layout.canvas_label', {

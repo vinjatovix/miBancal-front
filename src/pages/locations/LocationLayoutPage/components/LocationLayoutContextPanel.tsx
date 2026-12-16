@@ -22,6 +22,7 @@ export interface LocationLayoutContextPanelProps {
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly isMobile?: boolean;
+  readonly onPlaceGreenhouse?: (id: string) => void;
 }
 
 export default function LocationLayoutContextPanel({
@@ -30,7 +31,8 @@ export default function LocationLayoutContextPanel({
   selectedBed,
   editor,
   placement,
-  isMobile = false
+  isMobile = false,
+  onPlaceGreenhouse
 }: LocationLayoutContextPanelProps): JSX.Element {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
@@ -73,6 +75,7 @@ export default function LocationLayoutContextPanel({
         unplacedGreenhouses={editor.unplacedGreenhouses}
         mode={editor.mode}
         onPlace={editor.placeBed}
+        onPlaceGreenhouse={onPlaceGreenhouse ?? editor.greenhouse.place}
       />
     );
   }

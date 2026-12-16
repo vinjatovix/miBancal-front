@@ -18,22 +18,25 @@ import {
   type PointerKind
 } from '../../../../components/beds/layout/utils/pointerThreshold';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
-import { useToast } from '../../../../shared/toast/useToast';
 import type {
   BedPosition,
   LocationLayoutResponse,
   UnplacedBedSummary
 } from '../../../../types/Location/LocationLayout';
 import { buildMetas } from './layoutBedMetas';
-import {
-  buildSaveRequest,
-  findDraftOverlaps,
-  overlapMessage
-} from './layoutDraftOverlaps';
+import { buildSaveRequest } from './layoutDraftOverlaps';
 import { useLayoutGreenhouses } from './layoutGreenhouseMetas';
+import {
+  useGreenhouseEditing,
+  type GreenhouseEditing
+} from './useGreenhouseEditing';
+import { revertPlacementAction } from './layoutPlacementRevert';
 import { serverPlacementLookup, useLayoutDraft } from './useLayoutDraft';
 import { useLayoutEditHistory, type EditAction } from './useLayoutEditHistory';
+import { useLayoutConflicts } from './useLayoutConflicts';
 import { useLayoutSaveMutation } from './useLayoutSaveMutation';
+import { useLayoutSelection } from './useLayoutSelection';
+import { useLayoutSnapToggles } from './useLayoutSnapToggles';
 
 const BED_LONG_PRESS_MS = 300;
 
@@ -43,6 +46,10 @@ export interface LayoutEditor {
   readonly gridSnapEnabled: boolean;
   readonly neighborSnapEnabled: boolean;
   readonly selectedId: string | null;
+  readonly selectedGreenhouseId: string | null;
+  readonly selectGreenhouse: (id: string | null) => void;
+  readonly greenhouse: GreenhouseEditing;
+  readonly nameOf: (id: string) => string;
   readonly placedBeds: readonly ResolvedBed[];
   readonly unplacedBeds: readonly UnplacedBedSummary[];
   readonly overlappingBedIds: readonly string[];
@@ -89,9 +96,9 @@ export function useLayoutEditor(
   layout: LocationLayoutResponse
 ): LayoutEditor {
   const [mode, setMode] = useState<LayoutMode>('read');
-  const [gridSnapEnabled, setGridSnapEnabled] = useState(true);
-  const [neighborSnapEnabled, setNeighborSnapEnabled] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const snap = useLayoutSnapToggles();
+  const { gridSnapEnabled, neighborSnapEnabled } = snap;
+  const { selectedId, setSelectedId, ...selection } = useLayoutSelection();
   const [discardOpen, setDiscardOpen] = useState(false);
   const rawDragPositions = useRef<Map<string, BedPosition>>(new Map());
   const bedDragRef = useRef<{ id: string; from: DraftPlacement } | null>(null);
@@ -99,7 +106,6 @@ export function useLayoutEditor(
   const bedDragPointerRef = useRef<PointerKind>('mouse');
   const bedLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [draggingBedId, setDraggingBedId] = useState<string | null>(null);
-  const toast = useToast();
 
   const resetDragPositions = useCallback(() => {
     rawDragPositions.current.clear();
@@ -153,30 +159,12 @@ export function useLayoutEditor(
   );
 
   const onRevert = useCallback(
-    (action: EditAction): (() => void) | void => {
-      if (action.type === 'move-bed') {
-        const to = currentPlacement(action.bedId);
-        draft.placeBed(action.bedId, action.from);
-        return () => draft.placeBed(action.bedId, to);
-      }
-      if (action.type === 'place-bed') {
-        const to = currentPlacement(action.bedId);
-        if (action.from.position === null) {
-          draft.unplaceBed(action.bedId);
-        } else {
-          draft.placeBed(action.bedId, action.from);
-        }
-        return () => {
-          if (to.position === null) {
-            draft.unplaceBed(action.bedId);
-          } else {
-            draft.placeBed(action.bedId, to);
-          }
-        };
-      }
-      return undefined;
-    },
-    [draft, currentPlacement]
+    (action: EditAction) =>
+      revertPlacementAction(action, {
+        placeMany: draft.placeMany,
+        current: currentPlacement
+      }),
+    [draft.placeMany, currentPlacement]
   );
 
   const history = useLayoutEditHistory({ onRevert });
@@ -191,7 +179,12 @@ export function useLayoutEditor(
     nameOf,
     onConcurrent
   });
-  const { clearServerMarks, save: saveLayout } = saver;
+  const {
+    clearServerMarks,
+    save: saveLayout,
+    showConflict,
+    dismissConflict
+  } = saver;
   useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
 
   useEffect(() => clearBedLongPress, [clearBedLongPress]);
@@ -230,14 +223,18 @@ export function useLayoutEditor(
     });
   }, [metas, draft.placements, getServerPlacement, inlineRenames]);
 
-  const localOverlaps = useMemo(
-    () => findDraftOverlaps(placedBeds),
-    [placedBeds]
-  );
-  const overlappingBedIds = useMemo(
-    () => [...new Set([...localOverlaps, ...saver.serverMarks.bedIds])],
-    [localOverlaps, saver.serverMarks]
-  );
+  const conflicts = useLayoutConflicts({
+    placedBeds,
+    placedGreenhouses,
+    serverMarks: saver.serverMarks,
+    nameOf
+  });
+  const conflictFree =
+    conflicts.conflictingBedIds.length === 0 &&
+    conflicts.conflictingGreenhouseIds.length === 0;
+  useEffect(() => {
+    if (conflictFree) dismissConflict();
+  }, [conflictFree, dismissConflict]);
 
   const viewBox = useMemo(
     () =>
@@ -248,6 +245,19 @@ export function useLayoutEditor(
       }),
     [layout.location, placedBeds, placedGreenhouses]
   );
+
+  const greenhouse = useGreenhouseEditing({
+    placedBeds,
+    placedGreenhouses,
+    greenhouseMetas,
+    viewBox,
+    gridSnapEnabled,
+    selectedGreenhouseId: selection.selectedGreenhouseId,
+    selectGreenhouse: selection.selectGreenhouse,
+    currentPlacement,
+    placeMany: draft.placeMany,
+    pushHistory: history.push
+  });
 
   const moveBed = useCallback(
     (bedId: string, dx: number, dy: number) => {
@@ -347,7 +357,7 @@ export function useLayoutEditor(
       setSelectedId(bedId);
       history.push({ type: 'place-bed', bedId, from });
     },
-    [draft, resetDragPositions, currentPlacement, history]
+    [draft, resetDragPositions, currentPlacement, history, setSelectedId]
   );
 
   const unplaceSelected = useCallback(() => {
@@ -356,7 +366,7 @@ export function useLayoutEditor(
       draft.unplaceBed(selectedId);
       setSelectedId(null);
     }
-  }, [selectedId, draft, resetDragPositions]);
+  }, [selectedId, draft, resetDragPositions, setSelectedId]);
 
   const save = useCallback(() => {
     const request = buildSaveRequest(
@@ -366,11 +376,8 @@ export function useLayoutEditor(
       layout
     );
     if (!request || etag === '') return;
-    if (localOverlaps.length > 0) {
-      toast.showToast({
-        message: overlapMessage(localOverlaps, metas),
-        variant: 'error'
-      });
+    if (conflicts.blockingMessage) {
+      showConflict(conflicts.blockingMessage);
       return;
     }
     void saveLayout(request).then((outcome) => {
@@ -384,10 +391,10 @@ export function useLayoutEditor(
     greenhouseMetas,
     layout,
     etag,
-    localOverlaps,
+    conflicts.blockingMessage,
     saveLayout,
     history,
-    toast
+    showConflict
   ]);
 
   const toggleMode = useCallback(() => {
@@ -401,12 +408,15 @@ export function useLayoutEditor(
     }
     setMode('read');
     setSelectedId(null);
-  }, [mode, draft.dirty]);
+  }, [mode, draft.dirty, setSelectedId]);
 
-  const startPlanting = useCallback((bedId?: string) => {
-    setMode('plants');
-    if (bedId) setSelectedId(bedId);
-  }, []);
+  const startPlanting = useCallback(
+    (bedId?: string) => {
+      setMode('plants');
+      if (bedId) setSelectedId(bedId);
+    },
+    [setSelectedId]
+  );
 
   const stopPlanting = useCallback(() => {
     setMode('read');
@@ -423,35 +433,27 @@ export function useLayoutEditor(
     setDiscardOpen(false);
     setMode('read');
     setSelectedId(null);
-  }, [draft, resetDragPositions, history]);
+  }, [draft, resetDragPositions, history, setSelectedId]);
 
   const discard = useCallback(() => {
     resetDragPositions();
     draft.discard();
     history.reset();
     setSelectedId(null);
-  }, [draft, resetDragPositions, history]);
+  }, [draft, resetDragPositions, history, setSelectedId]);
 
   const cancelDiscard = useCallback(() => setDiscardOpen(false), []);
-  const toggleGridSnap = useCallback(
-    () => setGridSnapEnabled((prev) => !prev),
-    []
-  );
-  const toggleNeighborSnap = useCallback(
-    () => setNeighborSnapEnabled((prev) => !prev),
-    []
-  );
   const selectBed = useCallback(
     (bedId: string) => {
       resetDragPositions();
       setSelectedId(bedId);
     },
-    [resetDragPositions]
+    [resetDragPositions, setSelectedId]
   );
   const deselectBed = useCallback(() => {
     resetDragPositions();
     setSelectedId(null);
-  }, [resetDragPositions]);
+  }, [resetDragPositions, setSelectedId]);
 
   const selectedRotation =
     placedBeds.find((bed) => bed.id === selectedId)?.rotation ?? 0;
@@ -459,16 +461,18 @@ export function useLayoutEditor(
   return {
     mode,
     setMode,
-    gridSnapEnabled,
-    neighborSnapEnabled,
+    ...snap,
+    ...selection,
+    greenhouse,
+    nameOf,
     selectedId,
     placedBeds,
     unplacedBeds,
-    overlappingBedIds,
+    overlappingBedIds: conflicts.conflictingBedIds,
     greenhouseMetas,
     placedGreenhouses,
     unplacedGreenhouses,
-    conflictingGreenhouseIds: [...saver.serverMarks.greenhouseIds],
+    conflictingGreenhouseIds: conflicts.conflictingGreenhouseIds,
     viewBox,
     dirty: draft.dirty,
     saving: saver.saving,
@@ -481,8 +485,6 @@ export function useLayoutEditor(
     discard,
     confirmDiscard,
     cancelDiscard,
-    toggleGridSnap,
-    toggleNeighborSnap,
     selectBed,
     deselectBed,
     moveBed,

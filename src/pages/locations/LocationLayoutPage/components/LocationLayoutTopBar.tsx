@@ -5,6 +5,7 @@ import PlantingToolSelector from '../../../../components/beds/visualizer/Plantin
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
+import AddGreenhouseButton from './AddGreenhouseButton';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import LayoutKeyboardHelp from './LayoutKeyboardHelp';
 import LayoutModeSegmentedControl from './LayoutModeSegmentedControl';
@@ -33,6 +34,7 @@ export interface LocationLayoutTopBarProps {
   readonly onExportPdf: () => void;
   readonly exportDisabled?: boolean;
   readonly onCreateBed?: () => void;
+  readonly onAddGreenhouse?: () => void;
   readonly isMobile?: boolean;
 }
 
@@ -71,6 +73,7 @@ export default function LocationLayoutTopBar({
   onExportPdf,
   exportDisabled = false,
   onCreateBed,
+  onAddGreenhouse,
   isMobile = false
 }: LocationLayoutTopBarProps): JSX.Element {
   return (
@@ -161,6 +164,15 @@ export default function LocationLayoutTopBar({
                 iconOnly={isMobile}
               />
             </fieldset>
+          )}
+          {onAddGreenhouse && !isPlanting && (
+            <AddGreenhouseButton
+              size="sm"
+              className="layout-top-bar__add-greenhouse"
+              hasPositionChanges={hasPositionChanges}
+              isSavingPosition={isSavingPosition}
+              onAddGreenhouse={onAddGreenhouse}
+            />
           )}
           {onCreateBed && !isPlanting && !isPosition && (
             <Button

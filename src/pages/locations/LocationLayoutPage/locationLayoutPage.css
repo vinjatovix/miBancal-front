@@ -36,11 +36,22 @@
   display: none;
 }
 
-.layout-top-bar .layout-top-bar__new-bed {
+.location-layout-page__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.layout-top-bar .layout-top-bar__new-bed,
+.layout-top-bar .layout-top-bar__add-greenhouse {
   display: none;
 }
 
-.location-layout-page--fullscreen .layout-top-bar .layout-top-bar__new-bed {
+.location-layout-page--fullscreen .layout-top-bar .layout-top-bar__new-bed,
+.location-layout-page--fullscreen
+  .layout-top-bar
+  .layout-top-bar__add-greenhouse {
   display: inline-flex;
 }
 

@@ -289,4 +289,59 @@ describe('useLayoutSaveMutation', () => {
     expect(outcome.kind).toBe('error');
     expect(result.current.serverMarks.bedIds.size).toBe(0);
   });
+
+  describe('conflict toast', () => {
+    const errorMessages = () =>
+      toastStore
+        .getSnapshot()
+        .filter((toast) => toast.variant === 'error')
+        .map((toast) => toast.message);
+
+    it('shows a single conflict toast however many times it is raised', () => {
+      const { result } = renderSave();
+
+      act(() => result.current.showConflict('Primero'));
+      act(() => result.current.showConflict('Segundo'));
+
+      expect(errorMessages()).toEqual(['Segundo']);
+    });
+
+    it('removes the conflict toast when asked', () => {
+      const { result } = renderSave();
+
+      act(() => result.current.showConflict('Cruce'));
+      act(() => result.current.dismissConflict());
+
+      expect(errorMessages()).toEqual([]);
+    });
+
+    it('replaces the toast of a rule rejection on the next one', async () => {
+      const rejection = conflict({
+        conflictType: 'structureBoundary',
+        bedId: BED_ID,
+        greenhouseId: GREENHOUSE_ID
+      });
+      mockedUpdate.mockRejectedValueOnce(rejection);
+      mockedUpdate.mockRejectedValueOnce(rejection);
+      const { result } = renderSave();
+
+      await act(() => result.current.save(REQUEST));
+      await act(() => result.current.save(REQUEST));
+
+      expect(errorMessages()).toHaveLength(1);
+    });
+
+    it('removes the conflict and error toasts after a successful save', async () => {
+      mockedUpdate.mockRejectedValueOnce(new Error('offline'));
+      mockedUpdate.mockResolvedValueOnce({ layout: after, etag: '"8"' });
+      const { result } = renderSave();
+
+      act(() => result.current.showConflict('Cruce'));
+      await act(() => result.current.save(REQUEST));
+      expect(errorMessages()).toHaveLength(2);
+      await act(() => result.current.save(REQUEST));
+
+      expect(errorMessages()).toEqual([]);
+    });
+  });
 });

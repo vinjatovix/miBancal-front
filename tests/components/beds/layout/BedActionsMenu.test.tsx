@@ -4,6 +4,11 @@ import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import BedActionsMenu from '../../../../src/components/beds/layout/BedActionsMenu';
+import { greenhouseActions } from '../../../../src/components/beds/layout/greenhouseActionItems';
+import {
+  bedActions,
+  type BedActionHandlers
+} from '../../../../src/components/beds/layout/bedActionItems';
 import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/beds';
 
@@ -28,16 +33,20 @@ function allHandlers() {
   };
 }
 
-function renderMenu(props: Partial<ComponentProps<typeof BedActionsMenu>>) {
+type MenuTestProps = BedActionHandlers &
+  Partial<Pick<ComponentProps<typeof BedActionsMenu>, 'disabled'>>;
+
+function renderMenu({ disabled, ...handlers }: MenuTestProps) {
   const user = userEvent.setup();
   const view = render(
     <div>
       <p>fuera</p>
       <BedActionsMenu
-        bedName="Semillero"
+        itemName="Semillero"
+        actions={bedActions(handlers)}
         bedBox={{ minX: 100, minY: 50, maxX: 300, maxY: 200 }}
         container={{ width: 800, height: 600 }}
-        {...props}
+        disabled={disabled}
       />
     </div>
   );
@@ -188,5 +197,72 @@ describe('BedActionsMenu', () => {
     }
     await user.click(screen.getByRole('menuitem', { name: ACTION_NAMES[5] }));
     expect(handlers.onDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('BedActionsMenu with greenhouse actions', () => {
+  it('names the trigger after the greenhouse and lists its actions', async () => {
+    const user = userEvent.setup();
+    const onRotate = vi.fn();
+    render(
+      <BedActionsMenu
+        itemName="Norte"
+        triggerLabel="Acciones de Norte"
+        actions={greenhouseActions({
+          placed: true,
+          writeDisabledReason: 'Guarda o descarta los cambios.',
+          onEdit: vi.fn(),
+          onRotate,
+          onUnplace: vi.fn(),
+          onDelete: vi.fn()
+        })}
+        bedBox={{ minX: 100, minY: 50, maxX: 300, maxY: 200 }}
+        container={{ width: 800, height: 600 }}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Acciones de Norte' }));
+    const menu = screen.getByRole('menu');
+
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map(
+          (item) =>
+            item.querySelector('.bed-actions-menu__text > span')?.textContent
+        )
+    ).toEqual(['Editar', 'Girar', 'Sacar del plano', 'Borrar']);
+    expect(
+      within(menu).getByRole('menuitem', { name: /^Editar/ })
+    ).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(within(menu).getByRole('menuitem', { name: /^Girar/ }));
+    expect(onRotate).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers place instead of rotate and unplace for an unplaced greenhouse', async () => {
+    const user = userEvent.setup();
+    render(
+      <BedActionsMenu
+        itemName="Norte"
+        actions={greenhouseActions({
+          placed: false,
+          onEdit: vi.fn(),
+          onRotate: vi.fn(),
+          onPlace: vi.fn(),
+          onDelete: vi.fn()
+        })}
+        bedBox={{ minX: 0, minY: 0, maxX: 10, maxY: 10 }}
+        container={{ width: 800, height: 600 }}
+      />
+    );
+
+    await user.click(screen.getByRole('button'));
+
+    expect(
+      within(screen.getByRole('menu'))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Editar', 'Colocar', 'Borrar']);
   });
 });

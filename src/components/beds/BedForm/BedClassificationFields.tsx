@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import type { I18nKey } from '../../../i18n/core/types';
 import type { BedFormData } from '../../../pages/beds/utils/bedFormShape';
 import { tValue, type ValueGroup } from '../../../i18n/core/tValue';
 import Select, {
@@ -16,6 +17,7 @@ export type BedClassificationField = keyof BedClassification;
 
 export interface BedClassificationFieldsProps extends BedClassification {
   readonly idPrefix: string;
+  readonly environmentError?: string;
   readonly onChange: <K extends BedClassificationField>(
     field: K,
     value: BedFormData[K]
@@ -37,6 +39,7 @@ export default function BedClassificationFields({
   idPrefix,
   bedType,
   environment,
+  environmentError,
   onChange
 }: BedClassificationFieldsProps): ReactElement {
   const typeId = `${idPrefix}-bed-type`;
@@ -66,12 +69,18 @@ export default function BedClassificationFields({
         <Select
           id={environmentId}
           value={environment}
+          isInvalid={Boolean(environmentError)}
           placeholder={t('bed.form.not_stated')}
           options={toOptions('bed.environmentValues', BED_ENVIRONMENTS)}
           onChange={(event) =>
             onChange('environment', pick(BED_ENVIRONMENTS, event.target.value))
           }
         />
+        {environmentError && (
+          <span className="bed-create-drawer__error-text" role="alert">
+            {t(environmentError as I18nKey)}
+          </span>
+        )}
       </div>
     </fieldset>
   );

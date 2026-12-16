@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
+import { bedActions as buildBedActions } from '../../../../components/beds/layout/bedActionItems';
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
@@ -13,6 +14,7 @@ import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
+import { useGreenhouseCanvasProps } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
@@ -42,6 +44,7 @@ export interface LocationLayoutTopStackProps {
   readonly onDiscardPlanting: () => void;
   readonly onExportPdf: () => void;
   readonly onCreateBed?: () => void;
+  readonly onAddGreenhouse?: () => void;
   readonly onViewAnomalies?: () => void;
   readonly onDuplicateBed?: () => void;
   readonly duplicateDisabledReason?: string;
@@ -58,6 +61,7 @@ export default function LocationLayoutTopStack({
   onDiscardPlanting,
   onExportPdf,
   onCreateBed,
+  onAddGreenhouse,
   onViewAnomalies,
   onDuplicateBed,
   duplicateDisabledReason,
@@ -79,6 +83,10 @@ export default function LocationLayoutTopStack({
       : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
 
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
+  const { greenhouseActions } = useGreenhouseCanvasProps(editor);
+  const selectedGreenhouse = editor.placedGreenhouses.find(
+    (item) => item.id === editor.selectedGreenhouseId
+  );
 
   return (
     <div className="location-layout-page__top-stack">
@@ -105,27 +113,40 @@ export default function LocationLayoutTopStack({
         onExportPdf={onExportPdf}
         exportDisabled={editor.placedBeds.length === 0}
         onCreateBed={onCreateBed}
+        onAddGreenhouse={onAddGreenhouse}
         isMobile={isMobile}
       />
 
       {showSelectedBedBar && selectedBed && (
         <LayoutSelectedBedActionBar
-          bedName={selectedBed.name}
-          {...(isPosition
-            ? {
-                onRotate: canRotateBed(selectedBed)
-                  ? () => editor.rotateBedBy(selectedBed.id, 90)
-                  : undefined,
-                onUnplace: editor.unplaceSelected,
-                onEdit: () => bedActions.setIsEditOpen(true),
-                onDelete: () => bedActions.setIsDeleteOpen(true),
-                onDuplicate: onDuplicateBed,
-                duplicateDisabledReason
-              }
-            : {})}
+          itemName={selectedBed.name}
+          actions={buildBedActions({
+            ...(isPosition
+              ? {
+                  onRotate: canRotateBed(selectedBed)
+                    ? () => editor.rotateBedBy(selectedBed.id, 90)
+                    : undefined,
+                  onUnplace: editor.unplaceSelected,
+                  onEdit: () => bedActions.setIsEditOpen(true),
+                  onDelete: () => bedActions.setIsDeleteOpen(true),
+                  onDuplicateBed,
+                  duplicateBedDisabledReason: duplicateDisabledReason
+                }
+              : {}),
+            onViewAnomalies
+          })}
           onDeselect={bedActions.handleDeselectBed}
-          onViewAnomalies={onViewAnomalies}
           disabled={editor.saving || duplicating}
+        />
+      )}
+
+      {isMobile && isPosition && selectedGreenhouse && greenhouseActions && (
+        <LayoutSelectedBedActionBar
+          itemName={selectedGreenhouse.name}
+          kind="greenhouse"
+          actions={greenhouseActions}
+          onDeselect={editor.deselectBed}
+          disabled={editor.saving}
         />
       )}
 

@@ -23,11 +23,14 @@ import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
 import {
+  buildAddGreenhouseProps,
+  buildDuplicationDialogProps,
   buildLayersProps,
   resolveWorkspaceActions
 } from './hooks/layoutWorkspaceActions';
 import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
+import { useEditorGreenhouseCreation } from './hooks/useGreenhouseCreation';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
 import { useLayoutBedDuplication } from './hooks/useLayoutBedDuplication';
@@ -111,6 +114,8 @@ export default function LocationLayoutView({
     onDeselectBed: editor.deselectBed
   });
   const openCreateBed = () => bedActions.setIsCreateOpen(true);
+  const refreshLayout = () =>
+    void queryClient.invalidateQueries({ queryKey: locationKeys.layout(id) });
 
   const bedParam = searchParams.get('bed');
   const { selectBed } = editor;
@@ -129,7 +134,14 @@ export default function LocationLayoutView({
     viewport,
     editor.placedBeds,
     editor.viewBox,
-    selectedBed
+    selectedBed,
+    editor.placedGreenhouses
+  );
+  const greenhouseCreation = useEditorGreenhouseCreation(
+    id,
+    editor,
+    viewport,
+    handleFitToView
   );
 
   const bedDuplication = useLayoutBedDuplication({
@@ -172,6 +184,11 @@ export default function LocationLayoutView({
         locationName={layout.location.name}
         showNewBedButton={isPlano}
         onCreateBed={openCreateBed}
+        addGreenhouse={buildAddGreenhouseProps(
+          editor,
+          isPlano,
+          greenhouseCreation.open
+        )}
       />
 
       <LocationViewTabs
@@ -196,6 +213,7 @@ export default function LocationLayoutView({
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
           onCreateBed={openCreateBed}
+          onAddGreenhouse={greenhouseCreation.open}
           onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
@@ -238,6 +256,7 @@ export default function LocationLayoutView({
             editor={editor}
             placement={placement}
             isMobile={isMobile}
+            onPlaceGreenhouse={greenhouseCreation.place}
           />
         </div>
 
@@ -274,25 +293,15 @@ export default function LocationLayoutView({
             : 'bed.layout.discard_message'
         )}
         onDiscardPendingChanges={transitions.discardPendingChanges}
-        onUpdated={() =>
-          void queryClient.invalidateQueries({
-            queryKey: locationKeys.layout(id)
-          })
-        }
+        onUpdated={refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
+        greenhouseCreation={greenhouseCreation}
         {...bedActions.dialogProps}
       />
 
       <BedDuplicationDialog
-        phase={bedDuplication.duplication.phase}
-        bedName={bedDuplication.duplication.bedName}
-        hasLiveCrops={bedDuplication.duplication.hasLiveCrops}
-        errorMessage={bedDuplication.duplication.errorMessage}
-        onConfirm={(request) =>
-          void bedDuplication.duplication.confirm(request)
-        }
-        onClose={bedDuplication.duplication.close}
+        {...buildDuplicationDialogProps(bedDuplication.duplication)}
       />
 
       <LocationLayoutPlantingDialogs
