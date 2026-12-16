@@ -32,7 +32,7 @@ Web app of [miBancal](https://www.mibancal.app), to plan and run a vegetable gar
 - Node.js version = 24.x (>= 24.22.1)
 - npm version >= 10.0.0
 
-The Node.js version is pinned in `.tool-versions` for [asdf](https://asdf-vm.com/), and `.npmrc` sets `engine-strict=true`, so `npm install` refuses an older Node.
+The Node.js version is pinned in `.tool-versions` for [asdf](https://asdf-vm.com/) and in `.nvmrc` for [nvm](https://github.com/nvm-sh/nvm) or [fnm](https://github.com/Schniz/fnm) (`nvm use`). CI reads `.nvmrc`. `.npmrc` sets `engine-strict=true`, so `npm install` refuses an older Node.
 
 - Clone the repository:
 
