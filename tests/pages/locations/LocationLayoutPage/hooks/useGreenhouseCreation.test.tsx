@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,7 @@ import { createGreenhouse } from '../../../../../src/services/greenhouses.servic
 import { getLocationLayout } from '../../../../../src/services/locations.service';
 import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
+import { NetworkError } from '../../../../../src/shared/errors/NetworkError';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { toastStore } from '../../../../../src/shared/toast/toastStore';
 import { buildGreenhouse } from '../../../../fixtures/locations/buildGreenhouse';
@@ -99,9 +100,11 @@ beforeEach(() => {
 describe('useGreenhouseCreation', () => {
   it('creates the greenhouse centred on the visible area, selects it and does not reframe', async () => {
     const { result, params, rerender } = renderCreation({});
-    act(() => result.current.open());
 
-    await act(async () => result.current.submit(VALUES, REQUEST_ID));
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.submit(VALUES, REQUEST_ID);
+    });
     rerender({ ...params, placedGreenhouses: [created()] });
 
     expect(mockedCreate).toHaveBeenCalledWith('loc-1', {
@@ -112,10 +115,33 @@ describe('useGreenhouseCreation', () => {
     });
     expect(params.selectGreenhouse).toHaveBeenCalledWith(REQUEST_ID);
     expect(params.onFitToView).toHaveBeenCalledTimes(0);
-    expect(result.current.isOpen).toBe(false);
+    expect(outcome).toBe('closed');
     expect(toastStore.getSnapshot().map((toast) => toast.message)).toContain(
       'Invernadero «Norte» añadido.'
     );
+  });
+
+  it('reports submitting while the creation request runs', async () => {
+    let finishCreate: () => void = () => undefined;
+    mockedCreate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishCreate = () => resolve(buildGreenhouse({ id: REQUEST_ID }));
+      })
+    );
+    const { result } = renderCreation({});
+    expect(result.current.submitting).toBe(false);
+
+    let submission: Promise<string> = Promise.resolve('');
+    act(() => {
+      submission = result.current.submit(VALUES, REQUEST_ID);
+    });
+
+    await waitFor(() => expect(result.current.submitting).toBe(true));
+    await act(async () => {
+      finishCreate();
+      await submission;
+    });
+    expect(result.current.submitting).toBe(false);
   });
 
   it('reframes once when the greenhouse lands outside the visible area', async () => {
@@ -140,7 +166,7 @@ describe('useGreenhouseCreation', () => {
     expect(params.onFitToView).toHaveBeenCalledWith([REQUEST_ID]);
   });
 
-  it('keeps the dialog open with the rule error', async () => {
+  it('keeps the panel with the rule error naming the other greenhouse', async () => {
     mockedCreate.mockRejectedValueOnce(
       new ApiError('Conflict', 409, {
         conflictType: 'greenhouseOverlap',
@@ -148,13 +174,143 @@ describe('useGreenhouseCreation', () => {
       })
     );
     const { result } = renderCreation({ nameOf: () => 'Sur' });
-    act(() => result.current.open());
 
-    await act(async () => result.current.submit(VALUES, REQUEST_ID));
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.submit(VALUES, REQUEST_ID);
+    });
 
-    expect(result.current.isOpen).toBe(true);
+    expect(outcome).toBe('kept');
     expect(result.current.error).toBe(
       'El invernadero se solaparía con el invernadero «Sur».'
     );
+    expect(result.current.invalidFields).toEqual([]);
+  });
+
+  it.each([
+    [
+      'network',
+      new NetworkError(new TypeError('offline')),
+      'No se ha podido conectar. Comprueba tu conexión e inténtalo de nuevo.'
+    ],
+    [
+      'failed',
+      new ApiError('Server error', 500),
+      'El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos.'
+    ]
+  ])(
+    'keeps the panel with a %s error message',
+    async (_kind, failure, message) => {
+      mockedCreate.mockRejectedValueOnce(failure);
+      const { result } = renderCreation({});
+
+      let outcome: string | undefined;
+      await act(async () => {
+        outcome = await result.current.submit(VALUES, REQUEST_ID);
+      });
+
+      expect(outcome).toBe('kept');
+      expect(result.current.error).toBe(message);
+    }
+  );
+
+  it('keeps the panel with the server-rejected fields', async () => {
+    mockedCreate.mockRejectedValueOnce(
+      new ApiError('Bad request', 400, { width: 'must be positive' })
+    );
+    const { result } = renderCreation({});
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.submit(VALUES, REQUEST_ID);
+    });
+
+    expect(outcome).toBe('kept');
+    expect(result.current.invalidFields).toEqual(['width']);
+    expect(result.current.error).toBeNull();
+  });
+
+  it.each([
+    [
+      'unconfirmed',
+      new ApiError('Conflict', 409, {}),
+      'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.'
+    ],
+    [
+      'notFound',
+      new ApiError('Not found', 404),
+      'No se ha encontrado lo que buscas.'
+    ],
+    [
+      'concurrent',
+      new ApiError('Conflict', 409, { conflictType: 'concurrentModification' }),
+      'La disposición cambió en otro sitio. Hemos recargado los datos; revísalos antes de guardar.'
+    ]
+  ])(
+    'closes the panel and reloads the layout when the result is %s',
+    async (_kind, failure, message) => {
+      mockedCreate.mockRejectedValueOnce(failure);
+      const { result, params } = renderCreation({});
+
+      let outcome: string | undefined;
+      await act(async () => {
+        outcome = await result.current.submit(VALUES, REQUEST_ID);
+      });
+
+      expect(outcome).toBe('closed');
+      expect(result.current.error).toBeNull();
+      expect(mockedGetLayout).toHaveBeenCalledWith('loc-1');
+      expect(toastStore.getSnapshot().map((toast) => toast.message)).toEqual([
+        message
+      ]);
+      expect(params.selectGreenhouse).toHaveBeenCalledTimes(0);
+    }
+  );
+
+  it.each([
+    ['error', new ApiError('Server error', 500), null],
+    [
+      'invalidFields',
+      new ApiError('Bad request', 400, { width: 'positive' }),
+      []
+    ]
+  ] as const)(
+    'clears the previous %s when the retry succeeds',
+    async (field, failure, cleared) => {
+      mockedCreate.mockRejectedValueOnce(failure);
+      const { result } = renderCreation({});
+      await act(async () => {
+        await result.current.submit(VALUES, REQUEST_ID);
+      });
+      expect(result.current[field]).not.toEqual(cleared);
+
+      let outcome: string | undefined;
+      await act(async () => {
+        outcome = await result.current.submit(VALUES, REQUEST_ID);
+      });
+
+      expect(outcome).toBe('closed');
+      expect(result.current[field]).toEqual(cleared);
+    }
+  );
+
+  it.each([
+    ['error', new ApiError('Server error', 500), null],
+    [
+      'invalidFields',
+      new ApiError('Bad request', 400, { height: 'positive' }),
+      []
+    ]
+  ] as const)('clears %s on reset', async (field, failure, cleared) => {
+    mockedCreate.mockRejectedValueOnce(failure);
+    const { result } = renderCreation({});
+    await act(async () => {
+      await result.current.submit(VALUES, REQUEST_ID);
+    });
+    expect(result.current[field]).not.toEqual(cleared);
+
+    act(() => result.current.reset());
+
+    expect(result.current[field]).toEqual(cleared);
   });
 });

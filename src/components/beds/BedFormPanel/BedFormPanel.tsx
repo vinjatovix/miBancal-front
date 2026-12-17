@@ -19,7 +19,7 @@ export interface BedFormPanelProps {
   readonly closeLabelKey: I18nKey;
   readonly onClose: () => void;
   readonly children: ReactNode;
-  readonly footer: ReactNode;
+  readonly footer?: ReactNode;
 }
 
 export default function BedFormPanel({
@@ -72,7 +72,9 @@ export default function BedFormPanel({
         />
       </header>
       {children}
-      <footer className="bed-create-drawer__footer">{footer}</footer>
+      {footer ? (
+        <footer className="bed-create-drawer__footer">{footer}</footer>
+      ) : null}
     </dialog>
   );
 }

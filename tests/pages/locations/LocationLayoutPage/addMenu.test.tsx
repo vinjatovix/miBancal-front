@@ -170,9 +170,7 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
         'Guarda o descarta los cambios del plano antes de añadir.'
       )
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('dialog', { name: 'Añadir invernadero' })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the saving notice and opens no dialog when choosing an option while the layout saves', async () => {
@@ -196,14 +194,12 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     expect(
       await screen.findByText('Espera a que termine el guardado del plano.')
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('dialog', { name: 'Añadir invernadero' })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it.each([
     ['Bancal', 'Nuevo bancal'],
-    ['Invernadero', 'Añadir invernadero']
+    ['Invernadero', 'Nuevo invernadero']
   ])(
     'returns focus to "Añadir" after closing the form opened from "%s"',
     async (option, dialogName) => {
@@ -243,7 +239,7 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     }
   );
 
-  it('opens greenhouse creation dialog when selecting "Invernadero"', async () => {
+  it('opens the greenhouse form in the side panel when selecting "Invernadero"', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
     const addButton = await screen.findByRole('button', { name: 'Añadir' });
@@ -251,9 +247,11 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     await user.click(addButton);
     await user.click(screen.getByRole('menuitem', { name: 'Invernadero' }));
 
-    expect(
-      await screen.findByRole('dialog', { name: 'Añadir invernadero' })
-    ).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Nuevo invernadero'
+    });
+    expect(dialog.closest('.drawer-panel')).toHaveClass('drawer-open');
+    expect(screen.getAllByRole('dialog')).toEqual([dialog]);
   });
 });
 
