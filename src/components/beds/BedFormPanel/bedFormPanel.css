@@ -80,6 +80,7 @@
 }
 
 .bed-create-drawer__error-text {
+  margin: 0;
   font-size: var(--font-size-xs, 0.75rem);
   color: var(--color-danger-bg);
 }

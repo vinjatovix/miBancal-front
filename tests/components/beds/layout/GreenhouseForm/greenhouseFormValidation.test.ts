@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateGreenhouseForm } from '../../../../../src/components/beds/layout/GreenhouseDialog/greenhouseForm';
+import { validateGreenhouseForm } from '../../../../../src/components/beds/layout/GreenhouseForm/greenhouseFormValidation';
 
 const VALID = { name: '  Invernadero norte  ', width: '600', height: '300' };
 

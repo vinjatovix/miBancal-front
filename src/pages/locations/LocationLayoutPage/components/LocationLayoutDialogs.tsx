@@ -2,12 +2,10 @@ import type { JSX } from 'react';
 
 import BedEditDrawer from '../../../../components/beds/BedEditDrawer/BedEditDrawer';
 import DeleteBedModal from '../../../../components/beds/DeleteBedModal/DeleteBedModal';
-import GreenhouseDialog from '../../../../components/beds/layout/GreenhouseDialog/GreenhouseDialog';
 import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelConfirmModal';
 import { UnsavedChangesGuard } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { t } from '../../../../i18n/core/t';
 import { isLocationViewChange } from '../hooks/locationTabNavigation';
-import type { GreenhouseCreation } from '../hooks/useGreenhouseCreation';
 
 export interface LocationLayoutDialogsProps {
   readonly selectedBedId: string | null;
@@ -25,7 +23,6 @@ export interface LocationLayoutDialogsProps {
   readonly onConfirmDelete: () => void;
   readonly onConfirmDiscard: () => void;
   readonly onCancelDiscard: () => void;
-  readonly greenhouseCreation: GreenhouseCreation;
 }
 
 export default function LocationLayoutDialogs({
@@ -43,8 +40,7 @@ export default function LocationLayoutDialogs({
   onUpdated,
   onConfirmDelete,
   onConfirmDiscard,
-  onCancelDiscard,
-  greenhouseCreation
+  onCancelDiscard
 }: LocationLayoutDialogsProps): JSX.Element {
   return (
     <>
@@ -61,16 +57,6 @@ export default function LocationLayoutDialogs({
         isDeleting={isDeleting}
         onClose={onCloseDelete}
         onConfirm={onConfirmDelete}
-      />
-
-      <GreenhouseDialog
-        isOpen={greenhouseCreation.isOpen}
-        mode="create"
-        error={greenhouseCreation.error}
-        invalidFields={greenhouseCreation.invalidFields}
-        submitting={greenhouseCreation.submitting}
-        onSubmit={greenhouseCreation.submit}
-        onClose={greenhouseCreation.close}
       />
 
       <CancelConfirmModal

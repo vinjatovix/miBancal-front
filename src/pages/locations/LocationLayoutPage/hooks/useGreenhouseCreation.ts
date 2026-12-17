@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { GreenhouseFormValues } from '../../../../components/beds/layout/GreenhouseDialog/greenhouseForm';
+import type { GreenhouseFormValues } from '../../../../components/beds/layout/GreenhouseForm/greenhouseFormValidation';
 import type { ResolvedGreenhouse } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { ViewportCoordinates } from '../../../../components/beds/layout/utils/viewportTransition';
 import { visibleViewBox } from '../../../../components/beds/layout/utils/visibleViewBox';
@@ -24,14 +24,17 @@ export interface UseGreenhouseCreationParams {
   readonly onFitToView: (ids: readonly string[]) => void;
 }
 
+export type GreenhouseSubmitResult = 'closed' | 'kept';
+
 export interface GreenhouseCreation {
-  readonly isOpen: boolean;
   readonly error: string | null;
   readonly invalidFields: readonly GreenhouseField[];
   readonly submitting: boolean;
-  readonly open: () => void;
-  readonly close: () => void;
-  readonly submit: (values: GreenhouseFormValues, requestId: string) => void;
+  readonly reset: () => void;
+  readonly submit: (
+    values: GreenhouseFormValues,
+    requestId: string
+  ) => Promise<GreenhouseSubmitResult>;
 }
 
 export function useGreenhouseCreation({
@@ -45,7 +48,6 @@ export function useGreenhouseCreation({
 }: UseGreenhouseCreationParams): GreenhouseCreation {
   const toast = useToastActions();
   const mutations = useGreenhouseMutations({ locationId, nameOf });
-  const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidFields, setInvalidFields] = useState<
     readonly GreenhouseField[]
@@ -56,8 +58,7 @@ export function useGreenhouseCreation({
     onFitToView
   );
 
-  const reset = useCallback((open: boolean) => {
-    setIsOpen(open);
+  const reset = useCallback(() => {
     setError(null);
     setInvalidFields([]);
   }, []);
@@ -81,32 +82,43 @@ export function useGreenhouseCreation({
     [toast, selectGreenhouse]
   );
 
-  const submit = useCallback(
-    async (values: GreenhouseFormValues, requestId: string) => {
+  const submit = useCallback<GreenhouseCreation['submit']>(
+    async (values, requestId) => {
       const position = findGreenhousePlacement({
         ...values,
         visibleViewBox: viewBox,
         beds: placedBeds,
         greenhouses: placedGreenhouses
       });
-      setError(null);
-      setInvalidFields([]);
+      reset();
       const outcome = await mutations.create({
         id: requestId,
         ...values,
         position,
         rotation: 0
       });
-      if (outcome.kind === 'rule' || outcome.kind === 'network') {
-        setError(outcome.message);
-        return;
+      switch (outcome.kind) {
+        case 'invalid':
+          setInvalidFields(outcome.fields);
+          return 'kept';
+        case 'rule':
+        case 'network':
+        case 'failed':
+          setError(outcome.message);
+          return 'kept';
+        case 'concurrent':
+        case 'notFound':
+        case 'unconfirmed':
+          return 'closed';
+        case 'done':
+          announce(requestId, values, position !== null);
+          if (position) scheduleFit(requestId);
+          return 'closed';
+        default: {
+          const unhandled: never = outcome;
+          return unhandled;
+        }
       }
-      if (outcome.kind === 'failed') return setError(outcome.message);
-      if (outcome.kind === 'invalid') return setInvalidFields(outcome.fields);
-      reset(false);
-      if (outcome.kind !== 'done') return;
-      announce(requestId, values, position !== null);
-      if (position) scheduleFit(requestId);
     },
     [
       viewBox,
@@ -120,13 +132,11 @@ export function useGreenhouseCreation({
   );
 
   return {
-    isOpen,
     error,
     invalidFields,
     submitting: mutations.pending,
-    open: useCallback(() => reset(true), [reset]),
-    close: useCallback(() => reset(false), [reset]),
-    submit: (values, requestId) => void submit(values, requestId)
+    reset,
+    submit
   };
 }
 

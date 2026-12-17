@@ -502,8 +502,8 @@ export const bedsMessages = {
         create_unconfirmed:
           'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.',
         form: {
-          create_title: 'Añadir invernadero',
-          create_submit: 'Añadir',
+          create_title: 'Nuevo invernadero',
+          create_submit: 'Crear',
           edit_title: 'Editar invernadero',
           edit_submit: 'Guardar',
           cancel: 'Cancelar',

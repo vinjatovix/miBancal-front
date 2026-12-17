@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { createGreenhouse } from '../../../../src/services/greenhouses.service';
 import { getLocationLayout } from '../../../../src/services/locations.service';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
 import type { CreateGreenhouseRequest } from '../../../../src/types/Greenhouse/Greenhouse';
 import type { LocationLayoutResponse } from '../../../../src/types/Location/LocationLayout';
 import {
@@ -85,7 +86,7 @@ function serveLayout(layout: LocationLayoutResponse) {
   );
 }
 
-async function addGreenhouse() {
+async function openGreenhousePanel() {
   const user = userEvent.setup();
   renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
   await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
@@ -94,12 +95,18 @@ async function addGreenhouse() {
     await screen.findByRole('menuitem', { name: 'Invernadero' })
   );
   const dialog = await screen.findByRole('dialog', {
-    name: 'Añadir invernadero'
+    name: 'Nuevo invernadero'
   });
-  await user.type(within(dialog).getByLabelText('Nombre'), 'Invernadero norte');
+  return { user, dialog };
+}
+
+async function addGreenhouse(name = 'Invernadero norte') {
+  const { user, dialog } = await openGreenhousePanel();
+  await user.type(within(dialog).getByLabelText('Nombre'), name);
   await user.type(within(dialog).getByLabelText('Ancho (cm)'), '600');
   await user.type(within(dialog).getByLabelText('Largo (cm)'), '300');
-  await user.click(within(dialog).getByRole('button', { name: 'Añadir' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Crear' }));
+  return dialog;
 }
 
 beforeEach(() => {
@@ -107,6 +114,47 @@ beforeEach(() => {
 });
 
 describe('greenhouse creation from the location layout', () => {
+  it('sends no request when the name is empty', async () => {
+    serveLayout(buildLocationLayout({ unplacedBeds: [] }));
+    const { user, dialog } = await openGreenhousePanel();
+
+    await user.type(within(dialog).getByLabelText('Ancho (cm)'), '600');
+    await user.type(within(dialog).getByLabelText('Largo (cm)'), '300');
+    await user.click(within(dialog).getByRole('button', { name: 'Crear' }));
+
+    expect(within(dialog).getByLabelText('Nombre')).toHaveAccessibleDescription(
+      'Escribe un nombre.'
+    );
+    expect(mockedCreateGreenhouse).toHaveBeenCalledTimes(0);
+  });
+
+  it('keeps the panel open with the data and names the overlapping greenhouse', async () => {
+    const otherId = '66666666-6666-4666-8666-666666666663';
+    serveLayout(
+      buildLocationLayout({
+        unplacedBeds: [],
+        greenhouses: [buildGreenhouseSummary({ id: otherId, name: 'Sur' })]
+      })
+    );
+    mockedCreateGreenhouse.mockRejectedValueOnce(
+      new ApiError('Conflict', 409, {
+        conflictType: 'greenhouseOverlap',
+        greenhouseId: otherId
+      })
+    );
+
+    const dialog = await addGreenhouse('Norte');
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'El invernadero se solaparía con el invernadero «Sur».'
+    );
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Norte');
+    expect(within(dialog).getByLabelText('Ancho (cm)')).toHaveValue(600);
+    expect(within(dialog).getByLabelText('Largo (cm)')).toHaveValue(300);
+    expect(mockedCreateGreenhouse).toHaveBeenCalledTimes(1);
+  });
+
   it('places, selects and announces a greenhouse when there is room', async () => {
     serveLayout(buildLocationLayout({ unplacedBeds: [] }));
 
@@ -119,6 +167,7 @@ describe('greenhouse creation from the location layout', () => {
     expect(
       await screen.findByText('Invernadero «Invernadero norte» añadido.')
     ).toBeInTheDocument();
+    expect(mockedCreateGreenhouse).toHaveBeenCalledTimes(1);
     expect(mockedCreateGreenhouse.mock.calls[0]?.[1].position).not.toBeNull();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

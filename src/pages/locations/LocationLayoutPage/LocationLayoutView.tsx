@@ -16,7 +16,6 @@ import LocationLayoutContextPanel from './components/LocationLayoutContextPanel'
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
 import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
 import LocationLayoutHeader from './components/LocationLayoutHeader';
-import type { AddOption } from './components/layoutAddOptions';
 import LocationLayoutPlantingDialogs from './components/LocationLayoutPlantingDialogs';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
@@ -160,10 +159,6 @@ export default function LocationLayoutView(
 
   const addPanel = useLayoutAddPanel();
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
-  const handleSelectAddOption = (option: AddOption) => {
-    if (option === 'greenhouse') greenhouseCreation.open();
-    else addPanel.open(option);
-  };
 
   return (
     <main
@@ -201,7 +196,7 @@ export default function LocationLayoutView(
           onExportPdf={() => setIsExportOpen(true)}
           addTriggerRef={addPanel.triggerRef}
           addBlockedReasonKey={addBlockedReasonKey}
-          onSelectAddOption={handleSelectAddOption}
+          onSelectAddOption={addPanel.open}
           onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
@@ -276,6 +271,7 @@ export default function LocationLayoutView(
       <LayoutAddPanel
         panel={addPanel.panel}
         locationId={id}
+        greenhouseCreation={greenhouseCreation}
         onClose={addPanel.close}
         onBedCreated={bedActions.handleBedCreated}
       />
@@ -294,7 +290,6 @@ export default function LocationLayoutView(
         onUpdated={refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
-        greenhouseCreation={greenhouseCreation}
         {...bedActions.dialogProps}
       />
 

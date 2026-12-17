@@ -10,13 +10,13 @@ import {
   type GreenhouseFormData,
   type GreenhouseFormErrors,
   type GreenhouseFormValues
-} from './greenhouseForm';
+} from './greenhouseFormValidation';
 
-export type GreenhouseDialogMode = 'create' | 'edit';
+export type GreenhouseFormMode = 'create' | 'edit';
 export type GreenhouseFormField = keyof GreenhouseFormData;
 
-export interface GreenhouseDialogFormProps {
-  readonly mode: GreenhouseDialogMode;
+export interface GreenhouseFormProps {
+  readonly mode: GreenhouseFormMode;
   readonly initial?: GreenhouseFormValues;
   readonly error: string | null;
   readonly invalidFields?: readonly GreenhouseFormField[];
@@ -53,7 +53,7 @@ function serverErrors(
   );
 }
 
-export default function GreenhouseDialogForm({
+export default function GreenhouseForm({
   mode,
   initial,
   error,
@@ -61,7 +61,7 @@ export default function GreenhouseDialogForm({
   submitting,
   onSubmit,
   onCancel
-}: GreenhouseDialogFormProps): JSX.Element {
+}: GreenhouseFormProps): JSX.Element {
   const [requestId] = useState(() => crypto.randomUUID());
   const [data, setData] = useState(() => initialData(initial));
   const [clientErrors, setClientErrors] = useState<GreenhouseFormErrors>({});
@@ -88,7 +88,7 @@ export default function GreenhouseDialogForm({
 
   return (
     <form
-      className="greenhouse-dialog__form"
+      className="bed-create-drawer__form"
       onSubmit={handleSubmit}
       noValidate
     >
@@ -120,11 +120,11 @@ export default function GreenhouseDialogForm({
         onChange={change('height')}
       />
       {error && serverErrorVisible && (
-        <p role="alert" className="greenhouse-dialog__error">
+        <p role="alert" className="bed-create-drawer__error-text">
           {error}
         </p>
       )}
-      <div className="greenhouse-dialog__actions">
+      <div className="bed-create-drawer__footer">
         <Button variant="neutral" onClick={onCancel} disabled={submitting}>
           {t('bed.layout.greenhouse.form.cancel')}
         </Button>
