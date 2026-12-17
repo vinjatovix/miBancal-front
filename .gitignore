@@ -30,6 +30,7 @@ coverage
 # Prototipos de Stitch (solo referencia visual; extraído a docs/design.md)
 stitch_redise_o_de_prototipo_inicial 2/
 .claude
+.agents
 .specify
 .codegraph
 specs
