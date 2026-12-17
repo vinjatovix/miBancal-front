@@ -3,10 +3,7 @@ import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus'
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export type SelectionReminderBlock =
-  | 'empty'
-  | 'severalBeds'
-  | 'unsaved'
-  | 'notLiving';
+  'empty' | 'severalBeds' | 'unsaved' | 'notLiving';
 
 export type SelectionReminderPlan =
   | { readonly ok: true; readonly selection: ReminderSelectionTarget }

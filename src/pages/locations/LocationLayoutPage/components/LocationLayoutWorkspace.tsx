@@ -28,8 +28,7 @@ export interface LocationLayoutWorkspaceProps {
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
   readonly layout: LocationLayoutResponse;
   readonly cropsByBed:
-    | ReadonlyMap<string, readonly CropPlacementItem[]>
-    | undefined;
+    ReadonlyMap<string, readonly CropPlacementItem[]> | undefined;
   readonly selectedBedId: string | null;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;

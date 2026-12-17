@@ -43,7 +43,7 @@ export function useLayoutRefresh(locationId: string): LayoutRefresh {
 
   const reload = useCallback(
     () =>
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: layoutKey,
         queryFn: () => getLocationLayout(locationId)
       }),

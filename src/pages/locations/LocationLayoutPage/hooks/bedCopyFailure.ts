@@ -2,10 +2,7 @@ import { ApiError } from '../../../../shared/errors/ApiError';
 import { NetworkError } from '../../../../shared/errors/NetworkError';
 
 export type BedCopyFailure =
-  | 'layoutChanged'
-  | 'sourceMissing'
-  | 'unconfirmed'
-  | 'retryable';
+  'layoutChanged' | 'sourceMissing' | 'unconfirmed' | 'retryable';
 
 function classifyConflict(error: ApiError): BedCopyFailure {
   return error.errors?.conflictType ? 'layoutChanged' : 'unconfirmed';

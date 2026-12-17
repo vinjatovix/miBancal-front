@@ -36,7 +36,7 @@ export function useUserRolesManagement() {
     setSearchError(null);
     try {
       const queryParam = evaluated.queryParam ?? {};
-      const result = await queryClient.fetchQuery({
+      const result = await queryClient.query({
         queryKey: userKeys.lookup(queryParam),
         queryFn: () => lookupUser(queryParam)
       });

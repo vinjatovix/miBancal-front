@@ -13,7 +13,7 @@ let queryCount = 0;
 async function failQuery(error: unknown, meta?: Record<string, unknown>) {
   queryCount += 1;
   await queryClient
-    .fetchQuery({
+    .query({
       queryKey: ['failing-query', queryCount],
       queryFn: () => Promise.reject(error),
       retry: false,

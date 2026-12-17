@@ -5,11 +5,7 @@ import type { IconName } from '../Icon/iconPaths';
 import './button.css';
 
 export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'success'
-  | 'danger'
-  | 'neutral';
+  'primary' | 'secondary' | 'success' | 'danger' | 'neutral';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface BaseButtonProps {

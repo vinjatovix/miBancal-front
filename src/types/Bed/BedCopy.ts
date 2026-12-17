@@ -11,9 +11,7 @@ export interface CopyBedRequest {
 }
 
 export type BedCopyConflictType =
-  | 'bedOverlap'
-  | 'structureBoundary'
-  | 'concurrentModification';
+  'bedOverlap' | 'structureBoundary' | 'concurrentModification';
 
 export interface BedCopyConflictErrorDetail {
   readonly conflictType?: BedCopyConflictType;

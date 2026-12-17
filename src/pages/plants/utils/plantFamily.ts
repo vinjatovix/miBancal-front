@@ -1,6 +1,5 @@
 export type PlantFamilyView =
-  | { kind: 'linked'; name: string; slug: string }
-  | { kind: 'unavailable' };
+  { kind: 'linked'; name: string; slug: string } | { kind: 'unavailable' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

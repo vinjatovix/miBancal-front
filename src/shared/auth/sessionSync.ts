@@ -1,9 +1,7 @@
 import { isTokenExpired, parseJwtPayload } from './jwt';
 
 export type SessionSyncMessageType =
-  | 'SESSION_LOGOUT'
-  | 'SESSION_LOGIN'
-  | 'SESSION_REFRESH';
+  'SESSION_LOGOUT' | 'SESSION_LOGIN' | 'SESSION_REFRESH';
 
 export interface BaseSessionSyncMessage {
   readonly eventId: string;

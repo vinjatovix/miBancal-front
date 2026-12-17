@@ -10,9 +10,7 @@ export type LayoutConflictType =
   | 'concurrentModification';
 
 export type GreenhouseConflictType =
-  | 'greenhouseOverlap'
-  | 'structureBoundary'
-  | 'concurrentModification';
+  'greenhouseOverlap' | 'structureBoundary' | 'concurrentModification';
 
 export type LayoutConflictErrorDetail = ConflictDetail<
   'bedId' | 'otherBedId' | 'greenhouseId' | 'otherGreenhouseId' | 'locationId'

@@ -278,8 +278,7 @@ describe('Login Page', () => {
   it('authenticates successfully via Google SSO', async () => {
     const user = userEvent.setup();
     let capturedCallback:
-      | ((response: { readonly credential: string }) => void)
-      | undefined;
+      ((response: { readonly credential: string }) => void) | undefined;
     const initializeSpy = vi.fn(
       (config: {
         readonly callback: (response: { readonly credential: string }) => void;
