@@ -33,6 +33,10 @@ export interface InfectionEventsSource {
   readonly hasCriteria: boolean;
 }
 
+function fallsOnStripEdge(day: string, edge: string | undefined): boolean {
+  return edge !== undefined && day === edge;
+}
+
 function toEventView(
   event: InfectionEvent,
   strip: WeatherRiskStripView | null
@@ -43,8 +47,8 @@ function toEventView(
     lastDay: event.lastDay,
     timing: toInfectionTimingView(event.timing),
     requirementMetOnFirstDay: event.firstDay === event.requirementMetOn,
-    mayHaveStartedEarlier: strip !== null && event.firstDay === strip.firstDate,
-    mayContinue: strip !== null && event.lastDay === strip.lastDate
+    mayHaveStartedEarlier: fallsOnStripEdge(event.firstDay, strip?.firstDate),
+    mayContinue: fallsOnStripEdge(event.lastDay, strip?.lastDate)
   };
 }
 
