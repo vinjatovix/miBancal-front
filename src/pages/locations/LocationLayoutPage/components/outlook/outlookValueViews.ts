@@ -24,8 +24,7 @@ import {
 export type UnknownValue = 'unknown';
 export type AttentionView = OutlookAttention | UnknownValue;
 export type UnavailableReasonView =
-  | AnomalyOutlookUnavailableReason
-  | UnknownValue;
+  AnomalyOutlookUnavailableReason | UnknownValue;
 export type HemisphereView = Hemisphere | UnknownValue;
 export type PointView = EmergencePoint | UnknownValue;
 export type FlightStateView = EmergenceFlightState | UnknownValue;

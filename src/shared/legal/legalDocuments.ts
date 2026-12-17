@@ -8,9 +8,7 @@ export interface LegalDocument {
   readonly id: LegalDocumentId;
   readonly path: '/legal' | '/privacidad' | '/terminos';
   readonly sourceFile:
-    | 'aviso-legal.md'
-    | 'politica-privacidad.md'
-    | 'terminos-de-uso.md';
+    'aviso-legal.md' | 'politica-privacidad.md' | 'terminos-de-uso.md';
   readonly labelKey: I18nKey;
   readonly loadSource: () => Promise<string>;
 }

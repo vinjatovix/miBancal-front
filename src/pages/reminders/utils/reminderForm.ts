@@ -49,10 +49,7 @@ export type ReminderFormField =
   | 'notes';
 
 export type ReminderFieldError =
-  | 'required'
-  | 'invalidDate'
-  | 'notesTooLong'
-  | { readonly server: string };
+  'required' | 'invalidDate' | 'notesTooLong' | { readonly server: string };
 
 export type ReminderFormErrors = Partial<
   Record<ReminderFormField, ReminderFieldError>

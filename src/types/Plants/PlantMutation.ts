@@ -3,12 +3,7 @@ import type { Seasons } from '../Season';
 import type { PlantThermal, UpdatePlantThermal } from './PlantThermal';
 
 export type RootSystem =
-  | 'fibrous'
-  | 'taproot'
-  | 'adventitious'
-  | 'rhizome'
-  | 'tuber'
-  | 'fasciculate';
+  'fibrous' | 'taproot' | 'adventitious' | 'rhizome' | 'tuber' | 'fasciculate';
 
 export type PlantEcologicalTraits = {
   edible?: boolean;

@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 

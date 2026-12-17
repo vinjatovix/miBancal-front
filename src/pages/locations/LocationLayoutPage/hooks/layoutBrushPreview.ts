@@ -33,21 +33,19 @@ export function buildBrushPreviewCrops({
 
   const { identity } = activePlant;
   const familyId = familyIdOf(identity.family);
-  const crops = validCandidates.map(
-    (candidate, index): CropPlacementItem => ({
-      id: `brush-preview-${strokeBedId}-${index}`,
-      bedId: strokeBedId,
-      plantId: activePlant.id,
-      commonName: identity.name.primary,
-      scientificName: identity.scientificName,
-      familyId,
-      genus: identity.genus,
-      position: candidate.position,
-      vitalRadius: candidate.vitalRadius,
-      growthStatus: 'planted',
-      version: 0,
-      isNew: true
-    })
-  );
+  const crops = validCandidates.map((candidate, index): CropPlacementItem => ({
+    id: `brush-preview-${strokeBedId}-${index}`,
+    bedId: strokeBedId,
+    plantId: activePlant.id,
+    commonName: identity.name.primary,
+    scientificName: identity.scientificName,
+    familyId,
+    genus: identity.genus,
+    position: candidate.position,
+    vitalRadius: candidate.vitalRadius,
+    growthStatus: 'planted',
+    version: 0,
+    isNew: true
+  }));
   return { bedId: strokeBedId, crops };
 }

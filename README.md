@@ -68,7 +68,9 @@ Start the API first (see its [README](https://github.com/vinjatovix/miBancal-api
 npm run dev
 ```
 
-The dev server listens on every interface (`vite --host`), so a phone on the same network can open it.
+The dev server listens only on `localhost`. To open it from a phone on the same network, run
+`npm run dev:lan` instead (`vite --host`); it exposes the dev server to everyone on that network,
+so use it only on trusted networks.
 
 #### Run the build
 

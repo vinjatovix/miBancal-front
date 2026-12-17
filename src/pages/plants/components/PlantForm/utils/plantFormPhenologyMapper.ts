@@ -14,12 +14,7 @@ function buildCreatePollination(state: PlantFormState) {
   return {
     types: [
       state.pollinationType as
-        | 'insect'
-        | 'wind'
-        | 'self'
-        | 'water'
-        | 'bird'
-        | 'bat'
+        'insect' | 'wind' | 'self' | 'water' | 'bird' | 'bat'
     ],
     agents:
       state.pollinationAgents.length > 0 ? state.pollinationAgents : undefined
@@ -87,12 +82,7 @@ function buildUpdatePollination(state: PlantFormState, originalPlant?: Plant) {
       ? originalTypes
       : [
           state.pollinationType as
-            | 'insect'
-            | 'wind'
-            | 'self'
-            | 'water'
-            | 'bird'
-            | 'bat'
+            'insect' | 'wind' | 'self' | 'water' | 'bird' | 'bat'
         ];
 
   return {

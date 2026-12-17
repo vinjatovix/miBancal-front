@@ -55,11 +55,7 @@ export interface ReminderView {
 }
 
 export type ReminderAction =
-  | 'complete'
-  | 'dismiss'
-  | 'reopen'
-  | 'edit'
-  | 'delete';
+  'complete' | 'dismiss' | 'reopen' | 'edit' | 'delete';
 
 const NO_CROP_IDS: readonly string[] = [];
 

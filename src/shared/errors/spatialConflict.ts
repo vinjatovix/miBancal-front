@@ -1,11 +1,7 @@
 import type { SpatialConflictErrorDetail } from '../../types/PlantInstance/PlantInstance';
 
 export type SpatialConflictCause =
-  | 'bounds'
-  | 'internal'
-  | 'existing'
-  | 'concurrentModification'
-  | 'general';
+  'bounds' | 'internal' | 'existing' | 'concurrentModification' | 'general';
 
 export interface BedBoundsCm {
   readonly width: number;

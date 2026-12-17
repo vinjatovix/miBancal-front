@@ -13,8 +13,7 @@ export const useFocusTrap = (
     );
     const firstElement = focusableElements[0] as HTMLElement | undefined;
     const lastElement = focusableElements[focusableElements.length - 1] as
-      | HTMLElement
-      | undefined;
+      HTMLElement | undefined;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {

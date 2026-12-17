@@ -7,12 +7,7 @@ import './Badge.css';
 interface Props {
   readonly children: React.ReactNode;
   readonly variant?:
-    | 'default'
-    | 'family'
-    | 'scientific'
-    | 'alias'
-    | 'unavailable'
-    | 'deleted';
+    'default' | 'family' | 'scientific' | 'alias' | 'unavailable' | 'deleted';
   readonly icon?: IconName;
 }
 
