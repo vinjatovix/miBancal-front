@@ -6,10 +6,12 @@ import './toast.css';
 
 export interface ToastContainerProps {
   readonly className?: string;
+  readonly visualOnly?: boolean;
 }
 
 export const ToastContainer: React.FC<ToastContainerProps> = ({
-  className
+  className,
+  visualOnly
 }) => {
   const { toasts, dismissToast } = useToast();
 
@@ -25,7 +27,8 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
     <section
       className={containerClassName}
       aria-label={t('toast.region_label')}
-      aria-live="polite"
+      aria-hidden={visualOnly ? 'true' : undefined}
+      aria-live={visualOnly ? undefined : 'polite'}
     >
       {toasts.map((toast) => (
         <ToastItemView key={toast.id} toast={toast} onDismiss={dismissToast} />

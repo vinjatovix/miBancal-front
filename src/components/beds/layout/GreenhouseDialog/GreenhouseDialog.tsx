@@ -8,7 +8,7 @@ import GreenhouseDialogForm, {
 } from './GreenhouseDialogForm';
 import type { GreenhouseFormValues } from './greenhouseForm';
 
-import '../../BedCreateDrawer/bedCreateDrawer.css';
+import '../../BedFormPanel/bedFormPanel.css';
 import './greenhouseDialog.css';
 
 export interface GreenhouseDialogProps {

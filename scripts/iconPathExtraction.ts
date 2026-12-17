@@ -1,4 +1,5 @@
 export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
+  add: '2795',
   admin_panel_settings: '1f6e1',
   arrow_forward: '27a1',
   arrow_upward: '2b06',

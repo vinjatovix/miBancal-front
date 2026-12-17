@@ -1,3 +1,10 @@
+const addGlyph = (
+  <path
+    fill="#31373D"
+    d="M31 15H21V5a3 3 0 1 0-6 0v10H5a3 3 0 1 0 0 6h10v10a3 3 0 1 0 6 0V21h10a3 3 0 1 0 0-6z"
+  />
+);
+
 const admin_panel_settingsGlyph = (
   <>
     <path
@@ -1432,6 +1439,7 @@ const imageGlyph = (
 );
 
 export const ICON_GLYPHS = {
+  add: addGlyph,
   admin_panel_settings: admin_panel_settingsGlyph,
   arrow_forward: arrow_forwardGlyph,
   arrow_upward: arrow_upwardGlyph,
