@@ -18,6 +18,7 @@ import {
 } from './bedActionsMenuKeyboard';
 import type { BedAction } from './bedActionItems';
 import BedActionsMenuItem from './BedActionsMenuItem';
+import { useCloseOnOutsidePress } from './hooks/useCloseOnOutsidePress';
 import type { BoundingBox } from './utils/layoutGeometry';
 import {
   placeBedActionsMenu,
@@ -55,26 +56,6 @@ function useMenuSize(
     );
   }, [isOpen, menuRef]);
   return size;
-}
-
-function useCloseOnOutsidePress(
-  rootRef: RefObject<HTMLDivElement | null>,
-  isOpen: boolean,
-  close: () => void
-): void {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !rootRef.current?.contains(event.target)
-      ) {
-        close();
-      }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [isOpen, close, rootRef]);
 }
 
 export default function BedActionsMenu({

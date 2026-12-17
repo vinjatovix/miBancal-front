@@ -28,7 +28,7 @@ import Drawer from '../../../shared/components/Drawer/Drawer';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { useToast } from '../../../shared/toast/useToast';
 
-import './bedCreateDrawer.css';
+import '../BedFormPanel/bedFormPanel.css';
 
 export interface BedCreateDrawerProps {
   readonly isOpen: boolean;

@@ -35,10 +35,12 @@ export const bedsMessages = {
       height_label: 'Largo (cm)',
       height_placeholder: 'Ej. 240',
       depth_label: 'Profundidad de sustrato (cm)',
+      depth_plain_label: 'Profundidad (cm)',
       depth_placeholder: 'Ej. 30',
       shape_label: 'Forma',
       shape: {
         rectangle: 'Rectangular',
+        rectangle_planter: 'Rectangular (jardinera)',
         circle: 'Redonda',
         unknown: 'Otra forma'
       },
@@ -46,6 +48,10 @@ export const bedsMessages = {
       diameter_placeholder: 'Ej. 60',
       classification_group: 'Tipo y entorno del bancal',
       type_label: 'Tipo de bancal',
+      type_choice: {
+        raised_bed: 'Elevado',
+        in_ground: 'En suelo'
+      },
       environment_label: 'Entorno',
       not_stated: 'Sin indicar',
       location_label: 'Ubicación',
@@ -54,6 +60,54 @@ export const bedsMessages = {
       submit: 'Crear bancal',
       submitting: 'Creando bancal...',
       cancel: 'Cancelar',
+      create_error: 'No se ha podido crear. Inténtalo de nuevo.',
+      profiles: {
+        bed: {
+          create_title: 'Nuevo bancal',
+          help: 'Un bancal elevado o en el suelo para cultivar directamente. Las medidas van en centímetros.',
+          name_label: 'Nombre del bancal',
+          name_placeholder: 'Bancal de aromáticas',
+          rectangle: {
+            width_placeholder: '120',
+            height_placeholder: '300',
+            depth_placeholder: '30'
+          },
+          circle: {
+            diameter_placeholder: '120',
+            depth_placeholder: '30'
+          }
+        },
+        container: {
+          create_title: 'Nueva maceta o contenedor',
+          help: 'Una maceta, jardinera o saco con sustrato. Indica la profundidad del sustrato, no la altura de la maceta.',
+          name_label: 'Nombre de la maceta o contenedor',
+          name_placeholder: 'Maceta de albahaca',
+          circle: {
+            diameter_placeholder: '40',
+            depth_placeholder: '35'
+          },
+          rectangle: {
+            width_placeholder: '80',
+            height_placeholder: '20',
+            depth_placeholder: '20'
+          }
+        },
+        seedbed: {
+          create_title: 'Nuevo semillero',
+          help: 'Una bandeja de alveolos para germinar antes de trasplantar. Una bandeja estándar mide 40 × 30 × 8 cm.',
+          name_label: 'Nombre del semillero',
+          name_placeholder: 'Bandeja de tomates',
+          rectangle: {
+            width_placeholder: '40',
+            height_placeholder: '30',
+            depth_placeholder: '8'
+          },
+          circle: {
+            diameter_placeholder: '30',
+            depth_placeholder: '8'
+          }
+        }
+      },
       errors: {
         name_required: 'El nombre del bancal es obligatorio.',
         name_too_long: 'El nombre no puede superar los 200 caracteres.',
@@ -203,10 +257,26 @@ export const bedsMessages = {
       empty_hint:
         'Crea el primer bancal de esta localización para empezar a disponerlo en el plano.',
       new_bed: 'Nuevo bancal',
+      add_menu: {
+        trigger: 'Añadir',
+        label: 'Añadir al plano',
+        group_growing_spaces: 'Espacios de cultivo',
+        group_structures: 'Estructuras',
+        option: {
+          bed: 'Bancal',
+          container: 'Maceta o contenedor',
+          seedbed: 'Semillero',
+          greenhouse: 'Invernadero'
+        },
+        disabled_dirty:
+          'Guarda o descarta los cambios del plano antes de añadir.',
+        disabled_saving: 'Espera a que termine el guardado del plano.'
+      },
       not_found_title: 'Localización no encontrada',
       not_found_description:
         'La localización que buscas no existe o ha sido eliminada.',
       back_to_beds: 'Volver a mis bancales',
+      back_to_locations: 'Volver a mis ubicaciones',
       canvas_label: 'Plano a escala de la disposición de bancales de {name}',
       canvas_hint:
         'Usa los controles para acercar, alejar y desplazar el plano.',
@@ -437,6 +507,7 @@ export const bedsMessages = {
           edit_title: 'Editar invernadero',
           edit_submit: 'Guardar',
           cancel: 'Cancelar',
+          help: 'Una estructura que protege tus bancales. Los bancales que queden dentro pasan a entorno «Invernadero».',
           name_label: 'Nombre',
           name_placeholder: 'Invernadero norte',
           width_label: 'Ancho (cm)',
