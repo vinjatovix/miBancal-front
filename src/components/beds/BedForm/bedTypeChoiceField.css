@@ -1,0 +1,24 @@
+.bed-type-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bed-type-choice > legend {
+  flex-basis: 100%;
+  padding: 0;
+}
+
+.bed-type-choice__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--target-min);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  cursor: pointer;
+}

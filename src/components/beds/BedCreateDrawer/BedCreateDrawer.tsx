@@ -19,6 +19,7 @@ import type { KnownBedShapeKind } from '../../../types/Bed/BedShape';
 import BedEditField from '../BedEditDrawer/BedEditField';
 import BedClassificationFields from '../BedForm/BedClassificationFields';
 import BedShapeFields from '../BedForm/BedShapeFields';
+import { profileForBedType } from '../BedForm/growingSpaceProfiles';
 import LocationQuickCreateModal from '../LocationQuickCreateModal/LocationQuickCreateModal';
 import { getLocationList } from '../../../services/locations.service';
 import type { LocationListRequest } from '../../../services/locationListQuery';
@@ -184,6 +185,7 @@ export default function BedCreateDrawer({
 
               <BedShapeFields
                 idPrefix="bed"
+                profile={profileForBedType(values.bedType)}
                 values={values}
                 errors={errors}
                 onShapeKindChange={changeShapeKind}

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
@@ -14,23 +14,29 @@ export interface UseLocationBedActionsParams {
   readonly isPosition?: boolean;
   readonly selectedBed?: ResolvedBed;
   readonly onDeselectBed: () => void;
+  readonly onSelectBed: (bedId: string) => void;
 }
 
 export function useLocationBedActions({
   locationId,
   selectedBed,
-  onDeselectBed
+  onDeselectBed,
+  onSelectBed
 }: UseLocationBedActionsParams) {
   const queryClient = useQueryClient();
   const { showSuccessToast, showErrorToast } = useToast();
   const { remove } = useBedMutations();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const selectedBedId = selectedBed?.id ?? null;
+  const bedParam = searchParams.get('bed');
+
+  useEffect(() => {
+    if (bedParam) onSelectBed(bedParam);
+  }, [bedParam, onSelectBed]);
 
   const { bed: selectedBedDetail, etag: selectedBedEtag } =
     useBedForEdit(selectedBedId);
@@ -55,7 +61,6 @@ export function useLocationBedActions({
       void queryClient.invalidateQueries({
         queryKey: locationKeys.layout(locationId)
       });
-      setIsCreateOpen(false);
       setSearchParams(
         (prev) => {
           prev.set('bed', newBedId);
@@ -95,8 +100,6 @@ export function useLocationBedActions({
   ]);
 
   return {
-    isCreateOpen,
-    setIsCreateOpen,
     isEditOpen,
     setIsEditOpen,
     isDeleteOpen,
@@ -107,14 +110,11 @@ export function useLocationBedActions({
     handleBedCreated,
     handleConfirmDelete,
     dialogProps: {
-      isCreateOpen,
       isEditOpen,
       isDeleteOpen,
       isDeleting: remove.isPending,
-      onCloseCreate: () => setIsCreateOpen(false),
       onCloseEdit: () => setIsEditOpen(false),
       onCloseDelete: () => setIsDeleteOpen(false),
-      onCreated: handleBedCreated,
       onConfirmDelete: () => void handleConfirmDelete()
     }
   };

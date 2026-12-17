@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 
 import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
@@ -12,6 +11,7 @@ import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../types/Weather/Weather';
 import BedPdfExportModal from './components/BedPdfExportModal/BedPdfExportModal';
+import LayoutAddPanel from './components/LayoutAddPanel';
 import LocationLayoutContextPanel from './components/LocationLayoutContextPanel';
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
 import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
@@ -61,7 +61,6 @@ export default function LocationLayoutView(
   const editor = useLayoutEditor(id, etag, layout);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
-  const [searchParams] = useSearchParams();
   const pageRef = useRef<HTMLElement>(null);
   const fullscreen = useLayoutFullscreen(pageRef);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -105,17 +104,11 @@ export default function LocationLayoutView(
   const bedActions = useLocationBedActions({
     locationId: id,
     selectedBed,
-    onDeselectBed: editor.deselectBed
+    onDeselectBed: editor.deselectBed,
+    onSelectBed: editor.selectBed
   });
-  const openCreateBed = () => bedActions.setIsCreateOpen(true);
   const refreshLayout = () =>
     void queryClient.invalidateQueries({ queryKey: locationKeys.layout(id) });
-
-  const bedParam = searchParams.get('bed');
-  const { selectBed } = editor;
-  useEffect(() => {
-    if (bedParam) selectBed(bedParam);
-  }, [bedParam, selectBed]);
 
   const transitions = useLayoutModeTransitions({
     editor,
@@ -169,7 +162,7 @@ export default function LocationLayoutView(
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
   const handleSelectAddOption = (option: AddOption) => {
     if (option === 'greenhouse') greenhouseCreation.open();
-    else openCreateBed();
+    else addPanel.open(option);
   };
 
   return (
@@ -263,7 +256,7 @@ export default function LocationLayoutView(
           <LocationLayoutEmptyState
             hasUnplacedBeds={editor.unplacedBeds.length > 0}
             onPlaceFirstBed={() => transitions.handleModeChange('position')}
-            onCreateNewBed={openCreateBed}
+            onCreateNewBed={() => addPanel.open('bed')}
           />
         )}
       </div>
@@ -280,8 +273,14 @@ export default function LocationLayoutView(
         layout={layout}
       />
 
-      <LocationLayoutDialogs
+      <LayoutAddPanel
+        panel={addPanel.panel}
         locationId={id}
+        onClose={addPanel.close}
+        onBedCreated={bedActions.handleBedCreated}
+      />
+
+      <LocationLayoutDialogs
         selectedBedId={selectedBedId}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}

@@ -374,12 +374,9 @@ describe('LocationLayoutPage', () => {
     await user.type(nameInput, 'Bancal Zanahorias');
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '30'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '30');
 
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => {
       expect(mockedCreateBed).toHaveBeenCalled();

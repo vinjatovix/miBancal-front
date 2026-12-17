@@ -76,10 +76,7 @@ describe('BedCreateDrawerLocationIntegration', () => {
     );
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '40'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '40');
 
     await user.click(
       screen.getByRole('button', { name: 'Crear nueva ubicación' })
@@ -102,9 +99,7 @@ describe('BedCreateDrawerLocationIntegration', () => {
     );
     expect(screen.getByLabelText('Ancho (cm)')).toHaveValue(100);
     expect(screen.getByLabelText('Largo (cm)')).toHaveValue(200);
-    expect(screen.getByLabelText('Profundidad de sustrato (cm)')).toHaveValue(
-      40
-    );
+    expect(screen.getByLabelText('Profundidad (cm)')).toHaveValue(40);
   });
 
   it('preserves bed form values and auto-selects newly created location', async () => {
@@ -134,10 +129,7 @@ describe('BedCreateDrawerLocationIntegration', () => {
     );
     await user.type(screen.getByLabelText('Ancho (cm)'), '90');
     await user.type(screen.getByLabelText('Largo (cm)'), '180');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '25'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '25');
 
     await user.click(
       screen.getByRole('button', { name: 'Crear nueva ubicación' })
@@ -162,9 +154,7 @@ describe('BedCreateDrawerLocationIntegration', () => {
     );
     expect(screen.getByLabelText('Ancho (cm)')).toHaveValue(90);
     expect(screen.getByLabelText('Largo (cm)')).toHaveValue(180);
-    expect(screen.getByLabelText('Profundidad de sustrato (cm)')).toHaveValue(
-      25
-    );
+    expect(screen.getByLabelText('Profundidad (cm)')).toHaveValue(25);
     expect(screen.getByLabelText('Ubicación')).toHaveValue('loc-new-99');
   });
 });

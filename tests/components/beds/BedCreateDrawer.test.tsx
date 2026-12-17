@@ -90,7 +90,7 @@ describe('BedCreateDrawer', () => {
   it('displays validation errors on invalid empty submit', async () => {
     const { user } = renderDrawer({ isOpen: true });
 
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     expect(
       await screen.findByText('El nombre del bancal es obligatorio.')
@@ -119,13 +119,10 @@ describe('BedCreateDrawer', () => {
     );
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '30'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '30');
     await user.selectOptions(screen.getByLabelText('Ubicación'), 'loc-1');
 
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => {
       expect(handleCreated).toHaveBeenCalledWith('bed-new-123');
@@ -148,12 +145,9 @@ describe('BedCreateDrawer', () => {
     await user.type(screen.getByLabelText('Nombre del bancal'), 'Maceta');
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '30'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '30');
     await user.selectOptions(screen.getByLabelText('Ubicación'), 'loc-1');
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(mockedCreateBed).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -165,10 +159,7 @@ describe('BedCreateDrawer', () => {
   async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
     await screen.findByText('Huerto Norte');
     await user.type(screen.getByLabelText('Nombre del bancal'), 'Semillero');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '10'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '10');
     await user.selectOptions(screen.getByLabelText('Ubicación'), 'loc-1');
   }
 
@@ -192,7 +183,7 @@ describe('BedCreateDrawer', () => {
       'Semillero'
     );
     await user.selectOptions(screen.getByLabelText('Entorno'), 'Invernadero');
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
     expect(submittedRequest()).toMatchObject({
@@ -208,7 +199,7 @@ describe('BedCreateDrawer', () => {
     await fillRequiredFields(user);
     await fillRectangle(user);
 
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
     expect(submittedRequest()).not.toHaveProperty('bedType');
@@ -218,7 +209,7 @@ describe('BedCreateDrawer', () => {
   it('clears only the size errors when the shape changes', async () => {
     const { user } = renderDrawer();
     await screen.findByText('Huerto Norte');
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
     expect(
       await screen.findAllByText('Las medidas son obligatorias.')
     ).toHaveLength(3);
@@ -240,7 +231,7 @@ describe('BedCreateDrawer', () => {
 
     await user.selectOptions(screen.getByLabelText('Forma'), 'Redonda');
     await user.type(screen.getByLabelText('Diámetro (cm)'), '60');
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(mockedCreateBed).toHaveBeenCalled());
     expect(submittedRequest()).toMatchObject({

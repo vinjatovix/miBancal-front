@@ -76,6 +76,7 @@ export default function LocationLayoutContextPanel({
         mode={editor.mode}
         onPlace={editor.placeBed}
         onPlaceGreenhouse={onPlaceGreenhouse ?? editor.greenhouse.place}
+        selectedId={editor.selectedId}
       />
     );
   }
