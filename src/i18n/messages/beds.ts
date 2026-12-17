@@ -57,8 +57,8 @@ export const bedsMessages = {
       location_label: 'Ubicación',
       location_select_placeholder: 'Selecciona una ubicación',
       location_create_action: 'Crear nueva ubicación',
-      submit: 'Crear bancal',
-      submitting: 'Creando bancal...',
+      submit: 'Crear',
+      submitting: 'Creando…',
       cancel: 'Cancelar',
       create_error: 'No se ha podido crear. Inténtalo de nuevo.',
       profiles: {

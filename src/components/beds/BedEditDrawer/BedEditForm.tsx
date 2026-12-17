@@ -26,6 +26,7 @@ import {
 } from '../../../types/Bed/BedShape';
 import BedClassificationFields from '../BedForm/BedClassificationFields';
 import BedShapeFields from '../BedForm/BedShapeFields';
+import { profileForBedType } from '../BedForm/growingSpaceProfiles';
 import BedEditField from './BedEditField';
 import BedEditLocationField from './BedEditLocationField';
 
@@ -177,6 +178,7 @@ export default function BedEditForm({
         />
         <BedShapeFields
           idPrefix="bed-edit"
+          profile={profileForBedType(values.bedType)}
           values={values}
           errors={errors}
           onShapeKindChange={changeShapeKind}

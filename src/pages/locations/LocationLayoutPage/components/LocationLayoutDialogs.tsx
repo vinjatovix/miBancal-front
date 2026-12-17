@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 
-import BedCreateDrawer from '../../../../components/beds/BedCreateDrawer/BedCreateDrawer';
 import BedEditDrawer from '../../../../components/beds/BedEditDrawer/BedEditDrawer';
 import DeleteBedModal from '../../../../components/beds/DeleteBedModal/DeleteBedModal';
 import GreenhouseDialog from '../../../../components/beds/layout/GreenhouseDialog/GreenhouseDialog';
@@ -11,10 +10,8 @@ import { isLocationViewChange } from '../hooks/locationTabNavigation';
 import type { GreenhouseCreation } from '../hooks/useGreenhouseCreation';
 
 export interface LocationLayoutDialogsProps {
-  readonly locationId: string;
   readonly selectedBedId: string | null;
   readonly selectedBedName: string;
-  readonly isCreateOpen: boolean;
   readonly isEditOpen: boolean;
   readonly isDeleteOpen: boolean;
   readonly isDeleting: boolean;
@@ -22,10 +19,8 @@ export interface LocationLayoutDialogsProps {
   readonly hasPendingChanges: boolean;
   readonly pendingPrompt: string;
   readonly onDiscardPendingChanges: () => void;
-  readonly onCloseCreate: () => void;
   readonly onCloseEdit: () => void;
   readonly onCloseDelete: () => void;
-  readonly onCreated: (bedId: string) => void;
   readonly onUpdated: () => void;
   readonly onConfirmDelete: () => void;
   readonly onConfirmDiscard: () => void;
@@ -34,10 +29,8 @@ export interface LocationLayoutDialogsProps {
 }
 
 export default function LocationLayoutDialogs({
-  locationId,
   selectedBedId,
   selectedBedName,
-  isCreateOpen,
   isEditOpen,
   isDeleteOpen,
   isDeleting,
@@ -45,10 +38,8 @@ export default function LocationLayoutDialogs({
   hasPendingChanges,
   pendingPrompt,
   onDiscardPendingChanges,
-  onCloseCreate,
   onCloseEdit,
   onCloseDelete,
-  onCreated,
   onUpdated,
   onConfirmDelete,
   onConfirmDiscard,
@@ -57,13 +48,6 @@ export default function LocationLayoutDialogs({
 }: LocationLayoutDialogsProps): JSX.Element {
   return (
     <>
-      <BedCreateDrawer
-        isOpen={isCreateOpen}
-        onClose={onCloseCreate}
-        onCreated={onCreated}
-        initialLocationId={locationId}
-      />
-
       <BedEditDrawer
         isOpen={isEditOpen}
         bedId={selectedBedId}

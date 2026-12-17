@@ -12,6 +12,7 @@ export interface UnplacedBedsTrayProps {
   readonly mode: LayoutMode;
   readonly onPlace?: (id: string) => void;
   readonly onPlaceGreenhouse?: (id: string) => void;
+  readonly selectedId?: string | null;
 }
 
 function sizeText(item: { width: number; height: number }): string {
@@ -19,6 +20,17 @@ function sizeText(item: { width: number; height: number }): string {
     width: String(item.width),
     height: String(item.height)
   });
+}
+
+const ITEM_CLASS = 'unplaced-beds-tray__item';
+
+function bedItemProps(isSelected: boolean) {
+  return isSelected
+    ? {
+        className: `${ITEM_CLASS} ${ITEM_CLASS}--selected`,
+        'aria-current': 'true' as const
+      }
+    : { className: ITEM_CLASS };
 }
 
 function GreenhouseItem({
@@ -37,7 +49,7 @@ function GreenhouseItem({
     </>
   );
   return (
-    <li className="unplaced-beds-tray__item">
+    <li className={ITEM_CLASS}>
       {onPlace ? (
         <button
           type="button"
@@ -61,7 +73,8 @@ export default function UnplacedBedsTray({
   unplacedGreenhouses = [],
   mode,
   onPlace,
-  onPlaceGreenhouse
+  onPlaceGreenhouse,
+  selectedId = null
 }: UnplacedBedsTrayProps): JSX.Element {
   const interactive = mode === 'position';
 
@@ -80,7 +93,7 @@ export default function UnplacedBedsTray({
       ) : (
         <ul className="unplaced-beds-tray__list">
           {beds.map((bed) => (
-            <li key={bed.id} className="unplaced-beds-tray__item">
+            <li key={bed.id} {...bedItemProps(bed.id === selectedId)}>
               {interactive ? (
                 <button
                   type="button"

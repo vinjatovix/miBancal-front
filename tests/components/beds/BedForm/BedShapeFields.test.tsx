@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import BedShapeFields, {
   type BedShapeFieldsProps
 } from '../../../../src/components/beds/BedForm/BedShapeFields';
+import { GROWING_SPACE_PROFILES } from '../../../../src/components/beds/BedForm/growingSpaceProfiles';
 import { buildBedFormData } from '../../../fixtures/beds/buildBedFormData';
 
 function renderFields(overrides: Partial<BedShapeFieldsProps> = {}) {
   const props: BedShapeFieldsProps = {
     idPrefix: 'bed',
+    profile: GROWING_SPACE_PROFILES.bed,
     values: buildBedFormData(),
     errors: {},
     onShapeKindChange: vi.fn(),
@@ -20,46 +22,65 @@ function renderFields(overrides: Partial<BedShapeFieldsProps> = {}) {
   return { user: userEvent.setup(), props };
 }
 
+function shapeOptionLabels(): readonly string[] {
+  return within(screen.getByLabelText('Forma'))
+    .getAllByRole('option')
+    .map((option) => option.textContent ?? '');
+}
+
 describe('BedShapeFields', () => {
-  it('shows a rectangle with width, length and depth by default', () => {
+  it('shows a bed rectangle with width, length and plain depth examples', () => {
     renderFields();
 
     expect(screen.getByLabelText('Forma')).toHaveDisplayValue('Rectangular');
-    expect(screen.getByLabelText('Ancho (cm)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Largo (cm)')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Profundidad de sustrato (cm)')
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Ancho (cm)')).toHaveAttribute(
+      'placeholder',
+      '120'
+    );
+    expect(screen.getByLabelText('Largo (cm)')).toHaveAttribute(
+      'placeholder',
+      '300'
+    );
+    expect(screen.getByLabelText('Profundidad (cm)')).toHaveAttribute(
+      'placeholder',
+      '30'
+    );
     expect(screen.queryByLabelText('Diámetro (cm)')).not.toBeInTheDocument();
   });
 
-  it('shows only the diameter and the depth for a round bed', () => {
+  it('shows a round container with diameter and substrate depth examples', () => {
     renderFields({
-      values: buildBedFormData({ shapeKind: 'circle', diameter: '60' })
+      profile: GROWING_SPACE_PROFILES.container,
+      values: buildBedFormData({ shapeKind: 'circle', diameter: '' })
     });
 
-    expect(screen.getByLabelText('Diámetro (cm)')).toHaveValue(60);
+    expect(screen.getByLabelText('Diámetro (cm)')).toHaveAttribute(
+      'placeholder',
+      '40'
+    );
     expect(
       screen.getByLabelText('Profundidad de sustrato (cm)')
-    ).toBeInTheDocument();
+    ).toHaveAttribute('placeholder', '35');
     expect(screen.queryByLabelText('Ancho (cm)')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Largo (cm)')).not.toBeInTheDocument();
+  });
+
+  it('orders the container shapes round first and names the planter', () => {
+    renderFields({
+      profile: GROWING_SPACE_PROFILES.container,
+      values: buildBedFormData({ shapeKind: 'circle' })
+    });
+
+    expect(shapeOptionLabels()).toEqual(['Redonda', 'Rectangular (jardinera)']);
   });
 
   it('offers no unknown option for a known shape', () => {
     renderFields();
 
-    const options = within(screen.getByLabelText('Forma')).getAllByRole(
-      'option'
-    );
-
-    expect(options.map((option) => option.textContent)).toEqual([
-      'Rectangular',
-      'Redonda'
-    ]);
+    expect(shapeOptionLabels()).toEqual(['Rectangular', 'Redonda']);
   });
 
-  it('selects a disabled unknown option for an unknown stored shape', () => {
+  it('uses the rectangle measures and a disabled option for an unknown stored shape', () => {
     renderFields({ values: buildBedFormData({ shapeKind: 'unknown' }) });
 
     const select = screen.getByLabelText('Forma');
@@ -67,6 +88,11 @@ describe('BedShapeFields', () => {
 
     expect(select).toHaveDisplayValue('Otra forma');
     expect(unknown).toBeDisabled();
+    expect(screen.getByLabelText('Ancho (cm)')).toHaveAttribute(
+      'placeholder',
+      '120'
+    );
+    expect(screen.getByLabelText('Profundidad (cm)')).toBeInTheDocument();
   });
 
   it('reports a known shape chosen over an unknown stored shape', async () => {

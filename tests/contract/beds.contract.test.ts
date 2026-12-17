@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildCreateBedRequest as toCreateBedRequest } from '../../src/pages/beds/utils/buildCreateBedRequest';
 import type { BedShape } from '../../src/types/Bed/BedShape';
 import {
   BED_COPY_CONFLICT_ERRORS,
@@ -11,6 +12,7 @@ import {
   DUPLICATION_SOURCE_ID
 } from '../fixtures/beds/bedDuplication';
 import { buildBed, buildCreateBedRequest } from '../fixtures/beds/buildBed';
+import { buildBedFormData } from '../fixtures/beds/buildBedFormData';
 import {
   buildCircleShape,
   buildRectangleShape,
@@ -173,6 +175,51 @@ describe('Bed shape in requests', () => {
     expect(payload.shape?.kind).toBe(expectedKind);
     expect(validateSchema('CreateBed', payload)).toEqual([]);
   });
+
+  it.each([
+    [
+      'a round pot',
+      buildBedFormData({
+        bedType: 'container',
+        shapeKind: 'circle',
+        width: '',
+        height: '',
+        diameter: '40',
+        depth: '35'
+      })
+    ],
+    [
+      'a planter',
+      buildBedFormData({
+        bedType: 'container',
+        shapeKind: 'rectangle',
+        width: '80',
+        height: '20',
+        depth: '20'
+      })
+    ],
+    [
+      'a seedbed',
+      buildBedFormData({
+        bedType: 'seedbed',
+        shapeKind: 'rectangle',
+        width: '40',
+        height: '30',
+        depth: '8'
+      })
+    ]
+  ])(
+    'accepts the CreateBed the form sends for %s without a position',
+    (_, form) => {
+      const payload = toCreateBedRequest(
+        form,
+        '9b2f8c1e-4d3a-4f6b-8e7c-1a2b3c4d5e6f'
+      );
+
+      expect(payload).not.toHaveProperty('position');
+      expect(validateSchema('CreateBed', toJson(payload))).toEqual([]);
+    }
+  );
 
   it('accepts an UpdateBed that changes shape, size and placement', () => {
     const patch = {

@@ -50,6 +50,12 @@
   cursor: pointer;
 }
 
+.unplaced-beds-tray__item--selected .unplaced-beds-tray__place,
+.unplaced-beds-tray__item--selected .unplaced-beds-tray__static {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
 .unplaced-beds-tray__place:hover {
   background-color: var(--color-bg-hover);
   border-color: var(--color-primary);

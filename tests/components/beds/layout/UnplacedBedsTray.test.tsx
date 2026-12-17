@@ -128,4 +128,23 @@ describe('UnplacedBedsTray', () => {
       screen.queryByRole('button', { name: /Colocar el invernadero/ })
     ).toBeNull();
   });
+
+  it('marks only the selected unplaced bed as current', () => {
+    render(<UnplacedBedsTray beds={BEDS} mode="read" selectedId="bed-2" />);
+
+    const current = screen.getAllByRole('listitem', { current: true });
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Semillero');
+  });
+
+  it('marks no item as current without a selection', () => {
+    render(<UnplacedBedsTray beds={BEDS} mode="position" />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryAllByRole('listitem', { current: true })).toHaveLength(
+      0
+    );
+  });
 });
