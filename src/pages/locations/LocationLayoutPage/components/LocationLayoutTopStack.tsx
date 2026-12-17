@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
@@ -6,10 +6,7 @@ import { bedActions as buildBedActions } from '../../../../components/beds/layou
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
-import type {
-  LayoutMode,
-  ResolvedBed
-} from '../../../../components/beds/layout/utils/layoutTypes';
+import type * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
@@ -19,16 +16,15 @@ import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
+import type { AddOption } from './layoutAddOptions';
 import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
 import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 
-const REMINDER_BLOCK_KEYS: Record<
-  Exclude<SelectionReminderBlock, 'empty'>,
-  I18nKey
-> = {
+type ReminderBlock = Exclude<SelectionReminderBlock, 'empty'>;
+const REMINDER_BLOCK_KEYS: Record<ReminderBlock, I18nKey> = {
   severalBeds: 'bed.layout.reminder_blocked.severalBeds',
   unsaved: 'bed.layout.reminder_blocked.unsaved',
   notLiving: 'bed.layout.reminder_blocked.notLiving'
@@ -38,13 +34,14 @@ export interface LocationLayoutTopStackProps {
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
-  readonly selectedBed: ResolvedBed | undefined;
+  readonly selectedBed: LayoutTypes.ResolvedBed | undefined;
   readonly isMobile: boolean;
-  readonly onModeChange: (mode: LayoutMode) => void;
+  readonly onModeChange: (mode: LayoutTypes.LayoutMode) => void;
   readonly onDiscardPlanting: () => void;
   readonly onExportPdf: () => void;
-  readonly onCreateBed?: () => void;
-  readonly onAddGreenhouse?: () => void;
+  readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly addBlockedReasonKey: I18nKey | null;
+  readonly onSelectAddOption: (option: AddOption) => void;
   readonly onViewAnomalies?: () => void;
   readonly onDuplicateBed?: () => void;
   readonly duplicateDisabledReason?: string;
@@ -60,8 +57,9 @@ export default function LocationLayoutTopStack({
   onModeChange,
   onDiscardPlanting,
   onExportPdf,
-  onCreateBed,
-  onAddGreenhouse,
+  addTriggerRef,
+  addBlockedReasonKey,
+  onSelectAddOption,
   onViewAnomalies,
   onDuplicateBed,
   duplicateDisabledReason,
@@ -69,9 +67,9 @@ export default function LocationLayoutTopStack({
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
-  const offersBedOutlook =
-    editor.mode === 'read' && onViewAnomalies !== undefined;
-  const showSelectedBedBar = isMobile && (isPosition || offersBedOutlook);
+  const showSelectedBedBar =
+    isMobile &&
+    (isPosition || (editor.mode === 'read' && Boolean(onViewAnomalies)));
   const selectionReminder = useLayoutSelectionReminder({
     selectedCrops: placement.selectedCrops,
     beds: editor.placedBeds
@@ -112,8 +110,9 @@ export default function LocationLayoutTopStack({
         onToggleNeighborSnap={editor.toggleNeighborSnap}
         onExportPdf={onExportPdf}
         exportDisabled={editor.placedBeds.length === 0}
-        onCreateBed={onCreateBed}
-        onAddGreenhouse={onAddGreenhouse}
+        addTriggerRef={addTriggerRef}
+        addBlockedReasonKey={addBlockedReasonKey}
+        onSelectAddOption={onSelectAddOption}
         isMobile={isMobile}
       />
 
@@ -177,29 +176,27 @@ export default function LocationLayoutTopStack({
         <SowingHoleBarContainer placement={placement} variant="bar" />
       )}
 
-      {isPlanting && selectionReminder.selection && (
-        <LayoutSelectionReminderDialog
-          selection={selectionReminder.selection}
-          onClose={selectionReminder.close}
-        />
-      )}
-
       {isPlanting && (
-        <CropRetirementDialog
-          isOpen={placement.retirement.isOpen}
-          plan={placement.retirement.plan}
-          onConfirm={placement.retirement.confirm}
-          onCancel={placement.retirement.cancel}
-        />
-      )}
-
-      {isPlanting && (
-        <SeedLotRejectedDialogContainer
-          isOpen={placement.seedLotCorrection.isOpen}
-          items={placement.seedLotCorrection.items}
-          onConfirm={placement.seedLotCorrection.confirm}
-          onCancel={placement.seedLotCorrection.close}
-        />
+        <>
+          {selectionReminder.selection && (
+            <LayoutSelectionReminderDialog
+              selection={selectionReminder.selection}
+              onClose={selectionReminder.close}
+            />
+          )}
+          <CropRetirementDialog
+            isOpen={placement.retirement.isOpen}
+            plan={placement.retirement.plan}
+            onConfirm={placement.retirement.confirm}
+            onCancel={placement.retirement.cancel}
+          />
+          <SeedLotRejectedDialogContainer
+            isOpen={placement.seedLotCorrection.isOpen}
+            items={placement.seedLotCorrection.items}
+            onConfirm={placement.seedLotCorrection.confirm}
+            onCancel={placement.seedLotCorrection.close}
+          />
+        </>
       )}
 
       {surfaces.patternBar && (

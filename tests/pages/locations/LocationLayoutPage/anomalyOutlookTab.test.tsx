@@ -255,9 +255,7 @@ describe('Location pests and diseases tab - loading', () => {
 
     await screen.findByRole('tab', { name: 'Plano' });
 
-    expect(
-      screen.getAllByRole('button', { name: 'Nuevo bancal' }).length
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Añadir' })).toBeInTheDocument();
     expect(mockedGetAnomalyOutlook).not.toHaveBeenCalled();
   });
 
@@ -282,13 +280,13 @@ describe('Location pests and diseases tab - loading', () => {
     expect(mockedGetAnomalyOutlook).toHaveBeenCalledWith('loc-1');
   });
 
-  it('hides the new bed button on the pests tab', async () => {
+  it('hides the add action on the pests tab', async () => {
     renderLocation();
 
     await openTab('Plagas y enfermedades');
 
     expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
+      screen.queryByRole('button', { name: 'Añadir' })
     ).not.toBeInTheDocument();
   });
 
