@@ -6,7 +6,6 @@ import LocationLayoutTopBar, {
   type LocationLayoutTopBarProps
 } from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutTopBar';
 import '../../../../../src/i18n/messages/beds';
-import { toastStore } from '../../../../../src/shared/toast/toastStore';
 
 function buildProps(
   overrides: Partial<LocationLayoutTopBarProps> = {}
@@ -32,6 +31,9 @@ function buildProps(
     neighborSnapEnabled: false,
     onToggleNeighborSnap: vi.fn(),
     onExportPdf: vi.fn(),
+    addTriggerRef: { current: null },
+    addBlockedReasonKey: null,
+    onSelectAddOption: vi.fn(),
     ...overrides
   };
 }
@@ -134,106 +136,31 @@ describe('LocationLayoutTopBar snap toggles', () => {
   });
 });
 
-describe('LocationLayoutTopBar new bed action', () => {
-  it('opens bed creation from the top bar in read mode', async () => {
-    const onCreateBed = vi.fn();
-    render(<LocationLayoutTopBar {...buildProps({ onCreateBed })} />);
+describe('LocationLayoutTopBar unified add action', () => {
+  it.each<[string, Partial<LocationLayoutTopBarProps>]>([
+    ['read', { mode: 'read', isPosition: false }],
+    ['position', { mode: 'position', isPosition: true }]
+  ])('renders single "Añadir" button in %s mode', (_mode, modeProps) => {
+    render(<LocationLayoutTopBar {...buildProps(modeProps)} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Nuevo bancal' }));
-
-    expect(onCreateBed).toHaveBeenCalledTimes(1);
-  });
-
-  it.each<Partial<LocationLayoutTopBarProps>>([
-    { mode: 'position', isPosition: true },
-    { mode: 'plants', isPlanting: true }
-  ])('hides the new bed action in $mode mode', (modeProps) => {
-    render(
-      <LocationLayoutTopBar
-        {...buildProps({ onCreateBed: vi.fn(), ...modeProps })}
-      />
-    );
-
+    expect(screen.getAllByRole('button', { name: 'Añadir' })).toHaveLength(1);
     expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
-    ).not.toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Añadir invernadero' })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuevo bancal' })).toBeNull();
   });
 
-  it('omits the new bed action when no handler is given', () => {
-    render(<LocationLayoutTopBar {...buildProps()} />);
+  it('omits "Añadir" button in plants mode', () => {
+    render(
+      <LocationLayoutTopBar
+        {...buildProps({ mode: 'plants', isPlanting: true })}
+      />
+    );
 
+    expect(screen.queryByRole('button', { name: 'Añadir' })).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe('LocationLayoutTopBar add greenhouse action', () => {
-  it.each([
-    ['read', { mode: 'read', isPosition: false }, true],
-    ['position', { mode: 'position', isPosition: true }, true],
-    ['plants', { mode: 'plants', isPlanting: true }, false]
-  ] as const)(
-    'in %s mode the button is present: %s',
-    (_mode, state, present) => {
-      render(
-        <LocationLayoutTopBar
-          {...buildProps({ onAddGreenhouse: vi.fn(), ...state })}
-        />
-      );
-
-      expect(
-        screen.queryByRole('button', { name: 'Añadir invernadero' }) !== null
-      ).toBe(present);
-    }
-  );
-
-  it('opens the dialog when the plan has no pending changes', async () => {
-    const onAddGreenhouse = vi.fn();
-    render(
-      <LocationLayoutTopBar
-        {...buildProps({ onAddGreenhouse, mode: 'position', isPosition: true })}
-      />
-    );
-
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Añadir invernadero' })
-    );
-
-    expect(onAddGreenhouse).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    [
-      { hasPositionChanges: true },
-      'Guarda o descarta los cambios del plano antes de añadir un invernadero.'
-    ],
-    [
-      { hasPositionChanges: true, isSavingPosition: true },
-      'Espera a que termine el guardado del plano.'
-    ]
-  ])('explains why adding is disabled for %o', async (state, reason) => {
-    toastStore.clearToasts();
-    const onAddGreenhouse = vi.fn();
-    render(
-      <LocationLayoutTopBar
-        {...buildProps({
-          onAddGreenhouse,
-          mode: 'position',
-          isPosition: true,
-          ...state
-        })}
-      />
-    );
-    const button = screen.getByRole('button', { name: 'Añadir invernadero' });
-
-    await userEvent.click(button);
-
-    expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAccessibleDescription(reason);
-    expect(onAddGreenhouse).toHaveBeenCalledTimes(0);
-    expect(toastStore.getSnapshot().map((toast) => toast.message)).toEqual([
-      reason
-    ]);
+      screen.queryByRole('button', { name: 'Añadir invernadero' })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuevo bancal' })).toBeNull();
   });
 });

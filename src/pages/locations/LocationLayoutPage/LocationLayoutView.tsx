@@ -7,6 +7,7 @@ import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
 import { t } from '../../../i18n/core/t';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
+import { ToastContainer } from '../../../shared/components/Toast/ToastContainer';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../types/Weather/Weather';
@@ -15,6 +16,7 @@ import LocationLayoutContextPanel from './components/LocationLayoutContextPanel'
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
 import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
 import LocationLayoutHeader from './components/LocationLayoutHeader';
+import type { AddOption } from './components/layoutAddOptions';
 import LocationLayoutPlantingDialogs from './components/LocationLayoutPlantingDialogs';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
@@ -22,15 +24,11 @@ import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
-import {
-  buildAddGreenhouseProps,
-  buildDuplicationDialogProps,
-  buildLayersProps,
-  resolveWorkspaceActions
-} from './hooks/layoutWorkspaceActions';
+import * as layoutActions from './hooks/layoutWorkspaceActions';
 import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
 import { useEditorGreenhouseCreation } from './hooks/useGreenhouseCreation';
+import { useLayoutAddPanel } from './hooks/useLayoutAddPanel';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
 import { useLayoutBedDuplication } from './hooks/useLayoutBedDuplication';
@@ -53,12 +51,10 @@ export interface LocationLayoutViewProps {
   readonly coordinates: WeatherCoordinates | null;
 }
 
-export default function LocationLayoutView({
-  id,
-  etag,
-  layout,
-  coordinates
-}: LocationLayoutViewProps): JSX.Element {
+export default function LocationLayoutView(
+  props: LocationLayoutViewProps
+): JSX.Element {
+  const { id, etag, layout, coordinates } = props;
   const queryClient = useQueryClient();
   const weatherView = useWeatherViewState();
   const isPlano = weatherView.activeTab === 'plano';
@@ -80,9 +76,7 @@ export default function LocationLayoutView({
 
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
-  const selectedBed = editor.placedBeds.find(
-    (bed) => bed.id === editor.selectedId
-  );
+  const selectedBed = editor.placedBeds.find((b) => b.id === editor.selectedId);
   const selectedBedId = selectedBed?.id ?? null;
   const handleViewAnomalies = useBedOutlookShortcut(selectedBedId);
 
@@ -165,11 +159,18 @@ export default function LocationLayoutView({
   const hasPendingPlanting = isPlanting && placement.hasChanges;
   const isSaving = editor.saving || placement.isSaving;
 
-  const workspaceActions = resolveWorkspaceActions({
+  const workspaceActions = layoutActions.resolveWorkspaceActions({
     editor,
     placement,
     onDiscardPlanting: transitions.openDiscardPlanting
   });
+
+  const addPanel = useLayoutAddPanel();
+  const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
+  const handleSelectAddOption = (option: AddOption) => {
+    if (option === 'greenhouse') greenhouseCreation.open();
+    else openCreateBed();
+  };
 
   return (
     <main
@@ -180,16 +181,9 @@ export default function LocationLayoutView({
           : 'location-layout-page'
       }
     >
-      <LocationLayoutHeader
-        locationName={layout.location.name}
-        showNewBedButton={isPlano}
-        onCreateBed={openCreateBed}
-        addGreenhouse={buildAddGreenhouseProps(
-          editor,
-          isPlano,
-          greenhouseCreation.open
-        )}
-      />
+      {fullscreen.isFullscreen && <ToastContainer visualOnly />}
+
+      <LocationLayoutHeader locationName={layout.location.name} />
 
       <LocationViewTabs
         activeTab={weatherView.activeTab}
@@ -212,8 +206,9 @@ export default function LocationLayoutView({
           onModeChange={transitions.handleModeChange}
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
-          onCreateBed={openCreateBed}
-          onAddGreenhouse={greenhouseCreation.open}
+          addTriggerRef={addPanel.triggerRef}
+          addBlockedReasonKey={addBlockedReasonKey}
+          onSelectAddOption={handleSelectAddOption}
           onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
@@ -246,7 +241,11 @@ export default function LocationLayoutView({
             onFitToView={handleFitToView}
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
-            layersProps={buildLayersProps(visibility, associations, isMobile)}
+            layersProps={layoutActions.buildLayersProps(
+              visibility,
+              associations,
+              isMobile
+            )}
           />
 
           <LocationLayoutContextPanel
@@ -301,7 +300,9 @@ export default function LocationLayoutView({
       />
 
       <BedDuplicationDialog
-        {...buildDuplicationDialogProps(bedDuplication.duplication)}
+        {...layoutActions.buildDuplicationDialogProps(
+          bedDuplication.duplication
+        )}
       />
 
       <LocationLayoutPlantingDialogs

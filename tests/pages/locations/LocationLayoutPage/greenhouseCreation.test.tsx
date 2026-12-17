@@ -89,8 +89,9 @@ async function addGreenhouse() {
   const user = userEvent.setup();
   renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
   await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(await screen.findByRole('button', { name: 'Añadir' }));
   await user.click(
-    screen.getAllByRole('button', { name: 'Añadir invernadero' })[0]!
+    await screen.findByRole('menuitem', { name: 'Invernadero' })
   );
   const dialog = await screen.findByRole('dialog', {
     name: 'Añadir invernadero'

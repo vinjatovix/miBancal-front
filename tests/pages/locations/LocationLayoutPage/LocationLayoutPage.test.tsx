@@ -112,8 +112,11 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     expect(
-      await screen.findAllByRole('button', { name: 'Nuevo bancal' })
-    ).toHaveLength(2);
+      await screen.findByRole('button', { name: 'Añadir' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Crear nuevo bancal' })
+    ).toBeInTheDocument();
     expect(
       screen.queryByText('No hay elementos sin colocar.')
     ).not.toBeInTheDocument();
@@ -331,9 +334,8 @@ describe('LocationLayoutPage', () => {
       name: 'Modo del diseñador'
     });
 
-    await user.click(
-      within(toolbar).getByRole('button', { name: 'Nuevo bancal' })
-    );
+    await user.click(within(toolbar).getByRole('button', { name: 'Añadir' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Bancal' }));
 
     expect(
       await screen.findByLabelText('Nombre del bancal')
@@ -360,12 +362,13 @@ describe('LocationLayoutPage', () => {
       route: ROUTE
     });
 
-    const [newBedButton] = await screen.findAllByRole('button', {
-      name: 'Nuevo bancal'
+    const addButton = await screen.findByRole('button', {
+      name: 'Añadir'
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(newBedButton);
+    await user.click(addButton);
+    await user.click(await screen.findByRole('menuitem', { name: 'Bancal' }));
 
     const nameInput = await screen.findByLabelText('Nombre del bancal');
     await user.type(nameInput, 'Bancal Zanahorias');

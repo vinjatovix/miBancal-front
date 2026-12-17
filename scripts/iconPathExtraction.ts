@@ -1,5 +1,4 @@
 export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
-  add: '2795',
   admin_panel_settings: '1f6e1',
   arrow_forward: '27a1',
   arrow_upward: '2b06',
@@ -78,6 +77,7 @@ export const TWEMOJI_ALIASES: Record<string, string> = {
 };
 
 export const CUSTOM_GLYPHS: Record<string, string> = {
+  add: '<path fill="currentColor" d="M31 15H21V5a3 3 0 1 0-6 0v10H5a3 3 0 1 0 0 6h10v10a3 3 0 1 0 6 0V21h10a3 3 0 1 0 0-6z"/>',
   plant_relations:
     '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M18 6.5v11.5M18 18l-10.5 8M18 18l10.5 8M7.5 26h21"/><circle cx="18" cy="6.5" r="4" fill="currentColor"/><circle cx="18" cy="18" r="4.5" fill="currentColor"/><circle cx="7.5" cy="26" r="4" fill="currentColor"/><circle cx="28.5" cy="26" r="4" fill="currentColor"/>',
   chevron_left:

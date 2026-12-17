@@ -1,6 +1,7 @@
 import type { BedDuplicationDialogProps } from '../../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
-import type { AddGreenhouseButtonProps } from '../components/AddGreenhouseButton';
+import type { I18nKey } from '../../../../i18n/core/types';
+import { addMenuBlockedKey } from './addMenuBlock';
 import type { UseBedDuplicationReturn } from './useBedDuplication';
 import type { useCropAssociationInspection } from './useCropAssociationInspection';
 import type { LayoutEditor } from './useLayoutEditor';
@@ -49,6 +50,13 @@ export function resolveWorkspaceActions(params: {
   };
 }
 
+export function resolveAddMenuBlockedKey(editor: LayoutEditor): I18nKey | null {
+  return addMenuBlockedKey({
+    isSavingPosition: editor.saving,
+    hasPositionChanges: editor.dirty
+  });
+}
+
 export function buildLayersProps(
   visibility: ReturnType<typeof useLayoutVisibilityControls>,
   associations: ReturnType<typeof useCropAssociationInspection>,
@@ -72,19 +80,6 @@ export function buildLayersProps(
     associationFilterMode: associations.associationFilterMode,
     onSelectAssociationFilterMode: associations.setAssociationFilterMode,
     isMobile
-  };
-}
-
-export function buildAddGreenhouseProps(
-  editor: LayoutEditor,
-  isPlano: boolean,
-  onAddGreenhouse: () => void
-): AddGreenhouseButtonProps | undefined {
-  if (!isPlano || editor.mode === 'plants') return undefined;
-  return {
-    hasPositionChanges: editor.dirty,
-    isSavingPosition: editor.saving,
-    onAddGreenhouse
   };
 }
 

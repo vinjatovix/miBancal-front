@@ -1,0 +1,175 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactElement,
+  type RefObject
+} from 'react';
+
+import {
+  focusFirstMenuItem,
+  handleBedActionsMenuKeyDown
+} from '../../../../components/beds/layout/bedActionsMenuKeyboard';
+import { useCloseOnOutsidePress } from '../../../../components/beds/layout/hooks/useCloseOnOutsidePress';
+import { t } from '../../../../i18n/core/t';
+import type { I18nKey } from '../../../../i18n/core/types';
+import Button from '../../../../shared/components/Button/Button';
+import { useToastActions } from '../../../../shared/toast/useToast';
+import {
+  ADD_MENU_GROUPS,
+  ADD_OPTION_LABEL_KEYS,
+  type AddOption
+} from './layoutAddOptions';
+
+import './layoutAddMenu.css';
+
+export interface LayoutAddMenuProps {
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly blockedReasonKey: I18nKey | null;
+  readonly onSelect: (option: AddOption) => void;
+}
+
+interface AddMenuPositionStyle extends CSSProperties {
+  readonly '--add-menu-top'?: string;
+  readonly '--add-menu-right'?: string;
+}
+
+const MENU_GAP_PX = 4;
+const MIN_VIEWPORT_MARGIN_PX = 8;
+
+export default function LayoutAddMenu({
+  triggerRef,
+  blockedReasonKey,
+  onSelect
+}: LayoutAddMenuProps): ReactElement {
+  const [isOpen, setIsOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<AddMenuPositionStyle>({});
+  const toast = useToastActions();
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuId = useId();
+  const reasonId = `${menuId}-reason`;
+
+  const close = useCallback(
+    (returnFocus: boolean) => {
+      setIsOpen(false);
+      if (returnFocus) {
+        triggerRef.current?.focus();
+      }
+    },
+    [triggerRef]
+  );
+
+  const closeOnOutsidePress = useCallback(() => close(false), [close]);
+  useCloseOnOutsidePress(rootRef, isOpen, closeOnOutsidePress);
+
+  useLayoutEffect(() => {
+    triggerRef.current =
+      rootRef.current?.querySelector<HTMLButtonElement>('button') ?? null;
+    return () => {
+      triggerRef.current = null;
+    };
+  }, [triggerRef]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    setMenuStyle({
+      '--add-menu-top': `${rect.bottom + MENU_GAP_PX}px`,
+      '--add-menu-right': `${Math.max(MIN_VIEWPORT_MARGIN_PX, window.innerWidth - rect.right)}px`
+    });
+  }, [isOpen, triggerRef]);
+
+  useEffect(() => {
+    if (isOpen) focusFirstMenuItem(menuRef.current);
+  }, [isOpen]);
+
+  const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setIsOpen(true);
+  };
+
+  const handleSelect = (option: AddOption) => {
+    close(true);
+    if (blockedReasonKey) {
+      toast.showToast({ message: t(blockedReasonKey), variant: 'info' });
+      return;
+    }
+    onSelect(option);
+  };
+
+  return (
+    <div ref={rootRef} className="layout-add-menu">
+      <Button
+        variant="primary"
+        size="sm"
+        icon="add"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
+        onClick={() => setIsOpen((prev) => !prev)}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        {t('bed.layout.add_menu.trigger')}
+      </Button>
+
+      {isOpen ? (
+        <div className="layout-add-menu__dropdown" style={menuStyle}>
+          {blockedReasonKey && (
+            <p id={reasonId} className="layout-add-menu__reason">
+              {t(blockedReasonKey)}
+            </p>
+          )}
+          <div
+            id={menuId}
+            ref={menuRef}
+            role="menu"
+            tabIndex={-1}
+            aria-label={t('bed.layout.add_menu.label')}
+            className="layout-add-menu__list"
+            onKeyDown={(event) =>
+              handleBedActionsMenuKeyDown(event, menuRef.current, close)
+            }
+          >
+            {ADD_MENU_GROUPS.map((group) => {
+              const titleId = `${menuId}-${group.id}`;
+
+              return (
+                <fieldset
+                  key={group.id}
+                  aria-labelledby={titleId}
+                  className="layout-add-menu__group"
+                >
+                  <legend id={titleId} className="layout-add-menu__group-title">
+                    {t(group.labelKey)}
+                  </legend>
+                  {group.options.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      aria-disabled={blockedReasonKey ? true : undefined}
+                      aria-describedby={blockedReasonKey ? reasonId : undefined}
+                      className="layout-add-menu__item"
+                      onClick={() => handleSelect(option)}
+                    >
+                      {t(ADD_OPTION_LABEL_KEYS[option])}
+                    </button>
+                  ))}
+                </fieldset>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
