@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { MutationObserver, onlineManager } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { queryClient } from '../../src/app/queryClient';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import { NetworkError } from '../../src/shared/errors/NetworkError';
@@ -35,6 +36,24 @@ describe('queryClient', () => {
   beforeEach(() => {
     errorSpy.mockClear();
     toastStore.clearToasts();
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    queryClient.getMutationCache().clear();
+  });
+
+  it('runs a mutation while the browser is offline so it fails instead of pausing', async () => {
+    onlineManager.setOnline(false);
+    const networkError = new NetworkError(new TypeError('Failed to fetch'));
+    const mutationFn = vi.fn(() => Promise.reject(networkError));
+    const observer = new MutationObserver(queryClient, { mutationFn });
+
+    const outcome = observer.mutate().catch((error: unknown) => error);
+
+    await vi.waitFor(() => expect(mutationFn).toHaveBeenCalledTimes(1));
+    expect(await outcome).toBe(networkError);
+    expect(observer.getCurrentResult().isPaused).toBe(false);
   });
 
   it('retries with the shared retry policy and does not refetch on focus', () => {

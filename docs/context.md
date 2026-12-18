@@ -490,6 +490,7 @@ del repo:
 12. **`useSliderFilter`** sincroniza estado en un `useEffect` con `eslint-disable react-hooks/set-state-in-effect`.
 13. ~~**Convenciones de retorno de hooks inconsistentes**~~ (corregido en la feature 010: `useFamilies` y `useFamilyPlants` devuelven el `UseQueryResult`).
 14. ~~**`tsconfig.app.json` sin `strict`**, y el script `typecheck` no comprueba nada~~ (corregido: `strict: true`, y `typecheck` ejecuta `tsc -b` dentro de `npm run check`, que corre en el `pre-push`).
+15. **Lecturas sin conexión** (detectado en la spec 082, 2026-12-18): las mutaciones usan `networkMode: 'always'` (`src/app/queryClient.ts`), así que sin conexión fallan con `NetworkError` y su aviso en vez de quedar en pausa y enviarse solas al reconectar. Las lecturas siguen con el modo por defecto (`'online'`): sin conexión se quedan cargando sin error y nunca llegan a la caché `NetworkFirst` del service worker para `GET` de plantas públicas (`vite.config.ts`). Valorar `networkMode: 'offlineFirst'` para las lecturas; cambia lo que muestran las pantallas de listado sin conexión.
 
 ### Baja / higiene
 
