@@ -19,6 +19,7 @@ import {
 import './bedCompassHud.css';
 
 export interface BedCompassHudProps {
+  readonly locationName?: string;
   readonly northAngle: number | null;
   readonly bedAzimuth: number | null;
   readonly mode: 'read' | 'position';
@@ -72,6 +73,7 @@ function computePointerAngle(
 }
 
 export default function BedCompassHud({
+  locationName,
   northAngle,
   bedAzimuth,
   mode,
@@ -191,6 +193,11 @@ export default function BedCompassHud({
       className="bed-compass-hud"
       aria-label={t('bed.cardinal.compass_hud_label')}
     >
+      {locationName && (
+        <span className="bed-compass-hud__location" title={locationName}>
+          {locationName}
+        </span>
+      )}
       <div
         className={`bed-compass-hud__dial ${
           interactive ? 'bed-compass-hud__dial--interactive' : ''

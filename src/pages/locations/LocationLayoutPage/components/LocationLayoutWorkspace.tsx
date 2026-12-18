@@ -192,6 +192,7 @@ export default function LocationLayoutWorkspace({
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
         <div className="location-layout-page__hud">
           <BedCompassHud
+            locationName={layout.location.name}
             northAngle={visibility.effectiveNorthAngle}
             bedAzimuth={visibility.bedAzimuth}
             mode={editor.mode === 'position' ? 'position' : 'read'}

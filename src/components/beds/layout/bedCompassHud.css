@@ -12,6 +12,17 @@
   pointer-events: none;
 }
 
+.bed-compass-hud__location {
+  max-width: 8rem;
+  overflow: hidden;
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bed-compass-hud__location,
 .bed-compass-hud__dial--interactive,
 .bed-compass-hud__info button {
   pointer-events: auto;
