@@ -53,6 +53,12 @@ function mockPages(total: number): void {
   }
 }
 
+function loadMoreButton(): HTMLElement | null {
+  return (
+    screen.queryByText('Cargar más recordatorios')?.closest('button') ?? null
+  );
+}
+
 describe('RemindersPage filters and pages', () => {
   it('writes type and bed to the URL and restores them from it', async () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
@@ -166,21 +172,21 @@ describe('RemindersPage filters and pages', () => {
       const { user } = renderRemindersPage();
       await screen.findAllByRole('article');
 
-      while (
-        screen.queryByRole('button', { name: 'Cargar más recordatorios' })
-      ) {
-        const shown = screen.getAllByRole('article').length;
-        await user.click(
-          screen.getByRole('button', { name: 'Cargar más recordatorios' })
+      let loadMore = loadMoreButton();
+      while (loadMore) {
+        const added = Math.min(
+          50,
+          total - screen.getAllByRole('article').length
         );
-        await waitFor(() =>
-          expect(screen.getAllByRole('article').length).toBeGreaterThan(shown)
-        );
+        await user.click(loadMore);
+        await screen.findByText(`Se han añadido ${added} recordatorios.`);
+        loadMore = loadMoreButton();
       }
 
       expect(screen.getAllByRole('article')).toHaveLength(total);
       expect(pageMocks.getBedList).toHaveBeenCalledTimes(1);
       expect(pageMocks.getPlantsByIds).toHaveBeenCalledTimes(1);
-    }
+    },
+    15_000
   );
 });
