@@ -32,6 +32,7 @@ export interface LayoutAddMenuProps {
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
   readonly blockedReasonKey: I18nKey | null;
   readonly onSelect: (option: AddOption) => void;
+  readonly iconOnly?: boolean;
 }
 
 interface AddMenuPositionStyle extends CSSProperties {
@@ -45,8 +46,10 @@ const MIN_VIEWPORT_MARGIN_PX = 8;
 export default function LayoutAddMenu({
   triggerRef,
   blockedReasonKey,
-  onSelect
+  onSelect,
+  iconOnly = false
 }: LayoutAddMenuProps): ReactElement {
+  const triggerLabel = t('bed.layout.add_menu.trigger');
   const [isOpen, setIsOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<AddMenuPositionStyle>({});
   const toast = useToastActions();
@@ -111,13 +114,14 @@ export default function LayoutAddMenu({
         variant="primary"
         size="sm"
         icon="add"
+        aria-label={iconOnly ? triggerLabel : undefined}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
       >
-        {t('bed.layout.add_menu.trigger')}
+        {iconOnly ? null : triggerLabel}
       </Button>
 
       {isOpen ? (
