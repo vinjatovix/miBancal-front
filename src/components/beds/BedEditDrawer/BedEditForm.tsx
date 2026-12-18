@@ -78,6 +78,7 @@ export default function BedEditForm({
   const { showSuccessToast, showErrorToast } = useToast();
   const [values, setValues] = useState(() => initialValues(bed));
   const [errors, setErrors] = useState<BedFormErrors>({});
+  const profile = profileForBedType(values.bedType);
 
   const changeField = <K extends BedFormField>(
     field: K,
@@ -151,6 +152,7 @@ export default function BedEditForm({
           <p className="bed-create-drawer__subtitle">
             {t('bed.edit.subtitle', { name: bed.name })}
           </p>
+          <p className="bed-create-drawer__subtitle">{t(profile.helpKey)}</p>
         </div>
         <Button
           variant="neutral"
@@ -170,15 +172,15 @@ export default function BedEditForm({
         <BedEditField
           id="bed-edit-name"
           type="text"
-          labelKey="bed.form.name_label"
-          placeholderKey="bed.form.name_placeholder"
+          labelKey={profile.nameLabelKey}
+          placeholderKey={profile.namePlaceholderKey}
           value={values.name}
           error={errors.name}
           onChange={(value) => changeField('name', value)}
         />
         <BedShapeFields
           idPrefix="bed-edit"
-          profile={profileForBedType(values.bedType)}
+          profile={profile}
           values={values}
           errors={errors}
           onShapeKindChange={changeShapeKind}

@@ -185,7 +185,7 @@ describe('BedEditDrawer classification and shape', () => {
 
     const patch = await saveWith(unknown, async (user) => {
       expect(screen.getByLabelText('Forma')).toHaveDisplayValue('Otra forma');
-      const name = screen.getByLabelText(t('bed.form.name_label'));
+      const name = screen.getByLabelText('Nombre del bancal');
       await user.clear(name);
       await user.type(name, 'Bancal Poligonal');
     });
@@ -207,6 +207,88 @@ describe('BedEditDrawer classification and shape', () => {
     );
 
     expect(patch).toEqual({ shape: { kind: 'circle' }, height: 90 });
+  });
+});
+
+describe('BedEditDrawer bed type profile', () => {
+  const BED_HELP =
+    'Un bancal elevado o en el suelo para cultivar directamente. Las medidas van en centímetros.';
+  const CONTAINER_HELP =
+    'Una maceta, jardinera o saco con sustrato. Indica la profundidad del sustrato, no la altura de la maceta.';
+  const SEEDBED_HELP =
+    'Una bandeja de alveolos para germinar antes de trasplantar. Una bandeja estándar mide 40 × 30 × 8 cm.';
+
+  const roundPot = buildBed({
+    id: 'bed-1',
+    name: 'Albahaca',
+    locationId: 'loc-1',
+    bedType: 'container',
+    shape: { kind: 'circle' },
+    width: 40,
+    height: 40,
+    depth: 35
+  });
+
+  async function renderWith(bed: ReturnType<typeof buildBed>) {
+    mockedGetBedForEdit.mockResolvedValue({ bed, etag: '"e1"' });
+    const rendered = renderDrawer();
+    await screen.findByRole('option', { name: 'Huerto Norte' });
+    return rendered;
+  }
+
+  it('shows the container labels, shapes and help for a round pot', async () => {
+    await renderWith(roundPot);
+
+    expect(screen.getByLabelText('Diámetro (cm)')).toHaveValue(40);
+    expect(screen.getByLabelText('Profundidad de sustrato (cm)')).toHaveValue(
+      35
+    );
+    const name = screen.getByLabelText('Nombre de la maceta o contenedor');
+    expect(name).toHaveValue('Albahaca');
+    expect(name).toHaveAttribute('placeholder', 'Maceta de albahaca');
+    expect(
+      screen.getByRole('option', { name: 'Rectangular (jardinera)' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(CONTAINER_HELP)).toBeInTheDocument();
+    expect(screen.getByLabelText('Tipo de bancal')).toHaveDisplayValue(
+      'Maceta o contenedor'
+    );
+  });
+
+  it('switches to the seedbed labels, shapes and help and keeps the measures when the type changes', async () => {
+    const { user } = await renderWith(roundPot);
+
+    await user.selectOptions(
+      screen.getByLabelText('Tipo de bancal'),
+      'Semillero'
+    );
+
+    expect(screen.getByLabelText('Diámetro (cm)')).toHaveValue(40);
+    expect(screen.getByLabelText('Profundidad (cm)')).toHaveValue(35);
+    expect(screen.queryByLabelText('Profundidad de sustrato (cm)')).toBeNull();
+    const name = screen.getByLabelText('Nombre del semillero');
+    expect(name).toHaveValue('Albahaca');
+    expect(name).toHaveAttribute('placeholder', 'Bandeja de tomates');
+    expect(
+      screen.getByRole('option', { name: 'Rectangular' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Rectangular (jardinera)' })
+    ).toBeNull();
+    expect(screen.getByText(SEEDBED_HELP)).toBeInTheDocument();
+    expect(screen.queryByText(CONTAINER_HELP)).toBeNull();
+  });
+
+  it('uses the bed labels and help for a bed without type', async () => {
+    await renderWith(buildBed({ id: 'bed-1', locationId: 'loc-1' }));
+
+    expect(screen.getByLabelText('Nombre del bancal')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ancho (cm)')).toHaveValue(120);
+    expect(screen.getByLabelText('Profundidad (cm)')).toHaveValue(30);
+    expect(screen.getByText(BED_HELP)).toBeInTheDocument();
+    expect(screen.getByLabelText('Tipo de bancal')).toHaveDisplayValue(
+      'Sin indicar'
+    );
   });
 });
 
