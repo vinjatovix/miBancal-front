@@ -812,6 +812,30 @@ describe('LocationLayoutPage - Planting Mode by bed type', () => {
     expect(new Set(statuses)).toEqual(new Set(['seeded']));
   }, 15_000);
 
+  it('discards the brush stroke when the browser cancels the touch', async () => {
+    await openPlantingIn('in_ground');
+    tapCanvasAt(100, 200);
+    const canvas = screen.getByRole('graphics-document', {
+      name: /Plano a escala/
+    });
+    const finger = {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: 10,
+      clientY: 10
+    };
+
+    fireEvent.pointerDown(canvas, finger);
+    expect(canvas.querySelector('.bed-brush-preview-layer')).not.toBeNull();
+
+    fireEvent.pointerCancel(canvas, finger);
+
+    expect(canvas.querySelector('.bed-brush-preview-layer')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /^Guardar cambios \(/ })
+    ).toBeNull();
+  });
+
   it('keeps the spacing, the brushes and the planted status in a bed in the ground', async () => {
     const user = await openPlantingIn('in_ground');
     tapCanvasAt(100, 200);
