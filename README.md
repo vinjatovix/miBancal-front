@@ -1,4 +1,4 @@
-# miBancal-front [![Version](https://img.shields.io/static/v1?label=Version&message=v1.0.0&color=blue)](https://semver.org) <!-- x-release-please-version -->
+# miBancal-front [![Version](https://img.shields.io/static/v1?label=Version&message=v1.1.0&color=blue)](https://semver.org) <!-- x-release-please-version -->
 
 Web app of [miBancal](https://www.mibancal.app), to plan and run a vegetable garden: sites and their bed layout, crops and sowing holes, a plant catalog with companion relations, a seed bank, reminders, and pest and disease risk alerts driven by each site's weather. It is a single-page app that talks to the [miBancal API](https://github.com/vinjatovix/miBancal-api).
 
