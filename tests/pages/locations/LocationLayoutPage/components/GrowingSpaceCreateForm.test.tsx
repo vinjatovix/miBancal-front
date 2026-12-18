@@ -192,6 +192,67 @@ describe('GrowingSpaceCreateForm', () => {
     }
   );
 
+  it.each<[GrowingSpaceKind, string, readonly (readonly [string, string])[]]>([
+    [
+      'seedbed',
+      SEEDBED_HELP,
+      [
+        ['Ancho (cm)', '40'],
+        ['Largo (cm)', '30'],
+        ['Profundidad (cm)', '8']
+      ]
+    ],
+    [
+      'container',
+      CONTAINER_HELP,
+      [
+        ['Diámetro (cm)', '40'],
+        ['Profundidad de sustrato (cm)', '35']
+      ]
+    ],
+    [
+      'bed',
+      BED_HELP,
+      [
+        ['Ancho (cm)', '120'],
+        ['Largo (cm)', '300'],
+        ['Profundidad (cm)', '30']
+      ]
+    ]
+  ])(
+    'shows the %s reference measures as examples of empty fields under its help',
+    (kind, help, examples) => {
+      renderForm(kind);
+
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveAccessibleDescription(help);
+      for (const [label, example] of examples) {
+        const field = within(dialog).getByLabelText(label);
+        expect(field).toHaveAttribute('placeholder', example);
+        expect(field).toHaveValue(null);
+      }
+    }
+  );
+
+  it('marks every empty seedbed measure as required and sends nothing on submit', async () => {
+    const { user } = renderForm('seedbed');
+    await user.type(
+      screen.getByLabelText('Nombre del semillero'),
+      'Bandeja de tomates'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
+
+    for (const label of ['Ancho (cm)', 'Largo (cm)', 'Profundidad (cm)']) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(
+        'Las medidas son obligatorias.'
+      );
+    }
+    expect(mockedCreateBed).toHaveBeenCalledTimes(0);
+  });
+
   it.each<GrowingSpaceKind>(['container', 'seedbed'])(
     'offers no bed type control in the %s form',
     (kind) => {
