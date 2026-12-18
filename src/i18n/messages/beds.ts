@@ -31,12 +31,9 @@ export const bedsMessages = {
       name_label: 'Nombre del bancal',
       name_placeholder: 'Ej. Bancal Aromáticas',
       width_label: 'Ancho (cm)',
-      width_placeholder: 'Ej. 120',
       height_label: 'Largo (cm)',
-      height_placeholder: 'Ej. 240',
       depth_label: 'Profundidad de sustrato (cm)',
       depth_plain_label: 'Profundidad (cm)',
-      depth_placeholder: 'Ej. 30',
       shape_label: 'Forma',
       shape: {
         rectangle: 'Rectangular',
@@ -45,7 +42,6 @@ export const bedsMessages = {
         unknown: 'Otra forma'
       },
       diameter_label: 'Diámetro (cm)',
-      diameter_placeholder: 'Ej. 60',
       classification_group: 'Tipo y entorno del bancal',
       type_label: 'Tipo de bancal',
       type_choice: {
@@ -256,7 +252,6 @@ export const bedsMessages = {
       empty_action: 'Ir a mis bancales',
       empty_hint:
         'Crea el primer bancal de esta localización para empezar a disponerlo en el plano.',
-      new_bed: 'Nuevo bancal',
       add_menu: {
         trigger: 'Añadir',
         label: 'Añadir al plano',
@@ -491,9 +486,6 @@ export const bedsMessages = {
             'Guarda o descarta los cambios del plano antes de editar o borrar un invernadero.'
         },
         tray_badge: 'Invernadero',
-        add: 'Añadir invernadero',
-        disabled_dirty:
-          'Guarda o descarta los cambios del plano antes de añadir un invernadero.',
         disabled_saving: 'Espera a que termine el guardado del plano.',
         created: 'Invernadero «{name}» añadido.',
         created_unplaced:
