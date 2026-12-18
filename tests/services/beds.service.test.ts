@@ -4,7 +4,6 @@ import {
   copyBed,
   createBed,
   deleteBed,
-  getBedById,
   getBedForEdit,
   getBedList,
   updateBed
@@ -86,36 +85,6 @@ describe('getBedList', () => {
     stubFetchError(401, { message: 'Unauthorized' });
 
     await expect(getBedList()).rejects.toThrow(ApiError);
-  });
-});
-
-describe('getBedById', () => {
-  it('requests bed by identifier with default location include', async () => {
-    const bed = buildBed();
-    const fetchMock = stubFetchOk(bed);
-
-    const result = await getBedById(bed.id);
-
-    const { url, init } = lastRequest(fetchMock);
-    expect(url).toBe(`${API_URL}/api/v1/beds/${bed.id}?include=location`);
-    expect(init).toEqual({ headers: JSON_HEADERS });
-    expect(result).toEqual(bed);
-  });
-
-  it('requests bed by identifier with specified include parameter', async () => {
-    const bed = buildBed();
-    const fetchMock = stubFetchOk(bed);
-
-    await getBedById(bed.id, 'plantInstances');
-
-    const { url } = lastRequest(fetchMock);
-    expect(url).toBe(`${API_URL}/api/v1/beds/${bed.id}?include=plantInstances`);
-  });
-
-  it('throws ApiError on 404 response', async () => {
-    stubFetchError(404, { message: 'Not found' });
-
-    await expect(getBedById('non-existent-id')).rejects.toThrow(ApiError);
   });
 });
 

@@ -17,8 +17,8 @@ function LayoutNotFound(): JSX.Element {
       <NotFound
         titleKey="bed.layout.not_found_title"
         messageKey="bed.layout.not_found_description"
-        backTo="/beds"
-        backLabelKey="bed.layout.back_to_beds"
+        backTo="/locations"
+        backLabelKey="bed.layout.back_to_locations"
       />
     </main>
   );

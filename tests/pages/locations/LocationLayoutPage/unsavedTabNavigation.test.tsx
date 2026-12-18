@@ -152,7 +152,7 @@ function renderLocationRouter(
   const router = createMemoryRouter(
     [
       { path: '/locations/:id/layout', element: <LocationLayoutPage /> },
-      { path: '/beds', element: <p>BEDS</p> }
+      { path: '/plants', element: <p>PLANTS</p> }
     ],
     { initialEntries, initialIndex }
   );
@@ -348,9 +348,9 @@ describe('Location layout - unsaved changes on tab navigation', () => {
     const { router, user } = renderLocationRouter();
     const savedTransform = await rotateBedInPositionMode(user);
 
-    await router.navigate('/beds');
+    await router.navigate('/plants');
     await confirmDiscard(user);
-    expect(await screen.findByText('BEDS')).toBeInTheDocument();
+    expect(await screen.findByText('PLANTS')).toBeInTheDocument();
 
     await router.navigate(ROUTE);
 
@@ -412,7 +412,7 @@ describe('Location layout - unsaved changes on tab navigation', () => {
   });
 
   it('opens the discard dialog once on the browser back button', async () => {
-    const { router, user } = renderLocationRouter(['/beds', ROUTE]);
+    const { router, user } = renderLocationRouter(['/plants', ROUTE]);
     await rotateBedInPositionMode(user);
 
     void router.navigate(-1);
@@ -422,12 +422,12 @@ describe('Location layout - unsaved changes on tab navigation', () => {
   });
 
   it('shows the saved layout after discarding on the browser back button', async () => {
-    const { router, user } = renderLocationRouter(['/beds', ROUTE]);
+    const { router, user } = renderLocationRouter(['/plants', ROUTE]);
     const savedTransform = await rotateBedInPositionMode(user);
 
     void router.navigate(-1);
     await confirmDiscard(user);
-    expect(await screen.findByText('BEDS')).toBeInTheDocument();
+    expect(await screen.findByText('PLANTS')).toBeInTheDocument();
 
     await router.navigate(ROUTE);
 

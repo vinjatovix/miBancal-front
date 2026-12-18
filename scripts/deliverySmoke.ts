@@ -147,10 +147,12 @@ const sharedExpectations: ResponseExpectation[] = [
   ),
   { path: '/plants/', status: 301, location: '/plants' },
   { path: '/plants/?page=2', status: 301, location: '/plants?page=2' },
-  ...['/plants/tomate', '/PLANTS', '/beds/1', '/locations/1/layout'].map(
-    (path) => appShell(path, 200)
+  ...['/plants/tomate', '/PLANTS', '/locations/1/layout'].map((path) =>
+    appShell(path, 200)
   ),
-  ...['/no-existe', '/plants/tomate/extra'].map((path) => appShell(path, 404)),
+  ...['/no-existe', '/beds/1', '/plants/tomate/extra'].map((path) =>
+    appShell(path, 404)
+  ),
   {
     path: '/.well-known/security.txt',
     status: 200,

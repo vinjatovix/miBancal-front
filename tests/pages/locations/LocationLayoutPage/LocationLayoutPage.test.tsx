@@ -142,6 +142,9 @@ describe('LocationLayoutPage', () => {
         screen.getByText('Localización no encontrada')
       ).toBeInTheDocument();
     });
+    expect(
+      screen.getByRole('link', { name: 'Volver a mis ubicaciones' })
+    ).toHaveAttribute('href', '/locations');
   });
 
   it('renders not found when the id param is missing without throwing', () => {
