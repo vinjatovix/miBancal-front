@@ -64,22 +64,19 @@ export function useGreenhouseCreation({
   }, []);
 
   const announce = useCallback(
-    (id: string, values: GreenhouseFormValues, placed: boolean) => {
+    (id: string, { name }: GreenhouseFormValues, placed: boolean) => {
       if (!placed) {
         toast.showToast({
-          message: t('bed.layout.greenhouse.created_unplaced', {
-            name: values.name
-          }),
+          message: t('bed.layout.greenhouse.created_unplaced', { name }),
           variant: 'warning'
         });
         return;
       }
-      toast.showSuccessToast(
-        t('bed.layout.greenhouse.created', { name: values.name })
-      );
+      toast.showSuccessToast(t('bed.layout.greenhouse.created', { name }));
       selectGreenhouse(id);
+      scheduleFit(id);
     },
-    [toast, selectGreenhouse]
+    [toast, selectGreenhouse, scheduleFit]
   );
 
   const submit = useCallback<GreenhouseCreation['submit']>(
@@ -112,23 +109,10 @@ export function useGreenhouseCreation({
           return 'closed';
         case 'done':
           announce(requestId, values, position !== null);
-          if (position) scheduleFit(requestId);
           return 'closed';
-        default: {
-          const unhandled: never = outcome;
-          return unhandled;
-        }
       }
     },
-    [
-      viewBox,
-      placedBeds,
-      placedGreenhouses,
-      mutations,
-      reset,
-      announce,
-      scheduleFit
-    ]
+    [viewBox, placedBeds, placedGreenhouses, mutations, reset, announce]
   );
 
   return {
