@@ -351,21 +351,4 @@ describe('LocationLayoutPage growing space creation (US2)', () => {
       ''
     );
   });
-
-  it('opens the bed form from the empty layout state', async () => {
-    mockedGetLocationLayout.mockResolvedValue({
-      layout: buildLocationLayout({ placedBeds: [], unplacedBeds: [] }),
-      etag: '"1"'
-    });
-    const user = userEvent.setup();
-    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Crear nuevo bancal' })
-    );
-
-    expect(
-      await screen.findByRole('dialog', { name: 'Nuevo bancal' })
-    ).toBeInTheDocument();
-  });
 });

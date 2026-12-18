@@ -14,7 +14,6 @@ import BedPdfExportModal from './components/BedPdfExportModal/BedPdfExportModal'
 import LayoutAddPanel from './components/LayoutAddPanel';
 import LocationLayoutContextPanel from './components/LocationLayoutContextPanel';
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
-import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
 import LocationLayoutHeader from './components/LocationLayoutHeader';
 import LocationLayoutPlantingDialogs from './components/LocationLayoutPlantingDialogs';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
@@ -251,14 +250,6 @@ export default function LocationLayoutView(
             greenhouseDialogs={greenhouses}
           />
         </div>
-
-        {editor.placedBeds.length === 0 && (
-          <LocationLayoutEmptyState
-            hasUnplacedBeds={editor.unplacedBeds.length > 0}
-            onPlaceFirstBed={() => transitions.handleModeChange('position')}
-            onCreateNewBed={() => addPanel.open('bed')}
-          />
-        )}
       </div>
 
       <LocationWeatherTabPanel
