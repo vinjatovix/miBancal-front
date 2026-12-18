@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,46 @@ describe('BedCompassHud in read mode', () => {
       name: 'Brújula y orientación cardinal'
     });
     expect(region).toBeInTheDocument();
+  });
+
+  it('shows the location name inside the compass panel', () => {
+    render(
+      <BedCompassHud
+        locationName="Huerto de casa"
+        northAngle={null}
+        bedAzimuth={null}
+        mode="read"
+      />
+    );
+
+    const region = screen.getByRole('region', {
+      name: 'Brújula y orientación cardinal'
+    });
+    expect(within(region).getByText('Huerto de casa')).toHaveAttribute(
+      'title',
+      'Huerto de casa'
+    );
+  });
+
+  it('adds nothing but the location name to the compass panel', () => {
+    const compassRegion = () =>
+      screen.getByRole('region', { name: 'Brújula y orientación cardinal' });
+    const { unmount } = render(
+      <BedCompassHud northAngle={null} bedAzimuth={null} mode="read" />
+    );
+    const withoutName = compassRegion().textContent;
+    unmount();
+
+    render(
+      <BedCompassHud
+        locationName="Huerto de casa"
+        northAngle={null}
+        bedAzimuth={null}
+        mode="read"
+      />
+    );
+
+    expect(compassRegion().textContent).toBe(`Huerto de casa${withoutName}`);
   });
 
   it('does not trigger rotation on pointer interaction in read mode', () => {

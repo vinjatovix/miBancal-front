@@ -99,7 +99,7 @@ describe('LocationLayoutPage', () => {
     });
   });
 
-  it('renders the layout with a create action when the location has no beds', async () => {
+  it('renders the layout with the add action when the location has no beds', async () => {
     mockedGetLocationLayout.mockResolvedValueOnce({
       layout: buildLocationLayout({
         location: buildLocationLayoutSummary(),
@@ -115,11 +115,25 @@ describe('LocationLayoutPage', () => {
       await screen.findByRole('button', { name: 'Añadir' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Crear nuevo bancal' })
-    ).toBeInTheDocument();
-    expect(
       screen.queryByText('No hay elementos sin colocar.')
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
+  it('shows the location name in the compass panel', async () => {
+    mockedGetLocationLayout.mockResolvedValueOnce({
+      layout: buildLocationLayout({
+        location: buildLocationLayoutSummary({ name: 'Huerto del río' })
+      }),
+      etag: '"1"'
+    });
+
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    const compass = await screen.findByRole('region', {
+      name: 'Brújula y orientación cardinal'
+    });
+    expect(within(compass).getByText('Huerto del río')).toBeInTheDocument();
   });
 
   it('shows an error state without throwing', async () => {

@@ -268,6 +268,53 @@ describe('useBedViewport', () => {
     expect(result.current.panX).toBeCloseTo(50, 0);
   });
 
+  it('pans with one finger when an earlier touch never reported its release', () => {
+    const { result } = renderHook(() => useBedViewport());
+    const svg = createMockSvg();
+
+    act(() => {
+      result.current.onPointerDown(pointer(svg, 1, 200, 300));
+    });
+    act(() => {
+      result.current.onPointerDown({
+        ...pointer(svg, 2, 500, 300),
+        isPrimary: true
+      });
+    });
+    act(() => {
+      result.current.onPointerMove(pointer(svg, 2, 560, 300));
+    });
+
+    expect(result.current.zoom).toBe(1);
+    expect(result.current.panX).toBeCloseTo(60, 5);
+  });
+
+  it('does not resume an abandoned pinch after a new primary touch', () => {
+    const { result } = renderHook(() => useBedViewport());
+    const svg = createMockSvg();
+
+    act(() => {
+      result.current.onPointerDown(pointer(svg, 1, 400, 300));
+      result.current.onPointerDown(pointer(svg, 2, 600, 300));
+    });
+    act(() => {
+      result.current.onPointerMove(pointer(svg, 2, 700, 300));
+    });
+    const zoomAfterPinch = result.current.zoom;
+
+    act(() => {
+      result.current.onPointerDown({
+        ...pointer(svg, 3, 500, 300),
+        isPrimary: true
+      });
+    });
+    act(() => {
+      result.current.onPointerMove(pointer(svg, 4, 900, 300));
+    });
+
+    expect(result.current.zoom).toBe(zoomAfterPinch);
+  });
+
   it('zooms towards cursor position on wheel event', () => {
     const { result } = renderHook(() => useBedViewport());
     const mockSvg = {

@@ -178,6 +178,7 @@ export default function LocationLayoutWorkspace({
           onBrushPointerDown={placement.brush.handlePointerDown}
           onBrushPointerMove={placement.brush.handlePointerMove}
           onBrushPointerUp={placement.brush.handlePointerUp}
+          onBrushPointerCancel={placement.brush.cancelStroke}
           onMarqueePointerDown={placement.marquee.handlePointerDown}
           onMarqueePointerMove={placement.marquee.handlePointerMove}
           onMarqueePointerUp={placement.marquee.handlePointerUp}
@@ -192,6 +193,7 @@ export default function LocationLayoutWorkspace({
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
         <div className="location-layout-page__hud">
           <BedCompassHud
+            locationName={layout.location.name}
             northAngle={visibility.effectiveNorthAngle}
             bedAzimuth={visibility.bedAzimuth}
             mode={editor.mode === 'position' ? 'position' : 'read'}

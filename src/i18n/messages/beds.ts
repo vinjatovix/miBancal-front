@@ -185,7 +185,6 @@ export const bedsMessages = {
     },
     layout: {
       title: 'Disposición de {name}',
-      subtitle: 'Coloca y mueve los bancales en el plano de este lugar.',
       loading: 'Cargando la disposición...',
       error: 'No se ha podido cargar la disposición de la localización.',
       data_loading: 'Cargando cultivos y asociaciones...',
@@ -264,12 +263,6 @@ export const bedsMessages = {
       save_status_saving: 'Guardando cambios...',
       save_status_saved: 'Cambios guardados',
       save_status_discarded: 'Cambios descartados',
-      empty_cta_place: 'Colocar primer bancal',
-      empty_cta_create: 'Crear nuevo bancal',
-      empty_no_placed: 'No hay bancales colocados en el plano.',
-      empty_no_unplaced: 'No tienes bancales pendientes de colocar.',
-      empty_tray_prompt:
-        'Arrastra un bancal desde la bandeja o pulsa colocar para empezar.',
       shortcuts_button: 'Atajos de teclado',
       shortcuts_title: 'Atajos de teclado del diseñador',
       shortcuts_close: 'Cerrar panel de atajos',
