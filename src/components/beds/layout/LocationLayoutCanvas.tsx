@@ -146,6 +146,7 @@ export interface LocationLayoutCanvasProps {
   readonly onBrushPointerDown?: (global: Point) => void;
   readonly onBrushPointerMove?: (global: Point) => void;
   readonly onBrushPointerUp?: () => void;
+  readonly onBrushPointerCancel?: () => void;
   readonly onMarqueePointerDown?: (
     global: Point,
     shiftKey: boolean,
@@ -262,6 +263,7 @@ export default function LocationLayoutCanvas({
   onBrushPointerDown,
   onBrushPointerMove,
   onBrushPointerUp,
+  onBrushPointerCancel,
   onMarqueePointerDown,
   onMarqueePointerMove,
   onMarqueePointerUp,
@@ -589,6 +591,7 @@ export default function LocationLayoutCanvas({
       finishSurfacePanUp(event);
       return;
     }
+    viewport.onPointerUp(event);
     if (toolMode === 'brush') onBrushPointerUp?.();
     else onMarqueePointerUp?.();
   };
@@ -629,6 +632,17 @@ export default function LocationLayoutCanvas({
       return;
     }
     finishSurfaceTapUp(event);
+  };
+
+  const handleSurfacePointerCancel = (
+    event: PointerEvent<SVGSVGElement>
+  ): void => {
+    const gesture = surfaceGestureRef.current;
+    surfaceGestureRef.current = null;
+    surfaceDownRef.current = null;
+    viewport.onPointerUp(event);
+    if (gesture === 'brush') onBrushPointerCancel?.();
+    else if (gesture === 'select') onMarqueePointerUp?.();
   };
   const pxPerCm = basePxPerCm * viewport.zoom;
   const center = viewBoxCenter(viewBox);
@@ -747,6 +761,7 @@ export default function LocationLayoutCanvas({
         onPointerDown={handleSurfacePointerDown}
         onPointerMove={handleSurfacePointerMove}
         onPointerUp={handleSurfacePointerUp}
+        onPointerCancel={handleSurfacePointerCancel}
         onDoubleClick={viewport.resetZoom}
         onDragOver={isPlanting ? handlePlacementDragOver : undefined}
         onDragLeave={isPlanting ? onPlacementDragLeave : undefined}

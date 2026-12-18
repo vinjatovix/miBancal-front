@@ -176,9 +176,16 @@ export function useBedViewport(): BedViewportState {
     }));
   }, []);
 
+  const forgetStalePointers = useCallback(() => {
+    activePointersRef.current.clear();
+    initialPinchDistanceRef.current = null;
+    pinchMidpointRef.current = null;
+  }, []);
+
   const onPointerDown = useCallback(
     (e: PointerEvent<SVGSVGElement>) => {
       cancelActiveAnimation();
+      if (e.isPrimary) forgetStalePointers();
       e.currentTarget.setPointerCapture(e.pointerId);
       activePointersRef.current.set(e.pointerId, {
         x: e.clientX,
@@ -199,7 +206,7 @@ export function useBedViewport(): BedViewportState {
       dragStartRef.current = { x: e.clientX, y: e.clientY };
       setIsDragging(true);
     },
-    [cancelActiveAnimation]
+    [cancelActiveAnimation, forgetStalePointers]
   );
 
   const handlePinchMove = useCallback(
@@ -263,7 +270,7 @@ export function useBedViewport(): BedViewportState {
   );
 
   const onPointerUp = useCallback((e: PointerEvent<SVGSVGElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     activePointersRef.current.delete(e.pointerId);

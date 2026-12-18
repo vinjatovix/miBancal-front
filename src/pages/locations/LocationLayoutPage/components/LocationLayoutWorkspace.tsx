@@ -178,6 +178,7 @@ export default function LocationLayoutWorkspace({
           onBrushPointerDown={placement.brush.handlePointerDown}
           onBrushPointerMove={placement.brush.handlePointerMove}
           onBrushPointerUp={placement.brush.handlePointerUp}
+          onBrushPointerCancel={placement.brush.cancelStroke}
           onMarqueePointerDown={placement.marquee.handlePointerDown}
           onMarqueePointerMove={placement.marquee.handlePointerMove}
           onMarqueePointerUp={placement.marquee.handlePointerUp}
