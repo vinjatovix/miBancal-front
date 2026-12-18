@@ -30,7 +30,7 @@ describe('resolveLocationViewTab', () => {
 
 describe('isLocationViewChange', () => {
   it('is a change when the pathname changes', () => {
-    expect(isLocationViewChange(transition('', '', '/beds'))).toBe(true);
+    expect(isLocationViewChange(transition('', '', '/plants'))).toBe(true);
   });
 
   it('is a change from the default tab to the weather tab', () => {

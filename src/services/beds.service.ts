@@ -1,11 +1,7 @@
 import type { Bed, CreateBedRequest, UpdateBedRequest } from '../types/Bed/Bed';
 import type { CopyBedRequest } from '../types/Bed/BedCopy';
 import { apiFetch, apiFetchWithMeta } from './api';
-import {
-  buildBedListQuery,
-  type BedInclude,
-  type BedListRequest
-} from './bedListQuery';
+import { buildBedListQuery, type BedListRequest } from './bedListQuery';
 
 const BEDS_PATH = '/api/v1/beds';
 
@@ -25,14 +21,6 @@ export async function getBedList(
   const query = buildBedListQuery(request);
   const path = query ? `${BEDS_PATH}?${query}` : BEDS_PATH;
   return apiFetch<Bed[]>(path);
-}
-
-export async function getBedById(
-  id: string,
-  include: BedInclude = 'location'
-): Promise<Bed> {
-  const path = `${BEDS_PATH}/${id}?include=${include}`;
-  return apiFetch<Bed>(path);
 }
 
 export async function createBed(input: CreateBedRequest): Promise<BedWithMeta> {

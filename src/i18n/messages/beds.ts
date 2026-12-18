@@ -2,29 +2,7 @@ import { registerMessages } from '../core/registry';
 
 export const bedsMessages = {
   bed: {
-    list: {
-      title: 'Mis bancales',
-      subtitle: 'Organiza y revisa el espacio de tus bancales.',
-      loading: 'Cargando bancales...',
-      error: 'No se han podido cargar tus bancales.',
-      empty_title: 'Todavía no tienes ningún bancal',
-      empty_description:
-        'Crea tu primer bancal para planificar la siembra a escala métrica.',
-      empty_action: 'Crear mi primer bancal',
-      create_action: 'Nuevo bancal',
-      filter_location: 'Filtrar por ubicación',
-      all_locations: 'Todas las ubicaciones'
-    },
-    card: {
-      dimensions: '{width} × {height} × {depth} cm',
-      depth_label: 'Profundidad: {depth} cm',
-      no_location: 'Sin ubicación asignada',
-      view_detail: 'Ver bancal {name}'
-    },
     drawer: {
-      title: 'Nuevo bancal',
-      subtitle:
-        'Introduce las dimensiones reales y asocia el bancal a tu huerto.',
       close: 'Cerrar panel de creación'
     },
     form: {
@@ -52,7 +30,6 @@ export const bedsMessages = {
       not_stated: 'Sin indicar',
       location_label: 'Ubicación',
       location_select_placeholder: 'Selecciona una ubicación',
-      location_create_action: 'Crear nueva ubicación',
       submit: 'Crear',
       submitting: 'Creando…',
       cancel: 'Cancelar',
@@ -154,37 +131,6 @@ export const bedsMessages = {
       success: 'Se ha eliminado el bancal {name}.',
       error: 'No se ha podido eliminar el bancal.'
     },
-    quick_location: {
-      title: 'Nueva ubicación',
-      subtitle: 'Crea una zona para asociar a tu bancal.',
-      name_label: 'Nombre de la ubicación',
-      name_placeholder: 'Ej. Huerto Norte',
-      latitude_label: 'Latitud (opcional)',
-      latitude_placeholder: 'Ej. 40.4168',
-      longitude_label: 'Longitud (opcional)',
-      longitude_placeholder: 'Ej. -3.7038',
-      submit: 'Guardar ubicación',
-      submitting: 'Guardando...',
-      cancel: 'Cancelar',
-      close: 'Cerrar ventana de ubicación',
-      error_name_required: 'El nombre de la ubicación es obligatorio.',
-      error_name_too_long: 'El nombre no puede superar los 200 caracteres.',
-      error_latitude_invalid: 'La latitud debe ser un número entre -90 y 90.',
-      error_longitude_invalid:
-        'La longitud debe ser un número entre -180 y 180.'
-    },
-    detail: {
-      loading: 'Cargando bancal...',
-      error: 'No se ha podido cargar el bancal.',
-      not_found_title: 'Bancal no encontrado',
-      not_found_description:
-        'El bancal que buscas no existe o ha sido eliminado.',
-      back_to_list: 'Volver a bancales',
-      no_location_title: '{name} no tiene ubicación',
-      no_location_description:
-        'El plan de siembra se edita en el plano de una ubicación. Asigna una ubicación a este bancal para empezar a planificarlo.',
-      assign_location: 'Asignar ubicación'
-    },
     technical_header: {
       dimensions_value: '{width} cm × {height} cm'
     },
@@ -270,7 +216,6 @@ export const bedsMessages = {
       not_found_title: 'Localización no encontrada',
       not_found_description:
         'La localización que buscas no existe o ha sido eliminada.',
-      back_to_beds: 'Volver a mis bancales',
       back_to_locations: 'Volver a mis ubicaciones',
       canvas_label: 'Plano a escala de la disposición de bancales de {name}',
       canvas_hint:

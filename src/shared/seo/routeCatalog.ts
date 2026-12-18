@@ -54,8 +54,6 @@ export const ROUTE_CATALOG: readonly RouteCatalogEntry[] = [
   route('/forgot-password', 'forgotPassword', 'private'),
   route('/reset-password', 'resetPassword', 'private'),
   route('/auth/github/callback', 'githubCallback', 'private'),
-  route('/beds', 'beds', 'private'),
-  route('/beds/:id', 'bedDetail', 'private'),
   route('/locations', 'locations', 'private'),
   route('/locations/:id/layout', 'locationLayout', 'private'),
   route('/reminders', 'reminders', 'private'),

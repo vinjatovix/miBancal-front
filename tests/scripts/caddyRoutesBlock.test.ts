@@ -38,14 +38,13 @@ describe('renderAppRouteMatcher', () => {
     ['/'],
     ['/plants/tomate'],
     ['/PLANTS'],
-    ['/beds/1'],
     ['/locations/1/layout'],
     ['/dev/design-system']
   ])('serves the app shell for the catalog route %s', (path) => {
     expect(regex.test(path)).toBe(true);
   });
 
-  it.each([['/no-existe'], ['/plants/tomate/extra']])(
+  it.each([['/no-existe'], ['/beds'], ['/beds/1'], ['/plants/tomate/extra']])(
     'leaves the unknown route %s out',
     (path) => {
       expect(regex.test(path)).toBe(false);
@@ -62,12 +61,14 @@ describe('renderNoindexRouteMatcher', () => {
     );
   });
 
-  it.each([['/login'], ['/beds/1'], ['/plants/new'], ['/dev/design-system']])(
-    'includes the private or development route %s',
-    (path) => {
-      expect(regex.test(path)).toBe(true);
-    }
-  );
+  it.each([
+    ['/login'],
+    ['/locations/1/layout'],
+    ['/plants/new'],
+    ['/dev/design-system']
+  ])('includes the private or development route %s', (path) => {
+    expect(regex.test(path)).toBe(true);
+  });
 
   it.each([['/plants'], ['/plants/tomate'], ['/legal']])(
     'leaves the public route %s indexable',
