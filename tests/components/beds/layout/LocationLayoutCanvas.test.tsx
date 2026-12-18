@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutCanvas from '../../../../src/components/beds/layout/LocationLayoutCanvas';
@@ -28,7 +29,8 @@ function buildViewport(): BedViewportState {
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
-    onWheel: vi.fn()
+    onWheel: vi.fn(),
+    setMaxZoom: vi.fn()
   };
 }
 
@@ -54,6 +56,22 @@ const BEDS: readonly ResolvedBed[] = [
 ];
 
 describe('LocationLayoutCanvas', () => {
+  it('raises the zoom limit so a centimetre can span 20 pixels', () => {
+    const viewport = buildViewport();
+
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={viewport}
+      />
+    );
+
+    expect(viewport.setMaxZoom).toHaveBeenLastCalledWith(50);
+  });
+
   it('renders an accessible group with the provided label', () => {
     render(
       <LocationLayoutCanvas
@@ -88,6 +106,34 @@ describe('LocationLayoutCanvas', () => {
     expect(polygons[0]?.getAttribute('points')).toBe('0,0 100,0 100,50 0,50');
   });
 
+  it('draws the greenhouse layer before the first bed', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        greenhouses={[
+          {
+            id: 'gh-1',
+            name: 'Norte',
+            width: 600,
+            height: 300,
+            position: { x: 0, y: 0 },
+            rotation: 0
+          }
+        ]}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="read"
+        viewport={buildViewport()}
+      />
+    );
+
+    const layer = screen.getByRole('graphics-object', { name: 'Invernaderos' });
+    const firstBed = screen.getByRole('button', { name: /Bancal Tomates/ });
+    expect(
+      layer.compareDocumentPosition(firstBed) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('shows each bed name', () => {
     render(
       <LocationLayoutCanvas
@@ -119,7 +165,7 @@ describe('LocationLayoutCanvas', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(bed, { pointerId: 1, clientX: 10, clientY: -4 });
 
@@ -147,7 +193,7 @@ describe('LocationLayoutCanvas', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(bed, { pointerId: 1, clientX: 10, clientY: -4 });
     fireEvent.pointerUp(bed, { pointerId: 1, clientX: 10, clientY: -4 });
@@ -178,7 +224,7 @@ describe('LocationLayoutCanvas', () => {
         />
       );
 
-      const bed = screen.getByRole('button', { name: /Tomates/ });
+      const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
       fireEvent.keyDown(bed, eventInit);
 
       expect(onBedMove).toHaveBeenCalledWith('bed-1', expectedDx, expectedDy);
@@ -205,7 +251,7 @@ describe('LocationLayoutCanvas', () => {
         />
       );
 
-      const bed = screen.getByRole('button', { name: /Tomates/ });
+      const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
       fireEvent.keyDown(bed, { key });
 
       expect(onBedRotate).toHaveBeenCalledWith('bed-1', expectedDelta);
@@ -597,7 +643,16 @@ describe('LocationLayoutCanvas', () => {
 });
 
 describe('LocationLayoutCanvas bed outlook action', () => {
-  it('offers the bed outlook action for a selected bed in read mode', () => {
+  const TRIGGER = 'Acciones del bancal Tomates';
+
+  async function openBedMenu(): Promise<HTMLElement> {
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: TRIGGER }));
+    return screen.getByRole('menu');
+  }
+
+  it('offers only the bed outlook action from the menu in read mode', async () => {
     const onBedViewAnomalies = vi.fn();
     render(
       <LocationLayoutCanvas
@@ -608,38 +663,22 @@ describe('LocationLayoutCanvas bed outlook action', () => {
         selectedId="bed-1"
         viewport={buildViewport()}
         onBedViewAnomalies={onBedViewAnomalies}
-      />
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Ver plagas y enfermedades de este bancal'
-      })
-    );
-
-    expect(onBedViewAnomalies).toHaveBeenCalledTimes(1);
-  });
-
-  it('omits bed editing actions for a selected bed in read mode', () => {
-    render(
-      <LocationLayoutCanvas
-        beds={BEDS}
-        viewBox="0 0 400 400"
-        label="Layout"
-        mode="read"
-        selectedId="bed-1"
-        viewport={buildViewport()}
-        onBedViewAnomalies={vi.fn()}
         onBedEdit={vi.fn()}
       />
     );
 
-    expect(
-      screen.queryByRole('button', { name: /Editar bancal/i })
-    ).not.toBeInTheDocument();
+    const menu = await openBedMenu();
+    const items = within(menu).getAllByRole('menuitem');
+    expect(items).toHaveLength(1);
+    fireEvent.click(items[0]);
+
+    expect(items[0]).toHaveAccessibleName(
+      'Ver plagas y enfermedades de este bancal'
+    );
+    expect(onBedViewAnomalies).toHaveBeenCalledTimes(1);
   });
 
-  it('offers the bed outlook action alongside editing actions in position mode', () => {
+  it('offers the bed outlook action alongside editing actions in position mode', async () => {
     render(
       <LocationLayoutCanvas
         beds={BEDS}
@@ -648,21 +687,27 @@ describe('LocationLayoutCanvas bed outlook action', () => {
         mode="position"
         selectedId="bed-1"
         viewport={buildViewport()}
+        onBedRotate={vi.fn()}
         onBedViewAnomalies={vi.fn()}
       />
     );
 
+    const menu = await openBedMenu();
+
     expect(
-      screen.getByRole('button', { name: /Rotar bancal/i })
+      within(menu).getByRole('menuitem', { name: 'Rotar bancal' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', {
+      within(menu).getByRole('menuitem', {
         name: 'Ver plagas y enfermedades de este bancal'
       })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('toolbar', { name: 'Acciones de selección' })
+    ).not.toBeInTheDocument();
   });
 
-  it('hides the floating bed toolbar in read mode without an outlook action', () => {
+  it('hides the bed menu trigger in read mode without an outlook action', () => {
     render(
       <LocationLayoutCanvas
         beds={BEDS}
@@ -675,8 +720,59 @@ describe('LocationLayoutCanvas bed outlook action', () => {
     );
 
     expect(
-      screen.queryByRole('toolbar', { name: 'Acciones de selección' })
+      screen.queryByRole('button', { name: TRIGGER })
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps Escape inside the menu away from the layout shortcuts', async () => {
+    const layoutShortcut = vi.fn();
+    window.addEventListener('keydown', layoutShortcut);
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="position"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+        onBedEdit={vi.fn()}
+      />
+    );
+    const user = userEvent.setup();
+    await openBedMenu();
+
+    await user.keyboard('{Escape}');
+    window.removeEventListener('keydown', layoutShortcut);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(layoutShortcut).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: /^Bancal Tomates,/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('lets the R shortcut reach the layout while the menu is closed', async () => {
+    const layoutShortcut = vi.fn();
+    window.addEventListener('keydown', layoutShortcut);
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 400 400"
+        label="Layout"
+        mode="position"
+        selectedId="bed-1"
+        viewport={buildViewport()}
+        onBedRotate={vi.fn()}
+      />
+    );
+    screen.getByRole('button', { name: TRIGGER }).focus();
+
+    await userEvent.setup().keyboard('r');
+    window.removeEventListener('keydown', layoutShortcut);
+
+    expect(layoutShortcut).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'r' })
+    );
   });
 
   describe('bed shapes', () => {
@@ -780,7 +876,7 @@ describe('LocationLayoutCanvas bed outlook action', () => {
       ['offers', UNKNOWN.id, 1]
     ])(
       '%s the rotate action for the selected bed %s',
-      (_, selectedId, expected) => {
+      async (_, selectedId, expected) => {
         render(
           <LocationLayoutCanvas
             beds={[ROUND, UNKNOWN]}
@@ -793,11 +889,15 @@ describe('LocationLayoutCanvas bed outlook action', () => {
           />
         );
 
+        await userEvent
+          .setup()
+          .click(screen.getByRole('button', { name: /^Acciones del bancal/ }));
+
         expect(
-          screen.getByRole('button', { name: /Editar bancal/i })
+          screen.getByRole('menuitem', { name: /Editar bancal/i })
         ).toBeInTheDocument();
         expect(
-          screen.queryAllByRole('button', { name: /Rotar bancal/i })
+          screen.queryAllByRole('menuitem', { name: /Rotar bancal/i })
         ).toHaveLength(expected);
       }
     );

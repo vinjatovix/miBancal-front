@@ -4,28 +4,20 @@ import CropAssociationInspectionModal from '../../../../components/beds/associat
 import CropRelationsModal from '../../../../components/beds/associations/CropRelationsModal';
 import { t } from '../../../../i18n/core/t';
 import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelConfirmModal';
-import { UnsavedChangesGuard } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import type { useCropAssociationInspection } from '../hooks/useCropAssociationInspection';
 import type { useLayoutModeTransitions } from '../hooks/useLayoutModeTransitions';
 
 export interface LocationLayoutPlantingDialogsProps {
-  readonly hasUnsavedPlanting: boolean;
   readonly transitions: ReturnType<typeof useLayoutModeTransitions>;
   readonly associations: ReturnType<typeof useCropAssociationInspection>;
 }
 
 export default function LocationLayoutPlantingDialogs({
-  hasUnsavedPlanting,
   transitions,
   associations
 }: LocationLayoutPlantingDialogsProps): JSX.Element {
   return (
     <>
-      <UnsavedChangesGuard
-        when={hasUnsavedPlanting}
-        prompt={t('bed.placement.unsaved_message')}
-      />
-
       <CancelConfirmModal
         isOpen={transitions.isLeavePlantingOpen}
         title={t('bed.placement.discard_title')}

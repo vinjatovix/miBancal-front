@@ -2,6 +2,7 @@ import type {
   CreateLocationRequest,
   Location
 } from '../../../src/types/Location/Location';
+import { omitKeys } from '../omitKeys';
 
 export function buildLocation(overrides: Partial<Location> = {}): Location {
   return {
@@ -16,6 +17,16 @@ export function buildLocation(overrides: Partial<Location> = {}): Location {
     version: 1,
     ...overrides
   };
+}
+
+export function buildLocationWithoutCoordinates(
+  overrides: Partial<Location> = {}
+): Location {
+  return omitKeys(buildLocation(overrides), [
+    'latitude',
+    'longitude',
+    'northAngle'
+  ]);
 }
 
 export function buildCreateLocationRequest(

@@ -14,6 +14,10 @@ import type {
   ActiveAssociationLink,
   AssociationFilterMode
 } from '../../../../components/beds/associations/types/cropAssociationTypes';
+import {
+  useGreenhouseCanvasProps,
+  type GreenhouseDialogOpeners
+} from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityControls';
@@ -27,8 +31,7 @@ export interface LocationLayoutWorkspaceProps {
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
   readonly layout: LocationLayoutResponse;
   readonly cropsByBed:
-    | ReadonlyMap<string, readonly CropPlacementItem[]>
-    | undefined;
+    ReadonlyMap<string, readonly CropPlacementItem[]> | undefined;
   readonly selectedBedId: string | null;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
@@ -52,6 +55,7 @@ export interface LocationLayoutWorkspaceProps {
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
+  readonly greenhouseDialogs?: GreenhouseDialogOpeners;
 }
 
 export default function LocationLayoutWorkspace({
@@ -84,9 +88,11 @@ export default function LocationLayoutWorkspace({
   onFitToView,
   isFullscreen,
   onToggleFullscreen,
-  layersProps
+  layersProps,
+  greenhouseDialogs
 }: LocationLayoutWorkspaceProps): JSX.Element {
   const isPosition = editor.mode === 'position';
+  const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
 
   return (
     <>
@@ -110,6 +116,10 @@ export default function LocationLayoutWorkspace({
         />
         <LocationLayoutCanvas
           beds={editor.placedBeds}
+          greenhouses={editor.placedGreenhouses}
+          selectedGreenhouseId={editor.selectedGreenhouseId}
+          conflictingGreenhouseIds={editor.conflictingGreenhouseIds}
+          {...greenhouseCanvas}
           overlappingBedIds={editor.overlappingBedIds}
           viewBox={editor.viewBox}
           label={t('bed.layout.canvas_label', {
@@ -137,6 +147,9 @@ export default function LocationLayoutWorkspace({
           selectedCropId={placement.selectedCropId}
           selectedCropIds={placement.selectedCropIds}
           toolMode={placement.toolMode}
+          isSowing={
+            placement.activePlantId !== null && placement.toolMode !== 'select'
+          }
           brushDirectrix={placement.brush.directrix}
           brushCandidates={placement.brush.candidates}
           isBrushDrawing={placement.brush.isDrawing}

@@ -69,6 +69,29 @@ describe('BedCompassHud in read mode', () => {
     expect(northNeedle?.getAttribute('transform')).toBe('rotate(45 48 48)');
   });
 
+  it.each([
+    [null, 'Norte estándar del plano (0°)'],
+    [0, 'Norte estándar del plano (0°)'],
+    [30, 'Norte del terreno: 30°']
+  ])('describes north angle %s as %s', (northAngle, text) => {
+    render(
+      <BedCompassHud northAngle={northAngle} bedAzimuth={null} mode="read" />
+    );
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it.each([null, 0, 30])(
+    'never prints a missing value for north angle %s',
+    (northAngle) => {
+      const { container } = render(
+        <BedCompassHud northAngle={northAngle} bedAzimuth={null} mode="read" />
+      );
+
+      expect(container.textContent).not.toMatch(/undefined|null|NaN/);
+    }
+  );
+
   it('displays bed heading title with azimuth and wind name when a bed is selected', () => {
     const { container } = render(
       <BedCompassHud northAngle={0} bedAzimuth={90} mode="read" />

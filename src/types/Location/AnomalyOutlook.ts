@@ -83,8 +83,7 @@ export interface ProjectionTypicalRangeOpen {
 }
 
 export type ProjectionTypicalRange =
-  | ProjectionTypicalRangeBounded
-  | ProjectionTypicalRangeOpen;
+  ProjectionTypicalRangeBounded | ProjectionTypicalRangeOpen;
 
 export interface EmergenceProjectionUnavailable {
   readonly kind: 'unavailable';
@@ -92,9 +91,7 @@ export interface EmergenceProjectionUnavailable {
 }
 
 export type EmergenceProjection =
-  | ProjectionForecast
-  | ProjectionTypicalRange
-  | EmergenceProjectionUnavailable;
+  ProjectionForecast | ProjectionTypicalRange | EmergenceProjectionUnavailable;
 
 interface EmergenceThresholdBase {
   readonly point: EmergencePoint;
@@ -113,8 +110,7 @@ export interface EmergenceThresholdExpected extends EmergenceThresholdBase {
 }
 
 export type EmergenceThresholdOutlook =
-  | EmergenceThresholdReached
-  | EmergenceThresholdExpected;
+  EmergenceThresholdReached | EmergenceThresholdExpected;
 
 export interface EmergenceFlightOutlook {
   readonly generation: number;
@@ -179,5 +175,4 @@ export interface AnomalyOutlookAvailable {
 }
 
 export type AnomalyOutlook =
-  | AnomalyOutlookUnavailable
-  | AnomalyOutlookAvailable;
+  AnomalyOutlookUnavailable | AnomalyOutlookAvailable;

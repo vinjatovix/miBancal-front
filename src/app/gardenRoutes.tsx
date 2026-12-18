@@ -5,39 +5,6 @@ import ProtectedRoute from '../components/auth/ProtectedRoute';
 export function gardenRoutes(): RouteObject[] {
   return [
     {
-      path: '/beds',
-      lazy: async () => {
-        const [{ default: BedsPage }] = await Promise.all([
-          import('../pages/beds/BedsPage'),
-          import('../i18n/messages/beds'),
-          import('../i18n/messages/locations')
-        ]);
-        return {
-          Component: () => (
-            <ProtectedRoute requireAdmin={false}>
-              <BedsPage />
-            </ProtectedRoute>
-          )
-        };
-      }
-    },
-    {
-      path: '/beds/:id',
-      lazy: async () => {
-        const [{ default: BedDetailRedirect }] = await Promise.all([
-          import('../pages/beds/BedDetailRedirect/BedDetailRedirect'),
-          import('../i18n/messages/beds')
-        ]);
-        return {
-          Component: () => (
-            <ProtectedRoute requireAdmin={false}>
-              <BedDetailRedirect />
-            </ProtectedRoute>
-          )
-        };
-      }
-    },
-    {
       path: '/locations',
       lazy: async () => {
         const [{ default: LocationsPage }] = await Promise.all([

@@ -85,3 +85,14 @@ describe('Icon component - password visibility glyphs', () => {
     }
   );
 });
+
+describe('Icon component - add glyph', () => {
+  it('paints the plus sign with the text color of its button', () => {
+    const { container } = render(<Icon name="add" decorative />);
+
+    const paths = Array.from(container.querySelectorAll('path'));
+
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toHaveAttribute('fill', 'currentColor');
+  });
+});

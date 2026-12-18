@@ -255,9 +255,7 @@ describe('Location pests and diseases tab - loading', () => {
 
     await screen.findByRole('tab', { name: 'Plano' });
 
-    expect(
-      screen.getAllByRole('button', { name: 'Nuevo bancal' }).length
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Añadir' })).toBeInTheDocument();
     expect(mockedGetAnomalyOutlook).not.toHaveBeenCalled();
   });
 
@@ -282,13 +280,13 @@ describe('Location pests and diseases tab - loading', () => {
     expect(mockedGetAnomalyOutlook).toHaveBeenCalledWith('loc-1');
   });
 
-  it('hides the new bed button on the pests tab', async () => {
+  it('hides the add action on the pests tab', async () => {
     renderLocation();
 
     await openTab('Plagas y enfermedades');
 
     expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
+      screen.queryByRole('button', { name: 'Añadir' })
     ).not.toBeInTheDocument();
   });
 
@@ -718,10 +716,19 @@ async function openBedOutlookFromLayout(finePointer: boolean) {
   );
   renderLocation();
   const user = userEvent.setup();
-  const bed = await screen.findByRole('button', { name: /Bancal Tomates 1/ });
+  const bed = await screen.findByRole('button', {
+    name: /^Bancal Bancal Tomates 1,/
+  });
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+  if (finePointer) {
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Tomates 1'
+      })
+    );
+  }
   await user.click(
-    await screen.findByRole('button', {
+    await screen.findByRole(finePointer ? 'menuitem' : 'button', {
       name: 'Ver plagas y enfermedades de este bancal'
     })
   );

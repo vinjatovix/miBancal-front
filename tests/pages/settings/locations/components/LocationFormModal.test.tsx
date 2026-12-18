@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationFormModal from '../../../../../src/pages/settings/locations/components/LocationFormModal/LocationFormModal';
 import {
@@ -15,7 +15,10 @@ import { setStoredToken } from '../../../../../src/shared/auth/session';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { VALID_TEST_TOKEN } from '../../../../fixtures/auth/authFixtures';
-import { buildLocation } from '../../../../fixtures/locations/buildLocation';
+import {
+  buildLocation,
+  buildLocationWithoutCoordinates
+} from '../../../../fixtures/locations/buildLocation';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
@@ -48,6 +51,89 @@ function renderLocationFormModal(
 beforeEach(() => {
   vi.clearAllMocks();
   setStoredToken(VALID_TEST_TOKEN);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const MAP_INSTRUCTIONS =
+  'Pulsa en el mapa o arrastra el marcador. Basta con tu localidad aproximada.';
+const MAP_PURPOSE =
+  'Solo la usamos para situar tu huerto y darte el tiempo de tu zona.';
+
+function scrollRegion(): HTMLElement {
+  const region = document.querySelector<HTMLElement>(
+    '.location-form-modal__scroll'
+  );
+  if (!region) throw new Error('scroll region not found');
+  return region;
+}
+
+function expectFooterOutsideScroll(submitName: string) {
+  const region = scrollRegion();
+  for (const name of ['Cancelar', submitName]) {
+    const button = screen.getByRole('button', { name });
+    expect(region).not.toContainElement(button);
+  }
+}
+
+describe('LocationFormModal - layout and help texts', () => {
+  it('keeps the create actions outside the scroll region', () => {
+    renderLocationFormModal({ isOpen: true, onClose: vi.fn() });
+
+    expectFooterOutsideScroll('Crear ubicación');
+  });
+
+  it('marks the scroll region when more content remains below', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+
+    renderLocationFormModal({ isOpen: true, onClose: vi.fn() });
+
+    expect(scrollRegion()).toHaveClass('location-form-modal__scroll--has-more');
+  });
+
+  it('shows the short map instructions', () => {
+    renderLocationFormModal({ isOpen: true, onClose: vi.fn() });
+
+    expect(screen.getByText(MAP_INSTRUCTIONS)).toBeInTheDocument();
+  });
+
+  it('shows the short purpose of the location', () => {
+    renderLocationFormModal({ isOpen: true, onClose: vi.fn() });
+
+    expect(screen.getByText(MAP_PURPOSE)).toBeInTheDocument();
+  });
+
+  it('keeps both help texts within 27 words', () => {
+    renderLocationFormModal({ isOpen: true, onClose: vi.fn() });
+
+    const words = [MAP_INSTRUCTIONS, MAP_PURPOSE]
+      .map((text) => screen.getByText(text).textContent ?? '')
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(words.length).toBeLessThanOrEqual(27);
+  });
+
+  it('applies the same footer and texts to the edit modal', async () => {
+    mockedGetLocationForEdit.mockResolvedValue({
+      location: buildLocation({ id: 'loc-1', name: 'Huerto Norte' }),
+      etag: '"1"'
+    });
+
+    renderLocationFormModal({
+      isOpen: true,
+      locationIdToEdit: 'loc-1',
+      onClose: vi.fn()
+    });
+
+    await screen.findByDisplayValue('Huerto Norte');
+    expectFooterOutsideScroll('Guardar cambios');
+    expect(screen.getByText(MAP_INSTRUCTIONS)).toBeInTheDocument();
+    expect(screen.getByText(MAP_PURPOSE)).toBeInTheDocument();
+  });
 });
 
 describe('LocationFormModal - create mode', () => {
@@ -141,11 +227,9 @@ describe('LocationFormModal - edit mode', () => {
   });
 
   it('precarga campos de coordenadas vacíos cuando la ubicación no tiene coordenadas', async () => {
-    const existing = buildLocation({
+    const existing = buildLocationWithoutCoordinates({
       id: 'loc-1',
-      name: 'Sin coordenadas',
-      latitude: null,
-      longitude: null
+      name: 'Sin coordenadas'
     });
     mockedGetLocationForEdit.mockResolvedValue({
       location: existing,

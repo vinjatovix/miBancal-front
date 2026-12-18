@@ -16,6 +16,13 @@ export const circleGeometry: BedShapeGeometry = {
     const center = localCenter(size);
     return Math.hypot(local.x - center.x, local.y - center.y) <= radius(size);
   },
+  containsLocalDisc: (size, center, discRadius) => {
+    const bedCenter = localCenter(size);
+    return (
+      Math.hypot(center.x - bedCenter.x, center.y - bedCenter.y) + discRadius <=
+      radius(size)
+    );
+  },
   outline: (size) => {
     const center = localCenter(size);
     return { type: 'circle', cx: center.x, cy: center.y, r: radius(size) };

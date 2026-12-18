@@ -6,7 +6,10 @@ import type {
 
 export type CropRetirementReason = CropRetirement['reason'];
 
+export type CropRetirementKind = 'endOfCycle' | 'thinning';
+
 export interface CropRetirementPlan {
+  readonly kind: CropRetirementKind;
   readonly retirable: readonly CropPlacementItem[];
   readonly unsaved: readonly CropPlacementItem[];
   readonly futureEntry: readonly CropPlacementItem[];
@@ -115,6 +118,7 @@ export function planCropRetirement(
     entersAfter(crop, today)
   );
   return {
+    kind: 'endOfCycle',
     retirable,
     unsaved,
     futureEntry,
@@ -124,6 +128,17 @@ export function planCropRetirement(
     proposedReason: sharedReason(effectiveSelected),
     toRemove: [...retirable, ...unsaved],
     keepSelected: new Set(futureEntry.map((crop) => crop.id))
+  };
+}
+
+export function planSeedThinning(
+  seed: CropPlacementItem,
+  today: string
+): CropRetirementPlan {
+  return {
+    ...planCropRetirement([seed], today),
+    kind: 'thinning',
+    proposedReason: 'dead'
   };
 }
 

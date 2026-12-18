@@ -111,14 +111,6 @@ export const seoMessages = {
         title: 'Acceso con GitHub · MiBancal',
         description: 'Estamos completando tu acceso a MiBancal con GitHub.'
       },
-      beds: {
-        title: 'Bancales · MiBancal',
-        description: 'Tus bancales y lo que tienes plantado en cada uno.'
-      },
-      bedDetail: {
-        title: 'Bancal · MiBancal',
-        description: 'Detalle de uno de tus bancales.'
-      },
       locations: {
         title: 'Localizaciones · MiBancal',
         description: 'Los lugares donde tienes tus bancales.'

@@ -6,7 +6,8 @@ import { tValue, type ValueGroup } from '../../../i18n/core/tValue';
 import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';
-import { BED_ENVIRONMENTS, BED_TYPES } from '../../../types/Bed/Bed';
+import { BED_TYPES } from '../../../types/Bed/Bed';
+import BedEnvironmentField from './BedEnvironmentField';
 
 import './bedClassificationFields.css';
 
@@ -16,6 +17,7 @@ export type BedClassificationField = keyof BedClassification;
 
 export interface BedClassificationFieldsProps extends BedClassification {
   readonly idPrefix: string;
+  readonly environmentError?: string;
   readonly onChange: <K extends BedClassificationField>(
     field: K,
     value: BedFormData[K]
@@ -37,10 +39,10 @@ export default function BedClassificationFields({
   idPrefix,
   bedType,
   environment,
+  environmentError,
   onChange
 }: BedClassificationFieldsProps): ReactElement {
   const typeId = `${idPrefix}-bed-type`;
-  const environmentId = `${idPrefix}-environment`;
 
   return (
     <fieldset className="bed-classification-fields">
@@ -59,20 +61,12 @@ export default function BedClassificationFields({
           }
         />
       </div>
-      <div className="bed-create-drawer__field">
-        <label htmlFor={environmentId} className="bed-create-drawer__label">
-          {t('bed.form.environment_label')}
-        </label>
-        <Select
-          id={environmentId}
-          value={environment}
-          placeholder={t('bed.form.not_stated')}
-          options={toOptions('bed.environmentValues', BED_ENVIRONMENTS)}
-          onChange={(event) =>
-            onChange('environment', pick(BED_ENVIRONMENTS, event.target.value))
-          }
-        />
-      </div>
+      <BedEnvironmentField
+        idPrefix={idPrefix}
+        value={environment}
+        error={environmentError}
+        onChange={(value) => onChange('environment', value)}
+      />
     </fieldset>
   );
 }

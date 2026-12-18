@@ -25,6 +25,9 @@ export const queryClient = new QueryClient({
     queries: {
       retry: shouldRetryQuery,
       refetchOnWindowFocus: false
+    },
+    mutations: {
+      networkMode: 'always'
     }
   }
 });

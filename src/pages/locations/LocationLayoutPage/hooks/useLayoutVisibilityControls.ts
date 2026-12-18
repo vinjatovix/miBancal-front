@@ -33,8 +33,8 @@ export function useLayoutVisibilityControls({
     DEFAULT_ACTIVE_GRID_LAYERS
   );
   const [showBedNames, setShowBedNames] = useState(true);
-  const [showDimensions, setShowDimensions] = useState(true);
-  const [showCardinalOrientation, setShowCardinalOrientation] = useState(true);
+  const [showDimensions, setShowDimensions] = useState(false);
+  const [showCardinalOrientation, setShowCardinalOrientation] = useState(false);
   const [showPlants, setShowPlants] = useState(true);
   const [calibratedNorth, setCalibratedNorth] = useState<number | null>(null);
 

@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
@@ -17,7 +17,7 @@ export interface SowingHolePanelProps {
   readonly seeds?: readonly SowingHoleSeedItem[];
   readonly seedLotId?: string;
   readonly onRemoveSeed?: (id: string) => void;
-  readonly onRetireSeed?: (id: string) => void;
+  readonly onThinSeed?: (id: string) => void;
 }
 
 export default function SowingHolePanel({
@@ -25,9 +25,11 @@ export default function SowingHolePanel({
   seeds,
   seedLotId,
   onRemoveSeed,
-  onRetireSeed
+  onThinSeed
 }: SowingHolePanelProps): JSX.Element {
   const lotQuery = useSeedLot(seedLotId);
+  const thinDescriptionId = useId();
+  const removeDescriptionId = useId();
 
   const title =
     count !== undefined
@@ -73,14 +75,18 @@ export default function SowingHolePanel({
                   <Button
                     variant="neutral"
                     size="sm"
-                    onClick={() => onRetireSeed?.(seed.id)}
+                    title={t('seeds.sowing.thin_description')}
+                    aria-describedby={thinDescriptionId}
+                    onClick={() => onThinSeed?.(seed.id)}
                   >
-                    {t('seeds.sowing.retire')}
+                    {t('seeds.sowing.thin')}
                   </Button>
                 )}
                 <Button
                   variant="danger"
                   size="sm"
+                  title={t('seeds.sowing.remove_mistake_description')}
+                  aria-describedby={removeDescriptionId}
                   onClick={() => onRemoveSeed?.(seed.id)}
                 >
                   {t('seeds.sowing.remove_mistake')}
@@ -90,6 +96,12 @@ export default function SowingHolePanel({
           ))}
         </ul>
       )}
+      <span id={thinDescriptionId} className="sr-only">
+        {t('seeds.sowing.thin_description')}
+      </span>
+      <span id={removeDescriptionId} className="sr-only">
+        {t('seeds.sowing.remove_mistake_description')}
+      </span>
     </section>
   );
 }

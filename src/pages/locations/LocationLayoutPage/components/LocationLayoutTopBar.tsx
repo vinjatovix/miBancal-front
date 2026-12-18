@@ -1,11 +1,14 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 
 import SnapToggle from '../../../../components/beds/layout/SnapToggle';
 import PlantingToolSelector from '../../../../components/beds/visualizer/PlantingToolSelector';
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
+import type { I18nKey } from '../../../../i18n/core/types';
 import Button from '../../../../shared/components/Button/Button';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
+import LayoutAddMenu from './LayoutAddMenu';
+import type { AddOption } from './layoutAddOptions';
 import LayoutKeyboardHelp from './LayoutKeyboardHelp';
 import LayoutModeSegmentedControl from './LayoutModeSegmentedControl';
 import LayoutTopBar from './LayoutTopBar';
@@ -32,7 +35,9 @@ export interface LocationLayoutTopBarProps {
   readonly onToggleNeighborSnap: () => void;
   readonly onExportPdf: () => void;
   readonly exportDisabled?: boolean;
-  readonly onCreateBed?: () => void;
+  readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly addBlockedReasonKey: I18nKey | null;
+  readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
 }
 
@@ -70,7 +75,9 @@ export default function LocationLayoutTopBar({
   onToggleNeighborSnap,
   onExportPdf,
   exportDisabled = false,
-  onCreateBed,
+  addTriggerRef,
+  addBlockedReasonKey,
+  onSelectAddOption,
   isMobile = false
 }: LocationLayoutTopBarProps): JSX.Element {
   return (
@@ -162,15 +169,12 @@ export default function LocationLayoutTopBar({
               />
             </fieldset>
           )}
-          {onCreateBed && !isPlanting && !isPosition && (
-            <Button
-              variant="primary"
-              size="sm"
-              className="layout-top-bar__new-bed"
-              onClick={onCreateBed}
-            >
-              {t('bed.layout.new_bed')}
-            </Button>
+          {!isPlanting && (
+            <LayoutAddMenu
+              triggerRef={addTriggerRef}
+              blockedReasonKey={addBlockedReasonKey}
+              onSelect={onSelectAddOption}
+            />
           )}
           <Button
             variant="secondary"

@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import CropRetirementDialog, {
   type CropRetirementDialogProps
 } from '../../../../src/components/beds/layout/CropRetirementDialog';
-import { planCropRetirement } from '../../../../src/components/beds/layout/cropRetirementPlan';
+import {
+  planCropRetirement,
+  planSeedThinning
+} from '../../../../src/components/beds/layout/cropRetirementPlan';
 import type { CropPlacementItem } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -222,5 +225,49 @@ describe('CropRetirementDialog', () => {
 
     expect(screen.getByText(WARNING)).toBeVisible();
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(WARNING);
+  });
+});
+
+describe('CropRetirementDialog when thinning a seed', () => {
+  function renderThinning() {
+    return renderDialog([], { plan: planSeedThinning(lettuce, TODAY) });
+  }
+
+  it('names the action and the plant without asking for a reason', () => {
+    renderThinning();
+
+    expect(
+      screen.getByRole('dialog', { name: 'Aclarar una semilla de Lechuga' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Queda en el historial como muerta el día que elijas.')
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Día del aclareo')).toHaveValue(TODAY);
+  });
+
+  it('confirms the thinning as dead on the chosen day', async () => {
+    const user = userEvent.setup();
+    const props = renderThinning();
+    const day = screen.getByLabelText('Día del aclareo');
+
+    await user.clear(day);
+    await user.type(day, '2026-11-30');
+    await user.click(screen.getByRole('button', { name: 'Aclarar' }));
+
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      reason: 'dead',
+      endedAt: '2026-11-30'
+    });
+  });
+
+  it('warns that the thinning is final once saved', () => {
+    renderThinning();
+
+    expect(
+      screen.getByRole('dialog', { name: 'Aclarar una semilla de Lechuga' })
+    ).toHaveAccessibleDescription(
+      'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.'
+    );
   });
 });

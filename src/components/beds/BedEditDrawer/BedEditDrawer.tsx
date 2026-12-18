@@ -5,7 +5,7 @@ import Drawer from '../../../shared/components/Drawer/Drawer';
 import { Loader } from '../../../shared/components/Loader/Loader';
 import BedEditForm from './BedEditForm';
 
-import '../BedCreateDrawer/bedCreateDrawer.css';
+import '../BedFormPanel/bedFormPanel.css';
 
 export interface BedEditDrawerProps {
   readonly isOpen: boolean;

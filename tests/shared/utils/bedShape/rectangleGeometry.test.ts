@@ -63,3 +63,25 @@ describe('rectangleGeometry', () => {
     }
   );
 });
+
+describe('rectangleGeometry.containsLocalDisc', () => {
+  const SEEDBED = { width: 40, height: 30 };
+
+  it.each([
+    { x: 2, y: 2 },
+    { x: 38.5, y: 28.5 }
+  ])('contains a 1.5 cm disc centred at ($x, $y)', (center) => {
+    expect(rectangleGeometry.containsLocalDisc(SEEDBED, center, 1.5)).toBe(
+      true
+    );
+  });
+
+  it.each([
+    { x: 1, y: 15 },
+    { x: 39, y: 15 }
+  ])('does not contain a 1.5 cm disc centred at ($x, $y)', (center) => {
+    expect(rectangleGeometry.containsLocalDisc(SEEDBED, center, 1.5)).toBe(
+      false
+    );
+  });
+});

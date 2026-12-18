@@ -17,11 +17,43 @@ describe('mapBedError', () => {
     });
   });
 
-  it('explains a 409 with another spatial cause as an overlap', () => {
-    const error = new ApiError('Conflict', 409, { conflictType: 'existing' });
+  it('blames the environment when the bed lies inside a greenhouse', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'greenhouseEnvironment'
+    });
+
+    expect(mapBedError(error).fieldErrors).toEqual({
+      environment: 'bed.form.errors.environment_in_greenhouse'
+    });
+  });
+
+  it('explains a greenhouse wall crossing on the shape', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'structureBoundary'
+    });
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE).fieldErrors).toEqual({
+      shapeKind: 'bed.form.errors.shape_crosses_greenhouse'
+    });
+  });
+
+  it('explains a bed overlap on the shape', () => {
+    const error = new ApiError('Conflict', 409, { conflictType: 'bedOverlap' });
 
     expect(mapBedError(error).fieldErrors).toEqual({
       shapeKind: 'bed.form.errors.shape_overlaps_bed'
+    });
+  });
+
+  it('leaves a 409 with an unknown cause unhandled, even on a footprint change', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'somethingNew'
+    });
+
+    expect(mapBedError(error, FOOTPRINT_CHANGE)).toEqual({
+      fieldErrors: {},
+      isConflict: false,
+      isHandled: false
     });
   });
 

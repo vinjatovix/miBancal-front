@@ -6,8 +6,8 @@ import type {
   UpdateLocationRequest
 } from '../types/Location/Location';
 import type {
-  BedLayoutPlacementInput,
-  LocationLayoutResponse
+  LocationLayoutResponse,
+  UpdateLocationLayoutRequest
 } from '../types/Location/LocationLayout';
 import { apiFetch, apiFetchWithMeta } from './api';
 import {
@@ -97,20 +97,21 @@ export async function getAnomalyOutlook(
   );
 }
 
-export async function updateBedsLayout(
+export async function updateLocationLayout(
   id: string,
-  placements: readonly BedLayoutPlacementInput[],
+  body: UpdateLocationLayoutRequest,
   etag: string
-): Promise<{ etag: string }> {
-  const { etag: nextEtag } = await apiFetchWithMeta<void>(
-    `${LOCATIONS_PATH}/${id}/beds-layout`,
-    {
-      method: 'PATCH',
-      headers: { 'If-Match': etag },
-      body: JSON.stringify(placements)
-    }
-  );
-  return { etag: nextEtag ?? '' };
+): Promise<LocationLayoutWithMeta> {
+  const { data, etag: nextEtag } =
+    await apiFetchWithMeta<LocationLayoutResponse>(
+      `${LOCATIONS_PATH}/${id}/layout`,
+      {
+        method: 'PATCH',
+        headers: { 'If-Match': etag },
+        body: JSON.stringify(body)
+      }
+    );
+  return { layout: data, etag: nextEtag ?? '' };
 }
 
 export async function deleteLocation(id: string, etag: string): Promise<void> {

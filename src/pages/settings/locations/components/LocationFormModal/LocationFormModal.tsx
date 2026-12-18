@@ -81,6 +81,7 @@ export default function LocationFormModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      className="location-form-modal"
       title={
         isEditMode
           ? t('location.form.title_edit')

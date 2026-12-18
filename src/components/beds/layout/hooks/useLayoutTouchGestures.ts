@@ -6,12 +6,7 @@ import {
 } from '../utils/pointerThreshold';
 
 export type GesturePhase =
-  | 'idle'
-  | 'pending'
-  | 'pressing'
-  | 'panning'
-  | 'dragging'
-  | 'navigating';
+  'idle' | 'pending' | 'pressing' | 'panning' | 'dragging' | 'navigating';
 
 export interface GesturePoint {
   readonly x: number;

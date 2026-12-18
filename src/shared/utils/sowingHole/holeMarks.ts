@@ -2,10 +2,25 @@ import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { clusterBedHoles } from './holeClusters';
 
-const MIN_HOLE_MARK_RADIUS_CM = 6;
+export const HOLE_MARK_RADIUS_CM = 1.5;
+export const HOLE_MARK_COUNT_FONT_CM = 1.6;
+export const HOLE_COUNT_MIN_PX = 8;
+export const HOLE_HIT_MIN_PX = 24;
 
-export function holeMarkRadius(vitalRadius: number): number {
-  return Math.max(vitalRadius, MIN_HOLE_MARK_RADIUS_CM);
+function isMeasurableScale(pxPerCm: number): boolean {
+  return Number.isFinite(pxPerCm) && pxPerCm > 0;
+}
+
+export function isHoleCountVisible(pxPerCm: number): boolean {
+  return (
+    isMeasurableScale(pxPerCm) &&
+    HOLE_MARK_COUNT_FONT_CM * pxPerCm >= HOLE_COUNT_MIN_PX
+  );
+}
+
+export function holeHitRadiusCm(pxPerCm: number): number {
+  if (!isMeasurableScale(pxPerCm)) return HOLE_MARK_RADIUS_CM;
+  return Math.max(HOLE_MARK_RADIUS_CM, HOLE_HIT_MIN_PX / 2 / pxPerCm);
 }
 
 export interface HoleMark {

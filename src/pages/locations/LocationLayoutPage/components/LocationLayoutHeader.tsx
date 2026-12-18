@@ -1,18 +1,13 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
 
 export interface LocationLayoutHeaderProps {
   readonly locationName: string;
-  readonly showNewBedButton: boolean;
-  readonly onCreateBed: () => void;
 }
 
 export default function LocationLayoutHeader({
-  locationName,
-  showNewBedButton,
-  onCreateBed
+  locationName
 }: LocationLayoutHeaderProps): JSX.Element {
   return (
     <header className="location-layout-page__header">
@@ -24,11 +19,6 @@ export default function LocationLayoutHeader({
           {t('bed.layout.subtitle')}
         </p>
       </div>
-      {showNewBedButton && (
-        <Button variant="primary" onClick={onCreateBed}>
-          {t('bed.layout.new_bed')}
-        </Button>
-      )}
     </header>
   );
 }

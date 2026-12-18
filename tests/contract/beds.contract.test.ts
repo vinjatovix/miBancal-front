@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildCreateBedRequest as toCreateBedRequest } from '../../src/pages/beds/utils/buildCreateBedRequest';
 import type { BedShape } from '../../src/types/Bed/BedShape';
 import {
   BED_COPY_CONFLICT_ERRORS,
@@ -11,6 +12,7 @@ import {
   DUPLICATION_SOURCE_ID
 } from '../fixtures/beds/bedDuplication';
 import { buildBed, buildCreateBedRequest } from '../fixtures/beds/buildBed';
+import { buildBedFormData } from '../fixtures/beds/buildBedFormData';
 import {
   buildCircleShape,
   buildRectangleShape,
@@ -174,6 +176,51 @@ describe('Bed shape in requests', () => {
     expect(validateSchema('CreateBed', payload)).toEqual([]);
   });
 
+  it.each([
+    [
+      'a round pot',
+      buildBedFormData({
+        bedType: 'container',
+        shapeKind: 'circle',
+        width: '',
+        height: '',
+        diameter: '40',
+        depth: '35'
+      })
+    ],
+    [
+      'a planter',
+      buildBedFormData({
+        bedType: 'container',
+        shapeKind: 'rectangle',
+        width: '80',
+        height: '20',
+        depth: '20'
+      })
+    ],
+    [
+      'a seedbed',
+      buildBedFormData({
+        bedType: 'seedbed',
+        shapeKind: 'rectangle',
+        width: '40',
+        height: '30',
+        depth: '8'
+      })
+    ]
+  ])(
+    'accepts the CreateBed the form sends for %s without a position',
+    (_, form) => {
+      const payload = toCreateBedRequest(
+        form,
+        '9b2f8c1e-4d3a-4f6b-8e7c-1a2b3c4d5e6f'
+      );
+
+      expect(payload).not.toHaveProperty('position');
+      expect(validateSchema('CreateBed', toJson(payload))).toEqual([]);
+    }
+  );
+
   it('accepts an UpdateBed that changes shape, size and placement', () => {
     const patch = {
       shape: { kind: 'circle' },
@@ -250,5 +297,32 @@ describe('Bed copies contract', () => {
     for (const bed of beds) {
       expect(validateSchema('Bed', toJson(bed))).toEqual([]);
     }
+  });
+});
+
+describe('Greenhouse conflicts of bed writes', () => {
+  const GREENHOUSE_ID = '66666666-6666-4666-8666-666666666661';
+
+  it.each(['structureBoundary', 'greenhouseEnvironment'])(
+    'accepts a PATCH /beds/{id} %s conflict with the greenhouse',
+    (conflictType) => {
+      const body = {
+        message: 'Bed conflict',
+        errors: { conflictType, greenhouseId: GREENHOUSE_ID }
+      };
+
+      expect(validateSchema('BedUpdateConflictError', body)).toEqual([]);
+    }
+  );
+
+  it('accepts a structureBoundary copy conflict with its copy index and greenhouse', () => {
+    const body = buildBedCopyConflictBody({
+      conflictType: 'structureBoundary',
+      bedId: copyIdAt(1),
+      copyIndex: '1',
+      greenhouseId: GREENHOUSE_ID
+    });
+
+    expect(validateSchema('BedCopyConflictError', toJson(body))).toEqual([]);
   });
 });

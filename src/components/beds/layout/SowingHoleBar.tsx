@@ -25,6 +25,8 @@ export interface SowingHoleBarProps {
   readonly isSeedLotsLoading?: boolean;
   readonly isSeedLotsError?: boolean;
   readonly onRetrySeedLots?: () => void;
+  readonly variant?: 'bar' | 'column';
+  readonly plantName?: string;
 }
 
 export default function SowingHoleBar({
@@ -37,8 +39,11 @@ export default function SowingHoleBar({
   seedLots,
   isSeedLotsLoading = false,
   isSeedLotsError = false,
-  onRetrySeedLots
+  onRetrySeedLots,
+  variant = 'bar',
+  plantName
 }: SowingHoleBarProps): JSX.Element {
+  const headingId = useId();
   const inputId = useId();
   const errorId = useId();
   const lotSelectId = useId();
@@ -66,8 +71,8 @@ export default function SowingHoleBar({
     seedLots || isSeedLotsLoading || isSeedLotsError
   );
 
-  return (
-    <div className="sowing-hole-bar">
+  const fields = (
+    <>
       <div className="sowing-hole-bar__field">
         <label htmlFor={inputId} className="sowing-hole-bar__label">
           {t('seeds.sowing.seeds_per_hole')}
@@ -138,6 +143,22 @@ export default function SowingHoleBar({
             />
           </div>
         )}
-    </div>
+    </>
   );
+
+  if (variant === 'column') {
+    return (
+      <fieldset
+        className="sowing-hole-bar sowing-hole-bar--column"
+        aria-labelledby={headingId}
+      >
+        <h3 id={headingId} className="sowing-hole-bar__heading">
+          {t('bed.placement.placing_active_short', { name: plantName ?? '' })}
+        </h3>
+        {fields}
+      </fieldset>
+    );
+  }
+
+  return <div className="sowing-hole-bar">{fields}</div>;
 }

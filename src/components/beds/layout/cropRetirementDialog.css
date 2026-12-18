@@ -12,6 +12,13 @@
   overflow-wrap: anywhere;
 }
 
+.crop-retirement-dialog__note {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
 .crop-retirement-dialog__reasons {
   display: flex;
   flex-direction: column;

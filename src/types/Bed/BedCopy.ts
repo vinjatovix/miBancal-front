@@ -10,11 +10,13 @@ export interface CopyBedRequest {
   readonly copies: readonly BedCopyItem[];
 }
 
-export type BedCopyConflictType = 'bedOverlap' | 'concurrentModification';
+export type BedCopyConflictType =
+  'bedOverlap' | 'structureBoundary' | 'concurrentModification';
 
 export interface BedCopyConflictErrorDetail {
   readonly conflictType?: BedCopyConflictType;
   readonly bedId?: string;
   readonly copyIndex?: string;
+  readonly greenhouseId?: string;
   readonly locationId?: string;
 }

@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 
 import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
+import { t } from '../../../i18n/core/t';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
+import { ToastContainer } from '../../../shared/components/Toast/ToastContainer';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../types/Weather/Weather';
 import BedPdfExportModal from './components/BedPdfExportModal/BedPdfExportModal';
+import LayoutAddPanel from './components/LayoutAddPanel';
 import LocationLayoutContextPanel from './components/LocationLayoutContextPanel';
 import LocationLayoutDialogs from './components/LocationLayoutDialogs';
 import LocationLayoutEmptyState from './components/LocationLayoutEmptyState';
@@ -21,12 +23,12 @@ import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
-import {
-  buildLayersProps,
-  resolveWorkspaceActions
-} from './hooks/layoutWorkspaceActions';
+import * as layoutActions from './hooks/layoutWorkspaceActions';
 import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
+import { useEditorGreenhouseCreation } from './hooks/useGreenhouseCreation';
+import { useGreenhouseManagement } from './hooks/useGreenhouseManagement';
+import { useLayoutAddPanel } from './hooks/useLayoutAddPanel';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
 import { useLayoutBedDuplication } from './hooks/useLayoutBedDuplication';
@@ -49,19 +51,16 @@ export interface LocationLayoutViewProps {
   readonly coordinates: WeatherCoordinates | null;
 }
 
-export default function LocationLayoutView({
-  id,
-  etag,
-  layout,
-  coordinates
-}: LocationLayoutViewProps): JSX.Element {
+export default function LocationLayoutView(
+  props: LocationLayoutViewProps
+): JSX.Element {
+  const { id, etag, layout, coordinates } = props;
   const queryClient = useQueryClient();
   const weatherView = useWeatherViewState();
   const isPlano = weatherView.activeTab === 'plano';
   const editor = useLayoutEditor(id, etag, layout);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
-  const [searchParams] = useSearchParams();
   const pageRef = useRef<HTMLElement>(null);
   const fullscreen = useLayoutFullscreen(pageRef);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -76,16 +75,14 @@ export default function LocationLayoutView({
 
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
-  const selectedBed = editor.placedBeds.find(
-    (bed) => bed.id === editor.selectedId
-  );
+  const selectedBed = editor.placedBeds.find((b) => b.id === editor.selectedId);
   const selectedBedId = selectedBed?.id ?? null;
   const handleViewAnomalies = useBedOutlookShortcut(selectedBedId);
 
   const visibility = useLayoutVisibilityControls({
     locationId: id,
     etag,
-    locationNorthAngle: layout.location.northAngle,
+    locationNorthAngle: layout.location.northAngle ?? null,
     selectedRotation: editor.selectedRotation,
     hasSelectedBed: selectedBed !== undefined,
     onRotationChange: editor.setSelectedRotation
@@ -107,15 +104,11 @@ export default function LocationLayoutView({
   const bedActions = useLocationBedActions({
     locationId: id,
     selectedBed,
-    onDeselectBed: editor.deselectBed
+    onDeselectBed: editor.deselectBed,
+    onSelectBed: editor.selectBed
   });
-  const openCreateBed = () => bedActions.setIsCreateOpen(true);
-
-  const bedParam = searchParams.get('bed');
-  const { selectBed } = editor;
-  useEffect(() => {
-    if (bedParam) selectBed(bedParam);
-  }, [bedParam, selectBed]);
+  const refreshLayout = () =>
+    void queryClient.invalidateQueries({ queryKey: locationKeys.layout(id) });
 
   const transitions = useLayoutModeTransitions({
     editor,
@@ -128,7 +121,14 @@ export default function LocationLayoutView({
     viewport,
     editor.placedBeds,
     editor.viewBox,
-    selectedBed
+    selectedBed,
+    editor.placedGreenhouses
+  );
+  const greenhouseCreation = useEditorGreenhouseCreation(
+    id,
+    editor,
+    viewport,
+    handleFitToView
   );
 
   const bedDuplication = useLayoutBedDuplication({
@@ -149,11 +149,18 @@ export default function LocationLayoutView({
     onFitToView: handleFitToView
   });
 
-  const workspaceActions = resolveWorkspaceActions({
+  const hasPendingPlanting = isPlanting && placement.hasChanges;
+  const isSaving = editor.saving || placement.isSaving;
+
+  const workspaceActions = layoutActions.resolveWorkspaceActions({
     editor,
     placement,
     onDiscardPlanting: transitions.openDiscardPlanting
   });
+
+  const greenhouses = useGreenhouseManagement(id, layout, editor);
+  const addPanel = useLayoutAddPanel();
+  const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
 
   return (
     <main
@@ -164,11 +171,9 @@ export default function LocationLayoutView({
           : 'location-layout-page'
       }
     >
-      <LocationLayoutHeader
-        locationName={layout.location.name}
-        showNewBedButton={isPlano}
-        onCreateBed={openCreateBed}
-      />
+      {fullscreen.isFullscreen && <ToastContainer visualOnly />}
+
+      <LocationLayoutHeader locationName={layout.location.name} />
 
       <LocationViewTabs
         activeTab={weatherView.activeTab}
@@ -191,11 +196,14 @@ export default function LocationLayoutView({
           onModeChange={transitions.handleModeChange}
           onDiscardPlanting={transitions.openDiscardPlanting}
           onExportPdf={() => setIsExportOpen(true)}
-          onCreateBed={openCreateBed}
+          addTriggerRef={addPanel.triggerRef}
+          addBlockedReasonKey={addBlockedReasonKey}
+          onSelectAddOption={addPanel.open}
           onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
           duplicating={bedDuplication.isRunning}
+          greenhouseDialogs={greenhouses}
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -224,7 +232,12 @@ export default function LocationLayoutView({
             onFitToView={handleFitToView}
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
-            layersProps={buildLayersProps(visibility, associations, isMobile)}
+            greenhouseDialogs={greenhouses}
+            layersProps={layoutActions.buildLayersProps(
+              visibility,
+              associations,
+              isMobile
+            )}
           />
 
           <LocationLayoutContextPanel
@@ -234,6 +247,8 @@ export default function LocationLayoutView({
             editor={editor}
             placement={placement}
             isMobile={isMobile}
+            onPlaceGreenhouse={greenhouseCreation.place}
+            greenhouseDialogs={greenhouses}
           />
         </div>
 
@@ -241,7 +256,7 @@ export default function LocationLayoutView({
           <LocationLayoutEmptyState
             hasUnplacedBeds={editor.unplacedBeds.length > 0}
             onPlaceFirstBed={() => transitions.handleModeChange('position')}
-            onCreateNewBed={openCreateBed}
+            onCreateNewBed={() => addPanel.open('bed')}
           />
         )}
       </div>
@@ -258,35 +273,39 @@ export default function LocationLayoutView({
         layout={layout}
       />
 
-      <LocationLayoutDialogs
+      <LayoutAddPanel
+        panel={addPanel.panel}
         locationId={id}
+        greenhouseCreation={greenhouseCreation}
+        onClose={addPanel.close}
+        onBedCreated={bedActions.handleBedCreated}
+      />
+
+      <LocationLayoutDialogs
         selectedBedId={selectedBedId}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}
-        dirty={editor.dirty}
-        onUpdated={() =>
-          void queryClient.invalidateQueries({
-            queryKey: locationKeys.layout(id)
-          })
-        }
+        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
+        pendingPrompt={t(
+          hasPendingPlanting
+            ? 'bed.placement.unsaved_message'
+            : 'bed.layout.discard_message'
+        )}
+        onDiscardPendingChanges={transitions.discardPendingChanges}
+        onUpdated={refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
+        greenhouseManagement={greenhouses}
         {...bedActions.dialogProps}
       />
 
       <BedDuplicationDialog
-        phase={bedDuplication.duplication.phase}
-        bedName={bedDuplication.duplication.bedName}
-        hasLiveCrops={bedDuplication.duplication.hasLiveCrops}
-        errorMessage={bedDuplication.duplication.errorMessage}
-        onConfirm={(request) =>
-          void bedDuplication.duplication.confirm(request)
-        }
-        onClose={bedDuplication.duplication.close}
+        {...layoutActions.buildDuplicationDialogProps(
+          bedDuplication.duplication
+        )}
       />
 
       <LocationLayoutPlantingDialogs
-        hasUnsavedPlanting={isPlanting && placement.hasChanges}
         transitions={transitions}
         associations={associations}
       />

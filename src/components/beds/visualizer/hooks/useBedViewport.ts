@@ -7,13 +7,13 @@ import {
 } from 'react';
 
 import { calculateFitBounds } from '../../layout/utils/layoutGeometry';
+import { DEFAULT_MAX_ZOOM } from '../../layout/utils/layoutScreenProjection';
 import {
   animateViewportTransition,
   type ViewportCoordinates
 } from '../../layout/utils/viewportTransition';
 
 const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 5.0;
 const DEFAULT_ZOOM = 1.0;
 const ZOOM_FACTOR = 1.25;
 
@@ -45,12 +45,36 @@ export interface BedViewportState {
   readonly onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
   readonly onPointerUp: (e: PointerEvent<SVGSVGElement>) => void;
   readonly onWheel: (e: WheelEvent<SVGSVGElement>) => void;
+  readonly setMaxZoom: (maxZoom: number) => void;
+}
+
+interface ViewState {
+  readonly zoom: number;
+  readonly panX: number;
+  readonly panY: number;
+}
+
+const INITIAL_VIEW: ViewState = { zoom: DEFAULT_ZOOM, panX: 0, panY: 0 };
+
+function zoomAboutFocus(
+  view: ViewState,
+  nextZoom: number,
+  focusX = 0,
+  focusY = 0
+): ViewState {
+  if (nextZoom === view.zoom) return view;
+  const ratio = nextZoom / view.zoom;
+  return {
+    zoom: nextZoom,
+    panX: Number((focusX * (1 - ratio) + view.panX * ratio).toFixed(2)),
+    panY: Number((focusY * (1 - ratio) + view.panY * ratio).toFixed(2))
+  };
 }
 
 export function useBedViewport(): BedViewportState {
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
-  const [panX, setPanX] = useState(0);
-  const [panY, setPanY] = useState(0);
+  const [view, setView] = useState<ViewState>(INITIAL_VIEW);
+  const { zoom, panX, panY } = view;
+  const [maxZoom, setMaxZoom] = useState(DEFAULT_MAX_ZOOM);
   const [isDragging, setIsDragging] = useState(false);
 
   const cancelAnimationRef = useRef<(() => void) | null>(null);
@@ -73,23 +97,32 @@ export function useBedViewport(): BedViewportState {
 
   const zoomIn = useCallback(() => {
     cancelActiveAnimation();
-    setZoom((prev) =>
-      Math.min(MAX_ZOOM, Number((prev * ZOOM_FACTOR).toFixed(4)))
+    setView((prev) =>
+      zoomAboutFocus(
+        prev,
+        Math.min(maxZoom, Number((prev.zoom * ZOOM_FACTOR).toFixed(4)))
+      )
     );
-  }, [cancelActiveAnimation]);
+  }, [cancelActiveAnimation, maxZoom]);
+
+  const limitZoom = useCallback((next: number) => {
+    setMaxZoom(next);
+    setView((prev) => zoomAboutFocus(prev, Math.min(prev.zoom, next)));
+  }, []);
 
   const zoomOut = useCallback(() => {
     cancelActiveAnimation();
-    setZoom((prev) =>
-      Math.max(MIN_ZOOM, Number((prev / ZOOM_FACTOR).toFixed(4)))
+    setView((prev) =>
+      zoomAboutFocus(
+        prev,
+        Math.max(MIN_ZOOM, Number((prev.zoom / ZOOM_FACTOR).toFixed(4)))
+      )
     );
   }, [cancelActiveAnimation]);
 
   const resetZoom = useCallback(() => {
     cancelActiveAnimation();
-    setZoom(DEFAULT_ZOOM);
-    setPanX(0);
-    setPanY(0);
+    setView(INITIAL_VIEW);
   }, [cancelActiveAnimation]);
 
   const animateTo = useCallback(
@@ -101,9 +134,11 @@ export function useBedViewport(): BedViewportState {
         {
           durationMs,
           onUpdate: (coords) => {
-            setZoom(coords.zoom);
-            setPanX(coords.panX);
-            setPanY(coords.panY);
+            setView({
+              zoom: coords.zoom,
+              panX: coords.panX,
+              panY: coords.panY
+            });
           },
           onComplete: () => {
             cancelAnimationRef.current = null;
@@ -128,16 +163,17 @@ export function useBedViewport(): BedViewportState {
       cancelActiveAnimation();
       const next = calculateFitBounds(bounds, viewBox, fillFactor);
       if (next === null) return;
-      setZoom(next.zoom);
-      setPanX(next.panX);
-      setPanY(next.panY);
+      setView({ zoom: next.zoom, panX: next.panX, panY: next.panY });
     },
     [cancelActiveAnimation]
   );
 
   const panBy = useCallback((dx: number, dy: number) => {
-    setPanX((prev) => prev + dx);
-    setPanY((prev) => prev + dy);
+    setView((prev) => ({
+      zoom: prev.zoom,
+      panX: prev.panX + dx,
+      panY: prev.panY + dy
+    }));
   }, []);
 
   const onPointerDown = useCallback(
@@ -188,21 +224,21 @@ export function useBedViewport(): BedViewportState {
       const focusX = rect ? midX - (rect.left + rect.width / 2) : 0;
       const focusY = rect ? midY - (rect.top + rect.height / 2) : 0;
 
-      setZoom((prev) =>
-        Math.min(
-          MAX_ZOOM,
-          Math.max(MIN_ZOOM, Number((prev * ratio).toFixed(4)))
-        )
-      );
-      setPanX((prev) =>
-        Number((focusX * (1 - ratio) + prev * ratio + panDx).toFixed(2))
-      );
-      setPanY((prev) =>
-        Number((focusY * (1 - ratio) + prev * ratio + panDy).toFixed(2))
-      );
+      setView((prev) => {
+        const nextZoom = Math.min(
+          maxZoom,
+          Math.max(MIN_ZOOM, Number((prev.zoom * ratio).toFixed(4)))
+        );
+        const zoomed = zoomAboutFocus(prev, nextZoom, focusX, focusY);
+        return {
+          zoom: zoomed.zoom,
+          panX: Number((zoomed.panX + panDx).toFixed(2)),
+          panY: Number((zoomed.panY + panDy).toFixed(2))
+        };
+      });
       return true;
     },
-    []
+    [maxZoom]
   );
 
   const onPointerMove = useCallback(
@@ -239,34 +275,30 @@ export function useBedViewport(): BedViewportState {
     setIsDragging(false);
   }, []);
 
-  const onWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-
-    setZoom((prevZoom) => {
-      const nextZoom = Math.min(
-        MAX_ZOOM,
-        Math.max(MIN_ZOOM, Number((prevZoom * factor).toFixed(4)))
-      );
-      if (nextZoom === prevZoom) return prevZoom;
+  const onWheel = useCallback(
+    (e: WheelEvent<SVGSVGElement>) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
 
       const svg = e.currentTarget;
-      if (svg && typeof svg.getBoundingClientRect === 'function') {
-        const rect = svg.getBoundingClientRect();
+      const rect =
+        svg && typeof svg.getBoundingClientRect === 'function'
+          ? svg.getBoundingClientRect()
+          : null;
+
+      setView((prev) => {
+        const nextZoom = Math.min(
+          maxZoom,
+          Math.max(MIN_ZOOM, Number((prev.zoom * factor).toFixed(4)))
+        );
+        if (!rect) return { ...prev, zoom: nextZoom };
         const cursorX = e.clientX - (rect.left + rect.width / 2);
         const cursorY = e.clientY - (rect.top + rect.height / 2);
-        const ratio = nextZoom / prevZoom;
-        setPanX((prevPanX) =>
-          Number((cursorX * (1 - ratio) + prevPanX * ratio).toFixed(2))
-        );
-        setPanY((prevPanY) =>
-          Number((cursorY * (1 - ratio) + prevPanY * ratio).toFixed(2))
-        );
-      }
-
-      return nextZoom;
-    });
-  }, []);
+        return zoomAboutFocus(prev, nextZoom, cursorX, cursorY);
+      });
+    },
+    [maxZoom]
+  );
 
   return {
     zoom,
@@ -283,6 +315,7 @@ export function useBedViewport(): BedViewportState {
     onPointerDown,
     onPointerMove,
     onPointerUp,
-    onWheel
+    onWheel,
+    setMaxZoom: limitZoom
   };
 }

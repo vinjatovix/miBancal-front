@@ -1,14 +1,14 @@
 export interface Location {
   readonly id: string;
   readonly name: string;
-  readonly latitude?: number | null;
-  readonly longitude?: number | null;
-  readonly northAngle?: number | null;
+  readonly latitude?: number;
+  readonly longitude?: number;
+  readonly northAngle?: number;
   readonly createdAt: string;
   readonly createdBy: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
-  readonly version?: number;
+  readonly version: number;
 }
 
 export interface CreateLocationRequest {

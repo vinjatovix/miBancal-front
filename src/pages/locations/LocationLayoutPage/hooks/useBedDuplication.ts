@@ -90,10 +90,12 @@ function useReloadAfterCopy(locationId: string) {
     const layoutKey = locationKeys.layout(locationId);
     await queryClient.cancelQueries({ queryKey: layoutKey });
     await Promise.all([
-      queryClient.prefetchQuery({
-        queryKey: layoutKey,
-        queryFn: () => getLocationLayout(locationId)
-      }),
+      queryClient
+        .query({
+          queryKey: layoutKey,
+          queryFn: () => getLocationLayout(locationId)
+        })
+        .catch(() => undefined),
       queryClient.invalidateQueries({ queryKey: bedKeys.all(userId) })
     ]);
   }, [queryClient, locationId, userId]);

@@ -10,8 +10,8 @@ import {
 } from '../../../../src/services/beds.service';
 import {
   getLocationLayout,
-  updateBedsLayout,
-  updateLocation
+  updateLocation,
+  updateLocationLayout
 } from '../../../../src/services/locations.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
@@ -19,6 +19,7 @@ import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import { buildUnknownShape } from '../../../fixtures/beds/buildBedShape';
+import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import {
   buildLocationLayout,
   buildLocationLayoutSummary,
@@ -37,7 +38,7 @@ vi.mock('../../../../src/services/locations.service', () => ({
     pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
   }),
   updateLocation: vi.fn(),
-  updateBedsLayout: vi.fn()
+  updateLocationLayout: vi.fn()
 }));
 
 vi.mock('../../../../src/services/beds.service', () => ({
@@ -62,7 +63,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 const mockedUpdateLocation = vi.mocked(updateLocation);
-const mockedUpdateBedsLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLocationLayout = vi.mocked(updateLocationLayout);
 const mockedDeleteBed = vi.mocked(deleteBed);
 const mockedGetBedForEdit = vi.mocked(getBedForEdit);
 const mockedCreateBed = vi.mocked(createBed);
@@ -111,10 +112,13 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     expect(
-      await screen.findAllByRole('button', { name: 'Nuevo bancal' })
-    ).toHaveLength(2);
+      await screen.findByRole('button', { name: 'Añadir' })
+    ).toBeInTheDocument();
     expect(
-      screen.queryByText('No hay bancales sin colocar.')
+      screen.getByRole('button', { name: 'Crear nuevo bancal' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('No hay elementos sin colocar.')
     ).not.toBeInTheDocument();
   });
 
@@ -138,6 +142,9 @@ describe('LocationLayoutPage', () => {
         screen.getByText('Localización no encontrada')
       ).toBeInTheDocument();
     });
+    expect(
+      screen.getByRole('link', { name: 'Volver a mis ubicaciones' })
+    ).toHaveAttribute('href', '/locations');
   });
 
   it('renders not found when the id param is missing without throwing', () => {
@@ -162,12 +169,17 @@ describe('LocationLayoutPage', () => {
     await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Tomates 1'
+      })
+    );
     expect(
-      await screen.findByRole('button', { name: 'Editar bancal' })
+      await screen.findByRole('menuitem', { name: 'Editar bancal' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Propiedades del bancal' })
@@ -285,7 +297,10 @@ describe('LocationLayoutPage', () => {
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
-    const deleteBtn = await screen.findByRole('button', {
+    await user.click(
+      await screen.findByRole('button', { name: /^Acciones del bancal/ })
+    );
+    const deleteBtn = await screen.findByRole('menuitem', {
       name: 'Eliminar bancal'
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
@@ -322,9 +337,8 @@ describe('LocationLayoutPage', () => {
       name: 'Modo del diseñador'
     });
 
-    await user.click(
-      within(toolbar).getByRole('button', { name: 'Nuevo bancal' })
-    );
+    await user.click(within(toolbar).getByRole('button', { name: 'Añadir' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Bancal' }));
 
     expect(
       await screen.findByLabelText('Nombre del bancal')
@@ -351,23 +365,21 @@ describe('LocationLayoutPage', () => {
       route: ROUTE
     });
 
-    const [newBedButton] = await screen.findAllByRole('button', {
-      name: 'Nuevo bancal'
+    const addButton = await screen.findByRole('button', {
+      name: 'Añadir'
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(newBedButton);
+    await user.click(addButton);
+    await user.click(await screen.findByRole('menuitem', { name: 'Bancal' }));
 
     const nameInput = await screen.findByLabelText('Nombre del bancal');
     await user.type(nameInput, 'Bancal Zanahorias');
     await user.type(screen.getByLabelText('Ancho (cm)'), '100');
     await user.type(screen.getByLabelText('Largo (cm)'), '200');
-    await user.type(
-      screen.getByLabelText('Profundidad de sustrato (cm)'),
-      '30'
-    );
+    await user.type(screen.getByLabelText('Profundidad (cm)'), '30');
 
-    await user.click(screen.getByRole('button', { name: 'Crear bancal' }));
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => {
       expect(mockedCreateBed).toHaveBeenCalled();
@@ -392,7 +404,7 @@ describe('LocationLayoutPage', () => {
     await user.click(modeToggle);
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -526,7 +538,7 @@ describe('LocationLayoutPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('hides cardinal edge badges when toggling orientation button off without hiding compass HUD', async () => {
+  it('opens with cardinal edge badges hidden and shows them when toggling orientation on', async () => {
     mockedGetLocationLayout.mockResolvedValueOnce({
       layout: buildLocationLayout(),
       etag: '"1"'
@@ -539,7 +551,7 @@ describe('LocationLayoutPage', () => {
     });
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -547,39 +559,7 @@ describe('LocationLayoutPage', () => {
     const toggleCardinalBtn = screen.getByRole('switch', {
       name: 'Orientación cardinal'
     });
-    await user.click(toggleCardinalBtn);
-
     expect(toggleCardinalBtn).toHaveAttribute('aria-checked', 'false');
-    expect(
-      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
-    ).toHaveLength(0);
-    expect(
-      screen.getByRole('region', { name: 'Brújula y orientación cardinal' })
-    ).toBeInTheDocument();
-  });
-
-  it('restores cardinal edge badges when toggling orientation button back on', async () => {
-    mockedGetLocationLayout.mockResolvedValueOnce({
-      layout: buildLocationLayout(),
-      etag: '"1"'
-    });
-    const user = userEvent.setup();
-
-    const { container } = renderWithProviders(<LocationLayoutPage />, {
-      path: PATH,
-      route: ROUTE
-    });
-
-    const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
-    });
-    fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
-
-    await user.click(screen.getByRole('button', { name: 'Capas' }));
-    const toggleCardinalBtn = screen.getByRole('switch', {
-      name: 'Orientación cardinal'
-    });
-    await user.click(toggleCardinalBtn);
     expect(
       container.querySelectorAll('.layout-bed-cardinal-labels__badge')
     ).toHaveLength(0);
@@ -590,6 +570,43 @@ describe('LocationLayoutPage', () => {
     expect(
       container.querySelectorAll('.layout-bed-cardinal-labels__badge')
     ).toHaveLength(4);
+  });
+
+  it('hides cardinal edge badges when toggling orientation back off without hiding compass HUD', async () => {
+    mockedGetLocationLayout.mockResolvedValueOnce({
+      layout: buildLocationLayout(),
+      etag: '"1"'
+    });
+    const user = userEvent.setup();
+
+    const { container } = renderWithProviders(<LocationLayoutPage />, {
+      path: PATH,
+      route: ROUTE
+    });
+
+    const bed = await screen.findByRole('button', {
+      name: /^Bancal Bancal Tomates 1,/
+    });
+    fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+
+    await user.click(screen.getByRole('button', { name: 'Capas' }));
+    const toggleCardinalBtn = screen.getByRole('switch', {
+      name: 'Orientación cardinal'
+    });
+    await user.click(toggleCardinalBtn);
+    expect(
+      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
+    ).toHaveLength(4);
+
+    await user.click(toggleCardinalBtn);
+
+    expect(toggleCardinalBtn).toHaveAttribute('aria-checked', 'false');
+    expect(
+      container.querySelectorAll('.layout-bed-cardinal-labels__badge')
+    ).toHaveLength(0);
+    expect(
+      screen.getByRole('region', { name: 'Brújula y orientación cardinal' })
+    ).toBeInTheDocument();
   });
 
   it('displays planting tools and allows switching modes and brush patterns in planting mode', async () => {
@@ -714,7 +731,7 @@ describe('LocationLayoutPage', () => {
     await user.click(modeToggle);
 
     const bed = await screen.findByRole('button', {
-      name: /Bancal Tomates 1/
+      name: /^Bancal Bancal Tomates 1,/
     });
     fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 
@@ -741,7 +758,7 @@ describe('LocationLayoutPage', () => {
       layout,
       etag: '"1"'
     });
-    mockedUpdateBedsLayout.mockResolvedValueOnce({ etag: '"2"' });
+    mockedUpdateLocationLayout.mockResolvedValueOnce({ layout, etag: '"2"' });
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
@@ -759,6 +776,79 @@ describe('LocationLayoutPage', () => {
     expect(
       await screen.findByText('Disposición guardada.')
     ).toBeInTheDocument();
+  });
+
+  it('saves a moved bed with one layout request and draws the returned position', async () => {
+    const bedId = buildPlacedBed().id;
+    const layout = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({ position: { x: 150, y: 200 }, rotation: 0 })
+      ],
+      unplacedBeds: [],
+      greenhouses: [buildGreenhouseSummary({ position: { x: 2000, y: 0 } })]
+    });
+    mockedGetLocationLayout.mockResolvedValue({ layout, etag: '"1"' });
+    mockedUpdateLocationLayout.mockImplementationOnce((_id, body) => {
+      const position = body.beds?.[0]?.position ?? { x: 0, y: 0 };
+      return Promise.resolve({
+        layout: buildLocationLayout({
+          ...layout,
+          placedBeds: [buildPlacedBed({ position, rotation: 0 })]
+        }),
+        etag: '"2"'
+      });
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    const bed = await screen.findByRole('button', {
+      name: /^Bancal Bancal Tomates 1,/
+    });
+    expect(
+      screen.getByRole('button', {
+        name: 'Invernadero Invernadero norte, 600 × 300 cm'
+      })
+    ).toBeInTheDocument();
+    bed.focus();
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+    await user.click(
+      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+    );
+
+    expect(
+      await screen.findByText('Disposición guardada.')
+    ).toBeInTheDocument();
+    expect(mockedUpdateLocationLayout).toHaveBeenCalledTimes(1);
+    const [, body, etag] = mockedUpdateLocationLayout.mock.calls[0]!;
+    expect(etag).toBe('"1"');
+    expect(body.greenhouses).toBeUndefined();
+    expect(body.beds).toHaveLength(1);
+    const sent = body.beds?.[0];
+    expect(sent).toMatchObject({ id: bedId });
+    expect(sent).not.toHaveProperty('rotation');
+    expect(sent?.position?.x).toBeGreaterThan(150);
+    expect(mockedGetLocationLayout).toHaveBeenCalledTimes(1);
+    expect(bed.querySelector('g')?.getAttribute('transform')).toBe(
+      `translate(${sent?.position?.x} ${sent?.position?.y}) rotate(0)`
+    );
+  });
+
+  it('shows the tray with an unplaced greenhouse when no bed is unplaced', async () => {
+    mockedGetLocationLayout.mockResolvedValueOnce({
+      layout: buildLocationLayout({
+        unplacedBeds: [],
+        greenhouses: [buildGreenhouseSummary({ position: null })]
+      }),
+      etag: '"1"'
+    });
+
+    renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
+
+    const [tray] = await screen.findAllByRole('region', {
+      name: 'Elementos sin colocar'
+    });
+    expect(within(tray!).getByText('Invernadero norte')).toBeInTheDocument();
   });
 
   it('draws, selects and drags a bed with an unknown shape as its rectangle', async () => {
@@ -797,7 +887,9 @@ describe('LocationLayoutPage', () => {
     fireEvent.pointerUp(bed, { ...mouse, clientX: 40, clientY: 30 });
 
     expect(
-      await screen.findByRole('button', { name: 'Editar bancal' })
+      await screen.findByRole('button', {
+        name: 'Acciones del bancal Bancal Poligonal'
+      })
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole('button', { name: 'Guardar disposición' })[0]

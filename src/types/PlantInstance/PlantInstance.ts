@@ -2,11 +2,7 @@ import type { Metadata } from '../Metadata';
 import type { PaginationResult } from '../Pagination';
 
 export type CropGrowthStatus =
-  | 'seeded'
-  | 'planted'
-  | 'growing'
-  | 'harvested'
-  | 'dead';
+  'seeded' | 'planted' | 'growing' | 'harvested' | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
 export type CropEndReason = 'harvested' | 'dead' | 'mistake';
 
@@ -113,6 +109,7 @@ export type SpatialConflictErrorDetailKey =
   | 'collidingWithCropId'
   | 'cropId'
   | 'bedId'
+  | 'greenhouseId'
   | 'rule'
   | 'distance'
   | 'minRequired'

@@ -400,4 +400,24 @@ describe('ToastContainer', () => {
     ).not.toBeInTheDocument();
     vi.useRealTimers();
   });
+
+  it('renders section with aria-hidden="true" and without aria-live when visualOnly is true', () => {
+    toastStore.addToast({ message: 'Aviso visual' });
+
+    const { container } = render(<ToastContainer visualOnly />);
+
+    const section = container.querySelector('section');
+    expect(section).toHaveAttribute('aria-hidden', 'true');
+    expect(section).not.toHaveAttribute('aria-live');
+  });
+
+  it('preserves polite aria-live and omits aria-hidden when visualOnly is false or omitted', () => {
+    toastStore.addToast({ message: 'Aviso normal' });
+
+    const { container } = render(<ToastContainer />);
+
+    const section = container.querySelector('section');
+    expect(section).toHaveAttribute('aria-live', 'polite');
+    expect(section).not.toHaveAttribute('aria-hidden');
+  });
 });

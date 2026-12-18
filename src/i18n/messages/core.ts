@@ -25,7 +25,7 @@ export const coreMessages = {
         'Si falta información o encuentras errores, puedes contribuir. Se aceptan sugerencias y feedback para mejorar el contenido.',
       contact: 'Contacto',
       contact_text: 'Si quieres sugerir cambios o reportar contenido:',
-      email: 'Escríbeme a'
+      email: 'Escríbenos a'
     },
     nav: {
       plants: 'Plantas',

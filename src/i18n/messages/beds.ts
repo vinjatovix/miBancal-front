@@ -2,58 +2,85 @@ import { registerMessages } from '../core/registry';
 
 export const bedsMessages = {
   bed: {
-    list: {
-      title: 'Mis bancales',
-      subtitle: 'Organiza y revisa el espacio de tus bancales.',
-      loading: 'Cargando bancales...',
-      error: 'No se han podido cargar tus bancales.',
-      empty_title: 'Todavía no tienes ningún bancal',
-      empty_description:
-        'Crea tu primer bancal para planificar la siembra a escala métrica.',
-      empty_action: 'Crear mi primer bancal',
-      create_action: 'Nuevo bancal',
-      filter_location: 'Filtrar por ubicación',
-      all_locations: 'Todas las ubicaciones'
-    },
-    card: {
-      dimensions: '{width} × {height} × {depth} cm',
-      depth_label: 'Profundidad: {depth} cm',
-      no_location: 'Sin ubicación asignada',
-      view_detail: 'Ver bancal {name}'
-    },
     drawer: {
-      title: 'Nuevo bancal',
-      subtitle:
-        'Introduce las dimensiones reales y asocia el bancal a tu huerto.',
       close: 'Cerrar panel de creación'
     },
     form: {
       name_label: 'Nombre del bancal',
       name_placeholder: 'Ej. Bancal Aromáticas',
       width_label: 'Ancho (cm)',
-      width_placeholder: 'Ej. 120',
       height_label: 'Largo (cm)',
-      height_placeholder: 'Ej. 240',
       depth_label: 'Profundidad de sustrato (cm)',
-      depth_placeholder: 'Ej. 30',
+      depth_plain_label: 'Profundidad (cm)',
       shape_label: 'Forma',
       shape: {
         rectangle: 'Rectangular',
+        rectangle_planter: 'Rectangular (jardinera)',
         circle: 'Redonda',
         unknown: 'Otra forma'
       },
       diameter_label: 'Diámetro (cm)',
-      diameter_placeholder: 'Ej. 60',
       classification_group: 'Tipo y entorno del bancal',
       type_label: 'Tipo de bancal',
+      type_choice: {
+        raised_bed: 'Elevado',
+        in_ground: 'En suelo'
+      },
       environment_label: 'Entorno',
       not_stated: 'Sin indicar',
       location_label: 'Ubicación',
       location_select_placeholder: 'Selecciona una ubicación',
-      location_create_action: 'Crear nueva ubicación',
-      submit: 'Crear bancal',
-      submitting: 'Creando bancal...',
+      submit: 'Crear',
+      submitting: 'Creando…',
       cancel: 'Cancelar',
+      create_error: 'No se ha podido crear. Inténtalo de nuevo.',
+      profiles: {
+        bed: {
+          create_title: 'Nuevo bancal',
+          help: 'Un bancal elevado o en el suelo para cultivar directamente. Las medidas van en centímetros.',
+          name_label: 'Nombre del bancal',
+          name_placeholder: 'Bancal de aromáticas',
+          rectangle: {
+            width_placeholder: '120',
+            height_placeholder: '300',
+            depth_placeholder: '30'
+          },
+          circle: {
+            diameter_placeholder: '120',
+            depth_placeholder: '30'
+          }
+        },
+        container: {
+          create_title: 'Nueva maceta o contenedor',
+          help: 'Una maceta, jardinera o saco con sustrato. Indica la profundidad del sustrato, no la altura de la maceta.',
+          name_label: 'Nombre de la maceta o contenedor',
+          name_placeholder: 'Maceta de albahaca',
+          circle: {
+            diameter_placeholder: '40',
+            depth_placeholder: '35'
+          },
+          rectangle: {
+            width_placeholder: '80',
+            height_placeholder: '20',
+            depth_placeholder: '20'
+          }
+        },
+        seedbed: {
+          create_title: 'Nuevo semillero',
+          help: 'Una bandeja de alveolos para germinar antes de trasplantar. Una bandeja estándar mide 40 × 30 × 8 cm.',
+          name_label: 'Nombre del semillero',
+          name_placeholder: 'Bandeja de tomates',
+          rectangle: {
+            width_placeholder: '40',
+            height_placeholder: '30',
+            depth_placeholder: '8'
+          },
+          circle: {
+            diameter_placeholder: '30',
+            depth_placeholder: '8'
+          }
+        }
+      },
       errors: {
         name_required: 'El nombre del bancal es obligatorio.',
         name_too_long: 'El nombre no puede superar los 200 caracteres.',
@@ -64,7 +91,11 @@ export const bedsMessages = {
         crops_outside_shape:
           'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.',
         shape_overlaps_bed:
-          'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.'
+          'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.',
+        shape_crosses_greenhouse:
+          'La nueva forma cruzaría la pared de un invernadero. Ajusta las medidas o mueve el bancal.',
+        environment_in_greenhouse:
+          'El bancal está dentro de un invernadero, así que su entorno solo puede ser invernadero. Muévelo fuera para cambiarlo.'
       }
     },
     typeValues: {
@@ -99,37 +130,6 @@ export const bedsMessages = {
       deleting: 'Eliminando...',
       success: 'Se ha eliminado el bancal {name}.',
       error: 'No se ha podido eliminar el bancal.'
-    },
-    quick_location: {
-      title: 'Nueva ubicación',
-      subtitle: 'Crea una zona para asociar a tu bancal.',
-      name_label: 'Nombre de la ubicación',
-      name_placeholder: 'Ej. Huerto Norte',
-      latitude_label: 'Latitud (opcional)',
-      latitude_placeholder: 'Ej. 40.4168',
-      longitude_label: 'Longitud (opcional)',
-      longitude_placeholder: 'Ej. -3.7038',
-      submit: 'Guardar ubicación',
-      submitting: 'Guardando...',
-      cancel: 'Cancelar',
-      close: 'Cerrar ventana de ubicación',
-      error_name_required: 'El nombre de la ubicación es obligatorio.',
-      error_name_too_long: 'El nombre no puede superar los 200 caracteres.',
-      error_latitude_invalid: 'La latitud debe ser un número entre -90 y 90.',
-      error_longitude_invalid:
-        'La longitud debe ser un número entre -180 y 180.'
-    },
-    detail: {
-      loading: 'Cargando bancal...',
-      error: 'No se ha podido cargar el bancal.',
-      not_found_title: 'Bancal no encontrado',
-      not_found_description:
-        'El bancal que buscas no existe o ha sido eliminado.',
-      back_to_list: 'Volver a bancales',
-      no_location_title: '{name} no tiene ubicación',
-      no_location_description:
-        'El plan de siembra se edita en el plano de una ubicación. Asigna una ubicación a este bancal para empezar a planificarlo.',
-      assign_location: 'Asignar ubicación'
     },
     technical_header: {
       dimensions_value: '{width} cm × {height} cm'
@@ -198,11 +198,25 @@ export const bedsMessages = {
       empty_action: 'Ir a mis bancales',
       empty_hint:
         'Crea el primer bancal de esta localización para empezar a disponerlo en el plano.',
-      new_bed: 'Nuevo bancal',
+      add_menu: {
+        trigger: 'Añadir',
+        label: 'Añadir al plano',
+        group_growing_spaces: 'Espacios de cultivo',
+        group_structures: 'Estructuras',
+        option: {
+          bed: 'Bancal',
+          container: 'Maceta o contenedor',
+          seedbed: 'Semillero',
+          greenhouse: 'Invernadero'
+        },
+        disabled_dirty:
+          'Guarda o descarta los cambios del plano antes de añadir.',
+        disabled_saving: 'Espera a que termine el guardado del plano.'
+      },
       not_found_title: 'Localización no encontrada',
       not_found_description:
         'La localización que buscas no existe o ha sido eliminada.',
-      back_to_beds: 'Volver a mis bancales',
+      back_to_locations: 'Volver a mis ubicaciones',
       canvas_label: 'Plano a escala de la disposición de bancales de {name}',
       canvas_hint:
         'Usa los controles para acercar, alejar y desplazar el plano.',
@@ -229,6 +243,7 @@ export const bedsMessages = {
       layer_cardinal: 'Orientación cardinal',
       layer_grids: 'Cuadrículas agronómicas',
       floating_actions_label: 'Acciones de selección',
+      actions_menu_trigger: 'Acciones del bancal {name}',
       rotate_cw: 'Girar 90 grados',
       rotate_ccw: 'Girar 90 grados a la izquierda',
       rotate_action: 'Rotar bancal',
@@ -282,8 +297,8 @@ export const bedsMessages = {
       zoom_percent: '{percent}%',
       fit_to_view: 'Encajar en la vista',
       scale_bar_label: 'Escala: {meters} m',
-      tray_title: 'Bancales sin colocar',
-      tray_empty: 'No hay bancales sin colocar.',
+      tray_title: 'Elementos sin colocar',
+      tray_empty: 'No hay elementos sin colocar.',
       tray_place_action: 'Colocar el bancal {name} en el plano',
       unplace_action: 'Devolver {name} a sin colocar',
       manage_plants: 'Gestionar plantas de {name}',
@@ -379,7 +394,85 @@ export const bedsMessages = {
       retire_warning:
         'Puedes deshacer la retirada mientras no guardes. Después es definitiva: si el motivo o el día están mal, tendrás que volver a colocar el cultivo como nuevo.',
       retire_confirm: 'Retirar del bancal',
-      retire_cancel: 'Cancelar'
+      retire_cancel: 'Cancelar',
+      thin_title: 'Aclarar una semilla de {name}',
+      thin_note: 'Queda en el historial como muerta el día que elijas.',
+      thin_day_label: 'Día del aclareo',
+      thin_warning:
+        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.',
+      thin_confirm: 'Aclarar',
+      greenhouse: {
+        layer_label: 'Invernaderos',
+        label: 'Invernadero {name}, {width} × {height} cm',
+        environment_changed_one: 'El bancal «{name}» pasa a «Invernadero».',
+        environment_changed_other:
+          '{count} bancales pasan a «Invernadero»: {names}.',
+        overlap: 'Los invernaderos «{a}» y «{b}» se solapan.',
+        overlap_unnamed:
+          'Dos invernaderos se solapan. Revisa su posición; los cambios siguen pendientes.',
+        wall_crossing:
+          'El bancal «{bed}» cruza la pared del invernadero «{greenhouse}». Mételo entero dentro o sácalo entero fuera.',
+        wall_crossing_unnamed:
+          'Un bancal cruza la pared de un invernadero. Mételo entero dentro o sácalo entero fuera.',
+        more_conflicts_one: 'y 1 conflicto más.',
+        more_conflicts_many: 'y {count} conflictos más.',
+        drag_hint: 'Arrastra la pared o la etiqueta para mover el invernadero.',
+        deselect: 'Deseleccionar invernadero',
+        no_room: 'No hay hueco libre para el invernadero {name}.',
+        actions: {
+          trigger: 'Acciones de {name}',
+          edit: 'Editar',
+          rotate: 'Girar',
+          unplace: 'Sacar del plano',
+          place: 'Colocar',
+          delete: 'Borrar',
+          tray_place: 'Colocar el invernadero {name}',
+          disabled_dirty:
+            'Guarda o descarta los cambios del plano antes de editar o borrar un invernadero.'
+        },
+        tray_badge: 'Invernadero',
+        disabled_saving: 'Espera a que termine el guardado del plano.',
+        created: 'Invernadero «{name}» añadido.',
+        created_unplaced:
+          'Invernadero «{name}» añadido sin colocar: no hay hueco libre en el plano.',
+        not_found: 'El invernadero ya no existe. Hemos recargado el plano.',
+        reload_failed:
+          'Cambios guardados, pero no pudimos actualizar el plano. Recarga la página para verlo al día.',
+        create_unconfirmed:
+          'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.',
+        delete: {
+          title: 'Borrar invernadero',
+          prompt: '¿Borrar el invernadero «{name}»?',
+          beds_one: 'Su bancal se queda donde está, con entorno «Invernadero».',
+          beds_other:
+            'Sus {count} bancales se quedan donde están, con entorno «Invernadero».',
+          confirm: 'Borrar',
+          cancel: 'Cancelar',
+          deleting: 'Borrando…'
+        },
+        form: {
+          create_title: 'Nuevo invernadero',
+          create_submit: 'Crear',
+          edit_title: 'Editar invernadero',
+          edit_submit: 'Guardar',
+          cancel: 'Cancelar',
+          help: 'Una estructura que protege tus bancales. Los bancales que queden dentro pasan a entorno «Invernadero».',
+          name_label: 'Nombre',
+          name_placeholder: 'Invernadero norte',
+          width_label: 'Ancho (cm)',
+          width_placeholder: '600',
+          height_label: 'Largo (cm)',
+          height_placeholder: '300',
+          name_required: 'Escribe un nombre.',
+          name_too_long: 'El nombre admite hasta 100 caracteres.',
+          width_invalid: 'Escribe un ancho mayor que 0.',
+          height_invalid: 'Escribe un largo mayor que 0.',
+          overlap_error:
+            'El invernadero se solaparía con el invernadero «{name}».',
+          boundary_error:
+            'El bancal «{name}» cruzaría la pared del invernadero.'
+        }
+      }
     },
     cardinal: {
       compass_hud_label: 'Brújula y orientación cardinal',

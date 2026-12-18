@@ -31,6 +31,9 @@ function buildProps(
     neighborSnapEnabled: false,
     onToggleNeighborSnap: vi.fn(),
     onExportPdf: vi.fn(),
+    addTriggerRef: { current: null },
+    addBlockedReasonKey: null,
+    onSelectAddOption: vi.fn(),
     ...overrides
   };
 }
@@ -133,36 +136,31 @@ describe('LocationLayoutTopBar snap toggles', () => {
   });
 });
 
-describe('LocationLayoutTopBar new bed action', () => {
-  it('opens bed creation from the top bar in read mode', async () => {
-    const onCreateBed = vi.fn();
-    render(<LocationLayoutTopBar {...buildProps({ onCreateBed })} />);
+describe('LocationLayoutTopBar unified add action', () => {
+  it.each<[string, Partial<LocationLayoutTopBarProps>]>([
+    ['read', { mode: 'read', isPosition: false }],
+    ['position', { mode: 'position', isPosition: true }]
+  ])('renders single "Añadir" button in %s mode', (_mode, modeProps) => {
+    render(<LocationLayoutTopBar {...buildProps(modeProps)} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Nuevo bancal' }));
-
-    expect(onCreateBed).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button', { name: 'Añadir' })).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', { name: 'Añadir invernadero' })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuevo bancal' })).toBeNull();
   });
 
-  it.each<Partial<LocationLayoutTopBarProps>>([
-    { mode: 'position', isPosition: true },
-    { mode: 'plants', isPlanting: true }
-  ])('hides the new bed action in $mode mode', (modeProps) => {
+  it('omits "Añadir" button in plants mode', () => {
     render(
       <LocationLayoutTopBar
-        {...buildProps({ onCreateBed: vi.fn(), ...modeProps })}
+        {...buildProps({ mode: 'plants', isPlanting: true })}
       />
     );
 
+    expect(screen.queryByRole('button', { name: 'Añadir' })).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('omits the new bed action when no handler is given', () => {
-    render(<LocationLayoutTopBar {...buildProps()} />);
-
-    expect(
-      screen.queryByRole('button', { name: 'Nuevo bancal' })
-    ).not.toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Añadir invernadero' })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuevo bancal' })).toBeNull();
   });
 });

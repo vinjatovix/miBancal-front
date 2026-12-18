@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_ACTIVE_GRID_LAYERS } from '../../../../../src/components/beds/visualizer/utils/bedGridConfig';
 import { useLayoutVisibilityControls } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutVisibilityControls';
 import { updateLocation } from '../../../../../src/services/locations.service';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
@@ -46,12 +47,19 @@ describe('useLayoutVisibilityControls', () => {
     vi.clearAllMocks();
   });
 
-  it('exposes default visibility flags', () => {
+  it('starts with dimensions and cardinal orientation hidden', () => {
+    const { result } = renderVisibilityControls();
+    expect(result.current.showDimensions).toBe(false);
+    expect(result.current.showCardinalOrientation).toBe(false);
+    expect(result.current.toolbarProps.showDimensions).toBe(false);
+    expect(result.current.toolbarProps.showCardinalOrientation).toBe(false);
+  });
+
+  it('starts with bed names, plants and the default grids visible', () => {
     const { result } = renderVisibilityControls();
     expect(result.current.showBedNames).toBe(true);
-    expect(result.current.showDimensions).toBe(true);
-    expect(result.current.showCardinalOrientation).toBe(true);
     expect(result.current.showPlants).toBe(true);
+    expect(result.current.activeGridLayers).toEqual(DEFAULT_ACTIVE_GRID_LAYERS);
     expect(result.current.showGrids).toBe(true);
     expect(result.current.effectiveNorthAngle).toBe(10);
     expect(result.current.bedAzimuth).toBeNull();
@@ -79,8 +87,8 @@ describe('useLayoutVisibilityControls', () => {
     act(() => result.current.handleToggleShowCardinalOrientation());
     act(() => result.current.handleToggleShowPlants());
     expect(result.current.showBedNames).toBe(false);
-    expect(result.current.showDimensions).toBe(false);
-    expect(result.current.showCardinalOrientation).toBe(false);
+    expect(result.current.showDimensions).toBe(true);
+    expect(result.current.showCardinalOrientation).toBe(true);
     expect(result.current.showPlants).toBe(false);
   });
 

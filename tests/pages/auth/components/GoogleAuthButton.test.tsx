@@ -120,8 +120,7 @@ describe('GoogleAuthButton', () => {
 
   it('calls onCredential callback when Google SDK triggers response', async () => {
     let capturedCallback:
-      | ((res: { readonly credential: string }) => void)
-      | undefined;
+      ((res: { readonly credential: string }) => void) | undefined;
     window.google!.accounts.id.initialize = vi.fn((config) => {
       capturedCallback = config.callback;
     });

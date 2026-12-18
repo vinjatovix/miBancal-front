@@ -1,8 +1,11 @@
 import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
-import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
+import {
+  isLocalDiscInBed,
+  isLocalPointInBed
+} from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import { spiralCandidates } from '../../../../shared/utils/bedDuplication/spiralCandidates';
 import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
-import { holeMarkRadius } from '../../../../shared/utils/sowingHole/holeMarks';
+import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -13,6 +16,7 @@ import type {
 const SPIRAL_STEP_CM = 1;
 const MARK_GAP_CM = 1;
 const MAX_SPIRAL_RINGS = 24;
+const MARK_DIAMETER_CM = 2 * HOLE_MARK_RADIUS_CM;
 
 function computeGroupCentroid(
   crops: readonly CropPlacementItem[]
@@ -56,7 +60,10 @@ function findHoleDuplicatePositions(
       x: centroid.x + dx,
       y: centroid.y + dy
     };
-    if (!isLocalPointInBed(bed, candidateCenter) || !isClear(candidateCenter)) {
+    if (
+      !isLocalDiscInBed(bed, candidateCenter, HOLE_MARK_RADIUS_CM) ||
+      !isClear(candidateCenter)
+    ) {
       continue;
     }
     const candidatePositions = placeHoleSeeds(candidateCenter, count, isFree);
@@ -89,10 +96,10 @@ export function computeHoleDuplicates(
 
   for (const holeCrops of holes.values()) {
     const centroid = computeGroupCentroid(holeCrops);
-    const markDiameter = 2 * holeMarkRadius(holeCrops[0].vitalRadius);
     const isClearOfMarks = (center: Coordinates): boolean =>
       allPositions.every(
-        (pos) => Math.hypot(pos.x - center.x, pos.y - center.y) >= markDiameter
+        (pos) =>
+          Math.hypot(pos.x - center.x, pos.y - center.y) >= MARK_DIAMETER_CM
       );
     const placedPositions =
       findHoleDuplicatePositions(
@@ -100,7 +107,7 @@ export function computeHoleDuplicates(
         holeCrops.length,
         bed,
         isFree,
-        markDiameter + MARK_GAP_CM,
+        MARK_DIAMETER_CM + MARK_GAP_CM,
         isClearOfMarks
       ) ??
       findHoleDuplicatePositions(

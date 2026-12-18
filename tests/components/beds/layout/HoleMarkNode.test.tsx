@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import HoleMarkNode from '../../../../src/components/beds/layout/HoleMarkNode';
@@ -28,22 +29,46 @@ const sampleMark: HoleMark = {
   crops: [sampleCrop]
 };
 
+const HIT_SQUARE = [
+  { x: -2, y: -2 },
+  { x: 2, y: -2 },
+  { x: 2, y: 2 },
+  { x: -2, y: 2 }
+];
+
+function renderNode(
+  props: Partial<ComponentProps<typeof HoleMarkNode>> = {}
+): ReturnType<typeof render> {
+  return render(
+    <svg>
+      <HoleMarkNode
+        mark={sampleMark}
+        bedId="bed-1"
+        isSingleSelected={false}
+        isGroupMember={false}
+        pxPerCm={10}
+        hitPolygon={HIT_SQUARE}
+        onSelectCrop={vi.fn()}
+        onCropPointerDown={vi.fn()}
+        onCropPointerMove={vi.fn()}
+        onCropPointerUp={vi.fn()}
+        {...props}
+      />
+    </svg>
+  );
+}
+
+function markWith(vitalRadius: number, count: number): HoleMark {
+  return {
+    ...sampleMark,
+    count,
+    crops: [{ ...sampleCrop, vitalRadius }]
+  };
+}
+
 describe('HoleMarkNode', () => {
   it('renders the mark button with accessible label and seed count', () => {
-    render(
-      <svg>
-        <HoleMarkNode
-          mark={sampleMark}
-          bedId="bed-1"
-          isSingleSelected={false}
-          isGroupMember={false}
-          onSelectCrop={vi.fn()}
-          onCropPointerDown={vi.fn()}
-          onCropPointerMove={vi.fn()}
-          onCropPointerUp={vi.fn()}
-        />
-      </svg>
-    );
+    renderNode();
 
     const button = screen.getByRole('button');
 
@@ -53,22 +78,51 @@ describe('HoleMarkNode', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
+  it.each([
+    [2, 1],
+    [30, 1],
+    [2, 5],
+    [30, 5]
+  ])(
+    'draws a 3 cm mark for a vital radius of %s cm and %s seeds',
+    (vitalRadius, count) => {
+      const { container } = renderNode({ mark: markWith(vitalRadius, count) });
+
+      expect(
+        container.querySelector('.hole-mark-node__circle')?.getAttribute('r')
+      ).toBe('1.5');
+    }
+  );
+
+  it('writes the count with a 1.6 cm body from 5 px per cm', () => {
+    const { container } = renderNode({ pxPerCm: 5 });
+
+    expect(
+      container.querySelector('text.hole-mark-node__count')
+    ).toHaveAttribute('font-size', '1.6');
+  });
+
+  it('hides the count below 5 px per cm and keeps the circle', () => {
+    const { container } = renderNode({ pxPerCm: 4 });
+
+    expect(container.querySelector('text')).toBeNull();
+    expect(container.querySelector('.hole-mark-node__circle')).not.toBeNull();
+  });
+
+  it('paints a hit polygon and keeps the count in the accessible name when it is hidden', () => {
+    const { container } = renderNode({ pxPerCm: 1 });
+
+    expect(
+      container.querySelector('polygon.hole-mark-node__hit')
+    ).toHaveAttribute('points', '-2,-2 2,-2 2,2 -2,2');
+    expect(screen.getByRole('button')).toHaveAccessibleName(
+      t('seeds.sowing.mark_aria_label', { count: '3' })
+    );
+  });
+
   it('selects the first crop when clicked', () => {
     const onSelectCrop = vi.fn();
-    render(
-      <svg>
-        <HoleMarkNode
-          mark={sampleMark}
-          bedId="bed-1"
-          isSingleSelected={false}
-          isGroupMember={false}
-          onSelectCrop={onSelectCrop}
-          onCropPointerDown={vi.fn()}
-          onCropPointerMove={vi.fn()}
-          onCropPointerUp={vi.fn()}
-        />
-      </svg>
-    );
+    renderNode({ onSelectCrop });
 
     fireEvent.click(screen.getByRole('button'));
 
@@ -79,20 +133,7 @@ describe('HoleMarkNode', () => {
     'selects the first crop when %s key is pressed',
     (key) => {
       const onSelectCrop = vi.fn();
-      render(
-        <svg>
-          <HoleMarkNode
-            mark={sampleMark}
-            bedId="bed-1"
-            isSingleSelected={false}
-            isGroupMember={false}
-            onSelectCrop={onSelectCrop}
-            onCropPointerDown={vi.fn()}
-            onCropPointerMove={vi.fn()}
-            onCropPointerUp={vi.fn()}
-          />
-        </svg>
-      );
+      renderNode({ onSelectCrop });
 
       fireEvent.keyDown(screen.getByRole('button'), { key });
 
@@ -102,20 +143,7 @@ describe('HoleMarkNode', () => {
 
   it('does not select crop on unrelated key press', () => {
     const onSelectCrop = vi.fn();
-    render(
-      <svg>
-        <HoleMarkNode
-          mark={sampleMark}
-          bedId="bed-1"
-          isSingleSelected={false}
-          isGroupMember={false}
-          onSelectCrop={onSelectCrop}
-          onCropPointerDown={vi.fn()}
-          onCropPointerMove={vi.fn()}
-          onCropPointerUp={vi.fn()}
-        />
-      </svg>
-    );
+    renderNode({ onSelectCrop });
 
     fireEvent.keyDown(screen.getByRole('button'), { key: 'ArrowDown' });
 

@@ -5,8 +5,7 @@ import type { I18nKey } from '../../../i18n/core/types';
 import {
   SIZE_FIELDS_BY_SHAPE,
   type BedFormData,
-  type BedFormShapeKind,
-  type BedSizeField
+  type BedFormShapeKind
 } from '../../../pages/beds/utils/bedFormShape';
 import type { BedFormErrors } from '../../../pages/beds/utils/validateBedForm';
 import Select, {
@@ -14,74 +13,62 @@ import Select, {
 } from '../../../shared/components/Select/Select';
 import {
   isKnownBedShapeKind,
-  KNOWN_BED_SHAPE_KINDS,
   type KnownBedShapeKind
 } from '../../../types/Bed/BedShape';
 import BedEditField from '../BedEditDrawer/BedEditField';
+import type {
+  BedShapeField,
+  DimensionText,
+  GrowingSpaceProfile
+} from './growingSpaceProfiles';
 
 import './bedShapeFields.css';
 
-export type BedShapeField = BedSizeField | 'depth';
-
 export interface BedShapeFieldsProps {
   readonly idPrefix: string;
+  readonly profile: GrowingSpaceProfile;
   readonly values: Pick<BedFormData, 'shapeKind' | BedShapeField>;
   readonly errors: BedFormErrors;
   readonly onShapeKindChange: (kind: KnownBedShapeKind) => void;
   readonly onFieldChange: (field: BedShapeField, value: string) => void;
 }
 
-interface DimensionFieldConfig {
-  readonly labelKey: I18nKey;
-  readonly placeholderKey: I18nKey;
-}
+const UNKNOWN_SHAPE_LABEL: I18nKey = 'bed.form.shape.unknown';
 
-const DIMENSION_FIELDS: Readonly<Record<BedShapeField, DimensionFieldConfig>> =
-  {
-    width: {
-      labelKey: 'bed.form.width_label',
-      placeholderKey: 'bed.form.width_placeholder'
-    },
-    height: {
-      labelKey: 'bed.form.height_label',
-      placeholderKey: 'bed.form.height_placeholder'
-    },
-    diameter: {
-      labelKey: 'bed.form.diameter_label',
-      placeholderKey: 'bed.form.diameter_placeholder'
-    },
-    depth: {
-      labelKey: 'bed.form.depth_label',
-      placeholderKey: 'bed.form.depth_placeholder'
-    }
-  };
-
-const SHAPE_LABELS: Readonly<Record<BedFormShapeKind, I18nKey>> = {
-  rectangle: 'bed.form.shape.rectangle',
-  circle: 'bed.form.shape.circle',
-  unknown: 'bed.form.shape.unknown'
-};
-
-function shapeOptions(current: BedFormShapeKind): readonly SelectOption[] {
-  const known = KNOWN_BED_SHAPE_KINDS.map((kind) => ({
+function shapeOptions(
+  profile: GrowingSpaceProfile,
+  current: BedFormShapeKind
+): readonly SelectOption[] {
+  const known = profile.shapeOrder.map((kind) => ({
     value: kind,
-    label: t(SHAPE_LABELS[kind])
+    label: t(profile.shapeLabelKeys[kind])
   }));
   if (isKnownBedShapeKind(current)) return known;
   return [
-    { value: current, label: t(SHAPE_LABELS[current]), disabled: true },
+    { value: current, label: t(UNKNOWN_SHAPE_LABEL), disabled: true },
     ...known
+  ];
+}
+
+function dimensionTexts(
+  profile: GrowingSpaceProfile,
+  shapeKind: BedFormShapeKind
+): Readonly<Partial<Record<BedShapeField, DimensionText>>> {
+  return profile.dimensions[
+    isKnownBedShapeKind(shapeKind) ? shapeKind : 'rectangle'
   ];
 }
 
 export default function BedShapeFields({
   idPrefix,
+  profile,
   values,
   errors,
   onShapeKindChange,
   onFieldChange
 }: BedShapeFieldsProps): ReactElement {
   const shapeId = `${idPrefix}-shape`;
+  const texts = dimensionTexts(profile, values.shapeKind);
   const fields: readonly BedShapeField[] = [
     ...SIZE_FIELDS_BY_SHAPE[values.shapeKind],
     'depth'
@@ -97,7 +84,7 @@ export default function BedShapeFields({
           id={shapeId}
           value={values.shapeKind}
           isInvalid={Boolean(errors.shapeKind)}
-          options={shapeOptions(values.shapeKind)}
+          options={shapeOptions(profile, values.shapeKind)}
           onChange={(event) => {
             const next = event.target.value;
             if (isKnownBedShapeKind(next)) onShapeKindChange(next);
@@ -110,18 +97,22 @@ export default function BedShapeFields({
         )}
       </div>
       <div className="bed-shape-fields__dimensions">
-        {fields.map((field) => (
-          <BedEditField
-            key={field}
-            id={`${idPrefix}-${field}`}
-            type="number"
-            labelKey={DIMENSION_FIELDS[field].labelKey}
-            placeholderKey={DIMENSION_FIELDS[field].placeholderKey}
-            value={values[field]}
-            error={errors[field]}
-            onChange={(value) => onFieldChange(field, value)}
-          />
-        ))}
+        {fields.map((field) => {
+          const text = texts[field];
+          if (!text) return null;
+          return (
+            <BedEditField
+              key={field}
+              id={`${idPrefix}-${field}`}
+              type="number"
+              labelKey={text.labelKey}
+              placeholderKey={text.placeholderKey}
+              value={values[field]}
+              error={errors[field]}
+              onChange={(value) => onFieldChange(field, value)}
+            />
+          );
+        })}
       </div>
     </div>
   );

@@ -46,3 +46,25 @@ describe('circleGeometry', () => {
     });
   });
 });
+
+describe('circleGeometry.containsLocalDisc', () => {
+  const ROUND_BED = { width: 40, height: 40 };
+
+  it('contains a 1.5 cm disc at its centre', () => {
+    expect(
+      circleGeometry.containsLocalDisc(ROUND_BED, { x: 20, y: 20 }, 1.5)
+    ).toBe(true);
+  });
+
+  it('contains a 1.5 cm disc 18.5 cm away from its centre', () => {
+    expect(
+      circleGeometry.containsLocalDisc(ROUND_BED, { x: 38.5, y: 20 }, 1.5)
+    ).toBe(true);
+  });
+
+  it('does not contain a 1.5 cm disc 19 cm away from its centre', () => {
+    expect(
+      circleGeometry.containsLocalDisc(ROUND_BED, { x: 39, y: 20 }, 1.5)
+    ).toBe(false);
+  });
+});

@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.1.0](https://github.com/vinjatovix/miBancal-front/compare/v1.0.0...v1.1.0) (2026-12-18)
+
+
+### Features
+
+* **beds:** adapt the bed edit form to the selected bed type ([75bcb99](https://github.com/vinjatovix/miBancal-front/commit/75bcb999e9e5fca69c9a5d30f6d36ff2af08ddb6))
+* **beds:** show the seedbed sowing controls in the side column ([5108bc2](https://github.com/vinjatovix/miBancal-front/commit/5108bc244d4ea844e9e7e67200565a9dbada8615))
+* **locations:** add profiles, add panel shell and add glyph for the layout ([066f05a](https://github.com/vinjatovix/miBancal-front/commit/066f05ac5dbe46018c253c938df27d7da90ad756))
+* **locations:** create beds, containers and seedbeds from the layout panel ([6c42414](https://github.com/vinjatovix/miBancal-front/commit/6c42414b66061a54fb1202a310bc7d6a0f336979))
+* **locations:** create greenhouses from the layout side panel ([c8c6f10](https://github.com/vinjatovix/miBancal-front/commit/c8c6f1073145976946e576b00d198c525a4a5fec))
+* **locations:** create greenhouses from the location layout ([8905de5](https://github.com/vinjatovix/miBancal-front/commit/8905de59eca2f1eee763e4f91d3992b3c7c94ea4))
+* **locations:** rename, resize and delete greenhouses ([8456489](https://github.com/vinjatovix/miBancal-front/commit/8456489e8077ef1cac963b121d872cb772ae13f7))
+* **locations:** replace layout add buttons with a single add menu ([55a5152](https://github.com/vinjatovix/miBancal-front/commit/55a51521933177173e1ccdca115951a6b44484d6))
+* **locations:** save the layout with beds and greenhouses in one request ([2ea7f4a](https://github.com/vinjatovix/miBancal-front/commit/2ea7f4a46dc7c8398d70f604f741809f1db2623a))
+
+
+### Bug Fixes
+
+* **app:** fail mutations immediately when the browser is offline ([5688302](https://github.com/vinjatovix/miBancal-front/commit/5688302a2ceea2516ba3189bc570ac537a335515))
+* **beds:** draw sowing holes as fixed 3 cm marks ([046e622](https://github.com/vinjatovix/miBancal-front/commit/046e622f02ac433fc5a6753218a57b7c3a15863f))
+* **beds:** keep the view centre fixed when zooming with the buttons ([c78f254](https://github.com/vinjatovix/miBancal-front/commit/c78f254a3f981b89d5d22fb20dc358972810a22e))
+* **beds:** name the hole seed actions after what happened ([92c9490](https://github.com/vinjatovix/miBancal-front/commit/92c94902091c8f3c721aa6bc04f3b0915374fb7c))
+* **beds:** open the selected bed actions from a menu next to the bed ([67e82ad](https://github.com/vinjatovix/miBancal-front/commit/67e82ad46991c34a7587f536eacb614c9f1f19ea))
+* **beds:** zoom into small seedbeds and sow next to existing holes ([44523e4](https://github.com/vinjatovix/miBancal-front/commit/44523e418fda10c1059361d779788375289f75ac))
+* **home:** invite to write to the team in plural ([28eb1b1](https://github.com/vinjatovix/miBancal-front/commit/28eb1b193bbee19cbbf484d6e54dd28dcaee52d6))
+* **locations:** discard pending layout changes when leaving the tab ([38a5efe](https://github.com/vinjatovix/miBancal-front/commit/38a5efe0c1a25e25ad50e05fc58f1e32dd15c352))
+* **locations:** keep the botanical catalog open on desktop ([24d7333](https://github.com/vinjatovix/miBancal-front/commit/24d7333c5f7a255e9060cad92b6c3ea254e9e7b1))
+* **locations:** keep the location form actions visible while scrolling ([7d187ca](https://github.com/vinjatovix/miBancal-front/commit/7d187ca6e8a835f16e1865874d903d9f3f796825))
+* **locations:** open the layout without dimensions and orientation ([68e25e1](https://github.com/vinjatovix/miBancal-front/commit/68e25e1abb41becab9df0c09b85f201adbfcd9a6))
+* **locations:** read locations without north angle or coordinates ([3eeb4be](https://github.com/vinjatovix/miBancal-front/commit/3eeb4be9004df987e826157ed0ee1765ef2d0967))
+* **locations:** type the layout location version sent by the api ([6b1cf33](https://github.com/vinjatovix/miBancal-front/commit/6b1cf337af89da12dec387d2ac0b1d51431ab9a3))
+
 ## 1.0.0 (2026-12-15)
 
 

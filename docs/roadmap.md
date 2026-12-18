@@ -787,16 +787,18 @@ completa:
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
 > - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
+> - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
 
-| It. | Título                                | Estado  | Especificaciones / Evidencia                                                                                                                            |
-| --- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha   | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
-| 2   | Rosa de los vientos y orientación     | Hecha   | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
-| 3   | Emplazamiento de plantas y colisiones | Hecha   | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
-| 4   | Red espacial de relaciones ecológicas | Hecha   | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
-| 5   | Exportación técnica del plano a PDF   | Hecha   | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
-| 6   | Rotación de cultivos (6a, 6b y 6c)    | Parcial | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
-| 7   | Plano con número fijo de peticiones   | Hecha   | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
+| It. | Título                                | Estado    | Especificaciones / Evidencia                                                                                                                            |
+| --- | ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lienzo métrico, cotas y cuadrículas   | Hecha     | Spec 043 (`043-garden-bed-visualizer`): lienzo SVG a escala real, cotas exteriores acotadas, cuadrículas SFG (30x30, 10 cm, 1 cm) y zoom/pan.           |
+| 2   | Rosa de los vientos y orientación     | Hecha     | Spec 044 (`044-bed-cardinal-orientation`): HUD de brújula interactivo (`CompassHud`), orientación magnética Norte y azimut en grados.                   |
+| 3   | Emplazamiento de plantas y colisiones | Hecha     | Specs 045, 046, 047 y 048: paleta de plantas, radios botánicos, motor euclidiano (`cropCollision`), brochas de siembra múltiple y modelo de tres modos. |
+| 4   | Red espacial de relaciones ecológicas | Hecha     | Spec 049 (`049-bed-crop-associations`): matriz botánica en memoria, líneas verdes/rojas en vivo, cero peticiones al arrastrar y modal de inspección.    |
+| 5   | Exportación técnica del plano a PDF   | Hecha     | Spec 050 (`050-bed-pdf-export`): exportación vectorial imprimible con cotas, orientación Norte y leyenda técnica con especies y ejemplares.             |
+| 6   | Rotación de cultivos (6a, 6b y 6c)    | Parcial   | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
+| 7   | Plano con número fijo de peticiones   | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
+| 8   | Alta múltiple de espacios de cultivo  | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
 
 ## Objetivo final
 
@@ -815,6 +817,7 @@ La solución se completa con herramientas profesionales de gestión sobre el ter
 - Iteración 5 (Exportación técnica a PDF) depende de la Iteración 1 (opcionalmente incluye capas de 2 y 3 si están presentes).
 - Iteración 6 (Comparador de temporadas en pantalla dividida) depende de la Iteración 3.
 - Iteración 7 (Plano con número fijo de peticiones) depende de la Iteración 4 y de los filtros `in` del backend.
+- Iteración 8 (Alta múltiple de espacios de cultivo) depende de la spec 082 y de un alta atómica de varios espacios en el backend.
 
 ---
 
@@ -1163,6 +1166,63 @@ relaciones del plano no pide include, porque los nombres ya vienen de los cultiv
 planta y la página de relaciones siguen igual. Guardar la siembra refresca los cultivos de la
 ubicación sin volver a pedir plantas ni relaciones ya cargadas. Un test de integración cuenta las
 peticiones al entrar en una ubicación de ejemplo y falla si se pasa del presupuesto.
+```
+
+## Iteración 8: Alta múltiple de espacios de cultivo
+
+- **Estado (2026-12-18)**: pendiente, a la espera del backend. Es una propuesta del front surgida
+  en la spec 082 (`082-layout-unified-add-menu`). La petición al back aún no se ha enviado.
+- **Valor entregado**: crear 10 macetas iguales cuesta un solo envío del formulario, no 10.
+- **Situación de partida** (código a 2026-12-18):
+  - El panel de alta del plano (`GrowingSpaceCreateForm`) crea un solo bancal, maceta o semillero
+    con `POST /api/v1/beds`. `CreateBedRequest` no admite posición: el espacio queda en la bandeja
+    de «sin colocar».
+  - `POST /api/v1/beds/{id}/copies` ya crea de 1 a 20 copias de forma atómica y las nombra
+    «<nombre> N» con el N más bajo libre, pero exige `position` en cada copia. El front solo lo usa
+    para duplicar un bancal ya colocado (`useBedDuplication` y `findCopyPlacements`).
+  - Hacerlo solo en el front, con N altas en bucle, no es atómico: un fallo a mitad deja parte de
+    los espacios creados. Además obliga a copiar en el cliente la regla de nombres del servidor y
+    lanza N recargas del plano.
+- **Petición al back**:
+  - Crear de 1 a 20 espacios iguales en una sola operación atómica: o se crean todos o ninguno, y
+    el plano no cambia.
+  - Opción A (preferida por el front): `POST /api/v1/beds` acepta una lista de ids generados por
+    el cliente, como `copies[].id`, y crea un espacio por id con los mismos datos.
+  - Opción B: `position` opcional en `POST /api/v1/beds/{id}/copies`, para copiar un espacio sin
+    colocar. El front haría un alta y luego las copias: son 2 peticiones y el alta deja de ser
+    atómica.
+  - Nombres con la misma regla que las copias: el primero lleva el nombre escrito y el resto
+    «<nombre> N». Respuesta: los espacios creados en el orden de la petición, como `/copies`.
+  - Pregunta abierta: si cada elemento puede llevar posición opcional, el front puede colocarlos
+    solos en el plano con `findCopyPlacements` en vez de dejarlos en la bandeja.
+- **Definition of Done**:
+  - Los formularios de «Bancal», «Maceta o contenedor» y «Semillero» tienen un campo «Cantidad»
+    de 1 a 20, con 1 al abrir. «Invernadero» queda fuera.
+  - Con cantidad N, una sola petición crea los N espacios. Si falla, no se crea ninguno y el
+    formulario conserva los datos y muestra el error.
+  - El front no calcula los nombres: usa los que devuelve el servidor.
+  - Tras el alta hay una sola recarga de bancales y plano.
+  - Queda decidido en `/speckit.clarify` si los espacios van a la bandeja o se colocan solos.
+  - Tests de contrato contra el esquema nuevo y CI en verde.
+- **Dependencias**: spec 082 (panel de alta del plano) y backend.
+- **Riesgos**:
+  - Colocar 20 espacios a mano desde la bandeja sigue siendo pesado. Para colocarlos solos, la
+    petición al back tiene que admitir posición por elemento.
+  - Si el back elige la opción B, hay que diseñar el aviso de alta parcial («Se han creado 3 de
+    10»).
+- **Prompt para /speckit.specify**:
+
+```
+Quien cultiva suele tener varias macetas, semilleros o bancales iguales, pero el panel de alta del
+plano de una ubicación crea uno cada vez: para 10 macetas hay que abrir y rellenar el formulario
+10 veces. Por qué: es repetitivo y hace que se abandone el plano. Resultado esperado: los
+formularios de «Bancal», «Maceta o contenedor» y «Semillero» tienen un campo «Cantidad» de 1 a
+20, con 1 al abrir. Con cantidad N, un solo envío crea N espacios iguales en una única operación
+atómica del backend: o se crean todos o ninguno. Si falla, el formulario conserva los datos y
+explica el error. Los nombres los pone el servidor con la misma regla que al duplicar: el primero
+con el nombre escrito y el resto «<nombre> N». Tras crear, el plano se recarga una sola vez y
+los espacios aparecen donde decida la aclaración: en la bandeja de sin colocar o colocados solos
+en el plano sin solaparse, como las copias al duplicar. El formulario de «Invernadero» no cambia.
 ```
 
 ---

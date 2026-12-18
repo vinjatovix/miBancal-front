@@ -64,6 +64,11 @@ describe('ROUTE_CATALOG', () => {
     expect(sorted(patterns)).toEqual(sorted([...new Set(routerPaths)]));
   });
 
+  it('leaves out the old beds list and detail routes', () => {
+    expect(patterns).not.toContain('/beds');
+    expect(patterns).not.toContain('/beds/:id');
+  });
+
   it('declares every pattern once', () => {
     expect(new Set(patterns).size).toBe(patterns.length);
   });

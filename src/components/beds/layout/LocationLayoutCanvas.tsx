@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -9,7 +8,9 @@ import {
   type PointerEvent
 } from 'react';
 
-import FloatingObjectActions from './FloatingObjectActions';
+import LayoutSelectionActionsMenu from './LayoutSelectionActionsMenu';
+import type { BedAction } from './bedActionItems';
+import { selectionMenu } from './utils/layoutSelectionMenu';
 import LayoutBedDimensions from './LayoutBedDimensions';
 import LayoutBedCardinalEdgeLabels from './LayoutBedCardinalEdgeLabels';
 import LocationCropsLayer from './LocationCropsLayer';
@@ -23,6 +24,10 @@ import {
 } from './utils/plantPlacementGeometry';
 import { resolveCropAtPoint } from './utils/touchSelection';
 import {
+  layoutMaxZoom,
+  viewBoxPixelScale
+} from './utils/layoutScreenProjection';
+import {
   calculateNetAzimuth,
   getBedEdgeCardinals
 } from './utils/cardinalGeometry';
@@ -31,11 +36,12 @@ import type { BedViewportState } from '../visualizer/hooks/useBedViewport';
 import type { ActiveGridLayers } from '../visualizer/utils/bedGridConfig';
 import {
   bedCenter,
-  bedFootprint,
   effectiveRotation
 } from '../../../shared/utils/bedShape/bedShapeGeometry';
-import { footprintAabb } from '../../../shared/utils/bedShape/footprintOverlap';
 import LayoutBedShape from './LayoutBedShape';
+import LayoutGreenhouseLayer, {
+  type GreenhouseLayerHandlers
+} from './LayoutGreenhouseLayer';
 import {
   canRotateBed,
   layoutBedLabel,
@@ -48,7 +54,11 @@ import {
 } from './utils/layoutGeometry';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import { moveThresholdForPointerType } from './utils/pointerThreshold';
-import type { AnchorPoint, LayoutMode, ResolvedBed } from './utils/layoutTypes';
+import type {
+  LayoutMode,
+  ResolvedBed,
+  ResolvedGreenhouse
+} from './utils/layoutTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import type {
   BrushCandidatePosition,
@@ -68,6 +78,12 @@ import './locationLayoutCanvas.css';
 
 export interface LocationLayoutCanvasProps {
   readonly beds: readonly ResolvedBed[];
+  readonly greenhouses?: readonly ResolvedGreenhouse[];
+  readonly conflictingGreenhouseIds?: readonly string[];
+  readonly selectedGreenhouseId?: string | null;
+  readonly greenhouseHandlers?: GreenhouseLayerHandlers;
+  readonly onSurfaceTap?: (global: Point) => void;
+  readonly greenhouseActions?: readonly BedAction[];
   readonly overlappingBedIds?: readonly string[];
   readonly viewBox: string;
   readonly label: string;
@@ -92,6 +108,7 @@ export interface LocationLayoutCanvasProps {
   readonly selectedCropId?: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly toolMode?: PlantingToolMode;
+  readonly isSowing?: boolean;
   readonly brushDirectrix?: BrushDirectrix | null;
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
@@ -186,6 +203,12 @@ function floorBounds(
 
 export default function LocationLayoutCanvas({
   beds,
+  greenhouses = [],
+  conflictingGreenhouseIds = [],
+  selectedGreenhouseId = null,
+  greenhouseHandlers,
+  onSurfaceTap,
+  greenhouseActions,
   overlappingBedIds = [],
   viewBox,
   label,
@@ -210,6 +233,7 @@ export default function LocationLayoutCanvas({
   selectedCropId = null,
   selectedCropIds = new Set<string>(),
   toolMode = 'plant-single',
+  isSowing = false,
   brushDirectrix = null,
   brushCandidates = [],
   isBrushDrawing = false,
@@ -311,6 +335,12 @@ export default function LocationLayoutCanvas({
     return () => observer.disconnect();
   }, []);
 
+  const basePxPerCm = viewBoxPixelScale(viewBox, containerSize);
+  const { setMaxZoom } = viewport;
+  useEffect(() => {
+    setMaxZoom(layoutMaxZoom(basePxPerCm));
+  }, [setMaxZoom, basePxPerCm]);
+
   useEffect(() => {
     return () => {
       if (hoverTimerRef.current !== null) {
@@ -369,57 +399,26 @@ export default function LocationLayoutCanvas({
     setCropTooltip(null);
   };
 
-  const { bedAnchor, bedAnchorPlacement } = useMemo<{
-    readonly bedAnchor: AnchorPoint | null;
-    readonly bedAnchorPlacement: 'above' | 'below';
-  }>(() => {
-    if (!showBedActions || !selectedId) {
-      return { bedAnchor: null, bedAnchorPlacement: 'above' };
-    }
-    const bed = beds.find((b) => b.id === selectedId);
-    if (!bed) {
-      return { bedAnchor: null, bedAnchorPlacement: 'above' };
-    }
-
-    const { minY, maxY } = footprintAabb(bedFootprint(bed));
-    const center = bedCenter(bed);
-    const vbCenter = viewBoxCenter(viewBox);
-    const bounds = viewBoxBounds(viewBox);
-    const vw = bounds ? bounds.maxX - bounds.minX : 1000;
-
-    const svgWidth = containerSize.width;
-    const svgHeight = containerSize.height;
-    const scale = (svgWidth / vw) * viewport.zoom;
-
-    const screenX =
-      svgWidth / 2 + viewport.panX + (center.x - vbCenter.x) * scale;
-    const screenTopY =
-      svgHeight / 2 + viewport.panY + (minY - vbCenter.y) * scale;
-    const screenBottomY =
-      svgHeight / 2 + viewport.panY + (maxY - vbCenter.y) * scale;
-
-    const placeBelow = screenTopY < 64;
-    const clampedX = Math.max(
-      110,
-      Math.min(svgWidth - 110, Math.round(screenX))
-    );
-    const y = placeBelow ? Math.round(screenBottomY) : Math.round(screenTopY);
-
-    return {
-      bedAnchor: { x: clampedX, y },
-      bedAnchorPlacement: placeBelow ? 'below' : 'above'
-    };
-  }, [
+  const selectedMenu = selectionMenu({
+    selectedBed,
+    selectedGreenhouse: greenhouses.find(
+      (item) => item.id === selectedGreenhouseId
+    ),
+    interactive,
     showBedActions,
-    selectedId,
-    beds,
-    viewBox,
-    containerSize.width,
-    containerSize.height,
-    viewport.zoom,
-    viewport.panX,
-    viewport.panY
-  ]);
+    greenhouseActions,
+    bedHandlers: {
+      onRotate: canRotateBed(selectedBed)
+        ? () => onBedRotate?.(selectedBed.id, 90)
+        : undefined,
+      onUnplace: onBedUnplace,
+      onEdit: onBedEdit,
+      onDelete: onBedDelete,
+      onDuplicateBed: onBedDuplicate,
+      duplicateBedDisabledReason: bedDuplicateDisabledReason,
+      onViewAnomalies: onBedViewAnomalies
+    }
+  });
 
   const clientToGlobal = (clientX: number, clientY: number): Point | null => {
     const group = transformGroupRef.current;
@@ -620,6 +619,8 @@ export default function LocationLayoutCanvas({
       return;
     }
     onDeselect?.();
+    const global = interactive && clientToGlobal(event.clientX, event.clientY);
+    if (global) onSurfaceTap?.(global);
   };
 
   const handleSurfacePointerUp = (event: PointerEvent<SVGSVGElement>): void => {
@@ -629,6 +630,7 @@ export default function LocationLayoutCanvas({
     }
     finishSurfaceTapUp(event);
   };
+  const pxPerCm = basePxPerCm * viewport.zoom;
   const center = viewBoxCenter(viewBox);
   const transform = `translate(${viewport.panX}, ${viewport.panY}) translate(${center.x}, ${center.y}) scale(${viewport.zoom}) translate(${-center.x}, ${-center.y})`;
 
@@ -781,6 +783,14 @@ export default function LocationLayoutCanvas({
               pointerEvents="none"
             />
           )}
+          <LayoutGreenhouseLayer
+            greenhouses={greenhouses}
+            interactive={mode === 'position'}
+            selectedId={selectedGreenhouseId}
+            conflictingIds={conflictingGreenhouseIds}
+            pxPerCm={pxPerCm}
+            {...greenhouseHandlers}
+          />
           {beds.map((bed) => {
             const center = bedCenter(bed);
             const isSelected = bed.id === selectedId;
@@ -886,6 +896,7 @@ export default function LocationLayoutCanvas({
             <LocationCropsLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
               decorative
             />
           )}
@@ -893,6 +904,7 @@ export default function LocationLayoutCanvas({
             <LocationCropsLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
               onInspectCrop={onInspectCrop}
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
               onCropHoverEnter={handleCropHoverEnter}
@@ -904,6 +916,8 @@ export default function LocationLayoutCanvas({
             <LocationPlacementLayer
               beds={beds}
               cropsByBed={cropsByBed}
+              pxPerCm={pxPerCm}
+              isSowing={isSowing}
               selectedCropId={selectedCropId}
               selectedCropIds={selectedCropIds}
               preview={placementPreview}
@@ -925,31 +939,21 @@ export default function LocationLayoutCanvas({
           )}
         </g>
       </svg>
-      {showBedActions &&
-        selectedId &&
-        bedAnchor &&
-        !isDraggingBed &&
-        !isMobile && (
-          <FloatingObjectActions
-            anchor={bedAnchor}
-            kind="bed"
-            placement={bedAnchorPlacement}
-            {...(interactive
-              ? {
-                  onRotate: canRotateBed(selectedBed)
-                    ? () => onBedRotate?.(selectedId, 90)
-                    : undefined,
-                  onUnplace: onBedUnplace,
-                  onEdit: onBedEdit,
-                  onDelete: onBedDelete,
-                  onDuplicateBed: onBedDuplicate,
-                  duplicateBedDisabledReason: bedDuplicateDisabledReason
-                }
-              : {})}
-            onViewAnomalies={onBedViewAnomalies}
-            disabled={bedActionsDisabled}
-          />
-        )}
+      {selectedMenu && !isDraggingBed && !isMobile && (
+        <LayoutSelectionActionsMenu
+          key={selectedMenu.key}
+          placement={selectedMenu.placement}
+          itemName={selectedMenu.itemName}
+          actions={selectedMenu.actions}
+          triggerLabel={selectedMenu.triggerLabel}
+          viewBox={viewBox}
+          container={containerSize}
+          zoom={viewport.zoom}
+          panX={viewport.panX}
+          panY={viewport.panY}
+          disabled={bedActionsDisabled}
+        />
+      )}
       {showCrops && cropTooltip && (
         <div
           className="location-layout-canvas__crop-tooltip"

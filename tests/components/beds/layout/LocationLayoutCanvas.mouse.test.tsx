@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutCanvas from '../../../../src/components/beds/layout/LocationLayoutCanvas';
 import type { BedViewportState } from '../../../../src/components/beds/visualizer/hooks/useBedViewport';
-import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
+import type {
+  ResolvedBed,
+  ResolvedGreenhouse
+} from '../../../../src/components/beds/layout/utils/layoutTypes';
 import '../../../../src/i18n/messages/seeds';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -23,7 +26,8 @@ function buildViewport(): BedViewportState {
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
-    onWheel: vi.fn()
+    onWheel: vi.fn(),
+    setMaxZoom: vi.fn()
   };
 }
 
@@ -94,7 +98,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -130,7 +134,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.pointerDown(bed, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -170,7 +174,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
       />
     );
 
-    const bed = screen.getByRole('button', { name: /Tomates/ });
+    const bed = screen.getByRole('button', { name: /^Bancal Tomates,/ });
     fireEvent.keyDown(bed, { key: 'ArrowRight' });
 
     expect(onBedMove).toHaveBeenCalledWith('bed-1', 5, 0);
@@ -373,5 +377,145 @@ describe('LocationLayoutCanvas crop press threshold', () => {
     fireEvent.pointerMove(mark, at(50, 25));
 
     expect(onMarqueePointerMove).toHaveBeenCalledWith({ x: 50, y: 25 }, false);
+  });
+});
+
+const GREENHOUSE: ResolvedGreenhouse = {
+  id: 'gh-1',
+  name: 'Norte',
+  width: 600,
+  height: 300,
+  position: { x: 0, y: 0 },
+  rotation: 0
+};
+
+function greenhouseParts(container: HTMLElement) {
+  const interior = container.querySelector('.layout-greenhouse__interior');
+  const wall = container.querySelector('.layout-greenhouse__wall-hit');
+  const svg = container.querySelector('svg');
+  if (!interior || !wall || !svg) throw new Error('greenhouse not drawn');
+  return { interior, wall, svg };
+}
+
+describe('LocationLayoutCanvas greenhouses', () => {
+  useIdentityScreenCoordinates();
+
+  function renderGreenhouse(
+    props: Partial<Parameters<typeof LocationLayoutCanvas>[0]> = {}
+  ) {
+    const viewport = buildViewport();
+    const greenhouseHandlers = {
+      onSelect: vi.fn(),
+      onRotate: vi.fn(),
+      onDragStart: vi.fn(),
+      onDragMove: vi.fn(),
+      onDragEnd: vi.fn()
+    };
+    const onSurfaceTap = vi.fn();
+    const onDeselect = vi.fn();
+    const view = render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        greenhouses={[GREENHOUSE]}
+        viewBox="0 0 800 400"
+        label="Layout"
+        mode="position"
+        viewport={viewport}
+        greenhouseHandlers={greenhouseHandlers}
+        onSurfaceTap={onSurfaceTap}
+        onDeselect={onDeselect}
+        {...props}
+      />
+    );
+    return {
+      ...view,
+      viewport,
+      greenhouseHandlers,
+      onSurfaceTap,
+      onDeselect,
+      ...greenhouseParts(view.container)
+    };
+  }
+
+  const mouse = { pointerId: 1, pointerType: 'mouse' } as const;
+
+  it('pans the view when dragging from the free interior and does not move the greenhouse', () => {
+    const { interior, viewport, greenhouseHandlers } = renderGreenhouse();
+
+    fireEvent.pointerDown(interior, { ...mouse, clientX: 300, clientY: 150 });
+    fireEvent.pointerMove(interior, { ...mouse, clientX: 340, clientY: 150 });
+
+    expect(viewport.onPointerDown).toHaveBeenCalled();
+    expect(viewport.onPointerMove).toHaveBeenCalled();
+    expect(greenhouseHandlers.onDragStart).not.toHaveBeenCalled();
+    expect(greenhouseHandlers.onDragMove).not.toHaveBeenCalled();
+  });
+
+  it('moves the greenhouse when dragging from its wall', () => {
+    const { wall, viewport, greenhouseHandlers } = renderGreenhouse();
+
+    fireEvent.pointerDown(wall, { ...mouse, clientX: 0, clientY: 100 });
+    fireEvent.pointerMove(wall, { ...mouse, clientX: 40, clientY: 100 });
+    fireEvent.pointerUp(wall, { ...mouse, clientX: 40, clientY: 100 });
+
+    expect(greenhouseHandlers.onDragStart).toHaveBeenCalledWith(
+      'gh-1',
+      'mouse'
+    );
+    expect(greenhouseHandlers.onDragMove).toHaveBeenCalledWith(40, 0);
+    expect(greenhouseHandlers.onDragEnd).toHaveBeenCalledTimes(1);
+    expect(viewport.onPointerDown).not.toHaveBeenCalled();
+  });
+
+  it('converts the wall drag to centimetres with the real screen scale', () => {
+    const { wall, greenhouseHandlers } = renderGreenhouse({
+      viewBox: '0 0 1600 800'
+    });
+
+    fireEvent.pointerDown(wall, { ...mouse, clientX: 0, clientY: 100 });
+    fireEvent.pointerMove(wall, { ...mouse, clientX: 40, clientY: 100 });
+
+    expect(greenhouseHandlers.onDragMove).toHaveBeenCalledWith(80, 0);
+  });
+
+  it('reports the plan point of a short tap on the free interior', () => {
+    const { interior, svg, onSurfaceTap, onDeselect } = renderGreenhouse();
+
+    fireEvent.pointerDown(interior, { ...mouse, clientX: 300, clientY: 150 });
+    fireEvent.pointerUp(svg, { ...mouse, clientX: 301, clientY: 150 });
+
+    expect(onDeselect).toHaveBeenCalledTimes(1);
+    expect(onSurfaceTap).toHaveBeenCalledExactlyOnceWith({ x: 301, y: 150 });
+  });
+
+  it('does not report a tap that moved past the threshold', () => {
+    const { interior, svg, onSurfaceTap } = renderGreenhouse();
+
+    fireEvent.pointerDown(interior, { ...mouse, clientX: 300, clientY: 150 });
+    fireEvent.pointerUp(svg, { ...mouse, clientX: 360, clientY: 150 });
+
+    expect(onSurfaceTap).not.toHaveBeenCalled();
+  });
+
+  it('does not select a greenhouse with a short tap in planting mode', () => {
+    const { interior, svg, onSurfaceTap } = renderGreenhouse({
+      mode: 'plants'
+    });
+
+    fireEvent.pointerDown(interior, { ...mouse, clientX: 300, clientY: 150 });
+    fireEvent.pointerUp(svg, { ...mouse, clientX: 300, clientY: 150 });
+
+    expect(onSurfaceTap).not.toHaveBeenCalled();
+  });
+
+  it('marks a bed that conflicts with a wall as overlapping', () => {
+    const { container } = renderGreenhouse({ overlappingBedIds: ['bed-1'] });
+
+    expect(container.querySelector('[data-bed-id="bed-1"]')).toHaveClass(
+      'location-layout-canvas__bed--overlapping'
+    );
+    expect(container.querySelector('[data-bed-id="bed-2"]')).not.toHaveClass(
+      'location-layout-canvas__bed--overlapping'
+    );
   });
 });

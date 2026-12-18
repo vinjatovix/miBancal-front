@@ -2,6 +2,10 @@ import type { ResolvedBed } from '../../../src/components/beds/layout/utils/layo
 import type { ExportLocationPdfParams } from '../../../src/services/pdf/bedPdfPayloadBuilder';
 import type { BedPdfExportOptions } from '../../../src/types/Export/BedPdfExport';
 import type { LocationLayoutResponse } from '../../../src/types/Location/LocationLayout';
+import {
+  buildLocationLayout,
+  buildLocationLayoutSummary
+} from '../locations/buildLocationLayout';
 
 export function buildBedPdfExportOptions(
   overrides: Partial<BedPdfExportOptions> = {}
@@ -35,17 +39,17 @@ export function buildResolvedBed(
 }
 
 export function buildPdfLocationLayout(): LocationLayoutResponse {
-  return {
-    location: {
+  return buildLocationLayout({
+    location: buildLocationLayoutSummary({
       id: 'loc-1',
       name: 'Huerto Norte',
       northAngle: 0,
       width: 1000,
       height: 800
-    },
+    }),
     placedBeds: [],
     unplacedBeds: []
-  };
+  });
 }
 
 export function buildExportLocationPdfParams(

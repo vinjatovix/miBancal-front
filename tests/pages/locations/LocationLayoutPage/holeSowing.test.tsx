@@ -133,6 +133,17 @@ function tapCanvasAt(
   fireEvent.pointerUp(canvas, pointer);
 }
 
+function hitAreaReach(canvas: HTMLElement): number {
+  const points = (
+    canvas
+      .querySelector('polygon.hole-mark-node__hit')
+      ?.getAttribute('points') ?? ''
+  )
+    .split(' ')
+    .map((pair) => pair.split(',').map(Number));
+  return Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
+}
+
 function seedbedLayout() {
   return buildLocationLayout({
     placedBeds: [
@@ -246,9 +257,7 @@ describe('holeSowing integration', () => {
 
     const marks = canvas.querySelectorAll('.hole-mark-node');
     expect(marks).toHaveLength(4);
-    expect(marks[0].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
+    expect(marks[0]).toHaveAccessibleName('Golpe de 3 semillas');
 
     await user.click(
       screen.getAllByRole('button', { name: /^Guardar cambios/ })[0]
@@ -280,14 +289,45 @@ describe('holeSowing integration', () => {
       expect(screen.getByText('Golpe de semillas (3)')).toBeInTheDocument();
     });
 
-    const removeButtons = screen.getAllByRole('button', { name: 'Quitar' });
+    const removeButtons = screen.getAllByRole('button', { name: 'Borrar' });
     fireEvent.click(removeButtons[0]);
 
     await waitFor(() => {
-      expect(newMark.querySelector('.hole-mark-node__count')?.textContent).toBe(
-        '2'
-      );
+      expect(newMark).toHaveAccessibleName('Golpe de 2 semillas');
     });
+  });
+
+  it('narrows hole hit areas to the mark while sowing and widens them to select', async () => {
+    const user = userEvent.setup();
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: seedbedLayout(),
+      etag: '"1"'
+    });
+    renderWithProviders(<LocationLayoutPage />, {
+      path: PATH,
+      route: '/locations/loc-1/layout?bed=seedbed-1',
+      initialToken: VALID_TEST_TOKEN
+    });
+    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.type(
+      screen.getByPlaceholderText('Busca por nombre o especie'),
+      'Tomate'
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Sembrar Tomate' })
+    );
+    const canvas = screen.getByRole('graphics-document', {
+      name: /Plano a escala/
+    });
+    tapCanvasAt(canvas, 20, 20);
+
+    expect(hitAreaReach(canvas)).toBeLessThan(1.6);
+
+    await user.click(
+      screen.getByRole('button', { name: /^Seleccionar y mover/ })
+    );
+
+    expect(hitAreaReach(canvas)).toBeGreaterThan(1.6);
   });
 
   it('does not display Semillas por golpe in a bed that is not a seedbed', async () => {
@@ -393,11 +433,7 @@ describe('holeSowing integration', () => {
     });
     const marks = canvas.querySelectorAll('.hole-mark-node');
     expect(marks).toHaveLength(2);
-    expect(marks[0].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
-    expect(marks[1].querySelector('.hole-mark-node__count')?.textContent).toBe(
-      '3'
-    );
+    expect(marks[0]).toHaveAccessibleName('Golpe de 3 semillas');
+    expect(marks[1]).toHaveAccessibleName('Golpe de 3 semillas');
   });
 });

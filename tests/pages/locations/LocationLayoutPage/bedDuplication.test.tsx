@@ -11,7 +11,7 @@ import {
 } from '../../../../src/services/beds.service';
 import {
   getLocationLayout,
-  updateBedsLayout
+  updateLocationLayout
 } from '../../../../src/services/locations.service';
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
@@ -42,7 +42,7 @@ vi.mock('../../../../src/services/locations.service', () => ({
     pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 0 }
   }),
   updateLocation: vi.fn(),
-  updateBedsLayout: vi.fn()
+  updateLocationLayout: vi.fn()
 }));
 
 vi.mock('../../../../src/services/beds.service', () => ({
@@ -77,7 +77,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 }));
 
 const mockedGetLayout = vi.mocked(getLocationLayout);
-const mockedUpdateLayout = vi.mocked(updateBedsLayout);
+const mockedUpdateLayout = vi.mocked(updateLocationLayout);
 const mockedCopyBed = vi.mocked(copyBed);
 const mockedCreateBed = vi.mocked(createBed);
 const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
@@ -130,6 +130,23 @@ function selectBed(name: RegExp) {
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 }
 
+const BED_MENU = /^Acciones del bancal/;
+
+async function findBedAction(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string | RegExp
+): Promise<HTMLElement> {
+  await user.click(await screen.findByRole('button', { name: BED_MENU }));
+  return screen.findByRole('menuitem', { name });
+}
+
+async function clickBedAction(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string | RegExp
+): Promise<void> {
+  await user.click(await findBedAction(user, name));
+}
+
 async function enterPositionMode() {
   const user = userEvent.setup();
   renderWithProviders(<LocationLayoutPage />, {
@@ -145,9 +162,7 @@ async function openDuplicationDialog() {
   const user = await enterPositionMode();
   await screen.findByRole('button', { name: SOURCE_NAME });
   selectBed(SOURCE_NAME);
-  await user.click(
-    await screen.findByRole('button', { name: /Duplicar bancal/ })
-  );
+  await clickBedAction(user, /Duplicar bancal/);
   const dialog = await screen.findByRole('dialog', {
     name: 'Duplicar «Bancal Tomates 1»'
   });
@@ -175,7 +190,10 @@ beforeEach(() => {
     beds: buildCopiedBeds(request.copies.map((copy) => copy.id)),
     etag: '"2"'
   }));
-  mockedUpdateLayout.mockResolvedValue({ etag: '"3"' });
+  mockedUpdateLayout.mockResolvedValue({
+    layout: buildLocationLayout(),
+    etag: '"3"'
+  });
 });
 
 describe('bed duplication from the layout', () => {
@@ -199,7 +217,9 @@ describe('bed duplication from the layout', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
     expect(
-      screen.getByRole('button', { name: /Duplicar bancal/ })
+      screen.getByRole('button', {
+        name: 'Acciones del bancal Bancal Tomates 1'
+      })
     ).toBeInTheDocument();
   });
 
@@ -240,7 +260,7 @@ describe('bed duplication from the layout', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
 
-    await user.click(screen.getByRole('button', { name: 'Rotar bancal' }));
+    await clickBedAction(user, 'Rotar bancal');
     await user.click(
       screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
     );
@@ -283,7 +303,7 @@ describe('bed duplication from the layout', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
     await screen.findByRole('button', { name: /Bancal Nuevo/ });
-    await user.click(screen.getByRole('button', { name: /Duplicar bancal/ }));
+    await clickBedAction(user, /Duplicar bancal/);
     const retryDialog = await screen.findByRole('dialog');
     await user.click(
       within(retryDialog).getByRole('button', { name: 'Confirmar' })
@@ -302,15 +322,11 @@ describe('bed duplication from the layout', () => {
     const user = await enterPositionMode();
     await screen.findByRole('button', { name: SOURCE_NAME });
     selectBed(SOURCE_NAME);
-    await user.click(
-      await screen.findByRole('button', { name: 'Rotar bancal' })
-    );
+    await clickBedAction(user, 'Rotar bancal');
 
-    const action = await screen.findByRole('button', {
-      name: /Duplicar bancal/
-    });
+    const action = await findBedAction(user, /Duplicar bancal/);
 
-    expect(action).toBeDisabled();
+    expect(action).toHaveAttribute('aria-disabled', 'true');
     expect(action).toHaveAccessibleDescription(
       'Guarda o descarta los cambios del plano antes de duplicar.'
     );
@@ -329,15 +345,13 @@ describe('bed duplication from the layout', () => {
       }),
       etag: '"1"'
     });
-    await enterPositionMode();
-    await screen.findByRole('button', { name: /Bancal Poligonal/ });
-    selectBed(/Bancal Poligonal/);
+    const user = await enterPositionMode();
+    await screen.findByRole('button', { name: /^Bancal Bancal Poligonal,/ });
+    selectBed(/^Bancal Bancal Poligonal,/);
 
-    const action = await screen.findByRole('button', {
-      name: /Duplicar bancal/
-    });
+    const action = await findBedAction(user, /Duplicar bancal/);
 
-    expect(action).toBeDisabled();
+    expect(action).toHaveAttribute('aria-disabled', 'true');
     expect(action).toHaveAccessibleDescription(
       'La forma de este bancal no se puede duplicar.'
     );
@@ -362,12 +376,14 @@ describe('bed duplication from the layout', () => {
     expect(
       await within(dialog).findByText('Creando las copias…')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Editar bancal' })
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: 'Eliminar bancal' })
-    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: BED_MENU, hidden: true })
+    );
+    for (const name of ['Editar bancal', 'Eliminar bancal']) {
+      expect(
+        screen.getByRole('menuitem', { name, hidden: true })
+      ).toHaveAttribute('aria-disabled', 'true');
+    }
 
     release();
     await waitFor(() =>

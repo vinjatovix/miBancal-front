@@ -269,10 +269,12 @@ describe('useBedDuplication', () => {
         .mockResolvedValueOnce(freshLayout);
       const hook = renderDuplication();
       hook.queryClient.setDefaultOptions({ queries: { gcTime: 60_000 } });
-      void hook.queryClient.prefetchQuery({
-        queryKey: locationKeys.layout(LOCATION_ID),
-        queryFn: () => getLocationLayout(LOCATION_ID)
-      });
+      void hook.queryClient
+        .query({
+          queryKey: locationKeys.layout(LOCATION_ID),
+          queryFn: () => getLocationLayout(LOCATION_ID)
+        })
+        .catch(() => undefined);
       openForm(hook);
 
       await confirmCopies(hook, 1);

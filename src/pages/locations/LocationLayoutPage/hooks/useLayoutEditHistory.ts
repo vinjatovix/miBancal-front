@@ -54,7 +54,17 @@ export type EditAction =
       readonly type: 'place-bed';
       readonly bedId: string;
       readonly from: DraftPlacement;
+    }
+  | {
+      readonly type: 'move-group';
+      readonly moves: readonly PlacementMove[];
     };
+
+export interface PlacementMove {
+  readonly id: string;
+  readonly from: DraftPlacement;
+  readonly to: DraftPlacement;
+}
 
 export type RedoHandler = () => void;
 

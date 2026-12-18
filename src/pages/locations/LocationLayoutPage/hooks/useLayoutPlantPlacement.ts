@@ -206,7 +206,6 @@ export function useLayoutPlantPlacement({
     toolMode,
     setToolMode,
     brushPattern: brush.brushPattern,
-    brushAllowsPatterns: brush.allowsBrushPatterns,
     setBrushPattern: brush.setBrushPattern,
     brush,
     marquee,

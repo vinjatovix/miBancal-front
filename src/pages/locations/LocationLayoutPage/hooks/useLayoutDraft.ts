@@ -4,7 +4,11 @@ import type {
   DraftPlacement,
   ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
-import type { BedPosition } from '../../../../types/Location/LocationLayout';
+import type {
+  BedPosition,
+  LocationLayoutResponse
+} from '../../../../types/Location/LocationLayout';
+import { normalizeRotation, samePlacement } from './placementEquality';
 
 export type GetServerPlacement = (id: string) => DraftPlacement;
 
@@ -15,12 +19,38 @@ export interface LayoutDraft {
   readonly rotateBed: (id: string, rotation: number) => void;
   readonly placeBed: (id: string, placement: DraftPlacement) => void;
   readonly unplaceBed: (id: string) => void;
+  readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly discard: () => void;
   readonly markSaved: () => void;
 }
 
-export function normalizeRotation(rotation: number): number {
-  return ((Math.round(rotation) % 360) + 360) % 360;
+export interface PlacementEntry {
+  readonly id: string;
+  readonly placement: DraftPlacement;
+}
+
+export function serverPlacementLookup(
+  layout: LocationLayoutResponse
+): GetServerPlacement {
+  const placements = new Map<string, DraftPlacement>(
+    [...layout.placedBeds, ...layout.unplacedBeds, ...layout.greenhouses].map(
+      (item) => [item.id, { position: item.position, rotation: item.rotation }]
+    )
+  );
+  return (id) => placements.get(id) ?? { position: null, rotation: 0 };
+}
+
+function withPlacement(
+  draft: Map<string, DraftPlacement>,
+  id: string,
+  placement: DraftPlacement,
+  server: DraftPlacement
+): void {
+  if (samePlacement(placement, server)) {
+    draft.delete(id);
+    return;
+  }
+  draft.set(id, placement);
 }
 
 export function resolvePlacement(
@@ -44,7 +74,7 @@ export function useLayoutDraft(
       setPlacements((prev) => {
         const current = prev.get(id) ?? getServerPlacement(id);
         const draft = new Map(prev);
-        draft.set(id, next(current));
+        withPlacement(draft, id, next(current), getServerPlacement(id));
         return draft;
       });
     },
@@ -85,6 +115,27 @@ export function useLayoutDraft(
     [update]
   );
 
+  const placeMany = useCallback(
+    (entries: readonly PlacementEntry[]) => {
+      setPlacements((prev) => {
+        const draft = new Map(prev);
+        for (const { id, placement } of entries) {
+          withPlacement(
+            draft,
+            id,
+            {
+              position: placement.position,
+              rotation: normalizeRotation(placement.rotation)
+            },
+            getServerPlacement(id)
+          );
+        }
+        return draft;
+      });
+    },
+    [getServerPlacement]
+  );
+
   const discard = useCallback(() => {
     setPlacements(new Map());
   }, []);
@@ -101,9 +152,19 @@ export function useLayoutDraft(
       rotateBed,
       placeBed,
       unplaceBed,
+      placeMany,
       discard,
       markSaved
     }),
-    [placements, moveBed, rotateBed, placeBed, unplaceBed, discard, markSaved]
+    [
+      placements,
+      moveBed,
+      rotateBed,
+      placeBed,
+      unplaceBed,
+      placeMany,
+      discard,
+      markSaved
+    ]
   );
 }

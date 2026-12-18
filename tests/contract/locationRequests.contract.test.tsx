@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildCreateLocationRequest,
-  buildLocation
+  buildLocation,
+  buildLocationWithoutCoordinates
 } from '../fixtures/locations/buildLocation';
 import {
   buildLayoutCrop,
   buildLocationLayout,
+  buildLocationLayoutWithoutNorth,
   buildPlacedBed,
   buildUnplacedBed
 } from '../fixtures/locations/buildLocationLayout';
+import { buildGreenhouseSummary } from '../fixtures/locations/buildGreenhouse';
 import { listLocationsResponse } from '../fixtures/locations/listLocations';
 import {
   assertContractRequest,
@@ -39,6 +42,12 @@ describe('listed locations conform to Location schema', () => {
     delete withoutCoords.longitude;
 
     expect(validateSchema('Location', withoutCoords)).toEqual([]);
+  });
+
+  it('accepts a location without coordinates nor north angle keys', () => {
+    expect(
+      validateSchema('Location', buildLocationWithoutCoordinates())
+    ).toEqual([]);
   });
 });
 
@@ -229,6 +238,23 @@ describe('location layout responses conform to LocationLayoutResponse', () => {
     await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
   });
 
+  it('accepts a layout whose location has a version and no north angle', async () => {
+    const layout = buildLocationLayoutWithoutNorth();
+
+    expect(layout.location).not.toHaveProperty('northAngle');
+    await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
+  });
+
+  it('rejects a layout whose location has no version', async () => {
+    const layout = buildLocationLayout();
+    const location: Record<string, unknown> = { ...layout.location };
+    delete location.version;
+
+    await expect(assertLayoutResponse({ ...layout, location })).rejects.toThrow(
+      /version/
+    );
+  });
+
   it('rejects a layout crop with a property the contract does not declare', async () => {
     const cropWithBedId = { ...buildLayoutCrop(), bedId: buildPlacedBed().id };
     const layout = buildLocationLayout({
@@ -236,5 +262,84 @@ describe('location layout responses conform to LocationLayoutResponse', () => {
     });
 
     await expect(assertLayoutResponse(layout)).rejects.toThrow(/bedId/);
+  });
+});
+
+describe('greenhouses and bed environments in the layout', () => {
+  it('accepts a placed and an unplaced greenhouse and beds with and without environment', async () => {
+    const layout = buildLocationLayout({
+      placedBeds: [buildPlacedBed({ environment: 'greenhouse' })],
+      unplacedBeds: [buildUnplacedBed()],
+      greenhouses: [
+        buildGreenhouseSummary(),
+        buildGreenhouseSummary({
+          id: '66666666-6666-4666-8666-666666666662',
+          name: 'Invernadero sur',
+          position: null
+        })
+      ]
+    });
+
+    expect(
+      layout.greenhouses.filter((item) => item.position === null)
+    ).toHaveLength(1);
+    expect(layout.unplacedBeds[0]).not.toHaveProperty('environment');
+    await expect(assertLayoutResponse(layout)).resolves.toBeUndefined();
+  });
+
+  it('rejects a layout without the greenhouses list', async () => {
+    const layout: Record<string, unknown> = { ...buildLocationLayout() };
+    delete layout.greenhouses;
+
+    await expect(assertLayoutResponse(layout)).rejects.toThrow(/greenhouses/);
+  });
+});
+
+describe('layout updates conform to UpdateLocationLayout', () => {
+  const BODY = {
+    beds: [
+      { id: buildPlacedBed().id, position: { x: 320, y: 140 }, rotation: 90 }
+    ],
+    greenhouses: [
+      { id: buildGreenhouseSummary().id, position: { x: 300, y: 100 } }
+    ]
+  };
+
+  it('accepts beds and greenhouses with and without rotation', async () => {
+    expect(validateSchema('UpdateLocationLayout', BODY)).toEqual([]);
+    await expect(
+      assertContractRequest({
+        path: LAYOUT_PATH,
+        method: 'PATCH',
+        headers: { 'If-Match': '"3-12"' },
+        body: BODY
+      })
+    ).resolves.toBeUndefined();
+  });
+
+  it('accepts the 200 response with the whole layout', async () => {
+    const assertion = assertContractResponse({
+      method: 'PATCH',
+      path: LAYOUT_PATH,
+      status: 200,
+      contentType: 'application/json',
+      headers: { ETag: '"4-12"' },
+      body: buildLocationLayout({ greenhouses: [buildGreenhouseSummary()] })
+    });
+
+    await expect(assertion).resolves.toBeUndefined();
+  });
+
+  it('accepts a structureBoundary LayoutConflictError', () => {
+    const body = {
+      message: 'Layout conflict',
+      errors: {
+        conflictType: 'structureBoundary',
+        bedId: buildPlacedBed().id,
+        greenhouseId: buildGreenhouseSummary().id
+      }
+    };
+
+    expect(validateSchema('LayoutConflictError', body)).toEqual([]);
   });
 });

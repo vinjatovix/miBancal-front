@@ -48,6 +48,15 @@ function buildProps(
     endBedDrag: vi.fn(),
     rotateBedBy: vi.fn(),
     unplaceSelected: vi.fn(),
+    greenhouse: {
+      rotate: vi.fn(),
+      startDrag: vi.fn(),
+      dragTo: vi.fn(),
+      endDrag: vi.fn(),
+      unplace: vi.fn(),
+      surfaceTap: vi.fn()
+    },
+    selectGreenhouse: vi.fn(),
     dirty: false,
     saving: false,
     canUndo: false,

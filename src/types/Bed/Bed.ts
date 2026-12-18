@@ -19,8 +19,8 @@ export type BedType = (typeof BED_TYPES)[number];
 export interface LocationSummary {
   readonly id: string;
   readonly name: string;
-  readonly latitude?: number | null;
-  readonly longitude?: number | null;
+  readonly latitude?: number;
+  readonly longitude?: number;
 }
 
 export interface Bed {
