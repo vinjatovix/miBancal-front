@@ -4,7 +4,11 @@ import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGreenhouseMutations } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useGreenhouseMutations';
-import { createGreenhouse } from '../../../../../src/services/greenhouses.service';
+import {
+  createGreenhouse,
+  deleteGreenhouse,
+  updateGreenhouse
+} from '../../../../../src/services/greenhouses.service';
 import { getLocationLayout } from '../../../../../src/services/locations.service';
 import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
@@ -219,5 +223,222 @@ describe('useGreenhouseMutations create', () => {
 
     expect(outcome.kind).toBe('network');
     expect(mockedGetLayout).not.toHaveBeenCalled();
+  });
+});
+
+const mockedUpdate = vi.mocked(updateGreenhouse);
+const mockedDelete = vi.mocked(deleteGreenhouse);
+
+const EDITED = buildGreenhouseSummary({
+  id: OTHER_GREENHOUSE_ID,
+  name: 'Sur',
+  width: 600,
+  height: 300,
+  position: { x: 40, y: 50 },
+  rotation: 30,
+  version: 3
+});
+
+describe('useGreenhouseMutations update', () => {
+  it('sends only the changed fields with the greenhouse version', async () => {
+    mockedUpdate.mockResolvedValueOnce(buildGreenhouse());
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Sur', width: 800, height: 300 })
+    );
+
+    expect(outcome).toEqual({ kind: 'done' });
+    expect(mockedUpdate).toHaveBeenCalledExactlyOnceWith(
+      'loc-1',
+      OTHER_GREENHOUSE_ID,
+      { width: 800 },
+      '"3"'
+    );
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+  });
+
+  it('never sends position, rotation or shape', async () => {
+    mockedUpdate.mockResolvedValueOnce(buildGreenhouse());
+    const { result } = renderMutations();
+
+    await act(() =>
+      result.current.update(EDITED, { name: 'Norte', width: 500, height: 250 })
+    );
+
+    expect(mockedUpdate.mock.calls[0]?.[2]).toEqual({
+      name: 'Norte',
+      width: 500,
+      height: 250
+    });
+  });
+
+  it('settles as done and warns when the write succeeds but the reload fails', async () => {
+    mockedUpdate.mockResolvedValueOnce(buildGreenhouse());
+    mockedGetLayout.mockRejectedValueOnce(new TypeError('offline'));
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Norte', width: 600, height: 300 })
+    );
+
+    expect(outcome).toEqual({ kind: 'done' });
+    expect(result.current.pending).toBe(false);
+    expect(messages()).toEqual([
+      'Cambios guardados, pero no pudimos actualizar el plano. Recarga la página para verlo al día.'
+    ]);
+  });
+
+  it('skips the request when nothing changed', async () => {
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Sur', width: 600, height: 300 })
+    );
+
+    expect(outcome).toEqual({ kind: 'done' });
+    expect(mockedUpdate).not.toHaveBeenCalled();
+    expect(mockedGetLayout).not.toHaveBeenCalled();
+  });
+
+  it('announces the beds whose environment changed after the edit', async () => {
+    mockedUpdate.mockResolvedValueOnce(buildGreenhouse());
+    const { result } = renderMutations();
+
+    await act(() =>
+      result.current.update(EDITED, { name: 'Sur', width: 900, height: 300 })
+    );
+
+    expect(messages()).toContain('El bancal «Tomates» pasa a «Invernadero».');
+  });
+
+  it('returns a rule error naming the bed that would cross the wall', async () => {
+    mockedUpdate.mockRejectedValueOnce(
+      new ApiError('Conflict', 409, {
+        conflictType: 'structureBoundary',
+        bedId: BED_ID
+      })
+    );
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Sur', width: 100, height: 300 })
+    );
+
+    expect(outcome).toEqual({
+      kind: 'rule',
+      message: 'El bancal «Tomates» cruzaría la pared del invernadero.'
+    });
+    expect(mockedGetLayout).not.toHaveBeenCalled();
+  });
+
+  it('returns a rule error naming the overlapped greenhouse', async () => {
+    mockedUpdate.mockRejectedValueOnce(
+      new ApiError('Conflict', 409, {
+        conflictType: 'greenhouseOverlap',
+        greenhouseId: OTHER_GREENHOUSE_ID
+      })
+    );
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Sur', width: 900, height: 300 })
+    );
+
+    expect(outcome).toEqual({
+      kind: 'rule',
+      message: 'El invernadero se solaparía con el invernadero «Sur».'
+    });
+  });
+
+  it.each([
+    [
+      '409 concurrentModification',
+      new ApiError('Conflict', 409, { conflictType: 'concurrentModification' })
+    ],
+    ['409 without a conflict type', new ApiError('Conflict', 409, {})],
+    ['412', new PreconditionFailedError()]
+  ])('reloads and reports a concurrent change on %s', async (_label, error) => {
+    mockedUpdate.mockRejectedValueOnce(error);
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Norte', width: 600, height: 300 })
+    );
+
+    expect(outcome).toEqual({ kind: 'concurrent' });
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+    expect(messages()).toContain(
+      'La disposición cambió en otro sitio. Hemos recargado los datos; revísalos antes de guardar.'
+    );
+    expect(messages()).not.toContain(
+      'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.'
+    );
+  });
+
+  it('reloads and reports a greenhouse removed elsewhere on 404', async () => {
+    mockedUpdate.mockRejectedValueOnce(new ApiError('Not found', 404));
+    const { result } = renderMutations();
+
+    const outcome = await act(() =>
+      result.current.update(EDITED, { name: 'Norte', width: 600, height: 300 })
+    );
+
+    expect(outcome).toEqual({ kind: 'notFound' });
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+    expect(messages()).toContain(
+      'El invernadero ya no existe. Hemos recargado el plano.'
+    );
+  });
+});
+
+describe('useGreenhouseMutations remove', () => {
+  it('deletes with the greenhouse version and reloads the layout', async () => {
+    mockedDelete.mockResolvedValueOnce(undefined);
+    const { result, invalidate } = renderMutations();
+
+    const outcome = await act(() => result.current.remove(EDITED));
+
+    expect(outcome).toEqual({ kind: 'done' });
+    expect(mockedDelete).toHaveBeenCalledExactlyOnceWith(
+      'loc-1',
+      OTHER_GREENHOUSE_ID,
+      '"3"'
+    );
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: bedKeys.all('') });
+  });
+
+  it('reloads and reports a greenhouse removed elsewhere on 404', async () => {
+    mockedDelete.mockRejectedValueOnce(new ApiError('Not found', 404));
+    const { result } = renderMutations();
+
+    const outcome = await act(() => result.current.remove(EDITED));
+
+    expect(outcome).toEqual({ kind: 'notFound' });
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+    expect(messages()).toContain(
+      'El invernadero ya no existe. Hemos recargado el plano.'
+    );
+  });
+
+  it.each([
+    ['412', new PreconditionFailedError()],
+    [
+      '409 concurrentModification',
+      new ApiError('Conflict', 409, { conflictType: 'concurrentModification' })
+    ],
+    ['409 without a conflict type', new ApiError('Conflict', 409, {})]
+  ])('reloads and reports a concurrent change on %s', async (_label, error) => {
+    mockedDelete.mockRejectedValueOnce(error);
+    const { result } = renderMutations();
+
+    const outcome = await act(() => result.current.remove(EDITED));
+
+    expect(outcome).toEqual({ kind: 'concurrent' });
+    expect(mockedGetLayout).toHaveBeenCalledTimes(1);
+    expect(messages()).toEqual([
+      'La disposición cambió en otro sitio. Hemos recargado los datos; revísalos antes de guardar.'
+    ]);
   });
 });

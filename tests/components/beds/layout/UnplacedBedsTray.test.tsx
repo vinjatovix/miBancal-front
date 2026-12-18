@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -127,6 +127,116 @@ describe('UnplacedBedsTray', () => {
     expect(
       screen.queryByRole('button', { name: /Colocar el invernadero/ })
     ).toBeNull();
+  });
+
+  describe('greenhouse actions menu', () => {
+    function renderWithActions(
+      overrides: Partial<Parameters<typeof UnplacedBedsTray>[0]> = {}
+    ) {
+      const handlers = {
+        onPlaceGreenhouse: vi.fn(),
+        onEditGreenhouse: vi.fn(),
+        onDeleteGreenhouse: vi.fn()
+      };
+      render(
+        <UnplacedBedsTray
+          beds={BEDS}
+          unplacedGreenhouses={[GREENHOUSE]}
+          mode="position"
+          {...handlers}
+          {...overrides}
+        />
+      );
+      return handlers;
+    }
+
+    const trigger = () =>
+      screen.getByRole('button', { name: 'Acciones de Invernadero norte' });
+
+    it('offers edit, place and delete for an unplaced greenhouse', async () => {
+      renderWithActions();
+
+      await userEvent.setup().click(trigger());
+
+      const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        'Editar',
+        'Colocar',
+        'Borrar'
+      ]);
+    });
+
+    it.each([
+      ['Editar', 'onEditGreenhouse'],
+      ['Colocar', 'onPlaceGreenhouse'],
+      ['Borrar', 'onDeleteGreenhouse']
+    ] as const)('runs «%s» for that greenhouse', async (label, handler) => {
+      const handlers = renderWithActions();
+      const user = userEvent.setup();
+
+      await user.click(trigger());
+      await user.click(screen.getByRole('menuitem', { name: label }));
+
+      expect(handlers[handler]).toHaveBeenCalledExactlyOnceWith('gh-1');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('disables edit and delete with the reason while the layout has changes', async () => {
+      const handlers = renderWithActions({
+        greenhouseWriteDisabledReason:
+          'Guarda o descarta los cambios del plano antes de editar o borrar un invernadero.'
+      });
+      const user = userEvent.setup();
+
+      await user.click(trigger());
+      const edit = screen.getByRole('menuitem', { name: 'Editar' });
+      const remove = screen.getByRole('menuitem', { name: 'Borrar' });
+
+      expect(edit).toHaveAttribute('aria-disabled', 'true');
+      expect(remove).toHaveAttribute('aria-disabled', 'true');
+      expect(edit).toHaveAccessibleDescription(
+        'Guarda o descarta los cambios del plano antes de editar o borrar un invernadero.'
+      );
+      expect(
+        screen.getByRole('menuitem', { name: 'Colocar' })
+      ).not.toHaveAttribute('aria-disabled');
+      await user.click(edit);
+      expect(handlers.onEditGreenhouse).not.toHaveBeenCalled();
+    });
+
+    it('opens with ArrowDown and returns focus to its trigger on Escape', async () => {
+      renderWithActions();
+      const user = userEvent.setup();
+      trigger().focus();
+
+      await user.keyboard('{ArrowDown}');
+      const menu = screen.getByRole('menu', {
+        name: 'Acciones de Invernadero norte'
+      });
+      expect(
+        within(menu).getByRole('menuitem', { name: 'Editar' })
+      ).toHaveFocus();
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it('offers no actions menu in read mode', () => {
+      renderWithActions({ mode: 'read' });
+
+      expect(
+        screen.queryByRole('button', { name: /Acciones de/ })
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps the selected bed marked as current', () => {
+      renderWithActions({ selectedId: 'bed-1' });
+
+      const current = screen.getAllByRole('listitem', { current: true });
+      expect(current).toHaveLength(1);
+      expect(current[0]).toHaveTextContent('Vivero');
+    });
   });
 
   it('marks only the selected unplaced bed as current', () => {

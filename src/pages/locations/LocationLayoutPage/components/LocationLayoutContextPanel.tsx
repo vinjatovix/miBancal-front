@@ -1,5 +1,6 @@
 import { useState, type JSX } from 'react';
 
+import { greenhouseWriteBlockedReason } from '../../../../components/beds/layout/greenhouseActionItems';
 import UnplacedBedsTray from '../../../../components/beds/layout/UnplacedBedsTray';
 import PlantPlacementPalette from '../../../../components/beds/visualizer/PlantPlacementPalette';
 import Button from '../../../../shared/components/Button/Button';
@@ -8,6 +9,7 @@ import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
+import type { GreenhouseDialogOpeners } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import LayoutContextPanel, {
@@ -23,6 +25,7 @@ export interface LocationLayoutContextPanelProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly isMobile?: boolean;
   readonly onPlaceGreenhouse?: (id: string) => void;
+  readonly greenhouseDialogs?: GreenhouseDialogOpeners;
 }
 
 export default function LocationLayoutContextPanel({
@@ -32,7 +35,8 @@ export default function LocationLayoutContextPanel({
   editor,
   placement,
   isMobile = false,
-  onPlaceGreenhouse
+  onPlaceGreenhouse,
+  greenhouseDialogs
 }: LocationLayoutContextPanelProps): JSX.Element {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
@@ -76,6 +80,12 @@ export default function LocationLayoutContextPanel({
         mode={editor.mode}
         onPlace={editor.placeBed}
         onPlaceGreenhouse={onPlaceGreenhouse ?? editor.greenhouse.place}
+        onEditGreenhouse={greenhouseDialogs?.openEdit}
+        onDeleteGreenhouse={greenhouseDialogs?.openDelete}
+        greenhouseWriteDisabledReason={greenhouseWriteBlockedReason(
+          editor.dirty,
+          editor.saving
+        )}
         selectedId={editor.selectedId}
       />
     );

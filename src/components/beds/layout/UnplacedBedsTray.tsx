@@ -2,6 +2,8 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { UnplacedBedSummary } from '../../../types/Location/LocationLayout';
+import { greenhouseActions } from './greenhouseActionItems';
+import TrayItemActionsMenu from './TrayItemActionsMenu';
 import type { GreenhouseMeta, LayoutMode } from './utils/layoutTypes';
 
 import './unplacedBedsTray.css';
@@ -12,7 +14,22 @@ export interface UnplacedBedsTrayProps {
   readonly mode: LayoutMode;
   readonly onPlace?: (id: string) => void;
   readonly onPlaceGreenhouse?: (id: string) => void;
+  readonly onEditGreenhouse?: (id: string) => void;
+  readonly onDeleteGreenhouse?: (id: string) => void;
+  readonly greenhouseWriteDisabledReason?: string;
   readonly selectedId?: string | null;
+}
+
+type GreenhouseItemHandlers = Pick<
+  UnplacedBedsTrayProps,
+  | 'onPlaceGreenhouse'
+  | 'onEditGreenhouse'
+  | 'onDeleteGreenhouse'
+  | 'greenhouseWriteDisabledReason'
+>;
+
+function bindTo(id: string, handler?: (id: string) => void) {
+  return handler ? () => handler(id) : undefined;
 }
 
 function sizeText(item: { width: number; height: number }): string {
@@ -35,8 +52,21 @@ function bedItemProps(isSelected: boolean) {
 
 function GreenhouseItem({
   greenhouse,
-  onPlace
-}: Readonly<{ greenhouse: GreenhouseMeta; onPlace?: () => void }>) {
+  handlers
+}: Readonly<{
+  greenhouse: GreenhouseMeta;
+  handlers: GreenhouseItemHandlers | null;
+}>) {
+  const onPlace = bindTo(greenhouse.id, handlers?.onPlaceGreenhouse);
+  const actions = handlers
+    ? greenhouseActions({
+        placed: false,
+        writeDisabledReason: handlers.greenhouseWriteDisabledReason,
+        onEdit: bindTo(greenhouse.id, handlers.onEditGreenhouse),
+        onPlace,
+        onDelete: bindTo(greenhouse.id, handlers.onDeleteGreenhouse)
+      })
+    : [];
   const content = (
     <>
       <span className="unplaced-beds-tray__badge">
@@ -64,6 +94,14 @@ function GreenhouseItem({
       ) : (
         <div className="unplaced-beds-tray__static">{content}</div>
       )}
+      {actions.length > 0 && (
+        <TrayItemActionsMenu
+          triggerLabel={t('bed.layout.greenhouse.actions.trigger', {
+            name: greenhouse.name
+          })}
+          actions={actions}
+        />
+      )}
     </li>
   );
 }
@@ -73,8 +111,8 @@ export default function UnplacedBedsTray({
   unplacedGreenhouses = [],
   mode,
   onPlace,
-  onPlaceGreenhouse,
-  selectedId = null
+  selectedId = null,
+  ...greenhouseHandlers
 }: UnplacedBedsTrayProps): JSX.Element {
   const interactive = mode === 'position';
 
@@ -119,11 +157,7 @@ export default function UnplacedBedsTray({
             <GreenhouseItem
               key={greenhouse.id}
               greenhouse={greenhouse}
-              onPlace={
-                interactive && onPlaceGreenhouse
-                  ? () => onPlaceGreenhouse(greenhouse.id)
-                  : undefined
-              }
+              handlers={interactive ? greenhouseHandlers : null}
             />
           ))}
         </ul>

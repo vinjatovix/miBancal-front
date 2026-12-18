@@ -289,7 +289,7 @@ describe('moving and rotating a greenhouse from the location layout', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers rotate and unplace for the selected greenhouse', async () => {
+  it('offers edit, rotate, unplace and delete for the selected greenhouse', async () => {
     const { user } = await openPositionMode(buildLayout());
 
     await user.click(
@@ -305,7 +305,7 @@ describe('moving and rotating a greenhouse from the location layout', () => {
         .getAllByRole('menuitem')
         .map((item) => item.querySelector('.bed-actions-menu__text > span'))
         .map((label) => label?.textContent)
-    ).toEqual(['Girar', 'Sacar del plano']);
+    ).toEqual(['Editar', 'Girar', 'Sacar del plano', 'Borrar']);
   });
 
   it('offers to place a greenhouse that is not on the plan', async () => {

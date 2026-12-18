@@ -1,10 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import { createGreenhouse } from '../../../../services/greenhouses.service';
+import {
+  createGreenhouse,
+  deleteGreenhouse,
+  greenhouseEntityTag,
+  updateGreenhouse
+} from '../../../../services/greenhouses.service';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import { environmentChanges } from '../../../../shared/utils/greenhouse/environmentChanges';
-import type { CreateGreenhouseRequest } from '../../../../types/Greenhouse/Greenhouse';
+import type {
+  CreateGreenhouseRequest,
+  GreenhouseSummary,
+  UpdateGreenhouseRequest
+} from '../../../../types/Greenhouse/Greenhouse';
 import {
   classifyGreenhouseError,
   needsReload,
@@ -26,10 +35,42 @@ export interface GreenhouseMutations {
   readonly create: (
     body: CreateGreenhouseRequest
   ) => Promise<GreenhouseWriteOutcome>;
+  readonly update: (
+    greenhouse: GreenhouseSummary,
+    values: GreenhouseValues
+  ) => Promise<GreenhouseWriteOutcome>;
+  readonly remove: (
+    greenhouse: GreenhouseSummary
+  ) => Promise<GreenhouseWriteOutcome>;
   readonly pending: boolean;
 }
 
+export type GreenhouseValues = Pick<
+  GreenhouseSummary,
+  'name' | 'width' | 'height'
+>;
+
 type Operation = 'create' | 'update' | 'remove';
+
+function changedFields(
+  greenhouse: GreenhouseSummary,
+  values: GreenhouseValues
+): UpdateGreenhouseRequest {
+  return {
+    ...(values.name === greenhouse.name ? {} : { name: values.name }),
+    ...(values.width === greenhouse.width ? {} : { width: values.width }),
+    ...(values.height === greenhouse.height ? {} : { height: values.height })
+  };
+}
+
+function forOperation(
+  operation: Operation,
+  failure: GreenhouseFailure
+): GreenhouseFailure {
+  return operation !== 'create' && failure.kind === 'unconfirmed'
+    ? { kind: 'concurrent' }
+    : failure;
+}
 
 function reloadMessage(
   operation: Operation,
@@ -55,8 +96,15 @@ export function useGreenhouseMutations({
 
   const succeed = useCallback(async (): Promise<GreenhouseWriteOutcome> => {
     const previous = refresh.cached()?.layout;
-    const reloaded = await refresh.reload();
+    const reloaded = await refresh.reload().catch(() => null);
     await refresh.invalidateRelated();
+    if (!reloaded) {
+      toast.showToast({
+        message: t('bed.layout.greenhouse.reload_failed'),
+        variant: 'warning'
+      });
+      return { kind: 'done' };
+    }
     const message = previous
       ? environmentChangedMessage(environmentChanges(previous, reloaded.layout))
       : null;
@@ -69,7 +117,10 @@ export function useGreenhouseMutations({
       operation: Operation,
       error: unknown
     ): Promise<GreenhouseWriteOutcome> => {
-      const failure = classifyGreenhouseError(error, nameOf);
+      const failure = forOperation(
+        operation,
+        classifyGreenhouseError(error, nameOf)
+      );
       if (!needsReload(failure)) return failure;
       await refresh.reload().catch(() => undefined);
       const message = reloadMessage(operation, failure);
@@ -109,5 +160,36 @@ export function useGreenhouseMutations({
     [run, locationId]
   );
 
-  return useMemo(() => ({ create, pending }), [create, pending]);
+  const update = useCallback(
+    async (greenhouse: GreenhouseSummary, values: GreenhouseValues) => {
+      const patch = changedFields(greenhouse, values);
+      if (Object.keys(patch).length === 0) return { kind: 'done' } as const;
+      return run('update', () =>
+        updateGreenhouse(
+          locationId,
+          greenhouse.id,
+          patch,
+          greenhouseEntityTag(greenhouse.version)
+        )
+      );
+    },
+    [run, locationId]
+  );
+
+  const remove = useCallback(
+    (greenhouse: GreenhouseSummary) =>
+      run('remove', () =>
+        deleteGreenhouse(
+          locationId,
+          greenhouse.id,
+          greenhouseEntityTag(greenhouse.version)
+        )
+      ),
+    [run, locationId]
+  );
+
+  return useMemo(
+    () => ({ create, update, remove, pending }),
+    [create, update, remove, pending]
+  );
 }

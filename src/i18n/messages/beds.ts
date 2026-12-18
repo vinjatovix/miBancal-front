@@ -436,8 +436,20 @@ export const bedsMessages = {
         created_unplaced:
           'Invernadero «{name}» añadido sin colocar: no hay hueco libre en el plano.',
         not_found: 'El invernadero ya no existe. Hemos recargado el plano.',
+        reload_failed:
+          'Cambios guardados, pero no pudimos actualizar el plano. Recarga la página para verlo al día.',
         create_unconfirmed:
           'No pudimos confirmar el alta del invernadero. Hemos recargado el plano.',
+        delete: {
+          title: 'Borrar invernadero',
+          prompt: '¿Borrar el invernadero «{name}»?',
+          beds_one: 'Su bancal se queda donde está, con entorno «Invernadero».',
+          beds_other:
+            'Sus {count} bancales se quedan donde están, con entorno «Invernadero».',
+          confirm: 'Borrar',
+          cancel: 'Cancelar',
+          deleting: 'Borrando…'
+        },
         form: {
           create_title: 'Nuevo invernadero',
           create_submit: 'Crear',

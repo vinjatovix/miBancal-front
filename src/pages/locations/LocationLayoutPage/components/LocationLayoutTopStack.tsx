@@ -11,7 +11,10 @@ import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
-import { useGreenhouseCanvasProps } from '../hooks/useGreenhouseCanvasProps';
+import {
+  useGreenhouseCanvasProps,
+  type GreenhouseDialogOpeners
+} from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
@@ -46,6 +49,7 @@ export interface LocationLayoutTopStackProps {
   readonly onDuplicateBed?: () => void;
   readonly duplicateDisabledReason?: string;
   readonly duplicating?: boolean;
+  readonly greenhouseDialogs?: GreenhouseDialogOpeners;
 }
 
 export default function LocationLayoutTopStack({
@@ -63,7 +67,8 @@ export default function LocationLayoutTopStack({
   onViewAnomalies,
   onDuplicateBed,
   duplicateDisabledReason,
-  duplicating = false
+  duplicating = false,
+  greenhouseDialogs
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === 'position';
   const isPlanting = editor.mode === 'plants';
@@ -81,7 +86,10 @@ export default function LocationLayoutTopStack({
       : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
 
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
-  const { greenhouseActions } = useGreenhouseCanvasProps(editor);
+  const { greenhouseActions } = useGreenhouseCanvasProps(
+    editor,
+    greenhouseDialogs
+  );
   const selectedGreenhouse = editor.placedGreenhouses.find(
     (item) => item.id === editor.selectedGreenhouseId
   );
