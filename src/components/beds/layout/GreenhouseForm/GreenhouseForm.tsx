@@ -14,6 +14,9 @@ import {
 
 export type GreenhouseFormMode = 'create' | 'edit';
 export type GreenhouseFormField = keyof GreenhouseFormData;
+export type GreenhouseRulesValidator = (
+  size: Pick<GreenhouseFormValues, 'width' | 'height'>
+) => string | null;
 
 export interface GreenhouseFormProps {
   readonly mode: GreenhouseFormMode;
@@ -21,6 +24,7 @@ export interface GreenhouseFormProps {
   readonly error: string | null;
   readonly invalidFields?: readonly GreenhouseFormField[];
   readonly submitting: boolean;
+  readonly validateRules?: GreenhouseRulesValidator;
   readonly onSubmit: (values: GreenhouseFormValues, requestId: string) => void;
   readonly onCancel: () => void;
 }
@@ -59,6 +63,7 @@ export default function GreenhouseForm({
   error,
   invalidFields = [],
   submitting,
+  validateRules,
   onSubmit,
   onCancel
 }: GreenhouseFormProps): JSX.Element {
@@ -66,11 +71,14 @@ export default function GreenhouseForm({
   const [data, setData] = useState(() => initialData(initial));
   const [clientErrors, setClientErrors] = useState<GreenhouseFormErrors>({});
   const [serverErrorVisible, setServerErrorVisible] = useState(true);
+  const [ruleError, setRuleError] = useState<string | null>(null);
+  const alert = ruleError ?? (serverErrorVisible ? error : null);
   const errors = { ...serverErrors(invalidFields, data), ...clientErrors };
 
   const change = (field: GreenhouseFormField) => (value: string) => {
     setData((current) => ({ ...current, [field]: value }));
     setClientErrors((current) => ({ ...current, [field]: undefined }));
+    setRuleError(null);
   };
 
   const handleSubmit = (event: SubmitEvent) => {
@@ -83,7 +91,10 @@ export default function GreenhouseForm({
       return;
     }
     setClientErrors({});
-    onSubmit(result.values, requestId);
+    const { width, height } = result.values;
+    const broken = validateRules?.({ width, height }) ?? null;
+    setRuleError(broken);
+    if (!broken) onSubmit(result.values, requestId);
   };
 
   return (
@@ -119,9 +130,9 @@ export default function GreenhouseForm({
         error={errors.height}
         onChange={change('height')}
       />
-      {error && serverErrorVisible && (
+      {alert && (
         <p role="alert" className="bed-create-drawer__error-text">
-          {error}
+          {alert}
         </p>
       )}
       <div className="bed-create-drawer__footer">

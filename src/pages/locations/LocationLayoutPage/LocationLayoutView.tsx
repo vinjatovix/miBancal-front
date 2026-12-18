@@ -27,6 +27,7 @@ import * as layoutActions from './hooks/layoutWorkspaceActions';
 import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
 import { useEditorGreenhouseCreation } from './hooks/useGreenhouseCreation';
+import { useGreenhouseManagement } from './hooks/useGreenhouseManagement';
 import { useLayoutAddPanel } from './hooks/useLayoutAddPanel';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutFitToView } from './hooks/useLayoutFitToView';
@@ -157,6 +158,7 @@ export default function LocationLayoutView(
     onDiscardPlanting: transitions.openDiscardPlanting
   });
 
+  const greenhouses = useGreenhouseManagement(id, layout, editor);
   const addPanel = useLayoutAddPanel();
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
 
@@ -201,6 +203,7 @@ export default function LocationLayoutView(
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
           duplicating={bedDuplication.isRunning}
+          greenhouseDialogs={greenhouses}
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -229,6 +232,7 @@ export default function LocationLayoutView(
             onFitToView={handleFitToView}
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
+            greenhouseDialogs={greenhouses}
             layersProps={layoutActions.buildLayersProps(
               visibility,
               associations,
@@ -244,6 +248,7 @@ export default function LocationLayoutView(
             placement={placement}
             isMobile={isMobile}
             onPlaceGreenhouse={greenhouseCreation.place}
+            greenhouseDialogs={greenhouses}
           />
         </div>
 
@@ -290,6 +295,7 @@ export default function LocationLayoutView(
         onUpdated={refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
+        greenhouseManagement={greenhouses}
         {...bedActions.dialogProps}
       />
 

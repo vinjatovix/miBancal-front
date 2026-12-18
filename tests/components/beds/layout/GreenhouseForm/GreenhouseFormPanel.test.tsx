@@ -210,5 +210,77 @@ describe('GreenhouseFormPanel', () => {
       expect(screen.getByLabelText('Ancho (cm)')).toHaveValue(450);
       expect(screen.getByLabelText('Largo (cm)')).toHaveValue(200);
     });
+
+    it('blocks a size that breaks a layout rule', async () => {
+      const message = 'El bancal «Tomates» cruzaría la pared del invernadero.';
+      const onSubmit = vi.fn();
+      const validateRules = vi.fn(() => message);
+      render(
+        <GreenhouseFormPanel
+          {...buildProps({
+            mode: 'edit',
+            initial: { name: 'Norte', width: 600, height: 300 },
+            validateRules,
+            onSubmit
+          })}
+        />
+      );
+      const user = userEvent.setup();
+
+      await user.clear(screen.getByLabelText('Ancho (cm)'));
+      await user.type(screen.getByLabelText('Ancho (cm)'), '450');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(validateRules).toHaveBeenCalledExactlyOnceWith({
+        width: 450,
+        height: 300
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+      expect(onSubmit).toHaveBeenCalledTimes(0);
+    });
+
+    it('hides the rule error as soon as a field changes', async () => {
+      render(
+        <GreenhouseFormPanel
+          {...buildProps({
+            mode: 'edit',
+            initial: { name: 'Norte', width: 600, height: 300 },
+            validateRules: () =>
+              'El bancal «Tomates» cruzaría la pared del invernadero.'
+          })}
+        />
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Ancho (cm)'), '0');
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('submits when the new size keeps every layout rule', async () => {
+      const onSubmit = vi.fn();
+      render(
+        <GreenhouseFormPanel
+          {...buildProps({
+            mode: 'edit',
+            initial: { name: 'Norte', width: 600, height: 300 },
+            validateRules: () => null,
+            onSubmit
+          })}
+        />
+      );
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        { name: 'Norte', width: 600, height: 300 },
+        expect.any(String)
+      );
+    });
   });
 });

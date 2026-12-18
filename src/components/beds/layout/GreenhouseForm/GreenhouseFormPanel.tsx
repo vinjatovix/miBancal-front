@@ -3,7 +3,8 @@ import type { JSX } from 'react';
 import BedFormPanel from '../../BedFormPanel/BedFormPanel';
 import GreenhouseForm, {
   type GreenhouseFormField,
-  type GreenhouseFormMode
+  type GreenhouseFormMode,
+  type GreenhouseRulesValidator
 } from './GreenhouseForm';
 import type { GreenhouseFormValues } from './greenhouseFormValidation';
 
@@ -13,6 +14,7 @@ export interface GreenhouseFormPanelProps {
   readonly error: string | null;
   readonly invalidFields?: readonly GreenhouseFormField[];
   readonly submitting: boolean;
+  readonly validateRules?: GreenhouseRulesValidator;
   readonly onSubmit: (values: GreenhouseFormValues, requestId: string) => void;
   readonly onClose: () => void;
 }
@@ -23,6 +25,7 @@ export default function GreenhouseFormPanel({
   error,
   invalidFields,
   submitting,
+  validateRules,
   onSubmit,
   onClose
 }: GreenhouseFormPanelProps): JSX.Element {
@@ -43,6 +46,7 @@ export default function GreenhouseFormPanel({
         error={error}
         invalidFields={invalidFields}
         submitting={submitting}
+        validateRules={validateRules}
         onSubmit={onSubmit}
         onCancel={onClose}
       />

@@ -6,6 +6,8 @@ import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelCo
 import { UnsavedChangesGuard } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { t } from '../../../../i18n/core/t';
 import { isLocationViewChange } from '../hooks/locationTabNavigation';
+import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
+import GreenhouseManagementDialogs from './GreenhouseManagementDialogs';
 
 export interface LocationLayoutDialogsProps {
   readonly selectedBedId: string | null;
@@ -23,6 +25,7 @@ export interface LocationLayoutDialogsProps {
   readonly onConfirmDelete: () => void;
   readonly onConfirmDiscard: () => void;
   readonly onCancelDiscard: () => void;
+  readonly greenhouseManagement: GreenhouseManagement;
 }
 
 export default function LocationLayoutDialogs({
@@ -40,7 +43,8 @@ export default function LocationLayoutDialogs({
   onUpdated,
   onConfirmDelete,
   onConfirmDiscard,
-  onCancelDiscard
+  onCancelDiscard,
+  greenhouseManagement
 }: LocationLayoutDialogsProps): JSX.Element {
   return (
     <>
@@ -58,6 +62,8 @@ export default function LocationLayoutDialogs({
         onClose={onCloseDelete}
         onConfirm={onConfirmDelete}
       />
+
+      <GreenhouseManagementDialogs management={greenhouseManagement} />
 
       <CancelConfirmModal
         isOpen={discardOpen}
