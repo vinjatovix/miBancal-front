@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/vinjatovix/miBancal-front/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* **locations:** free layout space and show the location name in the compass ([a035112](https://github.com/vinjatovix/miBancal-front/commit/a03511237ac9c6944f7fc2828d3e32e64422c2d4))
+* **locations:** show only the plus icon on the add button on mobile ([7f9dbfd](https://github.com/vinjatovix/miBancal-front/commit/7f9dbfd3ef615f7b285bcc20cfaf22d57dc4ccd6))
+
+
+### Bug Fixes
+
+* **locations:** pan the layout with one finger after a cancelled touch ([95cdc14](https://github.com/vinjatovix/miBancal-front/commit/95cdc1403b4bce170a798b72967786e12109367e))
+
 ## [1.1.0](https://github.com/vinjatovix/miBancal-front/compare/v1.0.0...v1.1.0) (2026-12-18)
 
 
