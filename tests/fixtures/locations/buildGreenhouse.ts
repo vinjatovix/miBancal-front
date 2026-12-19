@@ -37,6 +37,7 @@ export function buildGreenhouse(
     rotation: 0,
     createdAt: '2026-12-16T09:00:00.000Z',
     updatedAt: '2026-12-16T09:00:00.000Z',
+    version: 1,
     ...overrides
   };
 }

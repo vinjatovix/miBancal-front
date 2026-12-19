@@ -15,6 +15,7 @@ export interface PersonalDataExportFixture {
   readonly crops: readonly JsonRecord[];
   readonly seedLots: readonly JsonRecord[];
   readonly reminders: readonly JsonRecord[];
+  readonly cultivationLogEntries: readonly JsonRecord[];
   readonly bookmarks: readonly JsonRecord[];
   readonly plantLikes: readonly JsonRecord[];
 }
@@ -27,6 +28,7 @@ const DELETED_GREENHOUSE_ID = '6d7e8f9a-0b1c-4d2e-9f3a-4b5c6d7e8f9a';
 const CROP_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
 const SEED_LOT_ID = '4a5b6c7d-8e9f-4a0b-8c1d-2e3f4a5b6c7d';
 const REMINDER_ID = '2f3e4d5c-6b7a-4899-8a0b-c1d2e3f4a5b7';
+const CULTIVATION_LOG_ENTRY_ID = '3a4f5e6d-7c8b-4a9a-8b0c-d1e2f3a4b5c8';
 const PLANT_ID = '678efda2-ac3d-4623-81cd-fc1d0ab80315';
 const CREATED_AT = '2026-03-01T09:00:00.000Z';
 const UPDATED_AT = '2026-11-20T18:30:00.000Z';
@@ -63,6 +65,7 @@ export function buildPersonalDataExport(
     crops: [],
     seedLots: [],
     reminders: [],
+    cultivationLogEntries: [],
     bookmarks: [],
     plantLikes: [],
     ...overrides
@@ -160,6 +163,19 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         origin: 'user',
         createdAt: CREATED_AT,
         updatedAt: UPDATED_AT
+      }
+    ],
+    cultivationLogEntries: [
+      {
+        id: CULTIVATION_LOG_ENTRY_ID,
+        scope: 'bed',
+        bedId: BED_ID,
+        plant: PLANT_REFERENCE,
+        type: 'harvest',
+        date: '2026-07-20',
+        details: { yieldGrams: 850 },
+        notes: 'Primera cosecha del verano',
+        recordedAt: UPDATED_AT
       }
     ],
     bookmarks: [{ plant: PLANT_REFERENCE, bookmarkedAt: CREATED_AT }],
