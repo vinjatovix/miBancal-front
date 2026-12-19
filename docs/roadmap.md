@@ -1721,3 +1721,168 @@ recalcular el riesgo en el cliente.
 - **Dependencias**: 4.
 - **Riesgos**: se puede saturar el plano junto a las líneas de asociación, y la perspectiva es
   lenta en frío, por eso se pide solo bajo demanda.
+
+---
+
+# Roadmap del objetivo: Cuaderno de cultivo
+
+> **Estado a 2026-12-20**: nada hecho en `src/`. El contrato ya está en `contracts/openapi.yaml`
+> (entrega del 2026-12-19, `db7018f7`), pero en `agro-back` sigue en la rama
+> `134-cultivation-log-endpoints`, sin mergear ni publicar. Se puede especificar y desarrollar
+> contra el contrato; no se publica hasta que el back lo despliegue.
+> Responde a la petición de la spec 063: registrar cosechas repetidas con fecha y cantidad.
+
+| It. | Título                             | Estado    | Evidencia / estado actual                                                               |
+| --- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| 1   | Anotar, consultar y borrar labores | Pendiente | Contrato recibido. Ni tipos, ni servicio, ni ruta de `/api/v1/cultivation-log-entries`. |
+| 2   | El cuaderno en el plano            | Propuesta | Depende de la 1. No la pide el backend: es una propuesta del front.                     |
+| 3   | De la agenda al cuaderno           | Bloqueada | Depende de la 1 y de la iteración 80 de `agro-back`, sin empezar.                       |
+
+## Objetivo final
+
+Quien cultiva deja constancia de lo que hace en el huerto (regar, abonar, podar, cosechar, tratar)
+y puede consultarlo después por bancal, por cultivo o por tipo de labor. Anotar una labor cuesta
+poco y el historial es fiable: cuenta lo que pasó y no cambia solo.
+
+**Reglas del contrato** (obligatorias en todas las iteraciones de este bloque):
+
+- Una entrada no se edita. Para corregirla, se borra y se vuelve a anotar. El borrado es definitivo
+  y no lleva `If-Match`.
+- Anotar o borrar una labor no cambia nada más: una cosecha no retira el cultivo ni cambia su
+  estado, un trasplante no lo mueve y un recordatorio sigue pendiente.
+- Las cantidades son opcionales. Sin cantidad se muestra «sin cantidad», nunca 0, y un total de
+  agua o de cosecha solo suma las entradas que la traen.
+- `date` es una fecha de calendario: se propone el día local con `todayCalendarDate` y nunca se
+  parsea con `new Date('YYYY-MM-DD')`.
+
+**Fuera de alcance**: editar entradas, estadísticas de producción o de consumo de agua, fotos y
+el análisis de suelo (iteración 73 de `agro-back`).
+
+**Mapa de dependencias**: 2 → 1 · 3 → 1 y backend.
+
+---
+
+## Iteración 1: Anotar, consultar y borrar labores
+
+- **Estado (2026-12-20)**: pendiente. Se puede especificar ya; publicarla depende del despliegue
+  del back.
+- **Valor entregado**: el usuario anota las labores de sus bancales y cultivos, también varias
+  cosechas del mismo cultivo con su fecha y sus gramos, y consulta el historial.
+- **Definition of Done**:
+  - Tipos en `src/types/CultivationLog/` fieles al contrato, con la entrada y la petición
+    discriminadas por `type`: `watering`, `fertilization`, `pruning`, `harvest`, `treatment`,
+    `transplant` y `recovery`. Un `type` desconocido se muestra como «no disponible» sin romper
+    la lista.
+  - Un servicio con listar, anotar y borrar. La lista arma `filter[type]`, `filter[scope]`,
+    `filter[bedId]`, `filter[plantInstanceId]`, `sort[date]`, `pagination[limit]` y
+    `pagination[cursor]`, con tests de URL exacta. Las fixtures de los 7 tipos se validan contra
+    el contrato.
+  - Nueva ruta en la navegación principal. Las entradas se agrupan por día, de la más reciente a
+    la más antigua, con «Cargar más» mientras llegue `nextCursor`. No se muestran totales, porque
+    el servidor no los da. Los filtros por tipo, bancal y cultivo se conservan en la URL.
+  - Cada entrada muestra la labor, el bancal, el cultivo o la especie, el día, los detalles y las
+    notas. Las de un bancal borrado o un cultivo retirado se siguen viendo.
+  - Formulario para anotar: ámbito bancal o cultivo, tipo, día (hoy por defecto, nunca futuro),
+    notas (máximo 1000 caracteres) y los detalles de cada tipo:
+    - Riego: litros, opcional.
+    - Abonado: producto y método obligatorios; cantidad y concentración opcionales.
+    - Poda: clase e intensidad opcionales. En un bancal admite una especie.
+    - Cosecha: gramos, opcional. En un bancal la especie es obligatoria; en un cultivo no se envía.
+    - Tratamiento: objetivo y producto obligatorios; cantidad, concentración y anomalía opcionales.
+      La anomalía tiene que encajar con el objetivo: una plaga con `pest` y una enfermedad con
+      `fungus` o `disease`.
+    - Recuperación: anomalía obligatoria.
+  - El producto es un insumo del catálogo o un nombre libre (máximo 120 caracteres), nunca los dos.
+  - El formulario no ofrece el trasplante: el servidor solo lo acepta si coincide con un movimiento
+    ya registrado del cultivo, y el front todavía no mueve cultivos entre bancales. Las entradas de
+    trasplante sí se muestran.
+  - Borrar pide confirmación y explica que es definitivo.
+  - Los errores 400, 404 y 409 se explican con mensajes comprensibles y el formulario conserva los
+    datos. El `id` se genera en el cliente y se reutiliza al reintentar, para no duplicar la labor.
+  - El texto de «Tus datos» en Ajustes menciona el cuaderno, los lotes de semillas y los
+    invernaderos, que también van en la copia.
+  - Textos con `t()`, sin scroll horizontal a 320 px, accesible con teclado y lector de pantalla.
+    CI en verde, con la ruta en carga diferida para no gastar el presupuesto de JS inicial.
+- **Dependencias**: ninguna en el front. Se apoya en la agenda (spec 071): agrupación por día,
+  «Cargar más» con `useInfiniteQuery` y resolución de nombres de bancales y cultivos.
+- **Riesgos y decisiones para `/speckit.clarify`**:
+  - Una entrada solo trae ids y slugs. Los nombres se resuelven con los bancales, las plantas, los
+    insumos y las anomalías, sin una petición por fila. `useReminderGardenLookup` solo conoce los
+    cultivos activos: falta decidir de dónde sale el nombre de uno retirado.
+  - Un cultivo retirado admite labores de los días que estuvo en un bancal. Decidir si el selector
+    los ofrece desde el principio.
+  - El cursor solo vale para el sentido de orden con el que se pidió. Al cambiar el orden o los
+    filtros, la lista empieza de nuevo.
+  - Un reintento tras perder la respuesta puede recibir 409 porque la labor ya se guardó. Hay que
+    comprobarlo con `GET /{id}` antes de mostrar un error.
+- **Prompt para /speckit.specify**:
+  ```
+  El backend publica el cuaderno de cultivo (/api/v1/cultivation-log-entries): las labores que el
+  usuario hizo un día en un bancal entero o en un cultivo (riego, abonado, poda, cosecha,
+  tratamiento, trasplante y recuperación), con sus detalles y unas notas. agro-front no lo usa en
+  ningún sitio. Por qué: hoy el usuario solo puede marcar la cosecha final de un cultivo; no puede
+  apuntar que ha cosechado 800 g de judías tres veces, ni recordar cuándo abonó o qué producto usó.
+  Resultado esperado: un cuaderno accesible desde la navegación, ordenado por día del más reciente
+  al más antiguo y filtrable por tipo de labor, bancal y cultivo, donde el usuario anota labores de
+  hoy o de días pasados y borra las equivocadas. Una entrada no se edita: se borra y se vuelve a
+  anotar. Las cantidades son opcionales y su ausencia nunca se muestra como cero. Anotar una labor
+  no cambia el cultivo ni los recordatorios, y la interfaz no da a entender lo contrario. El
+  trasplante se muestra, pero no se puede anotar desde el formulario. Las labores de bancales
+  borrados y cultivos retirados se siguen viendo. Los errores se explican con mensajes claros y sin
+  perder lo escrito. Todo conforme a contracts/openapi.yaml.
+  ```
+
+## Iteración 2: El cuaderno en el plano
+
+- **Estado (2026-12-20)**: propuesta del front, no pedida por el backend.
+- **Valor entregado**: sin salir del plano, el usuario ve qué se ha hecho en un bancal o en un
+  cultivo y anota una labor sobre lo que tiene seleccionado.
+- **Definition of Done**:
+  - Con un bancal o un único cultivo seleccionado, la barra de acciones ofrece «Anotar labor». Abre
+    el formulario de la iteración 1 con el ámbito y el bancal o el cultivo ya rellenos.
+  - Desde la misma selección se ven sus últimas labores y un enlace al cuaderno filtrado.
+  - Las labores se piden al abrirlas, nunca al entrar en el plano: `layoutRequestBudget.test.tsx`
+    no cambia.
+  - Un cultivo o un bancal sin guardar no ofrece la acción. Anotar una labor no toca los cambios
+    pendientes del plano ni su historial de deshacer.
+  - Accesible con teclado y lector de pantalla, también en móvil. CI en verde.
+- **Dependencias**: 1.
+- **Riesgos**:
+  - La barra de acciones tiene poco espacio en móvil.
+  - Una entrada nombra un solo cultivo. Anotar la misma labor en varios cultivos serían varias
+    peticiones no atómicas, así que la selección múltiple queda fuera.
+- **Prompt para /speckit.specify**:
+  ```
+  El cuaderno de cultivo permite anotar y consultar las labores del huerto en su propia página,
+  pero quien trabaja en el plano de una ubicación tiene que salir de él y volver a buscar el bancal
+  o el cultivo. Por qué: el plano es donde el usuario reconoce cada planta, y anotar una labor
+  tiene que costar segundos. Resultado esperado: al seleccionar un bancal o un único cultivo ya
+  guardado, el usuario puede anotar una labor con el bancal o el cultivo ya rellenos, ver sus
+  últimas labores y abrir el cuaderno filtrado. Las labores se piden solo al abrirlas, sin añadir
+  peticiones a la entrada en el plano, y anotar no afecta a los cambios sin guardar ni a deshacer.
+  Funciona igual en móvil y con teclado.
+  ```
+
+## Iteración 3: De la agenda al cuaderno
+
+- **Estado (2026-12-20)**: bloqueada por el backend. La iteración 80 de `agro-back` (recordatorios
+  que reaccionan a las labores anotadas) no ha empezado.
+- **Valor entregado**: el usuario no apunta lo mismo dos veces. Al anotar una labor, el
+  recordatorio que le corresponde se completa solo.
+- **Definition of Done** (provisional, se cierra cuando exista el contrato del back):
+  - Desde un recordatorio pendiente se puede anotar la labor con el tipo, el bancal o el cultivo y
+    el día ya rellenos.
+  - Tras anotarla, la agenda se actualiza y explica el cierre con los `resolutionCode` que ya sabe
+    pintar (`actionLogged` y `anomalyRecovered`).
+  - El front no completa el recordatorio por su cuenta: lo hace el servidor.
+  - CI en verde.
+- **Dependencias**: 1 e iteración 80 de `agro-back`.
+- **Riesgos**:
+  - El back prevé hacerlo de forma asíncrona: el recordatorio puede seguir pendiente unos segundos
+    después de anotar la labor.
+  - Un recordatorio puede abarcar varios cultivos y una entrada solo uno. El back aún no ha
+    decidido cómo se emparejan.
+  - Los tipos no coinciden del todo: la agenda tiene `rotation`, que no existe en el cuaderno, y el
+    cuaderno tiene `recovery`, que no existe en la agenda.
+- **Prompt para /speckit.specify**: se redacta cuando el back entregue el contrato de su
+  iteración 80.
