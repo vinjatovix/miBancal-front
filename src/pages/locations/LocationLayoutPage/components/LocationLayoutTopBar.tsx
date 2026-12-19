@@ -174,6 +174,7 @@ export default function LocationLayoutTopBar({
               triggerRef={addTriggerRef}
               blockedReasonKey={addBlockedReasonKey}
               onSelect={onSelectAddOption}
+              iconOnly={isMobile}
             />
           )}
           <Button

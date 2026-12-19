@@ -150,6 +150,22 @@ describe('LocationLayoutTopBar unified add action', () => {
     expect(screen.queryByRole('button', { name: 'Nuevo bancal' })).toBeNull();
   });
 
+  it('renders the "Añadir" trigger as an icon-only button on mobile', () => {
+    render(<LocationLayoutTopBar {...buildProps({ isMobile: true })} />);
+
+    const trigger = screen.getByRole('button', { name: 'Añadir' });
+    expect(trigger).toHaveAttribute('aria-label', 'Añadir');
+    expect(trigger).not.toHaveTextContent('Añadir');
+  });
+
+  it('shows the "Añadir" label next to the icon on desktop', () => {
+    render(<LocationLayoutTopBar {...buildProps({ isMobile: false })} />);
+
+    const trigger = screen.getByRole('button', { name: 'Añadir' });
+    expect(trigger).not.toHaveAttribute('aria-label');
+    expect(trigger).toHaveTextContent('Añadir');
+  });
+
   it('omits "Añadir" button in plants mode', () => {
     render(
       <LocationLayoutTopBar
