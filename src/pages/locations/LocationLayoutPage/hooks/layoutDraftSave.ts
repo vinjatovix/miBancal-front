@@ -45,6 +45,10 @@ export async function runLayoutDraftSave(
   } catch (error) {
     await invalidateAll();
     deps.onFailed(persistedIds);
-    return classifyLayoutSaveError(error, deps.effectiveCropsByBed);
+    return classifyLayoutSaveError(
+      error,
+      deps.effectiveCropsByBed,
+      payload.removalsByBed
+    );
   }
 }

@@ -561,6 +561,8 @@ export const bedsMessages = {
           'Algún cultivo cambió en otro sitio. Hemos recargado los bancales y tus cambios pendientes siguen ahí; revisa el plano y vuelve a guardar.',
         payload_too_large:
           'No se ha podido guardar: el cambio es demasiado grande para enviarlo.',
+        removal_reason_rejected:
+          'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.',
         general_conflict:
           'El servidor ha rechazado el guardado por un conflicto. Revisa los cambios pendientes y vuelve a intentarlo.'
       },

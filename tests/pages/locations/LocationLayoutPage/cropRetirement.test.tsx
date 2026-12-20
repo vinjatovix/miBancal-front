@@ -382,26 +382,36 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
     ).not.toBeInTheDocument();
   });
 
-  it('shows the generic save error when the server rejects the end day', async () => {
-    const user = await openSelection([tomato, basil]);
-    await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
-    await retireAs(user, 'Muerto');
-    mockedBatchRemove.mockRejectedValueOnce(
-      new ApiError('Validation failed', 400, {
-        'items.0.endedAt': 'Must not be before the crop entered'
-      })
-    );
+  it.each([
+    ['end day', { 'items.0.endedAt': 'Must not be before the crop entered' }],
+    [
+      'reason',
+      {
+        'items.0.reason':
+          'Must be one of harvested, dead, mistake, not_germinated, thinned'
+      }
+    ]
+  ])(
+    'shows the generic save error when the server rejects the %s',
+    async (_label, errors) => {
+      const user = await openSelection([tomato, basil]);
+      await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
+      await retireAs(user, 'Muerto');
+      mockedBatchRemove.mockRejectedValueOnce(
+        new ApiError('Validation failed', 400, errors)
+      );
 
-    await user.click(saveButton(1));
+      await user.click(saveButton(1));
 
-    const toasts = await notifications();
-    await waitFor(() =>
-      expect(toasts).toHaveTextContent(
-        'No se ha podido guardar la distribución.'
-      )
-    );
-    expect(saveButton(1)).toBeInTheDocument();
-  });
+      const toasts = await notifications();
+      await waitFor(() =>
+        expect(toasts).toHaveTextContent(
+          'No se ha podido guardar la distribución.'
+        )
+      );
+      expect(saveButton(1)).toBeInTheDocument();
+    }
+  );
 
   it('warns before leaving planting mode with a pending retirement', async () => {
     const user = await openSelection([tomato, basil]);
