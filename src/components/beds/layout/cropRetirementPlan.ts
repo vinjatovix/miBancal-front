@@ -6,10 +6,8 @@ import type {
 
 export type CropRetirementReason = CropRetirement['reason'];
 
-export type CropRetirementKind = 'endOfCycle' | 'thinning';
-
 export interface CropRetirementPlan {
-  readonly kind: CropRetirementKind;
+  readonly kind: 'endOfCycle';
   readonly retirable: readonly CropPlacementItem[];
   readonly unsaved: readonly CropPlacementItem[];
   readonly futureEntry: readonly CropPlacementItem[];
@@ -20,6 +18,14 @@ export interface CropRetirementPlan {
   readonly toRemove: readonly CropPlacementItem[];
   readonly keepSelected: ReadonlySet<string>;
 }
+
+export interface SeedThinningPlan {
+  readonly kind: 'thinning';
+  readonly toRemove: readonly [CropPlacementItem];
+  readonly keepSelected: ReadonlySet<string>;
+}
+
+export type CropRemovalPlan = CropRetirementPlan | SeedThinningPlan;
 
 export interface CropRetirementInput {
   readonly reason: CropRetirementReason | null;
@@ -131,15 +137,8 @@ export function planCropRetirement(
   };
 }
 
-export function planSeedThinning(
-  seed: CropPlacementItem,
-  today: string
-): CropRetirementPlan {
-  return {
-    ...planCropRetirement([seed], today),
-    kind: 'thinning',
-    proposedReason: 'dead'
-  };
+export function planSeedThinning(seed: CropPlacementItem): SeedThinningPlan {
+  return { kind: 'thinning', toRemove: [seed], keepSelected: new Set() };
 }
 
 function isEndDayInRange(endedAt: string, plan: CropRetirementPlan): boolean {

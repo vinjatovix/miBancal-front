@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getLocationLayout } from '../../../../src/services/locations.service';
-import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchRemovePlantInstances
+} from '../../../../src/services/plantInstances.service';
 import {
   getAllSeedLotsByPlant,
   getSeedLot
@@ -97,6 +100,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
+const mockedBatchRemove = vi.mocked(batchRemovePlantInstances);
 const mockedGetAllSeedLotsByPlant = vi.mocked(getAllSeedLotsByPlant);
 const mockedGetSeedLot = vi.mocked(getSeedLot);
 
@@ -325,6 +329,51 @@ describe('sowing column', () => {
         name: HOLE_CARD
       });
       expect(within(remaining).getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('thins one saved seed, keeps the rest of the hole selected and saves the reason', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      const card = within(catalogColumn()).getByRole('region', {
+        name: HOLE_CARD
+      });
+
+      await user.click(
+        within(card).getAllByRole('button', { name: 'Aclarar…' })[1]
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Aclarar una semilla de Tomate'
+      });
+      await user.click(
+        within(dialog).getByRole('radio', { name: 'No germinó' })
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
+
+      expect(
+        await screen.findAllByText('19 plantas seleccionadas')
+      ).not.toHaveLength(0);
+      expect(
+        within(
+          within(catalogColumn()).getByRole('region', { name: HOLE_CARD })
+        ).getAllByRole('listitem')
+      ).toHaveLength(19);
+
+      serveBeds([seedbed(crops.filter(({ id }) => id !== 'seed-2'))]);
+      await user.click(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      );
+
+      await waitFor(() =>
+        expect(mockedBatchRemove).toHaveBeenCalledExactlyOnceWith({
+          items: [{ id: 'seed-2', version: 4, reason: 'not_germinated' }]
+        })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Guardar cambios' })
+        ).toBeDisabled()
+      );
     });
 
     it('hides the card when the selection is cleared', async () => {

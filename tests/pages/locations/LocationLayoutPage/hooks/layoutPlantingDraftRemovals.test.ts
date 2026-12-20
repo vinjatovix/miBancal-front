@@ -17,7 +17,9 @@ describe('isCropRetirement', () => {
   it.each([
     [{ reason: 'harvested', endedAt: '2026-12-06' }, true],
     [{ reason: 'dead', endedAt: '2026-12-06' }, true],
-    [{ reason: 'mistake' }, false]
+    [{ reason: 'mistake' }, false],
+    [{ reason: 'thinned' }, false],
+    [{ reason: 'not_germinated' }, false]
   ] as const)('tells whether %o ends the crop cycle', (removal, expected) => {
     expect(isCropRetirement(removal)).toBe(expected);
   });

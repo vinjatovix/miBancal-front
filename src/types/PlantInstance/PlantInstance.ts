@@ -4,7 +4,8 @@ import type { PaginationResult } from '../Pagination';
 export type CropGrowthStatus =
   'seeded' | 'planted' | 'growing' | 'harvested' | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
-export type CropEndReason = 'harvested' | 'dead' | 'mistake';
+export type CropEndReason =
+  'harvested' | 'dead' | 'mistake' | 'not_germinated' | 'thinned';
 
 export interface Coordinates {
   readonly x: number;

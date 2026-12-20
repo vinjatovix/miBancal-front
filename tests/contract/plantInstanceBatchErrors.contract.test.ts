@@ -95,7 +95,13 @@ describe('PayloadTooLargeError response validation', () => {
 describe('ValidationError response of a batch removal', () => {
   it.each([
     ['end day', { 'items.0.endedAt': 'Must not be before the crop entered' }],
-    ['reason', { 'items.0.reason': 'Must be one of harvested, dead, mistake' }]
+    [
+      'reason',
+      {
+        'items.0.reason':
+          'Must be one of harvested, dead, mistake, not_germinated, thinned'
+      }
+    ]
   ])('validates the 400 fixture for an invalid %s', async (_label, errors) => {
     await expect(
       assertContractResponse({

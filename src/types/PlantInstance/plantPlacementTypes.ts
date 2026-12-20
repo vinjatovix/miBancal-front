@@ -38,6 +38,12 @@ export interface CropRetirement {
   readonly endedAt: string;
 }
 
+export interface SeedThinning {
+  readonly reason: 'thinned' | 'not_germinated';
+}
+
+export type ConfirmedCropRemoval = CropRetirement | SeedThinning;
+
 export interface LayoutCreateInput {
   readonly bedId: string;
   readonly plantId: string;
@@ -49,7 +55,7 @@ export interface LayoutCreateInput {
   readonly seedLotId?: string;
 }
 
-export type CropRemoval = { readonly reason: 'mistake' } | CropRetirement;
+export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;
 
 export type CropRemovals = ReadonlyMap<string, CropRemoval>;
 

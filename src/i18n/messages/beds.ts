@@ -389,10 +389,11 @@ export const bedsMessages = {
       retire_confirm: 'Retirar del bancal',
       retire_cancel: 'Cancelar',
       thin_title: 'Aclarar una semilla de {name}',
-      thin_note: 'Queda en el historial como muerta el día que elijas.',
-      thin_day_label: 'Día del aclareo',
+      thin_reason_legend: 'Qué ha pasado con la semilla',
+      thin_reason_surplus: 'Germinó, pero sobraba',
+      thin_reason_not_germinated: 'No germinó',
       thin_warning:
-        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.',
+        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.',
       thin_confirm: 'Aclarar',
       greenhouse: {
         layer_label: 'Invernaderos',

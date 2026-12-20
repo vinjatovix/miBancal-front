@@ -16,7 +16,7 @@ export const MISTAKE_REMOVAL: CropRemoval = { reason: 'mistake' };
 export function isCropRetirement(
   removal: CropRemoval
 ): removal is CropRetirement {
-  return removal.reason !== 'mistake';
+  return 'endedAt' in removal;
 }
 
 export function applyRemovals(
