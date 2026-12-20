@@ -14,6 +14,7 @@ import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { toastStore } from '../../../../../src/shared/toast/toastStore';
+import { todayCalendarDate } from '../../../../../src/shared/utils/todayCalendarDate';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildSpatialConflictError } from '../../../../fixtures/plantInstances/buildSpatialConflictError';
@@ -178,7 +179,7 @@ describe('useLayoutPlantPlacement save conflicts', () => {
     act(() => result.current.selectCrop('crop-a1'));
     expect(result.current.retirement.canRetire).toBe(true);
     act(() => result.current.retirement.open());
-    const endedAt = result.current.retirement.plan.maxEndDay;
+    const endedAt = todayCalendarDate();
     act(() =>
       result.current.retirement.confirm({ reason: 'harvested', endedAt })
     );

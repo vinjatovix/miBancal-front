@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import CropRetirementDialog from '../../src/components/beds/layout/CropRetirementDialog';
 import LayoutSelectionActionBar from '../../src/components/beds/layout/LayoutSelectionActionBar';
-import { planCropRetirement } from '../../src/components/beds/layout/cropRetirementPlan';
+import {
+  planCropRetirement,
+  planSeedThinning,
+  type CropRemovalPlan
+} from '../../src/components/beds/layout/cropRetirementPlan';
 import { buildCropPlacementItem } from '../fixtures/plantInstances/buildPlantInstance';
 import { expectNoAxeViolations } from '../test-utils/axe';
 import '../../src/i18n/messages/beds';
@@ -24,11 +28,15 @@ const plan = planCropRetirement(
   TODAY
 );
 
-function renderDialog() {
+const thinningPlan = planSeedThinning(
+  buildCropPlacementItem({ id: 'seed', commonName: 'Lechuga' })
+);
+
+function renderDialog(dialogPlan: CropRemovalPlan = plan) {
   return render(
     <CropRetirementDialog
       isOpen
-      plan={plan}
+      plan={dialogPlan}
       onConfirm={vi.fn()}
       onCancel={vi.fn()}
     />
@@ -56,6 +64,20 @@ describe('crop retirement a11y', () => {
       );
 
       await expectNoAxeViolations(document.body, { theme });
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no axe violations thinning a seed without a reason (%s)',
+    async (theme) => {
+      const user = userEvent.setup();
+      renderDialog(thinningPlan);
+      await user.click(screen.getByRole('button', { name: 'Aclarar' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Elige un motivo');
+      await expect(
+        expectNoAxeViolations(document.body, { theme })
+      ).resolves.toBeUndefined();
     }
   );
 

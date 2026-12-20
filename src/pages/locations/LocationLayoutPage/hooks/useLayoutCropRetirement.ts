@@ -3,13 +3,13 @@ import { useCallback, useState } from 'react';
 import {
   planCropRetirement,
   planSeedThinning,
-  type CropRetirementPlan
+  type CropRemovalPlan
 } from '../../../../components/beds/layout/cropRetirementPlan';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type {
+  ConfirmedCropRemoval,
   CropPlacementItem,
   CropRemoval,
-  CropRetirement,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
@@ -23,13 +23,13 @@ export interface UseLayoutCropRetirementParams {
 export interface LayoutCropRetirement {
   readonly canRetire: boolean;
   readonly isOpen: boolean;
-  readonly plan: CropRetirementPlan;
+  readonly plan: CropRemovalPlan;
   readonly open: () => void;
   readonly openThinning: (
     seed: CropPlacementItem,
     keep?: ReadonlySet<string>
   ) => void;
-  readonly confirm: (retirement: CropRetirement) => void;
+  readonly confirm: (removal: ConfirmedCropRemoval) => void;
   readonly cancel: () => void;
 }
 
@@ -40,7 +40,7 @@ export function useLayoutCropRetirement({
   allCrops,
   bedsById
 }: UseLayoutCropRetirementParams): LayoutCropRetirement {
-  const [openPlan, setOpenPlan] = useState<CropRetirementPlan | null>(null);
+  const [openPlan, setOpenPlan] = useState<CropRemovalPlan | null>(null);
   const [overrideKeep, setOverrideKeep] = useState<ReadonlySet<string> | null>(
     null
   );
@@ -60,18 +60,18 @@ export function useLayoutCropRetirement({
 
   const openThinning = useCallback(
     (seed: CropPlacementItem, keep?: ReadonlySet<string>) => {
-      setOpenPlan(planSeedThinning(seed, todayCalendarDate()));
+      setOpenPlan(planSeedThinning(seed));
       setOverrideKeep(keep ?? null);
     },
     []
   );
 
   const confirm = useCallback(
-    (retirement: CropRetirement) => {
+    (removal: ConfirmedCropRemoval) => {
       if (!openPlan) return;
       removeCrops(
         openPlan.toRemove.map((crop) => crop.id),
-        retirement
+        removal
       );
       selectCropIds(overrideKeep ?? openPlan.keepSelected);
       setOpenPlan(null);

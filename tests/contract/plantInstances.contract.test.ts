@@ -326,6 +326,7 @@ describe('planting draft batch removals with a reason', () => {
   const HARVESTED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
   const DEAD_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa7';
   const MISTAKE_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa8';
+  const SEED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa9';
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -369,6 +370,23 @@ describe('planting draft batch removals with a reason', () => {
       []
     );
   });
+
+  it.each(['thinned', 'not_germinated'] as const)(
+    'sends a seed removed as %s without end day in a valid batch',
+    async (reason) => {
+      const fetchMock = stubFetchOk(undefined);
+
+      await batchRemoveCrops([
+        { ...removalItem(SEED_ID, 4), removal: { reason } }
+      ]);
+
+      const body = requestBodyOf(fetchMock, 'DELETE');
+      expect(body).toEqual({ items: [{ id: SEED_ID, version: 4, reason }] });
+      expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
+        []
+      );
+    }
+  );
 
   it('rejects an end day that is not a calendar date', () => {
     const body = {

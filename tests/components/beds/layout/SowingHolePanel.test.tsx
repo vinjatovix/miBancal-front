@@ -104,7 +104,7 @@ describe('SowingHolePanel', () => {
     expect(
       screen.getByRole('button', { name: 'Aclarar…' })
     ).toHaveAccessibleDescription(
-      'Para una plántula sobrante o una semilla que no germinó. Queda en el historial como muerta.'
+      'Para una plántula sobrante o una semilla que no germinó. No cuenta para la rotación.'
     );
   });
 

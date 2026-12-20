@@ -124,14 +124,15 @@ describe('planCropRetirement', () => {
 });
 
 describe('planSeedThinning', () => {
-  it('plans to end one seed as dead, bounded like a retirement', () => {
-    const plan = planSeedThinning(savedLate, TODAY);
-
-    expect(plan.kind).toBe('thinning');
-    expect(plan.proposedReason).toBe('dead');
-    expect(plan.toRemove).toEqual([savedLate]);
-    expect(plan.minEndDay).toBe('2026-05-10');
-    expect(plan.maxEndDay).toBe(TODAY);
+  it.each([
+    ['already in the bed', savedLate],
+    ['entering after today', futureEntry]
+  ])('plans to remove only the given seed when it is %s', (_label, seed) => {
+    expect(planSeedThinning(seed)).toEqual({
+      kind: 'thinning',
+      toRemove: [seed],
+      keepSelected: new Set()
+    });
   });
 
   it('marks an ordinary retirement as the end of a cycle', () => {
