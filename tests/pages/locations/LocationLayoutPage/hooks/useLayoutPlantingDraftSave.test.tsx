@@ -314,6 +314,24 @@ describe('useLayoutPlantingDraft save results', () => {
       expect(result.current.pendingCount).toBe(1);
     });
 
+    it('reports a rejected not_germinated reason and keeps the removal pending', async () => {
+      mockedBatchRemove.mockRejectedValueOnce(
+        new ApiError('Validation failed', 400, {
+          'items.0.reason': 'The crop has already germinated'
+        })
+      );
+      const { result, invalidateBeds } = renderDraft();
+      act(() =>
+        result.current.removeCrops(['srv-a'], { reason: 'not_germinated' })
+      );
+
+      expect(await save(result)).toEqual({ kind: 'removalReasonRejected' });
+
+      expectSingleInvalidation(invalidateBeds, [BED_A]);
+      expect(result.current.pendingCount).toBe(1);
+      expect(result.current.effectiveCropsByBed.get(BED_A)).toEqual([]);
+    });
+
     it('sends holeId and seedLotId for crops sown in a hole and omits them for solitary crops', async () => {
       const HOLE_ID = '00000000-0000-4000-8000-000000000001';
       const SEED_LOT_ID = '00000000-0000-4000-8000-000000000002';

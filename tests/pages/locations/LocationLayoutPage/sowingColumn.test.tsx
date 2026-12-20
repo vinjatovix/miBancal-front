@@ -13,6 +13,7 @@ import {
   getAllSeedLotsByPlant,
   getSeedLot
 } from '../../../../src/services/seedLots.service';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
 import type {
   LayoutCrop,
   PlacedBedSummary
@@ -111,6 +112,10 @@ const HOLE_CARD = /Golpe de semillas/;
 const SOWING_CONTROLS = 'Sembrando: Tomate';
 const SEEDS_PER_HOLE = 'Semillas por golpe';
 const PATTERNS = 'Brochas de siembra';
+const NOT_GERMINATED = 'No germinó';
+const SURPLUS = 'Germinó, pero sobraba';
+const THINNING_REJECTED =
+  'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.';
 
 const lot = buildSeedLot({
   id: 'lot-1',
@@ -263,6 +268,31 @@ async function selectSavedHole(user: User): Promise<void> {
   await screen.findAllByText('20 plantas seleccionadas');
 }
 
+async function thinSecondSeedAs(user: User, reason: string): Promise<void> {
+  const card = within(catalogColumn()).getByRole('region', {
+    name: HOLE_CARD
+  });
+  await user.click(
+    within(card).getAllByRole('button', { name: 'Aclarar…' })[1]
+  );
+  const dialog = screen.getByRole('dialog', {
+    name: 'Aclarar una semilla de Tomate'
+  });
+  await user.click(within(dialog).getByRole('radio', { name: reason }));
+  await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
+  await screen.findAllByText('19 plantas seleccionadas');
+}
+
+async function saveThinningRejectedByGermination(user: User): Promise<void> {
+  mockedBatchRemove.mockRejectedValueOnce(
+    new ApiError('Validation failed', 400, {
+      'items.0.reason': 'The crop has already germinated'
+    })
+  );
+  await user.click(screen.getByRole('button', { name: 'Guardar cambios (1)' }));
+  await screen.findByText(THINNING_REJECTED);
+}
+
 describe('sowing column', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -331,35 +361,26 @@ describe('sowing column', () => {
       expect(within(remaining).getAllByRole('listitem')).toHaveLength(2);
     });
 
-    it('thins one saved seed, keeps the rest of the hole selected and saves the reason', async () => {
-      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
-      const user = await openPlanting([seedbed(crops)]);
+    it('keeps the rest of the hole selected after thinning one saved seed', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
       await selectSavedHole(user);
-      const card = within(catalogColumn()).getByRole('region', {
-        name: HOLE_CARD
-      });
 
-      await user.click(
-        within(card).getAllByRole('button', { name: 'Aclarar…' })[1]
-      );
-      const dialog = screen.getByRole('dialog', {
-        name: 'Aclarar una semilla de Tomate'
-      });
-      await user.click(
-        within(dialog).getByRole('radio', { name: 'No germinó' })
-      );
-      await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
+      await thinSecondSeedAs(user, NOT_GERMINATED);
 
-      expect(
-        await screen.findAllByText('19 plantas seleccionadas')
-      ).not.toHaveLength(0);
       expect(
         within(
           within(catalogColumn()).getByRole('region', { name: HOLE_CARD })
         ).getAllByRole('listitem')
       ).toHaveLength(19);
+    });
 
+    it('saves the reason of a thinned seed', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
       serveBeds([seedbed(crops.filter(({ id }) => id !== 'seed-2'))]);
+
       await user.click(
         screen.getByRole('button', { name: 'Guardar cambios (1)' })
       );
@@ -369,6 +390,70 @@ describe('sowing column', () => {
           items: [{ id: 'seed-2', version: 4, reason: 'not_germinated' }]
         })
       );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Guardar cambios' })
+        ).toBeDisabled()
+      );
+    });
+
+    it('explains a thinning rejected by germination and keeps it pending', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+
+      await saveThinningRejectedByGermination(user);
+
+      expect(
+        within(
+          screen.getByRole('region', { name: 'Notificaciones del sistema' })
+        ).getByText(THINNING_REJECTED)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Golpe de 19 semillas' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      ).toBeEnabled();
+    });
+
+    it('recovers the seed when a rejected thinning is undone', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+      await saveThinningRejectedByGermination(user);
+
+      await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+
+      expect(
+        await screen.findByRole('button', { name: 'Golpe de 20 semillas' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Guardar cambios' })
+      ).toBeDisabled();
+    });
+
+    it('saves the seed as surplus after undoing a rejected thinning', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+      await saveThinningRejectedByGermination(user);
+      await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, SURPLUS);
+      serveBeds([seedbed(crops.filter(({ id }) => id !== 'seed-2'))]);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      );
+
+      await waitFor(() =>
+        expect(mockedBatchRemove).toHaveBeenLastCalledWith({
+          items: [{ id: 'seed-2', version: 4, reason: 'thinned' }]
+        })
+      );
+      expect(mockedBatchRemove).toHaveBeenCalledTimes(2);
       await waitFor(() =>
         expect(
           screen.getByRole('button', { name: 'Guardar cambios' })

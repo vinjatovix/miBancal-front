@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/errors/spatialConflict';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 
 export interface SaveConflictMark {
   readonly cropId: string;
@@ -31,6 +32,7 @@ export type LayoutSaveResult =
       readonly kind: 'seedLotRejected';
       readonly rejectedLotIds: readonly string[];
     }
+  | { readonly kind: 'removalReasonRejected' }
   | { readonly kind: 'error' };
 
 export type LayoutSaveFailure = Exclude<
@@ -39,11 +41,13 @@ export type LayoutSaveFailure = Exclude<
 >;
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
+type RemovalsByBed = ReadonlyMap<string, readonly CropRemovalItem[]>;
 
 const PAYLOAD_TOO_LARGE_STATUS = 413;
 const CONFLICT_STATUS = 409;
 const BAD_REQUEST_STATUS = 400;
 const SEED_LOT_REJECTED_KEY = /^items\.(\d+)\.seedLotId$/;
+const REMOVAL_REASON_REJECTED_KEY = /^items\.(\d+)\.reason$/;
 
 function unwrap(error: unknown): {
   readonly cause: unknown;
@@ -72,25 +76,68 @@ function itemIdAt(
   return index === undefined ? undefined : itemIds[index];
 }
 
+function rejectedItemIds(
+  errors: Record<string, string> | undefined,
+  itemIds: readonly string[],
+  rejectedKey: RegExp
+): readonly string[] {
+  return Object.keys(errors ?? {}).flatMap((key) => {
+    const match = rejectedKey.exec(key);
+    const itemId = match ? itemIdAt(itemIds, Number(match[1])) : undefined;
+    return itemId === undefined ? [] : [itemId];
+  });
+}
+
 function extractRejectedLotIds(
   errors: Record<string, string> | undefined,
   itemIds: readonly string[],
   cropsByBed: CropsByBed
 ): readonly string[] {
-  if (!errors) return [];
   const rejected = new Set<string>();
-  for (const key of Object.keys(errors)) {
-    const match = SEED_LOT_REJECTED_KEY.exec(key);
-    if (!match) continue;
-    const index = Number(match[1]);
-    const cropId = itemIdAt(itemIds, index);
-    if (!cropId) continue;
-    const crop = findCrop(cropsByBed, cropId);
-    if (crop?.seedLotId) {
-      rejected.add(crop.seedLotId);
-    }
+  for (const id of rejectedItemIds(errors, itemIds, SEED_LOT_REJECTED_KEY)) {
+    const crop = findCrop(cropsByBed, id);
+    if (crop?.seedLotId) rejected.add(crop.seedLotId);
   }
   return Array.from(rejected);
+}
+
+function notGerminatedIds(removalsByBed: RemovalsByBed): ReadonlySet<string> {
+  return new Set(
+    [...removalsByBed.values()]
+      .flat()
+      .filter(({ removal }) => removal.reason === 'not_germinated')
+      .map(({ id }) => id)
+  );
+}
+
+function isNotGerminatedRejected(
+  errors: Record<string, string> | undefined,
+  itemIds: readonly string[],
+  removalsByBed: RemovalsByBed
+): boolean {
+  const notGerminated = notGerminatedIds(removalsByBed);
+  return rejectedItemIds(errors, itemIds, REMOVAL_REASON_REJECTED_KEY).some(
+    (id) => notGerminated.has(id)
+  );
+}
+
+function classifyBadRequest(
+  apiError: ApiError,
+  itemIds: readonly string[],
+  cropsByBed: CropsByBed,
+  removalsByBed: RemovalsByBed
+): LayoutSaveFailure {
+  const rejectedLotIds = extractRejectedLotIds(
+    apiError.errors,
+    itemIds,
+    cropsByBed
+  );
+  if (rejectedLotIds.length > 0) {
+    return { kind: 'seedLotRejected', rejectedLotIds };
+  }
+  return isNotGerminatedRejected(apiError.errors, itemIds, removalsByBed)
+    ? { kind: 'removalReasonRejected' }
+    : { kind: 'error' };
 }
 
 function collidingCropId(
@@ -143,7 +190,8 @@ function classifyConflict(
 
 export function classifyLayoutSaveError(
   error: unknown,
-  effectiveCropsByBed: CropsByBed
+  effectiveCropsByBed: CropsByBed,
+  removalsByBed: RemovalsByBed
 ): LayoutSaveFailure {
   const { cause, itemIds } = unwrap(error);
   if (cause instanceof PreconditionFailedError) {
@@ -157,15 +205,12 @@ export function classifyLayoutSaveError(
     return classifyConflict(cause, itemIds, effectiveCropsByBed);
   }
   if (cause.status === BAD_REQUEST_STATUS) {
-    const rejectedLotIds = extractRejectedLotIds(
-      cause.errors,
+    return classifyBadRequest(
+      cause,
       itemIds,
-      effectiveCropsByBed
+      effectiveCropsByBed,
+      removalsByBed
     );
-    if (rejectedLotIds.length > 0) {
-      return { kind: 'seedLotRejected', rejectedLotIds };
-    }
-    return { kind: 'error' };
   }
   return { kind: 'error' };
 }

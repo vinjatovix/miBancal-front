@@ -54,16 +54,6 @@ describe('notifyLayoutSaveResult', () => {
     expect(showErrorToast).not.toHaveBeenCalled();
   });
 
-  it('shows the generic save error', () => {
-    notify({ kind: 'error' });
-
-    expect(showErrorToast).toHaveBeenCalledWith(
-      null,
-      t('bed.placement.save_error')
-    );
-    expect(clearHistory).not.toHaveBeenCalled();
-  });
-
   it.each<[string, Partial<SpatialConflict>, string]>([
     ['bounds', { cause: 'bounds' }, t('bed.placement.save_failure.bounds')],
     [
@@ -147,15 +137,25 @@ describe('notifyLayoutSaveResult', () => {
     expect(clearHistory).not.toHaveBeenCalled();
   });
 
-  it('explains a request too large to send', () => {
-    notify({ kind: 'payloadTooLarge' });
+  it.each<[LayoutSaveResult, I18nKey]>([
+    [{ kind: 'error' }, 'bed.placement.save_error'],
+    [
+      { kind: 'payloadTooLarge' },
+      'bed.placement.save_failure.payload_too_large'
+    ],
+    [
+      { kind: 'removalReasonRejected' },
+      'bed.placement.save_failure.removal_reason_rejected'
+    ]
+  ])(
+    'explains the $kind failure without a conflict title and keeps the history',
+    (result, key) => {
+      notify(result);
 
-    expect(showErrorToast).toHaveBeenCalledWith(
-      null,
-      t('bed.placement.save_failure.payload_too_large')
-    );
-    expect(clearHistory).not.toHaveBeenCalled();
-  });
+      expect(showErrorToast).toHaveBeenCalledExactlyOnceWith(null, t(key));
+      expect(clearHistory).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not show generic error toast nor clear history on seedLotRejected', () => {
     notify({ kind: 'seedLotRejected', rejectedLotIds: ['lot-1'] });
