@@ -3,7 +3,7 @@ import Button from '../../../../shared/components/Button/Button';
 
 import './logEmptyState.css';
 
-export type LogEmptyVariant = 'general' | 'noBeds' | 'filtered';
+export type LogEmptyVariant = 'general' | 'noBeds' | 'filtered' | 'bed';
 
 export interface LogEmptyStateProps {
   readonly variant: LogEmptyVariant;
@@ -14,7 +14,8 @@ export interface LogEmptyStateProps {
 const TITLE_KEYS = {
   general: 'cultivationLog.empty.general',
   noBeds: 'cultivationLog.empty.noBeds',
-  filtered: 'cultivationLog.empty.filtered'
+  filtered: 'cultivationLog.empty.filtered',
+  bed: 'cultivationLog.empty.bed'
 } as const;
 
 function EmptyAction({
@@ -40,6 +41,13 @@ function EmptyAction({
     return (
       <Button variant="primary" icon="edit_note" onClick={onRecord}>
         {t('cultivationLog.empty.record')}
+      </Button>
+    );
+  }
+  if (variant === 'bed' && onRecord) {
+    return (
+      <Button variant="primary" icon="edit_note" onClick={onRecord}>
+        {t('cultivationLog.page.record')}
       </Button>
     );
   }

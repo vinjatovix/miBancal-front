@@ -19,19 +19,28 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
   deleteCultivationLogEntry: vi.fn()
 }));
+vi.mock('../../../src/services/reminders.service', () => ({
+  getReminderPage: vi.fn(),
+  getReminder: vi.fn(),
+  createReminder: vi.fn(),
+  updateReminder: vi.fn(),
+  deleteReminder: vi.fn()
+}));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
 vi.mock('../../../src/services/plants.service', () => ({
   getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
   searchPlants: vi.fn()
 }));
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
-  getAnomalyCatalogSummaries: vi.fn()
+  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalySummariesBySlugs: vi.fn()
 }));
 
 type KeyboardUser = ReturnType<typeof renderCultivationLogPage>['user'];
@@ -102,7 +111,9 @@ describe('CultivationLogPage with the keyboard', () => {
   it('filters the log without the mouse', async () => {
     const { user, probe } = renderCultivationLogPage();
     await screen.findByText('Aún no has anotado ninguna labor.');
-    const filters = screen.getByRole('region', { name: 'Filtros' });
+    const filters = screen.getByRole('region', {
+      name: 'Filtros del cuaderno'
+    });
 
     await tabTo(
       user,
@@ -110,7 +121,7 @@ describe('CultivationLogPage with the keyboard', () => {
     );
     chooseInFocusedSelect('harvest');
 
-    await waitFor(() => expect(probe.search).toBe('?type=harvest'));
+    await waitFor(() => expect(probe.search).toBe('?logType=harvest'));
   });
 
   it('deletes an entry without the mouse', async () => {
@@ -144,7 +155,7 @@ describe('CultivationLogPage with the keyboard', () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { level: 1, name: 'Cuaderno de cultivo' })
+        screen.getByRole('heading', { level: 2, name: 'Cuaderno de cultivo' })
       ).toHaveFocus()
     );
   });

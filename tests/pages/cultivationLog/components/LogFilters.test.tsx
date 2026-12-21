@@ -5,12 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import '../../../../src/i18n/messages/cultivationLog';
 import LogFilters from '../../../../src/pages/cultivationLog/components/LogFilters/LogFilters';
 import type { LogGarden } from '../../../../src/pages/cultivationLog/hooks/useLogGarden';
-import type { CultivationLogFilters } from '../../../../src/pages/cultivationLog/utils/cultivationLogFilters';
+import type { LogPanelFilters } from '../../../../src/pages/cultivationLog/utils/cultivationLogFilters';
 import {
   LOG_BED_ID,
-  LOG_CROP_ID,
-  LOG_DELETED_BED_ID,
-  LOG_OTHER_BED_ID
+  LOG_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogGardenState } from '../../../fixtures/cultivationLog/buildLogGarden';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
@@ -20,14 +18,16 @@ const TODAY = '2026-12-09';
 const UNKNOWN_CROP_ID = '0d7a1b52-5f2f-4c1e-9a77-1b2c3d4e5f60';
 
 function renderFilters(
-  filters: CultivationLogFilters = {},
-  garden: LogGarden = buildLogGardenState()
+  filters: LogPanelFilters = {},
+  garden: LogGarden = buildLogGardenState(),
+  bedId?: string
 ) {
   const onChange = vi.fn();
   const onClear = vi.fn();
   const { unmount } = renderWithProviders(
     <LogFilters
       filters={filters}
+      bedId={bedId}
       garden={garden}
       today={TODAY}
       activeFilterCount={Object.keys(filters).length}
@@ -35,7 +35,7 @@ function renderFilters(
       onClear={onClear}
     />
   );
-  const region = screen.getByRole('region', { name: 'Filtros' });
+  const region = screen.getByRole('region', { name: 'Filtros del cuaderno' });
   const field = (name: string) =>
     within(region).getByRole('combobox', { name });
   return {
@@ -56,7 +56,7 @@ function optionTexts(select: HTMLElement): (string | null)[] {
 }
 
 describe('LogFilters', () => {
-  it('offers the seven types and the beds with their location', () => {
+  it('offers the seven types and no bed', () => {
     const { field } = renderFilters();
 
     expect(optionTexts(field('Tipo de labor'))).toEqual([
@@ -69,11 +69,17 @@ describe('LogFilters', () => {
       'Trasplante',
       'Recuperación'
     ]);
-    expect(optionTexts(field('Bancal'))).toEqual([
-      'Todos',
-      'Bancal norte · Huerto Norte',
-      'Bancal sur · Huerto Norte'
-    ]);
+    expect(
+      screen.queryByRole('combobox', { name: 'Bancal' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('titles the filters one level below the panel title', () => {
+    renderFilters();
+
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Filtros' })
+    ).toBeInTheDocument();
   });
 
   it('names the bed of each crop until a bed is chosen', () => {
@@ -82,12 +88,19 @@ describe('LogFilters', () => {
     expect(optionTexts(unfiltered.field('Cultivo'))).toContain(
       'Tomate · Cherry · sembrado el 3 de abril · Bancal norte'
     );
+    unfiltered.unmount();
+
+    const filtered = renderFilters({}, garden, LOG_BED_ID);
+    expect(optionTexts(filtered.field('Cultivo'))).toContain(
+      'Tomate · Cherry · sembrado el 3 de abril'
+    );
   });
 
   it('keeps the active crops when the history fails', () => {
     const { field } = renderFilters(
-      { bedId: LOG_BED_ID },
-      buildLogGardenState({ historyError: new Error('boom') })
+      {},
+      buildLogGardenState({ historyError: new Error('boom') }),
+      LOG_BED_ID
     );
 
     expect(optionTexts(field('Cultivo'))).toEqual([
@@ -96,16 +109,9 @@ describe('LogFilters', () => {
     ]);
   });
 
-  it('changes the type and empties the crop of another bed', async () => {
+  it('changes the type and keeps the crop', async () => {
     const { field, onChange, user } = renderFilters({
       plantInstanceId: LOG_CROP_ID
-    });
-
-    await user.selectOptions(field('Bancal'), 'Bancal sur · Huerto Norte');
-
-    expect(onChange).toHaveBeenLastCalledWith({
-      bedId: LOG_OTHER_BED_ID,
-      plantInstanceId: undefined
     });
 
     await user.selectOptions(field('Tipo de labor'), 'Cosecha');
@@ -118,8 +124,9 @@ describe('LogFilters', () => {
 
   it('offers retired crops in their own group', () => {
     const { field } = renderFilters(
-      { bedId: LOG_BED_ID },
-      buildLogGardenState({}, { kept: [buildCropHistoryEntry()] })
+      {},
+      buildLogGardenState({}, { kept: [buildCropHistoryEntry()] }),
+      LOG_BED_ID
     );
 
     expect(
@@ -127,36 +134,10 @@ describe('LogFilters', () => {
     ).toHaveTextContent('Judía · sembrado el 3 de abril');
   });
 
-  it.each([
-    [
-      'a deleted bed',
-      { bedId: LOG_DELETED_BED_ID },
-      'Bancal',
-      'Bancal no disponible'
-    ],
-    [
-      'an unknown crop',
-      { plantInstanceId: UNKNOWN_CROP_ID },
-      'Cultivo',
-      'Cultivo no disponible'
-    ]
-  ])('keeps %s chosen as not available', (_label, filters, name, text) => {
-    const { field } = renderFilters(filters);
+  it('keeps an unknown crop chosen as not available', () => {
+    const { field } = renderFilters({ plantInstanceId: UNKNOWN_CROP_ID });
 
-    expect(field(name)).toHaveDisplayValue(text);
-  });
-
-  it('does not call the chosen bed unavailable while the beds load', () => {
-    const { field } = renderFilters(
-      { bedId: LOG_DELETED_BED_ID },
-      buildLogGardenState({ status: 'loading' })
-    );
-
-    expect(
-      within(field('Bancal')).queryByRole('option', {
-        name: 'Bancal no disponible'
-      })
-    ).not.toBeInTheDocument();
+    expect(field('Cultivo')).toHaveDisplayValue('Cultivo no disponible');
   });
 
   it('offers to clear only with an active filter', async () => {

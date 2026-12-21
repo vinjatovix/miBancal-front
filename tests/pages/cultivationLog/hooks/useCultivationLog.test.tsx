@@ -115,6 +115,17 @@ describe('useCultivationLog', () => {
     });
   });
 
+  it('does not ask for the list without filters', async () => {
+    const { wrapper } = createLogHookHarness();
+    const { result } = renderHook(() => useCultivationLog(undefined), {
+      wrapper
+    });
+
+    await waitFor(() => expect(result.current.garden.status).toBe('success'));
+    expect(mocks.getCultivationLogPage).not.toHaveBeenCalled();
+    expect(result.current.views).toEqual([]);
+  });
+
   it('exposes the error of the list', async () => {
     mocks.getCultivationLogPage.mockRejectedValue(new Error('boom'));
 

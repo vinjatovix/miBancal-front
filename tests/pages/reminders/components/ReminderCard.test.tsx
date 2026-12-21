@@ -84,7 +84,7 @@ describe('ReminderCard', () => {
     const card = screen.getByRole('article', { name: 'Riego' });
     expect(card).toHaveAttribute('id', `reminder-${buildReminder().id}`);
     expect(card).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
       'Riego'
     );
     expect(screen.getByText('Bancal Sur')).toBeInTheDocument();

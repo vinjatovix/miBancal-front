@@ -28,11 +28,8 @@ const isPlantRelationsMatch = (pathname: string): boolean =>
 const isLocationsMatch = (pathname: string): boolean =>
   pathname === '/locations' || pathname.startsWith('/locations/');
 
-const isRemindersMatch = (pathname: string): boolean =>
-  pathname === '/reminders' || pathname.startsWith('/reminders/');
-
-const isCultivationLogMatch = (pathname: string): boolean =>
-  pathname === '/cultivation-log' || pathname.startsWith('/cultivation-log/');
+const isJournalMatch = (pathname: string): boolean =>
+  pathname === '/journal' || pathname.startsWith('/journal/');
 
 const isSeedsMatch = (pathname: string): boolean =>
   pathname === '/seeds' || pathname.startsWith('/seeds/');
@@ -82,19 +79,11 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     requiresAuth: true
   },
   {
-    id: 'reminders',
-    labelKey: 'app.nav.reminders',
-    path: '/reminders',
-    icon: 'calendar_today',
-    isMatch: isRemindersMatch,
-    requiresAuth: true
-  },
-  {
-    id: 'cultivationLog',
-    labelKey: 'app.nav.cultivationLog',
-    path: '/cultivation-log',
+    id: 'journal',
+    labelKey: 'app.nav.journal',
+    path: '/journal',
     icon: 'menu_book',
-    isMatch: isCultivationLogMatch,
+    isMatch: isJournalMatch,
     requiresAuth: true
   },
   {

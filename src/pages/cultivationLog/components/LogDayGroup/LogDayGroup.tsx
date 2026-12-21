@@ -19,10 +19,10 @@ export default function LogDayGroup({
 }: LogDayGroupProps) {
   const headingId = useId();
   return (
-    <section className="log-day" aria-labelledby={headingId}>
-      <h2 id={headingId} className="log-day__title">
+    <section className="log-day">
+      <h3 id={headingId} className="log-day__title">
         {logDayTitle(group.date, today)}
-      </h2>
+      </h3>
       <ul className="log-day__list" aria-labelledby={headingId}>
         {group.entries.map((view) => (
           <li key={view.id} className="log-day__item">

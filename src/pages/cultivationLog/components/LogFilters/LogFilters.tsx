@@ -9,25 +9,19 @@ import {
   isLogType
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogGarden } from '../../hooks/useLogGarden';
-import {
-  changeBedFilter,
-  type CultivationLogFilters
-} from '../../utils/cultivationLogFilters';
-import {
-  cropLabel,
-  logBedOptionLabel,
-  logTypeText
-} from '../../utils/cultivationLogTexts';
+import type { LogPanelFilters } from '../../utils/cultivationLogFilters';
+import { cropLabel, logTypeText } from '../../utils/cultivationLogTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
 
 import './logFilters.css';
 
 export interface LogFiltersProps {
-  readonly filters: CultivationLogFilters;
+  readonly filters: LogPanelFilters;
+  readonly bedId?: string;
   readonly garden: LogGarden;
   readonly today: string;
   readonly activeFilterCount: number;
-  readonly onChange: (filters: CultivationLogFilters) => void;
+  readonly onChange: (filters: LogPanelFilters) => void;
   readonly onClear: () => void;
 }
 
@@ -40,35 +34,32 @@ function unlistedCropLabel(garden: LogGarden, cropId: string, today: string) {
 
 export default function LogFilters({
   filters,
+  bedId: chosenBed,
   garden,
   today,
   activeFilterCount,
   onChange,
   onClear
 }: LogFiltersProps) {
-  const titleId = useId();
   const panelId = useId();
   const typeId = useId();
-  const bedId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
-  const chosenBed = filters.bedId;
   const ofChosenBed = <T extends { readonly bedId: string }>(
     groups: readonly T[]
   ) =>
     chosenBed ? groups.filter((group) => group.bedId === chosenBed) : groups;
-  const isUnlistedBed =
-    chosenBed !== undefined &&
-    garden.status !== 'loading' &&
-    !garden.bedsById.has(chosenBed);
   const panelClass = isExpanded
     ? 'log-filters__panel'
     : 'log-filters__panel log-filters__panel--collapsed';
 
   return (
-    <section className="log-filters" aria-labelledby={titleId}>
-      <h2 id={titleId} className="log-filters__title">
+    <section
+      className="log-filters"
+      aria-label={t('cultivationLog.filters.region')}
+    >
+      <h3 className="log-filters__title">
         {t('cultivationLog.filters.title')}
-      </h2>
+      </h3>
       <button
         type="button"
         className="log-filters__toggle"
@@ -104,35 +95,6 @@ export default function LogFilters({
               });
             }}
           />
-        </div>
-        <div className="log-filters__group">
-          <label htmlFor={bedId} className="log-filters__label">
-            {t('cultivationLog.picker.bed')}
-          </label>
-          <Select
-            id={bedId}
-            value={chosenBed ?? ''}
-            placeholder={t('cultivationLog.filters.all')}
-            options={garden.beds.map((bed) => ({
-              value: bed.id,
-              label: logBedOptionLabel(bed)
-            }))}
-            onChange={(event) =>
-              onChange(
-                changeBedFilter(
-                  filters,
-                  event.target.value || undefined,
-                  (cropId) => garden.cropsById.get(cropId)?.bedId
-                )
-              )
-            }
-          >
-            {isUnlistedBed && (
-              <option value={chosenBed}>
-                {t('cultivationLog.filters.bedUnavailable')}
-              </option>
-            )}
-          </Select>
         </div>
         <div className="log-filters__group">
           <LogCropPicker

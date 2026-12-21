@@ -25,7 +25,10 @@ import {
   stubFetchOk
 } from '../test-utils/stubFetch';
 
-const EMPTY_PAGE = { data: [], pagination: { limit: 25 } };
+const EMPTY_PAGE = {
+  data: [],
+  pagination: { page: 1, limit: 50, totalPages: 0, totalItems: 0 }
+};
 
 function serveGardenAndExpireOnSave() {
   stubFetchByRequest((url, init) => {
@@ -51,10 +54,17 @@ function renderRoute(path: string) {
   return router;
 }
 
+function locationFrom(state: unknown) {
+  const { from } = (state ?? {}) as {
+    from?: { pathname: string; search: string };
+  };
+  return from ? `${from.pathname}${from.search}` : undefined;
+}
+
 beforeEach(() => {
   sessionStorage.clear();
   clearStoredToken();
-  stubFetchOk({ data: [], pagination: { limit: 25 } });
+  stubFetchOk(EMPTY_PAGE);
 });
 
 afterEach(() => {
@@ -62,43 +72,76 @@ afterEach(() => {
   clearStoredToken();
 });
 
-describe('/cultivation-log route', () => {
-  it('sends an anonymous visitor to /login without the «Cuaderno» link', async () => {
-    const router = renderRoute('/cultivation-log');
+describe('/journal route', () => {
+  it('sends an anonymous visitor to /login without the «Diario» link', async () => {
+    const router = renderRoute('/journal');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(locationFrom(router.state.location.state)).toBe('/journal');
     expect(
       await screen.findByRole('heading', { name: t('auth.login') })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('link', { name: 'Cuaderno' })
+      screen.queryByRole('link', { name: 'Diario' })
     ).not.toBeInTheDocument();
   });
 
   it.each([
     ['user', VALID_TEST_TOKEN],
     ['admin', ADMIN_TEST_TOKEN]
-  ])('shows the log and its nav link to a %s', async (_role, token) => {
-    setStoredToken(token);
+  ])(
+    'shows the journal and its active nav link to a %s',
+    async (_role, token) => {
+      setStoredToken(token);
 
-    renderRoute('/cultivation-log');
+      renderRoute('/journal');
 
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Cuaderno de cultivo'
-      })
-    ).toBeInTheDocument();
-    for (const link of screen.getAllByRole('link', { name: 'Cuaderno' })) {
-      expect(link).toHaveAttribute('href', '/cultivation-log');
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Diario' })
+      ).toBeInTheDocument();
+      await waitFor(() => expect(document.title).toBe('Diario · MiBancal'));
+      const links = screen.getAllByRole('link', { name: 'Diario' });
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) {
+        expect(link).toHaveAttribute('href', '/journal');
+        expect(link).toHaveAttribute('aria-current', 'page');
+      }
+      expect(
+        screen.queryByRole('link', { name: 'Agenda' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Cuaderno' })
+      ).not.toBeInTheDocument();
     }
+  );
+
+  it.each(['/journal/x', '/reminders/x', '/cultivation-log/x'])(
+    'shows the not found page on %s',
+    async (path) => {
+      setStoredToken(VALID_TEST_TOKEN);
+
+      renderRoute(path);
+
+      expect(
+        await screen.findByRole('heading', { name: t('notFound.title') })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it('sends an anonymous visitor of /reminders to /login and back to the agenda', async () => {
+    const router = renderRoute('/reminders');
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(locationFrom(router.state.location.state)).toBe(
+      '/journal?tab=agenda'
+    );
   });
 
   it('sends the person to /login when the session expires on saving', async () => {
     setStoredToken(VALID_TEST_TOKEN);
     serveGardenAndExpireOnSave();
     const user = userEvent.setup();
-    const router = renderRoute('/cultivation-log');
+    const router = renderRoute('/journal');
 
     await user.click(
       await screen.findByRole('button', { name: 'Anotar labor' })

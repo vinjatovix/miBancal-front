@@ -21,6 +21,7 @@ export interface AgendaContentProps {
   readonly lookup: GardenLookup;
   readonly today: string;
   readonly hasActiveFilters: boolean;
+  readonly isBedSelected: boolean;
   readonly onCreate?: () => void;
   readonly onClearFilters: () => void;
   readonly renderCard: (item: AgendaItem) => ReactNode;
@@ -28,10 +29,12 @@ export interface AgendaContentProps {
 
 function emptyVariant(
   lookup: GardenLookup,
-  hasActiveFilters: boolean
+  hasActiveFilters: boolean,
+  isBedSelected: boolean
 ): AgendaEmptyVariant {
   if (lookup.status === 'success' && lookup.beds.length === 0) return 'noBeds';
-  return hasActiveFilters ? 'filtered' : 'general';
+  if (hasActiveFilters) return 'filtered';
+  return isBedSelected ? 'bed' : 'general';
 }
 
 function addedRemindersText(count: number): string {
@@ -55,6 +58,7 @@ export default function AgendaContent({
   lookup,
   today,
   hasActiveFilters,
+  isBedSelected,
   onCreate,
   onClearFilters,
   renderCard
@@ -85,7 +89,7 @@ export default function AgendaContent({
       <LookupError lookup={lookup} />
       {views.length === 0 ? (
         <AgendaEmptyState
-          variant={emptyVariant(lookup, hasActiveFilters)}
+          variant={emptyVariant(lookup, hasActiveFilters, isBedSelected)}
           onCreate={onCreate}
           onClearFilters={onClearFilters}
         />

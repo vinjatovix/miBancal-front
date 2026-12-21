@@ -8,6 +8,7 @@ import type { designSystemMessages } from '../messages/designSystem';
 import type { familyMessages } from '../messages/family';
 import type { gardenInputMessages } from '../messages/gardenInput';
 import type { glossaryMessages } from '../messages/glossary';
+import type { journalMessages } from '../messages/journal';
 import type { locationsMessages } from '../messages/locations';
 import type { plantMessages } from '../messages/plant';
 import type { plantRelationsMessages } from '../messages/plantRelations';
@@ -36,6 +37,7 @@ export type Dictionary = typeof coreMessages &
   typeof remindersMessages &
   typeof seedsMessages &
   typeof cultivationLogMessages &
+  typeof journalMessages &
   typeof seoMessages;
 
 type Join<K, P> = K extends string

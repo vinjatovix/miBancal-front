@@ -11,7 +11,9 @@ import { entriesOfPages } from '../../utils/logDayGroups';
 import type { LogEntryView } from '../../utils/logEntryView';
 import { focusLogEntry } from '../../utils/logFocus';
 import LogDayGroup from '../LogDayGroup/LogDayGroup';
-import LogEmptyState from '../LogEmptyState/LogEmptyState';
+import LogEmptyState, {
+  type LogEmptyVariant
+} from '../LogEmptyState/LogEmptyState';
 import LogLoadMore from '../LogLoadMore/LogLoadMore';
 
 import './logContent.css';
@@ -20,6 +22,7 @@ export interface LogContentProps {
   readonly log: UseCultivationLogReturn;
   readonly today: string;
   readonly hasActiveFilters: boolean;
+  readonly isBedSelected: boolean;
   readonly onRecord?: () => void;
   readonly onClearFilters?: () => void;
   readonly renderEntry: (view: LogEntryView) => ReactNode;
@@ -56,6 +59,7 @@ export default function LogContent({
   log,
   today,
   hasActiveFilters,
+  isBedSelected,
   onRecord,
   onClearFilters,
   renderEntry
@@ -94,7 +98,7 @@ export default function LogContent({
       {hasNoBeds && hasEntries && <NoBedsNotice />}
       {!hasEntries && (
         <LogEmptyState
-          variant={emptyVariant(hasNoBeds, hasActiveFilters)}
+          variant={emptyVariant(hasNoBeds, hasActiveFilters, isBedSelected)}
           onRecord={onRecord}
           onClearFilters={onClearFilters}
         />
@@ -118,7 +122,12 @@ export default function LogContent({
   );
 }
 
-function emptyVariant(hasNoBeds: boolean, hasActiveFilters: boolean) {
+function emptyVariant(
+  hasNoBeds: boolean,
+  hasActiveFilters: boolean,
+  isBedSelected: boolean
+): LogEmptyVariant {
   if (hasActiveFilters) return 'filtered';
-  return hasNoBeds ? 'noBeds' : 'general';
+  if (hasNoBeds) return 'noBeds';
+  return isBedSelected ? 'bed' : 'general';
 }

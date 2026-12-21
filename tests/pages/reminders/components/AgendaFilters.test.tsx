@@ -4,20 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/reminders';
 import AgendaFilters from '../../../../src/pages/reminders/components/AgendaFilters/AgendaFilters';
-import type { AgendaFilters as AgendaFilterValues } from '../../../../src/pages/reminders/utils/agendaFilters';
-import type { BedOption } from '../../../../src/shared/utils/gardenLookup';
-import {
-  REMINDER_BED_ID,
-  REMINDER_OTHER_BED_ID
-} from '../../../fixtures/reminders/buildReminder';
-
-const BEDS: readonly BedOption[] = [
-  { id: REMINDER_OTHER_BED_ID, name: 'Bancal Alto', locationName: 'Azotea' },
-  { id: REMINDER_BED_ID, name: 'Bancal Sur' }
-];
+import type { AgendaPanelFilters } from '../../../../src/pages/reminders/utils/agendaFilters';
 
 function renderFilters(
-  filters: AgendaFilterValues = { status: 'pending' },
+  filters: AgendaPanelFilters = { status: 'pending' },
   activeFilterCount = 0
 ) {
   const onChange = vi.fn();
@@ -25,7 +15,6 @@ function renderFilters(
   render(
     <AgendaFilters
       filters={filters}
-      beds={BEDS}
       activeFilterCount={activeFilterCount}
       onChange={onChange}
       onClear={onClear}
@@ -71,21 +60,12 @@ describe('AgendaFilters', () => {
     });
   });
 
-  it('names each bed with its location', async () => {
-    const { onChange, user } = renderFilters();
+  it('has no bed filter', () => {
+    renderFilters();
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Bancal' }),
-      'Bancal Alto · Azotea'
-    );
-
-    expect(onChange).toHaveBeenCalledWith({
-      status: 'pending',
-      bedId: REMINDER_OTHER_BED_ID
-    });
     expect(
-      screen.getByRole('option', { name: 'Bancal Sur' })
-    ).toBeInTheDocument();
+      screen.queryByRole('combobox', { name: 'Bancal' })
+    ).not.toBeInTheDocument();
   });
 
   it('applies a valid date range', async () => {
@@ -153,8 +133,13 @@ describe('AgendaFilters', () => {
   it('groups the controls with accessible names', () => {
     renderFilters();
 
-    expect(screen.getByRole('region', { name: 'Filtros' })).toBeInTheDocument();
-    for (const name of ['Estado', 'Tipo', 'Bancal', 'Fechas']) {
+    expect(
+      screen.getByRole('region', { name: 'Filtros de la agenda' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Filtros' })
+    ).toBeInTheDocument();
+    for (const name of ['Estado', 'Tipo', 'Fechas']) {
       expect(screen.getByRole('group', { name })).toBeInTheDocument();
     }
   });

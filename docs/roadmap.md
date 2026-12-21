@@ -1869,6 +1869,9 @@ el análisis de suelo (iteración 73 de `agro-back`).
   la tabla de `anomalyTargetFit.ts`, que se compara con el contrato antes de publicar.
 - **Valor entregado**: el usuario anota las labores de sus bancales y cultivos, también varias
   cosechas del mismo cultivo con su fecha y sus gramos, y consulta el historial.
+- **Acceso (spec 084)**: el cuaderno se abre desde el Diario (`/journal`), junto a la agenda, en
+  dos columnas desde 768 px o en la pestaña «Cuaderno» por debajo. `/cultivation-log` redirige
+  al Diario conservando sus filtros.
 - **Definition of Done**:
   - Tipos en `src/types/CultivationLog/` fieles al contrato, con la entrada y la petición
     discriminadas por `type`: `watering`, `fertilization`, `pruning`, `harvest`, `treatment`,

@@ -49,4 +49,25 @@ describe('LogEmptyState', () => {
 
     expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
+
+  it('tells that the chosen bed has no entries and invites to record one', async () => {
+    const onRecord = vi.fn();
+    renderWithProviders(<LogEmptyState variant="bed" onRecord={onRecord} />);
+
+    expect(
+      screen.getByText('Ninguna labor en este bancal.')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar labor' }));
+
+    expect(onRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no action for the chosen bed without a handler', () => {
+    renderWithProviders(<LogEmptyState variant="bed" />);
+
+    expect(
+      screen.getByText('Ninguna labor en este bancal.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });

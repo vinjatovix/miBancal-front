@@ -42,7 +42,7 @@ describe('LogDayGroup', () => {
     renderDay(date);
 
     expect(
-      screen.getByRole('heading', { level: 2, name: new RegExp(title, 'i') })
+      screen.getByRole('heading', { level: 3, name: new RegExp(title, 'i') })
     ).toBeInTheDocument();
   });
 

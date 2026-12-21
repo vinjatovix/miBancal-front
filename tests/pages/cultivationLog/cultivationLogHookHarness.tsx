@@ -25,7 +25,7 @@ export function signInLogUser(): void {
 
 export function createLogHookHarness(
   queryClient: QueryClient = createTestQueryClient(),
-  route = '/cultivation-log'
+  route = '/journal'
 ): LogHookHarness {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>

@@ -23,19 +23,28 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
   deleteCultivationLogEntry: vi.fn()
 }));
+vi.mock('../../../src/services/reminders.service', () => ({
+  getReminderPage: vi.fn(),
+  getReminder: vi.fn(),
+  createReminder: vi.fn(),
+  updateReminder: vi.fn(),
+  deleteReminder: vi.fn()
+}));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
 vi.mock('../../../src/services/plants.service', () => ({
   getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
   searchPlants: vi.fn()
 }));
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
-  getAnomalyCatalogSummaries: vi.fn()
+  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalySummariesBySlugs: vi.fn()
 }));
 
 function wateringsOfDays(days: readonly string[]): CultivationLogEntry[] {
@@ -67,7 +76,7 @@ describe('CultivationLogPage', () => {
     renderCultivationLogPage();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Cuaderno de cultivo' })
+      screen.getByRole('heading', { level: 2, name: 'Cuaderno de cultivo' })
     ).toBeInTheDocument();
     expect(
       screen.getByText(t('cultivationLog.page.intro'))
@@ -150,7 +159,7 @@ describe('CultivationLogPage', () => {
     await screen.findByRole('list', { name: 'Hoy' });
     expect(
       screen
-        .getAllByRole('heading', { level: 2 })
+        .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent)
     ).toEqual(['Filtros', 'Hoy', 'Ayer', 'viernes, 10 de julio']);
     expect(screen.queryByText(/total/i)).not.toBeInTheDocument();
