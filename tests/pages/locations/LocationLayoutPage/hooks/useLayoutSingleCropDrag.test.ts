@@ -311,6 +311,39 @@ describe('useLayoutSingleCropDrag in a seedbed', () => {
     expect(moveCrop).not.toHaveBeenCalled();
   });
 
+  it('moves only the dragged crop of a hole in a pot', () => {
+    const pot: ResolvedBed = { ...bed, id: 'pot-1', bedType: 'container' };
+    const seeds = ['s1', 's2'].map((id, index) =>
+      buildCropPlacementItem({
+        id,
+        bedId: 'pot-1',
+        holeId: 'hole-1',
+        position: { x: 20 + index * 0.2, y: 20 },
+        vitalRadius: 5
+      })
+    );
+    const moveCrop = vi.fn();
+    const moveHole = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutSingleCropDrag({
+        bedsById: new Map([['pot-1', pot]]),
+        cropsByBed: new Map([['pot-1', seeds]]),
+        evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
+        moveCrop,
+        moveHole,
+        setPreview: vi.fn(),
+        onSelectSingleCrop: vi.fn(),
+        onAnnounceError: vi.fn()
+      })
+    );
+
+    act(() => result.current.beginCropDrag('s1', 'pot-1'));
+    act(() => result.current.endCropDrag({ x: 30, y: 40 }));
+
+    expect(moveCrop).toHaveBeenCalledExactlyOnceWith('s1', { x: 30, y: 40 });
+    expect(moveHole).not.toHaveBeenCalled();
+  });
+
   it('moves the crop by what the pointer travelled, not to the pointer', () => {
     const { result, moveCrop } = setup();
 

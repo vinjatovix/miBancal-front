@@ -39,6 +39,9 @@ import {
   effectiveRotation
 } from '../../../shared/utils/bedShape/bedShapeGeometry';
 import LayoutBedShape from './LayoutBedShape';
+import TransplantPlacementLayer, {
+  type TransplantPlacementLayerProps
+} from './TransplantPlacementLayer';
 import LayoutGreenhouseLayer, {
   type GreenhouseLayerHandlers
 } from './LayoutGreenhouseLayer';
@@ -98,6 +101,8 @@ export interface LocationLayoutCanvasProps {
   readonly floorWidth?: number | null;
   readonly floorHeight?: number | null;
   readonly cropsByBed?: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedCountByBed?: ReadonlyMap<string, number>;
+  readonly transplantPlacement?: TransplantPlacementLayerProps | null;
   readonly showPlants?: boolean;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
@@ -224,6 +229,8 @@ export default function LocationLayoutCanvas({
   floorWidth = null,
   floorHeight = null,
   cropsByBed,
+  unplacedCountByBed,
+  transplantPlacement,
   showPlants = false,
   associationLinks = [],
   associationFilterMode = 'all',
@@ -809,7 +816,7 @@ export default function LocationLayoutCanvas({
           {beds.map((bed) => {
             const center = bedCenter(bed);
             const isSelected = bed.id === selectedId;
-            const bedLabel = layoutBedLabel(bed);
+            const bedLabel = layoutBedLabel(bed, unplacedCountByBed);
 
             return (
               <g
@@ -951,6 +958,9 @@ export default function LocationLayoutCanvas({
               onCropPointerMove={handleCropPointerMove}
               onCropPointerUp={handleCropPointerUp}
             />
+          )}
+          {transplantPlacement && (
+            <TransplantPlacementLayer {...transplantPlacement} />
           )}
         </g>
       </svg>

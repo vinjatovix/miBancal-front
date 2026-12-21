@@ -35,6 +35,13 @@
   font-style: italic;
 }
 
+.sowing-hole-panel__seeds {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .sowing-hole-panel__list {
   display: flex;
   flex-direction: column;
@@ -57,6 +64,24 @@
   background: var(--color-bg-container);
   border: 1px solid var(--color-border-decor);
   border-radius: var(--radius-sm);
+}
+
+.sowing-hole-panel__seed-mark {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 var(--space-sm) 0 0;
+  accent-color: var(--color-primary);
+}
+
+.sowing-hole-panel__seed-mark + .sowing-hole-panel__seed-name {
+  margin-right: auto;
+}
+
+.sowing-hole-panel__marked {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-fg-muted);
 }
 
 .sowing-hole-panel__seed-name {

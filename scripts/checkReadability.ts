@@ -7,6 +7,7 @@ import '../src/i18n/messages/journal.ts';
 import '../src/i18n/messages/plant.ts';
 import '../src/i18n/messages/reminders.ts';
 import '../src/i18n/messages/seeds.ts';
+import '../src/i18n/messages/transplant.ts';
 import { TECHNICAL_TERMS } from '../src/i18n/glossary/technicalTerms.ts';
 import { formatFinding, type Finding } from './findings.ts';
 import { readabilityFindings } from './readabilityFindings.ts';

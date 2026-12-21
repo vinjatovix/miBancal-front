@@ -39,6 +39,7 @@ export interface LocationLayoutTopBarProps {
   readonly addBlockedReasonKey: I18nKey | null;
   readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
+  readonly isTransplantPlacing?: boolean;
 }
 
 function resolveSavePlantingLabel(
@@ -78,19 +79,25 @@ export default function LocationLayoutTopBar({
   addTriggerRef,
   addBlockedReasonKey,
   onSelectAddOption,
-  isMobile = false
+  isMobile = false,
+  isTransplantPlacing = false
 }: LocationLayoutTopBarProps): JSX.Element {
+  const isPlantingLocked = isSavingPlacement || isTransplantPlacing;
   return (
     <LayoutTopBar
       leftZone={
-        <LayoutModeSegmentedControl mode={mode} onChange={onModeChange} />
+        <LayoutModeSegmentedControl
+          mode={mode}
+          onChange={onModeChange}
+          disabled={isTransplantPlacing}
+        />
       }
       centerZone={
         isPlanting ? (
           <PlantingToolSelector
             activeMode={toolMode}
             onSelectMode={onSelectToolMode}
-            disabled={isSavingPlacement}
+            disabled={isPlantingLocked}
           />
         ) : null
       }
@@ -102,7 +109,7 @@ export default function LocationLayoutTopBar({
                 variant="secondary"
                 size="sm"
                 onClick={onDiscardPlanting}
-                disabled={!hasPlantingChanges || isSavingPlacement}
+                disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {t('bed.placement.discard_changes')}
               </Button>
@@ -111,7 +118,7 @@ export default function LocationLayoutTopBar({
                 size="sm"
                 icon="save"
                 onClick={onSavePlanting}
-                disabled={!hasPlantingChanges || isSavingPlacement}
+                disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {resolveSavePlantingLabel(
                   isSavingPlacement,

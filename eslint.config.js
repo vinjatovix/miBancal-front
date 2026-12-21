@@ -29,7 +29,9 @@ const ROLES_WITH_NATIVE_ELEMENT = [
   'textbox'
 ];
 
-const NATIVE_ROLE_SELECTOR = `JSXAttribute[name.name='role'][value.value=/^(${ROLES_WITH_NATIVE_ELEMENT.join('|')})$/]`;
+const NATIVE_ROLE_PATTERN = `/^(${ROLES_WITH_NATIVE_ELEMENT.join('|')})$/`;
+const NATIVE_ROLE_SELECTOR = `JSXAttribute[name.name='role'][value.value=${NATIVE_ROLE_PATTERN}]`;
+const NATIVE_ROLE_EXPRESSION_SELECTOR = `JSXAttribute[name.name='role'] > JSXExpressionContainer Literal[value=${NATIVE_ROLE_PATTERN}]`;
 
 export default defineConfig([
   globalIgnores(['dist', 'coverage', 'dev-dist', 'build', '**/*.min.js']),
@@ -75,6 +77,11 @@ export default defineConfig([
           selector: NATIVE_ROLE_SELECTOR,
           message:
             'Usa el elemento nativo (<fieldset>, <section>, <a>, <h2>…) en lugar del rol ARIA (Sonar S6819).'
+        },
+        {
+          selector: NATIVE_ROLE_EXPRESSION_SELECTOR,
+          message:
+            'Usa el elemento nativo (<fieldset>, <section>, <a>, <h2>…) en lugar del rol ARIA, también cuando el rol es condicional (Sonar S6819).'
         }
       ],
       'local/no-comments': 'error',

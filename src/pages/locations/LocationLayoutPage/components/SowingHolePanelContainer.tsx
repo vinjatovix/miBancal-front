@@ -1,12 +1,15 @@
 import type { JSX } from 'react';
 
 import SowingHolePanel from '../../../../components/beds/layout/SowingHolePanel';
+import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 
 type Placement = ReturnType<typeof useLayoutPlantPlacement>;
 
 export interface SowingHolePanelContainerProps {
   readonly placement: Placement;
+  readonly transplant?: LayoutTransplant;
 }
 
 function remainingHoleCropIds(
@@ -37,7 +40,8 @@ function thinSeed(placement: Placement, seedId: string): void {
 }
 
 export default function SowingHolePanelContainer({
-  placement
+  placement,
+  transplant
 }: SowingHolePanelContainerProps): JSX.Element {
   const { holeSelection, selectedCrops } = placement;
   return (
@@ -51,10 +55,13 @@ export default function SowingHolePanelContainer({
       seeds={holeSelection?.crops.map((crop, index) => ({
         id: crop.id,
         number: index + 1,
-        isSaved: !crop.isNew
+        isSaved: !crop.isNew,
+        isLiving: isLivingGrowthStatus(crop.growthStatus)
       }))}
       onRemoveSeed={(seedId) => removeSeed(placement, seedId)}
       onThinSeed={(seedId) => thinSeed(placement, seedId)}
+      markedSeedIds={transplant?.markedSeedIds}
+      onToggleSeed={transplant?.toggleSeed}
     />
   );
 }

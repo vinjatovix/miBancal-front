@@ -62,5 +62,5 @@ export function useLayoutSaveActions({
     resetHistory();
   }, [clear, draftDiscardChanges, resetHistory]);
 
-  return { save, discardChanges, markedCropsByBed };
+  return { save, discardChanges, markedCropsByBed, reportSaveConflict: report };
 }

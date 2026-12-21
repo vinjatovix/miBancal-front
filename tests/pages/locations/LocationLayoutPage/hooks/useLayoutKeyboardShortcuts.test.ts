@@ -323,3 +323,68 @@ describe('useLocationLayoutShortcuts with a greenhouse selected', () => {
     expect(editor.rotateBedBy).not.toHaveBeenCalled();
   });
 });
+
+describe('useLayoutKeyboardShortcuts while placing a transplant', () => {
+  function renderPlacing(mode: 'position' | 'plants' = 'plants') {
+    const handlers = {
+      setMode: vi.fn(),
+      setTool: vi.fn(),
+      onRotateSelected: vi.fn(),
+      onUnplaceSelected: vi.fn(),
+      onDeleteSelected: vi.fn(),
+      onDuplicateSelected: vi.fn(),
+      onClearSelection: vi.fn(),
+      onFitToView: vi.fn(),
+      onSave: vi.fn(),
+      onTransplantEscape: vi.fn()
+    };
+    renderHook(() =>
+      useLayoutKeyboardShortcuts({
+        mode,
+        canSave: true,
+        isTransplantPlacing: true,
+        ...handlers
+      })
+    );
+    return handlers;
+  }
+
+  it.each([
+    [{ key: 'Delete' }, 'plants'],
+    [{ key: 'd', ctrlKey: true }, 'plants'],
+    [{ key: 's', ctrlKey: true }, 'plants'],
+    [{ key: '1' }, 'plants'],
+    [{ key: '2' }, 'plants'],
+    [{ key: '3' }, 'plants'],
+    [{ key: 'v' }, 'plants'],
+    [{ key: 'p' }, 'plants'],
+    [{ key: 'b' }, 'plants'],
+    [{ key: 'r' }, 'position'],
+    [{ key: 'u' }, 'position']
+  ] as const)('ignores %o', (event, mode) => {
+    const handlers = renderPlacing(mode);
+
+    fireEvent.keyDown(window, event);
+
+    Object.values(handlers).forEach((handler) =>
+      expect(handler).not.toHaveBeenCalled()
+    );
+  });
+
+  it('sends Escape to the transplant and not to the selection', () => {
+    const handlers = renderPlacing();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(handlers.onTransplantEscape).toHaveBeenCalledTimes(1);
+    expect(handlers.onClearSelection).not.toHaveBeenCalled();
+  });
+
+  it.each(['f', '0'])('fits the view on %s', (key) => {
+    const handlers = renderPlacing();
+
+    fireEvent.keyDown(window, { key });
+
+    expect(handlers.onFitToView).toHaveBeenCalledTimes(1);
+  });
+});

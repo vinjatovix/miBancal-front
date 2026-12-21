@@ -55,6 +55,27 @@ export interface PlantInstanceResponse {
   readonly version: number;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly transplants?: readonly TransplantRecord[];
+}
+
+export interface TransplantRecord {
+  readonly transplantedAt: string;
+  readonly fromBedId: string;
+  readonly fromLocationId?: string;
+  readonly toBedId: string;
+  readonly toLocationId?: string;
+}
+
+export interface TransplantPlantInstanceItem {
+  readonly id: string;
+  readonly version: number;
+  readonly bedId: string;
+  readonly position?: Coordinates;
+}
+
+export interface TransplantPlantInstancesRequest {
+  readonly transplantedAt: string;
+  readonly items: readonly TransplantPlantInstanceItem[];
 }
 
 export interface PaginatedPlantInstances {

@@ -14,6 +14,7 @@ import type {
   CropPlacementItem,
   CropRemoval
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
@@ -525,5 +526,67 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
       expect(placeOnRetiredSpot().hasCollision).toBe(false);
     });
+  });
+});
+
+describe('useLayoutPlantingHistory with unplaced crops', () => {
+  const unplaced = omitKeys(
+    buildCropPlacementItem({
+      id: 'u1',
+      bedId: BED_ID,
+      growthStatus: 'growing'
+    }),
+    ['position']
+  );
+
+  function setupUnplaced() {
+    const invalidateBeds = vi.fn(async () => {});
+    const cropsByBed = new Map([[BED_ID, [] as CropPlacementItem[]]]);
+    const unplacedByBed = new Map([[BED_ID, [unplaced]]]);
+    return renderHook(() => {
+      const draft = useLayoutPlantingDraft({
+        cropsByBed,
+        unplacedByBed,
+        invalidateBeds
+      });
+      const history = useLayoutPlantingHistory(
+        draft,
+        draft.effectiveCropsByBed,
+        draft.effectiveUnplacedByBed
+      );
+      return { draft, history };
+    });
+  }
+
+  it('removes an unplaced crop and stacks the removal', () => {
+    const { result } = setupUnplaced();
+
+    act(() => result.current.history.removeCrops(['u1']));
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([]);
+    expect(result.current.history.canUndo).toBe(true);
+  });
+
+  it('brings a removed unplaced crop back to its list on undo', () => {
+    const { result } = setupUnplaced();
+    act(() => result.current.history.removeCrops(['u1']));
+
+    act(() => result.current.history.undo());
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({ id: 'u1' })
+    ]);
+    expect(result.current.draft.hasChanges).toBe(false);
+  });
+
+  it('changes the status of an unplaced crop and stacks the change', () => {
+    const { result } = setupUnplaced();
+
+    act(() => result.current.history.changeCropsStatus(['u1'], 'dead'));
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({ id: 'u1', growthStatus: 'dead' })
+    ]);
+    expect(result.current.history.canUndo).toBe(true);
   });
 });

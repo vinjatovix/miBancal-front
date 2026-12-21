@@ -15,6 +15,8 @@ export interface UseLayoutKeyboardShortcutsConfig {
   readonly onFitToView?: () => void;
   readonly onSave?: () => void;
   readonly canSave?: boolean;
+  readonly isTransplantPlacing?: boolean;
+  readonly onTransplantEscape?: () => void;
 }
 
 type ShortcutAction =
@@ -30,7 +32,8 @@ type ShortcutAction =
   | 'unplace'
   | 'tool-select'
   | 'tool-plant-single'
-  | 'tool-brush';
+  | 'tool-brush'
+  | 'transplant-escape';
 
 const MODIFIER_ACTIONS: Record<string, ShortcutAction> = {
   s: 'save',
@@ -133,7 +136,15 @@ function runShortcut(
     case 'tool-brush':
       config.setTool?.('brush');
       return;
+    case 'transplant-escape':
+      config.onTransplantEscape?.();
+      return;
   }
+}
+
+function transplantAction(action: ShortcutAction): ShortcutAction | null {
+  if (action === 'clear') return 'transplant-escape';
+  return action === 'fit' ? action : null;
 }
 
 export function useLayoutKeyboardShortcuts(
@@ -150,13 +161,17 @@ export function useLayoutKeyboardShortcuts(
     onClearSelection,
     onFitToView,
     onSave,
-    canSave = false
+    canSave = false,
+    isTransplantPlacing = false,
+    onTransplantEscape
   } = config;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (isEditableElement(e.target) || isModalDialogOpen()) return;
-      const action = resolveShortcutAction(e, mode);
+      const resolved = resolveShortcutAction(e, mode);
+      const action =
+        resolved && isTransplantPlacing ? transplantAction(resolved) : resolved;
       if (!action) return;
       e.preventDefault();
       runShortcut(action, {
@@ -170,7 +185,8 @@ export function useLayoutKeyboardShortcuts(
         onClearSelection,
         onFitToView,
         onSave,
-        canSave
+        canSave,
+        onTransplantEscape
       });
     };
 
@@ -187,6 +203,8 @@ export function useLayoutKeyboardShortcuts(
     onClearSelection,
     onFitToView,
     onSave,
-    canSave
+    canSave,
+    isTransplantPlacing,
+    onTransplantEscape
   ]);
 }

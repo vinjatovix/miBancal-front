@@ -1,4 +1,4 @@
-import { useId, type JSX } from 'react';
+import { useId, type JSX, type ReactNode } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
@@ -10,6 +10,7 @@ export interface SowingHoleSeedItem {
   readonly id: string;
   readonly number: number;
   readonly isSaved: boolean;
+  readonly isLiving: boolean;
 }
 
 export interface SowingHolePanelProps {
@@ -18,6 +19,29 @@ export interface SowingHolePanelProps {
   readonly seedLotId?: string;
   readonly onRemoveSeed?: (id: string) => void;
   readonly onThinSeed?: (id: string) => void;
+  readonly markedSeedIds?: ReadonlySet<string>;
+  readonly onToggleSeed?: (id: string) => void;
+}
+
+const NO_MARKS: ReadonlySet<string> = new Set();
+
+function canMarkSeed(seed: SowingHoleSeedItem): boolean {
+  return seed.isSaved && seed.isLiving;
+}
+
+interface SeedListProps {
+  readonly isMarkable: boolean;
+  readonly children: ReactNode;
+}
+
+function SeedList({ isMarkable, children }: SeedListProps): JSX.Element {
+  if (!isMarkable) return <>{children}</>;
+  return (
+    <fieldset className="sowing-hole-panel__seeds">
+      <legend className="sr-only">{t('transplant.hole.seeds_group')}</legend>
+      {children}
+    </fieldset>
+  );
 }
 
 export default function SowingHolePanel({
@@ -25,11 +49,16 @@ export default function SowingHolePanel({
   seeds,
   seedLotId,
   onRemoveSeed,
-  onThinSeed
+  onThinSeed,
+  markedSeedIds = NO_MARKS,
+  onToggleSeed
 }: SowingHolePanelProps): JSX.Element {
   const lotQuery = useSeedLot(seedLotId);
   const thinDescriptionId = useId();
   const removeDescriptionId = useId();
+  const hasMarkableSeeds = Boolean(
+    onToggleSeed && seeds?.some((seed) => canMarkSeed(seed))
+  );
 
   const title =
     count !== undefined
@@ -64,37 +93,59 @@ export default function SowingHolePanel({
         )}
       </div>
       {seeds && seeds.length > 0 && (
-        <ul className="sowing-hole-panel__list">
-          {seeds.map((seed) => (
-            <li key={seed.id} className="sowing-hole-panel__item">
-              <span className="sowing-hole-panel__seed-name">
-                {t('seeds.sowing.seed_row', { number: String(seed.number) })}
-              </span>
-              <div className="sowing-hole-panel__item-actions">
-                {seed.isSaved && (
-                  <Button
-                    variant="neutral"
-                    size="sm"
-                    title={t('seeds.sowing.thin_description')}
-                    aria-describedby={thinDescriptionId}
-                    onClick={() => onThinSeed?.(seed.id)}
-                  >
-                    {t('seeds.sowing.thin')}
-                  </Button>
+        <SeedList isMarkable={hasMarkableSeeds}>
+          <ul className="sowing-hole-panel__list">
+            {seeds.map((seed) => (
+              <li key={seed.id} className="sowing-hole-panel__item">
+                {onToggleSeed && canMarkSeed(seed) && (
+                  <input
+                    type="checkbox"
+                    className="sowing-hole-panel__seed-mark"
+                    aria-label={t('transplant.hole.seed', {
+                      n: String(seed.number)
+                    })}
+                    checked={markedSeedIds.has(seed.id)}
+                    onChange={() => onToggleSeed(seed.id)}
+                  />
                 )}
-                <Button
-                  variant="danger"
-                  size="sm"
-                  title={t('seeds.sowing.remove_mistake_description')}
-                  aria-describedby={removeDescriptionId}
-                  onClick={() => onRemoveSeed?.(seed.id)}
-                >
-                  {t('seeds.sowing.remove_mistake')}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                <span className="sowing-hole-panel__seed-name">
+                  {t('seeds.sowing.seed_row', { number: String(seed.number) })}
+                </span>
+                <div className="sowing-hole-panel__item-actions">
+                  {seed.isSaved && (
+                    <Button
+                      variant="neutral"
+                      size="sm"
+                      title={t('seeds.sowing.thin_description')}
+                      aria-describedby={thinDescriptionId}
+                      onClick={() => onThinSeed?.(seed.id)}
+                    >
+                      {t('seeds.sowing.thin')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    title={t('seeds.sowing.remove_mistake_description')}
+                    aria-describedby={removeDescriptionId}
+                    onClick={() => onRemoveSeed?.(seed.id)}
+                  >
+                    {t('seeds.sowing.remove_mistake')}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SeedList>
+      )}
+      {markedSeedIds.size > 0 && (
+        <p className="sowing-hole-panel__marked" aria-live="polite">
+          {markedSeedIds.size === 1
+            ? t('transplant.hole.marked_one')
+            : t('transplant.hole.marked', {
+                count: String(markedSeedIds.size)
+              })}
+        </p>
       )}
       <span id={thinDescriptionId} className="sr-only">
         {t('seeds.sowing.thin_description')}

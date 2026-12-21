@@ -174,3 +174,79 @@ describe('LayoutSelectionActionBar', () => {
     );
   });
 });
+
+describe('LayoutSelectionActionBar duplicate blocked by unplaced crops', () => {
+  const REASON = 'Coloca los cultivos sin sitio antes de duplicarlos';
+
+  it('marks the duplicate button blocked with its reason', () => {
+    renderBar({ duplicateBlockedReason: REASON });
+
+    const button = screen.getByRole('button', { name: /^Duplicar/ });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(REASON);
+  });
+
+  it('does not duplicate on a blocked click', async () => {
+    const user = userEvent.setup();
+    const props = renderBar({ duplicateBlockedReason: REASON });
+
+    await user.click(screen.getByRole('button', { name: /^Duplicar/ }));
+
+    expect(props.onDuplicate).not.toHaveBeenCalled();
+  });
+});
+
+describe('LayoutSelectionActionBar transplant button', () => {
+  const REASON = 'Guarda o descarta los cambios antes de trasplantar';
+
+  it('hides the transplant button without onTransplant', () => {
+    renderBar();
+
+    expect(
+      screen.queryByRole('button', { name: 'Trasplantar' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('disables the transplant button with the bar', () => {
+    renderBar({ onTransplant: vi.fn(), disabled: true });
+
+    expect(screen.getByRole('button', { name: 'Trasplantar' })).toBeDisabled();
+  });
+
+  it('shows the transplant button with onTransplant', () => {
+    renderBar({ onTransplant: vi.fn() });
+
+    expect(
+      screen.getByRole('button', { name: 'Trasplantar' })
+    ).toBeInTheDocument();
+  });
+
+  it('marks a blocked transplant with title and description', () => {
+    renderBar({ onTransplant: vi.fn(), transplantBlockedReason: REASON });
+
+    const button = screen.getByRole('button', { name: 'Trasplantar' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('title', REASON);
+    expect(button).toHaveAccessibleDescription(REASON);
+  });
+
+  it('does not transplant on a blocked click', async () => {
+    const user = userEvent.setup();
+    const onTransplant = vi.fn();
+    renderBar({ onTransplant, transplantBlockedReason: REASON });
+
+    await user.click(screen.getByRole('button', { name: 'Trasplantar' }));
+
+    expect(onTransplant).not.toHaveBeenCalled();
+  });
+
+  it('transplants once on a free click', async () => {
+    const user = userEvent.setup();
+    const onTransplant = vi.fn();
+    renderBar({ onTransplant });
+
+    await user.click(screen.getByRole('button', { name: 'Trasplantar' }));
+
+    expect(onTransplant).toHaveBeenCalledTimes(1);
+  });
+});

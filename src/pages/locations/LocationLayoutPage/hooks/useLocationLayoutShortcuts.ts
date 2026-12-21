@@ -12,6 +12,10 @@ export interface UseLocationLayoutShortcutsParams {
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onRequestDeleteBed: () => void;
   readonly onFitToView: () => void;
+  readonly isPlacingUnplaced?: boolean;
+  readonly onCancelUnplacedPlacement?: () => void;
+  readonly isTransplantPlacing?: boolean;
+  readonly onTransplantEscape?: () => void;
 }
 
 function deleteSelection({
@@ -29,9 +33,12 @@ function deleteSelection({
 
 function clearSelection({
   editor,
-  placement
+  placement,
+  isPlacingUnplaced,
+  onCancelUnplacedPlacement
 }: UseLocationLayoutShortcutsParams): void {
-  if (editor.mode === 'plants') placement.clearSelection();
+  if (isPlacingUnplaced) onCancelUnplacedPlacement?.();
+  else if (editor.mode === 'plants') placement.clearSelection();
   else if (editor.mode === 'position') editor.deselectBed();
 }
 
@@ -59,13 +66,16 @@ export function useLocationLayoutShortcuts(
     },
     onDeleteSelected: () => deleteSelection(params),
     onDuplicateSelected: () => {
-      if (isPlanting && placement.selectedCropCount > 0) {
+      const canDuplicate = !placement.duplicateBlockedReason;
+      if (isPlanting && placement.selectedCropCount > 0 && canDuplicate) {
         placement.duplicateSelectedCrops();
       }
     },
     onClearSelection: () => clearSelection(params),
     onFitToView,
     onSave: editor.save,
-    canSave: editor.dirty && !editor.saving
+    canSave: editor.dirty && !editor.saving,
+    isTransplantPlacing: params.isTransplantPlacing,
+    onTransplantEscape: params.onTransplantEscape
   });
 }

@@ -1,17 +1,26 @@
 import { useCallback, useMemo } from 'react';
 
+import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/transplant';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
-  PlantingBed
+  PlantingBed,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { useLayoutCropRetirement } from './useLayoutCropRetirement';
+
+const NO_UNPLACED: ReadonlyMap<string, readonly UnplacedCrop[]> = new Map();
 
 export interface UseLayoutSelectedCropsStateParams {
   readonly selectedCropIds: ReadonlySet<string>;
   readonly effectiveCropsByBed: ReadonlyMap<
     string,
     readonly CropPlacementItem[]
+  >;
+  readonly effectiveUnplacedByBed?: ReadonlyMap<
+    string,
+    readonly UnplacedCrop[]
   >;
   readonly changeCropsStatus: (
     ids: readonly string[],
@@ -25,6 +34,7 @@ export interface UseLayoutSelectedCropsStateParams {
 export function useLayoutSelectedCropsState({
   selectedCropIds,
   effectiveCropsByBed,
+  effectiveUnplacedByBed = NO_UNPLACED,
   changeCropsStatus,
   removeCrops,
   selectCropIds,
@@ -40,6 +50,24 @@ export function useLayoutSelectedCropsState({
     [selectedCropIds, allCrops]
   );
 
+  const selectedUnplacedCrops = useMemo(
+    () =>
+      [...effectiveUnplacedByBed.values()]
+        .flat()
+        .filter((crop) => selectedCropIds.has(crop.id)),
+    [selectedCropIds, effectiveUnplacedByBed]
+  );
+
+  const actionCrops: readonly UnplacedCrop[] = useMemo(
+    () => [...selectedCrops, ...selectedUnplacedCrops],
+    [selectedCrops, selectedUnplacedCrops]
+  );
+
+  const duplicateBlockedReason =
+    selectedUnplacedCrops.length > 0
+      ? t('transplant.unplaced.duplicate_blocked')
+      : undefined;
+
   const selectedCrop =
     selectedCropIds.size === 1 && selectedCrops.length === 1
       ? selectedCrops[0]
@@ -49,15 +77,15 @@ export function useLayoutSelectedCropsState({
   const changeSelectedCropsStatus = useCallback(
     (status: CropGrowthStatus) => {
       changeCropsStatus(
-        selectedCrops.map((crop) => crop.id),
+        actionCrops.map((crop) => crop.id),
         status
       );
     },
-    [selectedCrops, changeCropsStatus]
+    [actionCrops, changeCropsStatus]
   );
 
   const retirement = useLayoutCropRetirement({
-    selectedCrops,
+    selectedCrops: actionCrops,
     removeCrops,
     selectCropIds,
     allCrops,
@@ -67,6 +95,9 @@ export function useLayoutSelectedCropsState({
   return {
     allCrops,
     selectedCrops,
+    selectedUnplacedCrops,
+    actionCrops,
+    duplicateBlockedReason,
     selectedCrop,
     selectedCropId,
     changeSelectedCropsStatus,

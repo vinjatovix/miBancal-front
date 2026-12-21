@@ -15,6 +15,7 @@ import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import LayoutContextPanel, {
   type ContextPanelVariant
 } from './LayoutContextPanel';
+import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import SowingColumnSurfaces from './SowingColumnSurfaces';
 
 export interface LocationLayoutContextPanelProps {
@@ -26,6 +27,7 @@ export interface LocationLayoutContextPanelProps {
   readonly isMobile?: boolean;
   readonly onPlaceGreenhouse?: (id: string) => void;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
+  readonly viewSurfaces?: LayoutViewSurfaces;
 }
 
 export default function LocationLayoutContextPanel({
@@ -36,7 +38,8 @@ export default function LocationLayoutContextPanel({
   placement,
   isMobile = false,
   onPlaceGreenhouse,
-  greenhouseDialogs
+  greenhouseDialogs,
+  viewSurfaces
 }: LocationLayoutContextPanelProps): JSX.Element {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
@@ -51,7 +54,11 @@ export default function LocationLayoutContextPanel({
     panelContent = (
       <>
         {!isMobile && (
-          <SowingColumnSurfaces surfaces={surfaces} placement={placement} />
+          <SowingColumnSurfaces
+            surfaces={surfaces}
+            placement={placement}
+            viewSurfaces={viewSurfaces}
+          />
         )}
         <PlantPlacementPalette
           isOpen

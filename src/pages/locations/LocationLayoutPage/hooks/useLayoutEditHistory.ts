@@ -4,8 +4,8 @@ import type { DraftPlacement } from '../../../../components/beds/layout/utils/la
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
-  CropPlacementItem,
-  CropRemoval
+  CropRemoval,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface CropStatusTransition {
@@ -37,8 +37,12 @@ export type EditAction =
   | {
       readonly type: 'remove-crop';
       readonly bedId: string;
-      readonly crops: readonly CropPlacementItem[];
+      readonly crops: readonly UnplacedCrop[];
       readonly removal: CropRemoval;
+    }
+  | {
+      readonly type: 'place-unplaced';
+      readonly placements: readonly UnplacedPlacement[];
     }
   | {
       readonly type: 'change-crop-status';
@@ -59,6 +63,11 @@ export type EditAction =
       readonly type: 'move-group';
       readonly moves: readonly PlacementMove[];
     };
+
+export interface UnplacedPlacement {
+  readonly cropId: string;
+  readonly position: Point;
+}
 
 export interface PlacementMove {
   readonly id: string;

@@ -43,6 +43,7 @@ function nodeClassName(
     isSingleSelected || isGroupMember ? `${BLOCK}__node--selected` : '',
     isGroupMember && !isSingleSelected ? `${BLOCK}__node--group` : '',
     crop.saveConflict ? CONFLICT_CLASS_NAMES[crop.saveConflict] : '',
+    crop.isTransplantSource ? `${BLOCK}__node--transplant-source` : '',
     cropNodeStatusModifier(BLOCK, crop.growthStatus)
   ]
     .filter(Boolean)

@@ -5,6 +5,8 @@ import {
   planSeedThinning,
   validateCropRetirement
 } from '../../../../src/components/beds/layout/cropRetirementPlan';
+import type { PlantingBed } from '../../../../src/types/PlantInstance/plantPlacementTypes';
+import { omitKeys } from '../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
 const TODAY = '2026-12-06';
@@ -120,6 +122,36 @@ describe('planCropRetirement', () => {
     ]
   ])('proposes no reason with %s', (_label, selected) => {
     expect(planCropRetirement(selected, TODAY).proposedReason).toBeNull();
+  });
+
+  it('retires an unplaced seed of a seedbed alone, without the placed seeds of its hole', () => {
+    const placedSeed = buildCropPlacementItem({
+      id: 'placed-seed',
+      bedId: 'seedbed',
+      holeId: 'hole-1',
+      enteredAt: '2026-03-01',
+      growthStatus: 'seeded'
+    });
+    const unplacedSeed = omitKeys({ ...placedSeed, id: 'unplaced-seed' }, [
+      'position'
+    ]);
+    const seedbed: PlantingBed = {
+      id: 'seedbed',
+      width: 100,
+      height: 100,
+      shape: { kind: 'rectangle' },
+      bedType: 'seedbed'
+    };
+    const bedsById = new Map([[seedbed.id, seedbed]]);
+
+    const plan = planCropRetirement(
+      [unplacedSeed],
+      TODAY,
+      [placedSeed],
+      bedsById
+    );
+
+    expect(ids(plan.retirable)).toEqual(['unplaced-seed']);
   });
 });
 

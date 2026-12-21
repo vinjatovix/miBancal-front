@@ -1,0 +1,102 @@
+.unplaced-crops-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-1);
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+}
+
+.unplaced-crops-panel__title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.unplaced-crops-panel__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.unplaced-crops-panel__bed {
+  margin: 0 0 var(--space-xs);
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.unplaced-crops-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unplaced-crops-panel__crop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-width: 0;
+}
+
+.unplaced-crops-panel__name {
+  font-weight: 600;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.unplaced-crops-panel__status {
+  font-size: 0.8125rem;
+  color: var(--color-fg-muted);
+}
+
+.unplaced-crops-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-left: auto;
+}
+
+.unplaced-crops-panel__button {
+  min-height: 44px;
+  padding: var(--space-2xs) var(--space-sm);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.unplaced-crops-panel__button[aria-pressed='true'] {
+  background: var(--color-selected-bg);
+  border-color: var(--color-selected-indicator);
+}
+
+.unplaced-crops-panel__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.unplaced-crops-panel__button:disabled {
+  cursor: not-allowed;
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  color: var(--color-on-disabled);
+}
