@@ -1227,6 +1227,103 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ---
 
+# Roadmap del objetivo: Protección y vigilancia del sitio
+
+> **Estado a 2026-12-21**: nada hecho. El 2026-12-21 `ExaSearchBot` leyó unas 500 fichas del
+> catálogo en tres horas, y se descubrió leyendo un log suelto. Ese mismo día el Aviso Legal pasó a
+> publicar el catálogo bajo CC BY-NC 4.0 (apartado 4.2). Las propuestas del back que acompañan a
+> estas son las iteraciones 45i, 45j y 45k de `agro-back`.
+
+| It. | Título                                           | Estado    | Evidencia / estado actual                              |
+| --- | ------------------------------------------------ | --------- | ------------------------------------------------------ |
+| 1   | Licencia visible en las fichas del catálogo      | Propuesta | La licencia solo aparece en `/legal`.                  |
+| 2   | Política de crawlers en `robots.txt`             | Propuesta | `robots.txt` de producción permite todo (`Caddyfile`). |
+| 3   | Violaciones de CSP y errores inesperados al back | Propuesta | Depende de la iteración 45k de `agro-back`.            |
+| 4   | Logs de acceso del front en Grafana              | Propuesta | Los logs JSON de Caddy solo se ven en Railway.         |
+
+## Objetivo final
+
+El titular sabe quién lee el sitio y cómo, y quien reutiliza el catálogo sabe en qué condiciones
+puede hacerlo. Un crawler, un intento de inyectar scripts o un error en el navegador de un usuario
+dejan rastro en Grafana, junto a los logs de la API.
+
+**Fuera de alcance**: bloquear clientes desde la app (eso se hace en el borde de Cloudflare cuando
+el proxy está activo) y los logs de Cloudflare, cuya exportación es de pago.
+
+**Mapa de dependencias**: 3 → iteración 45k de `agro-back`. Las demás son independientes.
+
+---
+
+## Iteración 1: Licencia visible en las fichas del catálogo
+
+- **Estado (2026-12-21)**: propuesta.
+- **Valor entregado**: quien copia una ficha ve en la propia ficha que el contenido es CC BY-NC
+  4.0 y cómo citarlo, sin tener que llegar al Aviso Legal. Eso hace la licencia más fácil de
+  respetar y de reclamar.
+- **Definition of Done**:
+  - Las fichas de plantas, familias, anomalías e insumos muestran al pie una línea con la licencia,
+    un enlace al texto de CC BY-NC 4.0 y otro al apartado 4.2 del Aviso Legal.
+  - El HTML de esas páginas declara la licencia en un formato que leen las máquinas
+    (`<link rel="license">` en la cabecera).
+  - El texto pasa por i18n y por `check:readability`.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: una línea más en cada ficha. Va al pie para no competir con el contenido.
+
+## Iteración 2: Política de crawlers en `robots.txt`
+
+- **Estado (2026-12-21)**: propuesta. Pide una decisión del titular.
+- **Valor entregado**: el sitio dice qué crawlers son bienvenidos. Los buscadores siguen
+  indexando el catálogo, y los crawlers que lo recogen para entrenar modelos de IA comerciales,
+  que la licencia no permite, quedan fuera de forma explícita.
+- **Definition of Done**:
+  - El titular decide la lista: qué crawlers de buscadores se permiten (Google, Bing,
+    `ExaSearchBot`…) y qué crawlers de entrenamiento de IA se excluyen (`GPTBot`, `CCBot`,
+    `Google-Extended`…).
+  - El `robots.txt` de producción del `Caddyfile` lo refleja. El de los demás entornos sigue
+    excluyendo todo.
+  - `check:caddy-routes` y la prueba de entrega siguen en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: `robots.txt` es voluntario; solo lo respetan los crawlers que se portan bien. El
+  resto se ve con la iteración 45i de `agro-back` y se bloquea en Cloudflare. Excluir un crawler
+  de IA también puede quitar el sitio de las respuestas de ese asistente.
+
+## Iteración 3: Violaciones de CSP y errores inesperados al back
+
+- **Estado (2026-12-21)**: propuesta. Bloqueada hasta que el back publique su iteración 45k.
+- **Valor entregado**: un script bloqueado por la Content Security Policy o un error inesperado
+  en el navegador de un usuario llega a Grafana, en vez de quedarse en su consola.
+- **Definition of Done**:
+  - La CSP de producción del `Caddyfile` declara el destino de los informes (`Reporting-Endpoints`
+    y `report-to`) en el endpoint del back.
+  - `reportUnexpectedError` envía, además de escribir en consola, el mismo objeto saneado (`kind`,
+    `route`, `status`, `error.name`, `error.message`) con `navigator.sendBeacon` o con un `fetch`
+    con `keepalive`. Un fallo del envío no muestra nada al usuario ni se reintenta.
+  - El `connect-src` de la CSP permite el destino.
+  - CI en verde.
+- **Dependencias**: iteración 45k de `agro-back`.
+- **Riesgos**: las extensiones del navegador provocan muchas violaciones de CSP que no son
+  ataques. La ruta de la página y la dirección del cliente son datos personales: hay que revisar
+  la Política de Privacidad antes de publicarla.
+
+## Iteración 4: Logs de acceso del front en Grafana
+
+- **Estado (2026-12-21)**: propuesta.
+- **Valor entregado**: se ven los crawlers que leen las páginas sin ejecutar JavaScript, que nunca
+  llaman a la API y por eso no aparecen en sus logs.
+- **Definition of Done**:
+  - Los logs de acceso JSON de Caddy llegan a Loki con `service_name` propio y el entorno, sin la
+    query string y con la dirección real del cliente (detrás de Cloudflare o sin él).
+  - La spec decide el transporte (un recolector junto al contenedor o el exportador OTLP), según
+    lo que permita Railway.
+  - Un panel en la fila **Security** de `Agro · Logs` del back muestra las páginas más leídas por
+    cliente y por user agent.
+- **Dependencias**: ninguna en el código; el panel vive en `agro-back`.
+- **Riesgos**: más volumen de logs en la cuota gratuita de Grafana Cloud: los recursos con hash
+  (`/assets/*`) se excluyen del log.
+
+---
+
 # Roadmap del objetivo: Avisos de plagas y enfermedades según el clima
 
 > **Estado a 2026-12-07**: el backend ha cerrado con su forma final dos contratos: la perspectiva
