@@ -15,6 +15,7 @@ import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCa
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
@@ -165,6 +166,41 @@ describe('useLayoutPlantPlacement', () => {
       expect(crops.filter((item) => item.isNew)).toHaveLength(1);
     }
   );
+
+  it('deletes placed and unplaced selected crops as one undoable step', () => {
+    const unplaced = omitKeys({ ...crop, id: 'crop-unplaced' }, ['position']);
+    const queryClient = createTestQueryClient();
+    const { result } = renderHook(
+      () =>
+        useLayoutPlantPlacement({
+          beds: [bed],
+          cropsByBed: new Map([['bed-a', [crop]]]),
+          unplacedByBed: new Map([['bed-a', [unplaced]]]),
+          activeBedId: 'bed-a'
+        }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>
+            <ToastProvider>{children}</ToastProvider>
+          </QueryClientProvider>
+        )
+      }
+    );
+    act(() => result.current.setToolMode('select'));
+    act(() => result.current.selectCrop(crop.id));
+    act(() => result.current.toggleCropSelection(unplaced.id));
+    act(() => result.current.deleteSelectedCrops());
+
+    expect(result.current.effectiveCropsByBed.get('bed-a')).toEqual([]);
+    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toEqual([]);
+    expect(result.current.selectedCropCount).toBe(0);
+
+    act(() => result.current.undo());
+
+    expect(result.current.effectiveCropsByBed.get('bed-a')).toHaveLength(1);
+    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toHaveLength(1);
+    expect(result.current.canUndo).toBe(false);
+  });
 
   describe('cache invalidation after saving', () => {
     const bedB: ResolvedBed = {

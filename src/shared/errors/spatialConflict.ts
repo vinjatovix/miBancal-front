@@ -13,6 +13,7 @@ export interface SpatialConflict {
   readonly itemIndex?: number;
   readonly collidingWithIndex?: number;
   readonly collidingWithCropId?: string;
+  readonly cropId?: string;
   readonly bedId?: string;
   readonly samePosition: boolean;
   readonly distanceCm?: number;
@@ -66,6 +67,7 @@ export function parseSpatialConflict(
     itemIndex: parseIndex(errors?.itemIndex),
     collidingWithIndex: parseIndex(errors?.collidingWithIndex),
     collidingWithCropId: parseText(errors?.collidingWithCropId),
+    cropId: parseText(errors?.cropId),
     bedId: parseText(errors?.bedId),
     samePosition: errors?.rule === SAME_POSITION_RULE,
     distanceCm: parseCentimetres(errors?.distance),

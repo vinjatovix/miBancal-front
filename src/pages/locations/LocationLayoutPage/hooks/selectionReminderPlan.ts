@@ -1,6 +1,7 @@
 import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
 import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
+import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export type SelectionReminderBlock =
   'empty' | 'severalBeds' | 'unsaved' | 'notLiving';
@@ -13,23 +14,31 @@ interface NamedBed {
   readonly name: string;
 }
 
-function isEligible(crop: CropPlacementItem): boolean {
+function isEligible(crop: UnplacedCrop): boolean {
   return crop.isNew !== true && isLivingGrowthStatus(crop.growthStatus);
 }
 
-function compareByPosition(
-  left: CropPlacementItem,
-  right: CropPlacementItem
-): number {
+const UNPLACED_POSITION = {
+  x: Number.MAX_SAFE_INTEGER,
+  y: Number.MAX_SAFE_INTEGER
+};
+
+function sortPosition(crop: UnplacedCrop) {
+  return isPlacedCrop(crop) ? crop.position : UNPLACED_POSITION;
+}
+
+function compareByPosition(left: UnplacedCrop, right: UnplacedCrop): number {
+  const leftPosition = sortPosition(left);
+  const rightPosition = sortPosition(right);
   return (
-    left.position.y - right.position.y ||
-    left.position.x - right.position.x ||
+    leftPosition.y - rightPosition.y ||
+    leftPosition.x - rightPosition.x ||
     left.id.localeCompare(right.id)
   );
 }
 
 export function planSelectionReminder(
-  selectedCrops: readonly CropPlacementItem[],
+  selectedCrops: readonly UnplacedCrop[],
   bedsById: ReadonlyMap<string, NamedBed>
 ): SelectionReminderPlan {
   if (selectedCrops.length === 0) return { ok: false, reason: 'empty' };

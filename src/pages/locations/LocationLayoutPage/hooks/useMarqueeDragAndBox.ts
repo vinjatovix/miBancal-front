@@ -20,6 +20,7 @@ import {
 export interface UseMarqueeDragAndBoxParams {
   readonly isEnabled: boolean;
   readonly beds: readonly ResolvedBed[];
+  readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly activeBedId: string | null;
   readonly baseBoundingBox: GroupBoundingBox | null;
@@ -37,6 +38,7 @@ export interface UseMarqueeDragAndBoxParams {
 export function useMarqueeDragAndBox({
   isEnabled,
   beds,
+  bedsById,
   cropsByBed,
   activeBedId,
   baseBoundingBox,
@@ -77,14 +79,14 @@ export function useMarqueeDragAndBox({
       const drag: GroupDragState = {
         bed,
         startLocal: globalToBedLocal(bed, global),
-        cropIds: expandToHoles([cropId], cropsByBed.get(bed.id) ?? [])
+        cropIds: expandToHoles([cropId], cropsByBed.get(bed.id) ?? [], bedsById)
       };
       groupDragRef.current = drag;
       setPressedDrag(drag);
       setGroupDisplacement({ x: 0, y: 0 });
       return true;
     },
-    [beds, cropsByBed, selectedCropIds]
+    [beds, bedsById, cropsByBed, selectedCropIds]
   );
 
   const handlePointerDown = useCallback(
@@ -144,12 +146,20 @@ export function useMarqueeDragAndBox({
           currentPoint: local,
           marqueeBed,
           cropsByBed,
+          bedsById,
           prevSelectedIds: prev,
           shiftKey
         })
       );
     },
-    [isMarqueeActive, marqueeBed, startPoint, cropsByBed, setSelectedCropIds]
+    [
+      isMarqueeActive,
+      marqueeBed,
+      startPoint,
+      cropsByBed,
+      bedsById,
+      setSelectedCropIds
+    ]
   );
 
   const handlePointerUp = useCallback(() => {

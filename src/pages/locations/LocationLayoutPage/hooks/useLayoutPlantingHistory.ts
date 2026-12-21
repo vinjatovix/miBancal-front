@@ -7,16 +7,19 @@ import type {
 import type {
   CropPlacementItem,
   CropRemoval,
-  LayoutCreateInput
+  LayoutCreateInput,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import { cropMoveRecords, findCropById } from './layoutHistoryCrops';
 import { revertEditAction, toStatusUpdates } from './layoutHistoryRevert';
 import { MISTAKE_REMOVAL } from './layoutPlantingDraftRemovals';
 import type { CropStatusUpdate } from './layoutPlantingDraftStatus';
 import {
   useLayoutEditHistory,
   type CropStatusTransition,
-  type EditAction
+  type EditAction,
+  type UnplacedPlacement
 } from './useLayoutEditHistory';
 
 export type CropMoveInput = {
@@ -31,8 +34,9 @@ export interface PlantingDraftOps {
   ) => readonly string[];
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
+  readonly clearMoves?: (ids: readonly string[]) => void;
   readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
-  readonly restoreCrops: (crops: readonly CropPlacementItem[]) => void;
+  readonly restoreCrops: (crops: readonly UnplacedCrop[]) => void;
   readonly setCropStatuses: (updates: readonly CropStatusUpdate[]) => void;
 }
 
@@ -44,6 +48,7 @@ export interface LayoutPlantingHistory {
   readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly moveHole: (moves: readonly CropMoveInput[]) => void;
+  readonly placeUnplaced: (placements: readonly UnplacedPlacement[]) => void;
   readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
   readonly changeCropsStatus: (
     ids: readonly string[],
@@ -57,9 +62,13 @@ export interface LayoutPlantingHistory {
   readonly reset: () => void;
 }
 
+const NO_UNPLACED: ReadonlyMap<string, readonly UnplacedCrop[]> = new Map();
+const NO_CLEAR = (): void => undefined;
+
 export function useLayoutPlantingHistory(
   draft: PlantingDraftOps,
-  effectiveCropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>
+  effectiveCropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
+  effectiveUnplacedByBed = NO_UNPLACED
 ): LayoutPlantingHistory {
   const {
     addCrops: draftAddCrops,
@@ -67,24 +76,26 @@ export function useLayoutPlantingHistory(
     moveCrops: draftMoveCrops,
     removeCrops: draftRemoveCrops,
     restoreCrops: draftRestoreCrops,
-    setCropStatuses: draftSetCropStatuses
+    setCropStatuses: draftSetCropStatuses,
+    clearMoves: draftClearMoves = NO_CLEAR
   } = draft;
 
   const findCrop = useCallback(
-    (id: string): CropPlacementItem | null => {
-      for (const crops of effectiveCropsByBed.values()) {
-        const found = crops.find((crop) => crop.id === id);
-        if (found) return found;
-      }
-      return null;
-    },
+    (id: string) => findCropById(effectiveCropsByBed, id),
     [effectiveCropsByBed]
+  );
+  const findAnyCrop = useCallback(
+    (id: string): UnplacedCrop | null =>
+      findCrop(id) ?? findCropById(effectiveUnplacedByBed, id),
+    [findCrop, effectiveUnplacedByBed]
   );
 
   const onRevert = useCallback(
     (action: EditAction): (() => void) | void =>
       revertEditAction(action, {
         moveCrop: draftMoveCrop,
+        moveCrops: draftMoveCrops,
+        clearMoves: draftClearMoves,
         removeCrops: draftRemoveCrops,
         restoreCrops: draftRestoreCrops,
         setCropStatuses: draftSetCropStatuses,
@@ -92,6 +103,8 @@ export function useLayoutPlantingHistory(
       }),
     [
       draftMoveCrop,
+      draftMoveCrops,
+      draftClearMoves,
       draftRemoveCrops,
       draftRestoreCrops,
       draftSetCropStatuses,
@@ -106,73 +119,41 @@ export function useLayoutPlantingHistory(
 
   const moveCrop = useCallback(
     (id: string, position: Coordinates): void => {
-      const current = findCrop(id);
+      const [record] = cropMoveRecords([{ id, position }], findCrop);
       draftMoveCrop(id, position);
-      if (
-        current &&
-        (current.position.x !== position.x || current.position.y !== position.y)
-      ) {
-        push({
-          type: 'move-crop',
-          cropId: id,
-          from: current.position,
-          to: position
-        });
-      }
+      if (record) push({ type: 'move-crop', ...record });
     },
     [draftMoveCrop, findCrop, push]
   );
 
   const moveCrops = useCallback(
     (moves: readonly CropMoveInput[]): void => {
-      const origins = moves.map((move) => ({
-        current: findCrop(move.id),
-        to: move.position
-      }));
+      const records = cropMoveRecords(moves, findCrop);
       draftMoveCrops(moves);
-      for (const { current, to } of origins) {
-        if (
-          current &&
-          (current.position.x !== to.x || current.position.y !== to.y)
-        ) {
-          push({
-            type: 'move-crop',
-            cropId: current.id,
-            from: current.position,
-            to
-          });
-        }
-      }
+      for (const record of records) push({ type: 'move-crop', ...record });
     },
     [draftMoveCrops, findCrop, push]
   );
 
   const moveHole = useCallback(
     (moves: readonly CropMoveInput[]): void => {
-      const records: {
-        readonly cropId: string;
-        readonly from: Coordinates;
-        readonly to: Coordinates;
-      }[] = [];
-      for (const { id, position } of moves) {
-        const current = findCrop(id);
-        if (
-          current &&
-          (current.position.x !== position.x ||
-            current.position.y !== position.y)
-        ) {
-          records.push({
-            cropId: id,
-            from: current.position,
-            to: position
-          });
-        }
-      }
+      const records = cropMoveRecords(moves, findCrop);
       if (records.length === 0) return;
       draftMoveCrops(moves);
       push({ type: 'move-crops', moves: records });
     },
     [draftMoveCrops, findCrop, push]
+  );
+
+  const placeUnplaced = useCallback(
+    (placements: readonly UnplacedPlacement[]): void => {
+      if (placements.length === 0) return;
+      draftMoveCrops(
+        placements.map(({ cropId, position }) => ({ id: cropId, position }))
+      );
+      push({ type: 'place-unplaced', placements });
+    },
+    [draftMoveCrops, push]
   );
 
   const addCrops = useCallback(
@@ -194,8 +175,8 @@ export function useLayoutPlantingHistory(
   const removeCrops = useCallback(
     (ids: readonly string[], removal: CropRemoval = MISTAKE_REMOVAL): void => {
       const removed = ids
-        .map((id) => findCrop(id))
-        .filter((crop): crop is CropPlacementItem => crop !== null);
+        .map((id) => findAnyCrop(id))
+        .filter((crop): crop is UnplacedCrop => crop !== null);
       draftRemoveCrops(ids, removal);
       if (removed.length > 0) {
         push({
@@ -206,13 +187,13 @@ export function useLayoutPlantingHistory(
         });
       }
     },
-    [draftRemoveCrops, findCrop, push]
+    [draftRemoveCrops, findAnyCrop, push]
   );
 
   const changeCropsStatus = useCallback(
     (ids: readonly string[], status: CropGrowthStatus): void => {
       const changes = ids.flatMap((cropId): CropStatusTransition[] => {
-        const from = findCrop(cropId)?.growthStatus;
+        const from = findAnyCrop(cropId)?.growthStatus;
         return from && isKnownGrowthStatus(from) && from !== status
           ? [{ cropId, from, to: status }]
           : [];
@@ -221,7 +202,7 @@ export function useLayoutPlantingHistory(
       draftSetCropStatuses(toStatusUpdates(changes, 'to'));
       push({ type: 'change-crop-status', changes });
     },
-    [draftSetCropStatuses, findCrop, push]
+    [draftSetCropStatuses, findAnyCrop, push]
   );
 
   return useMemo(
@@ -231,6 +212,7 @@ export function useLayoutPlantingHistory(
       moveCrop,
       moveCrops,
       moveHole,
+      placeUnplaced,
       removeCrops,
       changeCropsStatus,
       canUndo,
@@ -246,6 +228,7 @@ export function useLayoutPlantingHistory(
       moveCrop,
       moveCrops,
       moveHole,
+      placeUnplaced,
       removeCrops,
       changeCropsStatus,
       canUndo,

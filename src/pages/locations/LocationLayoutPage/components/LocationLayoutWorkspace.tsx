@@ -18,7 +18,9 @@ import {
   useGreenhouseCanvasProps,
   type GreenhouseDialogOpeners
 } from '../hooks/useGreenhouseCanvasProps';
+import { useLayoutCanvasGestures } from '../hooks/useLayoutCanvasGestures';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
+import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityControls';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
@@ -56,6 +58,7 @@ export interface LocationLayoutWorkspaceProps {
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
+  readonly viewSurfaces?: LayoutViewSurfaces;
 }
 
 export default function LocationLayoutWorkspace({
@@ -89,10 +92,15 @@ export default function LocationLayoutWorkspace({
   isFullscreen,
   onToggleFullscreen,
   layersProps,
-  greenhouseDialogs
+  greenhouseDialogs,
+  viewSurfaces
 }: LocationLayoutWorkspaceProps): JSX.Element {
   const isPosition = editor.mode === 'position';
   const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
+  const { isTransplantPlacing, ...gestureOverrides } = useLayoutCanvasGestures(
+    viewSurfaces,
+    cropsByBed
+  );
 
   return (
     <>
@@ -106,9 +114,9 @@ export default function LocationLayoutWorkspace({
           onZoomIn={viewport.zoomIn}
           onZoomOut={viewport.zoomOut}
           onFitToScreen={onFitToView}
-          canUndo={canUndo}
+          canUndo={canUndo && !isTransplantPlacing}
           onUndo={onUndo ?? (() => undefined)}
-          canRedo={canRedo}
+          canRedo={canRedo && !isTransplantPlacing}
           onRedo={onRedo ?? (() => undefined)}
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
@@ -136,7 +144,6 @@ export default function LocationLayoutWorkspace({
           showCardinalOrientation={visibility.showCardinalOrientation}
           floorWidth={layout.location.width}
           floorHeight={layout.location.height}
-          cropsByBed={cropsByBed}
           showPlants={visibility.showPlants}
           associationLinks={associationLinks}
           associationFilterMode={associationFilterMode}
@@ -189,6 +196,12 @@ export default function LocationLayoutWorkspace({
           onBedDuplicate={onDuplicateBed}
           bedDuplicateDisabledReason={duplicateDisabledReason}
           bedActionsDisabled={duplicating}
+          unplacedCountByBed={
+            editor.mode === 'read'
+              ? viewSurfaces?.unplacedCountByBed
+              : undefined
+          }
+          {...gestureOverrides}
         />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
         <div className="location-layout-page__hud">

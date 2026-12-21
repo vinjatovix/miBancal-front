@@ -28,6 +28,7 @@ import { useMarqueeDragAndBox } from './useMarqueeDragAndBox';
 export interface UseLayoutMarqueeSelectionParams {
   readonly isEnabled: boolean;
   readonly beds: readonly ResolvedBed[];
+  readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly activeBedId: string | null;
   readonly addCrops: (
@@ -42,6 +43,7 @@ export interface UseLayoutMarqueeSelectionParams {
 export function useLayoutMarqueeSelection({
   isEnabled,
   beds,
+  bedsById,
   cropsByBed,
   activeBedId,
   addCrops,
@@ -79,6 +81,7 @@ export function useLayoutMarqueeSelection({
   const dragBox = useMarqueeDragAndBox({
     isEnabled,
     beds,
+    bedsById,
     cropsByBed,
     activeBedId,
     baseBoundingBox,
@@ -106,8 +109,10 @@ export function useLayoutMarqueeSelection({
 
   const toggleCropSelection = useCallback(
     (cropId: string) =>
-      setSelectedCropIds((prev) => toggleHole(prev, cropId, activeCrops)),
-    [activeCrops]
+      setSelectedCropIds((prev) =>
+        toggleHole(prev, cropId, activeCrops, bedsById)
+      ),
+    [activeCrops, bedsById]
   );
 
   const selectCropIds = useCallback((ids: ReadonlySet<string>) => {
@@ -117,9 +122,9 @@ export function useLayoutMarqueeSelection({
   const selectSingleCrop = useCallback(
     (cropId: string | null) =>
       setSelectedCropIds(
-        cropId ? expandToHoles([cropId], activeCrops) : new Set()
+        cropId ? expandToHoles([cropId], activeCrops, bedsById) : new Set()
       ),
-    [activeCrops]
+    [activeCrops, bedsById]
   );
 
   const boundingBox = useMemo(

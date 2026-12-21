@@ -132,3 +132,7 @@
 .location-placement-layer__preview--out .location-placement-layer__center {
   fill: var(--color-error-border);
 }
+
+.location-placement-layer__node--transplant-source {
+  opacity: 0.5;
+}

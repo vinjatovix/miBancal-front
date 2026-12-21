@@ -44,6 +44,7 @@ export function computeMarqueeSelectedIds({
   currentPoint,
   marqueeBed,
   cropsByBed,
+  bedsById,
   prevSelectedIds,
   shiftKey
 }: {
@@ -51,13 +52,14 @@ export function computeMarqueeSelectedIds({
   readonly currentPoint: Point;
   readonly marqueeBed: ResolvedBed;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly bedsById: ReadonlyMap<string, { readonly bedType?: string }>;
   readonly prevSelectedIds: ReadonlySet<string>;
   readonly shiftKey: boolean;
 }): Set<string> {
   const box = computeMarqueeBox(startPoint, currentPoint);
   const bedCrops = cropsByBed.get(marqueeBed.id) ?? [];
   const foundIds = findCropsInMarquee(bedCrops, box);
-  const expandedIds = expandToHoles(foundIds, bedCrops);
+  const expandedIds = expandToHoles(foundIds, bedCrops, bedsById);
   const next = shiftKey ? new Set(prevSelectedIds) : new Set<string>();
   for (const id of expandedIds) next.add(id);
   return next;

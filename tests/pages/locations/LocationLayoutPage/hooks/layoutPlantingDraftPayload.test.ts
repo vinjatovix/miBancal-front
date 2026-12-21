@@ -11,6 +11,7 @@ import type {
   CropRemoval,
   CropRemovals
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const BED_A = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a01';
@@ -248,6 +249,27 @@ describe('buildSavePayload', () => {
     expect(payload.updatesByBed.size).toBe(0);
     expect(payload.removalsByBed.get(BED_A)?.map((item) => item.id)).toEqual([
       'a1'
+    ]);
+  });
+});
+
+describe('buildSavePayload with an unplaced crop', () => {
+  it('sends the placement of an unplaced crop as a batch update', () => {
+    const unplaced = omitKeys(
+      buildCropPlacementItem({ id: 'u1', bedId: BED_A, version: 5 }),
+      ['position']
+    );
+
+    const payload = buildSavePayload(
+      [],
+      new Map([['u1', { x: 12, y: 34 }]]),
+      NO_REMOVALS,
+      NO_STATUS_CHANGES,
+      new Map([['u1', unplaced]])
+    );
+
+    expect(payload.updatesByBed.get(BED_A)).toEqual([
+      { id: 'u1', version: 5, position: { x: 12, y: 34 } }
     ]);
   });
 });

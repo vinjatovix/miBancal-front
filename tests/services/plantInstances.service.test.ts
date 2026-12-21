@@ -7,11 +7,16 @@ import {
   createPlantInstance,
   deletePlantInstance,
   getAllPlantInstancesByBeds,
+  transplantPlantInstances,
   updatePlantInstance
 } from '../../src/services/plantInstances.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../src/shared/errors/PreconditionFailedError';
 import { buildPlantInstance } from '../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildTransplantRequestBody,
+  buildTransplantResponse
+} from '../fixtures/plantInstances/buildTransplantResponse';
 import {
   API_URL,
   errorResponse,
@@ -387,5 +392,71 @@ describe('getAllPlantInstancesByBeds', () => {
       data: []
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('transplantPlantInstances', () => {
+  it('posts the request to the transplant endpoint', async () => {
+    const fetchMock = stubFetchOk([buildTransplantResponse()]);
+    const request = buildTransplantRequestBody();
+
+    await transplantPlantInstances(request);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(`${API_URL}/api/v1/plant-instances/transplant`);
+    expect(init?.method).toBe('POST');
+  });
+
+  it('sends the request body unchanged', async () => {
+    const fetchMock = stubFetchOk([buildTransplantResponse()]);
+    const request = buildTransplantRequestBody();
+
+    await transplantPlantInstances(request);
+
+    expect(lastRequest(fetchMock).init?.body).toBe(JSON.stringify(request));
+  });
+
+  it('sends no If-Match header', async () => {
+    const fetchMock = stubFetchOk([buildTransplantResponse()]);
+
+    await transplantPlantInstances(buildTransplantRequestBody());
+
+    expect(lastRequest(fetchMock).init?.headers).not.toHaveProperty('If-Match');
+  });
+
+  it('throws ApiError with the conflict details on a 409', async () => {
+    stubFetchError(409, {
+      message: 'Spatial conflict',
+      errors: { conflictType: 'bounds', itemIndex: '0' }
+    });
+
+    const error = await transplantPlantInstances(
+      buildTransplantRequestBody()
+    ).catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 409,
+      errors: { conflictType: 'bounds', itemIndex: '0' }
+    });
+  });
+
+  it('throws PreconditionFailedError on a 412 with a stale version', async () => {
+    stubFetchError(412, { message: 'Version mismatch' });
+
+    await expect(
+      transplantPlantInstances(buildTransplantRequestBody())
+    ).rejects.toThrow(PreconditionFailedError);
+  });
+
+  it('returns the transplanted crops', async () => {
+    const response = [buildTransplantResponse()];
+    stubFetchOk(response);
+
+    const result = await transplantPlantInstances(buildTransplantRequestBody());
+
+    expect(JSON.parse(JSON.stringify(result))).toEqual(
+      JSON.parse(JSON.stringify(response))
+    );
   });
 });

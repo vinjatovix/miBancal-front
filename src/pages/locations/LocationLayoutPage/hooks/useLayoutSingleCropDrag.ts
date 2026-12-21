@@ -8,6 +8,7 @@ import {
   isLocalPointInsideBed
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import { pointerKind } from '../../../../components/beds/layout/utils/pointerThreshold';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { planHoleMove } from './holeGroupMove';
@@ -141,7 +142,7 @@ export function useLayoutSingleCropDrag({
       if (!isLocalPointInsideBed(bed, local)) return;
       if (local.x === crop.position.x && local.y === crop.position.y) return;
 
-      if (bed.bedType === 'seedbed' && crop.holeId && moveHole) {
+      if (groupsByHole(bed) && crop.holeId && moveHole) {
         const displacement = {
           x: local.x - crop.position.x,
           y: local.y - crop.position.y

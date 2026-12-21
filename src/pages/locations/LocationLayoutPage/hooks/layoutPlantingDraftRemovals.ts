@@ -1,13 +1,13 @@
 import type {
-  CropPlacementItem,
   CropRemoval,
   CropRemovals,
-  CropRetirement
+  CropRetirement,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface CropRemovalItem {
   readonly id: string;
-  readonly crop: CropPlacementItem;
+  readonly crop: UnplacedCrop;
   readonly removal: CropRemoval;
 }
 

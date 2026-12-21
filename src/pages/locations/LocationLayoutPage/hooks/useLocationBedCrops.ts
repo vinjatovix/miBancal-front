@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   resolveCrop,
+  resolveUnplacedCrop,
   type CropSource
 } from '../../../../components/beds/visualizer/utils/resolveCrop';
 import { getAllPlantInstancesByBeds } from '../../../../services/plantInstances.service';
@@ -17,12 +18,16 @@ import type {
   PlacedBedSummary
 } from '../../../../types/Location/LocationLayout';
 import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  UnplacedCrop
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantLayoutInfo } from '../../../../types/Plants/PlantLayoutInfo';
 import { useLayoutPlantCatalog } from './useLayoutPlantCatalog';
 
 export interface LocationBedCropsResult {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedByBed: ReadonlyMap<string, readonly UnplacedCrop[]>;
   readonly isLoading: boolean;
   readonly cropsError: unknown;
   readonly retryCrops: () => void;
@@ -64,20 +69,32 @@ function collectCropSources(
   return [...serverSources, ...draftSources];
 }
 
+interface GroupedBedCrops {
+  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedByBed: ReadonlyMap<string, readonly UnplacedCrop[]>;
+}
+
 function groupCropsByBed(
   bedIds: readonly string[],
   sources: readonly CropSource[],
   plantsById: ReadonlyMap<string, PlantLayoutInfo | null>
-): ReadonlyMap<string, readonly CropPlacementItem[]> {
+): GroupedBedCrops {
   const cropsByBed = new Map<string, CropPlacementItem[]>(
     bedIds.map((bedId) => [bedId, []])
   );
+  const unplacedByBed = new Map<string, UnplacedCrop[]>(
+    bedIds.map((bedId) => [bedId, []])
+  );
   for (const source of sources) {
-    cropsByBed
-      .get(source.bedId)
-      ?.push(resolveCrop(source, plantsById.get(source.plantId)));
+    const plant = plantsById.get(source.plantId);
+    const placed = resolveCrop(source, plant);
+    if (placed) {
+      cropsByBed.get(source.bedId)?.push(placed);
+    } else {
+      unplacedByBed.get(source.bedId)?.push(resolveUnplacedCrop(source, plant));
+    }
   }
-  return cropsByBed;
+  return { cropsByBed, unplacedByBed };
 }
 
 function useDraftOnlyBedCrops(
@@ -127,13 +144,14 @@ export function useLocationBedCrops(
   );
   const catalog = useLayoutPlantCatalog(plantIds);
 
-  const cropsByBed = useMemo(
+  const { cropsByBed, unplacedByBed } = useMemo(
     () => groupCropsByBed(bedIds, sources, catalog.plantsById),
     [bedIds, sources, catalog.plantsById]
   );
 
   return {
     cropsByBed,
+    unplacedByBed,
     isLoading: cropsQuery.isLoading || catalog.isLoading,
     cropsError: cropsQuery.error,
     retryCrops: () => void cropsQuery.refetch(),

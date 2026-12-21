@@ -4,7 +4,8 @@ import type {
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
-  CropRemovals
+  CropRemovals,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import type {
@@ -39,7 +40,7 @@ function appendToBed<T>(
 
 function isStatusChangeStillPending(
   change: CropStatusChange,
-  server: CropPlacementItem | undefined
+  server: UnplacedCrop | undefined
 ): boolean {
   return server?.growthStatus === change.from && change.to !== change.from;
 }
@@ -47,7 +48,7 @@ function isStatusChangeStillPending(
 export function deriveEffectiveStatusChanges(
   statusChanges: ReadonlyMap<string, CropStatusChange>,
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): ReadonlyMap<string, CropGrowthStatus> {
   const effective = new Map<string, CropGrowthStatus>();
   for (const [id, change] of statusChanges) {
@@ -82,7 +83,7 @@ function groupUpdates(
   moved: ReadonlyMap<string, Coordinates>,
   statusChanges: ReadonlyMap<string, CropGrowthStatus>,
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): Map<string, BatchCropUpdateInput[]> {
   const updatesByBed = new Map<string, BatchCropUpdateInput[]>();
   const updatedIds = new Set([...moved.keys(), ...statusChanges.keys()]);
@@ -103,7 +104,7 @@ function groupUpdates(
 
 function groupRemovals(
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): Map<string, CropRemovalItem[]> {
   const removalsByBed = new Map<string, CropRemovalItem[]>();
   for (const [id, removal] of removals) {
@@ -118,7 +119,7 @@ export function buildSavePayload(
   moved: ReadonlyMap<string, Coordinates>,
   removals: CropRemovals,
   effectiveStatusChanges: ReadonlyMap<string, CropGrowthStatus>,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): SavePayload {
   const creationsByBed = groupCreations(created);
   const updatesByBed = groupUpdates(

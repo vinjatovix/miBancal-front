@@ -83,6 +83,7 @@ export function gardenRoutes(): RouteObject[] {
           import('../i18n/messages/plantRelations'),
           import('../i18n/messages/reminders'),
           import('../i18n/messages/seeds'),
+          import('../i18n/messages/transplant'),
           import('../i18n/messages/weather')
         ]);
         return {

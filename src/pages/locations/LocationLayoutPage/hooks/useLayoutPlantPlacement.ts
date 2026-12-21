@@ -7,11 +7,15 @@ import { useAuth } from '../../../../shared/auth/useAuth';
 import { useToast } from '../../../../shared/toast/useToast';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  UnplacedCrop
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
+import { useDeleteWithUnplaced } from './useDeleteWithUnplaced';
 import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
 import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
@@ -27,12 +31,14 @@ import { useLayoutSingleCropDrag } from './useLayoutSingleCropDrag';
 export interface UseLayoutPlantPlacementParams {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedByBed?: ReadonlyMap<string, readonly UnplacedCrop[]>;
   readonly activeBedId?: string | null;
 }
 
 export function useLayoutPlantPlacement({
   beds,
   cropsByBed,
+  unplacedByBed,
   activeBedId = null
 }: UseLayoutPlantPlacementParams) {
   const { user } = useAuth();
@@ -52,10 +58,11 @@ export function useLayoutPlantPlacement({
 
   const draft = useLayoutPlantingDraft({
     cropsByBed,
+    unplacedByBed,
     invalidateBeds,
     bedsById
   });
-  const effectiveCropsByBed = draft.effectiveCropsByBed;
+  const { effectiveCropsByBed, effectiveUnplacedByBed } = draft;
 
   const evaluateStored = useCallback(
     (
@@ -74,7 +81,11 @@ export function useLayoutPlantPlacement({
     [effectiveCropsByBed]
   );
 
-  const history = useLayoutPlantingHistory(draft, effectiveCropsByBed);
+  const history = useLayoutPlantingHistory(
+    draft,
+    effectiveCropsByBed,
+    effectiveUnplacedByBed
+  );
   const announceError = useCallback(
     (msg: string) => showErrorToast(null, msg),
     [showErrorToast]
@@ -83,6 +94,7 @@ export function useLayoutPlantPlacement({
   const marquee = useLayoutMarqueeSelection({
     isEnabled: toolMode === 'select',
     beds,
+    bedsById,
     cropsByBed: effectiveCropsByBed,
     activeBedId,
     addCrops: history.addCrops,
@@ -153,21 +165,17 @@ export function useLayoutPlantPlacement({
     brushCandidates
   });
 
-  const {
-    selectedCrops,
-    selectedCrop,
-    selectedCropId,
-    changeSelectedCropsStatus,
-    retirement
-  } = useLayoutSelectedCropsState({
+  const selection = useLayoutSelectedCropsState({
     selectedCropIds: marquee.selectedCropIds,
     effectiveCropsByBed,
+    effectiveUnplacedByBed,
     changeCropsStatus: history.changeCropsStatus,
     removeCrops: history.removeCrops,
     selectCropIds: marquee.selectCropIds,
     bedsById
   });
 
+  const { selectedCrops } = selection;
   const holeSelection = useMemo(
     () => resolveHoleSelection(selectedCrops, bedsById),
     [selectedCrops, bedsById]
@@ -186,12 +194,14 @@ export function useLayoutPlantPlacement({
     replacePendingSeedLot: draft.replacePendingSeedLot
   });
 
-  const { save, discardChanges, markedCropsByBed } = useLayoutSaveActions({
+  const saveActions = useLayoutSaveActions({
     draft,
     history,
     effectiveCropsByBed,
     onSeedLotRejected: seedLotCorrection.open
   });
+
+  const deleteSelected = useDeleteWithUnplaced(history, selection, marquee);
 
   const selectPalettePlant = useCallback(
     (plant: PlantListItem | null) => {
@@ -212,22 +222,19 @@ export function useLayoutPlantPlacement({
     activePlant: palette.activePlant,
     activePlantId: palette.activePlantId,
     activePlantName: palette.activePlantName,
-    selectedCropId,
+    ...selection,
     selectedCropIds: marquee.selectedCropIds,
     selectedCropCount: marquee.selectedCropCount,
-    selectedCrop,
-    selectedCrops,
-    changeSelectedCropsStatus,
-    retirement,
     preview: palette.preview,
     isSaving: draft.isSaving,
     hasChanges: draft.hasChanges,
     pendingCount: draft.pendingCount,
     effectiveCropsByBed,
-    markedCropsByBed,
+    effectiveUnplacedByBed,
+    ...saveActions,
+    clearHistory: history.clear,
+    placeUnplaced: history.placeUnplaced,
     associationCropsByBed,
-    save,
-    discardChanges,
     canUndo: history.canUndo,
     undo: history.undo,
     canRedo: history.canRedo,
@@ -252,7 +259,7 @@ export function useLayoutPlantPlacement({
     selectCropIds: marquee.selectCropIds,
     toggleCropSelection: marquee.toggleCropSelection,
     clearSelection: marquee.clearSelection,
-    deleteSelectedCrops: marquee.deleteSelectedCrops,
+    deleteSelectedCrops: deleteSelected,
     duplicateSelectedCrops: marquee.duplicateSelectedCrops,
     removeCrops: history.removeCrops,
     replacePendingSeedLot: draft.replacePendingSeedLot,

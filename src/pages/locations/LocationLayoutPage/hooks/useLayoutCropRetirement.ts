@@ -8,16 +8,16 @@ import {
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type {
   ConfirmedCropRemoval,
-  CropPlacementItem,
+  UnplacedCrop,
   CropRemoval,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface UseLayoutCropRetirementParams {
-  readonly selectedCrops: readonly CropPlacementItem[];
+  readonly selectedCrops: readonly UnplacedCrop[];
   readonly removeCrops: (ids: readonly string[], removal: CropRemoval) => void;
   readonly selectCropIds: (ids: ReadonlySet<string>) => void;
-  readonly allCrops?: readonly CropPlacementItem[];
+  readonly allCrops?: readonly UnplacedCrop[];
   readonly bedsById?: ReadonlyMap<string, PlantingBed>;
 }
 export interface LayoutCropRetirement {
@@ -26,7 +26,7 @@ export interface LayoutCropRetirement {
   readonly plan: CropRemovalPlan;
   readonly open: () => void;
   readonly openThinning: (
-    seed: CropPlacementItem,
+    seed: UnplacedCrop,
     keep?: ReadonlySet<string>
   ) => void;
   readonly confirm: (removal: ConfirmedCropRemoval) => void;
@@ -59,7 +59,7 @@ export function useLayoutCropRetirement({
   }, [selectedCrops, allCrops, bedsById]);
 
   const openThinning = useCallback(
-    (seed: CropPlacementItem, keep?: ReadonlySet<string>) => {
+    (seed: UnplacedCrop, keep?: ReadonlySet<string>) => {
       setOpenPlan(planSeedThinning(seed));
       setOverrideKeep(keep ?? null);
     },

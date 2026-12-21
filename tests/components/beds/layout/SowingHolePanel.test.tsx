@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SowingHolePanel, {
@@ -6,6 +6,7 @@ import SowingHolePanel, {
 } from '../../../../src/components/beds/layout/SowingHolePanel';
 import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/seeds';
+import '../../../../src/i18n/messages/transplant';
 import { useSeedLot } from '../../../../src/shared/hooks/useSeedLots';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
@@ -29,8 +30,8 @@ describe('SowingHolePanel', () => {
     const onRemoveSeed = vi.fn();
     const onThinSeed = vi.fn();
     const seeds: readonly SowingHoleSeedItem[] = [
-      { id: 's1', number: 1, isSaved: false },
-      { id: 's2', number: 2, isSaved: true }
+      { id: 's1', number: 1, isSaved: false, isLiving: true },
+      { id: 's2', number: 2, isSaved: true, isLiving: true }
     ];
 
     render(
@@ -56,7 +57,7 @@ describe('SowingHolePanel', () => {
     render(
       <SowingHolePanel
         count={1}
-        seeds={[{ id: 's1', number: 1, isSaved: true }]}
+        seeds={[{ id: 's1', number: 1, isSaved: true, isLiving: true }]}
         onRemoveSeed={onRemoveSeed}
       />
     );
@@ -72,7 +73,7 @@ describe('SowingHolePanel', () => {
     const onRemoveSeed = vi.fn();
     const onThinSeed = vi.fn();
     const seeds: readonly SowingHoleSeedItem[] = [
-      { id: 's1', number: 1, isSaved: true }
+      { id: 's1', number: 1, isSaved: true, isLiving: true }
     ];
 
     render(
@@ -92,7 +93,7 @@ describe('SowingHolePanel', () => {
     render(
       <SowingHolePanel
         count={1}
-        seeds={[{ id: 's1', number: 1, isSaved: true }]}
+        seeds={[{ id: 's1', number: 1, isSaved: true, isLiving: true }]}
       />
     );
 
@@ -118,7 +119,7 @@ describe('SowingHolePanel', () => {
     render(
       <SowingHolePanel
         count={2}
-        seeds={[{ id: 's1', number: 1, isSaved: false }]}
+        seeds={[{ id: 's1', number: 1, isSaved: false, isLiving: true }]}
         seedLotId="lot-1"
       />
     );
@@ -137,7 +138,7 @@ describe('SowingHolePanel', () => {
     render(
       <SowingHolePanel
         count={2}
-        seeds={[{ id: 's1', number: 1, isSaved: false }]}
+        seeds={[{ id: 's1', number: 1, isSaved: false, isLiving: true }]}
         seedLotId="lot-1"
       />
     );
@@ -155,7 +156,7 @@ describe('SowingHolePanel', () => {
     render(
       <SowingHolePanel
         count={2}
-        seeds={[{ id: 's1', number: 1, isSaved: false }]}
+        seeds={[{ id: 's1', number: 1, isSaved: false, isLiving: true }]}
         seedLotId="lot-1"
       />
     );
@@ -177,5 +178,94 @@ describe('SowingHolePanel', () => {
     expect(screen.getByText('Lote de semilla')).toBeInTheDocument();
     expect(screen.getByText(/Negro de Santiago/)).toBeInTheDocument();
     expect(screen.queryByText(/Semilla/)).not.toBeInTheDocument();
+  });
+
+  describe('marking seeds to transplant', () => {
+    const seeds: readonly SowingHoleSeedItem[] = [
+      { id: 's1', number: 1, isSaved: true, isLiving: true },
+      { id: 's2', number: 2, isSaved: true, isLiving: false },
+      { id: 's3', number: 3, isSaved: false, isLiving: true },
+      { id: 's4', number: 4, isSaved: true, isLiving: true }
+    ];
+
+    function renderMarkable(markedSeedIds: ReadonlySet<string> = new Set()) {
+      const onToggleSeed = vi.fn();
+      render(
+        <SowingHolePanel
+          count={seeds.length}
+          seeds={seeds}
+          markedSeedIds={markedSeedIds}
+          onToggleSeed={onToggleSeed}
+        />
+      );
+      return { onToggleSeed };
+    }
+
+    it('offers a checkbox for each living and saved seed', () => {
+      renderMarkable();
+
+      const group = screen.getByRole('group', {
+        name: 'Semillas para trasplantar'
+      });
+      expect(
+        within(group)
+          .getAllByRole('checkbox')
+          .map((box) => box.getAttribute('aria-label'))
+      ).toEqual(['Trasplantar la semilla 1', 'Trasplantar la semilla 4']);
+    });
+
+    it('offers no checkbox for a dead or unsaved seed', () => {
+      renderMarkable();
+
+      expect(
+        screen.queryByRole('checkbox', { name: 'Trasplantar la semilla 2' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: 'Trasplantar la semilla 3' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('calls onToggleSeed on click', () => {
+      const { onToggleSeed } = renderMarkable();
+
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'Trasplantar la semilla 4' })
+      );
+
+      expect(onToggleSeed).toHaveBeenCalledExactlyOnceWith('s4');
+    });
+
+    it('counts the marked seeds', () => {
+      renderMarkable(new Set(['s1', 's4']));
+
+      expect(
+        screen.getByRole('checkbox', { name: 'Trasplantar la semilla 1' })
+      ).toBeChecked();
+      expect(
+        screen.getByText('2 semillas marcadas para trasplantar')
+      ).toBeInTheDocument();
+    });
+
+    it('leaves the unmarked seeds unchecked and counts a single mark', () => {
+      renderMarkable(new Set(['s1']));
+
+      expect(
+        screen.getByRole('checkbox', { name: 'Trasplantar la semilla 1' })
+      ).toBeChecked();
+      expect(
+        screen.getByRole('checkbox', { name: 'Trasplantar la semilla 4' })
+      ).not.toBeChecked();
+      expect(
+        screen.getByText('1 semilla marcada para trasplantar')
+      ).toBeInTheDocument();
+    });
+
+    it('shows no group, checkbox or count without marks or a mark handler', () => {
+      render(<SowingHolePanel count={seeds.length} seeds={seeds} />);
+
+      expect(screen.queryByRole('group')).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByText(/marcadas para trasplantar/)).toBeNull();
+    });
   });
 });

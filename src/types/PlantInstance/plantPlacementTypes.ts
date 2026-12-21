@@ -25,6 +25,7 @@ export interface CropPlacementItem {
   readonly hasMoved?: boolean;
   readonly hasStatusChange?: boolean;
   readonly saveConflict?: 'offending' | 'colliding';
+  readonly isTransplantSource?: boolean;
   readonly familyId?: string;
   readonly familyName?: string;
   readonly genus?: string;
@@ -32,6 +33,8 @@ export interface CropPlacementItem {
   readonly holeId?: string;
   readonly seedLotId?: string;
 }
+
+export type UnplacedCrop = Omit<CropPlacementItem, 'position'>;
 
 export interface CropRetirement {
   readonly reason: 'harvested' | 'dead';

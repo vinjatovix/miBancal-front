@@ -6,12 +6,23 @@ import type {
   CropPlacementItem,
   CropRemoval,
   CropRemovals,
-  LayoutCreateInput
+  LayoutCreateInput,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
 import { runLayoutDraftSave } from './layoutDraftSave';
 import { buildNewCrops } from './layoutPlantingDraftCrops';
-import { restoreMovedPositions } from './layoutPlantingDraftMoves';
-import { buildEffectiveCropsByBed } from './layoutPlantingDraftOverlay';
+import {
+  applyMoves,
+  restoreMovedPositions,
+  withoutMoves
+} from './layoutPlantingDraftMoves';
+import {
+  buildEffectiveCropsByBed,
+  buildEffectiveUnplacedByBed,
+  indexServerCrops,
+  type UnplacedByBed
+} from './layoutPlantingDraftOverlay';
 import {
   buildSavePayload,
   deriveEffectiveStatusChanges
@@ -38,12 +49,16 @@ export interface LayoutMoveInput {
 
 export interface UseLayoutPlantingDraftParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedByBed?: UnplacedByBed;
   readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
   readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
 }
 
+const NO_UNPLACED: UnplacedByBed = new Map();
+
 export function useLayoutPlantingDraft({
   cropsByBed,
+  unplacedByBed = NO_UNPLACED,
   invalidateBeds,
   bedsById
 }: UseLayoutPlantingDraftParams) {
@@ -55,28 +70,28 @@ export function useLayoutPlantingDraft({
   const [statusChanges, setStatusChanges] = useState<StatusChanges>(new Map());
   const [isSaving, setIsSaving] = useState(false);
 
-  const serverById = useMemo(() => {
-    const map = new Map<string, CropPlacementItem>();
-    for (const crops of cropsByBed.values()) {
-      for (const crop of crops) map.set(crop.id, crop);
-    }
-    return map;
-  }, [cropsByBed]);
+  const serverById = useMemo(
+    () => indexServerCrops(cropsByBed, unplacedByBed),
+    [cropsByBed, unplacedByBed]
+  );
 
   const effectiveStatusChanges = useMemo(
     () => deriveEffectiveStatusChanges(statusChanges, removals, serverById),
     [statusChanges, removals, serverById]
   );
 
+  const overlay = useMemo(
+    () => ({ created, moved, removals, statusChanges: effectiveStatusChanges }),
+    [created, moved, removals, effectiveStatusChanges]
+  );
   const effectiveCropsByBed = useMemo(
     () =>
-      buildEffectiveCropsByBed(cropsByBed, serverById, {
-        created,
-        moved,
-        removals,
-        statusChanges: effectiveStatusChanges
-      }),
-    [cropsByBed, serverById, created, moved, removals, effectiveStatusChanges]
+      buildEffectiveCropsByBed(cropsByBed, serverById, overlay, unplacedByBed),
+    [cropsByBed, serverById, overlay, unplacedByBed]
+  );
+  const effectiveUnplacedByBed = useMemo(
+    () => buildEffectiveUnplacedByBed(unplacedByBed, overlay),
+    [unplacedByBed, overlay]
   );
 
   const pendingCount =
@@ -104,24 +119,7 @@ export function useLayoutPlantingDraft({
       const moveMap = new Map(moves.map((move) => [move.id, move.position]));
       setCreated((prevCreated) => {
         const createdIds = new Set(prevCreated.map((crop) => crop.id));
-        setMoved((prevMoved) => {
-          const next = new Map(prevMoved);
-          let changed = false;
-          for (const [id, position] of moveMap) {
-            if (createdIds.has(id)) continue;
-            const server = serverById.get(id);
-            const isBackToOrigin =
-              server?.position.x === position.x &&
-              server.position.y === position.y;
-            if (isBackToOrigin) {
-              if (next.delete(id)) changed = true;
-            } else {
-              next.set(id, position);
-              changed = true;
-            }
-          }
-          return changed ? next : prevMoved;
-        });
+        setMoved((prev) => applyMoves(prev, moveMap, createdIds, serverById));
         if (!prevCreated.some((crop) => moveMap.has(crop.id)))
           return prevCreated;
         return prevCreated.map((crop) => {
@@ -139,6 +137,10 @@ export function useLayoutPlantingDraft({
     },
     [moveCrops]
   );
+
+  const clearMoves = useCallback((ids: readonly string[]) => {
+    setMoved((prev) => withoutMoves(prev, ids));
+  }, []);
 
   const removeCrops = useCallback(
     (ids: readonly string[], removal: CropRemoval = MISTAKE_REMOVAL) => {
@@ -161,14 +163,15 @@ export function useLayoutPlantingDraft({
   );
 
   const restoreCrops = useCallback(
-    (crops: readonly CropPlacementItem[]) => {
+    (crops: readonly UnplacedCrop[]) => {
       if (crops.length === 0) return;
       const ids = new Set(crops.map((crop) => crop.id));
       setRemovals((prev) => withoutRemovals(prev, ids));
       setCreated((prev) => {
         const existing = new Set(prev.map((crop) => crop.id));
         const readded = crops.filter(
-          (crop) => crop.isNew && !existing.has(crop.id)
+          (crop): crop is CropPlacementItem =>
+            isPlacedCrop(crop) && crop.isNew === true && !existing.has(crop.id)
         );
         return readded.length > 0 ? [...prev, ...readded] : prev;
       });
@@ -255,6 +258,7 @@ export function useLayoutPlantingDraft({
 
   return {
     effectiveCropsByBed,
+    effectiveUnplacedByBed,
     pendingCount,
     hasChanges,
     isSaving,
@@ -262,6 +266,7 @@ export function useLayoutPlantingDraft({
     addCrops,
     moveCrop,
     moveCrops,
+    clearMoves,
     removeCrops,
     restoreCrops,
     setCropStatuses,

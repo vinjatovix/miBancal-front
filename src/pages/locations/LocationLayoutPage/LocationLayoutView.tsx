@@ -35,6 +35,7 @@ import { useLayoutFullscreen } from './hooks/useLayoutFullscreen';
 import { useLayoutModeController } from './hooks/useLayoutModeController';
 import { useLayoutModeTransitions } from './hooks/useLayoutModeTransitions';
 import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
+import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
 import { useLocationBedActions } from './hooks/useLocationBedActions';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
@@ -92,8 +93,10 @@ export default function LocationLayoutView(
   const placement = useLayoutPlantPlacement({
     beds: editor.placedBeds,
     cropsByBed: bedCrops.cropsByBed,
+    unplacedByBed: bedCrops.unplacedByBed,
     activeBedId: selectedBedId
   });
+  const viewSurfaces = useLayoutViewSurfaces(editor, placement, id);
 
   const associations = useCropAssociationInspection(
     editor.placedBeds,
@@ -145,7 +148,8 @@ export default function LocationLayoutView(
     selectedBedId,
     onModeChange: transitions.handleModeChange,
     onRequestDeleteBed: () => bedActions.setIsDeleteOpen(true),
-    onFitToView: handleFitToView
+    onFitToView: handleFitToView,
+    ...viewSurfaces.shortcuts
   });
 
   const hasPendingPlanting = isPlanting && placement.hasChanges;
@@ -203,6 +207,7 @@ export default function LocationLayoutView(
           duplicateDisabledReason={bedDuplication.blockedReason}
           duplicating={bedDuplication.isRunning}
           greenhouseDialogs={greenhouses}
+          viewSurfaces={viewSurfaces}
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -232,6 +237,7 @@ export default function LocationLayoutView(
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
             greenhouseDialogs={greenhouses}
+            viewSurfaces={viewSurfaces}
             layersProps={layoutActions.buildLayersProps(
               visibility,
               associations,
@@ -248,6 +254,7 @@ export default function LocationLayoutView(
             isMobile={isMobile}
             onPlaceGreenhouse={greenhouseCreation.place}
             greenhouseDialogs={greenhouses}
+            viewSurfaces={viewSurfaces}
           />
         </div>
       </div>
@@ -297,6 +304,7 @@ export default function LocationLayoutView(
       />
 
       <LocationLayoutPlantingDialogs
+        transplant={viewSurfaces.transplant}
         transitions={transitions}
         associations={associations}
       />
