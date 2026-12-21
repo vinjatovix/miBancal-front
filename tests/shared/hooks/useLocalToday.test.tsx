@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLocalToday } from '../../../../src/pages/reminders/hooks/useLocalToday';
+import { useLocalToday } from '../../../src/shared/hooks/useLocalToday';
 
 function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, 'visibilityState', {

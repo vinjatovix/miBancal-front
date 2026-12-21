@@ -6,7 +6,8 @@ import {
   calendarIsoWeekday,
   formatCalendarDay,
   formatCalendarDayLong,
-  isCalendarDate
+  isCalendarDate,
+  latestDayOnEarth
 } from '../../../src/shared/utils/calendarDay';
 
 const EXTREME_TIME_ZONES = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'];
@@ -216,5 +217,19 @@ describe.each(AGENDA_TIME_ZONES)('agenda calendar days in %s', (timeZone) => {
 
     expect(isCalendarDateInZone('2026-12-31')).toBe(true);
     expect(isCalendarDateInZone('2026-02-29')).toBe(false);
+  });
+});
+
+describe('latestDayOnEarth', () => {
+  it.each([
+    ['2026-07-10T09:59:59.999Z', '2026-07-10'],
+    ['2026-07-10T10:00:00.000Z', '2026-07-11'],
+    ['2026-12-31T23:00:00.000Z', '2027-01-01']
+  ])('gives the day of %s in UTC+14', (instant, expected) => {
+    expect(latestDayOnEarth(instant)).toBe(expected);
+  });
+
+  it('gives no day for an instant that is not a date', () => {
+    expect(latestDayOnEarth('yesterday')).toBeUndefined();
   });
 });

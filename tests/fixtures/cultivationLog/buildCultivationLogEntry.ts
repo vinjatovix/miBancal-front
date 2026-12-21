@@ -1,0 +1,153 @@
+import type {
+  CultivationLogEntry,
+  TransplantEntry
+} from '../../../src/types/CultivationLog/CultivationLogEntry';
+
+type EntryOf<T extends CultivationLogEntry['type']> = Extract<
+  CultivationLogEntry,
+  { readonly type: T }
+>;
+
+export const LOG_BED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+export const LOG_OTHER_BED_ID = '4fa85f64-5717-4562-b3fc-2c963f66afa7';
+export const LOG_DELETED_BED_ID = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
+export const LOG_CROP_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+export const LOG_RETIRED_CROP_ID = '2a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5e';
+export const LOG_TOMATO_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+export const LOG_BEAN_ID = '8a1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6e';
+
+export function logEntryId(index: number): string {
+  return `00000000-0000-4000-9000-${String(index).padStart(12, '0')}`;
+}
+
+const RECORDED = {
+  id: logEntryId(1),
+  bedId: LOG_BED_ID,
+  date: '2026-12-09',
+  recordedAt: '2026-12-09T09:30:00.000Z'
+} as const;
+
+export function buildWateringEntry(
+  overrides: Partial<EntryOf<'watering'>> = {}
+): EntryOf<'watering'> {
+  return {
+    ...RECORDED,
+    scope: 'bed',
+    type: 'watering',
+    details: { amountLiters: 12.5 },
+    ...overrides
+  };
+}
+
+export function buildFertilizationEntry(
+  overrides: Partial<EntryOf<'fertilization'>> = {}
+): EntryOf<'fertilization'> {
+  return {
+    ...RECORDED,
+    scope: 'bed',
+    type: 'fertilization',
+    details: {
+      product: { gardenInputSlug: 'purin-ortiga' },
+      method: 'fertigation',
+      amount: { value: 2, unit: 'l' },
+      concentration: { value: 50, unit: 'ml/l' }
+    },
+    ...overrides
+  };
+}
+
+export function buildPruningEntry(
+  overrides: Partial<EntryOf<'pruning'>> = {}
+): EntryOf<'pruning'> {
+  return {
+    ...RECORDED,
+    scope: 'instance',
+    plantInstanceId: LOG_CROP_ID,
+    type: 'pruning',
+    details: { kind: 'maintenance', intensity: 'low' },
+    ...overrides
+  };
+}
+
+export function buildHarvestEntry(
+  overrides: Partial<EntryOf<'harvest'>> = {}
+): EntryOf<'harvest'> {
+  return {
+    ...RECORDED,
+    scope: 'instance',
+    plantInstanceId: LOG_CROP_ID,
+    type: 'harvest',
+    details: { yieldGrams: 800 },
+    ...overrides
+  };
+}
+
+export function buildBedHarvestEntry(
+  overrides: Partial<EntryOf<'harvest'>> = {}
+): EntryOf<'harvest'> {
+  return {
+    ...RECORDED,
+    scope: 'bed',
+    plantId: LOG_BEAN_ID,
+    type: 'harvest',
+    details: { yieldGrams: 800 },
+    ...overrides
+  };
+}
+
+export function buildTreatmentEntry(
+  overrides: Partial<EntryOf<'treatment'>> = {}
+): EntryOf<'treatment'> {
+  return {
+    ...RECORDED,
+    scope: 'bed',
+    type: 'treatment',
+    details: {
+      target: 'fungus',
+      product: { name: 'Caldo bordelés' },
+      amount: { value: 0.04, unit: 'kg' },
+      concentration: { value: 10, unit: 'g/l' },
+      anomalySlug: 'mildiu'
+    },
+    ...overrides
+  };
+}
+
+export function buildTransplantEntry(
+  overrides: Partial<TransplantEntry> = {}
+): TransplantEntry {
+  return {
+    ...RECORDED,
+    bedId: LOG_OTHER_BED_ID,
+    scope: 'instance',
+    plantInstanceId: LOG_CROP_ID,
+    type: 'transplant',
+    details: { fromBedId: LOG_BED_ID, toBedId: LOG_OTHER_BED_ID },
+    ...overrides
+  };
+}
+
+export function buildRecoveryEntry(
+  overrides: Partial<EntryOf<'recovery'>> = {}
+): EntryOf<'recovery'> {
+  return {
+    ...RECORDED,
+    scope: 'instance',
+    plantInstanceId: LOG_CROP_ID,
+    type: 'recovery',
+    details: { anomalySlug: 'mildiu' },
+    ...overrides
+  };
+}
+
+export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
+  return [
+    buildWateringEntry({ id: logEntryId(11) }),
+    buildFertilizationEntry({ id: logEntryId(12) }),
+    buildPruningEntry({ id: logEntryId(13) }),
+    buildHarvestEntry({ id: logEntryId(14) }),
+    buildTreatmentEntry({ id: logEntryId(15) }),
+    buildTransplantEntry({ id: logEntryId(16) }),
+    buildRecoveryEntry({ id: logEntryId(17) })
+  ];
+}

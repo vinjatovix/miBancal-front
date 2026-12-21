@@ -14,7 +14,7 @@ import type {
   AgendaFilters as AgendaFilterValues,
   AgendaStatusFilter
 } from '../../utils/agendaFilters';
-import type { BedOption } from '../../utils/gardenLookup';
+import type { BedOption } from '../../../../shared/utils/gardenLookup';
 import { bedOptionLabel, reminderTypeKey } from '../../utils/reminderTexts';
 import AgendaDateRange from './AgendaDateRange';
 

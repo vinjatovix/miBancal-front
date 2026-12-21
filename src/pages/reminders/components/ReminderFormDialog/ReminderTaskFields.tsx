@@ -2,6 +2,7 @@ import { useId } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import Select from '../../../../shared/components/Select/Select';
+import { describedBy } from '../../../../shared/utils/describedBy';
 import type { ReminderType } from '../../../../types/Reminder/Reminder';
 import {
   REMINDER_TYPES,
@@ -11,7 +12,6 @@ import type {
   ReminderFormErrors,
   ReminderFormValues
 } from '../../utils/reminderForm';
-import { describedBy } from '../../utils/reminderFormTexts';
 import { reminderTypeKey } from '../../utils/reminderTexts';
 import ReminderFieldError from './ReminderFieldError';
 

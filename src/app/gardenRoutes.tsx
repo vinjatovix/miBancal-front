@@ -37,6 +37,23 @@ export function gardenRoutes(): RouteObject[] {
       }
     },
     {
+      path: '/cultivation-log',
+      lazy: async () => {
+        const [{ default: CultivationLogPage }] = await Promise.all([
+          import('../pages/cultivationLog/CultivationLogPage'),
+          import('../i18n/messages/cultivationLog'),
+          import('../i18n/messages/plantRelations')
+        ]);
+        return {
+          Component: () => (
+            <ProtectedRoute requireAdmin={false}>
+              <CultivationLogPage />
+            </ProtectedRoute>
+          )
+        };
+      }
+    },
+    {
       path: '/seeds',
       lazy: async () => {
         const [{ default: SeedsPage }] = await Promise.all([

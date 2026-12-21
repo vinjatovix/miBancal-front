@@ -84,6 +84,8 @@ export interface GardenInput {
   deletedAt?: string;
 }
 
+export type GardenInputSummary = Pick<GardenInput, 'slug' | 'name' | 'status'>;
+
 export type GardenInputListItem = Pick<
   GardenInput,
   | 'id'

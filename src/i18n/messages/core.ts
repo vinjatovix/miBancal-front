@@ -36,6 +36,7 @@ export const coreMessages = {
       beds: 'Bancales',
       locations: 'Localizaciones',
       reminders: 'Agenda',
+      cultivationLog: 'Cuaderno',
       seeds: 'Semillas',
       menu: 'Menú de navegación',
       menu_title: 'Menú',
@@ -265,7 +266,7 @@ export const coreMessages = {
     data_export: {
       section: 'Tus datos',
       description:
-        'Descarga una copia de todo lo que guardamos sobre ti: tu cuenta, tus huertos, bancales, cultivos y recordatorios, y las plantas que guardas o te gustan. Incluye lo que borraste o terminaste.',
+        'Descarga una copia de todo lo que guardamos sobre ti: tu cuenta, tus huertos, bancales, invernaderos, cultivos, lotes de semilla, recordatorios y cuaderno de cultivo, y las plantas que guardas o te gustan. Incluye lo que borraste o terminaste.',
       excluded:
         'La copia no incluye tu contraseña ni otros datos secretos. Es un archivo JSON que puedes abrir o llevar a otro servicio.',
       action: 'Descargar mis datos',

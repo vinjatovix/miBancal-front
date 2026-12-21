@@ -1,4 +1,5 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
+import type { CropHistoryKind } from '../../services/cropHistoryListQuery';
 import { sortedUniqueIds } from '../utils/sortedUniqueIds';
 import { bedKeys } from './bedKeys';
 import { locationKeys } from './locationKeys';
@@ -11,6 +12,11 @@ export const plantInstanceKeys = {
     [
       ...plantInstanceKeys.lists(userId),
       { bedIds: sortedUniqueIds(bedIds) }
+    ] as const,
+  history: (userId: string, bedIds: readonly string[], kind: CropHistoryKind) =>
+    [
+      ...plantInstanceKeys.lists(userId),
+      { bedIds: sortedUniqueIds(bedIds), kind }
     ] as const
 };
 

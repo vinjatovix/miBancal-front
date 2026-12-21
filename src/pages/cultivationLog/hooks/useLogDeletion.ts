@@ -1,0 +1,50 @@
+import { useCallback, useState } from 'react';
+
+import { t } from '../../../i18n/core/t';
+import { useToastActions } from '../../../shared/toast/useToast';
+import type { LogEntryView } from '../utils/logEntryView';
+import { useCultivationLogMutations } from './useCultivationLogMutations';
+
+export interface LogDeletion {
+  readonly pending: LogEntryView | null;
+  readonly isDeleting: boolean;
+  readonly ask: (view: LogEntryView) => void;
+  readonly cancel: () => void;
+  readonly confirm: () => Promise<void>;
+}
+
+export function useLogDeletion(onDeleted: () => void): LogDeletion {
+  const { remove } = useCultivationLogMutations();
+  const { showToast, showSuccessToast } = useToastActions();
+  const [pending, setPending] = useState<LogEntryView | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const cancel = useCallback(() => setPending(null), []);
+
+  const confirm = useCallback(async () => {
+    if (!pending) return;
+    setIsDeleting(true);
+    try {
+      const outcome = await remove(pending.id);
+      setPending(null);
+      if (outcome === 'deleted') {
+        showSuccessToast(t('cultivationLog.toast.deleted'));
+      } else {
+        showToast({
+          message: t('cultivationLog.toast.alreadyDeleted'),
+          variant: 'info'
+        });
+      }
+      onDeleted();
+    } catch {
+      showToast({
+        message: t('cultivationLog.toast.deleteError'),
+        variant: 'error'
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [pending, remove, showSuccessToast, showToast, onDeleted]);
+
+  return { pending, isDeleting, ask: setPending, cancel, confirm };
+}

@@ -10,7 +10,7 @@ import type { AgendaItem } from '../../../../src/pages/reminders/utils/agendaGro
 import type {
   BedOption,
   CropOption
-} from '../../../../src/pages/reminders/utils/gardenLookup';
+} from '../../../../src/shared/utils/gardenLookup';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
 import type { AnomalySummary } from '../../../../src/types/Anomaly/Anomaly';
 import type { Reminder } from '../../../../src/types/Reminder/Reminder';

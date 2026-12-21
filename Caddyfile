@@ -39,7 +39,7 @@
 
 	@noindexRoute {
 		expression `"{$SITE_ENV}" == "production"`
-		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
 	}
 	header @noindexRoute X-Robots-Tag noindex
 
@@ -58,7 +58,7 @@
 	@trailingSlash path_regexp trailingSlash ^(.*[^/])/+$
 	@existingFile file
 	@missingFile path_regexp missingFile \.[^/]+$
-	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
 
 	route {
 		handle /health {

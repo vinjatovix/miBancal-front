@@ -4,6 +4,7 @@ import {
   createGardenInput,
   deleteGardenInput,
   getGardenInput,
+  getGardenInputCatalog,
   getGardenInputList,
   getGardenInputWithMeta,
   updateGardenInput
@@ -26,10 +27,15 @@ import {
   JSON_HEADERS,
   errorResponse,
   lastRequest,
+  okResponse,
+  requestUrls,
+  stubFetchByRequest,
   stubFetchError,
   stubFetchOk,
   stubFetchSequence
 } from '../test-utils/stubFetch';
+
+import { validateRequest } from '../contract/openApiContract';
 
 const ETAG = '"v1"';
 const GARDEN_INPUTS_URL = `${API_URL}/api/v1/garden-inputs`;
@@ -256,5 +262,40 @@ describe('deleteGardenInput', () => {
     await expect(
       deleteGardenInput('purin-ortiga', ETAG)
     ).rejects.toBeInstanceOf(PreconditionFailedError);
+  });
+});
+
+describe('getGardenInputCatalog', () => {
+  const FIRST_PAGE = Array.from({ length: 100 }, (_, index) =>
+    buildGardenInputListItem({ slug: `input-${index}` })
+  );
+  const SECOND_PAGE = [buildGardenInputListItem({ slug: 'input-100' })];
+
+  function catalogUrl(page: number): string {
+    return `${GARDEN_INPUTS_URL}?filter[status][eq]=active&fields[gardenInputs]=slug,name,status&pagination[page]=${page}&pagination[limit]=100`;
+  }
+
+  it('reads the two pages of a catalog of 101 active inputs', async () => {
+    const fetchMock = stubFetchByRequest((url) =>
+      okResponse(
+        url.includes('pagination[page]=2')
+          ? createPage(2, 2, SECOND_PAGE)
+          : createPage(1, 2, FIRST_PAGE)
+      )
+    );
+
+    const catalog = await getGardenInputCatalog();
+
+    const urls = requestUrls(fetchMock);
+    expect(urls).toEqual([catalogUrl(1), catalogUrl(2)]);
+    expect(urls.flatMap((url) => validateRequest('get', url))).toEqual([]);
+    expect(catalog).toHaveLength(101);
+    expect(catalog[100].slug).toBe('input-100');
+  });
+
+  it('rejects with the ApiError of the server', async () => {
+    stubFetchError(500, { message: 'Server error' });
+
+    await expect(getGardenInputCatalog()).rejects.toThrow(ApiError);
   });
 });

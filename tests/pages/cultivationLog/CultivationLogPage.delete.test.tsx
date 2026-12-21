@@ -1,0 +1,192 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '../../../src/shared/errors/ApiError';
+import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
+import {
+  buildBedHarvestEntry,
+  buildEntryOfEachType,
+  buildHarvestEntry,
+  buildWateringEntry,
+  logEntryId
+} from '../../fixtures/cultivationLog/buildCultivationLogEntry';
+import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
+import { UNKNOWN_TYPE_ENTRY } from '../../fixtures/cultivationLog/unknownValueEntries';
+import {
+  logPageMocks,
+  renderCultivationLogPage,
+  setUpCultivationLogPage,
+  tearDownCultivationLogPage
+} from './cultivationLogPageHarness';
+
+vi.mock('../../../src/services/cultivationLog.service', () => ({
+  getCultivationLogPage: vi.fn(),
+  getCultivationLogEntry: vi.fn(),
+  recordCultivationLogEntry: vi.fn(),
+  deleteCultivationLogEntry: vi.fn()
+}));
+vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../../src/services/cropHistory.service', () => ({
+  getCropHistory: vi.fn()
+}));
+vi.mock('../../../src/services/plants.service', () => ({
+  getPlantSummariesByIds: vi.fn(),
+  searchPlants: vi.fn()
+}));
+vi.mock('../../../src/services/gardenInputs.service', () => ({
+  getGardenInputCatalog: vi.fn()
+}));
+vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyCatalogSummaries: vi.fn()
+}));
+
+beforeEach(() => {
+  setUpCultivationLogPage();
+});
+
+afterEach(() => {
+  tearDownCultivationLogPage();
+});
+
+function serveEntries(entries: readonly CultivationLogEntry[]): void {
+  logPageMocks.getCultivationLogPage.mockResolvedValue(
+    buildCultivationLogPage(entries)
+  );
+}
+
+describe('CultivationLogPage deletion', () => {
+  it('offers to delete every type and an unknown one, never to edit', async () => {
+    const entries = [...buildEntryOfEachType(), UNKNOWN_TYPE_ENTRY];
+    serveEntries(entries);
+
+    renderCultivationLogPage();
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('article')).toHaveLength(entries.length)
+    );
+    for (const article of screen.getAllByRole('article')) {
+      expect(
+        within(article).getByRole('button', { name: /^Borrar / })
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.queryByRole('button', { name: /editar/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('gives a different name to two harvests of the same day and bed', async () => {
+    serveEntries([
+      buildHarvestEntry({ id: logEntryId(1), date: '2026-07-10' }),
+      buildBedHarvestEntry({ id: logEntryId(2), date: '2026-07-10' })
+    ]);
+
+    renderCultivationLogPage();
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Borrar cosecha de Tomate Cherry del 10 de julio en Bancal norte'
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Borrar cosecha de Judía del 10 de julio en Bancal norte'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('removes the entry and the day it leaves empty', async () => {
+    const lonely = buildWateringEntry({
+      id: logEntryId(1),
+      date: '2026-07-10'
+    });
+    const kept = buildWateringEntry({ id: logEntryId(2) });
+    serveEntries([kept, lonely]);
+    logPageMocks.deleteCultivationLogEntry.mockImplementation(() => {
+      serveEntries([kept]);
+      return Promise.resolve();
+    });
+    const { user } = renderCultivationLogPage();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Borrar riego del 10 de julio en Bancal norte'
+      })
+    );
+    const dialog = screen.getByRole('alertdialog', {
+      name: '¿Borrar esta labor?'
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+    expect(logPageMocks.deleteCultivationLogEntry).toHaveBeenCalledWith(
+      lonely.id
+    );
+    expect(
+      screen.queryByRole('heading', { name: 'viernes, 10 de julio' })
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Labor borrada.').length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Cuaderno de cultivo' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('cancels without a request and gives the focus back', async () => {
+    serveEntries([buildWateringEntry()]);
+    const { user } = renderCultivationLogPage();
+    const opener = await screen.findByRole('button', { name: /^Borrar / });
+
+    await user.click(opener);
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Cancelar'
+      })
+    );
+
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(logPageMocks.deleteCultivationLogEntry).not.toHaveBeenCalled();
+  });
+
+  it('blocks the confirmation while the deletion is on its way', async () => {
+    serveEntries([buildWateringEntry()]);
+    let finishDeletion: () => void = () => undefined;
+    logPageMocks.deleteCultivationLogEntry.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishDeletion = resolve;
+      })
+    );
+    const { user } = renderCultivationLogPage();
+
+    await user.click(await screen.findByRole('button', { name: /^Borrar / }));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+
+    expect(
+      await within(dialog).findByRole('button', { name: 'Borrando…' })
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancelar' })
+    ).toBeDisabled();
+    finishDeletion();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it('keeps the entry and the confirmation when the deletion fails', async () => {
+    serveEntries([buildWateringEntry()]);
+    logPageMocks.deleteCultivationLogEntry.mockRejectedValue(
+      new ApiError('boom', 500)
+    );
+    const { user } = renderCultivationLogPage();
+
+    await user.click(await screen.findByRole('button', { name: /^Borrar / }));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+
+    expect(
+      (await screen.findAllByText('No hemos podido borrar la labor.')).length
+    ).toBeGreaterThan(0);
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('article')).toBeInTheDocument();
+  });
+});

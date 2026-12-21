@@ -159,10 +159,11 @@ describe('AppNavRail', () => {
 
       const tooltips = screen.getAllByRole('tooltip');
 
-      expect(tooltips).toHaveLength(8);
+      expect(tooltips).toHaveLength(9);
       expect(tooltips[5]).toHaveTextContent('Localizaciones');
       expect(tooltips[6]).toHaveTextContent('Agenda');
-      expect(tooltips[7]).toHaveTextContent('Semillas');
+      expect(tooltips[7]).toHaveTextContent('Cuaderno');
+      expect(tooltips[8]).toHaveTextContent('Semillas');
     });
 
     it('does not render tooltip roles in expanded mode', () => {

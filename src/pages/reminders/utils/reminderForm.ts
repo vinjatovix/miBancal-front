@@ -5,7 +5,7 @@ import type {
   UpdateReminderRequest
 } from '../../../types/Reminder/Reminder';
 import { isReminderType } from '../../../types/Reminder/reminderValues';
-import type { CropGroup } from './gardenLookup';
+import type { CropGroup } from '../../../shared/utils/gardenLookup';
 import type { ReminderView } from './reminderView';
 
 export const REMINDER_NOTES_MAX_LENGTH = 1000;
