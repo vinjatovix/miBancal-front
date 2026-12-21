@@ -1,9 +1,6 @@
-import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-import '../../../src/i18n/messages/cultivationLog';
-import '../../../src/i18n/messages/plantRelations';
-import CultivationLogPage from '../../../src/pages/cultivationLog/CultivationLogPage';
+import type { JournalLayout } from '../../../src/pages/journal/utils/journalRegion';
 import { getAnomalyCatalogSummaries } from '../../../src/services/anomalies.service';
 import { getBedList } from '../../../src/services/beds.service';
 import { getCropHistory } from '../../../src/services/cropHistory.service';
@@ -31,8 +28,10 @@ import {
   LOG_PLANTS
 } from '../../fixtures/cultivationLog/buildLogGarden';
 import { NETTLE } from '../../fixtures/cultivationLog/buildLogNames';
-import { renderWithProviders } from '../../test-utils/renderWithProviders';
-import LocationProbe from '../reminders/LocationProbe';
+import {
+  renderJournalPage,
+  setUpAgendaServices
+} from '../journal/journalPageHarness';
 
 export const LOG_PAGE_TODAY = '2026-12-09';
 
@@ -48,10 +47,6 @@ export const logPageMocks = {
   getGardenInputCatalog: vi.mocked(getGardenInputCatalog),
   getAnomalyCatalogSummaries: vi.mocked(getAnomalyCatalogSummaries)
 };
-
-export interface LogRouterProbe {
-  search: string;
-}
 
 export function setUpCultivationLogPage(): void {
   vi.clearAllMocks();
@@ -77,6 +72,7 @@ export function setUpCultivationLogPage(): void {
   logPageMocks.getAnomalyCatalogSummaries.mockResolvedValue([
     buildAnomalySummary()
   ]);
+  setUpAgendaServices();
 }
 
 export function tearDownCultivationLogPage(): void {
@@ -84,18 +80,9 @@ export function tearDownCultivationLogPage(): void {
   clearStoredToken();
 }
 
-export function renderCultivationLogPage(route = '/cultivation-log') {
-  const probe: LogRouterProbe = { search: '' };
-  const view = renderWithProviders(
-    <>
-      <CultivationLogPage />
-      <LocationProbe
-        onLocation={(search) => {
-          probe.search = search;
-        }}
-      />
-    </>,
-    { route, path: '/cultivation-log' }
-  );
-  return { ...view, probe, user: userEvent.setup() };
+export function renderCultivationLogPage(
+  route = '/journal',
+  layout: JournalLayout = 'tabs'
+) {
+  return renderJournalPage(route, { layout });
 }

@@ -25,19 +25,28 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
   deleteCultivationLogEntry: vi.fn()
 }));
+vi.mock('../../../src/services/reminders.service', () => ({
+  getReminderPage: vi.fn(),
+  getReminder: vi.fn(),
+  createReminder: vi.fn(),
+  updateReminder: vi.fn(),
+  deleteReminder: vi.fn()
+}));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
 vi.mock('../../../src/services/plants.service', () => ({
   getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
   searchPlants: vi.fn()
 }));
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
-  getAnomalyCatalogSummaries: vi.fn()
+  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalySummariesBySlugs: vi.fn()
 }));
 
 beforeEach(() => {
@@ -127,7 +136,7 @@ describe('CultivationLogPage deletion', () => {
     expect(screen.getAllByText('Labor borrada.').length).toBeGreaterThan(0);
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { level: 1, name: 'Cuaderno de cultivo' })
+        screen.getByRole('heading', { level: 2, name: 'Cuaderno de cultivo' })
       ).toHaveFocus()
     );
   });

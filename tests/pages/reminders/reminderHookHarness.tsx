@@ -18,7 +18,7 @@ export interface ReminderHookHarness {
 }
 
 export function createReminderHookHarness(
-  route = '/reminders',
+  route = '/journal',
   queryClient: QueryClient = createTestQueryClient()
 ): ReminderHookHarness {
   const probe: RouterProbe = {

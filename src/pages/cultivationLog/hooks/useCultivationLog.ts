@@ -1,4 +1,5 @@
 import {
+  skipToken,
   useInfiniteQuery,
   type InfiniteData,
   type UseInfiniteQueryResult
@@ -91,15 +92,17 @@ export function toLogNames(garden: LogGarden, catalogs: LogCatalogs): LogNames {
 }
 
 export function useCultivationLog(
-  filters: CultivationLogFilters
+  filters: CultivationLogFilters | undefined
 ): UseCultivationLogReturn {
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
   const query = useInfiniteQuery({
-    queryKey: cultivationLogKeys.list(userId, filters),
-    queryFn: ({ pageParam }) =>
-      getCultivationLogPage(toCultivationLogListRequest(filters, pageParam)),
+    queryKey: cultivationLogKeys.list(userId, filters ?? {}),
+    queryFn: filters
+      ? ({ pageParam }) =>
+          getCultivationLogPage(toCultivationLogListRequest(filters, pageParam))
+      : skipToken,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
     enabled: Boolean(userId),
@@ -113,8 +116,8 @@ export function useCultivationLog(
   );
   const named = useMemo(() => namedIn(entries), [entries]);
   const cropIds = useMemo(
-    () => uniqueOf([...named.cropIds, filters.plantInstanceId]),
-    [named.cropIds, filters.plantInstanceId]
+    () => uniqueOf([...named.cropIds, filters?.plantInstanceId]),
+    [named.cropIds, filters?.plantInstanceId]
   );
   const garden = useLogGarden({
     speciesIds: named.speciesIds,

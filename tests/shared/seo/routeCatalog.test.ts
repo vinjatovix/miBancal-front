@@ -122,13 +122,17 @@ describe('ROUTE_CATALOG', () => {
   );
 });
 
-describe('/cultivation-log route', () => {
-  it('is private and titled as the cultivation log', () => {
-    const entry = ROUTE_CATALOG.find(
-      (candidate) => candidate.pattern === '/cultivation-log'
-    );
+describe('journal routes', () => {
+  it.each(['/journal', '/reminders', '/cultivation-log'])(
+    'serves %s as a private route titled as the journal',
+    (pattern) => {
+      const entry = ROUTE_CATALOG.find(
+        (candidate) => candidate.pattern === pattern
+      );
 
-    expect(entry?.indexing).toBe('private');
-    expect(entry && t(entry.titleKey)).toBe('Cuaderno de cultivo · MiBancal');
-  });
+      expect(entry?.indexing).toBe('private');
+      expect(entry?.titleKey).toBe('seo.routes.journal.title');
+      expect(entry && t(entry.titleKey)).toBe('Diario · MiBancal');
+    }
+  );
 });

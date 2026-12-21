@@ -21,19 +21,28 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
   deleteCultivationLogEntry: vi.fn()
 }));
+vi.mock('../../../src/services/reminders.service', () => ({
+  getReminderPage: vi.fn(),
+  getReminder: vi.fn(),
+  createReminder: vi.fn(),
+  updateReminder: vi.fn(),
+  deleteReminder: vi.fn()
+}));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
 vi.mock('../../../src/services/plants.service', () => ({
   getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
   searchPlants: vi.fn()
 }));
 vi.mock('../../../src/services/gardenInputs.service', () => ({
   getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
-  getAnomalyCatalogSummaries: vi.fn()
+  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalySummariesBySlugs: vi.fn()
 }));
 
 function serveRecordedEntries(): void {
@@ -115,7 +124,7 @@ describe('CultivationLogPage recording', () => {
       (await screen.findAllByText('Labor anotada.')).length
     ).toBeGreaterThan(0);
     await waitFor(() =>
-      expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(4)
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4)
     );
     const yesterday = screen.getByRole('list', { name: 'Ayer' });
     expect(within(yesterday).getByText('sin cantidad')).toBeInTheDocument();

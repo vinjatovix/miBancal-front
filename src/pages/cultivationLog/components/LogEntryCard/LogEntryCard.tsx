@@ -66,10 +66,10 @@ export default function LogEntryCard({
       tabIndex={-1}
     >
       <header className="log-entry__header">
-        <h3 className="log-entry__title">
+        <h4 className="log-entry__title">
           <Icon name={TYPE_ICONS[view.type]} decorative />
           {logTypeText(view.type)}
-        </h3>
+        </h4>
         {isRetired && (
           <span className="log-entry__badge">
             {t('cultivationLog.entry.retired')}

@@ -18,14 +18,14 @@ export default function AgendaDayGroup({
 }: AgendaDayGroupProps) {
   const headingId = useId();
   return (
-    <section className="agenda-day" aria-labelledby={headingId}>
-      <h2
+    <section className="agenda-day">
+      <h3
         id={headingId}
         className={`agenda-day__title agenda-day__title--${group.kind}`}
       >
         {agendaGroupTitle(group, today)}
-      </h2>
-      <ul className="agenda-day__list">
+      </h3>
+      <ul className="agenda-day__list" aria-labelledby={headingId}>
         {group.items.map((item) => (
           <li key={item.view.id} className="agenda-day__item">
             {renderItem(item)}

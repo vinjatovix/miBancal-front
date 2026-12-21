@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAVIGATION_ITEMS } from '../../../src/components/layout/navigationItems';
 
 describe('navigationItems', () => {
-  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations, reminders, cultivationLog and seeds in order', () => {
+  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations, journal and seeds in order', () => {
     const ids = NAVIGATION_ITEMS.map((item) => item.id);
 
     expect(ids).toEqual([
@@ -13,13 +13,12 @@ describe('navigationItems', () => {
       'gardenInputs',
       'plantRelations',
       'locations',
-      'reminders',
-      'cultivationLog',
+      'journal',
       'seeds'
     ]);
   });
 
-  it.each(['locations', 'reminders', 'cultivationLog', 'seeds'])(
+  it.each(['locations', 'journal', 'seeds'])(
     'requires a session for the %s entry',
     (id) => {
       const item = NAVIGATION_ITEMS.find((entry) => entry.id === id);
@@ -45,13 +44,7 @@ describe('navigationItems', () => {
       'plant_relations'
     ],
     ['locations', 'app.nav.locations', '/locations', 'yard'],
-    ['reminders', 'app.nav.reminders', '/reminders', 'calendar_today'],
-    [
-      'cultivationLog',
-      'app.nav.cultivationLog',
-      '/cultivation-log',
-      'menu_book'
-    ],
+    ['journal', 'app.nav.journal', '/journal', 'menu_book'],
     ['seeds', 'app.nav.seeds', '/seeds', 'grain']
   ] as const)(
     'configures %s with correct labelKey, path, and icon',
@@ -211,20 +204,21 @@ describe('navigationItems', () => {
     );
 
     it.each([
-      ['/reminders', true],
-      ['/reminders/', true],
-      ['/reminders/x', true],
+      ['/journal', true],
+      ['/journal/', true],
+      ['/journal/x', true],
       ['/', false],
-      ['/locations', false],
-      ['/remindersx', false]
+      ['/reminders', false],
+      ['/cultivation-log', false],
+      ['/journalx', false]
     ] as const)(
-      'evaluates reminders.isMatch(%s) to %s',
+      'evaluates journal.isMatch(%s) to %s',
       (pathname, expectedResult) => {
-        const remindersItem = NAVIGATION_ITEMS.find(
-          (item) => item.id === 'reminders'
+        const journalItem = NAVIGATION_ITEMS.find(
+          (item) => item.id === 'journal'
         );
 
-        expect(remindersItem?.isMatch(pathname)).toBe(expectedResult);
+        expect(journalItem?.isMatch(pathname)).toBe(expectedResult);
       }
     );
 
@@ -243,19 +237,5 @@ describe('navigationItems', () => {
         expect(seedsItem?.isMatch(pathname)).toBe(expectedResult);
       }
     );
-  });
-
-  it.each([
-    ['/cultivation-log', true],
-    ['/cultivation-log/', true],
-    ['/cultivation-log/x', true],
-    ['/cultivation', false],
-    ['/cultivation-logx', false]
-  ])('evaluates cultivationLog.isMatch(%s) to %s', (pathname, expected) => {
-    const item = NAVIGATION_ITEMS.find(
-      (entry) => entry.id === 'cultivationLog'
-    );
-
-    expect(item?.isMatch(pathname)).toBe(expected);
   });
 });

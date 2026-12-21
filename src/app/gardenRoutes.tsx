@@ -21,36 +21,38 @@ export function gardenRoutes(): RouteObject[] {
       }
     },
     {
-      path: '/reminders',
+      path: '/journal',
       lazy: async () => {
-        const [{ default: RemindersPage }] = await Promise.all([
-          import('../pages/reminders/RemindersPage'),
-          import('../i18n/messages/reminders')
-        ]);
-        return {
-          Component: () => (
-            <ProtectedRoute requireAdmin={false}>
-              <RemindersPage />
-            </ProtectedRoute>
-          )
-        };
-      }
-    },
-    {
-      path: '/cultivation-log',
-      lazy: async () => {
-        const [{ default: CultivationLogPage }] = await Promise.all([
-          import('../pages/cultivationLog/CultivationLogPage'),
+        const [{ default: JournalPage }] = await Promise.all([
+          import('../pages/journal/JournalPage'),
+          import('../i18n/messages/journal'),
+          import('../i18n/messages/reminders'),
           import('../i18n/messages/cultivationLog'),
           import('../i18n/messages/plantRelations')
         ]);
         return {
           Component: () => (
             <ProtectedRoute requireAdmin={false}>
-              <CultivationLogPage />
+              <JournalPage />
             </ProtectedRoute>
           )
         };
+      }
+    },
+    {
+      path: '/reminders',
+      lazy: async () => {
+        const { default: JournalRedirect } =
+          await import('../pages/journal/JournalRedirect');
+        return { Component: () => <JournalRedirect from="reminders" /> };
+      }
+    },
+    {
+      path: '/cultivation-log',
+      lazy: async () => {
+        const { default: JournalRedirect } =
+          await import('../pages/journal/JournalRedirect');
+        return { Component: () => <JournalRedirect from="cultivationLog" /> };
       }
     },
     {

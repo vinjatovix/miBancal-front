@@ -59,9 +59,9 @@ export default function ReminderCard({
       tabIndex={-1}
     >
       <header className="reminder-card__header">
-        <h3 id={titleId} className="reminder-card__title">
+        <h4 id={titleId} className="reminder-card__title">
           {t(reminderTypeKey(view.type))}
-        </h3>
+        </h4>
         <div className="reminder-card__badges">
           {isOverdue && (
             <span className="reminder-card__badge reminder-card__badge--overdue">

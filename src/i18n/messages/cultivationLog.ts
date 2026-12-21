@@ -75,12 +75,12 @@ export const cultivationLogMessages = {
     },
     filters: {
       title: 'Filtros',
+      region: 'Filtros del cuaderno',
       toggle: 'Filtros ({count})',
       type: 'Tipo de labor',
       allTypes: 'Todas',
       all: 'Todos',
       clear: 'Quitar filtros',
-      bedUnavailable: 'Bancal no disponible',
       cropUnavailable: 'Cultivo no disponible',
       plantHint: 'Elige una planta para aplicar el filtro.'
     },
@@ -215,7 +215,8 @@ export const cultivationLogMessages = {
       record: 'Anotar la primera labor',
       noBeds: 'Para anotar labores necesitas un bancal.',
       goToLocations: 'Ir a mis ubicaciones',
-      filtered: 'Ninguna labor cumple estos filtros.'
+      filtered: 'Ninguna labor cumple estos filtros.',
+      bed: 'Ninguna labor en este bancal.'
     },
     loadMore: {
       action: 'Cargar más',

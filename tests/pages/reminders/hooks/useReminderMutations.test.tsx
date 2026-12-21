@@ -46,7 +46,7 @@ const OTHER_KEY = ['beds', REMINDER_USER_ID];
 
 function setUp() {
   const harness = createReminderHookHarness(
-    '/reminders',
+    '/journal',
     new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: Infinity } }
     })

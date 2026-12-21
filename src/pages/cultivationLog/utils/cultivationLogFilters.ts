@@ -1,9 +1,5 @@
 import type { CultivationLogListRequest } from '../../../services/cultivationLogListQuery';
-import { isUuid } from '../../../shared/utils/isUuid';
-import {
-  isLogType,
-  type LogType
-} from '../../../types/CultivationLog/cultivationLogValues';
+import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
 
 export interface CultivationLogFilters {
   readonly type?: LogType;
@@ -11,22 +7,7 @@ export interface CultivationLogFilters {
   readonly plantInstanceId?: string;
 }
 
-export interface ReadLogFilters {
-  readonly filters: CultivationLogFilters;
-  readonly isClean: boolean;
-}
-
-const URL_KEYS = {
-  type: 'type',
-  bedId: 'bed',
-  plantInstanceId: 'crop'
-} as const satisfies Record<keyof CultivationLogFilters, string>;
-
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(URL_KEYS));
-
-function uuidOrNothing(value: string | null): string | undefined {
-  return value !== null && isUuid(value) ? value : undefined;
-}
+export type LogPanelFilters = Omit<CultivationLogFilters, 'bedId'>;
 
 function present(filters: CultivationLogFilters): CultivationLogFilters {
   return Object.fromEntries(
@@ -34,33 +15,10 @@ function present(filters: CultivationLogFilters): CultivationLogFilters {
   );
 }
 
-export function readLogFilters(params: URLSearchParams): ReadLogFilters {
-  const type = params.get(URL_KEYS.type);
-  const filters = present({
-    type: isLogType(type) ? type : undefined,
-    bedId: uuidOrNothing(params.get(URL_KEYS.bedId)),
-    plantInstanceId: uuidOrNothing(params.get(URL_KEYS.plantInstanceId))
-  });
-  const keys = [...params.keys()];
-  const isClean =
-    keys.every((key) => KNOWN_KEYS.has(key)) &&
-    keys.length === Object.keys(filters).length;
-  return { filters, isClean };
-}
-
-export function writeLogFilters(
-  filters: CultivationLogFilters
-): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const key of Object.keys(URL_KEYS) as (keyof CultivationLogFilters)[]) {
-    const value = filters[key];
-    if (value !== undefined) params.set(URL_KEYS[key], value);
-  }
-  return params;
-}
-
-export function countLogFilters(filters: CultivationLogFilters): number {
-  return Object.keys(present(filters)).length;
+export function countLogFilters(filters: LogPanelFilters): number {
+  return [filters.type, filters.plantInstanceId].filter(
+    (value) => value !== undefined
+  ).length;
 }
 
 export function changeBedFilter(
