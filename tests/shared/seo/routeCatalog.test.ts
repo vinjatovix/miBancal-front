@@ -121,3 +121,14 @@ describe('ROUTE_CATALOG', () => {
     }
   );
 });
+
+describe('/cultivation-log route', () => {
+  it('is private and titled as the cultivation log', () => {
+    const entry = ROUTE_CATALOG.find(
+      (candidate) => candidate.pattern === '/cultivation-log'
+    );
+
+    expect(entry?.indexing).toBe('private');
+    expect(entry && t(entry.titleKey)).toBe('Cuaderno de cultivo · MiBancal');
+  });
+});

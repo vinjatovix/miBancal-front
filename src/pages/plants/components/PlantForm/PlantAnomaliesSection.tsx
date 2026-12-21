@@ -2,7 +2,7 @@ import { t } from '../../../../i18n/core/t';
 import { tValue } from '../../../../i18n/core/tValue';
 import Badge from '../../../../shared/components/Badge/Badge';
 import { FormRemoveButton } from '../../../../shared/components/FormButtons';
-import { useAnomalyCatalog } from '../../hooks/useAnomalyCatalog';
+import { useAnomalyCatalog } from '../../../../shared/hooks/useAnomalyCatalog';
 import { usePlantAnomalySummaries } from '../../hooks/usePlantAnomalySummaries';
 import { AnomalyPicker } from './AnomalyPicker';
 import type { PlantAnomalyFormRow, PlantFormState } from './types';

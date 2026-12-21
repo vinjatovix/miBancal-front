@@ -38,3 +38,8 @@ export const REMINDER_QUERY_DEFAULTS = {
   staleTime: QUERY_CACHE_TIMES.ONE_MINUTE,
   gcTime: QUERY_CACHE_TIMES.ONE_HOUR
 } as const;
+
+export const CULTIVATION_LOG_QUERY_DEFAULTS = {
+  staleTime: QUERY_CACHE_TIMES.ONE_MINUTE,
+  gcTime: QUERY_CACHE_TIMES.ONE_HOUR
+} as const;

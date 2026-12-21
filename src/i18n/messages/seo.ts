@@ -124,6 +124,10 @@ export const seoMessages = {
         title: 'Agenda · MiBancal',
         description: 'Tus recordatorios de cuidados del huerto.'
       },
+      cultivationLog: {
+        title: 'Cuaderno de cultivo · MiBancal',
+        description: 'Las labores que haces en tu huerto, día a día.'
+      },
       seeds: {
         title: 'Semillas · MiBancal',
         description: 'Tus lotes de semillas de siembra.'

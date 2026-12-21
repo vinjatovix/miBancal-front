@@ -50,4 +50,11 @@ describe('gardenInputKeys', () => {
 
     expect(key).toEqual(['gardenInputs', 'detail', 'purin-ortiga', 'public']);
   });
+
+  it('generates a catalog key apart from every list', () => {
+    expect(gardenInputKeys.catalog()).toEqual(['gardenInputs', 'catalog']);
+    expect(gardenInputKeys.catalog().slice(0, 2)).not.toEqual(
+      gardenInputKeys.lists()
+    );
+  });
 });

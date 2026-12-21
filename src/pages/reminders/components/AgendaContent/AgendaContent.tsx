@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
+import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
 import type { UseReminderAgendaReturn } from '../../hooks/useReminderAgenda';
-import { useLoadMoreFocus } from '../../hooks/useLoadMoreFocus';
-import type { AgendaItem } from '../../utils/agendaGroups';
+import { dedupeById, type AgendaItem } from '../../utils/agendaGroups';
+import { focusReminderCard } from '../../utils/reminderFocus';
 import AgendaDayGroup from '../AgendaDayGroup/AgendaDayGroup';
 import AgendaEmptyState, {
   type AgendaEmptyVariant
@@ -33,6 +34,10 @@ function emptyVariant(
   return hasActiveFilters ? 'filtered' : 'general';
 }
 
+function addedRemindersText(count: number): string {
+  return t('reminder.loadMore.added', { count });
+}
+
 function LookupError({ lookup }: { readonly lookup: GardenLookup }) {
   if (lookup.status !== 'error') return null;
   return (
@@ -55,10 +60,18 @@ export default function AgendaContent({
   renderCard
 }: AgendaContentProps) {
   const { query, views, groups } = agenda;
-  const { announcement, loadMore } = useLoadMoreFocus(
-    views,
-    query.fetchNextPage
-  );
+  const { fetchNextPage } = query;
+  const visibleIds = useMemo(() => views.map((view) => view.id), [views]);
+  const loadNextIds = useCallback(async () => {
+    const result = await fetchNextPage();
+    return dedupeById(result.data?.pages ?? []).map((reminder) => reminder.id);
+  }, [fetchNextPage]);
+  const { announcement, loadMore } = useLoadMoreFocus({
+    visibleIds,
+    loadNextIds,
+    focusItem: focusReminderCard,
+    announceAdded: addedRemindersText
+  });
 
   if (query.isPending || lookup.status === 'loading') return <AgendaLoader />;
   if (query.isError && !query.data) {

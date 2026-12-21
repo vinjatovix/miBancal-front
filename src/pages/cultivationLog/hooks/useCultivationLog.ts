@@ -1,0 +1,161 @@
+import {
+  useInfiniteQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult
+} from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import { getCultivationLogPage } from '../../../services/cultivationLog.service';
+import { useAuth } from '../../../shared/auth/useAuth';
+import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
+import { CULTIVATION_LOG_QUERY_DEFAULTS } from '../../../shared/reactQuery/queryDefaults';
+import type {
+  CultivationLogEntry,
+  CultivationLogPage
+} from '../../../types/CultivationLog/CultivationLogEntry';
+import {
+  toCultivationLogListRequest,
+  type CultivationLogFilters
+} from '../utils/cultivationLogFilters';
+import {
+  entriesOfPages,
+  groupEntriesByDay,
+  type LogDayGroup
+} from '../utils/logDayGroups';
+import { toLogEntryView, type LogEntryView } from '../utils/logEntryView';
+import type { LogNames } from '../utils/logNames';
+import { useLogCatalogs, type LogCatalogs } from './useLogCatalogs';
+import { useLogGarden, type LogGarden } from './useLogGarden';
+
+export interface UseCultivationLogReturn {
+  readonly query: UseInfiniteQueryResult<InfiniteData<CultivationLogPage>>;
+  readonly garden: LogGarden;
+  readonly catalogs: LogCatalogs;
+  readonly views: readonly LogEntryView[];
+  readonly groups: readonly LogDayGroup<LogEntryView>[];
+  readonly hasNameErrors: boolean;
+  readonly retryNames: () => void;
+}
+
+const NO_ENTRIES: readonly CultivationLogEntry[] = [];
+
+function uniqueOf(values: readonly (string | undefined)[]): string[] {
+  return [...new Set(values.filter((value) => value !== undefined))];
+}
+
+function productSlugOf(entry: CultivationLogEntry): string | undefined {
+  if (entry.type !== 'fertilization' && entry.type !== 'treatment') {
+    return undefined;
+  }
+  const product: Partial<Record<string, unknown>> = {
+    ...entry.details.product
+  };
+  return typeof product.gardenInputSlug === 'string'
+    ? product.gardenInputSlug
+    : undefined;
+}
+
+function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
+  if (entry.type === 'recovery' || entry.type === 'treatment') {
+    return entry.details.anomalySlug;
+  }
+  return undefined;
+}
+
+function namedIn(entries: readonly CultivationLogEntry[]) {
+  return {
+    speciesIds: uniqueOf(
+      entries.map((entry) => ('plantId' in entry ? entry.plantId : undefined))
+    ),
+    cropIds: uniqueOf(entries.map((entry) => entry.plantInstanceId)),
+    namesInputs: entries.some((entry) => productSlugOf(entry) !== undefined),
+    namesAnomalies: entries.some((entry) => anomalySlugOf(entry) !== undefined)
+  };
+}
+
+function nextCursor(lastPage: CultivationLogPage): string | undefined {
+  return lastPage.pagination.nextCursor;
+}
+
+export function toLogNames(garden: LogGarden, catalogs: LogCatalogs): LogNames {
+  return {
+    bedsById: garden.bedsById,
+    cropsById: garden.cropsById,
+    plantsById: garden.plantsById,
+    areBedsLoading: garden.status === 'loading',
+    areCropsLoading: garden.isHistoryLoading,
+    arePlantsLoading: garden.arePlantsLoading,
+    gardenInputs: catalogs.gardenInputs,
+    anomalies: catalogs.anomalies
+  };
+}
+
+export function useCultivationLog(
+  filters: CultivationLogFilters
+): UseCultivationLogReturn {
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+
+  const query = useInfiniteQuery({
+    queryKey: cultivationLogKeys.list(userId, filters),
+    queryFn: ({ pageParam }) =>
+      getCultivationLogPage(toCultivationLogListRequest(filters, pageParam)),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    enabled: Boolean(userId),
+    ...CULTIVATION_LOG_QUERY_DEFAULTS
+  });
+
+  const pages = query.data?.pages;
+  const entries = useMemo(
+    () => (pages ? entriesOfPages(pages) : NO_ENTRIES),
+    [pages]
+  );
+  const named = useMemo(() => namedIn(entries), [entries]);
+  const cropIds = useMemo(
+    () => uniqueOf([...named.cropIds, filters.plantInstanceId]),
+    [named.cropIds, filters.plantInstanceId]
+  );
+  const garden = useLogGarden({
+    speciesIds: named.speciesIds,
+    cropIds,
+    isAwaitingEntries: query.isPending
+  });
+  const catalogs = useLogCatalogs({
+    gardenInputs: named.namesInputs,
+    anomalies: named.namesAnomalies
+  });
+
+  const { gardenInputs, anomalies } = catalogs;
+  const names = useMemo(
+    () => toLogNames(garden, { gardenInputs, anomalies }),
+    [garden, gardenInputs, anomalies]
+  );
+  const views = useMemo(
+    () => entries.map((entry) => toLogEntryView(entry, names)),
+    [entries, names]
+  );
+  const groups = useMemo(() => groupEntriesByDay(views), [views]);
+
+  const sources = [
+    { error: garden.bedsError, retry: garden.retryBeds },
+    { error: garden.historyError, retry: garden.retryHistory },
+    { error: garden.plantsError, retry: garden.retryPlants },
+    catalogs.gardenInputs,
+    catalogs.anomalies
+  ];
+  const failed = sources.filter((source) => Boolean(source.error));
+  const retryNames = () => {
+    failed.forEach((source) => source.retry());
+  };
+
+  return {
+    query,
+    garden,
+    catalogs,
+    views,
+    groups,
+    hasNameErrors: failed.length > 0,
+    retryNames
+  };
+}

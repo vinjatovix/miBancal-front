@@ -67,6 +67,17 @@ describe('PersonalDataExportSection', () => {
     expect(getDownloadButton()).toBeEnabled();
   });
 
+  it.each(['cuaderno de cultivo', 'lotes de semilla', 'invernaderos'])(
+    'names the %s among what the copy holds',
+    (data) => {
+      renderWithProviders(<PersonalDataExportSection />);
+
+      expect(
+        screen.getByText(t('settings.data_export.description'))
+      ).toHaveTextContent(data);
+    }
+  );
+
   it('shows the preparing state immediately', async () => {
     const pending = holdPersonalDataExport(mockedExportPersonalData);
     const user = userEvent.setup();

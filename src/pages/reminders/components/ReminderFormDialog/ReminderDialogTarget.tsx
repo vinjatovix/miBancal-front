@@ -1,7 +1,7 @@
 import { t } from '../../../../i18n/core/t';
 import type { ReminderDialogState } from '../../hooks/useReminderDialog';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
-import type { CropGroup } from '../../utils/gardenLookup';
+import type { CropGroup } from '../../../../shared/utils/gardenLookup';
 import type {
   ReminderFormErrors,
   ReminderFormValues,

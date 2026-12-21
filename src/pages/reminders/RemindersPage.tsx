@@ -14,7 +14,7 @@ import ReminderDismissDialog from './components/ReminderDismissDialog/ReminderDi
 import ReminderFormDialog from './components/ReminderFormDialog/ReminderFormDialog';
 import { useAgendaFilters, useBedCheck } from './hooks/useAgendaFilters';
 import { useBusyReminderIds } from './hooks/useBusyReminderIds';
-import { useLocalToday } from './hooks/useLocalToday';
+import { useLocalToday } from '../../shared/hooks/useLocalToday';
 import { useReminderAgenda } from './hooks/useReminderAgenda';
 import { useReminderAnomalies } from './hooks/useReminderAnomalies';
 import { useReminderDialog } from './hooks/useReminderDialog';

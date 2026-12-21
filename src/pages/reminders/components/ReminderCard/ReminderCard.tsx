@@ -8,7 +8,10 @@ import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 import type { ReminderStatus } from '../../../../types/Reminder/Reminder';
 import type { AgendaItem } from '../../utils/agendaGroups';
 import { reminderCardId } from '../../utils/reminderFocus';
-import type { BedOption, CropOption } from '../../utils/gardenLookup';
+import type {
+  BedOption,
+  CropOption
+} from '../../../../shared/utils/gardenLookup';
 import { reminderStatusKey, reminderTypeKey } from '../../utils/reminderTexts';
 import type { Known } from '../../utils/reminderView';
 import ReminderCardActions, {

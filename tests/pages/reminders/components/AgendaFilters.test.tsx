@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '../../../../src/i18n/messages/reminders';
 import AgendaFilters from '../../../../src/pages/reminders/components/AgendaFilters/AgendaFilters';
 import type { AgendaFilters as AgendaFilterValues } from '../../../../src/pages/reminders/utils/agendaFilters';
-import type { BedOption } from '../../../../src/pages/reminders/utils/gardenLookup';
+import type { BedOption } from '../../../../src/shared/utils/gardenLookup';
 import {
   REMINDER_BED_ID,
   REMINDER_OTHER_BED_ID

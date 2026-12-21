@@ -1823,17 +1823,18 @@ recalcular el riesgo en el cliente.
 
 # Roadmap del objetivo: Cuaderno de cultivo
 
-> **Estado a 2026-12-20**: nada hecho en `src/`. El contrato ya está en `contracts/openapi.yaml`
-> (entrega del 2026-12-19, `db7018f7`), pero en `agro-back` sigue en la rama
-> `134-cultivation-log-endpoints`, sin mergear ni publicar. Se puede especificar y desarrollar
-> contra el contrato; no se publica hasta que el back lo despliegue.
+> **Estado a 2026-12-21**: la iteración 1 está implementada en la rama `083-cultivation-log`
+> (spec 083), sin publicar. El contrato está en `contracts/openapi.yaml` (entrega del 2026-12-19,
+> `db7018f7`) y en `agro-back` los endpoints están en `develop`, sin release todavía. No se publica
+> hasta que el back los despliegue y el contrato documente la regla de encaje entre anomalía y
+> objetivo.
 > Responde a la petición de la spec 063: registrar cosechas repetidas con fecha y cantidad.
 
-| It. | Título                             | Estado    | Evidencia / estado actual                                                               |
-| --- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------- |
-| 1   | Anotar, consultar y borrar labores | Pendiente | Contrato recibido. Ni tipos, ni servicio, ni ruta de `/api/v1/cultivation-log-entries`. |
-| 2   | El cuaderno en el plano            | Propuesta | Depende de la 1. No la pide el backend: es una propuesta del front.                     |
-| 3   | De la agenda al cuaderno           | Bloqueada | Depende de la 1 y de la iteración 80 de `agro-back`, sin empezar.                       |
+| It. | Título                             | Estado                     | Evidencia / estado actual                                                                                     |
+| --- | ---------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Anotar, consultar y borrar labores | Implementada, sin publicar | Spec 083 en la rama `083-cultivation-log`. Espera el despliegue del back y la regla de FR-042 en el contrato. |
+| 2   | El cuaderno en el plano            | Propuesta                  | Depende de la 1. No la pide el backend: es una propuesta del front.                                           |
+| 3   | De la agenda al cuaderno           | Pendiente                  | Depende de la 1 y de la spec 136 de `agro-back`, implementada en su rama, sin mergear.                        |
 
 ## Objetivo final
 
@@ -1861,8 +1862,11 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 1: Anotar, consultar y borrar labores
 
-- **Estado (2026-12-20)**: pendiente. Se puede especificar ya; publicarla depende del despliegue
-  del back.
+- **Estado (2026-12-21)**: implementada en la rama `083-cultivation-log` (spec 083), sin publicar.
+  La publicación espera a que `agro-back` despliegue los endpoints de
+  `/api/v1/cultivation-log-entries` y `/api/v1/plant-instances/history`, y a que el contrato
+  documente la regla de encaje entre anomalía y objetivo (FR-042). Hasta entonces, el front aplica
+  la tabla de `anomalyTargetFit.ts`, que se compara con el contrato antes de publicar.
 - **Valor entregado**: el usuario anota las labores de sus bancales y cultivos, también varias
   cosechas del mismo cultivo con su fecha y sus gramos, y consulta el historial.
 - **Definition of Done**:
@@ -1962,11 +1966,11 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2026-12-20)**: bloqueada por el backend. La iteración 80 de `agro-back` (recordatorios
-  que reaccionan a las labores anotadas) no ha empezado.
+- **Estado (2026-12-20)**: pendiente. La iteración 80 de `agro-back` (spec
+  `136-log-driven-reminders`) está implementada en su rama, sin mergear. No cambia la API.
 - **Valor entregado**: el usuario no apunta lo mismo dos veces. Al anotar una labor, el
   recordatorio que le corresponde se completa solo.
-- **Definition of Done** (provisional, se cierra cuando exista el contrato del back):
+- **Definition of Done** (provisional, se cierra cuando el back mergee la spec 136):
   - Desde un recordatorio pendiente se puede anotar la labor con el tipo, el bancal o el cultivo y
     el día ya rellenos.
   - Tras anotarla, la agenda se actualiza y explica el cierre con los `resolutionCode` que ya sabe
@@ -1975,11 +1979,15 @@ el análisis de suelo (iteración 73 de `agro-back`).
   - CI en verde.
 - **Dependencias**: 1 e iteración 80 de `agro-back`.
 - **Riesgos**:
-  - El back prevé hacerlo de forma asíncrona: el recordatorio puede seguir pendiente unos segundos
-    después de anotar la labor.
-  - Un recordatorio puede abarcar varios cultivos y una entrada solo uno. El back aún no ha
-    decidido cómo se emparejan.
-  - Los tipos no coinciden del todo: la agenda tiene `rotation`, que no existe en el cuaderno, y el
-    cuaderno tiene `recovery`, que no existe en la agenda.
-- **Prompt para /speckit.specify**: se redacta cuando el back entregue el contrato de su
-  iteración 80.
+  - El cierre es asíncrono: el recordatorio puede seguir pendiente un tiempo después de anotar la
+    labor. La agenda guarda los datos 1 minuto y no se refresca al volver a la pestaña, así que hay
+    que volver a pedirla.
+  - Un recordatorio de varios cultivos no se completa anotando la labor en uno de ellos, ni sumando
+    entradas. Lo completa una labor del bancal entero en el que estaban todos.
+  - Un tratamiento que nombra una anomalía solo se completa con una labor que nombre la misma.
+  - Solo el riego planifica el siguiente recordatorio, y solo si completó uno y el catálogo da una
+    frecuencia con intervalo.
+  - Se cierran a mano los de `rotation`, los trasplantes de varios cultivos o de un bancal y la
+    cosecha de un bancal con varias especies.
+  - El texto de `anomalyRecovered` habla de un cultivo, pero la recuperación puede ser del bancal.
+- **Prompt para /speckit.specify**: se redacta al terminar la iteración 1.

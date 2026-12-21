@@ -2,7 +2,7 @@ import {
   groupCropsByPlant,
   type CropGroup,
   type CropOption
-} from '../../../src/pages/reminders/utils/gardenLookup';
+} from '../../../src/shared/utils/gardenLookup';
 import { TOMATO_PLANT_ID } from './buildGardenBed';
 import { REMINDER_BED_ID, REMINDER_CROP_ID } from './buildReminder';
 

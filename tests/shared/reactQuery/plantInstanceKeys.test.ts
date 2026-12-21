@@ -65,7 +65,38 @@ describe('plantInstanceKeys.byBeds', () => {
   });
 });
 
+describe('plantInstanceKeys.history', () => {
+  it('carries the sorted beds and the kind where the bed lists carry them', () => {
+    const key = plantInstanceKeys.history(USER_ID, ['b2', 'b1'], 'kept');
+
+    expect(key[plantInstanceKeys.lists('').length]).toEqual({
+      bedIds: ['b1', 'b2'],
+      kind: 'kept'
+    });
+    expect(key.slice(0, 3)).toEqual(plantInstanceKeys.lists(USER_ID));
+  });
+
+  it('tells apart the two readings of the same beds', () => {
+    expect(plantInstanceKeys.history(USER_ID, ['b1'], 'kept')).not.toEqual(
+      plantInstanceKeys.history(USER_ID, ['b1'], 'discarded')
+    );
+  });
+});
+
 describe('invalidateBedCrops', () => {
+  it('invalidates the history of a changed bed and keeps the others', async () => {
+    const queryClient = seededClient();
+    const changed = plantInstanceKeys.history(USER_ID, ['b1', 'b2'], 'kept');
+    const untouched = plantInstanceKeys.history(USER_ID, ['b3'], 'kept');
+    queryClient.setQueryData(changed, []);
+    queryClient.setQueryData(untouched, []);
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(isKeyInvalidated(queryClient, changed)).toBe(true);
+    expect(isKeyInvalidated(queryClient, untouched)).toBe(false);
+  });
+
   it('invalidates the user lists that contain one of the beds', async () => {
     const queryClient = seededClient();
 

@@ -110,6 +110,17 @@ export const PLANT_LAYOUT_FIELDS: readonly PlantField[] = [
   'traits'
 ];
 
+export const PLANT_SUMMARY_FIELDS: readonly PlantField[] = [
+  'identity',
+  'status'
+];
+
+export const PLANT_SEARCH_FIELDS: readonly PlantField[] = [
+  'identity',
+  'image',
+  'status'
+];
+
 export const FAMILY_PLANTS_FIELDS: readonly PlantField[] = [
   'slug',
   'identity',

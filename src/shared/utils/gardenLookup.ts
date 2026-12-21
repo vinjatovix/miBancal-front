@@ -1,13 +1,16 @@
 import {
   isLivingGrowthStatus,
   toCropGrowthStatusView
-} from '../../../shared/utils/cropGrowthStatus';
-import type { Bed } from '../../../types/Bed/Bed';
+} from './cropGrowthStatus';
+import type { Bed } from '../../types/Bed/Bed';
 import type {
   Coordinates,
   PlantInstanceResponse
-} from '../../../types/PlantInstance/PlantInstance';
-import type { PlantLayoutInfo } from '../../../types/Plants/PlantLayoutInfo';
+} from '../../types/PlantInstance/PlantInstance';
+
+export interface NamedPlant {
+  readonly identity: { readonly name: { readonly primary: string } };
+}
 
 export interface BedOption {
   readonly id: string;
@@ -26,12 +29,12 @@ export interface CropOption {
   readonly isLiving: boolean;
 }
 
-export interface CropGroup {
+export interface CropGroup<T extends CropOption = CropOption> {
   readonly key: string;
   readonly bedId: string;
   readonly plantName?: string;
   readonly variety?: string;
-  readonly crops: readonly CropOption[];
+  readonly crops: readonly T[];
 }
 
 export interface GardenIndex {
@@ -41,7 +44,7 @@ export interface GardenIndex {
   readonly livingCropGroupsByBed: ReadonlyMap<string, readonly CropGroup[]>;
 }
 
-function toBedOption(bed: Bed): BedOption {
+export function toBedOption(bed: Bed): BedOption {
   return {
     id: bed.id,
     name: bed.name,
@@ -49,7 +52,7 @@ function toBedOption(bed: Bed): BedOption {
   };
 }
 
-function compareBeds(left: BedOption, right: BedOption): number {
+export function compareBeds(left: BedOption, right: BedOption): number {
   const byLocation = (left.locationName ?? '').localeCompare(
     right.locationName ?? '',
     'es'
@@ -59,9 +62,9 @@ function compareBeds(left: BedOption, right: BedOption): number {
     : left.name.localeCompare(right.name, 'es');
 }
 
-function toCropOption(
+export function toCropOption(
   crop: PlantInstanceResponse,
-  plants: ReadonlyMap<string, PlantLayoutInfo>
+  plants: ReadonlyMap<string, NamedPlant>
 ): CropOption {
   return {
     id: crop.id,
@@ -73,6 +76,16 @@ function toCropOption(
     position: crop.position,
     isLiving: isLivingGrowthStatus(toCropGrowthStatusView(crop.growthStatus))
   };
+}
+
+export function activeCropsOf(beds: readonly Bed[]): PlantInstanceResponse[] {
+  return beds
+    .filter((bed) => bed.deleted !== true)
+    .flatMap((bed) => bed.plantInstances)
+    .filter(
+      (crop): crop is PlantInstanceResponse =>
+        typeof crop !== 'string' && crop.instanceStatus === 'active'
+    );
 }
 
 export function cropGroupKey(
@@ -100,10 +113,10 @@ function compareGroups(left: CropGroup, right: CropGroup): number {
   );
 }
 
-export function groupCropsByPlant(
-  crops: readonly CropOption[]
-): readonly CropGroup[] {
-  const byKey = new Map<string, CropOption[]>();
+export function groupCropsByPlant<T extends CropOption>(
+  crops: readonly T[]
+): readonly CropGroup<T>[] {
+  const byKey = new Map<string, T[]>();
   for (const crop of crops) {
     const key = cropGroupKey(crop);
     const existing = byKey.get(key);
@@ -150,7 +163,7 @@ function groupLivingByBed(
 export function buildGardenIndex(
   beds: readonly Bed[],
   crops: readonly PlantInstanceResponse[],
-  plants: ReadonlyMap<string, PlantLayoutInfo>
+  plants: ReadonlyMap<string, NamedPlant>
 ): GardenIndex {
   const bedOptions = beds
     .filter((bed) => bed.deleted !== true)

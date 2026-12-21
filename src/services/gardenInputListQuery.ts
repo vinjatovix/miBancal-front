@@ -3,10 +3,15 @@ import type {
   GardenInputAction,
   GardenInputCategory,
   GardenInputListItem,
-  GardenInputStatus
+  GardenInputStatus,
+  GardenInputSummary
 } from '../types/GardenInput/GardenInput';
 import type { PaginationParams } from '../types/Pagination';
-import { PAGINATION_QUERY_KEYS, type SortDirection } from './listQuery';
+import {
+  PAGINATION_LIMIT_MAX,
+  PAGINATION_QUERY_KEYS,
+  type SortDirection
+} from './listQuery';
 
 export type GardenInputFilterParams = {
   category?: GardenInputCategory | GardenInputCategory[] | (string & {});
@@ -27,6 +32,9 @@ export const GARDEN_INPUT_LIST_FIELDS: readonly (keyof GardenInputListItem)[] =
     'status',
     'deletedAt'
   ];
+
+export const GARDEN_INPUT_SUMMARY_FIELDS: readonly (keyof GardenInputSummary)[] =
+  ['slug', 'name', 'status'];
 
 export const GARDEN_INPUT_SORT_FIELDS = ['name', 'slug', 'category'] as const;
 
@@ -136,4 +144,12 @@ export function buildGardenInputQuery({
   builder = addStatusFilter(builder, filters.status);
 
   return builder.build();
+}
+
+export function buildGardenInputCatalogQuery(page: number): string {
+  return addStatusFilter(QueryBuilder.create(), 'active')
+    .add(GARDEN_INPUT_FIELDS_QUERY_KEY, GARDEN_INPUT_SUMMARY_FIELDS.join(','))
+    .add(PAGINATION_QUERY_KEYS.page, page)
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
 }

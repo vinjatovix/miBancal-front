@@ -5,6 +5,7 @@ import {
   batchUpdateCrops
 } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { MISTAKE_REMOVAL } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
+import { getCropHistory } from '../../src/services/cropHistory.service';
 import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
 import {
   buildBatchPlacePlantInstancesRequest,
@@ -15,6 +16,10 @@ import {
   buildPlantInstance,
   buildUpdatePlantInstance
 } from '../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropHistoryEntry,
+  buildCropHistoryPage
+} from '../fixtures/plantInstances/buildCropHistoryEntry';
 import {
   lastRequest,
   requestBodyOf,
@@ -486,4 +491,33 @@ describe('planting draft batch payloads with growth status', () => {
     expect(body).toMatchObject({ items: [{ growthStatus: 'dead' }] });
     expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
   });
+});
+
+describe('crop history contract', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('accepts a page of ended stays', () => {
+    const page = buildCropHistoryPage([buildCropHistoryEntry()]);
+
+    expect(page.data).toHaveLength(1);
+    expect(validateSchema('PaginatedCropHistory', page)).toEqual([]);
+  });
+
+  it.each(['kept', 'discarded'] as const)(
+    'reads the %s crops with declared parameters only',
+    async (kind) => {
+      const fetchMock = stubFetchOk(buildCropHistoryPage([]));
+
+      await getCropHistory(['d3b07384-d113-48e0-bb12-f0183f05b0c8'], kind);
+
+      const { url } = lastRequest(fetchMock);
+      expect(url).toContain('/api/v1/plant-instances/history?');
+      expect(validateRequest('get', url)).toEqual([]);
+      await expect(
+        assertContractRequest({ url, method: 'GET', strictParameters: true })
+      ).resolves.toBeUndefined();
+    }
+  );
 });

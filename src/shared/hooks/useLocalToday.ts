@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
+import { todayCalendarDate } from '../utils/todayCalendarDate';
 
 const MIDNIGHT_MARGIN_MS = 1000;
 
