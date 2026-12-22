@@ -74,6 +74,29 @@ describe('UnplacedCropsPanel', () => {
     expect(props.onPlace).toHaveBeenCalledExactlyOnceWith('c1');
   });
 
+  it('marks only the crop being placed as pressed', () => {
+    renderPanel({ placingCropId: 'c2' });
+
+    expect(
+      screen.getByRole('button', { name: 'Colocar Albahaca' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Colocar Tomate' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each(['Colocar Tomate', 'Colocar Albahaca'])(
+    'leaves %s released without a placement',
+    (name) => {
+      renderPanel();
+
+      expect(screen.getByRole('button', { name })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      );
+    }
+  );
+
   it('disables placing while another placement is running', () => {
     renderPanel({ placeDisabled: true });
 

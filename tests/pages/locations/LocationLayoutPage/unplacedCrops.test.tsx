@@ -222,6 +222,94 @@ describe('LocationLayoutPage - unplaced crops', () => {
     expect(within(group).getByText('Albahaca')).toBeInTheDocument();
   });
 
+  it('marks the place button of the crop being placed', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    const placeBasil = within(unplacedList()).getByRole('button', {
+      name: 'Colocar Albahaca'
+    });
+    const placeMint = within(unplacedList()).getByRole('button', {
+      name: 'Colocar Menta'
+    });
+
+    await user.click(placeBasil);
+
+    expect(placeBasil).toHaveAttribute('aria-pressed', 'true');
+    expect(placeMint).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('moves the pressed mark to another crop when placing it instead', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    const list = within(unplacedList());
+
+    await user.click(list.getByRole('button', { name: 'Colocar Albahaca' }));
+    await user.click(list.getByRole('button', { name: 'Colocar Menta' }));
+
+    expect(
+      list.getByRole('button', { name: 'Colocar Albahaca' })
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(list.getByRole('button', { name: 'Colocar Menta' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('releases the place button when Escape cancels the placement', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    const placeBasil = within(unplacedList()).getByRole('button', {
+      name: 'Colocar Albahaca'
+    });
+    await user.click(placeBasil);
+
+    await user.keyboard('{Escape}');
+
+    expect(placeBasil).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('cancels the placement when its place button is pressed again', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    const placeBasil = within(unplacedList()).getByRole('button', {
+      name: 'Colocar Albahaca'
+    });
+    await user.click(placeBasil);
+
+    await user.click(placeBasil);
+    tapCanvasAt(11, 11);
+
+    expect(placeBasil).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.queryByRole('button', { name: /^Albahaca/ })
+    ).not.toBeInTheDocument();
+    expect(within(unplacedList()).getByText('Albahaca')).toBeInTheDocument();
+  });
+
+  it('keeps the place button pressed after a rejected placement', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    await user.click(
+      within(unplacedList()).getByRole('button', { name: 'Colocar Albahaca' })
+    );
+
+    tapCanvasAt(62, 182);
+
+    expect(
+      within(unplacedList()).getByRole('button', { name: 'Colocar Albahaca' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ends the placement once the crop is placed, so undoing it leaves the button released', async () => {
+    const user = await openPlanting([tomato, basil, mint]);
+    await user.click(
+      within(unplacedList()).getByRole('button', { name: 'Colocar Albahaca' })
+    );
+    tapCanvasAt(11, 11);
+    await screen.findByRole('button', { name: /^Albahaca/ });
+
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+
+    expect(
+      within(unplacedList()).getByRole('button', { name: 'Colocar Albahaca' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('places an unplaced crop next to the origin without a phantom collision', async () => {
     const user = await openPlanting([tomato, basil, mint]);
 
