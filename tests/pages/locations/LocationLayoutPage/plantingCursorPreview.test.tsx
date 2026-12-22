@@ -9,6 +9,8 @@ import {
 import { getPlantRelationsForPlants } from '../../../../src/services/plantRelations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import type { PlacedBedSummary } from '../../../../src/types/Location/LocationLayout';
+import { getBedForEdit } from '../../../../src/services/beds.service';
+import { buildBed } from '../../../fixtures/beds/buildBed';
 import {
   buildLayoutCrop,
   buildPlacedBed
@@ -137,6 +139,10 @@ function statusTexts(): readonly string[] {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getBedForEdit).mockImplementation(async (id) => ({
+    bed: buildBed({ id }),
+    etag: '"bed"'
+  }));
   stubPointerCapture();
   stubIdentityCanvasGeometry();
 });

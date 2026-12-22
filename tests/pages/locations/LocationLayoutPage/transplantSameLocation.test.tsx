@@ -12,6 +12,7 @@ import {
   batchUpdatePlantInstances,
   transplantPlantInstances
 } from '../../../../src/services/plantInstances.service';
+import { getPlantRelationsForPlants } from '../../../../src/services/plantRelations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import { cultivationLogKeys } from '../../../../src/shared/reactQuery/cultivationLogKeys';
 import type { Bed, BedType } from '../../../../src/types/Bed/Bed';
@@ -22,6 +23,7 @@ import type {
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { omitKeys } from '../../../fixtures/omitKeys';
+import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
 import {
   buildLayoutCrop,
   buildLocationLayout,
@@ -349,6 +351,7 @@ function confirmInBar(): HTMLElement {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getPlantRelationsForPlants).mockResolvedValue([]);
   mockedGetBedForEdit.mockImplementation(async (id) => ({
     bed: buildBed({ id }),
     etag: '"bed"'
@@ -456,6 +459,39 @@ describe('LocationLayoutPage - placing a transplant', () => {
     expect(confirmInBar()).toHaveAccessibleDescription(
       'Coloca todos los cultivos antes de confirmar'
     );
+  });
+
+  it('places the crops when the press lands on an association line', async () => {
+    vi.mocked(getPlantRelationsForPlants).mockResolvedValue([
+      buildBatchPlantRelation({
+        sourcePlantId: 'plant-2',
+        targetPlantId: 'plant-3',
+        source: { scope: 'plant', value: 'plant-2' },
+        target: { scope: 'plant', value: 'plant-3' },
+        proximity: { minDistanceCm: 0, maxDistanceCm: 300 }
+      })
+    ]);
+    const { user } = await openSelection();
+    await select(user, 'Lechuga');
+    await startPlacing(user);
+    const [line] = await screen.findAllByRole('button', {
+      name: /^Asociación simbiótica/
+    });
+    const pointer = {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 220,
+      clientY: 68
+    };
+
+    fireEvent.pointerDown(line, pointer);
+    fireEvent.pointerUp(canvas(), pointer);
+    fireEvent.click(canvas(), pointer);
+
+    expect(
+      within(placementBar()).getByText('Todos colocados')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('marks a crop dragged onto another crop and blocks the confirmation', async () => {
