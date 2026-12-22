@@ -7,20 +7,10 @@ import {
   findBedAtPoint,
   globalToBedLocal
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
-import {
-  calculateDirectrix,
-  evaluatePermissiveBrushPlacement,
-  generateDoubleRowPositions,
-  generateSingleRowPositions,
-  generateStaggeredTrianglePositions,
-  resolveBrushStepSpacing
-} from '../../../../components/beds/visualizer/utils/brushGeometry';
-import {
-  calculateVitalRadius,
-  type SpatialCrop
-} from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import { calculateDirectrix } from '../../../../components/beds/visualizer/utils/brushGeometry';
+import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
+import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
-import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   BrushCandidatePosition,
@@ -31,6 +21,7 @@ import type {
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { evaluateStroke } from './layoutBrushStroke';
 import { resolveActiveBed } from './sowingSurfaces';
 import type { PlacingPlant } from './useLayoutPalettePlacement';
 
@@ -50,32 +41,6 @@ export interface UseLayoutBrushPlacementParams {
     bed: ResolvedBed,
     plant: PlacingPlant
   ) => readonly string[] | null;
-}
-
-function toObstacles(
-  crops: readonly CropPlacementItem[]
-): readonly SpatialCrop[] {
-  return spaceOccupyingCrops(crops).map((crop) => ({
-    id: crop.id,
-    x: crop.position.x,
-    y: crop.position.y,
-    vitalRadius: crop.vitalRadius
-  }));
-}
-
-function evaluateStroke(
-  bed: ResolvedBed,
-  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  rawPositions: readonly Coordinates[],
-  vitalRadius: number
-) {
-  return evaluatePermissiveBrushPlacement({
-    rawPositions,
-    vitalRadius,
-    existingCrops: toObstacles(cropsByBed.get(bed.id) ?? []),
-    bedDimensions: bed,
-    enforcesSpacing: plantingRulesFor(bed.bedType).enforcesSpacing
-  });
 }
 
 function placedMessage(planted: number): string {
@@ -167,17 +132,11 @@ export function useLayoutBrushPlacement({
 
   const rawPositions = useMemo(() => {
     if (!directrix || !activePlant) return [];
-    if (effectivePattern === 'individual') {
-      return [{ x: directrix.end.x, y: directrix.end.y }];
-    }
-    const spacing = resolveBrushStepSpacing(activePlant.traits.spacingCm?.min);
-    if (effectivePattern === 'double-row') {
-      return generateDoubleRowPositions(directrix, spacing);
-    }
-    if (effectivePattern === 'staggered-triangle') {
-      return generateStaggeredTrianglePositions(directrix, spacing);
-    }
-    return generateSingleRowPositions(directrix, spacing);
+    return brushPatternPositions(
+      effectivePattern,
+      directrix,
+      activePlant.traits.spacingCm?.min
+    );
   }, [directrix, activePlant, effectivePattern]);
 
   const candidates = useMemo((): readonly BrushCandidatePosition[] => {

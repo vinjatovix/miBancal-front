@@ -9,7 +9,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { batchPlacePlantInstances } from '../../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchRemovePlantInstances,
+  batchUpdatePlantInstances
+} from '../../../../../src/services/plantInstances.service';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
 import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
@@ -455,5 +459,70 @@ describe('useLayoutPlantPlacement', () => {
         3
       );
     });
+  });
+});
+
+describe('useLayoutPlantPlacement cursor preview', () => {
+  const FREE_HOVER = { global: { x: 20, y: 20 }, isOverCrop: false };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('previews the active plant over the active bed', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+
+    expect(result.current.cursor.preview?.bedId).toBe('bed-a');
+    expect(result.current.cursor.preview?.items).toHaveLength(1);
+  });
+
+  it('clears the cursor preview on reset', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.setToolMode('plant-single'));
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+    expect(result.current.cursor.preview).not.toBeNull();
+
+    act(() => result.current.reset());
+    act(() => result.current.selectPalettePlant(plant));
+
+    expect(result.current.cursor.preview).toBeNull();
+  });
+
+  it('moves the preview without touching the draft, the history or the save requests', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    for (let step = 0; step < 50; step += 1) {
+      act(() =>
+        result.current.cursor.hoverAt({
+          global: { x: 10 + step, y: 20 },
+          isOverCrop: false
+        })
+      );
+    }
+
+    expect(result.current.cursor.preview).not.toBeNull();
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.canUndo).toBe(false);
+    expect(batchPlacePlantInstances).not.toHaveBeenCalled();
+    expect(batchRemovePlantInstances).not.toHaveBeenCalled();
+    expect(batchUpdatePlantInstances).not.toHaveBeenCalled();
+  });
+
+  it('adds the free preview entries to the association crops', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+
+    expect(
+      result.current.associationCropsByBed
+        .get('bed-a')
+        ?.some((item) => item.id.startsWith('cursor-preview-'))
+    ).toBe(true);
   });
 });

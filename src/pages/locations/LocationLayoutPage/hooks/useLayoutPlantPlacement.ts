@@ -18,6 +18,7 @@ import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
 import { useDeleteWithUnplaced } from './useDeleteWithUnplaced';
 import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
+import { useLayoutCursorPreview } from './useLayoutCursorPreview';
 import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
 import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
@@ -144,6 +145,11 @@ export function useLayoutPlantPlacement({
     onAnnounceError: announceError
   });
 
+  const cursor = useLayoutCursorPreview(
+    { toolMode, beds, activeBedId, cropsByBed: effectiveCropsByBed },
+    { brush, palette, holeSowing, marquee }
+  );
+
   const { preview: palettePreview } = palette;
   const { draggingCropId } = cropDrag;
   const { groupMovePreview } = marquee;
@@ -162,7 +168,8 @@ export function useLayoutPlantPlacement({
     activePlant,
     isBrushDrawing,
     brushStrokeBedId,
-    brushCandidates
+    brushCandidates,
+    cursorPreview: cursor.preview
   });
 
   const selection = useLayoutSelectedCropsState({
@@ -187,7 +194,8 @@ export function useLayoutPlantPlacement({
     marquee.clearSelection();
     brush.cancelStroke();
     holeSowing.reset();
-  }, [palette, cropDrag, marquee, brush, holeSowing]);
+    cursor.clear();
+  }, [palette, cropDrag, marquee, brush, holeSowing, cursor]);
 
   const seedLotCorrection = useSeedLotCorrection({
     effectiveCropsByBed,
@@ -267,6 +275,7 @@ export function useLayoutPlantPlacement({
     moveCropDrag: cropDrag.moveCropDrag,
     endCropDrag: cropDrag.endCropDrag,
     seedLotCorrection,
+    cursor,
     reset
   };
 }

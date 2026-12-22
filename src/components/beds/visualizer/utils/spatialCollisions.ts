@@ -37,13 +37,20 @@ export function calculateDistance(p1: SpatialPoint, p2: SpatialPoint): number {
   return Math.hypot(p2.x - p1.x, p2.y - p1.y);
 }
 
+export function violatesSpacing(
+  distance: number,
+  requiredDistance: number
+): boolean {
+  return distance < requiredDistance + COLLISION_EPSILON_CM;
+}
+
 export function evaluateCollision(
   p1: SpatialPoint & { readonly vitalRadius: number },
   p2: SpatialPoint & { readonly vitalRadius: number }
 ): boolean {
-  return (
-    calculateDistance(p1, p2) <
-    p1.vitalRadius + p2.vitalRadius - COLLISION_EPSILON_CM
+  return violatesSpacing(
+    calculateDistance(p1, p2),
+    p1.vitalRadius + p2.vitalRadius
   );
 }
 
@@ -71,7 +78,7 @@ export function findCollisions(
       const b = crops[j];
       const distance = calculateDistance(a, b);
       const requiredDistance = a.vitalRadius + b.vitalRadius;
-      if (distance < requiredDistance - COLLISION_EPSILON_CM) {
+      if (violatesSpacing(distance, requiredDistance)) {
         collisions.push({
           cropIdA: a.id,
           cropIdB: b.id,

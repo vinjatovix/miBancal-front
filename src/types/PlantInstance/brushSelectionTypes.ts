@@ -78,6 +78,13 @@ export interface GroupMovePreview {
   readonly items: readonly GroupMovePreviewItem[];
 }
 
+export type CursorPreview = GroupMovePreview;
+
+export interface PointerHover {
+  readonly global: Coordinates;
+  readonly isOverCrop: boolean;
+}
+
 export interface GroupDragState {
   readonly initialPositions: ReadonlyMap<string, Coordinates>;
   readonly currentDisplacement: { readonly dx: number; readonly dy: number };

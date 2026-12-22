@@ -1,14 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
 import {
-  isLocalDiscInBed,
-  isLocalPointInBed
-} from '../../../../shared/utils/bedShape/bedShapeGeometry';
-import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
-import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
-import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
+  evaluateHoleSowing,
+  type HoleSowingStatus
+} from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
 import {
   parseSeedsPerHole,
   proposeSeedsPerHole
@@ -20,6 +16,13 @@ import type {
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { usePlant } from '../../../plants/hooks/usePlant';
+
+function rejectionMessage(status: HoleSowingStatus): string {
+  return status === 'out-of-bounds'
+    ? t('bed.placement.announce_out_of_bounds')
+    : t('bed.placement.announce_collision');
+}
+
 export interface SowingPlantItem {
   readonly plantId: string;
   readonly commonName: string;
@@ -43,6 +46,7 @@ export interface UseHoleSowingReturn {
   readonly setSeedLotId: (id: string | null) => void;
   readonly isValid: boolean;
   readonly isLoading: boolean;
+  readonly seedCount: number | null;
   readonly placeHole: (
     center: Coordinates,
     bed: PlantingBed,
@@ -95,22 +99,14 @@ export function useHoleSowing({
         return null;
       }
 
-      if (!isLocalDiscInBed(bed, center, HOLE_MARK_RADIUS_CM)) {
-        onAnnounceError(t('bed.placement.announce_out_of_bounds'));
-        return null;
-      }
-
-      const bedCrops = cropsByBed.get(bed.id) ?? [];
-      const isFree = (point: Coordinates): boolean => {
-        if (!isLocalPointInBed(bed, point)) return false;
-        return !spaceOccupyingCrops(bedCrops).some((crop) =>
-          occupiesSamePosition(crop.position, point)
-        );
-      };
-
-      const positions = placeHoleSeeds(center, parsedCount, isFree);
-      if (!positions) {
-        onAnnounceError(t('bed.placement.announce_collision'));
+      const { status, positions } = evaluateHoleSowing(
+        bed,
+        center,
+        parsedCount,
+        cropsByBed.get(bed.id) ?? []
+      );
+      if (status !== 'free') {
+        onAnnounceError(rejectionMessage(status));
         return null;
       }
 
@@ -146,6 +142,7 @@ export function useHoleSowing({
     setSeedLotId,
     isValid,
     isLoading,
+    seedCount: isLoading ? null : parsedCount,
     placeHole,
     reset
   };

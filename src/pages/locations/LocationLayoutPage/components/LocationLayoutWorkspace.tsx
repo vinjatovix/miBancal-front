@@ -99,7 +99,8 @@ export default function LocationLayoutWorkspace({
   const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
   const { isTransplantPlacing, ...gestureOverrides } = useLayoutCanvasGestures(
     viewSurfaces,
-    cropsByBed
+    cropsByBed,
+    placement.cursor.clear
   );
 
   return (
@@ -201,6 +202,8 @@ export default function LocationLayoutWorkspace({
               ? viewSurfaces?.unplacedCountByBed
               : undefined
           }
+          cursorPreview={placement.cursor.preview}
+          onPointerHover={placement.cursor.hoverAt}
           {...gestureOverrides}
         />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />

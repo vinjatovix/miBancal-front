@@ -303,3 +303,64 @@ describe('useHoleSowing seed lot selection and placement', () => {
     expect(thirdCallInputs[0].seedLotId).toBeUndefined();
   });
 });
+
+describe('useHoleSowing seedCount', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedUsePlant.mockReturnValue({
+      data: {
+        id: 'plant-1',
+        phenology: { sowing: { seedsPerHole: { min: 3 } } }
+      },
+      isLoading: false,
+      isError: false
+    } as ReturnType<typeof usePlant>);
+  });
+
+  it('exposes the current proposed value without a chosen plant', () => {
+    const { hook } = setUp();
+
+    expect(hook.result.current.seedCount).toBe(1);
+  });
+
+  it('exposes null while the plant record loads', () => {
+    mockedUsePlant.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false
+    } as ReturnType<typeof usePlant>);
+    const { hook } = setUp();
+
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    expect(hook.result.current.seedCount).toBeNull();
+  });
+
+  it('exposes the proposed value once the plant record loads', () => {
+    const { hook } = setUp();
+
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    expect(hook.result.current.seedCount).toBe(3);
+  });
+
+  it.each([
+    ['abc', null],
+    ['4', 4]
+  ])('exposes %s typed seeds as %s', (text, expected) => {
+    const { hook } = setUp();
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    act(() => {
+      hook.result.current.setSeedsText(text);
+    });
+
+    expect(hook.result.current.seedCount).toBe(expected);
+  });
+});
