@@ -119,6 +119,7 @@ export interface LocationLayoutCanvasProps {
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly toolMode?: PlantingToolMode;
   readonly isSowing?: boolean;
+  readonly isPlacingCrops?: boolean;
   readonly brushDirectrix?: BrushDirectrix | null;
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
@@ -249,6 +250,7 @@ export default function LocationLayoutCanvas({
   selectedCropIds = new Set<string>(),
   toolMode = 'plant-single',
   isSowing = false,
+  isPlacingCrops = false,
   brushDirectrix = null,
   brushCandidates = [],
   isBrushDrawing = false,
@@ -918,6 +920,7 @@ export default function LocationLayoutCanvas({
               links={associationLinks}
               filterMode={associationFilterMode}
               highlightCropId={showCrops ? hoveredCropId : null}
+              isPointerTransparent={isSowing || isPlacingCrops}
               onSelectLink={onSelectAssociationLink}
             />
           )}

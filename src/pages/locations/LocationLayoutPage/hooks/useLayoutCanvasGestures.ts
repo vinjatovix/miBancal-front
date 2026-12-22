@@ -42,6 +42,7 @@ export interface CanvasGestureProps {
   readonly onMarqueePointerUp: () => void;
   readonly cursorPreview: CursorPreview | null;
   readonly onPointerHover: (hover: PointerHover | null) => void;
+  readonly isPlacingCrops: boolean;
 }
 
 const IGNORE = (): void => undefined;
@@ -94,7 +95,8 @@ function gestureProps(
     onMarqueePointerMove: IGNORE,
     onMarqueePointerUp: IGNORE,
     cursorPreview: null,
-    onPointerHover: () => clearCursor()
+    onPointerHover: () => clearCursor(),
+    isPlacingCrops: true
   };
 }
 

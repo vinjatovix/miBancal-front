@@ -68,6 +68,7 @@ export interface LocationAssociationsLayerProps {
   readonly links: readonly ActiveAssociationLink[];
   readonly filterMode?: AssociationFilterMode;
   readonly highlightCropId?: string | null;
+  readonly isPointerTransparent?: boolean;
   readonly onSelectLink?: (link: ActiveAssociationLink) => void;
 }
 

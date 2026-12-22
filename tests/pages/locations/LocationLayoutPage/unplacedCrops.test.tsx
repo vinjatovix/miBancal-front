@@ -8,6 +8,7 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../src/services/plantInstances.service';
+import { getPlantRelationsForPlants } from '../../../../src/services/plantRelations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import type { LayoutCrop } from '../../../../src/types/Location/LocationLayout';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
@@ -17,6 +18,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../fixtures/omitKeys';
+import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -190,6 +192,7 @@ async function selectFromList(user: User, plant: string): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getPlantRelationsForPlants).mockResolvedValue([]);
   servePlants();
   stubPointerCapture();
   stubIdentityCanvasGeometry();
@@ -269,6 +272,49 @@ describe('LocationLayoutPage - unplaced crops', () => {
       screen.queryByRole('button', { name: /^Albahaca/ })
     ).not.toBeInTheDocument();
     expect(within(unplacedList()).getByText('Albahaca')).toBeInTheDocument();
+  });
+
+  it('places an unplaced crop when the press lands on an association line', async () => {
+    vi.mocked(getPlantRelationsForPlants).mockResolvedValue([
+      buildBatchPlantRelation({
+        sourcePlantId: 'plant-3',
+        targetPlantId: 'plant-1',
+        source: { scope: 'plant', value: 'plant-3' },
+        target: { scope: 'plant', value: 'plant-1' },
+        proximity: { minDistanceCm: 0, maxDistanceCm: 150 }
+      })
+    ]);
+    const placedMint = buildLayoutCrop({
+      id: MINT_ID,
+      plantId: 'plant-3',
+      position: { x: 60, y: 80 },
+      version: 2
+    });
+    const user = await openPlanting([tomato, placedMint, basil]);
+    await user.click(
+      within(unplacedList()).getByRole('button', { name: 'Colocar Albahaca' })
+    );
+    const [line] = await screen.findAllByRole('button', {
+      name: /^Asociación simbiótica/
+    });
+    const canvas = screen.getByRole('graphics-document', {
+      name: /Plano a escala/
+    });
+    const pointer = {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 60,
+      clientY: 130
+    };
+
+    fireEvent.pointerDown(line, pointer);
+    fireEvent.pointerUp(canvas, pointer);
+    fireEvent.click(canvas, pointer);
+
+    expect(
+      await screen.findByRole('button', { name: /^Albahaca en 60, 130/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('saves the placed crop with its position', async () => {
