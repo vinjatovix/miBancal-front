@@ -88,6 +88,12 @@ export const bedsMessages = {
         dimension_invalid: 'La medida debe ser un número válido.',
         dimension_min: 'La medida debe ser mayor que 0 cm.',
         location_required: 'Debes seleccionar una ubicación para el bancal.',
+        location_immovable_bed:
+          'Solo las macetas y los semilleros pueden cambiar de ubicación.',
+        location_overlaps_bed:
+          'En la nueva ubicación se solaparía con otro bancal. Deja libre su sitio en ese plano o elige otra ubicación.',
+        location_crosses_greenhouse:
+          'En la nueva ubicación cruzaría la pared de un invernadero. Deja libre su sitio en ese plano o elige otra ubicación.',
         crops_outside_shape:
           'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.',
         shape_overlaps_bed:
