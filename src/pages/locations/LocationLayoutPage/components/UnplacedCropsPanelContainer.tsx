@@ -37,12 +37,18 @@ export default function UnplacedCropsPanelContainer({
     placement.toggleCropSelection(cropId);
   };
 
+  const togglePlacement = (cropId: string): void => {
+    if (surfaces.unplaced.activeCropId === cropId) surfaces.unplaced.cancel();
+    else surfaces.unplaced.start(cropId);
+  };
+
   return (
     <UnplacedCropsPanel
       groups={groups}
       selectedIds={placement.selectedCropIds}
       onSelect={select}
-      onPlace={surfaces.unplaced.start}
+      onPlace={togglePlacement}
+      placingCropId={surfaces.unplaced.activeCropId}
       placeDisabled={placeDisabled}
     />
   );

@@ -87,6 +87,8 @@
 .unplaced-crops-panel__button[aria-pressed='true'] {
   background: var(--color-selected-bg);
   border-color: var(--color-selected-indicator);
+  color: var(--color-on-selected);
+  font-weight: 600;
 }
 
 .unplaced-crops-panel__button:focus-visible {
