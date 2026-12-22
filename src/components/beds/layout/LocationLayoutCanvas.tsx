@@ -17,6 +17,8 @@ import LocationCropsLayer from './LocationCropsLayer';
 import LocationPlacementLayer, {
   type LocationPlacementPreview
 } from './LocationPlacementLayer';
+import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
+import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
 import {
   findBedAtPoint,
@@ -24,6 +26,7 @@ import {
 } from './utils/plantPlacementGeometry';
 import { resolveCropAtPoint } from './utils/touchSelection';
 import {
+  clientPointToGlobal,
   layoutMaxZoom,
   viewBoxPixelScale
 } from './utils/layoutScreenProjection';
@@ -66,10 +69,12 @@ import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacem
 import type {
   BrushCandidatePosition,
   BrushDirectrix,
+  CursorPreview,
   GroupBoundingBox,
   GroupMovePreview,
   MarqueeBox,
-  PlantingToolMode
+  PlantingToolMode,
+  PointerHover
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import LocationAssociationsLayer from '../associations/LocationAssociationsLayer';
 import type {
@@ -123,6 +128,8 @@ export interface LocationLayoutCanvasProps {
   readonly marqueeBox?: MarqueeBox | null;
   readonly marqueeBedId?: string | null;
   readonly groupMovePreview?: GroupMovePreview | null;
+  readonly onPointerHover?: (hover: PointerHover | null) => void;
+  readonly cursorPreview?: CursorPreview | null;
   readonly onSelectBed?: (id: string) => void;
   readonly onDeselect?: () => void;
   readonly onBedMove?: (id: string, deltaCmX: number, deltaCmY: number) => void;
@@ -251,6 +258,8 @@ export default function LocationLayoutCanvas({
   marqueeBox = null,
   marqueeBedId = null,
   groupMovePreview = null,
+  onPointerHover,
+  cursorPreview = null,
   onSelectBed,
   onDeselect,
   onBedMove,
@@ -290,11 +299,9 @@ export default function LocationLayoutCanvas({
   const showCrops = mode === 'read' && showPlants && cropsByBed !== undefined;
   const showOccupancyHint = interactive && cropsByBed !== undefined;
   const showPlacementLayer = isPlanting && cropsByBed !== undefined;
+  const shownCursor = isPlanting ? cursorPreview : null;
   const showAssociationsLayer =
-    showAssociations &&
-    !interactive &&
-    associationLinks !== undefined &&
-    associationLinks.length > 0;
+    showAssociations && !interactive && associationLinks.length > 0;
   const floor = floorBounds(viewBox, floorWidth, floorHeight);
   const selectedBed = beds.find((bed) => bed.id === selectedId);
   const showGrid =
@@ -429,13 +436,14 @@ export default function LocationLayoutCanvas({
     }
   });
 
-  const clientToGlobal = (clientX: number, clientY: number): Point | null => {
-    const group = transformGroupRef.current;
-    const ctm = group?.getScreenCTM?.();
-    if (!ctm || typeof DOMPoint === 'undefined') return null;
-    const point = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
-    return { x: point.x, y: point.y };
-  };
+  const clientToGlobal = (clientX: number, clientY: number): Point | null =>
+    clientPointToGlobal(transformGroupRef.current, clientX, clientY);
+  const hover = useCanvasPointerHover(
+    viewport,
+    clientToGlobal,
+    isPlanting ? onPointerHover : undefined,
+    cropsByBed
+  );
 
   const handlePlacementDragOver = (event: DragEvent<SVGSVGElement>): void => {
     event.preventDefault();
@@ -560,6 +568,7 @@ export default function LocationLayoutCanvas({
   const handleSurfacePointerMove = (
     event: PointerEvent<SVGSVGElement>
   ): void => {
+    hover.track(event);
     if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
       if (surfaceGestureRef.current === 'pan') {
         viewport.onPointerMove(event);
@@ -634,6 +643,7 @@ export default function LocationLayoutCanvas({
   };
 
   const handleSurfacePointerUp = (event: PointerEvent<SVGSVGElement>): void => {
+    hover.release(event);
     if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
       finishPlantingToolUp(event);
       return;
@@ -699,11 +709,7 @@ export default function LocationLayoutCanvas({
     dragStartPointRef.current = null;
     setIsDraggingBed(false);
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // pointer capture is best-effort
-      }
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
     if (wasDragging) {
       onBedDragEnd?.();
@@ -769,6 +775,7 @@ export default function LocationLayoutCanvas({
         onPointerMove={handleSurfacePointerMove}
         onPointerUp={handleSurfacePointerUp}
         onPointerCancel={handleSurfacePointerCancel}
+        onPointerLeave={hover.leave}
         onDoubleClick={viewport.resetZoom}
         onDragOver={isPlanting ? handlePlacementDragOver : undefined}
         onDragLeave={isPlanting ? onPlacementDragLeave : undefined}
@@ -959,6 +966,7 @@ export default function LocationLayoutCanvas({
               onCropPointerUp={handleCropPointerUp}
             />
           )}
+          <LocationCursorPreviewLayer beds={beds} preview={shownCursor} />
           {transplantPlacement && (
             <TransplantPlacementLayer {...transplantPlacement} />
           )}

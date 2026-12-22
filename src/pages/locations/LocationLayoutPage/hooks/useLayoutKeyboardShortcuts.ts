@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
+import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 
 export interface UseLayoutKeyboardShortcutsConfig {
@@ -71,10 +72,6 @@ function isEditableElement(target: EventTarget | null): boolean {
     tag === 'select' ||
     target.isContentEditable
   );
-}
-
-function isModalDialogOpen(): boolean {
-  return document.querySelector('[aria-modal="true"]') !== null;
 }
 
 function resolveShortcutAction(

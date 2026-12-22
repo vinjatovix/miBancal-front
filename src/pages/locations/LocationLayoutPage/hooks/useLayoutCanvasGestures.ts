@@ -3,7 +3,11 @@ import { useMemo } from 'react';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { TransplantPlacementLayerProps } from '../../../../components/beds/layout/TransplantPlacementLayer';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
+import type {
+  CursorPreview,
+  PlantingToolMode,
+  PointerHover
+} from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
 
@@ -36,6 +40,8 @@ export interface CanvasGestureProps {
   readonly onMarqueePointerDown: () => void;
   readonly onMarqueePointerMove: () => void;
   readonly onMarqueePointerUp: () => void;
+  readonly cursorPreview: CursorPreview | null;
+  readonly onPointerHover: (hover: PointerHover | null) => void;
 }
 
 const IGNORE = (): void => undefined;
@@ -66,7 +72,10 @@ function transplantGesture(surfaces: LayoutViewSurfaces): PointGesture | null {
   };
 }
 
-function gestureProps(gesture: PointGesture): CanvasGestureProps {
+function gestureProps(
+  gesture: PointGesture,
+  clearCursor: () => void
+): CanvasGestureProps {
   return {
     toolMode: 'brush',
     selectedId: gesture.bedId,
@@ -83,7 +92,9 @@ function gestureProps(gesture: PointGesture): CanvasGestureProps {
     onPlacementTap: IGNORE,
     onMarqueePointerDown: IGNORE,
     onMarqueePointerMove: IGNORE,
-    onMarqueePointerUp: IGNORE
+    onMarqueePointerUp: IGNORE,
+    cursorPreview: null,
+    onPointerHover: () => clearCursor()
   };
 }
 
@@ -109,7 +120,8 @@ export interface LayoutCanvasGestures extends Partial<CanvasGestureProps> {
 
 export function useLayoutCanvasGestures(
   surfaces: LayoutViewSurfaces | undefined,
-  cropsByBed: CropsByBed | undefined
+  cropsByBed: CropsByBed | undefined,
+  clearCursor: () => void
 ): LayoutCanvasGestures {
   const transplant = surfaces?.transplant;
   const isPlacing = transplant?.isPlacing ?? false;
@@ -130,7 +142,7 @@ export function useLayoutCanvasGestures(
   }
   const gesture = transplantGesture(surfaces) ?? unplacedGesture(surfaces);
   return {
-    ...(gesture ? gestureProps(gesture) : {}),
+    ...(gesture ? gestureProps(gesture, clearCursor) : {}),
     cropsByBed: markedCrops,
     transplantPlacement: transplant?.layer ?? null,
     isTransplantPlacing: isPlacing

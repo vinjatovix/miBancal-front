@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import type {
   BrushCandidatePosition,
+  CursorPreview,
   GroupMovePreview
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
@@ -10,7 +11,10 @@ import {
   buildAssociationCropsByBed,
   type BrushPreviewCrops
 } from './associationPreviewCrops';
-import { buildBrushPreviewCrops } from './layoutBrushPreview';
+import {
+  buildBrushPreviewCrops,
+  buildCursorPreviewCrops
+} from './layoutBrushPreview';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 
 export interface UseAssociationPreviewCropsOptions {
@@ -25,6 +29,7 @@ export interface UseAssociationPreviewCropsOptions {
   readonly isBrushDrawing: boolean;
   readonly brushStrokeBedId: string | null;
   readonly brushCandidates: readonly BrushCandidatePosition[];
+  readonly cursorPreview: CursorPreview | null;
 }
 
 export interface UseAssociationPreviewCropsReturn {
@@ -43,7 +48,8 @@ export function useAssociationPreviewCrops({
   activePlant,
   isBrushDrawing,
   brushStrokeBedId,
-  brushCandidates
+  brushCandidates,
+  cursorPreview
 }: UseAssociationPreviewCropsOptions): UseAssociationPreviewCropsReturn {
   const brushPreviewCrops = useMemo(
     () =>
@@ -56,6 +62,11 @@ export function useAssociationPreviewCrops({
     [isBrushDrawing, brushStrokeBedId, brushCandidates, activePlant]
   );
 
+  const cursorPreviewCrops = useMemo(
+    () => buildCursorPreviewCrops(cursorPreview, activePlant),
+    [cursorPreview, activePlant]
+  );
+
   const associationCropsByBed = useMemo(
     () =>
       buildAssociationCropsByBed({
@@ -63,14 +74,15 @@ export function useAssociationPreviewCrops({
         draggingCropId,
         singlePreview: palettePreview,
         groupMovePreview,
-        brushPreviewCrops
+        brushPreviewCrops: brushPreviewCrops ?? cursorPreviewCrops
       }),
     [
       effectiveCropsByBed,
       draggingCropId,
       palettePreview,
       groupMovePreview,
-      brushPreviewCrops
+      brushPreviewCrops,
+      cursorPreviewCrops
     ]
   );
 

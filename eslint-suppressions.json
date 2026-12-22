@@ -9,19 +9,6 @@
       "count": 1
     }
   },
-  "src/components/beds/layout/LocationLayoutCanvas.tsx": {
-    "local/no-comments": {
-      "count": 1
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 1
-    }
-  },
-  "src/components/beds/layout/LocationPlacementLayer.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/beds/layout/cropGrowthStatusSelection.ts": {
     "sonarjs/different-types-comparison": {
       "count": 1

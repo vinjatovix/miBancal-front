@@ -117,6 +117,7 @@ function buildProps(
         handlePointerMove: vi.fn(),
         handlePointerUp: vi.fn()
       },
+      cursor: { preview: null, hoverAt: vi.fn(), clear: vi.fn() },
       updateDropPreview: vi.fn(),
       clearPreview: vi.fn(),
       dropPlant: vi.fn(),

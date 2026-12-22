@@ -5,8 +5,7 @@ import type {
   MarqueeBox
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import { COLLISION_EPSILON_CM } from '../../../../shared/utils/bedShape/bedShapeTypes';
-import { calculateDistance } from './spatialCollisions';
+import { calculateDistance, violatesSpacing } from './spatialCollisions';
 
 export function computeMarqueeBox(
   start: Coordinates,
@@ -150,9 +149,7 @@ export function evaluateGroupMovement({
         { x: targetX, y: targetY },
         fixed.position
       );
-      return (
-        distance < crop.vitalRadius + fixed.vitalRadius - COLLISION_EPSILON_CM
-      );
+      return violatesSpacing(distance, crop.vitalRadius + fixed.vitalRadius);
     });
 
     if (collidesWithFixed) {
