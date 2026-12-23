@@ -1,12 +1,13 @@
 import type { JSX } from 'react';
 
 import SowingHoleBar from '../../../../components/beds/layout/SowingHoleBar';
+import type { SowingHoleBarVariant } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 
 export interface SowingHoleBarContainerProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
-  readonly variant: 'bar' | 'column';
+  readonly variant: SowingHoleBarVariant;
 }
 
 export default function SowingHoleBarContainer({

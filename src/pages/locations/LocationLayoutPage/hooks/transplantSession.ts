@@ -1,8 +1,10 @@
+import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type {
-  TransplantDestination,
-  TransplantDestinationGroup
+import {
+  DESTINATION_PLACEMENTS,
+  type TransplantDestination,
+  type TransplantDestinationGroup
 } from './transplantDestinations';
 import type { TransplantFailure } from './transplantFailure';
 import type { TransplantPlan } from './transplantPlan';
@@ -14,10 +16,33 @@ import {
   type TransplantPlacementState
 } from './transplantPlacementState';
 
-export type TransplantPhase =
-  'idle' | 'choosing' | 'placing' | 'submitting' | 'done';
+export const TRANSPLANT_PHASES = {
+  idle: 'idle',
+  choosing: 'choosing',
+  placing: 'placing',
+  submitting: 'submitting',
+  done: 'done'
+} as const;
 
-export type TransplantMode = 'place' | 'unplaced';
+export type TransplantPhase =
+  (typeof TRANSPLANT_PHASES)[keyof typeof TRANSPLANT_PHASES];
+
+export type TransplantOriginPhase =
+  typeof TRANSPLANT_PHASES.choosing | typeof TRANSPLANT_PHASES.placing;
+
+export const TRANSPLANT_MODES = {
+  place: 'place',
+  unplaced: 'unplaced'
+} as const;
+
+export type TransplantMode =
+  (typeof TRANSPLANT_MODES)[keyof typeof TRANSPLANT_MODES];
+
+export interface GestureTrack {
+  readonly from: Point;
+  readonly to: Point;
+  readonly cropId: string | null;
+}
 
 export interface TransplantFailureMark {
   readonly cropIds: readonly string[];
@@ -32,7 +57,6 @@ export interface TransplantSession {
   readonly mode: TransplantMode;
   readonly placement: TransplantPlacementState;
   readonly dayError: TransplantDayError | null;
-  readonly returnPhase: 'choosing' | 'placing';
   readonly failure: TransplantFailure | null;
   readonly failureMark: TransplantFailureMark | null;
 }
@@ -54,10 +78,9 @@ export function openSession(
     today,
     destination: null,
     day: today,
-    mode: 'place',
+    mode: TRANSPLANT_MODES.place,
     placement: initialPlacement(plan.items),
     dayError: null,
-    returnPhase: 'choosing',
     failure: null,
     failureMark: null
   };
@@ -71,10 +94,23 @@ export function withDestination(
   return {
     ...session,
     destination,
-    mode: destination.placement === 'here' ? session.mode : 'unplaced',
+    mode:
+      destination.placement === DESTINATION_PLACEMENTS.here
+        ? session.mode
+        : TRANSPLANT_MODES.unplaced,
     placement: initialPlacement(session.plan.items),
     failure: null,
     failureMark: null
+  };
+}
+
+export function withoutDestination(
+  session: TransplantSession
+): TransplantSession {
+  return {
+    ...session,
+    destination: null,
+    placement: initialPlacement(session.plan.items)
   };
 }
 
@@ -85,7 +121,7 @@ export function sessionDayError(
 }
 
 export function sessionPositions(session: TransplantSession) {
-  return session.mode === 'place'
+  return session.mode === TRANSPLANT_MODES.place
     ? session.placement.positions
     : new Map<string, never>();
 }
@@ -103,7 +139,8 @@ export function outcomeOf(session: TransplantSession): TransplantOutcome {
     bedName: session.destination?.name ?? '',
     locationId: session.destination?.locationId ?? '',
     locationName: session.destination?.locationName ?? '',
-    isElsewhere: session.destination?.placement === 'elsewhere'
+    isElsewhere:
+      session.destination?.placement === DESTINATION_PLACEMENTS.elsewhere
   };
 }
 

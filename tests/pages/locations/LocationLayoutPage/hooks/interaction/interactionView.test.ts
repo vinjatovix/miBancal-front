@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  INTERACTION_EVENTS,
-  ITEM_KINDS
-} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
+import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import { areAssociationLinesTransparent } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { reduceInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import {
@@ -18,8 +16,6 @@ const BED = { kind: ITEM_KINDS.bed, id: 'bed-1' } as const;
 const GREENHOUSE = { kind: ITEM_KINDS.greenhouse, id: 'greenhouse-1' } as const;
 const plant = buildPlantListItem();
 const selectedCropIds: ReadonlySet<string> = new Set(['crop-1']);
-
-const IDLE = { isPlacingUnplaced: false, isPlacingTransplant: false };
 
 const STATES_WITH_REACHABLE_LINES = [
   ['reading', buildReadState()],
@@ -53,14 +49,14 @@ describe('areAssociationLinesTransparent', () => {
   it.each(STATES_WITH_REACHABLE_LINES)(
     'keeps the lines reachable while %s',
     (_situation, state) => {
-      expect(areAssociationLinesTransparent(state, IDLE)).toBe(false);
+      expect(areAssociationLinesTransparent(state)).toBe(false);
     }
   );
 
   it.each(STATES_WITH_TRANSPARENT_LINES)(
     'lets the pointer through while %s',
     (_situation, state) => {
-      expect(areAssociationLinesTransparent(state, IDLE)).toBe(true);
+      expect(areAssociationLinesTransparent(state)).toBe(true);
     }
   );
 
@@ -69,25 +65,6 @@ describe('areAssociationLinesTransparent', () => {
       type: INTERACTION_EVENTS.plantSingleChosen
     });
 
-    expect(areAssociationLinesTransparent(single, IDLE)).toBe(true);
-  });
-
-  it.each([
-    { task: 'an unplaced crop', placing: { ...IDLE, isPlacingUnplaced: true } },
-    { task: 'a transplant', placing: { ...IDLE, isPlacingTransplant: true } }
-  ])('lets the pointer through while placing $task', ({ placing }) => {
-    expect(areAssociationLinesTransparent(buildSelectState(), placing)).toBe(
-      true
-    );
-  });
-
-  it('uses only the placing flags without a state', () => {
-    expect(areAssociationLinesTransparent(undefined, IDLE)).toBe(false);
-    expect(
-      areAssociationLinesTransparent(undefined, {
-        ...IDLE,
-        isPlacingUnplaced: true
-      })
-    ).toBe(true);
+    expect(areAssociationLinesTransparent(single)).toBe(true);
   });
 });

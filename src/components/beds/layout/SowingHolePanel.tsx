@@ -21,6 +21,7 @@ export interface SowingHolePanelProps {
   readonly onThinSeed?: (id: string) => void;
   readonly markedSeedIds?: ReadonlySet<string>;
   readonly onToggleSeed?: (id: string) => void;
+  readonly disabled?: boolean;
 }
 
 const NO_MARKS: ReadonlySet<string> = new Set();
@@ -51,7 +52,8 @@ export default function SowingHolePanel({
   onRemoveSeed,
   onThinSeed,
   markedSeedIds = NO_MARKS,
-  onToggleSeed
+  onToggleSeed,
+  disabled = false
 }: SowingHolePanelProps): JSX.Element {
   const lotQuery = useSeedLot(seedLotId);
   const thinDescriptionId = useId();
@@ -104,6 +106,7 @@ export default function SowingHolePanel({
                     aria-label={t('transplant.hole.seed', {
                       n: String(seed.number)
                     })}
+                    disabled={disabled}
                     checked={markedSeedIds.has(seed.id)}
                     onChange={() => onToggleSeed(seed.id)}
                   />
@@ -118,6 +121,7 @@ export default function SowingHolePanel({
                       size="sm"
                       title={t('seeds.sowing.thin_description')}
                       aria-describedby={thinDescriptionId}
+                      disabled={disabled}
                       onClick={() => onThinSeed?.(seed.id)}
                     >
                       {t('seeds.sowing.thin')}
@@ -128,6 +132,7 @@ export default function SowingHolePanel({
                     size="sm"
                     title={t('seeds.sowing.remove_mistake_description')}
                     aria-describedby={removeDescriptionId}
+                    disabled={disabled}
                     onClick={() => onRemoveSeed?.(seed.id)}
                   >
                     {t('seeds.sowing.remove_mistake')}

@@ -1,5 +1,4 @@
 import { useRef, useState, type JSX } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 
 import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
@@ -8,7 +7,6 @@ import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBed
 import { t } from '../../../i18n/core/t';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
 import { ToastContainer } from '../../../shared/components/Toast/ToastContainer';
-import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../types/Weather/Weather';
 import BedPdfExportModal from './components/BedPdfExportModal/BedPdfExportModal';
@@ -22,6 +20,7 @@ import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
 import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
+import { useInteractionGuards } from './hooks/interaction/useInteractionGuards';
 import { useLayoutInteraction } from './hooks/interaction/useLayoutInteraction';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
 import { LOCATION_VIEW_TABS } from './hooks/locationTabNavigation';
@@ -58,9 +57,7 @@ export default function LocationLayoutView(
   props: LocationLayoutViewProps
 ): JSX.Element {
   const { id, etag, layout, coordinates } = props;
-  const queryClient = useQueryClient();
   const weatherView = useWeatherViewState();
-  const isPlano = weatherView.activeTab === LOCATION_VIEW_TABS.plan;
   const interaction = useLayoutInteraction();
   const editor = useLayoutEditor(id, etag, layout, interaction);
   const viewport = useBedViewport();
@@ -88,7 +85,9 @@ export default function LocationLayoutView(
     locationNorthAngle: layout.location.northAngle ?? null,
     selectedRotation: editor.selectedRotation,
     hasSelectedBed: selectedBed !== undefined,
-    onRotationChange: editor.setSelectedRotation
+    onRotationChange: editor.setSelectedRotation,
+    selectedBed,
+    interaction
   });
 
   const bedCrops = useLocationBedCrops(editor.placedBeds, layout.placedBeds);
@@ -113,10 +112,15 @@ export default function LocationLayoutView(
     onDeselectBed: editor.deselectBed,
     onSelectBed: editor.selectBed
   });
-  const refreshLayout = () =>
-    void queryClient.invalidateQueries({ queryKey: locationKeys.layout(id) });
-
+  const { isSaving, cancelGesture } = useInteractionGuards(
+    layout,
+    editor,
+    bedCrops,
+    placement,
+    viewSurfaces.transplant.destinations.removeDestination
+  );
   const transitions = useLayoutModeTransitions({
+    cancelGesture,
     editor,
     placement,
     modeController,
@@ -147,6 +151,7 @@ export default function LocationLayoutView(
   });
 
   useLocationLayoutShortcuts({
+    cancelGesture,
     editor,
     placement,
     selectedBedId,
@@ -157,7 +162,6 @@ export default function LocationLayoutView(
   });
 
   const hasPendingPlanting = isPlanting && placement.hasChanges;
-  const isSaving = editor.saving || placement.isSaving;
 
   const workspaceActions = layoutActions.resolveWorkspaceActions({
     editor,
@@ -191,10 +195,11 @@ export default function LocationLayoutView(
         id="location-view-panel-plano"
         role="tabpanel"
         aria-labelledby="location-view-tab-plano"
-        hidden={!isPlano}
+        hidden={weatherView.activeTab !== LOCATION_VIEW_TABS.plan}
         className="location-layout-page__view-panel"
       >
         <LocationLayoutTopStack
+          interaction={interaction}
           editor={editor}
           placement={placement}
           bedActions={bedActions}
@@ -295,7 +300,7 @@ export default function LocationLayoutView(
             : 'bed.layout.discard_message'
         )}
         onDiscardPendingChanges={transitions.discardPendingChanges}
-        onUpdated={refreshLayout}
+        onUpdated={bedActions.refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
         greenhouseManagement={greenhouses}

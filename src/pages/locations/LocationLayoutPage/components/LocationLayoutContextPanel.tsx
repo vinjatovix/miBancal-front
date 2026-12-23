@@ -8,13 +8,16 @@ import Icon from '../../../../shared/components/Icon/Icon';
 import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { isCatalogLocked } from '../hooks/interaction/interactionView';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import type { GreenhouseDialogOpeners } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
-import LayoutContextPanel, {
+import {
+  CONTEXT_PANEL_VARIANTS,
   type ContextPanelVariant
-} from './LayoutContextPanel';
+} from './contextPanelVariants';
+import LayoutContextPanel from './LayoutContextPanel';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import SowingColumnSurfaces from './SowingColumnSurfaces';
 
@@ -44,13 +47,14 @@ export default function LocationLayoutContextPanel({
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
   const [catalogDismissed, setCatalogDismissed] = useState(false);
+  const catalogLocked = isCatalogLocked(placement.interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
 
-  let panelVariant: ContextPanelVariant = 'none';
+  let panelVariant: ContextPanelVariant = CONTEXT_PANEL_VARIANTS.none;
   let panelContent: JSX.Element | null = null;
 
   if (isPlanting) {
-    panelVariant = 'palette';
+    panelVariant = CONTEXT_PANEL_VARIANTS.palette;
     panelContent = (
       <>
         {!isMobile && (
@@ -70,6 +74,8 @@ export default function LocationLayoutContextPanel({
             }
           }}
           onDragPlant={placement.dragPalettePlant}
+          onDragEnd={placement.endPaletteDrag}
+          disabled={catalogLocked}
           activePlacingPlantId={placement.activePlantId}
           onCancelPlacing={placement.cancelPalettePlant}
         />
@@ -79,7 +85,7 @@ export default function LocationLayoutContextPanel({
     editor.unplacedBeds.length > 0 ||
     editor.unplacedGreenhouses.length > 0
   ) {
-    panelVariant = 'tray';
+    panelVariant = CONTEXT_PANEL_VARIANTS.tray;
     panelContent = (
       <UnplacedBedsTray
         beds={editor.unplacedBeds}
@@ -98,10 +104,13 @@ export default function LocationLayoutContextPanel({
     );
   }
 
-  const suppressOnMobile = isMobile && panelVariant === 'tray';
+  const suppressOnMobile =
+    isMobile && panelVariant === CONTEXT_PANEL_VARIANTS.tray;
   const catalogCollapsed = isMobile && isPlanting && catalogDismissed;
   const panelOpen =
-    panelVariant !== 'none' && !suppressOnMobile && !catalogCollapsed;
+    panelVariant !== CONTEXT_PANEL_VARIANTS.none &&
+    !suppressOnMobile &&
+    !catalogCollapsed;
 
   return (
     <>
@@ -133,6 +142,7 @@ export default function LocationLayoutContextPanel({
               <button
                 type="button"
                 className="layout-catalog-reopen__cancel"
+                disabled={catalogLocked}
                 onClick={placement.cancelPalettePlant}
                 aria-label={t('bed.placement.placing_cancel')}
               >

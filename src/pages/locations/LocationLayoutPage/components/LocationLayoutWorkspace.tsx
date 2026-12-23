@@ -21,7 +21,10 @@ import {
   useGreenhouseCanvasProps,
   type GreenhouseDialogOpeners
 } from '../hooks/useGreenhouseCanvasProps';
-import { areAssociationLinesTransparent } from '../hooks/interaction/interactionView';
+import {
+  areAssociationLinesTransparent,
+  resolveItemDrag
+} from '../hooks/interaction/interactionView';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import { useLayoutCanvasGestures } from '../hooks/useLayoutCanvasGestures';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
@@ -108,13 +111,11 @@ export default function LocationLayoutWorkspace({
   const { isTransplantPlacing, ...gestureOverrides } = useLayoutCanvasGestures(
     viewSurfaces,
     cropsByBed,
-    placement.cursor.clear
+    placement.cursor.clear,
+    interaction?.state
   );
 
-  const isPlacingCrops = areAssociationLinesTransparent(interaction?.state, {
-    isPlacingUnplaced: viewSurfaces?.unplaced.isPlacing ?? false,
-    isPlacingTransplant: isTransplantPlacing
-  });
+  const isPlacingCrops = areAssociationLinesTransparent(interaction?.state);
 
   return (
     <>
@@ -184,6 +185,7 @@ export default function LocationLayoutWorkspace({
           groupMovePreview={placement.marquee.groupMovePreview}
           onSelectBed={editor.selectBed}
           onDeselect={bedActions.handleDeselectBed}
+          itemDrag={resolveItemDrag(interaction?.state)}
           onBedMove={editor.moveBed}
           onBedDragStart={editor.beginBedDrag}
           onBedDragMove={editor.moveBedDrag}
@@ -226,6 +228,9 @@ export default function LocationLayoutWorkspace({
             northAngle={visibility.effectiveNorthAngle}
             bedAzimuth={visibility.bedAzimuth}
             mode={isPosition ? LAYOUT_MODES.position : LAYOUT_MODES.read}
+            isBedRotating={visibility.isBedRotating}
+            onBedRotationStart={visibility.handleBedRotationStart}
+            onBedRotationEnd={visibility.handleBedRotationEnd}
             onBedRotationChange={visibility.handleBedRotationChange}
             onNorthAngleChange={visibility.setCalibratedNorth}
             onSaveNorthAngle={visibility.handleSaveNorth}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
@@ -27,7 +27,15 @@ import type {
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { restingState } from './interaction/layoutInteractionReducer';
-import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import {
+  SOWING_GESTURES,
+  type StrokeGesture
+} from './interaction/gestureTypes';
+import { sowingGestureOf } from './interaction/interactionView';
+import {
+  INTERACTION_EVENTS,
+  type LayoutInteractionState
+} from './interaction/layoutInteractionTypes';
 import {
   useSharedInteraction,
   type LayoutInteraction
@@ -56,6 +64,18 @@ export interface UseLayoutBrushPlacementParams {
   readonly interaction?: LayoutInteraction;
 }
 
+function strokeOf(state: LayoutInteractionState): StrokeGesture | null {
+  const gesture = sowingGestureOf(state);
+  return gesture?.kind === SOWING_GESTURES.stroke ? gesture : null;
+}
+
+function resolveStrokeBed(
+  beds: readonly ResolvedBed[],
+  stroke: StrokeGesture | null
+): ResolvedBed | null {
+  return beds.find((bed) => bed.id === stroke?.bedId) ?? null;
+}
+
 export function useLayoutBrushPlacement({
   isEnabled,
   beds,
@@ -70,14 +90,13 @@ export function useLayoutBrushPlacement({
   placeHole,
   interaction
 }: UseLayoutBrushPlacementParams) {
-  const { state, dispatch } = useSharedInteraction(
+  const { state, getState, dispatch } = useSharedInteraction(
     interaction,
     restingState(LAYOUT_MODES.plants, { brushPattern: initialPattern })
   );
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [strokeBed, setStrokeBed] = useState<ResolvedBed | null>(null);
-  const [startPoint, setStartPoint] = useState<Coordinates | null>(null);
-  const [currentPoint, setCurrentPoint] = useState<Coordinates | null>(null);
+  const stroke = strokeOf(state);
+  const isDrawing = stroke !== null;
+  const strokeBed = resolveStrokeBed(beds, stroke);
 
   const setBrushPattern = useCallback(
     (pattern: BrushPatternType) =>
@@ -86,11 +105,9 @@ export function useLayoutBrushPlacement({
   );
 
   const cancelStroke = useCallback(() => {
-    setIsDrawing(false);
-    setStrokeBed(null);
-    setStartPoint(null);
-    setCurrentPoint(null);
-  }, []);
+    if (!strokeOf(getState())) return;
+    dispatch({ type: INTERACTION_EVENTS.gestureCancelled });
+  }, [getState, dispatch]);
 
   useEffect(() => {
     if (!isDrawing) return;
@@ -112,10 +129,10 @@ export function useLayoutBrushPlacement({
     ? state.brushPattern
     : BRUSH_PATTERNS.individual;
 
-  const directrix = useMemo(() => {
-    if (!startPoint || !currentPoint) return null;
-    return calculateDirectrix(startPoint, currentPoint);
-  }, [startPoint, currentPoint]);
+  const directrix = useMemo(
+    () => (stroke ? calculateDirectrix(stroke.start, stroke.current) : null),
+    [stroke]
+  );
 
   const rawPositions = useMemo(() => {
     if (!directrix || !activePlant) return [];
@@ -143,37 +160,38 @@ export function useLayoutBrushPlacement({
         onAnnounceError(t('bed.placement.brush_requires_plant'));
         return;
       }
-      const targetBed = hitBed;
-      const local = globalToBedLocal(targetBed, global);
-      setStrokeBed(targetBed);
-      setStartPoint(local);
-      setCurrentPoint(local);
-      setIsDrawing(true);
+      const local = globalToBedLocal(hitBed, global);
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureStarted,
+        gesture: {
+          kind: SOWING_GESTURES.stroke,
+          bedId: hitBed.id,
+          start: local,
+          current: local
+        },
+        plant: activePlant
+      });
     },
-    [isEnabled, activePlant, activeBedId, beds, onAnnounceError]
+    [isEnabled, activePlant, activeBedId, beds, onAnnounceError, dispatch]
   );
 
   const handlePointerMove = useCallback(
     (global: Point) => {
-      if (!isDrawing || !strokeBed) return;
-      const local = globalToBedLocal(strokeBed, global);
-      setCurrentPoint(local);
+      const bed = resolveStrokeBed(beds, strokeOf(getState()));
+      if (!bed) return;
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureMoved,
+        kind: SOWING_GESTURES.stroke,
+        current: globalToBedLocal(bed, global)
+      });
     },
-    [isDrawing, strokeBed]
+    [beds, getState, dispatch]
   );
 
   const handlePointerUp = useCallback(() => {
-    if (
-      !isDrawing ||
-      !strokeBed ||
-      !startPoint ||
-      !currentPoint ||
-      !activePlant ||
-      !directrix
-    ) {
-      cancelStroke();
-      return;
-    }
+    if (!strokeOf(getState())) return;
+    dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
+    if (!strokeBed || !activePlant) return;
 
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
 
@@ -186,7 +204,6 @@ export function useLayoutBrushPlacement({
         onAnnounceSuccess,
         onAnnounceWarning
       );
-      cancelStroke();
       return;
     }
 
@@ -222,22 +239,17 @@ export function useLayoutBrushPlacement({
     } else {
       onAnnounceSuccess(placedMessage(result.plantedCount));
     }
-
-    cancelStroke();
   }, [
-    isDrawing,
+    getState,
+    dispatch,
     strokeBed,
-    startPoint,
-    currentPoint,
     activePlant,
-    directrix,
     cropsByBed,
     rawPositions,
     addCrops,
     placeHole,
     onAnnounceSuccess,
-    onAnnounceWarning,
-    cancelStroke
+    onAnnounceWarning
   ]);
 
   return {

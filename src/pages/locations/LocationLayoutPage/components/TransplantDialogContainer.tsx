@@ -1,7 +1,9 @@
 import type { JSX } from 'react';
 
 import TransplantDialog from '../../../../components/beds/layout/TransplantDialog/TransplantDialog';
+import TransplantResult from '../../../../components/beds/layout/TransplantDialog/TransplantResult';
 import { transplantFailureMessage } from '../hooks/transplantFailureFeedback';
+import { TRANSPLANT_PHASES } from '../hooks/transplantSession';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 
 export interface TransplantDialogContainerProps {
@@ -12,12 +14,16 @@ export default function TransplantDialogContainer({
   transplant
 }: TransplantDialogContainerProps): JSX.Element | null {
   const session = transplant.draft;
-  const { phase, outcome } = transplant;
+  const { phase, outcome, submittingFrom } = transplant;
+  if (outcome) {
+    return (
+      <TransplantResult outcome={outcome} onClose={transplant.closeResult} />
+    );
+  }
   const isChoosing =
-    phase === 'choosing' ||
-    (phase === 'submitting' && session?.returnPhase === 'choosing');
-  const isDone = phase === 'done' && outcome !== null;
-  if (!session || !(isChoosing || isDone)) return null;
+    phase === TRANSPLANT_PHASES.choosing ||
+    submittingFrom === TRANSPLANT_PHASES.choosing;
+  if (!session || !isChoosing) return null;
   const { destinations } = transplant;
   return (
     <TransplantDialog
@@ -37,14 +43,13 @@ export default function TransplantDialogContainer({
         selectedId: session.destination?.id ?? null,
         onSelect: transplant.chooseDestination
       }}
-      isSubmitting={phase === 'submitting'}
+      isSubmitting={phase === TRANSPLANT_PHASES.submitting}
       failureMessage={transplantFailureMessage(session.failure)}
       onDayChange={transplant.setDay}
       onModeChange={transplant.setMode}
       onCancel={transplant.cancel}
       onPlace={transplant.startPlacing}
       onConfirm={transplant.submit}
-      result={isDone ? { outcome, onClose: transplant.closeResult } : null}
     />
   );
 }

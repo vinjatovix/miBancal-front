@@ -3,8 +3,15 @@ import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus'
 import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
 import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 
+export const SELECTION_REMINDER_BLOCKS = {
+  empty: 'empty',
+  severalBeds: 'severalBeds',
+  unsaved: 'unsaved',
+  notLiving: 'notLiving'
+} as const;
+
 export type SelectionReminderBlock =
-  'empty' | 'severalBeds' | 'unsaved' | 'notLiving';
+  (typeof SELECTION_REMINDER_BLOCKS)[keyof typeof SELECTION_REMINDER_BLOCKS];
 
 export type SelectionReminderPlan =
   | { readonly ok: true; readonly selection: ReminderSelectionTarget }
@@ -41,15 +48,22 @@ export function planSelectionReminder(
   selectedCrops: readonly UnplacedCrop[],
   bedsById: ReadonlyMap<string, NamedBed>
 ): SelectionReminderPlan {
-  if (selectedCrops.length === 0) return { ok: false, reason: 'empty' };
+  if (selectedCrops.length === 0)
+    return { ok: false, reason: SELECTION_REMINDER_BLOCKS.empty };
 
   const bedIds = new Set(selectedCrops.map((crop) => crop.bedId));
-  if (bedIds.size > 1) return { ok: false, reason: 'severalBeds' };
+  if (bedIds.size > 1)
+    return { ok: false, reason: SELECTION_REMINDER_BLOCKS.severalBeds };
 
   const eligible = selectedCrops.filter(isEligible).sort(compareByPosition);
   if (eligible.length === 0) {
     const hasUnsaved = selectedCrops.some((crop) => crop.isNew === true);
-    return { ok: false, reason: hasUnsaved ? 'unsaved' : 'notLiving' };
+    return {
+      ok: false,
+      reason: hasUnsaved
+        ? SELECTION_REMINDER_BLOCKS.unsaved
+        : SELECTION_REMINDER_BLOCKS.notLiving
+    };
   }
 
   const [{ bedId }] = eligible;

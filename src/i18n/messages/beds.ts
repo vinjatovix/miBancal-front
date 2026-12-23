@@ -578,6 +578,8 @@ export const bedsMessages = {
         'Colisión detectada con otro cultivo. No se puede soltar aquí.',
       announce_out_of_bounds:
         'La posición queda fuera del bancal. No se puede soltar aquí.',
+      announce_seeds_loading:
+        'La cantidad de semillas de esta planta aún se está cargando. Vuelve a soltarla en un momento.',
       announce_moved: 'Cultivo movido a {x}, {y} centímetros.',
       unsaved_title: '¿Salir sin guardar?',
       unsaved_message:

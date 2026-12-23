@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { LAYOUT_MODES } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES
+} from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
@@ -11,7 +14,6 @@ import {
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import {
   INTERACTION_EVENTS,
-  ITEM_KINDS,
   type LayoutInteractionEvent,
   type LayoutInteractionState
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';

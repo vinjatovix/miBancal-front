@@ -66,11 +66,11 @@ export function useLayoutMarqueeSelection({
   moveHole,
   removeCrops,
   onAnnounceError,
-  interaction
+  interaction: sharedInteraction
 }: UseLayoutMarqueeSelectionParams) {
-  const { selectedCropIds, setSelectedCropIds } = useSelectedCropIds(
-    useSharedInteraction(interaction, SELECTING)
-  );
+  const interaction = useSharedInteraction(sharedInteraction, SELECTING);
+  const { selectedCropIds, setSelectedCropIds } =
+    useSelectedCropIds(interaction);
 
   const activeCrops = useMemo(
     () => [...cropsByBed.values()].flat(),
@@ -95,6 +95,7 @@ export function useLayoutMarqueeSelection({
   }, [setSelectedCropIds]);
 
   const dragBox = useMarqueeDragAndBox({
+    interaction,
     isEnabled,
     beds,
     bedsById,
@@ -110,17 +111,13 @@ export function useLayoutMarqueeSelection({
     onClearSelection: clearSelectionState
   });
 
-  const {
-    startPoint,
-    currentPoint,
-    groupDisplacement,
-    pressedDrag,
-    resetDragAndMarquee
-  } = dragBox;
+  const { marquee, groupDrag, resetDragAndMarquee } = dragBox;
+  const groupDisplacement = groupDrag?.displacement ?? null;
+  const marqueeBed = marquee ? (bedsById.get(marquee.bedId) ?? null) : null;
 
   const clearSelection = useCallback(() => {
-    setSelectedCropIds(new Set());
     resetDragAndMarquee();
+    setSelectedCropIds(new Set());
   }, [setSelectedCropIds, resetDragAndMarquee]);
 
   const toggleCropSelection = useCallback(
@@ -150,22 +147,21 @@ export function useLayoutMarqueeSelection({
   );
 
   const marqueeBox = useMemo(
-    () =>
-      startPoint && currentPoint
-        ? computeMarqueeBox(startPoint, currentPoint)
-        : null,
-    [startPoint, currentPoint]
+    () => (marquee ? computeMarqueeBox(marquee.start, marquee.current) : null),
+    [marquee]
   );
 
   const groupMovePreview = useMemo(
     () =>
       buildGroupMovePreview({
-        groupDisplacement,
-        selectionBed: pressedDrag?.bed ?? selectionBed,
+        groupDisplacement: groupDrag?.displacement ?? null,
+        selectionBed: groupDrag
+          ? (bedsById.get(groupDrag.bedId) ?? null)
+          : null,
         cropsByBed,
-        selectedCropIds: pressedDrag?.cropIds ?? selectedCropIds
+        selectedCropIds: groupDrag?.cropIds ?? new Set()
       }),
-    [groupDisplacement, pressedDrag, selectionBed, cropsByBed, selectedCropIds]
+    [groupDrag, bedsById, cropsByBed]
   );
 
   const handleCropClick = useCallback(
@@ -224,13 +220,12 @@ export function useLayoutMarqueeSelection({
   return {
     selectedCropIds,
     selectedCropCount: selectedCropIds.size,
-    isMarqueeActive: dragBox.isMarqueeActive,
-    marqueeBed: dragBox.marqueeBed,
-    marqueeBedId: dragBox.marqueeBed?.id ?? null,
+    isMarqueeActive: marquee !== null,
+    marqueeBed,
+    marqueeBedId: marqueeBed?.id ?? null,
     marqueeBox,
     boundingBox,
-    boundingBoxBedId:
-      selectionBed?.id ?? dragBox.marqueeBed?.id ?? activeBedId ?? null,
+    boundingBoxBedId: selectionBed?.id ?? marqueeBed?.id ?? activeBedId ?? null,
     selectionBed,
     groupMovePreview,
     handlePointerDown: dragBox.handlePointerDown,

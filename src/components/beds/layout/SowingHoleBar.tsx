@@ -12,6 +12,10 @@ import {
 } from '../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
+import {
+  SOWING_HOLE_BAR_VARIANTS,
+  type SowingHoleBarVariant
+} from './sowingHoleBarVariants';
 import './sowingHoleBar.css';
 
 export interface SowingHoleBarProps {
@@ -25,7 +29,7 @@ export interface SowingHoleBarProps {
   readonly isSeedLotsLoading?: boolean;
   readonly isSeedLotsError?: boolean;
   readonly onRetrySeedLots?: () => void;
-  readonly variant?: 'bar' | 'column';
+  readonly variant?: SowingHoleBarVariant;
   readonly plantName?: string;
 }
 
@@ -40,7 +44,7 @@ export default function SowingHoleBar({
   isSeedLotsLoading = false,
   isSeedLotsError = false,
   onRetrySeedLots,
-  variant = 'bar',
+  variant = SOWING_HOLE_BAR_VARIANTS.bar,
   plantName
 }: SowingHoleBarProps): JSX.Element {
   const headingId = useId();
@@ -146,7 +150,7 @@ export default function SowingHoleBar({
     </>
   );
 
-  if (variant === 'column') {
+  if (variant === SOWING_HOLE_BAR_VARIANTS.column) {
     return (
       <fieldset
         className="sowing-hole-bar sowing-hole-bar--column"

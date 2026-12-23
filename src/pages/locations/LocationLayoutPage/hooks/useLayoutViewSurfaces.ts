@@ -18,7 +18,8 @@ export function useLayoutViewSurfaces(
     effectiveCropsByBed: placement.effectiveCropsByBed,
     effectiveUnplacedByBed: placement.effectiveUnplacedByBed,
     placeUnplaced: placement.placeUnplaced,
-    onAnnounceError: (message) => showErrorToast(null, message)
+    onAnnounceError: (message) => showErrorToast(null, message),
+    interaction: placement.interaction
   });
   const transplant = useLayoutTransplant({ placement, beds, locationId });
   const unplacedCountByBed = useMemo(

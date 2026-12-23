@@ -11,6 +11,13 @@ import type {
   CropPlacementItem,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { placeOneWorkOf } from './interaction/interactionView';
+import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 import { findCropById } from './layoutHistoryCrops';
 import {
   collisionAnnouncementKey,
@@ -28,6 +35,7 @@ export interface UseUnplacedCropPlacementParams {
   readonly effectiveUnplacedByBed: ReadonlyMap<string, readonly UnplacedCrop[]>;
   readonly placeUnplaced: (placements: readonly UnplacedPlacement[]) => void;
   readonly onAnnounceError: (message: string) => void;
+  readonly interaction?: LayoutInteraction;
 }
 
 function buildPreview(
@@ -69,9 +77,14 @@ export function useUnplacedCropPlacement({
   effectiveCropsByBed,
   effectiveUnplacedByBed,
   placeUnplaced,
-  onAnnounceError
+  onAnnounceError,
+  interaction
 }: UseUnplacedCropPlacementParams) {
-  const [activeCropId, setActiveCropId] = useState<string | null>(null);
+  const { state, dispatch } = useSharedInteraction(
+    interaction,
+    RESTING_BRUSH_STATE
+  );
+  const activeCropId = placeOneWorkOf(state)?.cropId ?? null;
   const [preview, setPreview] = useState<LayoutPlacementPreview | null>(null);
   const [pointerLocal, setPointerLocal] = useState<Point | null>(null);
 
@@ -95,17 +108,22 @@ export function useUnplacedCropPlacement({
       const crop = findCropById(effectiveUnplacedByBed, cropId);
       const bed = beds.find((candidate) => candidate.id === crop?.bedId);
       if (!crop || !bed) return;
-      setActiveCropId(cropId);
+      dispatch({
+        type: INTERACTION_EVENTS.placeOneStarted,
+        bedId: bed.id,
+        cropId
+      });
+      setPointerLocal(null);
       setPreview(previewAt(bed, { x: bed.width / 2, y: bed.height / 2 }, crop));
     },
-    [beds, effectiveUnplacedByBed, previewAt]
+    [beds, effectiveUnplacedByBed, previewAt, dispatch]
   );
 
   const cancel = useCallback(() => {
-    setActiveCropId(null);
+    dispatch({ type: INTERACTION_EVENTS.placementEnded });
     setPreview(null);
     setPointerLocal(null);
-  }, []);
+  }, [dispatch]);
 
   const localIn = useCallback(
     (global: Point): Point | null => {

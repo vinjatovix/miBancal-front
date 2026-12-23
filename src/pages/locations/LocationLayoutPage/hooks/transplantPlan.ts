@@ -24,7 +24,14 @@ export interface TransplantPlan {
   readonly tooMany: boolean;
 }
 
-export type TransplantBlock = 'empty' | 'unsaved' | 'noCandidates';
+export const TRANSPLANT_BLOCKS = {
+  empty: 'empty',
+  unsaved: 'unsaved',
+  noCandidates: 'noCandidates'
+} as const;
+
+export type TransplantBlock =
+  (typeof TRANSPLANT_BLOCKS)[keyof typeof TRANSPLANT_BLOCKS];
 
 function isCandidate(crop: UnplacedCrop, today: string): boolean {
   return (
@@ -79,8 +86,8 @@ export function transplantBlock(
   plan: TransplantPlan,
   hasUnsavedChanges: boolean
 ): TransplantBlock | null {
-  if (selectedCount === 0) return 'empty';
-  if (hasUnsavedChanges) return 'unsaved';
-  if (plan.items.length === 0) return 'noCandidates';
+  if (selectedCount === 0) return TRANSPLANT_BLOCKS.empty;
+  if (hasUnsavedChanges) return TRANSPLANT_BLOCKS.unsaved;
+  if (plan.items.length === 0) return TRANSPLANT_BLOCKS.noCandidates;
   return null;
 }

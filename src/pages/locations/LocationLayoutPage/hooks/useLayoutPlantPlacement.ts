@@ -13,11 +13,12 @@ import type {
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
-import { chosenPlantOf } from './interaction/interactionView';
+import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
 import {
   useSharedInteraction,
   type LayoutInteraction
 } from './interaction/useLayoutInteraction';
+import { useSowingTaskControls } from './interaction/useSowingTaskControls';
 import { useSowingTool } from './interaction/useSowingTool';
 import { sowsOnePlantPerTap } from './sowingSurfaces';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
@@ -61,7 +62,7 @@ export function useLayoutPlantPlacement({
     sharedInteraction,
     RESTING_BRUSH_STATE
   );
-  const { toolMode, setToolMode } = useSowingTool(interaction);
+  const { toolMode, setToolMode: chooseTool } = useSowingTool(interaction);
 
   const bedsById = useMemo(() => new Map(beds.map((b) => [b.id, b])), [beds]);
 
@@ -109,7 +110,8 @@ export function useLayoutPlantPlacement({
     addCrops: history.addCrops,
     onAnnounceError: announceError,
     cropsByBed: effectiveCropsByBed,
-    plantId: chosenPlantOf(interaction.state)?.id ?? null
+    plantId: chosenPlantOf(interaction.state)?.id ?? null,
+    draggedPlantId: draggedPlantOf(interaction.state)?.id ?? null
   });
 
   const palette = useLayoutPalettePlacement({
@@ -145,7 +147,8 @@ export function useLayoutPlantPlacement({
     moveHole: history.moveHole,
     setPreview: palette.setPreview,
     onSelectSingleCrop: marquee.selectSingleCrop,
-    onAnnounceError: announceError
+    onAnnounceError: announceError,
+    interaction
   });
 
   const cursor = useLayoutCursorPreview(
@@ -153,25 +156,21 @@ export function useLayoutPlantPlacement({
     { brush, palette, holeSowing, marquee }
   );
 
-  const { preview: palettePreview } = palette;
-  const { draggingCropId } = cropDrag;
-  const { groupMovePreview } = marquee;
+  const { setToolMode, endTasks } = useSowingTaskControls({
+    interaction,
+    chooseTool,
+    cancelCropPress: cropDrag.resetCropDrag
+  });
 
-  const { activePlant } = palette;
-  const {
-    isDrawing: isBrushDrawing,
-    strokeBedId: brushStrokeBedId,
-    candidates: brushCandidates
-  } = brush;
   const { associationCropsByBed } = useAssociationPreviewCrops({
     effectiveCropsByBed,
-    draggingCropId,
-    palettePreview,
-    groupMovePreview,
-    activePlant,
-    isBrushDrawing,
-    brushStrokeBedId,
-    brushCandidates,
+    draggingCropId: cropDrag.draggingCropId,
+    palettePreview: palette.preview,
+    groupMovePreview: marquee.groupMovePreview,
+    activePlant: palette.activePlant,
+    isBrushDrawing: brush.isDrawing,
+    brushStrokeBedId: brush.strokeBedId,
+    brushCandidates: brush.candidates,
     cursorPreview: cursor.preview
   });
 
@@ -192,13 +191,12 @@ export function useLayoutPlantPlacement({
   );
 
   const reset = useCallback(() => {
+    endTasks();
     palette.resetPalette();
-    cropDrag.resetCropDrag();
     marquee.clearSelection();
-    brush.cancelStroke();
     holeSowing.reset();
     cursor.clear();
-  }, [palette, cropDrag, marquee, brush, holeSowing, cursor]);
+  }, [endTasks, palette, marquee, holeSowing, cursor]);
 
   const seedLotCorrection = useSeedLotCorrection({
     effectiveCropsByBed,
@@ -254,6 +252,7 @@ export function useLayoutPlantPlacement({
     selectPalettePlant,
     cancelPalettePlant: palette.cancelPalettePlant,
     dragPalettePlant: palette.dragPalettePlant,
+    endPaletteDrag: palette.endPaletteDrag,
     updateDropPreview: palette.updateDropPreview,
     clearPreview: palette.clearPreview,
     dropPlant: palette.dropPlant,
@@ -273,6 +272,7 @@ export function useLayoutPlantPlacement({
     beginCropDrag: cropDrag.beginCropDrag,
     moveCropDrag: cropDrag.moveCropDrag,
     endCropDrag: cropDrag.endCropDrag,
+    cancelCropPress: cropDrag.resetCropDrag,
     seedLotCorrection,
     cursor,
     reset

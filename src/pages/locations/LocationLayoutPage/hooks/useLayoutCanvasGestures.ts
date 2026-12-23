@@ -9,6 +9,8 @@ import {
   type PlantingToolMode,
   type PointerHover
 } from '../../../../types/PlantInstance/brushSelectionTypes';
+import { draggedPlantOf } from './interaction/interactionView';
+import type { LayoutInteractionState } from './interaction/layoutInteractionTypes';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
 
@@ -38,6 +40,8 @@ export interface CanvasGestureProps {
   readonly onCropDragMove: (global: Point) => void;
   readonly onCropDragEnd: () => void;
   readonly onPlacementTap: () => void;
+  readonly onPlacementDragOver: () => void;
+  readonly onPlacementDrop: () => void;
   readonly onMarqueePointerDown: () => void;
   readonly onMarqueePointerMove: () => void;
   readonly onMarqueePointerUp: () => void;
@@ -73,10 +77,26 @@ function transplantGesture(surfaces: LayoutViewSurfaces): PointGesture | null {
   };
 }
 
+type CatalogDropProps = Pick<
+  CanvasGestureProps,
+  'onPlacementDragOver' | 'onPlacementDrop'
+>;
+
+const NO_CATALOG_DROP: CatalogDropProps = {
+  onPlacementDragOver: IGNORE,
+  onPlacementDrop: IGNORE
+};
+
+function catalogDropProps(
+  state: LayoutInteractionState | undefined
+): Partial<CatalogDropProps> {
+  return state && !draggedPlantOf(state) ? NO_CATALOG_DROP : {};
+}
+
 function gestureProps(
   gesture: PointGesture,
   clearCursor: () => void
-): CanvasGestureProps {
+): Omit<CanvasGestureProps, keyof CatalogDropProps> {
   return {
     toolMode: PLANTING_TOOLS.brush,
     selectedId: gesture.bedId,
@@ -122,7 +142,8 @@ export interface LayoutCanvasGestures extends Partial<CanvasGestureProps> {
 export function useLayoutCanvasGestures(
   surfaces: LayoutViewSurfaces | undefined,
   cropsByBed: CropsByBed | undefined,
-  clearCursor: () => void
+  clearCursor: () => void,
+  state?: LayoutInteractionState
 ): LayoutCanvasGestures {
   const transplant = surfaces?.transplant;
   const isPlacing = transplant?.isPlacing ?? false;
@@ -136,6 +157,7 @@ export function useLayoutCanvasGestures(
   }, [cropsByBed, isPlacing, items]);
   if (!surfaces) {
     return {
+      ...catalogDropProps(state),
       cropsByBed,
       transplantPlacement: null,
       isTransplantPlacing: false
@@ -143,6 +165,7 @@ export function useLayoutCanvasGestures(
   }
   const gesture = transplantGesture(surfaces) ?? unplacedGesture(surfaces);
   return {
+    ...catalogDropProps(state),
     ...(gesture ? gestureProps(gesture, clearCursor) : {}),
     cropsByBed: markedCrops,
     transplantPlacement: transplant?.layer ?? null,

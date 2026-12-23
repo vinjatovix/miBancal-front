@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import type {
-  DraftPlacement,
-  GreenhouseMeta,
-  ResolvedBed,
-  ResolvedGreenhouse
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES,
+  type DraftPlacement,
+  type GreenhouseMeta,
+  type ResolvedBed,
+  type ResolvedGreenhouse
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import { findBedAtPoint } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
@@ -13,6 +15,7 @@ import {
   GRID_SPACING_CM
 } from '../../../../components/beds/layout/utils/snapConfig';
 import { t } from '../../../../i18n/core/t';
+import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import {
   capturedBeds,
@@ -22,14 +25,29 @@ import {
 import { findGreenhousePlacement } from '../../../../shared/utils/greenhouse/findGreenhousePlacement';
 import { greenhouseToPlacement } from '../../../../shared/utils/greenhouse/greenhousePlacement';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
-import { samePlacement } from './placementEquality';
+import { ITEM_GESTURES } from './interaction/gestureTypes';
+import { itemDragOf } from './interaction/interactionView';
+import { restingState } from './interaction/layoutInteractionReducer';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
+import { entriesOf, hasMoved, toMoves } from './greenhouseMoves';
 import {
   bedsToTurn,
   gestureAfterTurn,
   type RotationGesture
 } from './rotationGesture';
+import { GREENHOUSE_SHAPE } from './layoutDraftOverlaps';
 import type { PlacementEntry } from './useLayoutDraft';
-import type { EditAction, PlacementMove } from './useLayoutEditHistory';
+import {
+  EDIT_ACTIONS,
+  type EditAction,
+  type PlacementMove
+} from './useLayoutEditHistory';
+
+const POSITIONING = restingState(LAYOUT_MODES.position);
 
 export interface UseGreenhouseEditingParams {
   readonly placedBeds: readonly ResolvedBed[];
@@ -42,6 +60,7 @@ export interface UseGreenhouseEditingParams {
   readonly currentPlacement: (id: string) => DraftPlacement;
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly pushHistory: (action: EditAction) => void;
+  readonly interaction?: LayoutInteraction;
 }
 
 export interface GreenhouseEditing {
@@ -61,39 +80,14 @@ interface DragSession {
   latest: readonly PlacementEntry[];
 }
 
-function entryOf(
-  item: { readonly id: string; readonly rotation: number },
-  position: BedPosition | null
-): PlacementEntry {
-  return { id: item.id, placement: { position, rotation: item.rotation } };
-}
-
-function entriesOf(
-  greenhouse: ResolvedGreenhouse,
-  carried: readonly ResolvedBed[]
-): readonly PlacementEntry[] {
-  return [greenhouse, ...carried].map((item) => entryOf(item, item.position));
-}
-
-function toMoves(
-  from: readonly PlacementEntry[],
-  to: readonly PlacementEntry[]
-): readonly PlacementMove[] {
-  return from.map((entry, index) => ({
-    id: entry.id,
-    from: entry.placement,
-    to: (to[index] ?? entry).placement
-  }));
-}
-
-function hasMoved(moves: readonly PlacementMove[]): boolean {
-  return moves.some(({ from, to }) => !samePlacement(from, to));
-}
-
 export function useGreenhouseEditing(
   params: UseGreenhouseEditingParams
 ): GreenhouseEditing {
   const toast = useToastActions();
+  const { getState, dispatch } = useSharedInteraction(
+    params.interaction,
+    POSITIONING
+  );
   const paramsRef = useRef(params);
   useEffect(() => {
     paramsRef.current = params;
@@ -108,57 +102,72 @@ export function useGreenhouseEditing(
     if (!hasMoved(moves)) return;
     const { placeMany, pushHistory } = paramsRef.current;
     placeMany(moves.map(({ id, to }) => ({ id, placement: to })));
-    pushHistory({ type: 'move-group', moves });
+    pushHistory({ type: EDIT_ACTIONS.moveGroup, moves });
   }, []);
 
-  const startDrag = useCallback((id: string) => {
-    const { placedGreenhouses, placedBeds } = paramsRef.current;
-    const greenhouse = placedGreenhouses.find((item) => item.id === id);
-    if (!greenhouse) return;
-    const carried = capturedBeds(greenhouse, placedBeds);
-    sessionRef.current = {
-      greenhouse,
-      carried,
-      raw: greenhouse.position,
-      latest: entriesOf(greenhouse, carried)
-    };
-    paramsRef.current.selectGreenhouse(id);
-  }, []);
+  const startDrag = useCallback(
+    (id: string) => {
+      const { placedGreenhouses, placedBeds } = paramsRef.current;
+      const greenhouse = placedGreenhouses.find((item) => item.id === id);
+      if (!greenhouse) return;
+      const carried = capturedBeds(greenhouse, placedBeds);
+      sessionRef.current = {
+        greenhouse,
+        carried,
+        raw: greenhouse.position,
+        latest: entriesOf(greenhouse, carried)
+      };
+      dispatch({
+        type: INTERACTION_EVENTS.itemGestureStarted,
+        item: { kind: ITEM_KINDS.greenhouse, id },
+        gesture: {
+          kind: ITEM_GESTURES.itemDrag,
+          from: entriesOf(greenhouse, carried)
+        }
+      });
+      paramsRef.current.selectGreenhouse(id);
+    },
+    [dispatch]
+  );
 
-  const dragTo = useCallback((dx: number, dy: number) => {
-    const session = sessionRef.current;
-    if (!session) return;
-    const { greenhouse, carried } = session;
-    session.raw = { x: session.raw.x + dx, y: session.raw.y + dy };
-    const { position } = applySnap(
-      greenhouseToPlacement({ ...greenhouse, position: session.raw }),
-      [],
-      {
-        enabled: false,
-        gridSpacing: paramsRef.current.gridSnapEnabled
-          ? GRID_SPACING_CM
-          : undefined
-      }
-    );
-    const moved = translateCarried(
-      carried,
-      position.x - greenhouse.position.x,
-      position.y - greenhouse.position.y
-    );
-    session.latest = entriesOf({ ...greenhouse, position }, moved);
-    paramsRef.current.placeMany(session.latest);
-  }, []);
+  const dragTo = useCallback(
+    (dx: number, dy: number) => {
+      const session = sessionRef.current;
+      if (!session || !itemDragOf(getState(), ITEM_KINDS.greenhouse)) return;
+      const { greenhouse, carried } = session;
+      session.raw = { x: session.raw.x + dx, y: session.raw.y + dy };
+      const { position } = applySnap(
+        greenhouseToPlacement({ ...greenhouse, position: session.raw }),
+        [],
+        {
+          enabled: false,
+          gridSpacing: paramsRef.current.gridSnapEnabled
+            ? GRID_SPACING_CM
+            : undefined
+        }
+      );
+      const moved = translateCarried(
+        carried,
+        position.x - greenhouse.position.x,
+        position.y - greenhouse.position.y
+      );
+      session.latest = entriesOf({ ...greenhouse, position }, moved);
+      paramsRef.current.placeMany(session.latest);
+    },
+    [getState]
+  );
 
   const endDrag = useCallback(() => {
     const session = sessionRef.current;
     sessionRef.current = null;
-    if (!session) return;
-    const from = entriesOf(session.greenhouse, session.carried);
-    const moves = toMoves(from, session.latest);
+    const drag = itemDragOf(getState(), ITEM_KINDS.greenhouse);
+    if (!session || !drag) return;
+    dispatch({ type: INTERACTION_EVENTS.itemGestureEnded });
+    const moves = toMoves(drag.from, session.latest);
     if (hasMoved(moves)) {
-      paramsRef.current.pushHistory({ type: 'move-group', moves });
+      paramsRef.current.pushHistory({ type: EDIT_ACTIONS.moveGroup, moves });
     }
-  }, []);
+  }, [getState, dispatch]);
 
   const rotate = useCallback(
     (delta: number, id?: string) => {
@@ -224,7 +233,7 @@ export function useGreenhouseEditing(
       if (!position) {
         toast.showToast({
           message: t('bed.layout.greenhouse.no_room', { name: meta.name }),
-          variant: 'warning'
+          variant: TOAST_VARIANTS.warning
         });
         return;
       }
@@ -237,10 +246,7 @@ export function useGreenhouseEditing(
   const surfaceTap = useCallback((point: Point) => {
     const { placedGreenhouses, selectGreenhouse } = paramsRef.current;
     const hit = findBedAtPoint(
-      placedGreenhouses.map((item) => ({
-        ...item,
-        shape: { kind: 'rectangle' as const }
-      })),
+      placedGreenhouses.map((item) => ({ ...item, shape: GREENHOUSE_SHAPE })),
       point
     );
     selectGreenhouse(hit?.id ?? null);

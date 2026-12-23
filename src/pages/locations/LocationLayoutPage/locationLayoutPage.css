@@ -283,6 +283,12 @@
   background-color: var(--color-bg-hover);
 }
 
+.layout-catalog-reopen__cancel:disabled {
+  cursor: not-allowed;
+  background-color: transparent;
+  color: var(--color-on-disabled);
+}
+
 .location-layout-page__toolbar {
   position: sticky;
   top: var(--app-header-height);

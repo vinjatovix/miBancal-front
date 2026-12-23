@@ -26,6 +26,7 @@ export interface UnplacedCropsPanelProps {
   readonly onPlace: (cropId: string) => void;
   readonly placingCropId?: string | null;
   readonly placeDisabled?: boolean;
+  readonly selectDisabled?: boolean;
 }
 
 export default function UnplacedCropsPanel({
@@ -34,7 +35,8 @@ export default function UnplacedCropsPanel({
   onSelect,
   onPlace,
   placingCropId = null,
-  placeDisabled = false
+  placeDisabled = false,
+  selectDisabled = false
 }: UnplacedCropsPanelProps): JSX.Element | null {
   const titleId = useId();
   const visibleGroups = groups.filter((group) => group.crops.length > 0);
@@ -62,6 +64,7 @@ export default function UnplacedCropsPanel({
                     type="button"
                     className="unplaced-crops-panel__button"
                     aria-pressed={selectedIds.has(crop.id)}
+                    disabled={selectDisabled}
                     onClick={() => onSelect(crop.id)}
                   >
                     {t('transplant.unplaced.select', { plant: crop.plantName })}

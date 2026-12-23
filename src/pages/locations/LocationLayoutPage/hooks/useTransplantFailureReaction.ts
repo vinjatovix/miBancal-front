@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useToast } from '../../../../shared/toast/useToast';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { findCrop, type SaveConflictMark } from './layoutSaveFailure';
-import type { TransplantFailure } from './transplantFailure';
+import {
+  TRANSPLANT_FAILURES,
+  type TransplantFailure
+} from './transplantFailure';
 import { transplantFailureFeedback } from './transplantFailureFeedback';
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
@@ -73,9 +76,11 @@ export function useTransplantFailureReaction({
 
   return useCallback(
     (failure: TransplantFailure, destinationId: string) => {
-      if (failure.kind === 'destinationGone') removeDestination(destinationId);
-      if (failure.kind === 'notLiving') markNotLiving(failure.cropId);
-      if (failure.kind !== 'invalidDay') {
+      if (failure.kind === TRANSPLANT_FAILURES.destinationGone)
+        removeDestination(destinationId);
+      if (failure.kind === TRANSPLANT_FAILURES.notLiving)
+        markNotLiving(failure.cropId);
+      if (failure.kind !== TRANSPLANT_FAILURES.invalidDay) {
         showToast(transplantFailureFeedback(failure));
       }
     },

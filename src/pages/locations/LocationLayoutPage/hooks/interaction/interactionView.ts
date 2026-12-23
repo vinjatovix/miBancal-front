@@ -1,18 +1,98 @@
-import { LAYOUT_MODES } from '../../../../../components/beds/layout/utils/layoutTypes';
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES,
+  type ItemKind
+} from '../../../../../components/beds/layout/utils/layoutTypes';
 import { PLANTING_TOOLS } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
-import type { LayoutInteractionState } from './layoutInteractionTypes';
-import { NO_SELECTED_CROPS } from './sowingTransitions';
+import { TRANSPLANT_PHASES, type TransplantPhase } from '../transplantSession';
+import type { PlacementEntry } from '../useLayoutDraft';
+import {
+  ITEM_GESTURES,
+  SOWING_GESTURES,
+  type ItemGesture,
+  type SowingGesture
+} from './gestureTypes';
+import {
+  SOWING_TASKS,
+  type LayoutInteractionState,
+  type LayoutItem,
+  type PlaceOneWork,
+  type SowingWork,
+  type TransplantStage
+} from './layoutInteractionTypes';
+import { gestureOf, NO_SELECTED_CROPS, plantOf } from './sowingWork';
 
-export interface PlacingFlags {
-  readonly isPlacingUnplaced: boolean;
-  readonly isPlacingTransplant: boolean;
+type MaybeState = LayoutInteractionState | undefined;
+
+function workOf(state: MaybeState): SowingWork | null {
+  return state?.activity.mode === LAYOUT_MODES.plants
+    ? state.activity.work
+    : null;
 }
 
-export function chosenPlantOf({
-  activity
-}: LayoutInteractionState): PlantListItem | null {
-  return activity.mode === LAYOUT_MODES.plants ? activity.work.plant : null;
+export function chosenPlantOf(
+  state: LayoutInteractionState
+): PlantListItem | null {
+  const work = workOf(state);
+  return work && plantOf(work);
+}
+
+export interface ItemDragView {
+  readonly id: string;
+  readonly from: readonly PlacementEntry[];
+}
+
+export function itemGestureOf(state: MaybeState): ItemGesture | null {
+  return state?.activity.mode === LAYOUT_MODES.position
+    ? state.activity.gesture
+    : null;
+}
+
+export function itemDragOf(
+  state: LayoutInteractionState,
+  kind: LayoutItem['kind']
+): ItemDragView | null {
+  const { item } = state;
+  const gesture = itemGestureOf(state);
+  return item.kind === kind && gesture?.kind === ITEM_GESTURES.itemDrag
+    ? { id: item.id, from: gesture.from }
+    : null;
+}
+
+export function draggedPlantOf(state: MaybeState): PlantListItem | null {
+  const work = workOf(state);
+  return work?.kind === SOWING_TASKS.catalogDrag ? work.dragged : null;
+}
+
+export function showsDropPreview(state: MaybeState): boolean {
+  return (
+    draggedPlantOf(state) !== null ||
+    sowingGestureOf(state)?.kind === SOWING_GESTURES.cropDrag
+  );
+}
+
+export function resolveItemDrag(state: MaybeState): ItemKind | undefined {
+  if (!state) return undefined;
+  const gesture = itemGestureOf(state);
+  return gesture?.kind === ITEM_GESTURES.itemDrag
+    ? state.item.kind
+    : ITEM_KINDS.none;
+}
+
+export function placeOneWorkOf(state: MaybeState): PlaceOneWork | null {
+  const work = workOf(state);
+  return work?.kind === SOWING_TASKS.placeOne ? work : null;
+}
+
+export function transplantStageOf(state: MaybeState): TransplantStage | null {
+  const work = workOf(state);
+  return work?.kind === SOWING_TASKS.transplant ? work.stage : null;
+}
+
+export function sowingGestureOf(state: MaybeState): SowingGesture | null {
+  const work = workOf(state);
+  return work && gestureOf(work);
 }
 
 export function selectedCropIdsOf({
@@ -23,18 +103,58 @@ export function selectedCropIdsOf({
     : NO_SELECTED_CROPS;
 }
 
-function isReadyToSow({ activity }: LayoutInteractionState): boolean {
-  return (
-    activity.mode === LAYOUT_MODES.plants &&
-    activity.work.kind !== PLANTING_TOOLS.select &&
-    activity.work.plant !== null
-  );
+const PLACING_PHASES: ReadonlySet<TransplantPhase> = new Set([
+  TRANSPLANT_PHASES.placing,
+  TRANSPLANT_PHASES.submitting
+]);
+
+function isPlacingOne(state: MaybeState): boolean {
+  return placeOneWorkOf(state) !== null;
 }
 
-export function areAssociationLinesTransparent(
-  state: LayoutInteractionState | undefined,
-  { isPlacingUnplaced, isPlacingTransplant }: PlacingFlags
-): boolean {
-  if (isPlacingUnplaced || isPlacingTransplant) return true;
-  return state !== undefined && isReadyToSow(state);
+function isTransplanting(state: MaybeState): boolean {
+  return transplantStageOf(state) !== null;
+}
+
+function isTransplantOnPlan(state: MaybeState): boolean {
+  const stage = transplantStageOf(state);
+  return stage !== null && PLACING_PHASES.has(stage.phase);
+}
+
+export function areModesLocked(state: MaybeState): boolean {
+  return isTransplanting(state);
+}
+
+export function areToolsLocked(state: MaybeState): boolean {
+  return isPlacingOne(state) || isTransplanting(state);
+}
+
+export function isCatalogLocked(state: MaybeState): boolean {
+  return isTransplanting(state);
+}
+
+export function isCropSelectLocked(state: MaybeState): boolean {
+  return isPlacingOne(state) || isTransplantOnPlan(state);
+}
+
+export function isPlacingLocked(state: MaybeState): boolean {
+  return isTransplanting(state);
+}
+
+export function isHoleCardLocked(state: MaybeState): boolean {
+  return isPlacingOne(state) || isTransplanting(state);
+}
+
+function isReadyToSow(state: MaybeState): boolean {
+  const work = workOf(state);
+  const sows =
+    work?.kind === PLANTING_TOOLS.brush ||
+    work?.kind === PLANTING_TOOLS.plantSingle;
+  return sows && work.plant !== null;
+}
+
+export function areAssociationLinesTransparent(state: MaybeState): boolean {
+  return (
+    isReadyToSow(state) || isPlacingOne(state) || isTransplantOnPlan(state)
+  );
 }

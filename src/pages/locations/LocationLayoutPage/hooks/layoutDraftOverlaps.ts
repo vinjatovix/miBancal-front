@@ -1,12 +1,13 @@
 import type { PlacementSnapshot } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type {
-  DraftPlacement,
-  GreenhouseMeta,
-  ResolvedBed
+import {
+  ITEM_KINDS,
+  type DraftPlacement,
+  type GreenhouseMeta,
+  type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { effectiveRotation } from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import { findOverlappingBedIds } from '../../../../shared/utils/bedShape/footprintOverlap';
-import type { BedShape } from '../../../../types/Bed/BedShape';
+import { BED_SHAPE_KINDS, type BedShape } from '../../../../types/Bed/BedShape';
 import type {
   LayoutPlacementItem,
   LocationLayoutResponse,
@@ -16,6 +17,7 @@ import type { BedMeta } from './layoutBedMetas';
 import { samePosition } from './placementEquality';
 import { serverPlacementLookup } from './useLayoutDraft';
 import type { LayoutSaveRequest } from './useLayoutSaveMutation';
+import { type LayoutItem } from './interaction/layoutInteractionTypes';
 
 export function findDraftOverlaps(
   placedBeds: readonly ResolvedBed[]
@@ -35,11 +37,13 @@ export function findDraftOverlaps(
 type ShapeOf = (id: string) => BedShape | null;
 
 interface ChangedItem {
-  readonly kind: 'beds' | 'greenhouses';
+  readonly kind: LayoutItem['kind'];
   readonly item: LayoutPlacementItem;
 }
 
-const GREENHOUSE_SHAPE: BedShape = { kind: 'rectangle' };
+export const GREENHOUSE_SHAPE: BedShape = {
+  kind: BED_SHAPE_KINDS.rectangle
+};
 
 function changedItem(
   id: string,
@@ -81,11 +85,20 @@ export function buildLayoutPlacements(
       const shape = shapeOf(id);
       const item = shape && changedItem(id, placement, shape, serverOf(id));
       if (!item) return [];
-      return [{ kind: greenhouseMetas.has(id) ? 'greenhouses' : 'beds', item }];
+      return [
+        {
+          kind: greenhouseMetas.has(id)
+            ? ITEM_KINDS.greenhouse
+            : ITEM_KINDS.bed,
+          item
+        }
+      ];
     }
   );
-  const beds = changes.filter((change) => change.kind === 'beds');
-  const greenhouses = changes.filter((change) => change.kind === 'greenhouses');
+  const beds = changes.filter((change) => change.kind === ITEM_KINDS.bed);
+  const greenhouses = changes.filter(
+    (change) => change.kind === ITEM_KINDS.greenhouse
+  );
   if (changes.length === 0) return null;
   return {
     ...(beds.length > 0 ? { beds: beds.map((change) => change.item) } : {}),

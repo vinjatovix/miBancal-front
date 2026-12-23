@@ -21,7 +21,10 @@ import {
   evaluateGroupMovement,
   findCropsInMarquee
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
-import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection';
+import {
+  expandToHoles,
+  groupsByHole
+} from '../../../../shared/utils/sowingHole/holeSelection';
 import { planHoleMove } from './holeGroupMove';
 import { computeHoleDuplicates } from './holeDuplicatePlacements';
 import { computeDuplicatePlacements } from './layoutDuplicatePlacements';
@@ -29,15 +32,27 @@ import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import type { CropMoveInput } from './useLayoutPlantingHistory';
 
 export function computeDragDisplacement(
-  drag: GroupDragState,
+  bed: ResolvedBed,
+  startLocal: Coordinates,
   global: Point
 ): Coordinates {
-  const local = globalToBedLocal(drag.bed, global);
-  return {
-    x: local.x - drag.startLocal.x,
-    y: local.y - drag.startLocal.y
-  };
+  const local = globalToBedLocal(bed, global);
+  return { x: local.x - startLocal.x, y: local.y - startLocal.y };
 }
+
+export const PRESS_TARGETS = {
+  drag: 'drag',
+  marquee: 'marquee',
+  clear: 'clear'
+} as const;
+
+export type PressTarget =
+  | {
+      readonly kind: typeof PRESS_TARGETS.drag | typeof PRESS_TARGETS.marquee;
+      readonly bed: ResolvedBed;
+      readonly local: Point;
+    }
+  | { readonly kind: typeof PRESS_TARGETS.clear };
 
 export function computeMarqueeSelectedIds({
   startPoint,
@@ -104,28 +119,20 @@ export function evaluatePointerDownTarget({
   readonly beds: readonly ResolvedBed[];
   readonly activeBedId: string | null;
   readonly global: Point;
-}):
-  | { readonly kind: 'drag'; readonly drag: GroupDragState }
-  | {
-      readonly kind: 'marquee';
-      readonly bed: ResolvedBed;
-      readonly local: Point;
-    }
-  | { readonly kind: 'clear' }
-  | null {
+}): PressTarget | null {
   if (!isEnabled) return null;
   if (!shiftKey && baseBoundingBox && selectionBed) {
     const local = globalToBedLocal(selectionBed, global);
     if (isPointInsideBoundingBox(local, baseBoundingBox)) {
-      return { kind: 'drag', drag: { bed: selectionBed, startLocal: local } };
+      return { kind: PRESS_TARGETS.drag, bed: selectionBed, local };
     }
   }
   const targetBed = resolveTargetBed(beds, activeBedId, global);
   if (!targetBed) {
-    return shiftKey ? null : { kind: 'clear' };
+    return shiftKey ? null : { kind: PRESS_TARGETS.clear };
   }
   const local = globalToBedLocal(targetBed, global);
-  return { kind: 'marquee', bed: targetBed, local };
+  return { kind: PRESS_TARGETS.marquee, bed: targetBed, local };
 }
 
 export function isPointInsideBoundingBox(
@@ -200,15 +207,9 @@ export function buildGroupMovePreview({
   return { bedId: selectionBed.id, items };
 }
 
-export interface GroupDragState {
-  readonly bed: ResolvedBed;
-  readonly startLocal: Coordinates;
-  readonly cropIds?: ReadonlySet<string>;
-}
-
 export interface CommitGroupDragOptions {
-  readonly drag: GroupDragState | null;
-  readonly displacement: Coordinates | null;
+  readonly bed: ResolvedBed;
+  readonly displacement: Coordinates;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly selectedCropIds: ReadonlySet<string>;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
@@ -217,7 +218,7 @@ export interface CommitGroupDragOptions {
 }
 
 export function commitGroupDrag({
-  drag,
+  bed,
   displacement,
   cropsByBed,
   selectedCropIds,
@@ -225,18 +226,12 @@ export function commitGroupDrag({
   moveHole,
   onAnnounceError
 }: CommitGroupDragOptions): void {
-  if (!drag) return;
-  if (!displacement || (displacement.x === 0 && displacement.y === 0)) return;
+  if (displacement.x === 0 && displacement.y === 0) return;
 
-  const bedCrops = cropsByBed.get(drag.bed.id) ?? [];
+  const bedCrops = cropsByBed.get(bed.id) ?? [];
 
-  if (drag.bed.bedType === 'seedbed') {
-    const plan = planHoleMove(
-      drag.bed,
-      bedCrops,
-      selectedCropIds,
-      displacement
-    );
+  if (groupsByHole(bed)) {
+    const plan = planHoleMove(bed, bedCrops, selectedCropIds, displacement);
     if (!plan.isValid) {
       onAnnounceError(t('bed.placement.group_move_conflict'));
       return;
@@ -254,7 +249,7 @@ export function commitGroupDrag({
     crops: bedCrops,
     selectedCropIds,
     displacementCm: displacement,
-    bedDimensions: { width: drag.bed.width, height: drag.bed.height }
+    bedDimensions: { width: bed.width, height: bed.height }
   });
   if (!evaluation.isValid) {
     onAnnounceError(t('bed.placement.group_move_conflict'));
@@ -312,7 +307,7 @@ export function duplicateSelectedCropsAction({
     const existing = cropsByBed.get(bedId) ?? [];
     const placements: LayoutCreateInput[] = [];
 
-    if (bed.bedType === 'seedbed') {
+    if (groupsByHole(bed)) {
       const holeTargets = bedTargets.filter((c) => Boolean(c.holeId));
       const looseTargets = bedTargets.filter((c) => !c.holeId);
       if (holeTargets.length > 0) {

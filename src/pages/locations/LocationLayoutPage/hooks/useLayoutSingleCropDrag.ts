@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
@@ -7,11 +7,31 @@ import {
   globalToBedLocal,
   isLocalPointInsideBed
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
-import { pointerKind } from '../../../../components/beds/layout/utils/pointerThreshold';
+import {
+  POINTER_KINDS,
+  pointerKind
+} from '../../../../components/beds/layout/utils/pointerThreshold';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { planHoleMove } from './holeGroupMove';
+import {
+  SOWING_GESTURES,
+  type CropDragGesture
+} from './interaction/gestureTypes';
+import {
+  selectedCropIdsOf,
+  sowingGestureOf
+} from './interaction/interactionView';
+import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
+import {
+  INTERACTION_EVENTS,
+  type LayoutInteractionState
+} from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 import {
   collisionAnnouncementKey,
   type StoredPlacementEvaluation
@@ -34,15 +54,21 @@ export interface UseLayoutSingleCropDragParams {
   readonly onSelectSingleCrop: (cropId: string) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly longPressMs?: number;
+  readonly interaction?: LayoutInteraction;
 }
 
 const DEFAULT_LONG_PRESS_MS = 300;
+
+function cropDragOf(state: LayoutInteractionState): CropDragGesture | null {
+  const gesture = sowingGestureOf(state);
+  return gesture?.kind === SOWING_GESTURES.cropDrag ? gesture : null;
+}
 
 function draggedPosition(
   bed: ResolvedBed,
   crop: CropPlacementItem,
   global: Point,
-  start?: Point
+  start: Point | null
 ): Coordinates {
   const local = globalToBedLocal(bed, global);
   if (!start) return local;
@@ -62,16 +88,14 @@ export function useLayoutSingleCropDrag({
   setPreview,
   onSelectSingleCrop,
   onAnnounceError,
-  longPressMs = DEFAULT_LONG_PRESS_MS
+  longPressMs = DEFAULT_LONG_PRESS_MS,
+  interaction
 }: UseLayoutSingleCropDragParams) {
-  const cropDragRef = useRef<{
-    readonly cropId: string;
-    readonly bedId: string;
-    readonly start?: Point;
-  } | null>(null);
-  const armedRef = useRef(false);
+  const { state, getState, dispatch } = useSharedInteraction(
+    interaction,
+    RESTING_BRUSH_STATE
+  );
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [draggingCropId, setDraggingCropId] = useState<string | null>(null);
 
   const clearLongPress = useCallback(() => {
     if (longPressTimerRef.current !== null) {
@@ -81,29 +105,42 @@ export function useLayoutSingleCropDrag({
   }, []);
 
   const beginCropDrag = useCallback(
-    (cropId: string, bedId: string, pointerType = 'mouse', start?: Point) => {
-      cropDragRef.current = { cropId, bedId, start };
-      onSelectSingleCrop(cropId);
+    (
+      cropId: string,
+      bedId: string,
+      pointerType: string = POINTER_KINDS.mouse,
+      start: Point | null = null
+    ) => {
+      const previousSelection = selectedCropIdsOf(getState());
+      const startDrag = () =>
+        dispatch({
+          type: INTERACTION_EVENTS.sowingGestureStarted,
+          gesture: {
+            kind: SOWING_GESTURES.cropDrag,
+            cropId,
+            bedId,
+            start,
+            previousSelection
+          }
+        });
       clearLongPress();
-      if (pointerKind(pointerType) === 'mouse') {
-        armedRef.current = true;
-        setDraggingCropId(cropId);
-        return;
+      if (pointerKind(pointerType) === POINTER_KINDS.mouse) {
+        startDrag();
+      } else {
+        longPressTimerRef.current = setTimeout(() => {
+          longPressTimerRef.current = null;
+          startDrag();
+        }, longPressMs);
       }
-      armedRef.current = false;
-      longPressTimerRef.current = setTimeout(() => {
-        longPressTimerRef.current = null;
-        armedRef.current = true;
-        setDraggingCropId(cropId);
-      }, longPressMs);
+      onSelectSingleCrop(cropId);
     },
-    [onSelectSingleCrop, clearLongPress, longPressMs]
+    [getState, dispatch, onSelectSingleCrop, clearLongPress, longPressMs]
   );
 
   const moveCropDrag = useCallback(
     (global: Point) => {
-      const drag = cropDragRef.current;
-      if (!drag || !armedRef.current) return;
+      const drag = cropDragOf(getState());
+      if (!drag) return;
       const bed = bedsById.get(drag.bedId);
       if (!bed) return;
       const crops = cropsByBed.get(bed.id) ?? [];
@@ -120,19 +157,17 @@ export function useLayoutSingleCropDrag({
         isOutOfBounds: evaluation.isOutOfBounds
       });
     },
-    [bedsById, cropsByBed, evaluateStored, setPreview]
+    [getState, bedsById, cropsByBed, evaluateStored, setPreview]
   );
 
   const endCropDrag = useCallback(
     (global: Point | null) => {
-      const drag = cropDragRef.current;
-      const wasArmed = armedRef.current;
+      const drag = cropDragOf(getState());
       clearLongPress();
-      armedRef.current = false;
-      cropDragRef.current = null;
-      setDraggingCropId(null);
       setPreview(null);
-      if (!drag || !global || !wasArmed) return;
+      if (!drag) return;
+      dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
+      if (!global) return;
       const bed = bedsById.get(drag.bedId);
       if (!bed) return;
       const crops = cropsByBed.get(bed.id) ?? [];
@@ -170,6 +205,8 @@ export function useLayoutSingleCropDrag({
       moveCrop(crop.id, local);
     },
     [
+      getState,
+      dispatch,
       bedsById,
       cropsByBed,
       evaluateStored,
@@ -183,10 +220,10 @@ export function useLayoutSingleCropDrag({
 
   const resetCropDrag = useCallback(() => {
     clearLongPress();
-    armedRef.current = false;
-    cropDragRef.current = null;
-    setDraggingCropId(null);
-  }, [clearLongPress]);
+    setPreview(null);
+    if (!cropDragOf(getState())) return;
+    dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
+  }, [clearLongPress, setPreview, getState, dispatch]);
 
   useEffect(() => clearLongPress, [clearLongPress]);
 
@@ -195,6 +232,6 @@ export function useLayoutSingleCropDrag({
     moveCropDrag,
     endCropDrag,
     resetCropDrag,
-    draggingCropId
+    draggingCropId: cropDragOf(state)?.cropId ?? null
   };
 }

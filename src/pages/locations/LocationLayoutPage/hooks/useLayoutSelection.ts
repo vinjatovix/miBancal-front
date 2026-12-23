@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react';
 
+import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   INTERACTION_EVENTS,
-  ITEM_KINDS,
   type ItemSelection
 } from './interaction/layoutInteractionTypes';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';

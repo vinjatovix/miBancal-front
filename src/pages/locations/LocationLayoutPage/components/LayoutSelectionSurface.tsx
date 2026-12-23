@@ -5,27 +5,37 @@ import type { ResolvedBed } from '../../../../components/beds/layout/utils/layou
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import '../../../../i18n/messages/transplant';
-import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
-import type { TransplantBlock } from '../hooks/transplantPlan';
+import {
+  SELECTION_REMINDER_BLOCKS,
+  type SelectionReminderBlock
+} from '../hooks/selectionReminderPlan';
+import {
+  TRANSPLANT_BLOCKS,
+  type TransplantBlock
+} from '../hooks/transplantPlan';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
 import TransplantPlacementBarContainer from './TransplantPlacementBarContainer';
 
-type ReminderBlock = Exclude<SelectionReminderBlock, 'empty'>;
+type ReminderBlock = Exclude<
+  SelectionReminderBlock,
+  typeof SELECTION_REMINDER_BLOCKS.empty
+>;
 const REMINDER_BLOCK_KEYS: Record<ReminderBlock, I18nKey> = {
-  severalBeds: 'bed.layout.reminder_blocked.severalBeds',
-  unsaved: 'bed.layout.reminder_blocked.unsaved',
-  notLiving: 'bed.layout.reminder_blocked.notLiving'
+  [SELECTION_REMINDER_BLOCKS.severalBeds]:
+    'bed.layout.reminder_blocked.severalBeds',
+  [SELECTION_REMINDER_BLOCKS.unsaved]: 'bed.layout.reminder_blocked.unsaved',
+  [SELECTION_REMINDER_BLOCKS.notLiving]: 'bed.layout.reminder_blocked.notLiving'
 };
 
 const TRANSPLANT_BLOCK_KEYS: Record<
-  Exclude<TransplantBlock, 'empty'>,
+  Exclude<TransplantBlock, typeof TRANSPLANT_BLOCKS.empty>,
   I18nKey
 > = {
-  unsaved: 'transplant.block.unsaved',
-  noCandidates: 'transplant.block.no_candidates'
+  [TRANSPLANT_BLOCKS.unsaved]: 'transplant.block.unsaved',
+  [TRANSPLANT_BLOCKS.noCandidates]: 'transplant.block.no_candidates'
 };
 
 export interface LayoutSelectionSurfaceProps {
@@ -33,13 +43,14 @@ export interface LayoutSelectionSurfaceProps {
   readonly beds: readonly ResolvedBed[];
   readonly showBar: boolean;
   readonly transplant?: LayoutTransplant;
+  readonly locked?: boolean;
 }
 
 function transplantBlockedReason(
   transplant: LayoutTransplant | undefined
 ): string | undefined {
   const block = transplant?.block;
-  return block && block !== 'empty'
+  return block && block !== TRANSPLANT_BLOCKS.empty
     ? t(TRANSPLANT_BLOCK_KEYS[block])
     : undefined;
 }
@@ -48,7 +59,8 @@ export default function LayoutSelectionSurface({
   placement,
   beds,
   showBar,
-  transplant
+  transplant,
+  locked = false
 }: LayoutSelectionSurfaceProps): JSX.Element {
   const selectionReminder = useLayoutSelectionReminder({
     selectedCrops: placement.actionCrops,
@@ -56,7 +68,7 @@ export default function LayoutSelectionSurface({
   });
   const { plan: reminderPlan } = selectionReminder;
   const reminderBlockedReason =
-    reminderPlan.ok || reminderPlan.reason === 'empty'
+    reminderPlan.ok || reminderPlan.reason === SELECTION_REMINDER_BLOCKS.empty
       ? undefined
       : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
 
@@ -72,7 +84,7 @@ export default function LayoutSelectionSurface({
           onDuplicate={() => placement.duplicateSelectedCrops()}
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
-          disabled={placement.isSaving}
+          disabled={placement.isSaving || locked}
           selectedCrops={placement.actionCrops.map((crop) => ({
             name: crop.commonName,
             status: crop.growthStatus

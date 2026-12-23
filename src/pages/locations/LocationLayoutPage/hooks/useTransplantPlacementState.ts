@@ -1,21 +1,19 @@
-import { useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useMemo } from 'react';
 
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { buildTransplantLayer } from './transplantLayerModel';
 import { transplantPlacementEdits } from './transplantPlacementEdits';
+import type { useTransplantStage } from './interaction/useTransplantStage';
 import {
   placedTargets,
   placementContextFor,
-  type TransplantPhase,
-  type TransplantSession
+  TRANSPLANT_PHASES
 } from './transplantSession';
 import { useTransplantPlacingGesture } from './useTransplantPlacingGesture';
 
 export interface UseTransplantPlacementStateParams {
-  readonly phase: TransplantPhase;
-  readonly session: TransplantSession | null;
-  readonly setSession: Dispatch<SetStateAction<TransplantSession | null>>;
+  readonly stage: ReturnType<typeof useTransplantStage>;
   readonly beds: readonly ResolvedBed[];
   readonly effectiveCropsByBed: ReadonlyMap<
     string,
@@ -24,26 +22,31 @@ export interface UseTransplantPlacementStateParams {
 }
 
 export function useTransplantPlacementState({
-  phase,
-  session,
-  setSession,
+  stage,
   beds,
   effectiveCropsByBed
 }: UseTransplantPlacementStateParams) {
+  const { phase, session } = stage;
   const context = useMemo(
     () => placementContextFor(session, beds, effectiveCropsByBed),
     [session, beds, effectiveCropsByBed]
   );
-  const edits = transplantPlacementEdits(context, setSession);
+  const edits = transplantPlacementEdits(context, stage.updateSession);
   const gesture = useTransplantPlacingGesture({
     beds,
-    destinationBedId: phase === 'placing' ? (context?.bed.id ?? null) : null,
+    destinationBedId:
+      phase === TRANSPLANT_PHASES.placing ? (context?.bed.id ?? null) : null,
     placed: placedTargets(session),
+    track: stage.track,
+    getTrack: stage.getTrack,
+    setTrack: stage.setTrack,
     onGesture: edits.place,
     onDragPlaced: edits.dragPlaced,
     onUnplace: edits.unplace
   });
-  const showsLayer = phase === 'placing' || phase === 'submitting';
+  const showsLayer =
+    phase === TRANSPLANT_PHASES.placing ||
+    phase === TRANSPLANT_PHASES.submitting;
 
   return {
     context,

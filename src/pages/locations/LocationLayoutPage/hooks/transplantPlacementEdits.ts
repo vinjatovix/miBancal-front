@@ -1,5 +1,3 @@
-import type { Dispatch, SetStateAction } from 'react';
-
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { TransplantGesture } from './transplantDistribution';
 import {
@@ -9,7 +7,7 @@ import {
   type TransplantPlacementContext,
   type TransplantPlacementState
 } from './transplantPlacementState';
-import type { TransplantSession } from './transplantSession';
+import type { SessionChange } from './interaction/useTransplantStage';
 
 type PlacementChange = (
   state: TransplantPlacementState,
@@ -18,15 +16,14 @@ type PlacementChange = (
 
 export function transplantPlacementEdits(
   context: TransplantPlacementContext | null,
-  setSession: Dispatch<SetStateAction<TransplantSession | null>>
+  changeSession: (change: SessionChange) => void
 ) {
   const update = (change: PlacementChange) => {
     if (!context) return;
-    setSession((current) =>
-      current
-        ? { ...current, placement: change(current.placement, context) }
-        : current
-    );
+    changeSession((current) => ({
+      ...current,
+      placement: change(current.placement, context)
+    }));
   };
   return {
     place: (gesture: TransplantGesture) =>
