@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { t } from '../../../../i18n/core/t';
 import {
   evaluateHoleSowing,
+  HOLE_SOWING_STATUSES,
   type HoleSowingStatus
 } from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
 import {
@@ -18,7 +19,7 @@ import type {
 import { usePlant } from '../../../plants/hooks/usePlant';
 
 function rejectionMessage(status: HoleSowingStatus): string {
-  return status === 'out-of-bounds'
+  return status === HOLE_SOWING_STATUSES.outOfBounds
     ? t('bed.placement.announce_out_of_bounds')
     : t('bed.placement.announce_collision');
 }
@@ -36,6 +37,7 @@ export interface UseHoleSowingOptions {
   ) => readonly string[];
   readonly onAnnounceError: (message: string) => void;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly plantId?: string | null;
 }
 
 export interface UseHoleSowingReturn {
@@ -59,12 +61,15 @@ export interface UseHoleSowingReturn {
 export function useHoleSowing({
   addCrops,
   onAnnounceError,
-  cropsByBed
+  cropsByBed,
+  plantId: sharedPlantId
 }: UseHoleSowingOptions): UseHoleSowingReturn {
-  const [chosenPlantId, setChosenPlantId] = useState<string | null>(null);
+  const [ownPlantId, setOwnPlantId] = useState<string | null>(null);
   const [customSeedsText, setCustomSeedsText] = useState<string | null>(null);
   const [seedLotId, setSeedLotId] = useState<string | null>(null);
 
+  const chosenPlantId =
+    sharedPlantId === undefined ? ownPlantId : sharedPlantId;
   const plantQuery = usePlant(chosenPlantId ?? undefined);
 
   const proposedCount = useMemo(() => {
@@ -79,7 +84,7 @@ export function useHoleSowing({
   const isLoading = Boolean(chosenPlantId) && plantQuery.isLoading;
 
   const choosePlant = useCallback((plantId: string | null) => {
-    setChosenPlantId(plantId);
+    setOwnPlantId(plantId);
     setCustomSeedsText(null);
     setSeedLotId(null);
   }, []);
@@ -105,7 +110,7 @@ export function useHoleSowing({
         parsedCount,
         cropsByBed.get(bed.id) ?? []
       );
-      if (status !== 'free') {
+      if (status !== HOLE_SOWING_STATUSES.free) {
         onAnnounceError(rejectionMessage(status));
         return null;
       }
@@ -129,7 +134,7 @@ export function useHoleSowing({
   );
 
   const reset = useCallback(() => {
-    setChosenPlantId(null);
+    setOwnPlantId(null);
     setCustomSeedsText(null);
     setSeedLotId(null);
   }, []);

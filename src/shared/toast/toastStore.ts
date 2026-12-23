@@ -1,4 +1,11 @@
-export type ToastVariant = 'error' | 'success' | 'warning' | 'info';
+export const TOAST_VARIANTS = {
+  error: 'error',
+  success: 'success',
+  warning: 'warning',
+  info: 'info'
+} as const;
+
+export type ToastVariant = (typeof TOAST_VARIANTS)[keyof typeof TOAST_VARIANTS];
 
 export interface ToastItem {
   readonly id: string;
@@ -45,9 +52,9 @@ class ReactiveToastStore implements ToastStore {
 
   public addToast = (input: ToastInput): string => {
     const id = input.id ?? crypto.randomUUID();
-    const variant = input.variant ?? 'error';
+    const variant = input.variant ?? TOAST_VARIANTS.error;
     const defaultDuration =
-      variant === 'success' ? DEFAULT_SUCCESS_TOAST_DURATION : 0;
+      variant === TOAST_VARIANTS.success ? DEFAULT_SUCCESS_TOAST_DURATION : 0;
     const duration = input.duration ?? defaultDuration;
     const createdAt = Date.now();
 

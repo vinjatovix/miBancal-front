@@ -5,19 +5,24 @@ import LayoutFloatingToolDock from '../../../../components/beds/layout/LayoutFlo
 import LayoutSaveBar from '../../../../components/beds/layout/LayoutSaveBar';
 import LayoutScaleBar from '../../../../components/beds/layout/LayoutScaleBar';
 import LocationLayoutCanvas from '../../../../components/beds/layout/LocationLayoutCanvas';
+import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { t } from '../../../../i18n/core/t';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
+import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type {
-  ActiveAssociationLink,
-  AssociationFilterMode
+import {
+  ASSOCIATION_FILTER_MODES,
+  type ActiveAssociationLink,
+  type AssociationFilterMode
 } from '../../../../components/beds/associations/types/cropAssociationTypes';
 import {
   useGreenhouseCanvasProps,
   type GreenhouseDialogOpeners
 } from '../hooks/useGreenhouseCanvasProps';
+import { areAssociationLinesTransparent } from '../hooks/interaction/interactionView';
+import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import { useLayoutCanvasGestures } from '../hooks/useLayoutCanvasGestures';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
@@ -26,6 +31,7 @@ import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityCo
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 
 export interface LocationLayoutWorkspaceProps {
+  readonly interaction?: LayoutInteraction;
   readonly editor: LayoutEditor;
   readonly viewport: BedViewportState;
   readonly visibility: ReturnType<typeof useLayoutVisibilityControls>;
@@ -62,6 +68,7 @@ export interface LocationLayoutWorkspaceProps {
 }
 
 export default function LocationLayoutWorkspace({
+  interaction,
   editor,
   viewport,
   visibility,
@@ -71,7 +78,7 @@ export default function LocationLayoutWorkspace({
   cropsByBed,
   selectedBedId,
   associationLinks = [],
-  associationFilterMode = 'all',
+  associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
   onSelectAssociationLink,
   onInspectCrop,
@@ -95,7 +102,8 @@ export default function LocationLayoutWorkspace({
   greenhouseDialogs,
   viewSurfaces
 }: LocationLayoutWorkspaceProps): JSX.Element {
-  const isPosition = editor.mode === 'position';
+  const isPosition = editor.mode === LAYOUT_MODES.position;
+  const isRead = editor.mode === LAYOUT_MODES.read;
   const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
   const { isTransplantPlacing, ...gestureOverrides } = useLayoutCanvasGestures(
     viewSurfaces,
@@ -103,12 +111,17 @@ export default function LocationLayoutWorkspace({
     placement.cursor.clear
   );
 
+  const isPlacingCrops = areAssociationLinesTransparent(interaction?.state, {
+    isPlacingUnplaced: viewSurfaces?.unplaced.isPlacing ?? false,
+    isPlacingTransplant: isTransplantPlacing
+  });
+
   return (
     <>
       <div className="location-layout-page__canvas">
         <LayoutFloatingToolDock
           className={
-            isMobile && editor.mode !== 'read'
+            isMobile && !isRead
               ? 'layout-floating-tool-dock--stacked'
               : undefined
           }
@@ -156,8 +169,10 @@ export default function LocationLayoutWorkspace({
           selectedCropIds={placement.selectedCropIds}
           toolMode={placement.toolMode}
           isSowing={
-            placement.activePlantId !== null && placement.toolMode !== 'select'
+            placement.activePlantId !== null &&
+            placement.toolMode !== PLANTING_TOOLS.select
           }
+          isPlacingCrops={isPlacingCrops}
           brushDirectrix={placement.brush.directrix}
           brushCandidates={placement.brush.candidates}
           isBrushDrawing={placement.brush.isDrawing}
@@ -198,9 +213,7 @@ export default function LocationLayoutWorkspace({
           bedDuplicateDisabledReason={duplicateDisabledReason}
           bedActionsDisabled={duplicating}
           unplacedCountByBed={
-            editor.mode === 'read'
-              ? viewSurfaces?.unplacedCountByBed
-              : undefined
+            isRead ? viewSurfaces?.unplacedCountByBed : undefined
           }
           cursorPreview={placement.cursor.preview}
           onPointerHover={placement.cursor.hoverAt}
@@ -212,7 +225,7 @@ export default function LocationLayoutWorkspace({
             locationName={layout.location.name}
             northAngle={visibility.effectiveNorthAngle}
             bedAzimuth={visibility.bedAzimuth}
-            mode={editor.mode === 'position' ? 'position' : 'read'}
+            mode={isPosition ? LAYOUT_MODES.position : LAYOUT_MODES.read}
             onBedRotationChange={visibility.handleBedRotationChange}
             onNorthAngleChange={visibility.setCalibratedNorth}
             onSaveNorthAngle={visibility.handleSaveNorth}
@@ -220,7 +233,7 @@ export default function LocationLayoutWorkspace({
           />
         </div>
       </div>
-      {isMobile && editor.mode !== 'read' && (
+      {isMobile && !isRead && (
         <div className="location-layout-page__mobile-actions">
           <LayoutSaveBar
             dirty={dirty}

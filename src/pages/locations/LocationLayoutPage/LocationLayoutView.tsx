@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import BedDuplicationDialog from '../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
+import { LAYOUT_MODES } from '../../../components/beds/layout/utils/layoutTypes';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
 import { t } from '../../../i18n/core/t';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
@@ -21,7 +22,9 @@ import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
 import LocationOutlookTabPanel from './components/LocationOutlookTabPanel';
 import LocationViewTabs from './components/LocationViewTabs';
 import LocationWeatherTabPanel from './components/LocationWeatherTabPanel';
+import { useLayoutInteraction } from './hooks/interaction/useLayoutInteraction';
 import { buildLayoutDataStatusProps } from './hooks/layoutDataStatusProps';
+import { LOCATION_VIEW_TABS } from './hooks/locationTabNavigation';
 import * as layoutActions from './hooks/layoutWorkspaceActions';
 import { useBedOutlookShortcut } from './hooks/useBedOutlookShortcut';
 import { useCropAssociationInspection } from './hooks/useCropAssociationInspection';
@@ -57,8 +60,9 @@ export default function LocationLayoutView(
   const { id, etag, layout, coordinates } = props;
   const queryClient = useQueryClient();
   const weatherView = useWeatherViewState();
-  const isPlano = weatherView.activeTab === 'plano';
-  const editor = useLayoutEditor(id, etag, layout);
+  const isPlano = weatherView.activeTab === LOCATION_VIEW_TABS.plan;
+  const interaction = useLayoutInteraction();
+  const editor = useLayoutEditor(id, etag, layout, interaction);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
   const pageRef = useRef<HTMLElement>(null);
@@ -69,12 +73,11 @@ export default function LocationLayoutView(
     viewport,
     beds: editor.placedBeds,
     viewBox: editor.viewBox,
-    initialMode: editor.mode,
-    onModeChange: editor.setMode
+    interaction
   });
 
-  const isPosition = editor.mode === 'position';
-  const isPlanting = editor.mode === 'plants';
+  const isPosition = editor.mode === LAYOUT_MODES.position;
+  const isPlanting = editor.mode === LAYOUT_MODES.plants;
   const selectedBed = editor.placedBeds.find((b) => b.id === editor.selectedId);
   const selectedBedId = selectedBed?.id ?? null;
   const handleViewAnomalies = useBedOutlookShortcut(selectedBedId);
@@ -94,7 +97,8 @@ export default function LocationLayoutView(
     beds: editor.placedBeds,
     cropsByBed: bedCrops.cropsByBed,
     unplacedByBed: bedCrops.unplacedByBed,
-    activeBedId: selectedBedId
+    activeBedId: selectedBedId,
+    interaction
   });
   const viewSurfaces = useLayoutViewSurfaces(editor, placement, id);
 
@@ -214,6 +218,7 @@ export default function LocationLayoutView(
         />
         <div className="location-layout-page__workspace">
           <LocationLayoutWorkspace
+            interaction={interaction}
             editor={editor}
             viewport={viewport}
             visibility={visibility}
@@ -267,7 +272,7 @@ export default function LocationLayoutView(
 
       <LocationOutlookTabPanel
         locationId={id}
-        active={weatherView.activeTab === 'plagas'}
+        active={weatherView.activeTab === LOCATION_VIEW_TABS.outlook}
         layout={layout}
       />
 

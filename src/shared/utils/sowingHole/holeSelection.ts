@@ -1,3 +1,4 @@
+import { SEEDBED_TYPE } from '../../../types/Bed/Bed';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 
 export interface HoleGroupingBed {
@@ -7,7 +8,7 @@ export interface HoleGroupingBed {
 export type HoleGroupingBeds = ReadonlyMap<string, HoleGroupingBed>;
 
 export function groupsByHole(bed: HoleGroupingBed | undefined): boolean {
-  return bed?.bedType === 'seedbed';
+  return bed?.bedType === SEEDBED_TYPE;
 }
 
 function groupedHoleId(

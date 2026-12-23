@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  LAYOUT_MODES,
+  type ResolvedBed
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   findBedAtPoint,
   globalToBedLocal
@@ -11,18 +14,27 @@ import { calculateDirectrix } from '../../../../components/beds/visualizer/utils
 import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type {
-  BrushCandidatePosition,
-  BrushPatternType
+import {
+  BRUSH_PATTERNS,
+  type BrushCandidatePosition,
+  type BrushPatternType
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { restingState } from './interaction/layoutInteractionReducer';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 import { evaluateStroke } from './layoutBrushStroke';
 import { resolveActiveBed } from './sowingSurfaces';
+import { applySeedbedStroke, placedMessage } from './seedbedBrushStroke';
 import type { PlacingPlant } from './useLayoutPalettePlacement';
 
 export interface UseLayoutBrushPlacementParams {
@@ -41,41 +53,7 @@ export interface UseLayoutBrushPlacementParams {
     bed: ResolvedBed,
     plant: PlacingPlant
   ) => readonly string[] | null;
-}
-
-function placedMessage(planted: number): string {
-  return planted === 1
-    ? t('bed.placement.brush_result_one')
-    : t('bed.placement.brush_result_all', { planted: String(planted) });
-}
-
-function applySeedbedStroke(
-  positions: readonly Coordinates[],
-  bed: ResolvedBed,
-  plant: PlantListItem,
-  placeHole: (
-    center: Coordinates,
-    bed: ResolvedBed,
-    plant: PlacingPlant
-  ) => readonly string[] | null,
-  onSuccess: (message: string) => void,
-  onWarning: (message: string) => void
-): void {
-  const placing = {
-    plantId: plant.id,
-    commonName: plant.identity.name.primary,
-    vitalRadius: calculateVitalRadius(plant.traits.spacingCm?.min)
-  };
-  let plantedCount = 0;
-  for (const pos of positions) {
-    const placed = placeHole(pos, bed, placing);
-    plantedCount += placed?.length ?? 0;
-  }
-  if (plantedCount === 0) {
-    onWarning(t('bed.placement.brush_result_none'));
-  } else {
-    onSuccess(placedMessage(plantedCount));
-  }
+  readonly interaction?: LayoutInteraction;
 }
 
 export function useLayoutBrushPlacement({
@@ -84,19 +62,28 @@ export function useLayoutBrushPlacement({
   cropsByBed,
   activePlant,
   activeBedId,
-  initialPattern = 'single-row',
+  initialPattern = BRUSH_PATTERNS.singleRow,
   onAnnounceSuccess,
   onAnnounceWarning,
   onAnnounceError,
   addCrops,
-  placeHole
+  placeHole,
+  interaction
 }: UseLayoutBrushPlacementParams) {
-  const [brushPattern, setBrushPattern] =
-    useState<BrushPatternType>(initialPattern);
+  const { state, dispatch } = useSharedInteraction(
+    interaction,
+    restingState(LAYOUT_MODES.plants, { brushPattern: initialPattern })
+  );
   const [isDrawing, setIsDrawing] = useState(false);
   const [strokeBed, setStrokeBed] = useState<ResolvedBed | null>(null);
   const [startPoint, setStartPoint] = useState<Coordinates | null>(null);
   const [currentPoint, setCurrentPoint] = useState<Coordinates | null>(null);
+
+  const setBrushPattern = useCallback(
+    (pattern: BrushPatternType) =>
+      dispatch({ type: INTERACTION_EVENTS.patternChosen, pattern }),
+    [dispatch]
+  );
 
   const cancelStroke = useCallback(() => {
     setIsDrawing(false);
@@ -122,8 +109,8 @@ export function useLayoutBrushPlacement({
   const effectivePattern: BrushPatternType = plantingRulesFor(
     patternBed?.bedType
   ).allowsBrushPatterns
-    ? brushPattern
-    : 'individual';
+    ? state.brushPattern
+    : BRUSH_PATTERNS.individual;
 
   const directrix = useMemo(() => {
     if (!startPoint || !currentPoint) return null;
@@ -190,7 +177,7 @@ export function useLayoutBrushPlacement({
 
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
 
-    if (strokeBed.bedType === 'seedbed' && placeHole) {
+    if (groupsByHole(strokeBed) && placeHole) {
       applySeedbedStroke(
         rawPositions,
         strokeBed,
