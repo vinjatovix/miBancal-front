@@ -15,6 +15,7 @@ import {
   parseLayoutConflict,
   type LayoutConflict
 } from '../../../../shared/errors/layoutConflict';
+import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import { effectiveRotation } from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import {
@@ -38,15 +39,25 @@ export interface LayoutSaveRequest {
   readonly snapshots: readonly PlacementSnapshot[];
 }
 
+export const LAYOUT_SAVE_OUTCOMES = {
+  saved: 'saved',
+  ruleConflict: 'ruleConflict',
+  concurrent: 'concurrent',
+  error: 'error'
+} as const;
+
 export type LayoutSaveOutcome =
   | {
-      readonly kind: 'saved';
+      readonly kind: typeof LAYOUT_SAVE_OUTCOMES.saved;
       readonly adjustedIds: readonly string[];
       readonly environmentChanges: readonly EnvironmentChange[];
     }
-  | { readonly kind: 'ruleConflict'; readonly conflict: LayoutConflict }
-  | { readonly kind: 'concurrent' }
-  | { readonly kind: 'error' };
+  | {
+      readonly kind: typeof LAYOUT_SAVE_OUTCOMES.ruleConflict;
+      readonly conflict: LayoutConflict;
+    }
+  | { readonly kind: typeof LAYOUT_SAVE_OUTCOMES.concurrent }
+  | { readonly kind: typeof LAYOUT_SAVE_OUTCOMES.error };
 
 export interface ServerConflictMarks {
   readonly bedIds: ReadonlySet<string>;
@@ -142,12 +153,12 @@ export function useLayoutSaveMutation({
           message: t('bed.layout.adjusted_notice', {
             names: adjustedIds.map(nameOf).join(', ')
           }),
-          variant: 'info'
+          variant: TOAST_VARIANTS.info
         });
       }
       const environment = environmentChangedMessage(changes);
       if (environment)
-        toast.showToast({ message: environment, variant: 'info' });
+        toast.showToast({ message: environment, variant: TOAST_VARIANTS.info });
     },
     [toast, nameOf]
   );
@@ -168,7 +179,11 @@ export function useLayoutSaveMutation({
       );
       const changes = environmentChanges(previous, saved.layout);
       announceSaved(adjustedIds, changes);
-      return { kind: 'saved', adjustedIds, environmentChanges: changes };
+      return {
+        kind: LAYOUT_SAVE_OUTCOMES.saved,
+        adjustedIds,
+        environmentChanges: changes
+      };
     },
     [refresh, layout, announceSaved, feedback]
   );
@@ -181,17 +196,17 @@ export function useLayoutSaveMutation({
         onConcurrent();
         toast.showToast({
           message: t('bed.layout.concurrency_warning'),
-          variant: 'warning'
+          variant: TOAST_VARIANTS.warning
         });
-        return { kind: 'concurrent' };
+        return { kind: LAYOUT_SAVE_OUTCOMES.concurrent };
       }
       if (conflict && RULE_CAUSES.has(conflict.cause)) {
         setServerMarks(marksOf(conflict));
         feedback.showConflict(ruleConflictMessage(conflict, nameOf));
-        return { kind: 'ruleConflict', conflict };
+        return { kind: LAYOUT_SAVE_OUTCOMES.ruleConflict, conflict };
       }
       feedback.showError(error);
-      return { kind: 'error' };
+      return { kind: LAYOUT_SAVE_OUTCOMES.error };
     },
     [refresh, onConcurrent, toast, nameOf, feedback]
   );

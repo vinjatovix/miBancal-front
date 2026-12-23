@@ -3,7 +3,13 @@ import type { BedShape } from '../../../../types/Bed/BedShape';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
 import type { BedGridLayerKey } from '../../visualizer/utils/bedGridConfig';
 
-export type LayoutMode = 'read' | 'position' | 'plants';
+export const LAYOUT_MODES = {
+  read: 'read',
+  position: 'position',
+  plants: 'plants'
+} as const;
+
+export type LayoutMode = (typeof LAYOUT_MODES)[keyof typeof LAYOUT_MODES];
 
 export type GridLayerKey = BedGridLayerKey;
 

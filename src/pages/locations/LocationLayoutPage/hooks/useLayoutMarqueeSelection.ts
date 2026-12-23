@@ -1,15 +1,25 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type React from 'react';
 
-import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  LAYOUT_MODES,
+  type ResolvedBed
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   computeGroupBoundingBox,
   computeMarqueeBox
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
+import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { restingState } from './interaction/layoutInteractionReducer';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
+import { useSelectedCropIds } from './interaction/useSelectedCropIds';
 import type { CropMoveInput } from './useLayoutPlantingHistory';
 import {
   buildGroupMovePreview,
@@ -25,6 +35,10 @@ import {
 import { useDuplicatedLotCheck } from './useDuplicatedLotCheck';
 import { useMarqueeDragAndBox } from './useMarqueeDragAndBox';
 
+const SELECTING = restingState(LAYOUT_MODES.plants, {
+  sowingTool: PLANTING_TOOLS.select
+});
+
 export interface UseLayoutMarqueeSelectionParams {
   readonly isEnabled: boolean;
   readonly beds: readonly ResolvedBed[];
@@ -38,6 +52,7 @@ export interface UseLayoutMarqueeSelectionParams {
   readonly moveHole?: (moves: readonly CropMoveInput[]) => void;
   readonly removeCrops: (ids: readonly string[]) => void;
   readonly onAnnounceError: (message: string) => void;
+  readonly interaction?: LayoutInteraction;
 }
 
 export function useLayoutMarqueeSelection({
@@ -50,10 +65,11 @@ export function useLayoutMarqueeSelection({
   moveCrops,
   moveHole,
   removeCrops,
-  onAnnounceError
+  onAnnounceError,
+  interaction
 }: UseLayoutMarqueeSelectionParams) {
-  const [selectedCropIds, setSelectedCropIds] = useState<ReadonlySet<string>>(
-    new Set()
+  const { selectedCropIds, setSelectedCropIds } = useSelectedCropIds(
+    useSharedInteraction(interaction, SELECTING)
   );
 
   const activeCrops = useMemo(
@@ -76,7 +92,7 @@ export function useLayoutMarqueeSelection({
 
   const clearSelectionState = useCallback(() => {
     setSelectedCropIds(new Set());
-  }, []);
+  }, [setSelectedCropIds]);
 
   const dragBox = useMarqueeDragAndBox({
     isEnabled,
@@ -105,26 +121,27 @@ export function useLayoutMarqueeSelection({
   const clearSelection = useCallback(() => {
     setSelectedCropIds(new Set());
     resetDragAndMarquee();
-  }, [resetDragAndMarquee]);
+  }, [setSelectedCropIds, resetDragAndMarquee]);
 
   const toggleCropSelection = useCallback(
     (cropId: string) =>
       setSelectedCropIds((prev) =>
         toggleHole(prev, cropId, activeCrops, bedsById)
       ),
-    [activeCrops, bedsById]
+    [activeCrops, bedsById, setSelectedCropIds]
   );
 
-  const selectCropIds = useCallback((ids: ReadonlySet<string>) => {
-    setSelectedCropIds(ids);
-  }, []);
+  const selectCropIds = useCallback(
+    (ids: ReadonlySet<string>) => setSelectedCropIds(ids),
+    [setSelectedCropIds]
+  );
 
   const selectSingleCrop = useCallback(
     (cropId: string | null) =>
       setSelectedCropIds(
         cropId ? expandToHoles([cropId], activeCrops, bedsById) : new Set()
       ),
-    [activeCrops, bedsById]
+    [activeCrops, bedsById, setSelectedCropIds]
   );
 
   const boundingBox = useMemo(
@@ -200,7 +217,8 @@ export function useLayoutMarqueeSelection({
     beds,
     cropsByBed,
     addCrops,
-    checkDeletedLots
+    checkDeletedLots,
+    setSelectedCropIds
   ]);
 
   return {

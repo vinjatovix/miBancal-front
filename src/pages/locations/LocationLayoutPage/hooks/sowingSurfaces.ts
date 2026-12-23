@@ -1,11 +1,17 @@
-import type {
-  LayoutMode,
-  ResolvedBed
+import {
+  LAYOUT_MODES,
+  type LayoutMode,
+  type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import type { ActiveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
-import type { BedType } from '../../../../types/Bed/Bed';
-import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
+import { SEEDBED_TYPE, type BedType } from '../../../../types/Bed/Bed';
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS,
+  type BrushPatternType,
+  type PlantingToolMode
+} from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 
 export function resolveActiveBed(
@@ -35,13 +41,13 @@ export interface SowingSurfaces {
 }
 
 function showsSelectionBar(input: SowingSurfaceInput): boolean {
-  return input.isPlanting && input.toolMode === 'select';
+  return input.isPlanting && input.toolMode === PLANTING_TOOLS.select;
 }
 
 function showsPatternBar(input: SowingSurfaceInput): boolean {
   return (
     input.isPlanting &&
-    input.toolMode === 'brush' &&
+    input.toolMode === PLANTING_TOOLS.brush &&
     plantingRulesFor(input.activeBedType).allowsBrushPatterns
   );
 }
@@ -54,7 +60,20 @@ function showsHoleCard(input: SowingSurfaceInput): boolean {
 }
 
 function sowsOnTap(toolMode: PlantingToolMode): boolean {
-  return toolMode === 'brush' || toolMode === 'plant-single';
+  return (
+    toolMode === PLANTING_TOOLS.brush || toolMode === PLANTING_TOOLS.plantSingle
+  );
+}
+
+export function sowsOnePlantPerTap(
+  toolMode: PlantingToolMode,
+  brushPattern: BrushPatternType
+): boolean {
+  if (toolMode === PLANTING_TOOLS.plantSingle) return true;
+  return (
+    toolMode === PLANTING_TOOLS.brush &&
+    brushPattern === BRUSH_PATTERNS.individual
+  );
 }
 
 function showsSowingControls(input: SowingSurfaceInput): boolean {
@@ -62,7 +81,7 @@ function showsSowingControls(input: SowingSurfaceInput): boolean {
     input.isPlanting &&
     sowsOnTap(input.toolMode) &&
     input.hasActivePlant &&
-    input.activeBedType === 'seedbed'
+    input.activeBedType === SEEDBED_TYPE
   );
 }
 
@@ -102,7 +121,7 @@ export function sowingSurfaceInputFor({
     selectedBed?.id ?? null
   );
   return {
-    isPlanting: editor.mode === 'plants',
+    isPlanting: editor.mode === LAYOUT_MODES.plants,
     toolMode: placement.toolMode,
     activeBedType: activeBed?.bedType ?? null,
     hasActivePlant: Boolean(placement.activePlant),

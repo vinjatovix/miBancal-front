@@ -1,12 +1,19 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { calculateFitBounds } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type {
-  LayoutMode,
-  ResolvedBed
+import {
+  LAYOUT_MODES,
+  type LayoutMode,
+  type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { ViewportCoordinates } from '../../../../components/beds/layout/utils/viewportTransition';
 import { bedAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
+import { restingState } from './interaction/layoutInteractionReducer';
+import { useInteractionMode } from './interaction/useInteractionMode';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 
 export interface ViewportAnimator {
   readonly animateTo: (
@@ -20,7 +27,7 @@ export interface UseLayoutModeControllerParams {
   readonly beds: readonly ResolvedBed[];
   readonly viewBox: string;
   readonly initialMode?: LayoutMode;
-  readonly onModeChange?: (mode: LayoutMode) => void;
+  readonly interaction?: LayoutInteraction;
 }
 
 export interface LayoutModeController {
@@ -41,23 +48,16 @@ export function useLayoutModeController({
   viewport,
   beds,
   viewBox,
-  initialMode = 'read',
-  onModeChange
+  initialMode = LAYOUT_MODES.read,
+  interaction
 }: UseLayoutModeControllerParams): LayoutModeController {
-  const [mode, setMode] = useState<LayoutMode>(initialMode);
-
-  const changeMode = useCallback(
-    (next: LayoutMode) => {
-      setMode(next);
-      onModeChange?.(next);
-    },
-    [onModeChange]
+  const { mode, setMode } = useInteractionMode(
+    useSharedInteraction(interaction, restingState(initialMode))
   );
 
   const enterPlanting = useCallback(
     (bedId: string | null) => {
-      setMode('plants');
-      onModeChange?.('plants');
+      setMode(LAYOUT_MODES.plants);
 
       if (!bedId) return;
       const targetBed = beds.find((b) => b.id === bedId);
@@ -68,12 +68,12 @@ export function useLayoutModeController({
         viewport.animateTo(target);
       }
     },
-    [beds, viewBox, viewport, onModeChange]
+    [beds, viewBox, viewport, setMode]
   );
 
   return {
     mode,
-    setMode: changeMode,
+    setMode,
     enterPlanting
   };
 }

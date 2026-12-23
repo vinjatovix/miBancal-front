@@ -1,11 +1,21 @@
 import type { NavigationTransition } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 
-export type LocationViewTab = 'plano' | 'clima' | 'plagas';
+export const LOCATION_VIEW_TABS = {
+  plan: 'plano',
+  weather: 'clima',
+  outlook: 'plagas'
+} as const;
+
+export type LocationViewTab =
+  (typeof LOCATION_VIEW_TABS)[keyof typeof LOCATION_VIEW_TABS];
 
 export function resolveLocationViewTab(
   tabParam: string | null
 ): LocationViewTab {
-  return tabParam === 'clima' || tabParam === 'plagas' ? tabParam : 'plano';
+  return tabParam === LOCATION_VIEW_TABS.weather ||
+    tabParam === LOCATION_VIEW_TABS.outlook
+    ? tabParam
+    : LOCATION_VIEW_TABS.plan;
 }
 
 function tabOf(search: string): LocationViewTab {

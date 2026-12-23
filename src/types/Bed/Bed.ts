@@ -8,11 +8,13 @@ import type { BedShape, BedShapeInput } from './BedShape';
 export const BED_ENVIRONMENTS = ['outdoor', 'greenhouse', 'indoor'] as const;
 export type BedEnvironment = (typeof BED_ENVIRONMENTS)[number];
 
+export const SEEDBED_TYPE = 'seedbed';
+
 export const BED_TYPES = [
   'in_ground',
   'raised_bed',
   'container',
-  'seedbed'
+  SEEDBED_TYPE
 ] as const;
 export type BedType = (typeof BED_TYPES)[number];
 

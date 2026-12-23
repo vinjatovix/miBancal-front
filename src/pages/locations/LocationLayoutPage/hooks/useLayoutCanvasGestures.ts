@@ -3,10 +3,11 @@ import { useMemo } from 'react';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { TransplantPlacementLayerProps } from '../../../../components/beds/layout/TransplantPlacementLayer';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type {
-  CursorPreview,
-  PlantingToolMode,
-  PointerHover
+import {
+  PLANTING_TOOLS,
+  type CursorPreview,
+  type PlantingToolMode,
+  type PointerHover
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
@@ -42,7 +43,6 @@ export interface CanvasGestureProps {
   readonly onMarqueePointerUp: () => void;
   readonly cursorPreview: CursorPreview | null;
   readonly onPointerHover: (hover: PointerHover | null) => void;
-  readonly isPlacingCrops: boolean;
 }
 
 const IGNORE = (): void => undefined;
@@ -78,7 +78,7 @@ function gestureProps(
   clearCursor: () => void
 ): CanvasGestureProps {
   return {
-    toolMode: 'brush',
+    toolMode: PLANTING_TOOLS.brush,
     selectedId: gesture.bedId,
     placementPreview: gesture.preview,
     onBrushPointerDown: gesture.down,
@@ -95,8 +95,7 @@ function gestureProps(
     onMarqueePointerMove: IGNORE,
     onMarqueePointerUp: IGNORE,
     cursorPreview: null,
-    onPointerHover: () => clearCursor(),
-    isPlacingCrops: true
+    onPointerHover: () => clearCursor()
   };
 }
 

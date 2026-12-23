@@ -14,15 +14,27 @@ export interface CropStatusTransition {
   readonly to: CropGrowthStatus;
 }
 
+export const EDIT_ACTIONS = {
+  moveCrop: 'move-crop',
+  moveCrops: 'move-crops',
+  plant: 'plant',
+  removeCrop: 'remove-crop',
+  placeUnplaced: 'place-unplaced',
+  changeCropStatus: 'change-crop-status',
+  moveBed: 'move-bed',
+  placeBed: 'place-bed',
+  moveGroup: 'move-group'
+} as const;
+
 export type EditAction =
   | {
-      readonly type: 'move-crop';
+      readonly type: typeof EDIT_ACTIONS.moveCrop;
       readonly cropId: string;
       readonly from: Point;
       readonly to: Point;
     }
   | {
-      readonly type: 'move-crops';
+      readonly type: typeof EDIT_ACTIONS.moveCrops;
       readonly moves: readonly {
         readonly cropId: string;
         readonly from: Point;
@@ -30,37 +42,37 @@ export type EditAction =
       }[];
     }
   | {
-      readonly type: 'plant';
+      readonly type: typeof EDIT_ACTIONS.plant;
       readonly cropIds: readonly string[];
       readonly bedId: string;
     }
   | {
-      readonly type: 'remove-crop';
+      readonly type: typeof EDIT_ACTIONS.removeCrop;
       readonly bedId: string;
       readonly crops: readonly UnplacedCrop[];
       readonly removal: CropRemoval;
     }
   | {
-      readonly type: 'place-unplaced';
+      readonly type: typeof EDIT_ACTIONS.placeUnplaced;
       readonly placements: readonly UnplacedPlacement[];
     }
   | {
-      readonly type: 'change-crop-status';
+      readonly type: typeof EDIT_ACTIONS.changeCropStatus;
       readonly changes: readonly CropStatusTransition[];
     }
   | {
-      readonly type: 'move-bed';
+      readonly type: typeof EDIT_ACTIONS.moveBed;
       readonly bedId: string;
       readonly from: DraftPlacement;
       readonly to: DraftPlacement;
     }
   | {
-      readonly type: 'place-bed';
+      readonly type: typeof EDIT_ACTIONS.placeBed;
       readonly bedId: string;
       readonly from: DraftPlacement;
     }
   | {
-      readonly type: 'move-group';
+      readonly type: typeof EDIT_ACTIONS.moveGroup;
       readonly moves: readonly PlacementMove[];
     };
 

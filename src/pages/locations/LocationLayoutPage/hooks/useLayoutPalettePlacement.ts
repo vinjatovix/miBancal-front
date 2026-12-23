@@ -8,9 +8,17 @@ import {
   globalToBedLocal
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import type { LayoutCreateInput } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { chosenPlantOf } from './interaction/interactionView';
+import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 import {
   collisionAnnouncementKey,
   type StoredPlacementEvaluation
@@ -54,6 +62,7 @@ export interface UseLayoutPalettePlacementParams {
   ) => readonly string[] | null;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
+  readonly interaction?: LayoutInteraction;
 }
 
 export function useLayoutPalettePlacement({
@@ -62,9 +71,14 @@ export function useLayoutPalettePlacement({
   addCrop,
   placeHole,
   onAnnounceError,
-  onClearSelection
+  onClearSelection,
+  interaction
 }: UseLayoutPalettePlacementParams) {
-  const [activePlant, setActivePlant] = useState<PlantListItem | null>(null);
+  const { state, dispatch } = useSharedInteraction(
+    interaction,
+    RESTING_BRUSH_STATE
+  );
+  const activePlant = chosenPlantOf(state);
   const [draggingPlant, setDraggingPlant] = useState<PlacingPlant | null>(null);
   const [preview, setPreview] = useState<LayoutPlacementPreview | null>(null);
   const knownPlants = useRef(new Map<string, PlantListItem>());
@@ -84,7 +98,7 @@ export function useLayoutPalettePlacement({
     (global: Point, plant: PlacingPlant) => {
       const target = resolveTarget(global, plant.vitalRadius);
       if (!target) return;
-      if (target.bed.bedType === 'seedbed' && placeHole) {
+      if (groupsByHole(target.bed) && placeHole) {
         placeHole(target.stored, target.bed, plant);
         return;
       }
@@ -149,11 +163,16 @@ export function useLayoutPalettePlacement({
     [draggingPlant, resolveTarget]
   );
 
+  const releasePlant = useCallback(
+    () => dispatch({ type: INTERACTION_EVENTS.plantReleased }),
+    [dispatch]
+  );
+
   const resetPalette = useCallback(() => {
-    setActivePlant(null);
+    releasePlant();
     setDraggingPlant(null);
     setPreview(null);
-  }, []);
+  }, [releasePlant]);
 
   return {
     activePlant,
@@ -163,10 +182,10 @@ export function useLayoutPalettePlacement({
     setPreview,
     selectPalettePlant: (p: PlantListItem) => {
       knownPlants.current.set(p.id, p);
-      setActivePlant((current) => (current?.id === p.id ? null : p));
+      dispatch({ type: INTERACTION_EVENTS.plantChosen, plant: p });
       onClearSelection();
     },
-    cancelPalettePlant: () => setActivePlant(null),
+    cancelPalettePlant: releasePlant,
     dragPalettePlant: (p: PlantListItem) => {
       knownPlants.current.set(p.id, p);
       setDraggingPlant(toPlacingPlant(p));
