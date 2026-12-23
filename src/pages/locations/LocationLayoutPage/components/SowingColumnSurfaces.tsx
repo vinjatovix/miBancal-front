@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 
+import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import type { SowingSurfaces } from '../hooks/sowingSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
@@ -27,7 +28,12 @@ function SowingToolSurface({
     );
   }
   if (surfaces.sowingControls) {
-    return <SowingHoleBarContainer placement={placement} variant="column" />;
+    return (
+      <SowingHoleBarContainer
+        placement={placement}
+        variant={SOWING_HOLE_BAR_VARIANTS.column}
+      />
+    );
   }
   return null;
 }

@@ -23,8 +23,15 @@ export interface TransplantPlacementContext {
   readonly items: readonly UnplacedCrop[];
 }
 
+export const TRANSPLANT_DAY_ERRORS = {
+  required: 'required',
+  beforeEntry: 'beforeEntry',
+  afterToday: 'afterToday',
+  server: 'server'
+} as const;
+
 export type TransplantDayError =
-  'required' | 'beforeEntry' | 'afterToday' | 'server';
+  (typeof TRANSPLANT_DAY_ERRORS)[keyof typeof TRANSPLANT_DAY_ERRORS];
 
 const NO_CONFLICTS: ReadonlyMap<string, TransplantConflict> = new Map();
 
@@ -118,7 +125,7 @@ export function validateTransplantDay(
   minDay: string | null,
   today: string
 ): TransplantDayError | null {
-  if (day === '') return 'required';
-  if (minDay !== null && day < minDay) return 'beforeEntry';
-  return day > today ? 'afterToday' : null;
+  if (day === '') return TRANSPLANT_DAY_ERRORS.required;
+  if (minDay !== null && day < minDay) return TRANSPLANT_DAY_ERRORS.beforeEntry;
+  return day > today ? TRANSPLANT_DAY_ERRORS.afterToday : null;
 }

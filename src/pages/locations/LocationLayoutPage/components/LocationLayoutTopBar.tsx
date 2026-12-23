@@ -40,6 +40,8 @@ export interface LocationLayoutTopBarProps {
   readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
   readonly isTransplantPlacing?: boolean;
+  readonly modesLocked?: boolean;
+  readonly toolsLocked?: boolean;
 }
 
 function resolveSavePlantingLabel(
@@ -80,7 +82,9 @@ export default function LocationLayoutTopBar({
   addBlockedReasonKey,
   onSelectAddOption,
   isMobile = false,
-  isTransplantPlacing = false
+  isTransplantPlacing = false,
+  modesLocked = false,
+  toolsLocked = false
 }: LocationLayoutTopBarProps): JSX.Element {
   const isPlantingLocked = isSavingPlacement || isTransplantPlacing;
   return (
@@ -89,7 +93,7 @@ export default function LocationLayoutTopBar({
         <LayoutModeSegmentedControl
           mode={mode}
           onChange={onModeChange}
-          disabled={isTransplantPlacing}
+          disabled={isTransplantPlacing || modesLocked}
         />
       }
       centerZone={
@@ -97,7 +101,7 @@ export default function LocationLayoutTopBar({
           <PlantingToolSelector
             activeMode={toolMode}
             onSelectMode={onSelectToolMode}
-            disabled={isPlantingLocked}
+            disabled={isPlantingLocked || toolsLocked}
           />
         ) : null
       }

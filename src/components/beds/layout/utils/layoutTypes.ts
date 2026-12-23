@@ -11,6 +11,14 @@ export const LAYOUT_MODES = {
 
 export type LayoutMode = (typeof LAYOUT_MODES)[keyof typeof LAYOUT_MODES];
 
+export const ITEM_KINDS = {
+  none: 'none',
+  bed: 'bed',
+  greenhouse: 'greenhouse'
+} as const;
+
+export type ItemKind = (typeof ITEM_KINDS)[keyof typeof ITEM_KINDS];
+
 export type GridLayerKey = BedGridLayerKey;
 
 export interface ResolvedBed {

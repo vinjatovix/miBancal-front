@@ -41,6 +41,7 @@ import {
   bedCenter,
   effectiveRotation
 } from '../../../shared/utils/bedShape/bedShapeGeometry';
+import { groupsByHole } from '../../../shared/utils/sowingHole/holeSelection';
 import LayoutBedShape from './LayoutBedShape';
 import TransplantPlacementLayer, {
   type TransplantPlacementLayerProps
@@ -53,33 +54,35 @@ import {
   layoutBedLabel,
   layoutBedTransform
 } from './utils/layoutBedPresentation';
-import {
-  pixelToCm,
-  type BoundingBox,
-  type Point
-} from './utils/layoutGeometry';
+import { pixelToCm, type Point } from './utils/layoutGeometry';
+import { floorBounds, viewBoxCenter } from './utils/viewBoxBounds';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import { moveThresholdForPointerType } from './utils/pointerThreshold';
-import type {
-  LayoutMode,
-  ResolvedBed,
-  ResolvedGreenhouse
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES,
+  type ItemKind,
+  type LayoutMode,
+  type ResolvedBed,
+  type ResolvedGreenhouse
 } from './utils/layoutTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
-import type {
-  BrushCandidatePosition,
-  BrushDirectrix,
-  CursorPreview,
-  GroupBoundingBox,
-  GroupMovePreview,
-  MarqueeBox,
-  PlantingToolMode,
-  PointerHover
+import {
+  PLANTING_TOOLS,
+  type BrushCandidatePosition,
+  type BrushDirectrix,
+  type CursorPreview,
+  type GroupBoundingBox,
+  type GroupMovePreview,
+  type MarqueeBox,
+  type PlantingToolMode,
+  type PointerHover
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import LocationAssociationsLayer from '../associations/LocationAssociationsLayer';
-import type {
-  ActiveAssociationLink,
-  AssociationFilterMode
+import {
+  ASSOCIATION_FILTER_MODES,
+  type ActiveAssociationLink,
+  type AssociationFilterMode
 } from '../associations/types/cropAssociationTypes';
 
 import './locationLayoutCanvas.css';
@@ -175,44 +178,33 @@ export interface LocationLayoutCanvasProps {
   readonly bedDuplicateDisabledReason?: string;
   readonly bedActionsDisabled?: boolean;
   readonly isMobile?: boolean;
+  readonly itemDrag?: ItemKind;
 }
+
+const SURFACE_GESTURES = {
+  brush: 'brush',
+  select: 'select',
+  pan: 'pan'
+} as const;
+
+type SurfaceGesture = (typeof SURFACE_GESTURES)[keyof typeof SURFACE_GESTURES];
 
 const FINE_STEP_CM = 5;
 const COARSE_STEP_CM = 25;
 const ROTATE_STEP_DEGREES = 1;
 const FLOOR_DOT_PATTERN_ID = 'location-layout-floor-dots';
 
-function viewBoxBounds(viewBox: string): BoundingBox | null {
-  const [x, y, width, height] = viewBox.split(/\s+/).map(Number);
-  if ([x, y, width, height].some((value) => !Number.isFinite(value))) {
-    return null;
-  }
-  return { minX: x, minY: y, maxX: x + width, maxY: y + height };
+function startsOnSurface(mode: LayoutMode, tool: PlantingToolMode): boolean {
+  if (mode !== LAYOUT_MODES.plants) return false;
+  return tool === PLANTING_TOOLS.brush || tool === PLANTING_TOOLS.select;
 }
 
-function viewBoxCenter(viewBox: string): Point {
-  const bounds = viewBoxBounds(viewBox);
-  if (!bounds) return { x: 0, y: 0 };
-  return {
-    x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2
-  };
-}
-
-function floorBounds(
-  viewBox: string,
-  floorWidth: number | null,
-  floorHeight: number | null
-): BoundingBox | null {
-  if (
-    floorWidth !== null &&
-    floorHeight !== null &&
-    floorWidth > 0 &&
-    floorHeight > 0
-  ) {
-    return { minX: 0, minY: 0, maxX: floorWidth, maxY: floorHeight };
-  }
-  return viewBoxBounds(viewBox);
+function isItemDragged(
+  itemDrag: ItemKind | undefined,
+  isDraggingBed: boolean
+): boolean {
+  if (itemDrag === ITEM_KINDS.greenhouse) return true;
+  return isDraggingBed && itemDrag !== ITEM_KINDS.none;
 }
 
 export default function LocationLayoutCanvas({
@@ -241,14 +233,14 @@ export default function LocationLayoutCanvas({
   transplantPlacement,
   showPlants = false,
   associationLinks = [],
-  associationFilterMode = 'all',
+  associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
   onSelectAssociationLink,
   onInspectCrop,
   placementPreview = null,
   selectedCropId = null,
   selectedCropIds = new Set<string>(),
-  toolMode = 'plant-single',
+  toolMode = PLANTING_TOOLS.plantSingle,
   isSowing = false,
   isPlacingCrops = false,
   brushDirectrix = null,
@@ -292,13 +284,17 @@ export default function LocationLayoutCanvas({
   onBedDuplicate,
   bedDuplicateDisabledReason,
   bedActionsDisabled = false,
-  isMobile = false
+  isMobile = false,
+  itemDrag
 }: LocationLayoutCanvasProps): JSX.Element {
-  const interactive = mode === 'position';
+  const interactive = mode === LAYOUT_MODES.position;
   const showBedActions =
-    interactive || (mode === 'read' && onBedViewAnomalies !== undefined);
-  const isPlanting = mode === 'plants';
-  const showCrops = mode === 'read' && showPlants && cropsByBed !== undefined;
+    interactive ||
+    (mode === LAYOUT_MODES.read && onBedViewAnomalies !== undefined);
+  const isPlanting = mode === LAYOUT_MODES.plants;
+  const usesPlantingGesture = startsOnSurface(mode, toolMode);
+  const showCrops =
+    mode === LAYOUT_MODES.read && showPlants && cropsByBed !== undefined;
   const showOccupancyHint = interactive && cropsByBed !== undefined;
   const showPlacementLayer = isPlanting && cropsByBed !== undefined;
   const shownCursor = isPlanting ? cursorPreview : null;
@@ -306,8 +302,7 @@ export default function LocationLayoutCanvas({
     showAssociations && !interactive && associationLinks.length > 0;
   const floor = floorBounds(viewBox, floorWidth, floorHeight);
   const selectedBed = beds.find((bed) => bed.id === selectedId);
-  const showGrid =
-    (mode === 'read' || mode === 'plants') && gridLayers !== null;
+  const showGrid = !interactive && gridLayers !== null;
   const gridBeds = selectedBed ? [selectedBed] : beds;
   const dragRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const surfaceDownRef = useRef<{ x: number; y: number } | null>(null);
@@ -318,7 +313,7 @@ export default function LocationLayoutCanvas({
     null
   );
   const pressedHoleCropRef = useRef<string | null>(null);
-  const surfaceGestureRef = useRef<'brush' | 'select' | 'pan' | null>(null);
+  const surfaceGestureRef = useRef<SurfaceGesture | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -487,9 +482,7 @@ export default function LocationLayoutCanvas({
   };
 
   const findHoleCropId = (cropId: string, bedId: string): string | null => {
-    const isSeedbed = beds.some(
-      (bed) => bed.id === bedId && bed.bedType === 'seedbed'
-    );
+    const isSeedbed = groupsByHole(beds.find((bed) => bed.id === bedId));
     const crop = cropsByBed?.get(bedId)?.find((item) => item.id === cropId);
     return isSeedbed && crop?.holeId ? crop.id : null;
   };
@@ -499,7 +492,7 @@ export default function LocationLayoutCanvas({
     bedId: string,
     event: PointerEvent<SVGGElement>
   ): void => {
-    if (isPlanting && toolMode === 'select') {
+    if (isPlanting && toolMode === PLANTING_TOOLS.select) {
       pressedHoleCropRef.current = findHoleCropId(cropId, bedId);
       return;
     }
@@ -507,11 +500,12 @@ export default function LocationLayoutCanvas({
     startPress(event);
     const global = clientToGlobal(event.clientX, event.clientY);
     const resolvedId = resolveCropForTap(global, bedId) ?? cropId;
+    if (global && onCropDragStart) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      cropDragActiveRef.current = true;
+      onCropDragStart(resolvedId, bedId, event.pointerType, global);
+    }
     onCropSelect?.(resolvedId);
-    if (!global || !onCropDragStart) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    cropDragActiveRef.current = true;
-    onCropDragStart(resolvedId, bedId, event.pointerType, global);
   };
 
   const handleCropPointerMove = (event: PointerEvent<SVGGElement>): void => {
@@ -533,7 +527,7 @@ export default function LocationLayoutCanvas({
   };
 
   const startSurfacePan = (event: PointerEvent<SVGSVGElement>): void => {
-    surfaceGestureRef.current = 'pan';
+    surfaceGestureRef.current = SURFACE_GESTURES.pan;
     surfaceDownRef.current = { x: event.clientX, y: event.clientY };
     viewport.onPointerDown(event);
   };
@@ -543,7 +537,7 @@ export default function LocationLayoutCanvas({
   ): void => {
     const pressedHoleCropId = pressedHoleCropRef.current;
     pressedHoleCropRef.current = null;
-    if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
+    if (usesPlantingGesture) {
       const global = clientToGlobal(event.clientX, event.clientY);
       const insideBed = global ? findBedAtPoint(beds, global) : null;
       if (!global || !insideBed) {
@@ -554,11 +548,11 @@ export default function LocationLayoutCanvas({
         onSelectBed?.(insideBed.id);
         return;
       }
-      if (toolMode === 'brush') {
-        surfaceGestureRef.current = 'brush';
+      if (toolMode === PLANTING_TOOLS.brush) {
+        surfaceGestureRef.current = SURFACE_GESTURES.brush;
         onBrushPointerDown?.(global);
       } else {
-        surfaceGestureRef.current = 'select';
+        surfaceGestureRef.current = SURFACE_GESTURES.select;
         startPress(event);
         onMarqueePointerDown?.(global, event.shiftKey, pressedHoleCropId);
       }
@@ -571,17 +565,20 @@ export default function LocationLayoutCanvas({
     event: PointerEvent<SVGSVGElement>
   ): void => {
     hover.track(event);
-    if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
-      if (surfaceGestureRef.current === 'pan') {
+    if (usesPlantingGesture) {
+      if (surfaceGestureRef.current === SURFACE_GESTURES.pan) {
         viewport.onPointerMove(event);
         return;
       }
-      if (surfaceGestureRef.current === 'select' && !hasLeftPress(event)) {
+      if (
+        surfaceGestureRef.current === SURFACE_GESTURES.select &&
+        !hasLeftPress(event)
+      ) {
         return;
       }
       const global = clientToGlobal(event.clientX, event.clientY);
       if (!global) return;
-      if (toolMode === 'brush') onBrushPointerMove?.(global);
+      if (toolMode === PLANTING_TOOLS.brush) onBrushPointerMove?.(global);
       else onMarqueePointerMove?.(global, event.shiftKey);
       return;
     }
@@ -605,12 +602,12 @@ export default function LocationLayoutCanvas({
   const finishPlantingToolUp = (event: PointerEvent<SVGSVGElement>): void => {
     const gesture = surfaceGestureRef.current;
     surfaceGestureRef.current = null;
-    if (gesture === 'pan') {
+    if (gesture === SURFACE_GESTURES.pan) {
       finishSurfacePanUp(event);
       return;
     }
     viewport.onPointerUp(event);
-    if (toolMode === 'brush') onBrushPointerUp?.();
+    if (toolMode === PLANTING_TOOLS.brush) onBrushPointerUp?.();
     else onMarqueePointerUp?.();
   };
 
@@ -646,7 +643,7 @@ export default function LocationLayoutCanvas({
 
   const handleSurfacePointerUp = (event: PointerEvent<SVGSVGElement>): void => {
     hover.release(event);
-    if (isPlanting && (toolMode === 'brush' || toolMode === 'select')) {
+    if (usesPlantingGesture) {
       finishPlantingToolUp(event);
       return;
     }
@@ -660,8 +657,8 @@ export default function LocationLayoutCanvas({
     surfaceGestureRef.current = null;
     surfaceDownRef.current = null;
     viewport.onPointerUp(event);
-    if (gesture === 'brush') onBrushPointerCancel?.();
-    else if (gesture === 'select') onMarqueePointerUp?.();
+    if (gesture === SURFACE_GESTURES.brush) onBrushPointerCancel?.();
+    else if (gesture === SURFACE_GESTURES.select) onMarqueePointerUp?.();
   };
   const pxPerCm = basePxPerCm * viewport.zoom;
   const center = viewBoxCenter(viewBox);
@@ -816,7 +813,7 @@ export default function LocationLayoutCanvas({
           )}
           <LayoutGreenhouseLayer
             greenhouses={greenhouses}
-            interactive={mode === 'position'}
+            interactive={interactive}
             selectedId={selectedGreenhouseId}
             conflictingIds={conflictingGreenhouseIds}
             pxPerCm={pxPerCm}
@@ -975,7 +972,7 @@ export default function LocationLayoutCanvas({
           )}
         </g>
       </svg>
-      {selectedMenu && !isDraggingBed && !isMobile && (
+      {selectedMenu && !isMobile && !isItemDragged(itemDrag, isDraggingBed) && (
         <LayoutSelectionActionsMenu
           key={selectedMenu.key}
           placement={selectedMenu.placement}

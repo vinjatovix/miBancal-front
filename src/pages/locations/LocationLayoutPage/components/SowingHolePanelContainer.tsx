@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import SowingHolePanel from '../../../../components/beds/layout/SowingHolePanel';
 import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
+import { isHoleCardLocked } from '../hooks/interaction/interactionView';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 
@@ -62,6 +63,7 @@ export default function SowingHolePanelContainer({
       onThinSeed={(seedId) => thinSeed(placement, seedId)}
       markedSeedIds={transplant?.markedSeedIds}
       onToggleSeed={transplant?.toggleSeed}
+      disabled={isHoleCardLocked(placement.interaction?.state)}
     />
   );
 }

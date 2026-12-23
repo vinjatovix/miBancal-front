@@ -1,15 +1,22 @@
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import '../../../../i18n/messages/transplant';
-import type { ToastVariant } from '../../../../shared/toast/toastStore';
-import type {
-  TransplantFailure,
-  TransplantFailureKind
+import {
+  TOAST_VARIANTS,
+  type ToastVariant
+} from '../../../../shared/toast/toastStore';
+import {
+  TRANSPLANT_FAILURES,
+  type TransplantFailure,
+  type TransplantFailureKind
 } from './transplantFailure';
 
 export interface TransplantFailureFeedback {
   readonly message: string;
-  readonly variant: Extract<ToastVariant, 'error' | 'warning'>;
+  readonly variant: Extract<
+    ToastVariant,
+    typeof TOAST_VARIANTS.error | typeof TOAST_VARIANTS.warning
+  >;
 }
 
 const MESSAGE_KEYS: Readonly<Record<TransplantFailureKind, I18nKey>> = {
@@ -27,8 +34,8 @@ const MESSAGE_KEYS: Readonly<Record<TransplantFailureKind, I18nKey>> = {
 };
 
 const WARNING_KINDS: ReadonlySet<TransplantFailureKind> = new Set([
-  'bedChanged',
-  'cropChanged'
+  TRANSPLANT_FAILURES.bedChanged,
+  TRANSPLANT_FAILURES.cropChanged
 ]);
 
 export function transplantFailureFeedback(
@@ -38,13 +45,15 @@ export function transplantFailureFeedback(
     message: t(MESSAGE_KEYS[failure.kind], {
       fields: (failure.fields ?? []).join(', ')
     }),
-    variant: WARNING_KINDS.has(failure.kind) ? 'warning' : 'error'
+    variant: WARNING_KINDS.has(failure.kind)
+      ? TOAST_VARIANTS.warning
+      : TOAST_VARIANTS.error
   };
 }
 
 export function transplantFailureMessage(
   failure: TransplantFailure | null
 ): string | null {
-  if (!failure || failure.kind === 'invalidDay') return null;
+  if (!failure || failure.kind === TRANSPLANT_FAILURES.invalidDay) return null;
   return transplantFailureFeedback(failure).message;
 }

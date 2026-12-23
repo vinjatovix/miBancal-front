@@ -3,6 +3,11 @@ import { useMemo, type JSX } from 'react';
 import UnplacedCropsPanel, {
   type UnplacedCropsPanelGroup
 } from '../../../../components/beds/layout/UnplacedCropsPanel';
+import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
+import {
+  isCropSelectLocked,
+  isPlacingLocked
+} from '../hooks/interaction/interactionView';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 
@@ -15,7 +20,8 @@ export interface UnplacedCropsPanelContainerProps {
 export default function UnplacedCropsPanelContainer({
   placement,
   surfaces,
-  placeDisabled = surfaces.transplant.isPlacing
+  placeDisabled = surfaces.transplant.isPlacing ||
+    isPlacingLocked(placement.interaction?.state)
 }: UnplacedCropsPanelContainerProps): JSX.Element | null {
   const { effectiveUnplacedByBed } = placement;
   const groups = useMemo(
@@ -33,7 +39,7 @@ export default function UnplacedCropsPanelContainer({
   );
 
   const select = (cropId: string): void => {
-    placement.setToolMode('select');
+    placement.setToolMode(PLANTING_TOOLS.select);
     placement.toggleCropSelection(cropId);
   };
 
@@ -50,6 +56,7 @@ export default function UnplacedCropsPanelContainer({
       onPlace={togglePlacement}
       placingCropId={surfaces.unplaced.activeCropId}
       placeDisabled={placeDisabled}
+      selectDisabled={isCropSelectLocked(placement.interaction?.state)}
     />
   );
 }

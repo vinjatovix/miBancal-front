@@ -1,25 +1,41 @@
+import { LAYOUT_MODES } from '../../../../../components/beds/layout/utils/layoutTypes';
 import {
   PLANTING_TOOLS,
   type BrushPatternType,
   type PlantingToolMode
 } from '../../../../../types/PlantInstance/brushSelectionTypes';
-import { LAYOUT_MODES } from '../../../../../components/beds/layout/utils/layoutTypes';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
 import {
   INTERACTION_EVENTS,
+  SOWING_TASKS,
   type LayoutInteractionState,
   type PlantsActivity,
-  type SowingEvent
+  type SowingEvent,
+  type SowingWork
 } from './layoutInteractionTypes';
-
-export const NO_SELECTED_CROPS: ReadonlySet<string> = new Set();
+import {
+  gestureOf,
+  isToolWork,
+  NO_SELECTED_CROPS,
+  plantOf,
+  restingWork,
+  toolOf
+} from './sowingWork';
 
 export function restingSowing(tool: PlantingToolMode): PlantsActivity {
   return {
     mode: LAYOUT_MODES.plants,
     selectedCropIds: NO_SELECTED_CROPS,
-    work: { kind: tool, plant: null }
+    work: restingWork(tool, null)
   };
+}
+
+export function withWork(
+  state: LayoutInteractionState,
+  activity: PlantsActivity,
+  work: SowingWork
+): LayoutInteractionState {
+  return { ...state, activity: { ...activity, work } };
 }
 
 function withPattern(
@@ -37,11 +53,18 @@ function withTool(
   tool: PlantingToolMode
 ): LayoutInteractionState {
   const { work } = activity;
-  if (work.kind === tool) return state;
-  return {
-    ...state,
-    activity: { ...activity, work: { kind: tool, plant: work.plant } }
-  };
+  if (!isToolWork(work)) return state;
+  if (work.kind === tool && gestureOf(work) === null) return state;
+  return withWork(state, activity, restingWork(tool, work.plant));
+}
+
+function withBrush(
+  state: LayoutInteractionState,
+  activity: PlantsActivity,
+  pattern: BrushPatternType = state.brushPattern
+): LayoutInteractionState {
+  if (!isToolWork(activity.work)) return state;
+  return withPattern(withTool(state, activity, PLANTING_TOOLS.brush), pattern);
 }
 
 function withPlantToggled(
@@ -50,15 +73,13 @@ function withPlantToggled(
   chosen: PlantListItem
 ): LayoutInteractionState {
   const { work } = activity;
-  const plant = work.plant?.id === chosen.id ? null : chosen;
-  return {
-    ...state,
-    activity: {
-      ...activity,
-      selectedCropIds: NO_SELECTED_CROPS,
-      work: { ...work, plant }
-    }
-  };
+  if (work.kind === SOWING_TASKS.transplant) return state;
+  const plant = plantOf(work)?.id === chosen.id ? null : chosen;
+  return withWork(
+    state,
+    { ...activity, selectedCropIds: NO_SELECTED_CROPS },
+    restingWork(toolOf(work), plant)
+  );
 }
 
 function withoutPlant(
@@ -66,11 +87,10 @@ function withoutPlant(
   activity: PlantsActivity
 ): LayoutInteractionState {
   const { work } = activity;
-  if (work.plant === null) return state;
-  return {
-    ...state,
-    activity: { ...activity, work: { ...work, plant: null } }
-  };
+  if (work.kind === SOWING_TASKS.transplant || plantOf(work) === null) {
+    return state;
+  }
+  return withWork(state, activity, restingWork(toolOf(work), null));
 }
 
 function withSelection(
@@ -94,10 +114,7 @@ export function reduceSowing(
     case INTERACTION_EVENTS.selectToolChosen:
       return withTool(state, activity, PLANTING_TOOLS.select);
     case INTERACTION_EVENTS.brushSelected:
-      return withPattern(
-        withTool(state, activity, PLANTING_TOOLS.brush),
-        event.pattern ?? state.brushPattern
-      );
+      return withBrush(state, activity, event.pattern);
     case INTERACTION_EVENTS.plantSingleChosen:
       return withTool(state, activity, PLANTING_TOOLS.plantSingle);
     case INTERACTION_EVENTS.patternChosen:

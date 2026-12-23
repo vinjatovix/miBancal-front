@@ -9,8 +9,10 @@ import {
 } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-
-export type ContextPanelVariant = 'palette' | 'tray' | 'properties' | 'none';
+import {
+  CONTEXT_PANEL_VARIANTS,
+  type ContextPanelVariant
+} from './contextPanelVariants';
 
 export interface LayoutContextPanelProps {
   readonly open: boolean;
@@ -41,9 +43,12 @@ function trapTabWithin(container: HTMLElement, event: KeyboardEvent): void {
 }
 
 function getVariantTitle(variant: ContextPanelVariant): string {
-  if (variant === 'palette') return t('bed.placement.palette_title');
-  if (variant === 'tray') return t('bed.layout.tray_title');
-  if (variant === 'properties') return t('bed.layout.properties_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.palette)
+    return t('bed.placement.palette_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.tray)
+    return t('bed.layout.tray_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.properties)
+    return t('bed.layout.properties_title');
   return t('bed.layout.designer_mode_group');
 }
 
@@ -117,7 +122,7 @@ export default function LayoutContextPanel({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onRequestClose]);
 
-  if (!open || variant === 'none') {
+  if (!open || variant === CONTEXT_PANEL_VARIANTS.none) {
     return null;
   }
 

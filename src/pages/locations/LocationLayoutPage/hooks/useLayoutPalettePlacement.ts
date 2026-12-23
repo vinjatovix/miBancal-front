@@ -12,7 +12,11 @@ import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection'
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import type { LayoutCreateInput } from '../../../../types/PlantInstance/plantPlacementTypes';
-import { chosenPlantOf } from './interaction/interactionView';
+import {
+  chosenPlantOf,
+  draggedPlantOf,
+  showsDropPreview
+} from './interaction/interactionView';
 import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import {
@@ -74,12 +78,11 @@ export function useLayoutPalettePlacement({
   onClearSelection,
   interaction
 }: UseLayoutPalettePlacementParams) {
-  const { state, dispatch } = useSharedInteraction(
+  const { state, getState, dispatch } = useSharedInteraction(
     interaction,
     RESTING_BRUSH_STATE
   );
   const activePlant = chosenPlantOf(state);
-  const [draggingPlant, setDraggingPlant] = useState<PlacingPlant | null>(null);
   const [preview, setPreview] = useState<LayoutPlacementPreview | null>(null);
   const knownPlants = useRef(new Map<string, PlantListItem>());
 
@@ -121,14 +124,18 @@ export function useLayoutPalettePlacement({
     [resolveTarget, placeHole, addCrop, onAnnounceError]
   );
 
+  const endPaletteDrag = useCallback(() => {
+    setPreview(null);
+    dispatch({ type: INTERACTION_EVENTS.catalogDragEnded });
+  }, [dispatch]);
+
   const dropPlant = useCallback(
     (global: Point, plantId: string) => {
-      setPreview(null);
-      setDraggingPlant(null);
+      endPaletteDrag();
       const plant = knownPlants.current.get(plantId);
       if (plant) placeAt(global, toPlacingPlant(plant));
     },
-    [placeAt]
+    [endPaletteDrag, placeAt]
   );
 
   const tapPlace = useCallback(
@@ -144,8 +151,9 @@ export function useLayoutPalettePlacement({
 
   const updateDropPreview = useCallback(
     (global: Point) => {
-      const plant = draggingPlant;
-      if (!plant) return;
+      const dragged = draggedPlantOf(getState());
+      if (!dragged) return;
+      const plant = toPlacingPlant(dragged);
       const target = resolveTarget(global, plant.vitalRadius);
       setPreview(
         target
@@ -160,7 +168,7 @@ export function useLayoutPalettePlacement({
           : null
       );
     },
-    [draggingPlant, resolveTarget]
+    [getState, resolveTarget]
   );
 
   const releasePlant = useCallback(
@@ -169,16 +177,15 @@ export function useLayoutPalettePlacement({
   );
 
   const resetPalette = useCallback(() => {
+    endPaletteDrag();
     releasePlant();
-    setDraggingPlant(null);
-    setPreview(null);
-  }, [releasePlant]);
+  }, [endPaletteDrag, releasePlant]);
 
   return {
     activePlant,
     activePlantId: activePlant?.id ?? null,
     activePlantName: activePlant?.identity.name.primary ?? null,
-    preview,
+    preview: showsDropPreview(state) ? preview : null,
     setPreview,
     selectPalettePlant: (p: PlantListItem) => {
       knownPlants.current.set(p.id, p);
@@ -188,8 +195,10 @@ export function useLayoutPalettePlacement({
     cancelPalettePlant: releasePlant,
     dragPalettePlant: (p: PlantListItem) => {
       knownPlants.current.set(p.id, p);
-      setDraggingPlant(toPlacingPlant(p));
+      setPreview(null);
+      dispatch({ type: INTERACTION_EVENTS.catalogDragStarted, plant: p });
     },
+    endPaletteDrag,
     updateDropPreview,
     clearPreview: () => setPreview(null),
     dropPlant,

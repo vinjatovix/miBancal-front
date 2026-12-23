@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -6,7 +6,11 @@ import {
   findBedAtPoint,
   globalToBedLocal
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
-import type { TransplantGesture } from './transplantDistribution';
+import {
+  TRANSPLANT_GESTURES,
+  type TransplantGesture
+} from './transplantDistribution';
+import type { GestureTrack } from './transplantSession';
 
 export const TRANSPLANT_LINE_MIN_CM = 2;
 
@@ -20,15 +24,12 @@ export interface UseTransplantPlacingGestureParams {
   readonly beds: readonly ResolvedBed[];
   readonly destinationBedId: string | null;
   readonly placed: readonly TransplantPlacedTarget[];
+  readonly track: GestureTrack | null;
+  readonly getTrack: () => GestureTrack | null;
+  readonly setTrack: (track: GestureTrack | null) => void;
   readonly onGesture: (gesture: TransplantGesture) => void;
   readonly onDragPlaced: (cropId: string, position: Point) => void;
   readonly onUnplace: (cropId: string) => void;
-}
-
-interface GestureTrack {
-  readonly from: Point;
-  readonly to: Point;
-  readonly cropId: string | null;
 }
 
 function length(track: GestureTrack): number {
@@ -37,8 +38,8 @@ function length(track: GestureTrack): number {
 
 function toGesture(track: GestureTrack): TransplantGesture {
   return length(track) < TRANSPLANT_LINE_MIN_CM
-    ? { kind: 'point', at: track.from }
-    : { kind: 'line', from: track.from, to: track.to };
+    ? { kind: TRANSPLANT_GESTURES.point, at: track.from }
+    : { kind: TRANSPLANT_GESTURES.line, from: track.from, to: track.to };
 }
 
 function placedAt(
@@ -57,12 +58,13 @@ export function useTransplantPlacingGesture({
   beds,
   destinationBedId,
   placed,
+  track,
+  getTrack,
+  setTrack,
   onGesture,
   onDragPlaced,
   onUnplace
 }: UseTransplantPlacingGestureParams) {
-  const [track, setTrack] = useState<GestureTrack | null>(null);
-
   const localIn = useCallback(
     (global: Point): Point | null => {
       const bed = findBedAtPoint(beds, global);
@@ -81,16 +83,16 @@ export function useTransplantPlacingGesture({
           : null
       );
     },
-    [localIn, placed]
+    [localIn, placed, setTrack]
   );
 
   const pointerMove = useCallback(
     (global: Point) => {
+      const current = getTrack();
       const local = localIn(global);
-      if (!local) return;
-      setTrack((current) => (current ? { ...current, to: local } : current));
+      if (current && local) setTrack({ ...current, to: local });
     },
-    [localIn]
+    [localIn, getTrack, setTrack]
   );
 
   const finish = (current: GestureTrack): void => {
@@ -101,15 +103,17 @@ export function useTransplantPlacingGesture({
   };
 
   const pointerUp = () => {
-    if (track) finish(track);
+    const current = getTrack();
+    if (!current) return;
     setTrack(null);
+    finish(current);
   };
 
   const cancelGesture = useCallback((): boolean => {
-    if (!track) return false;
+    if (!getTrack()) return false;
     setTrack(null);
     return true;
-  }, [track]);
+  }, [getTrack, setTrack]);
 
   return {
     gesture: track?.cropId === null ? toGesture(track) : null,

@@ -3,6 +3,7 @@ import type { Point } from '../../../../components/beds/layout/utils/layoutGeome
 import type { BrushDirectrix } from '../../../../types/PlantInstance/brushSelectionTypes';
 import {
   distributeTransplant,
+  TRANSPLANT_GESTURES,
   type TransplantGesture
 } from './transplantDistribution';
 import { placedItems } from './transplantPlacementState';
@@ -17,8 +18,10 @@ export interface TransplantDrag {
 }
 
 function directrixFor(gesture: TransplantGesture): BrushDirectrix {
-  const start = gesture.kind === 'point' ? gesture.at : gesture.from;
-  const end = gesture.kind === 'point' ? gesture.at : gesture.to;
+  const start =
+    gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.from;
+  const end =
+    gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.to;
   const lengthCm = Math.hypot(end.x - start.x, end.y - start.y);
   const unitVector =
     lengthCm === 0

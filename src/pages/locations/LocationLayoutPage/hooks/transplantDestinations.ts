@@ -1,7 +1,13 @@
 import { normalizeSearchText } from '../../../../shared/utils/normalizeSearchText';
 import type { Bed, BedType } from '../../../../types/Bed/Bed';
 
-export type TransplantDestinationPlacement = 'here' | 'elsewhere';
+export const DESTINATION_PLACEMENTS = {
+  here: 'here',
+  elsewhere: 'elsewhere'
+} as const;
+
+export type TransplantDestinationPlacement =
+  (typeof DESTINATION_PLACEMENTS)[keyof typeof DESTINATION_PLACEMENTS];
 
 export interface TransplantDestination {
   readonly id: string;
@@ -54,7 +60,10 @@ function toDestination(
     bedType: bed.bedType ?? null,
     locationId,
     locationName: bed.location?.name ?? '',
-    placement: locationId === currentLocationId ? 'here' : 'elsewhere'
+    placement:
+      locationId === currentLocationId
+        ? DESTINATION_PLACEMENTS.here
+        : DESTINATION_PLACEMENTS.elsewhere
   };
 }
 

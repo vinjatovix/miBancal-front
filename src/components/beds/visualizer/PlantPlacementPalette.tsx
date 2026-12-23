@@ -22,9 +22,16 @@ export interface PlantPlacementPaletteProps {
   readonly onCancelPlacing?: () => void;
   readonly onOpenManual?: () => void;
   readonly onDragPlant?: (plant: PlantListItem) => void;
+  readonly onDragEnd?: () => void;
+  readonly disabled?: boolean;
 }
 
-type CatalogSource = 'all' | 'favorites';
+const CATALOG_SOURCES = {
+  all: 'all',
+  favorites: 'favorites'
+} as const;
+
+type CatalogSource = (typeof CATALOG_SOURCES)[keyof typeof CATALOG_SOURCES];
 
 function spacingMin(plant: PlantListItem): number | undefined {
   return plant.traits.spacingCm?.min;
@@ -37,11 +44,13 @@ export default function PlantPlacementPalette({
   activePlacingPlantId,
   onCancelPlacing,
   onOpenManual,
-  onDragPlant
+  onDragPlant,
+  onDragEnd,
+  disabled = false
 }: PlantPlacementPaletteProps): JSX.Element | null {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [source, setSource] = useState<CatalogSource>('all');
+  const [source, setSource] = useState<CatalogSource>(CATALOG_SOURCES.all);
   const debounced = useDebouncedCallback<string>(setSearch, 300);
 
   const onSearchChange = useCallback(
@@ -52,7 +61,7 @@ export default function PlantPlacementPalette({
     [debounced]
   );
 
-  const onlyFavorites = source === 'favorites';
+  const onlyFavorites = source === CATALOG_SOURCES.favorites;
   const hasSearch = search.trim() !== '';
   const shouldLoad = onlyFavorites || hasSearch;
 
@@ -116,24 +125,24 @@ export default function PlantPlacementPalette({
         <button
           type="button"
           className={`plant-placement-palette__source-option ${
-            source === 'all'
+            source === CATALOG_SOURCES.all
               ? 'plant-placement-palette__source-option--active'
               : ''
           }`}
-          aria-pressed={source === 'all'}
-          onClick={() => setSource('all')}
+          aria-pressed={source === CATALOG_SOURCES.all}
+          onClick={() => setSource(CATALOG_SOURCES.all)}
         >
           {t('bed.placement.source_all')}
         </button>
         <button
           type="button"
           className={`plant-placement-palette__source-option ${
-            source === 'favorites'
+            source === CATALOG_SOURCES.favorites
               ? 'plant-placement-palette__source-option--active'
               : ''
           }`}
-          aria-pressed={source === 'favorites'}
-          onClick={() => setSource('favorites')}
+          aria-pressed={source === CATALOG_SOURCES.favorites}
+          onClick={() => setSource(CATALOG_SOURCES.favorites)}
         >
           {t('bed.placement.source_favorites')}
         </button>
@@ -188,7 +197,9 @@ export default function PlantPlacementPalette({
                   className={`plant-placement-palette__card ${
                     isActive ? 'plant-placement-palette__card--active' : ''
                   }`}
-                  draggable
+                  draggable={!disabled}
+                  disabled={disabled}
+                  onDragEnd={onDragEnd}
                   onDragStart={handleDragStart(plant)}
                   onClick={() =>
                     isActive ? onCancelPlacing?.() : onSelectPlant(plant)

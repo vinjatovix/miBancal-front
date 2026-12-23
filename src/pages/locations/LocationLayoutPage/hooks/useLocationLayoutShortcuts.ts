@@ -1,4 +1,7 @@
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayoutEditor } from './useLayoutEditor';
 import { useLayoutKeyboardShortcuts } from './useLayoutKeyboardShortcuts';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
@@ -16,18 +19,32 @@ export interface UseLocationLayoutShortcutsParams {
   readonly onCancelUnplacedPlacement?: () => void;
   readonly isTransplantPlacing?: boolean;
   readonly onTransplantEscape?: () => void;
+  readonly cancelGesture?: () => void;
 }
 
 function deleteSelection({
   editor,
   placement,
   selectedBedId,
+  isPlacingUnplaced,
   onRequestDeleteBed
 }: UseLocationLayoutShortcutsParams): void {
-  if (editor.mode === 'plants' && placement.selectedCropCount > 0) {
+  if (isPlacingUnplaced) return;
+  if (editor.mode === LAYOUT_MODES.plants && placement.selectedCropCount > 0) {
     placement.deleteSelectedCrops();
-  } else if (editor.mode === 'position' && selectedBedId) {
+  } else if (editor.mode === LAYOUT_MODES.position && selectedBedId) {
     onRequestDeleteBed();
+  }
+}
+
+function duplicateSelection({
+  editor,
+  placement,
+  isPlacingUnplaced
+}: UseLocationLayoutShortcutsParams): void {
+  if (isPlacingUnplaced || placement.duplicateBlockedReason) return;
+  if (editor.mode === LAYOUT_MODES.plants && placement.selectedCropCount > 0) {
+    placement.duplicateSelectedCrops();
   }
 }
 
@@ -35,11 +52,15 @@ function clearSelection({
   editor,
   placement,
   isPlacingUnplaced,
-  onCancelUnplacedPlacement
+  onCancelUnplacedPlacement,
+  cancelGesture
 }: UseLocationLayoutShortcutsParams): void {
   if (isPlacingUnplaced) onCancelUnplacedPlacement?.();
-  else if (editor.mode === 'plants') placement.clearSelection();
-  else if (editor.mode === 'position') editor.deselectBed();
+  else if (editor.mode === LAYOUT_MODES.plants) placement.clearSelection();
+  else if (editor.mode === LAYOUT_MODES.position) {
+    cancelGesture?.();
+    editor.deselectBed();
+  }
 }
 
 export function useLocationLayoutShortcuts(
@@ -47,13 +68,12 @@ export function useLocationLayoutShortcuts(
 ): void {
   const { editor, placement, selectedBedId, onModeChange, onFitToView } =
     params;
-  const isPosition = editor.mode === 'position';
-  const isPlanting = editor.mode === 'plants';
+  const isPosition = editor.mode === LAYOUT_MODES.position;
 
   useLayoutKeyboardShortcuts({
     mode: editor.mode,
     setMode: onModeChange,
-    setTool: placement.setToolMode,
+    setTool: params.isPlacingUnplaced ? undefined : placement.setToolMode,
     onRotateSelected: () => {
       if (!isPosition) return;
       if (editor.selectedGreenhouseId) editor.greenhouse.rotate(90);
@@ -65,12 +85,7 @@ export function useLocationLayoutShortcuts(
       else if (selectedBedId) editor.unplaceSelected();
     },
     onDeleteSelected: () => deleteSelection(params),
-    onDuplicateSelected: () => {
-      const canDuplicate = !placement.duplicateBlockedReason;
-      if (isPlanting && placement.selectedCropCount > 0 && canDuplicate) {
-        placement.duplicateSelectedCrops();
-      }
-    },
+    onDuplicateSelected: () => duplicateSelection(params),
     onClearSelection: () => clearSelection(params),
     onFitToView,
     onSave: editor.save,

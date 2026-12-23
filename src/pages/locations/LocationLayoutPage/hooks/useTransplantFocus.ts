@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type TransplantFocusTarget = 'button' | 'selectionBar';
+export const TRANSPLANT_FOCUS_TARGETS = {
+  button: 'button',
+  selectionBar: 'selectionBar'
+} as const;
+
+export type TransplantFocusTarget =
+  (typeof TRANSPLANT_FOCUS_TARGETS)[keyof typeof TRANSPLANT_FOCUS_TARGETS];
 
 interface FocusRequest {
   readonly target: TransplantFocusTarget;
@@ -14,7 +20,9 @@ export function useTransplantFocus() {
   useEffect(() => {
     if (!request) return;
     const target =
-      request.target === 'button' ? transplantButtonRef : selectionBarRef;
+      request.target === TRANSPLANT_FOCUS_TARGETS.button
+        ? transplantButtonRef
+        : selectionBarRef;
     target.current?.focus();
   }, [request]);
 

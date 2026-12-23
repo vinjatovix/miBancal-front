@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import {
@@ -24,6 +24,13 @@ function rejectionMessage(status: HoleSowingStatus): string {
     : t('bed.placement.announce_collision');
 }
 
+function proposedSeedsOf({
+  data,
+  isError
+}: Pick<ReturnType<typeof usePlant>, 'data' | 'isError'>): number {
+  return isError || !data ? 1 : proposeSeedsPerHole(data);
+}
+
 export interface SowingPlantItem {
   readonly plantId: string;
   readonly commonName: string;
@@ -38,6 +45,7 @@ export interface UseHoleSowingOptions {
   readonly onAnnounceError: (message: string) => void;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly plantId?: string | null;
+  readonly draggedPlantId?: string | null;
 }
 
 export interface UseHoleSowingReturn {
@@ -62,7 +70,8 @@ export function useHoleSowing({
   addCrops,
   onAnnounceError,
   cropsByBed,
-  plantId: sharedPlantId
+  plantId: sharedPlantId,
+  draggedPlantId = null
 }: UseHoleSowingOptions): UseHoleSowingReturn {
   const [ownPlantId, setOwnPlantId] = useState<string | null>(null);
   const [customSeedsText, setCustomSeedsText] = useState<string | null>(null);
@@ -71,17 +80,24 @@ export function useHoleSowing({
   const chosenPlantId =
     sharedPlantId === undefined ? ownPlantId : sharedPlantId;
   const plantQuery = usePlant(chosenPlantId ?? undefined);
+  const draggedQuery = usePlant(draggedPlantId ?? undefined);
 
-  const proposedCount = useMemo(() => {
-    if (!chosenPlantId || plantQuery.isError) return 1;
-    if (plantQuery.data) return proposeSeedsPerHole(plantQuery.data);
-    return 1;
-  }, [chosenPlantId, plantQuery.isError, plantQuery.data]);
+  const proposedCount = chosenPlantId ? proposedSeedsOf(plantQuery) : 1;
 
   const seedsText = customSeedsText ?? String(proposedCount);
   const parsedCount = parseSeedsPerHole(seedsText);
   const isValid = parsedCount !== null;
   const isLoading = Boolean(chosenPlantId) && plantQuery.isLoading;
+
+  const usesDraggedAmount = draggedPlantId !== null && customSeedsText === null;
+  const isDraggedPending = usesDraggedAmount && draggedQuery.isPending;
+  const holeCount = usesDraggedAmount
+    ? proposedSeedsOf(draggedQuery)
+    : parsedCount;
+  const isHoleBlocked = isLoading && draggedPlantId === null;
+  const sowsChosenPlant =
+    draggedPlantId === null || draggedPlantId === chosenPlantId;
+  const holeSeedLotId = sowsChosenPlant ? seedLotId : null;
 
   const choosePlant = useCallback((plantId: string | null) => {
     setOwnPlantId(plantId);
@@ -100,14 +116,18 @@ export function useHoleSowing({
       plant: SowingPlantItem,
       seedLotIdOverride?: string
     ): readonly string[] | null => {
-      if (isLoading || parsedCount === null) {
+      if (isDraggedPending) {
+        onAnnounceError(t('bed.placement.announce_seeds_loading'));
+        return null;
+      }
+      if (isHoleBlocked || holeCount === null) {
         return null;
       }
 
       const { status, positions } = evaluateHoleSowing(
         bed,
         center,
-        parsedCount,
+        holeCount,
         cropsByBed.get(bed.id) ?? []
       );
       if (status !== HOLE_SOWING_STATUSES.free) {
@@ -115,7 +135,7 @@ export function useHoleSowing({
         return null;
       }
 
-      const effectiveSeedLotId = seedLotIdOverride ?? seedLotId;
+      const effectiveSeedLotId = seedLotIdOverride ?? holeSeedLotId;
       const holeId = crypto.randomUUID();
       const inputs: LayoutCreateInput[] = positions.map((pos) => ({
         bedId: bed.id,
@@ -130,7 +150,15 @@ export function useHoleSowing({
 
       return addCrops(inputs);
     },
-    [isLoading, parsedCount, cropsByBed, seedLotId, onAnnounceError, addCrops]
+    [
+      isDraggedPending,
+      isHoleBlocked,
+      holeCount,
+      cropsByBed,
+      holeSeedLotId,
+      onAnnounceError,
+      addCrops
+    ]
   );
 
   const reset = useCallback(() => {

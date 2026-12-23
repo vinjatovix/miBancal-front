@@ -1,5 +1,6 @@
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import { BRUSH_SPACING_SAFETY_CM } from '../../../../components/beds/visualizer/utils/brushGeometry';
+import { SEEDBED_TYPE } from '../../../../types/Bed/Bed';
 import { generateHexagonalHoleCandidates } from '../../../../shared/utils/sowingHole/holeLayout';
 import type {
   CropPlacementItem,
@@ -8,11 +9,26 @@ import type {
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 
-export type TransplantGesture =
-  | { readonly kind: 'point'; readonly at: Point }
-  | { readonly kind: 'line'; readonly from: Point; readonly to: Point };
+export const TRANSPLANT_GESTURES = {
+  point: 'point',
+  line: 'line'
+} as const;
 
-export type TransplantConflict = 'collision' | 'outOfBounds';
+export type TransplantGesture =
+  | { readonly kind: typeof TRANSPLANT_GESTURES.point; readonly at: Point }
+  | {
+      readonly kind: typeof TRANSPLANT_GESTURES.line;
+      readonly from: Point;
+      readonly to: Point;
+    };
+
+export const TRANSPLANT_CONFLICTS = {
+  collision: 'collision',
+  outOfBounds: 'outOfBounds'
+} as const;
+
+export type TransplantConflict =
+  (typeof TRANSPLANT_CONFLICTS)[keyof typeof TRANSPLANT_CONFLICTS];
 
 export interface DistributeTransplantParams {
   readonly bed: PlantingBed;
@@ -34,7 +50,7 @@ interface Row {
 }
 
 function rowFor(gesture: TransplantGesture): Row {
-  if (gesture.kind === 'point') {
+  if (gesture.kind === TRANSPLANT_GESTURES.point) {
     return {
       origin: gesture.at,
       direction: { x: 1, y: 0 },
@@ -44,7 +60,8 @@ function rowFor(gesture: TransplantGesture): Row {
   const dx = gesture.to.x - gesture.from.x;
   const dy = gesture.to.y - gesture.from.y;
   const length = Math.hypot(dx, dy);
-  if (length === 0) return rowFor({ kind: 'point', at: gesture.from });
+  if (length === 0)
+    return rowFor({ kind: TRANSPLANT_GESTURES.point, at: gesture.from });
   return {
     origin: gesture.from,
     direction: { x: dx / length, y: dy / length },
@@ -72,8 +89,8 @@ export function conflictAt(
     obstacles,
     crop.id
   );
-  if (evaluation.isOutOfBounds) return 'outOfBounds';
-  return evaluation.hasCollision ? 'collision' : null;
+  if (evaluation.isOutOfBounds) return TRANSPLANT_CONFLICTS.outOfBounds;
+  return evaluation.hasCollision ? TRANSPLANT_CONFLICTS.collision : null;
 }
 
 function asPlaced(crop: UnplacedCrop, position: Point): CropPlacementItem {
@@ -126,7 +143,8 @@ function fitOnRow(
       position,
       assignment.obstacles
     );
-    if (conflict === 'outOfBounds' && distance > 0) return false;
+    if (conflict === TRANSPLANT_CONFLICTS.outOfBounds && distance > 0)
+      return false;
     if (conflict === null) {
       assign(assignment, crop, position);
       cursor.distance = distance;
@@ -154,7 +172,7 @@ function distributeOnRow(
 }
 
 function ringCentre(gesture: TransplantGesture): Point {
-  return gesture.kind === 'point' ? gesture.at : gesture.to;
+  return gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.to;
 }
 
 function distributeInRings(
@@ -186,7 +204,7 @@ function distributeInRings(
 export function distributeTransplant(
   params: DistributeTransplantParams
 ): TransplantDistribution {
-  return params.bed.bedType === 'seedbed'
+  return params.bed.bedType === SEEDBED_TYPE
     ? distributeInRings(params)
     : distributeOnRow(params);
 }

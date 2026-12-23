@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/transplant';
 import { useToast } from '../../../../shared/toast/useToast';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
+import { useTransplantStage } from './interaction/useTransplantStage';
+import { DESTINATION_PLACEMENTS } from './transplantDestinations';
 import { planTransplant, transplantBlock } from './transplantPlan';
 import { canConfirmPlacement } from './transplantPlacementState';
 import { buildTransplantRequest } from './transplantRequest';
@@ -20,16 +22,17 @@ import {
   sessionDayError,
   sessionPositions,
   successMessageParams,
+  TRANSPLANT_PHASES,
   withDestination,
   type TransplantMode,
-  type TransplantOutcome,
-  type TransplantPhase,
+  type TransplantOriginPhase,
   type TransplantSession
 } from './transplantSession';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 import { useTransplantDestinations } from './useTransplantDestinations';
 import { useTransplantFailureReaction } from './useTransplantFailureReaction';
 import {
+  TRANSPLANT_FOCUS_TARGETS,
   useTransplantFocus,
   type TransplantFocusTarget
 } from './useTransplantFocus';
@@ -62,12 +65,11 @@ export function useLayoutTransplant({
     plan,
     placement.hasChanges
   );
-  const [phase, setPhase] = useState<TransplantPhase>('idle');
-  const [session, setSession] = useState<TransplantSession | null>(null);
-  const [outcome, setOutcome] = useState<TransplantOutcome | null>(null);
+  const stage = useTransplantStage(placement.interaction);
+  const { phase, session, submittingFrom, changeStage, updateSession } = stage;
   const focus = useTransplantFocus();
   const destinations = useTransplantDestinations({
-    enabled: phase === 'choosing',
+    enabled: phase === TRANSPLANT_PHASES.choosing,
     currentLocationId: locationId,
     selectionBedIds: session?.plan.selectionBedIds ?? NO_IDS
   });
@@ -78,37 +80,40 @@ export function useLayoutTransplant({
     removeDestination: destinations.removeDestination
   });
   const placing = useTransplantPlacementState({
-    phase,
-    session,
-    setSession,
+    stage,
     beds,
     effectiveCropsByBed: placement.effectiveCropsByBed
   });
 
   const { focus: focusTarget } = focus;
   const { setSearch } = destinations;
-  const reset = useCallback(
-    (target: TransplantFocusTarget | null) => {
-      setPhase('idle');
-      setSession(null);
-      setOutcome(null);
+  const { close } = stage;
+  const leave = useCallback(
+    (clearsSelection: boolean, target: TransplantFocusTarget | null) => {
+      close(clearsSelection);
       setSearch('');
       focusTarget(target);
     },
-    [focusTarget, setSearch]
+    [close, focusTarget, setSearch]
   );
 
   const open = () => {
     if (block !== null) return;
-    setSession(openSession(plan, today));
-    setPhase('choosing');
+    changeStage({
+      phase: TRANSPLANT_PHASES.choosing,
+      session: openSession(plan, today)
+    });
   };
 
-  const cancel = () => reset(phase === 'placing' ? 'button' : null);
-
-  const updateSession = (
-    change: (current: TransplantSession) => TransplantSession
-  ) => setSession((current) => (current ? change(current) : current));
+  const cancel = () => {
+    if (stage.isSubmitting()) return;
+    leave(
+      false,
+      phase === TRANSPLANT_PHASES.placing
+        ? TRANSPLANT_FOCUS_TARGETS.button
+        : null
+    );
+  };
 
   const chooseDestination = (id: string) => {
     const destination = findDestination(destinations.groups, id);
@@ -119,16 +124,18 @@ export function useLayoutTransplant({
   const validateDay = (): boolean => {
     if (!session) return false;
     const dayError = sessionDayError(session);
-    if (dayError) setSession({ ...session, dayError });
+    if (dayError) updateSession((current) => ({ ...current, dayError }));
     return dayError === null;
   };
 
   const startPlacing = () => {
-    if (!placing.context || !validateDay()) return;
-    setPhase('placing');
+    if (!session || !placing.context || !validateDay()) return;
+    changeStage({ phase: TRANSPLANT_PHASES.placing, session, track: null });
   };
 
-  const backToChoosing = () => setPhase('choosing');
+  const backToChoosing = () => {
+    if (session) changeStage({ phase: TRANSPLANT_PHASES.choosing, session });
+  };
 
   const finish = (current: TransplantSession) => {
     placement.clearSelection();
@@ -139,29 +146,43 @@ export function useLayoutTransplant({
         ? t('transplant.toast.success_one', params)
         : t('transplant.toast.success', params)
     );
-    if (current.destination?.placement === 'elsewhere') {
-      setOutcome(outcomeOf(current));
-      setPhase('done');
+    if (current.destination?.placement === DESTINATION_PLACEMENTS.elsewhere) {
+      changeStage({
+        phase: TRANSPLANT_PHASES.done,
+        outcome: outcomeOf(current)
+      });
       return;
     }
-    reset('selectionBar');
+    leave(true, TRANSPLANT_FOCUS_TARGETS.selectionBar);
+  };
+
+  const reopen = (
+    current: TransplantSession,
+    origin: TransplantOriginPhase
+  ) => {
+    if (!stage.isSubmitting()) return;
+    changeStage(
+      origin === TRANSPLANT_PHASES.placing
+        ? { phase: origin, session: current, track: null }
+        : { phase: origin, session: current }
+    );
   };
 
   const submit = () => {
     const destination = session?.destination;
     if (!session || !destination) return;
-    const fromPlacing = phase === 'placing';
+    const fromPlacing = phase === TRANSPLANT_PHASES.placing;
     if (fromPlacing && !canConfirmPlacement(session.placement)) return;
     if (!fromPlacing && !validateDay()) return;
-    const returnPhase = fromPlacing ? 'placing' : 'choosing';
-    const submitted = {
-      ...session,
-      returnPhase,
-      failure: null,
-      failureMark: null
-    } as const;
-    setSession(submitted);
-    setPhase('submitting');
+    const from = fromPlacing
+      ? TRANSPLANT_PHASES.placing
+      : TRANSPLANT_PHASES.choosing;
+    const submitted = { ...session, failure: null, failureMark: null };
+    changeStage({
+      phase: TRANSPLANT_PHASES.submitting,
+      session: submitted,
+      from
+    });
     const request = buildTransplantRequest(
       session.plan,
       destination.id,
@@ -180,8 +201,10 @@ export function useLayoutTransplant({
         onSuccess: () => finish(session),
         onError: (error) => {
           const failure = classifyTransplantFailure(error, request);
-          setSession(sessionAfterFailure(submitted, failure));
-          setPhase(phaseAfterFailure(failure, returnPhase));
+          reopen(
+            sessionAfterFailure(submitted, failure),
+            phaseAfterFailure(failure, from)
+          );
           reactToFailure(failure, destination.id);
         }
       }
@@ -193,8 +216,8 @@ export function useLayoutTransplant({
   };
 
   const isPlacing =
-    phase === 'placing' ||
-    (phase === 'submitting' && session?.returnPhase === 'placing');
+    phase === TRANSPLANT_PHASES.placing ||
+    submittingFrom === TRANSPLANT_PHASES.placing;
 
   return {
     phase,
@@ -202,7 +225,8 @@ export function useLayoutTransplant({
     block,
     draft: session,
     destinations,
-    outcome,
+    outcome: stage.outcome,
+    submittingFrom,
     markedSeedIds: seedMarks.markedSeedIds,
     toggleSeed: seedMarks.toggleSeed,
     canConfirm: session ? canConfirmPlacement(session.placement) : false,
@@ -217,7 +241,7 @@ export function useLayoutTransplant({
     startPlacing,
     backToChoosing,
     submit,
-    closeResult: () => reset('selectionBar'),
+    closeResult: () => leave(true, TRANSPLANT_FOCUS_TARGETS.selectionBar),
     escape,
     placingGesture: placing.placingGesture,
     isPlacing,
