@@ -138,17 +138,6 @@ export function useLayoutPalettePlacement({
     [endPaletteDrag, placeAt]
   );
 
-  const tapPlace = useCallback(
-    (global: Point) => {
-      if (!activePlant) {
-        onClearSelection();
-        return;
-      }
-      placeAt(global, toPlacingPlant(activePlant));
-    },
-    [activePlant, placeAt, onClearSelection]
-  );
-
   const updateDropPreview = useCallback(
     (global: Point) => {
       const dragged = draggedPlantOf(getState());
@@ -202,7 +191,6 @@ export function useLayoutPalettePlacement({
     updateDropPreview,
     clearPreview: () => setPreview(null),
     dropPlant,
-    tapPlace,
     resetPalette
   };
 }

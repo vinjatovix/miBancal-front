@@ -28,7 +28,11 @@ import {
   type GreenhouseEditing
 } from './useGreenhouseEditing';
 import { revertPlacementAction } from './layoutPlacementRevert';
-import { serverPlacementLookup, useLayoutDraft } from './useLayoutDraft';
+import {
+  serverPlacementLookup,
+  useLayoutDraft,
+  type PlacementEntry
+} from './useLayoutDraft';
 import {
   EDIT_ACTIONS,
   useLayoutEditHistory,
@@ -84,6 +88,7 @@ export interface LayoutEditor {
   readonly rotateBedBy: (id: string, delta: number) => void;
   readonly setSelectedRotation: (value: number) => void;
   readonly placeBed: (id: string) => void;
+  readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly unplaceSelected: () => void;
   readonly renameBedInline: (id: string, newName: string) => void;
   readonly canUndo: boolean;
@@ -156,25 +161,6 @@ export function useLayoutEditor(
   );
 
   const history = useLayoutEditHistory({ onRevert });
-  const onConcurrent = useCallback(() => {
-    draft.discard();
-    history.reset();
-  }, [draft, history]);
-  const saver = useLayoutSaveMutation({
-    locationId: id,
-    etag,
-    layout,
-    nameOf,
-    onConcurrent
-  });
-  const {
-    clearServerMarks,
-    save: saveLayout,
-    showConflict,
-    dismissConflict
-  } = saver;
-  useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
-
   const placedBeds = useMemo<readonly ResolvedBed[]>(() => {
     return [...metas.values()].flatMap((meta) => {
       const effective =
@@ -209,6 +195,45 @@ export function useLayoutEditor(
     });
   }, [metas, draft.placements, getServerPlacement, inlineRenames]);
 
+  const bedDrag = useBedDrag({
+    interaction,
+    placedBeds,
+    gridSnapEnabled,
+    neighborSnapEnabled,
+    currentPlacement,
+    placeBed: draft.placeBed,
+    pushHistory: history.push
+  });
+  const { resetDragPositions } = bedDrag;
+
+  const placeMany = useCallback(
+    (entries: readonly PlacementEntry[]) => {
+      resetDragPositions();
+      draft.placeMany(entries);
+    },
+    [resetDragPositions, draft]
+  );
+
+  const onConcurrent = useCallback(() => {
+    resetDragPositions();
+    draft.discard();
+    history.reset();
+  }, [draft, resetDragPositions, history]);
+  const saver = useLayoutSaveMutation({
+    locationId: id,
+    etag,
+    layout,
+    nameOf,
+    onConcurrent
+  });
+  const {
+    clearServerMarks,
+    save: saveLayout,
+    showConflict,
+    dismissConflict
+  } = saver;
+  useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
+
   const conflicts = useLayoutConflicts({
     placedBeds,
     placedGreenhouses,
@@ -241,21 +266,19 @@ export function useLayoutEditor(
     selectedGreenhouseId: selection.selectedGreenhouseId,
     selectGreenhouse: selection.selectGreenhouse,
     currentPlacement,
-    placeMany: draft.placeMany,
+    placeMany,
     pushHistory: history.push,
     interaction
   });
 
-  const bedDrag = useBedDrag({
-    interaction,
-    placedBeds,
-    gridSnapEnabled,
-    neighborSnapEnabled,
-    currentPlacement,
-    placeBed: draft.placeBed,
-    pushHistory: history.push
-  });
-  const { resetDragPositions } = bedDrag;
+  const undo = useCallback(() => {
+    resetDragPositions();
+    history.undo();
+  }, [resetDragPositions, history]);
+  const redo = useCallback(() => {
+    resetDragPositions();
+    history.redo();
+  }, [resetDragPositions, history]);
 
   const rotateBedBy = useCallback(
     (bedId: string, delta: number) => {
@@ -411,12 +434,13 @@ export function useLayoutEditor(
     rotateBedBy,
     setSelectedRotation,
     placeBed,
+    placeMany,
     unplaceSelected,
     renameBedInline,
     canUndo: history.canUndo,
-    undo: history.undo,
+    undo,
     canRedo: history.canRedo,
-    redo: history.redo,
+    redo,
     save
   };
 }

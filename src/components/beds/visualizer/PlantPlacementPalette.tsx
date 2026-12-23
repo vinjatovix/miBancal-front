@@ -6,6 +6,7 @@ import Icon from '../../../shared/components/Icon/Icon';
 import Button from '../../../shared/components/Button/Button';
 import { Loader } from '../../../shared/components/Loader/Loader';
 import ScientificName from '../../../shared/components/ScientificName/ScientificName';
+import { isRepeatedEscape } from '../../../shared/utils/isRepeatedEscape';
 import { useDebouncedCallback } from '../../plants/PlantFilters/hooks/useDebouncedCallback';
 import type { PlantListItem } from '../../../types/Plants/Plant';
 import { usePlantCatalog } from '../../../pages/beds/hooks/usePlantCatalog';
@@ -24,6 +25,7 @@ export interface PlantPlacementPaletteProps {
   readonly onDragPlant?: (plant: PlantListItem) => void;
   readonly onDragEnd?: () => void;
   readonly disabled?: boolean;
+  readonly onSearchEscape?: () => void;
 }
 
 const CATALOG_SOURCES = {
@@ -46,7 +48,8 @@ export default function PlantPlacementPalette({
   onOpenManual,
   onDragPlant,
   onDragEnd,
-  disabled = false
+  disabled = false,
+  onSearchEscape
 }: PlantPlacementPaletteProps): JSX.Element | null {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -113,6 +116,10 @@ export default function PlantPlacementPalette({
           type="search"
           value={searchInput}
           onChange={(event) => onSearchChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || isRepeatedEscape(event)) return;
+            onSearchEscape?.();
+          }}
           placeholder={t('bed.placement.search_placeholder')}
           aria-label={t('bed.placement.search_label')}
         />

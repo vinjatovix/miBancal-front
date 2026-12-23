@@ -8,7 +8,10 @@ import Icon from '../../../../shared/components/Icon/Icon';
 import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
-import { isCatalogLocked } from '../hooks/interaction/interactionView';
+import {
+  isCatalogLocked,
+  isGestureInProgress
+} from '../hooks/interaction/interactionView';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import type { GreenhouseDialogOpeners } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
@@ -48,6 +51,7 @@ export default function LocationLayoutContextPanel({
   const isMobileSheet = isMobile && !isLandscape;
   const [catalogDismissed, setCatalogDismissed] = useState(false);
   const catalogLocked = isCatalogLocked(placement.interaction?.state);
+  const isGestureActive = isGestureInProgress(placement.interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
 
   let panelVariant: ContextPanelVariant = CONTEXT_PANEL_VARIANTS.none;
@@ -78,6 +82,11 @@ export default function LocationLayoutContextPanel({
           disabled={catalogLocked}
           activePlacingPlantId={placement.activePlantId}
           onCancelPlacing={placement.cancelPalettePlant}
+          onSearchEscape={
+            isMobile || isGestureActive
+              ? undefined
+              : placement.cancelPalettePlant
+          }
         />
       </>
     );
@@ -118,6 +127,7 @@ export default function LocationLayoutContextPanel({
         open={panelOpen}
         variant={panelVariant}
         isMobileSheet={isMobileSheet}
+        closesOnEscape={isMobile && !isGestureActive}
         onRequestClose={() => {
           if (isPlanting) {
             if (isMobile) {

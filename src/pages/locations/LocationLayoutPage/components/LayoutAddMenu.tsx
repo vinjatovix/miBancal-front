@@ -19,6 +19,7 @@ import { useCloseOnOutsidePress } from '../../../../components/beds/layout/hooks
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import Button from '../../../../shared/components/Button/Button';
+import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import {
   ADD_MENU_GROUPS,
@@ -71,6 +72,11 @@ export default function LayoutAddMenu({
 
   const closeOnOutsidePress = useCallback(() => close(false), [close]);
   useCloseOnOutsidePress(rootRef, isOpen, closeOnOutsidePress);
+
+  useEscapeLayer(isOpen, () => {
+    close(true);
+    return true;
+  });
 
   useLayoutEffect(() => {
     triggerRef.current =

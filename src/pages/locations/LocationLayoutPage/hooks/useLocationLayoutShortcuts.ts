@@ -1,14 +1,36 @@
 import {
   LAYOUT_MODES,
-  type LayoutMode
+  type LayoutMode,
+  type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS
+} from '../../../../types/PlantInstance/brushSelectionTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { scopesFor } from './shortcutScopes';
+import { sowingSurfacesFor } from './sowingSurfaces';
+import type { LayoutCommands } from './useLayoutCommands';
 import type { LayoutEditor } from './useLayoutEditor';
-import { useLayoutKeyboardShortcuts } from './useLayoutKeyboardShortcuts';
+import {
+  useLayoutKeyboardShortcuts,
+  type UseLayoutKeyboardShortcutsConfig
+} from './useLayoutKeyboardShortcuts';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 
 type LayoutPlacement = ReturnType<typeof useLayoutPlantPlacement>;
 
+interface CommandShortcutsParams {
+  readonly interaction: LayoutInteraction;
+  readonly commands: LayoutCommands;
+  readonly editor: LayoutEditor;
+  readonly placement: LayoutPlacement;
+  readonly selectedBed: ResolvedBed | undefined;
+  readonly isPlanVisible: boolean;
+}
+
 export interface UseLocationLayoutShortcutsParams {
+  readonly interaction?: undefined;
   readonly editor: LayoutEditor;
   readonly placement: LayoutPlacement;
   readonly selectedBedId: string | null;
@@ -26,10 +48,8 @@ function deleteSelection({
   editor,
   placement,
   selectedBedId,
-  isPlacingUnplaced,
   onRequestDeleteBed
 }: UseLocationLayoutShortcutsParams): void {
-  if (isPlacingUnplaced) return;
   if (editor.mode === LAYOUT_MODES.plants && placement.selectedCropCount > 0) {
     placement.deleteSelectedCrops();
   } else if (editor.mode === LAYOUT_MODES.position && selectedBedId) {
@@ -39,10 +59,9 @@ function deleteSelection({
 
 function duplicateSelection({
   editor,
-  placement,
-  isPlacingUnplaced
+  placement
 }: UseLocationLayoutShortcutsParams): void {
-  if (isPlacingUnplaced || placement.duplicateBlockedReason) return;
+  if (placement.duplicateBlockedReason) return;
   if (editor.mode === LAYOUT_MODES.plants && placement.selectedCropCount > 0) {
     placement.duplicateSelectedCrops();
   }
@@ -63,34 +82,58 @@ function clearSelection({
   }
 }
 
-export function useLocationLayoutShortcuts(
+function handlersConfig(
   params: UseLocationLayoutShortcutsParams
-): void {
-  const { editor, placement, selectedBedId, onModeChange, onFitToView } =
-    params;
-  const isPosition = editor.mode === LAYOUT_MODES.position;
-
-  useLayoutKeyboardShortcuts({
+): UseLayoutKeyboardShortcutsConfig {
+  const { editor, placement, selectedBedId } = params;
+  return {
     mode: editor.mode,
-    setMode: onModeChange,
-    setTool: params.isPlacingUnplaced ? undefined : placement.setToolMode,
+    setMode: params.onModeChange,
+    setTool: placement.setToolMode,
+    onSelectIndividualBrush: () => {
+      placement.setToolMode(PLANTING_TOOLS.brush);
+      placement.setBrushPattern(BRUSH_PATTERNS.individual);
+    },
     onRotateSelected: () => {
-      if (!isPosition) return;
       if (editor.selectedGreenhouseId) editor.greenhouse.rotate(90);
       else if (selectedBedId) editor.rotateBedBy(selectedBedId, 90);
     },
     onUnplaceSelected: () => {
-      if (!isPosition) return;
       if (editor.selectedGreenhouseId) editor.greenhouse.unplace();
       else if (selectedBedId) editor.unplaceSelected();
     },
     onDeleteSelected: () => deleteSelection(params),
     onDuplicateSelected: () => duplicateSelection(params),
     onClearSelection: () => clearSelection(params),
-    onFitToView,
+    onFitToView: params.onFitToView,
     onSave: editor.save,
     canSave: editor.dirty && !editor.saving,
     isTransplantPlacing: params.isTransplantPlacing,
     onTransplantEscape: params.onTransplantEscape
-  });
+  };
+}
+
+function commandsConfig({
+  interaction,
+  commands,
+  isPlanVisible,
+  ...sources
+}: CommandShortcutsParams): UseLayoutKeyboardShortcutsConfig {
+  return {
+    mode: sources.editor.mode,
+    setMode: () => undefined,
+    commands,
+    scopes: scopesFor(interaction.state, {
+      isPlanVisible,
+      isPatternBarVisible: sowingSurfacesFor(sources).patternBar
+    })
+  };
+}
+
+export function useLocationLayoutShortcuts(
+  params: UseLocationLayoutShortcutsParams | CommandShortcutsParams
+): void {
+  useLayoutKeyboardShortcuts(
+    params.interaction ? commandsConfig(params) : handlersConfig(params)
+  );
 }

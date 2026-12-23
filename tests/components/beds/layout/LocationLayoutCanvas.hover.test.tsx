@@ -4,9 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocationLayoutCanvas, {
   type LocationLayoutCanvasProps
 } from '../../../../src/components/beds/layout/LocationLayoutCanvas';
+import { LAYOUT_MODES } from '../../../../src/components/beds/layout/utils/layoutTypes';
 import type { ActiveAssociationLink } from '../../../../src/components/beds/associations/types/cropAssociationTypes';
 import type { BedViewportState } from '../../../../src/components/beds/visualizer/hooks/useBedViewport';
-import type { CursorPreview } from '../../../../src/types/PlantInstance/brushSelectionTypes';
+import {
+  PLANTING_TOOLS,
+  type CursorPreview
+} from '../../../../src/types/PlantInstance/brushSelectionTypes';
 import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
 import {
@@ -97,8 +101,8 @@ function renderCanvas(overrides: Partial<LocationLayoutCanvasProps> = {}) {
       beds={[BED]}
       viewBox="0 0 400 400"
       label="Layout"
-      mode="plants"
-      toolMode="plant-single"
+      mode={LAYOUT_MODES.plants}
+      toolMode={PLANTING_TOOLS.brush}
       viewport={buildViewport()}
       cropsByBed={CROPS}
       onPointerHover={onPointerHover}
@@ -184,7 +188,7 @@ describe('LocationLayoutCanvas pointer hover', () => {
   });
 
   it('does not emit outside the planting mode', () => {
-    const { onPointerHover } = renderCanvas({ mode: 'read' });
+    const { onPointerHover } = renderCanvas({ mode: LAYOUT_MODES.read });
 
     fireEvent.pointerMove(surface(), MOUSE_MOVE);
 
@@ -201,7 +205,7 @@ describe('LocationLayoutCanvas pointer hover', () => {
 
   it('hides the cursor preview in the position mode', () => {
     const { container } = renderCanvas({
-      mode: 'position',
+      mode: LAYOUT_MODES.position,
       cursorPreview: CURSOR_PREVIEW
     });
 

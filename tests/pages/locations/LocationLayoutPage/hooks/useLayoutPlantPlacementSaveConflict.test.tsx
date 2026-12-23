@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import '../../../../../src/i18n/messages/beds';
 import { t } from '../../../../../src/i18n/core/t';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
@@ -78,7 +79,8 @@ type Placement = ReturnType<typeof renderPlacement>['result'];
 
 function placeNewCrop(result: Placement): CropPlacementItem {
   act(() => result.current.selectPalettePlant(buildPlantListItem()));
-  act(() => result.current.tapPlace({ x: 15, y: 15 }));
+  act(() => result.current.brush.handlePointerDown({ x: 15, y: 15 }));
+  act(() => result.current.brush.handlePointerUp());
   const created = result.current.effectiveCropsByBed
     .get('bed-a')
     ?.find((crop) => crop.isNew);
@@ -159,7 +161,7 @@ describe('useLayoutPlantPlacement save conflicts', () => {
     const created = placeNewCrop(result);
     await save(result);
 
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop(created.id));
     act(() => result.current.deleteSelectedCrops());
 
@@ -175,7 +177,7 @@ describe('useLayoutPlantPlacement save conflicts', () => {
     const created = placeNewCrop(result);
     await save(result);
 
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop('crop-a1'));
     expect(result.current.retirement.canRetire).toBe(true);
     act(() => result.current.retirement.open());
@@ -238,7 +240,7 @@ describe('useLayoutPlantPlacement save conflicts', () => {
   it('keeps the removal pending after a precondition failure', async () => {
     mockedBatchRemove.mockRejectedValueOnce(new PreconditionFailedError());
     const { result } = renderPlacement();
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop('crop-a1'));
     act(() => result.current.deleteSelectedCrops());
 

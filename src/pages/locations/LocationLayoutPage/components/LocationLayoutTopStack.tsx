@@ -3,9 +3,7 @@ import type { JSX, RefObject } from 'react';
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
-import { bedActions as buildBedActions } from '../../../../components/beds/layout/bedActionItems';
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
-import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTypes';
 import type { I18nKey } from '../../../../i18n/core/types';
 import {
@@ -14,6 +12,7 @@ import {
 } from '../hooks/interaction/interactionView';
 import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
+import { selectedBedActions } from '../hooks/selectedBedActions';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import {
   useGreenhouseCanvasProps,
@@ -21,6 +20,7 @@ import {
 } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
+import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import type { AddOption } from './layoutAddOptions';
 import LayoutSelectionSurface from './LayoutSelectionSurface';
@@ -50,6 +50,7 @@ export interface LocationLayoutTopStackProps {
   readonly duplicating?: boolean;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
   readonly viewSurfaces?: LayoutViewSurfaces;
+  readonly selectionReminder: LayoutSelectionReminder;
 }
 
 export default function LocationLayoutTopStack({
@@ -70,7 +71,8 @@ export default function LocationLayoutTopStack({
   duplicateDisabledReason,
   duplicating = false,
   greenhouseDialogs,
-  viewSurfaces
+  viewSurfaces,
+  selectionReminder
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
   const isPlanting = editor.mode === LayoutTypes.LAYOUT_MODES.plants;
@@ -127,20 +129,13 @@ export default function LocationLayoutTopStack({
       {showSelectedBedBar && selectedBed && (
         <LayoutSelectedBedActionBar
           itemName={selectedBed.name}
-          actions={buildBedActions({
-            ...(isPosition
-              ? {
-                  onRotate: canRotateBed(selectedBed)
-                    ? () => editor.rotateBedBy(selectedBed.id, 90)
-                    : undefined,
-                  onUnplace: editor.unplaceSelected,
-                  onEdit: () => bedActions.setIsEditOpen(true),
-                  onDelete: () => bedActions.setIsDeleteOpen(true),
-                  onDuplicateBed,
-                  duplicateBedDisabledReason: duplicateDisabledReason
-                }
-              : {}),
-            onViewAnomalies
+          actions={selectedBedActions({
+            editor,
+            bedActions,
+            selectedBed,
+            onViewAnomalies,
+            onDuplicateBed,
+            duplicateDisabledReason
           })}
           onDeselect={bedActions.handleDeselectBed}
           disabled={editor.saving || duplicating}
@@ -159,7 +154,7 @@ export default function LocationLayoutTopStack({
 
       <LayoutSelectionSurface
         placement={placement}
-        beds={editor.placedBeds}
+        selectionReminder={selectionReminder}
         showBar={surfaces.selectionBar}
         locked={toolsLocked}
         transplant={viewSurfaces?.transplant}

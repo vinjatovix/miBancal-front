@@ -6,6 +6,9 @@ import {
   type RefObject
 } from 'react';
 
+import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
+import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
+
 export interface CanvasDisplayState {
   readonly isFullscreen: boolean;
   readonly supportsNativeFullscreen: boolean;
@@ -19,8 +22,15 @@ function detectNativeFullscreenSupport(): boolean {
   return typeof document.documentElement.requestFullscreen === 'function';
 }
 
+function isPopupOpen(): boolean {
+  return (
+    document.querySelector('[aria-haspopup][aria-expanded="true"]') !== null
+  );
+}
+
 export function useLayoutFullscreen(
-  targetRef: RefObject<HTMLElement | null>
+  targetRef: RefObject<HTMLElement | null>,
+  isGestureActive = false
 ): CanvasDisplayState {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const supportsNativeFullscreen = detectNativeFullscreenSupport();
@@ -67,19 +77,12 @@ export function useLayoutFullscreen(
     }
   }, [enterFullscreen, exitFullscreen]);
 
-  useEffect(() => {
-    if (!isFullscreen) return;
-
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        exitFullscreen();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen, exitFullscreen]);
+  useEscapeLayer(isFullscreen, () => {
+    if (isGestureActive || isPopupOpen()) return false;
+    const isBehindDialog = isModalDialogOpen();
+    exitFullscreen();
+    return !isBehindDialog;
+  });
 
   useEffect(() => {
     if (typeof document === 'undefined') return;

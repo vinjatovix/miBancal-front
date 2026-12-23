@@ -18,19 +18,15 @@ export function restingWork(
 ): ToolWork {
   switch (tool) {
     case PLANTING_TOOLS.select:
-      return { kind: tool, plant, gesture: null };
+      return { kind: PLANTING_TOOLS.select, plant, gesture: null };
     case PLANTING_TOOLS.brush:
-      return { kind: tool, plant, gesture: null };
-    case PLANTING_TOOLS.plantSingle:
-      return { kind: tool, plant };
+      return { kind: PLANTING_TOOLS.brush, plant, gesture: null };
   }
 }
 
 export function isToolWork(work: SowingWork): work is ToolWork {
   return (
-    work.kind === PLANTING_TOOLS.select ||
-    work.kind === PLANTING_TOOLS.brush ||
-    work.kind === PLANTING_TOOLS.plantSingle
+    work.kind === PLANTING_TOOLS.select || work.kind === PLANTING_TOOLS.brush
   );
 }
 
@@ -38,7 +34,6 @@ export function toolOf(work: SowingWork): PlantingToolMode {
   switch (work.kind) {
     case PLANTING_TOOLS.select:
     case PLANTING_TOOLS.brush:
-    case PLANTING_TOOLS.plantSingle:
       return work.kind;
     case SOWING_TASKS.catalogDrag:
     case SOWING_TASKS.placeOne:
@@ -53,7 +48,7 @@ export function plantOf(work: SowingWork): PlantListItem | null {
 }
 
 export function gestureOf(work: SowingWork): SowingGesture | null {
-  return isToolWork(work) ? (work.gesture ?? null) : null;
+  return isToolWork(work) ? work.gesture : null;
 }
 
 export function withoutIds(

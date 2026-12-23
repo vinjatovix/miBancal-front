@@ -1,0 +1,124 @@
+import {
+  SHORTCUT_SCOPES,
+  type ShortcutScope
+} from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES,
+  type ItemKind
+} from '../../../../components/beds/layout/utils/layoutTypes';
+import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
+import {
+  SOWING_TASKS,
+  type LayoutInteractionState,
+  type PlantsActivity,
+  type PositionActivity,
+  type ToolWork,
+  type TransplantStage
+} from './interaction/layoutInteractionTypes';
+import { gestureOf } from './interaction/sowingWork';
+import { TRANSPLANT_PHASES } from './transplantSession';
+
+export interface ShortcutConditions {
+  readonly isPlanVisible: boolean;
+  readonly isPatternBarVisible: boolean;
+}
+
+type Scopes = readonly ShortcutScope[];
+
+export const GENERAL_SCOPES: Scopes = [
+  SHORTCUT_SCOPES.modes,
+  SHORTCUT_SCOPES.fit,
+  SHORTCUT_SCOPES.save,
+  SHORTCUT_SCOPES.escape
+];
+export const TRANSPLANT_PLACING_SCOPES: Scopes = [
+  SHORTCUT_SCOPES.fit,
+  SHORTCUT_SCOPES.escape
+];
+const AT_REST: Scopes = [...GENERAL_SCOPES, SHORTCUT_SCOPES.history];
+const SOWING: Scopes = [...AT_REST, SHORTCUT_SCOPES.tools];
+
+const POSITION_ITEM: Readonly<Record<ItemKind, Scopes>> = {
+  [ITEM_KINDS.none]: [],
+  [ITEM_KINDS.bed]: [SHORTCUT_SCOPES.positionBed],
+  [ITEM_KINDS.greenhouse]: [SHORTCUT_SCOPES.positionGreenhouse]
+};
+
+function when(isActive: boolean, scope: ShortcutScope): Scopes {
+  return isActive ? [scope] : [];
+}
+
+function positionScopes({ gesture }: PositionActivity, item: ItemKind): Scopes {
+  return gesture ? GENERAL_SCOPES : [...AT_REST, ...POSITION_ITEM[item]];
+}
+
+function toolScopes(
+  work: ToolWork,
+  hasSelection: boolean,
+  isPatternBarVisible: boolean
+): Scopes {
+  if (gestureOf(work)) return [...GENERAL_SCOPES, SHORTCUT_SCOPES.tools];
+  if (work.kind === PLANTING_TOOLS.select) {
+    return [
+      ...SOWING,
+      SHORTCUT_SCOPES.select,
+      ...when(hasSelection, SHORTCUT_SCOPES.selectedCrops)
+    ];
+  }
+  return [
+    ...SOWING,
+    ...when(isPatternBarVisible, SHORTCUT_SCOPES.brushPatterns),
+    ...when(hasSelection, SHORTCUT_SCOPES.brushCrops)
+  ];
+}
+
+function transplantScopes(stage: TransplantStage): Scopes {
+  switch (stage.phase) {
+    case TRANSPLANT_PHASES.choosing:
+    case TRANSPLANT_PHASES.done:
+      return [];
+    case TRANSPLANT_PHASES.placing:
+      return TRANSPLANT_PLACING_SCOPES;
+    case TRANSPLANT_PHASES.submitting:
+      return [
+        SHORTCUT_SCOPES.escape,
+        ...when(stage.from === TRANSPLANT_PHASES.placing, SHORTCUT_SCOPES.fit)
+      ];
+  }
+}
+
+function plantsScopes(
+  { work, selectedCropIds }: PlantsActivity,
+  isPatternBarVisible: boolean
+): Scopes {
+  switch (work.kind) {
+    case SOWING_TASKS.catalogDrag:
+      return [];
+    case SOWING_TASKS.placeOne:
+      return AT_REST;
+    case SOWING_TASKS.transplant:
+      return transplantScopes(work.stage);
+    case PLANTING_TOOLS.select:
+    case PLANTING_TOOLS.brush:
+      return toolScopes(work, selectedCropIds.size > 0, isPatternBarVisible);
+  }
+}
+
+export function scopesFor(
+  { activity, item }: LayoutInteractionState,
+  { isPlanVisible, isPatternBarVisible }: ShortcutConditions
+): Scopes {
+  if (!isPlanVisible) return [];
+  switch (activity.mode) {
+    case LAYOUT_MODES.read:
+      return [
+        ...GENERAL_SCOPES,
+        ...when(item.kind === ITEM_KINDS.bed, SHORTCUT_SCOPES.readBed)
+      ];
+    case LAYOUT_MODES.position:
+      return positionScopes(activity, item.kind);
+    case LAYOUT_MODES.plants:
+      return plantsScopes(activity, isPatternBarVisible);
+  }
+}

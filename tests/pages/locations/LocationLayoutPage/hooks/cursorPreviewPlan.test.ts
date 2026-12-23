@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS
+} from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { calculateVitalRadius } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
 import { planCursorPreview } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cursorPreviewPlan';
 import { evaluateStroke } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushStroke';
@@ -20,16 +24,16 @@ import {
 
 describe('planCursorPreview visibility', () => {
   it.each([
-    ['the select tool', { toolMode: 'select' as const }],
+    ['the select tool', { toolMode: PLANTING_TOOLS.select }],
     ['no active plant', { activePlant: null }],
     ['no hover', { hover: null }],
     ['a suspended preview', { isSuspended: true }],
-    ['a point outside every bed', hoverAt(150, 50)],
-    ['the brush without a selected bed', { toolMode: 'brush' as const }],
     [
-      'the brush over another bed',
-      { toolMode: 'brush' as const, activeBedId: BED_B.id }
-    ]
+      'a point outside every bed',
+      { ...hoverAt(150, 50), activeBedId: BED_A.id }
+    ],
+    ['the brush without a selected bed', { activeBedId: null }],
+    ['the brush over another bed', { activeBedId: BED_B.id }]
   ])('returns null for %s', (_label, overrides) => {
     expect(planCursorPreview(input(overrides))).toBeNull();
   });
@@ -46,14 +50,16 @@ describe('planCursorPreview visibility', () => {
   it.each([
     ['another selected bed', BED_A.id],
     ['no selected bed', null]
-  ])('sows with a single plant over any bed with %s', (_label, activeBedId) => {
-    const preview = planCursorPreview(
-      input({ activeBedId, ...hoverAt(230, 40) })
-    );
+  ])(
+    'shows no preview over a bed that is not active, with %s',
+    (_label, activeBedId) => {
+      const preview = planCursorPreview(
+        input({ activeBedId, ...hoverAt(230, 40) })
+      );
 
-    expect(preview?.bedId).toBe(BED_B.id);
-    expect(preview?.items).toHaveLength(1);
-  });
+      expect(preview).toBeNull();
+    }
+  );
 
   it('describes a free entry of the active plant', () => {
     const preview = planCursorPreview(input());
@@ -82,11 +88,10 @@ describe('planCursorPreview visibility', () => {
 describe('planCursorPreview placement state', () => {
   const overlapping = cropsOf(BED_A.id, [cropAt(BED_A.id, { x: 60, y: 50 })]);
 
-  it.each([
-    ['a single plant', input({ cropsByBed: overlapping })],
-    ['the individual brush', brushOn(BED_A.id, { cropsByBed: overlapping })]
-  ])('reports a collision with a saved crop for %s', (_label, value) => {
-    expect(planCursorPreview(value)?.items[0]?.hasCollision).toBe(true);
+  it('reports a collision with a saved crop', () => {
+    const preview = planCursorPreview(input({ cropsByBed: overlapping }));
+
+    expect(preview?.items[0]?.hasCollision).toBe(true);
   });
 
   it.each([
@@ -104,7 +109,10 @@ describe('planCursorPreview placement state', () => {
 
   it('reports the upper double row entry outside the bed', () => {
     const preview = planCursorPreview(
-      brushOn(BED_A.id, { brushPattern: 'double-row', ...hoverAt(50, 5) })
+      brushOn(BED_A.id, {
+        brushPattern: BRUSH_PATTERNS.doubleRow,
+        ...hoverAt(50, 5)
+      })
     );
 
     expect(states(preview)).toEqual([
@@ -113,16 +121,13 @@ describe('planCursorPreview placement state', () => {
     ]);
   });
 
-  it.each([
-    ['a single plant', input(hoverAt(5, 50))],
-    ['the brush', brushOn(BED_A.id, hoverAt(5, 50))]
-  ])('keeps a radius over the edge free for %s', (_label, value) => {
-    expect(states(planCursorPreview(value))).toEqual([
+  it('keeps a radius over the edge free', () => {
+    expect(states(planCursorPreview(input(hoverAt(5, 50))))).toEqual([
       { local: { x: 5, y: 50 }, hasCollision: false, isOutOfBounds: false }
     ]);
   });
 
-  it('matches the stored evaluation for a single plant at tangent distance', () => {
+  it('matches the stored evaluation at tangent distance', () => {
     const crops = [cropAt(BED_A.id, { x: 90, y: 50 }, { vitalRadius: 20 })];
     const expected = evaluateStoredPlacement(
       BED_A,
@@ -158,7 +163,7 @@ describe('planCursorPreview placement state', () => {
     expect(item?.isOutOfBounds).toBe(false);
   });
 
-  it('marks a single plant over a crop as colliding', () => {
+  it('marks the individual brush over a crop as colliding', () => {
     const preview = planCursorPreview(input(hoverAt(50, 50, true)));
 
     expect(preview?.items[0]?.hasCollision).toBe(true);
@@ -167,7 +172,7 @@ describe('planCursorPreview placement state', () => {
   it('marks every double row entry over a crop as colliding', () => {
     const preview = planCursorPreview(
       brushOn(BED_A.id, {
-        brushPattern: 'double-row',
+        brushPattern: BRUSH_PATTERNS.doubleRow,
         ...hoverAt(50, 50, true)
       })
     );

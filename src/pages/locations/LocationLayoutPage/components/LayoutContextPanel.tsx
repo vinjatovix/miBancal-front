@@ -9,6 +9,8 @@ import {
 } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
+import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import {
   CONTEXT_PANEL_VARIANTS,
   type ContextPanelVariant
@@ -19,6 +21,7 @@ export interface LayoutContextPanelProps {
   readonly variant: ContextPanelVariant;
   readonly onRequestClose?: () => void;
   readonly isMobileSheet?: boolean;
+  readonly closesOnEscape?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -57,6 +60,7 @@ export default function LayoutContextPanel({
   variant,
   onRequestClose,
   isMobileSheet = false,
+  closesOnEscape = true,
   children
 }: LayoutContextPanelProps): JSX.Element | null {
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -68,11 +72,7 @@ export default function LayoutContextPanel({
     (event: PointerEvent<HTMLDivElement>): void => {
       dragStartRef.current = event.clientY;
       setIsDragging(true);
-      try {
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      } catch {
-        // pointer capture is best-effort
-      }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
     },
     []
   );
@@ -93,10 +93,8 @@ export default function LayoutContextPanel({
       const delta = event.clientY - start;
       dragStartRef.current = null;
       setIsDragging(false);
-      try {
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      } catch {
-        // pointer capture is best-effort
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
       }
       setDragOffset(0);
       if (delta > 96) onRequestClose?.();
@@ -108,7 +106,7 @@ export default function LayoutContextPanel({
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (isMobileSheet && closesOnEscape && event.key === 'Escape') {
         event.stopPropagation();
         onRequestClose?.();
         return;
@@ -120,7 +118,13 @@ export default function LayoutContextPanel({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onRequestClose]);
+  }, [open, isMobileSheet, closesOnEscape, onRequestClose]);
+
+  useEscapeLayer(open && !isMobileSheet, () => {
+    if (!closesOnEscape || isModalDialogOpen()) return false;
+    onRequestClose?.();
+    return true;
+  });
 
   if (!open || variant === CONTEXT_PANEL_VARIANTS.none) {
     return null;

@@ -39,7 +39,6 @@ export interface CanvasGestureProps {
   ) => void;
   readonly onCropDragMove: (global: Point) => void;
   readonly onCropDragEnd: () => void;
-  readonly onPlacementTap: () => void;
   readonly onPlacementDragOver: () => void;
   readonly onPlacementDrop: () => void;
   readonly onMarqueePointerDown: () => void;
@@ -110,7 +109,6 @@ function gestureProps(
       gesture.down(start),
     onCropDragMove: gesture.move,
     onCropDragEnd: gesture.up,
-    onPlacementTap: IGNORE,
     onMarqueePointerDown: IGNORE,
     onMarqueePointerMove: IGNORE,
     onMarqueePointerUp: IGNORE,

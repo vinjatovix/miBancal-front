@@ -1,6 +1,7 @@
 import { useId, type JSX } from 'react';
 
 import type { BedAction } from './bedActionItems';
+import { ariaKeyShortcuts, shortcutLabel } from './shortcuts/shortcutMatching';
 
 export interface BedActionsMenuItemProps {
   readonly action: BedAction;
@@ -27,7 +28,7 @@ export default function BedActionsMenuItem({
       className={className}
       aria-disabled={isDisabled || undefined}
       aria-describedby={action.disabledReason ? reasonId : undefined}
-      aria-keyshortcuts={action.shortcut}
+      aria-keyshortcuts={action.shortcut && ariaKeyShortcuts(action.shortcut)}
       onClick={() => {
         if (!isDisabled && action.onSelect) onRun(action.onSelect);
       }}
@@ -47,7 +48,7 @@ export default function BedActionsMenuItem({
       </span>
       {action.shortcut && (
         <kbd className="bed-actions-menu__kbd" aria-hidden="true">
-          {action.shortcut}
+          {shortcutLabel(action.shortcut)}
         </kbd>
       )}
     </button>

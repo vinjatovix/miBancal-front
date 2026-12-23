@@ -25,8 +25,6 @@ function withCropDrag(work: ToolWork, gesture: CropDragGesture): SowingWork {
       return work;
     case PLANTING_TOOLS.brush:
       return { kind: work.kind, plant: work.plant, gesture };
-    case PLANTING_TOOLS.plantSingle:
-      return { ...work, gesture };
   }
 }
 
@@ -185,7 +183,6 @@ function withoutLostPreviousCrops(
     case PLANTING_TOOLS.select:
       return { ...work, gesture: { ...work.gesture, previousSelection: kept } };
     case PLANTING_TOOLS.brush:
-    case PLANTING_TOOLS.plantSingle:
       return withCropDrag(work, { ...work.gesture, previousSelection: kept });
   }
 }

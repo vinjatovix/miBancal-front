@@ -1,0 +1,106 @@
+import type { ComponentProps, JSX } from 'react';
+
+import BedDuplicationDialog from '../../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
+import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { t } from '../../../../i18n/core/t';
+import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
+import { buildDuplicationDialogProps } from '../hooks/layoutWorkspaceActions';
+import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
+import type { useLayoutAddPanel } from '../hooks/useLayoutAddPanel';
+import type { useLayoutBedDuplication } from '../hooks/useLayoutBedDuplication';
+import type { LayoutEditor } from '../hooks/useLayoutEditor';
+import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityControls';
+import type { useLocationBedActions } from '../hooks/useLocationBedActions';
+import BedPdfExportModal from './BedPdfExportModal/BedPdfExportModal';
+import LayoutAddPanel from './LayoutAddPanel';
+import LocationLayoutDialogs from './LocationLayoutDialogs';
+import LocationLayoutPlantingDialogs, {
+  type LocationLayoutPlantingDialogsProps
+} from './LocationLayoutPlantingDialogs';
+
+export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDialogsProps {
+  readonly locationId: string;
+  readonly layout: LocationLayoutResponse;
+  readonly editor: LayoutEditor;
+  readonly selectedBed: ResolvedBed | undefined;
+  readonly hasPendingPlanting: boolean;
+  readonly isSaving: boolean;
+  readonly bedActions: ReturnType<typeof useLocationBedActions>;
+  readonly bedDuplication: ReturnType<typeof useLayoutBedDuplication>;
+  readonly greenhouses: GreenhouseManagement;
+  readonly greenhouseCreation: ComponentProps<
+    typeof LayoutAddPanel
+  >['greenhouseCreation'];
+  readonly addPanel: ReturnType<typeof useLayoutAddPanel>;
+  readonly visibility: ReturnType<typeof useLayoutVisibilityControls>;
+  readonly cropsByBed: ComponentProps<typeof BedPdfExportModal>['cropsByBed'];
+  readonly isExportOpen: boolean;
+  readonly onCloseExport: () => void;
+}
+
+export default function LocationLayoutViewDialogs({
+  locationId,
+  layout,
+  editor,
+  selectedBed,
+  hasPendingPlanting,
+  isSaving,
+  bedActions,
+  bedDuplication,
+  greenhouses,
+  greenhouseCreation,
+  addPanel,
+  transplant,
+  transitions,
+  associations,
+  visibility,
+  cropsByBed,
+  isExportOpen,
+  onCloseExport
+}: LocationLayoutViewDialogsProps): JSX.Element {
+  return (
+    <>
+      <LayoutAddPanel
+        panel={addPanel.panel}
+        locationId={locationId}
+        greenhouseCreation={greenhouseCreation}
+        onClose={addPanel.close}
+        onBedCreated={bedActions.handleBedCreated}
+      />
+      <LocationLayoutDialogs
+        selectedBedId={selectedBed?.id ?? null}
+        selectedBedName={selectedBed?.name ?? ''}
+        discardOpen={editor.dirty && editor.discardOpen}
+        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
+        pendingPrompt={t(
+          hasPendingPlanting
+            ? 'bed.placement.unsaved_message'
+            : 'bed.layout.discard_message'
+        )}
+        onDiscardPendingChanges={transitions.discardPendingChanges}
+        onUpdated={bedActions.refreshLayout}
+        onConfirmDiscard={transitions.confirmDiscardPosition}
+        onCancelDiscard={transitions.cancelDiscardPosition}
+        greenhouseManagement={greenhouses}
+        {...bedActions.dialogProps}
+      />
+      <BedDuplicationDialog
+        {...buildDuplicationDialogProps(bedDuplication.duplication)}
+      />
+      <LocationLayoutPlantingDialogs
+        transplant={transplant}
+        transitions={transitions}
+        associations={associations}
+      />
+      <BedPdfExportModal
+        isOpen={isExportOpen}
+        onClose={onCloseExport}
+        layout={layout}
+        placedBeds={editor.placedBeds}
+        cropsByBed={cropsByBed}
+        effectiveNorthAngle={visibility.effectiveNorthAngle}
+        activeGridLayers={visibility.activeGridLayers}
+      />
+    </>
+  );
+}

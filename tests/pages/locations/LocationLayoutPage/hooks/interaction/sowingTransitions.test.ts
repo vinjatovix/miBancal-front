@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { LAYOUT_MODES } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
@@ -26,7 +25,6 @@ const selectedCropIds: ReadonlySet<string> = new Set(['crop-1']);
 const SOWING_EVENTS: readonly SowingEvent[] = [
   { type: INTERACTION_EVENTS.selectToolChosen },
   { type: INTERACTION_EVENTS.brushSelected, pattern: BRUSH_PATTERNS.doubleRow },
-  { type: INTERACTION_EVENTS.plantSingleChosen },
   { type: INTERACTION_EVENTS.patternChosen, pattern: BRUSH_PATTERNS.doubleRow },
   { type: INTERACTION_EVENTS.plantChosen, plant },
   { type: INTERACTION_EVENTS.plantReleased },
@@ -66,19 +64,6 @@ describe('sowing tools', () => {
     expect(next).toEqual(
       buildBrushState({ brushPattern: BRUSH_PATTERNS.staggeredTriangle })
     );
-  });
-
-  it('keeps the plant and the selection when choosing the single sowing', () => {
-    const next = reduceInteraction(
-      buildBrushState({ plant, selectedCropIds }),
-      { type: INTERACTION_EVENTS.plantSingleChosen }
-    );
-
-    expect(next.activity).toEqual({
-      mode: LAYOUT_MODES.plants,
-      selectedCropIds,
-      work: { kind: PLANTING_TOOLS.plantSingle, plant }
-    });
   });
 
   it.each([

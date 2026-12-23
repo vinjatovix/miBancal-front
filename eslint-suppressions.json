@@ -29,11 +29,6 @@
       "count": 1
     }
   },
-  "src/pages/locations/LocationLayoutPage/components/LayoutContextPanel.tsx": {
-    "local/no-comments": {
-      "count": 2
-    }
-  },
   "src/pages/locations/LocationLayoutPage/hooks/useWeatherVariableSelection.ts": {
     "local/no-comments": {
       "count": 1

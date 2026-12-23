@@ -10,8 +10,7 @@ import type { LayoutInteraction } from './useLayoutInteraction';
 
 const TOOL_EVENTS: Readonly<Record<PlantingToolMode, SowingEvent>> = {
   [PLANTING_TOOLS.select]: { type: INTERACTION_EVENTS.selectToolChosen },
-  [PLANTING_TOOLS.brush]: { type: INTERACTION_EVENTS.brushSelected },
-  [PLANTING_TOOLS.plantSingle]: { type: INTERACTION_EVENTS.plantSingleChosen }
+  [PLANTING_TOOLS.brush]: { type: INTERACTION_EVENTS.brushSelected }
 };
 
 export function useSowingTool({ state, dispatch }: LayoutInteraction) {

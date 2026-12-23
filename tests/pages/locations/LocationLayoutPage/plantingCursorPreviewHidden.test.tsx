@@ -141,10 +141,11 @@ function garden(crops: readonly LayoutCrop[]): readonly PlacedBedSummary[] {
   ];
 }
 
-async function openSingleSowing(crops: readonly LayoutCrop[] = []) {
+async function openIndividualBrush(crops: readonly LayoutCrop[] = []) {
   const user = await openLayoutPlanting(garden(crops));
   await chooseCatalogPlant(user, PLANT_NAME);
   await user.keyboard('p');
+  tapCanvas({ clientX: 10, clientY: 10 });
   return user;
 }
 
@@ -177,7 +178,7 @@ afterEach(() => {
 
 describe('LocationLayoutPage - hidden cursor preview', () => {
   it('hides the preview when the select tool becomes active', async () => {
-    const user = await openSingleSowing();
+    const user = await openIndividualBrush();
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
 
@@ -189,6 +190,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
   it('shows nothing without a chosen plant', async () => {
     const user = await openLayoutPlanting(garden([]));
     await user.keyboard('p');
+    tapCanvas({ clientX: 10, clientY: 10 });
 
     hoverCanvas();
 
@@ -196,7 +198,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
   });
 
   it('shows nothing for a touch pointer', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
 
     hoverCanvas({ pointerType: 'touch' });
 
@@ -204,7 +206,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
   });
 
   it('hides the preview when the pointer leaves the canvas', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
 
@@ -230,7 +232,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
   });
 
   it('hides the preview while the keyboard help is open', async () => {
-    const user = await openSingleSowing();
+    const user = await openIndividualBrush();
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
 
@@ -244,7 +246,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
   });
 
   it('hides the preview while an unplaced crop is being placed', async () => {
-    const user = await openSingleSowing([pepper, unplacedBasil]);
+    const user = await openIndividualBrush([pepper, unplacedBasil]);
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
 

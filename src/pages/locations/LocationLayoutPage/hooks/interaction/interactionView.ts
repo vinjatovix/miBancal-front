@@ -18,6 +18,7 @@ import {
   type LayoutInteractionState,
   type LayoutItem,
   type PlaceOneWork,
+  type PlantsActivity,
   type SowingWork,
   type TransplantStage
 } from './layoutInteractionTypes';
@@ -147,14 +148,92 @@ export function isHoleCardLocked(state: MaybeState): boolean {
 
 function isReadyToSow(state: MaybeState): boolean {
   const work = workOf(state);
-  const sows =
-    work?.kind === PLANTING_TOOLS.brush ||
-    work?.kind === PLANTING_TOOLS.plantSingle;
-  return sows && work.plant !== null;
+  return work?.kind === PLANTING_TOOLS.brush && work.plant !== null;
 }
 
 export function areAssociationLinesTransparent(state: MaybeState): boolean {
   return (
     isReadyToSow(state) || isPlacingOne(state) || isTransplantOnPlan(state)
   );
+}
+
+function isDrawingTransplant(state: MaybeState): boolean {
+  const stage = transplantStageOf(state);
+  return stage?.phase === TRANSPLANT_PHASES.placing && stage.track !== null;
+}
+
+export function isGestureInProgress(state: MaybeState): boolean {
+  return (
+    itemGestureOf(state) !== null ||
+    sowingGestureOf(state) !== null ||
+    isDrawingTransplant(state)
+  );
+}
+
+export const ESCAPE_STEPS = {
+  none: 'none',
+  cancelGesture: 'cancelGesture',
+  cancelTransplant: 'cancelTransplant',
+  endPlacement: 'endPlacement',
+  clearSelection: 'clearSelection',
+  releasePlant: 'releasePlant',
+  deselectItem: 'deselectItem'
+} as const;
+
+export type EscapeStep = (typeof ESCAPE_STEPS)[keyof typeof ESCAPE_STEPS];
+
+export interface EscapeConditions {
+  readonly isSaving: boolean;
+}
+
+function toolEscapeStep(
+  { work, selectedCropIds }: PlantsActivity,
+  { isSaving }: EscapeConditions
+): EscapeStep {
+  const hasSelection = selectedCropIds.size > 0;
+  const clearSelection = isSaving
+    ? ESCAPE_STEPS.none
+    : ESCAPE_STEPS.clearSelection;
+  if (work.kind === PLANTING_TOOLS.select && hasSelection)
+    return clearSelection;
+  if (plantOf(work)) return ESCAPE_STEPS.releasePlant;
+  return hasSelection ? clearSelection : ESCAPE_STEPS.none;
+}
+
+function sowingEscapeStep(
+  activity: PlantsActivity,
+  conditions: EscapeConditions
+): EscapeStep {
+  const { work } = activity;
+  switch (work.kind) {
+    case SOWING_TASKS.catalogDrag:
+      return ESCAPE_STEPS.none;
+    case SOWING_TASKS.placeOne:
+      return ESCAPE_STEPS.endPlacement;
+    case SOWING_TASKS.transplant:
+      return work.stage.phase === TRANSPLANT_PHASES.placing
+        ? ESCAPE_STEPS.cancelTransplant
+        : ESCAPE_STEPS.none;
+    case PLANTING_TOOLS.select:
+    case PLANTING_TOOLS.brush:
+      return toolEscapeStep(activity, conditions);
+  }
+}
+
+export function escapeStep(
+  state: LayoutInteractionState,
+  conditions: EscapeConditions
+): EscapeStep {
+  if (isGestureInProgress(state)) return ESCAPE_STEPS.cancelGesture;
+  const { activity, item } = state;
+  switch (activity.mode) {
+    case LAYOUT_MODES.read:
+      return ESCAPE_STEPS.none;
+    case LAYOUT_MODES.position:
+      return item.kind === ITEM_KINDS.none
+        ? ESCAPE_STEPS.none
+        : ESCAPE_STEPS.deselectItem;
+    case LAYOUT_MODES.plants:
+      return sowingEscapeStep(activity, conditions);
+  }
 }

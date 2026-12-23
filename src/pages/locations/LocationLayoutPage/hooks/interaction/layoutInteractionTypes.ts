@@ -37,7 +37,6 @@ export const INTERACTION_EVENTS = {
   itemSelected: 'itemSelected',
   selectToolChosen: 'selectToolChosen',
   brushSelected: 'brushSelected',
-  plantSingleChosen: 'plantSingleChosen',
   patternChosen: 'patternChosen',
   plantChosen: 'plantChosen',
   plantReleased: 'plantReleased',
@@ -93,12 +92,6 @@ export type BrushWork =
       readonly gesture: StrokeGesture;
     };
 
-export interface PlantSingleWork {
-  readonly kind: typeof PLANTING_TOOLS.plantSingle;
-  readonly plant: PlantListItem | null;
-  readonly gesture?: CropDragGesture;
-}
-
 export interface CatalogDragWork {
   readonly kind: typeof SOWING_TASKS.catalogDrag;
   readonly dragged: PlantListItem;
@@ -139,7 +132,7 @@ export interface TransplantWork {
   readonly stage: TransplantStage;
 }
 
-export type ToolWork = SelectWork | BrushWork | PlantSingleWork;
+export type ToolWork = SelectWork | BrushWork;
 
 export type SowingWork =
   ToolWork | CatalogDragWork | PlaceOneWork | TransplantWork;
@@ -162,7 +155,6 @@ export type SowingEvent =
       readonly type: typeof INTERACTION_EVENTS.brushSelected;
       readonly pattern?: BrushPatternType;
     }
-  | { readonly type: typeof INTERACTION_EVENTS.plantSingleChosen }
   | {
       readonly type: typeof INTERACTION_EVENTS.patternChosen;
       readonly pattern: BrushPatternType;

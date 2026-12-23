@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { reduceInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import { SOWING_GESTURES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/gestureTypes';
-import { sowingGestureOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   buildBrushState,
@@ -50,22 +49,6 @@ describe('starting a sowing gesture', () => {
         gesture
       })
     ).toEqual(buildCropDragState({ plant, gesture }));
-  });
-
-  it('starts a crop drag with the single sowing tool', () => {
-    const gesture = buildCropDragGesture();
-    const single = reduceInteraction(buildBrushState({ plant }), {
-      type: INTERACTION_EVENTS.plantSingleChosen
-    });
-
-    expect(
-      sowingGestureOf(
-        reduceInteraction(single, {
-          type: INTERACTION_EVENTS.sowingGestureStarted,
-          gesture
-        })
-      )
-    ).toEqual(gesture);
   });
 
   it('strokes with the plant of the event', () => {

@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import LocationLayoutWorkspace, {
   type LocationLayoutWorkspaceProps
 } from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutWorkspace';
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import { LAYOUT_MODES } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { LayersPopoverButtonProps } from '../../../../../src/components/beds/visualizer/LayersPopoverButton';
 import { DEFAULT_ACTIVE_GRID_LAYERS } from '../../../../../src/components/beds/visualizer/utils/bedGridConfig';
 
@@ -37,7 +39,7 @@ function buildProps(
   const { editor: editorOverride, ...restOverrides } = overrides;
 
   const editor = {
-    mode: 'read',
+    mode: LAYOUT_MODES.read,
     placedBeds: [],
     viewBox: '0 0 1000 1000',
     selectedId: null,
@@ -96,7 +98,7 @@ function buildProps(
       preview: null,
       selectedCropId: null,
       selectedCropIds: new Set<string>(),
-      toolMode: 'select',
+      toolMode: PLANTING_TOOLS.select,
       brush: {
         directrix: null,
         candidates: [],
@@ -121,7 +123,6 @@ function buildProps(
       updateDropPreview: vi.fn(),
       clearPreview: vi.fn(),
       dropPlant: vi.fn(),
-      tapPlace: vi.fn(),
       selectCrop: vi.fn(),
       beginCropDrag: vi.fn(),
       moveCropDrag: vi.fn(),
@@ -161,7 +162,7 @@ describe('LocationLayoutWorkspace responsive tool layout', () => {
         {...buildProps({
           isMobile: true,
           editor: {
-            mode: 'position'
+            mode: LAYOUT_MODES.position
           } as unknown as LocationLayoutWorkspaceProps['editor']
         })}
       />
@@ -182,7 +183,7 @@ describe('LocationLayoutWorkspace responsive tool layout', () => {
         {...buildProps({
           isMobile: true,
           editor: {
-            mode: 'read'
+            mode: LAYOUT_MODES.read
           } as unknown as LocationLayoutWorkspaceProps['editor']
         })}
       />
@@ -205,7 +206,7 @@ describe('LocationLayoutWorkspace responsive tool layout', () => {
         {...buildProps({
           isMobile: false,
           editor: {
-            mode: 'position'
+            mode: LAYOUT_MODES.position
           } as unknown as LocationLayoutWorkspaceProps['editor']
         })}
       />

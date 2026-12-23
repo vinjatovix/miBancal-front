@@ -10,16 +10,16 @@ import { calculateVitalRadius } from '../../../../components/beds/visualizer/uti
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import { evaluateHoleSowing } from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type {
-  BrushPatternType,
-  CursorPreview,
-  PlantingToolMode,
-  PointerHover
+import {
+  PLANTING_TOOLS,
+  type BrushPatternType,
+  type CursorPreview,
+  type PlantingToolMode,
+  type PointerHover
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { evaluateStroke } from './layoutBrushStroke';
-import { evaluateStoredPlacement } from './layoutPlantingOperations';
 
 export interface CursorPreviewInput {
   readonly hover: PointerHover | null;
@@ -52,8 +52,7 @@ function resolveSowableBed(
 ): ResolvedBed | null {
   const bed = findBedAtPoint(input.beds, global);
   if (!bed) return null;
-  if (input.toolMode === 'brush' && bed.id !== input.activeBedId) return null;
-  return bed;
+  return bed.id === input.activeBedId ? bed : null;
 }
 
 function planSeedbed(
@@ -97,19 +96,6 @@ function planBrush(
   }));
 }
 
-function planSingle(
-  { bed, local, vitalRadius }: SowingTarget,
-  input: CursorPreviewInput
-): readonly PlannedPosition[] {
-  const { hasCollision, isOutOfBounds } = evaluateStoredPlacement(
-    bed,
-    local,
-    vitalRadius,
-    input.cropsByBed.get(bed.id) ?? []
-  );
-  return [{ local, hasCollision, isOutOfBounds }];
-}
-
 function planPositions(
   target: SowingTarget,
   input: CursorPreviewInput
@@ -117,16 +103,15 @@ function planPositions(
   if (!plantingRulesFor(target.bed.bedType).enforcesSpacing) {
     return planSeedbed(target, input);
   }
-  return input.toolMode === 'brush'
-    ? planBrush(target, input)
-    : planSingle(target, input);
+  return planBrush(target, input);
 }
 
 export function planCursorPreview(
   input: CursorPreviewInput
 ): CursorPreview | null {
   const { hover, activePlant } = input;
-  if (input.toolMode === 'select' || !activePlant || !hover) return null;
+  if (input.toolMode !== PLANTING_TOOLS.brush) return null;
+  if (!activePlant || !hover) return null;
   if (input.isSuspended) return null;
   const bed = resolveSowableBed(input, hover.global);
   if (!bed) return null;

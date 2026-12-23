@@ -12,6 +12,7 @@ import {
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
+import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
 import {
   focusFirstMenuItem,
   handleBedActionsMenuKeyDown
@@ -90,6 +91,11 @@ export default function BedActionsMenu({
     }
   };
 
+  useEscapeLayer(isOpen, () => {
+    close(true);
+    return true;
+  });
+
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.key !== 'ArrowDown') return;
     event.preventDefault();
@@ -128,7 +134,10 @@ export default function BedActionsMenu({
             maxHeight: `${menuPosition.maxHeight}px`
           }}
           onKeyDown={(event) =>
-            handleBedActionsMenuKeyDown(event, menuRef.current, close)
+            handleBedActionsMenuKeyDown(event, menuRef.current, close, {
+              actions,
+              isDisabled: disabled
+            })
           }
         >
           {actions.map((action) => (
@@ -137,7 +146,7 @@ export default function BedActionsMenu({
               action={action}
               disabled={disabled}
               onRun={(run) => {
-                setIsOpen(false);
+                close(true);
                 run();
               }}
             />
