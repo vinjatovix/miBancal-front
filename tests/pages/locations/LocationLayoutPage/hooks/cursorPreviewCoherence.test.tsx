@@ -2,11 +2,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import type { Coordinates } from '../../../../../src/types/PlantInstance/PlantInstance';
-import type { BrushPatternType } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS,
+  type BrushPatternType
+} from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -46,7 +51,7 @@ const SEEDBED: ResolvedBed = {
   width: 50,
   height: 50,
   position: { x: 200, y: 0 },
-  bedType: 'seedbed'
+  bedType: SEEDBED_TYPE
 };
 
 const SAVED_CROPS = [
@@ -156,12 +161,6 @@ function sowAt(
   return { hasPreview, outcome, expected, created };
 }
 
-function tapWithSinglePlant(result: { readonly current: Placement }) {
-  return (point: Coordinates): void => {
-    act(() => result.current.tapPlace(point));
-  };
-}
-
 function strokeWithBrush(result: { readonly current: Placement }) {
   return (point: Coordinates): void => {
     act(() => result.current.brush.handlePointerDown(point));
@@ -171,11 +170,10 @@ function strokeWithBrush(result: { readonly current: Placement }) {
 
 function choosePlant(
   result: { readonly current: Placement },
-  toolMode: 'plant-single' | 'brush',
-  pattern: BrushPatternType = 'individual'
+  pattern: BrushPatternType = BRUSH_PATTERNS.individual
 ): void {
   act(() => result.current.selectPalettePlant(PLANT));
-  act(() => result.current.setToolMode(toolMode));
+  act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
   act(() => result.current.setBrushPattern(pattern));
 }
 
@@ -188,41 +186,24 @@ describe('cursor preview coherence with the click in a regular bed', () => {
     vi.clearAllMocks();
   });
 
-  it('matches the single plant click in every point', () => {
-    const { result } = renderPlacement(BED.id);
-    choosePlant(result, 'plant-single');
+  it.each(Object.values(BRUSH_PATTERNS))(
+    'matches the %s brush click in every point',
+    (pattern) => {
+      const { result } = renderPlacement(BED.id);
+      choosePlant(result, pattern);
 
-    const samples = BED_POINTS.map((point) =>
-      sowAt(result, BED.id, point, tapWithSinglePlant(result))
-    );
+      const samples = BED_POINTS.map((point) =>
+        sowAt(result, BED.id, point, strokeWithBrush(result))
+      );
 
-    expect(samples.every((sample) => sample.hasPreview)).toBe(true);
-    expect(outcomesOf(samples)).toEqual(new Set(['free', 'collision']));
-    expect(samples.map((sample) => sample.created)).toEqual(
-      samples.map((sample) => sample.expected)
-    );
-  });
-
-  it.each([
-    'individual',
-    'single-row',
-    'double-row',
-    'staggered-triangle'
-  ] as const)('matches the %s brush click in every point', (pattern) => {
-    const { result } = renderPlacement(BED.id);
-    choosePlant(result, 'brush', pattern);
-
-    const samples = BED_POINTS.map((point) =>
-      sowAt(result, BED.id, point, strokeWithBrush(result))
-    );
-
-    expect(samples.every((sample) => sample.hasPreview)).toBe(true);
-    expect(outcomesOf(samples).has('free')).toBe(true);
-    expect(outcomesOf(samples).has('collision')).toBe(true);
-    expect(samples.map((sample) => sample.created)).toEqual(
-      samples.map((sample) => sample.expected)
-    );
-  });
+      expect(samples.every((sample) => sample.hasPreview)).toBe(true);
+      expect(outcomesOf(samples).has('free')).toBe(true);
+      expect(outcomesOf(samples).has('collision')).toBe(true);
+      expect(samples.map((sample) => sample.created)).toEqual(
+        samples.map((sample) => sample.expected)
+      );
+    }
+  );
 });
 
 describe('cursor preview coherence with the click in a seedbed', () => {
@@ -230,16 +211,13 @@ describe('cursor preview coherence with the click in a seedbed', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    ['a single plant', 'plant-single', tapWithSinglePlant],
-    ['the brush', 'brush', strokeWithBrush]
-  ] as const)('matches the hole sown with %s', async (_label, tool, click) => {
+  it('matches the hole sown with the brush', async () => {
     const { result } = renderPlacement(SEEDBED.id);
-    choosePlant(result, tool);
+    choosePlant(result);
     await waitFor(() => expect(result.current.holeSowing.seedCount).toBe(2));
 
     const samples = SEEDBED_POINTS.map((point) =>
-      sowAt(result, SEEDBED.id, point, click(result))
+      sowAt(result, SEEDBED.id, point, strokeWithBrush(result))
     );
 
     expect(samples.every((sample) => sample.hasPreview)).toBe(true);

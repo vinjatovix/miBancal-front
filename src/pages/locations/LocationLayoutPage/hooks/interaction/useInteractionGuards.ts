@@ -10,6 +10,7 @@ import { useLostElements } from './useLostElements';
 export interface InteractionGuards {
   readonly isSaving: boolean;
   readonly cancelGesture: () => void;
+  readonly cancelPendingPresses: () => void;
 }
 
 interface Identified {
@@ -70,5 +71,5 @@ export function useInteractionGuards(
     endGreenhouseDrag: greenhouse.endDrag
   });
 
-  return { isSaving, cancelGesture };
+  return { isSaving, cancelGesture, cancelPendingPresses };
 }

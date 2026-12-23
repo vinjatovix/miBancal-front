@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
@@ -108,15 +108,6 @@ export function useLayoutBrushPlacement({
     if (!strokeOf(getState())) return;
     dispatch({ type: INTERACTION_EVENTS.gestureCancelled });
   }, [getState, dispatch]);
-
-  useEffect(() => {
-    if (!isDrawing) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cancelStroke();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDrawing, cancelStroke]);
 
   const activeBed = useMemo(
     () => resolveActiveBed(beds, activeBedId),

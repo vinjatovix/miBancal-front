@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { calculateVitalRadius } from '../../../../../src/components/beds/visualizer/utils/spatialCollisions';
 import { planCursorPreview } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cursorPreviewPlan';
@@ -10,7 +11,11 @@ import {
   type CursorPreviewSources
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCursorPreview';
 import { generateHexagonalHoleCandidates } from '../../../../../src/shared/utils/sowingHole/holeLayout';
-import type { PointerHover } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS,
+  type PointerHover
+} from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -37,14 +42,14 @@ const PLANT = plantWithSpacing('plant-1', 40);
 const HOVER: PointerHover = { global: { x: 50, y: 50 }, isOverCrop: false };
 
 const CONTEXT: CursorPreviewContext = {
-  toolMode: 'plant-single',
+  toolMode: PLANTING_TOOLS.brush,
   beds: [BED],
-  activeBedId: null,
+  activeBedId: BED.id,
   cropsByBed: new Map()
 };
 
 const SOURCES: CursorPreviewSources = {
-  brush: { brushPattern: 'individual', isDrawing: false },
+  brush: { brushPattern: BRUSH_PATTERNS.individual, isDrawing: false },
   palette: { activePlant: PLANT, preview: null },
   holeSowing: { seedCount: 1 },
   marquee: { groupMovePreview: null }
@@ -88,7 +93,7 @@ describe('useLayoutCursorPreview', () => {
       planCursorPreview({
         ...CONTEXT,
         hover: HOVER,
-        brushPattern: 'individual',
+        brushPattern: BRUSH_PATTERNS.individual,
         activePlant: PLANT,
         seedCount: 1,
         isSuspended: false
@@ -119,7 +124,7 @@ describe('useLayoutCursorPreview', () => {
 
     rerender({
       ...initialProps,
-      context: { ...CONTEXT, toolMode: 'select' }
+      context: { ...CONTEXT, toolMode: PLANTING_TOOLS.select }
     });
 
     expect(result.current.preview).toBeNull();
@@ -174,7 +179,7 @@ describe('useLayoutCursorPreview', () => {
       id: 'seedbed',
       width: 50,
       height: 50,
-      bedType: 'seedbed'
+      bedType: SEEDBED_TYPE
     };
     const crops = generateHexagonalHoleCandidates({ x: 25, y: 25 })
       .slice(1)
@@ -188,6 +193,7 @@ describe('useLayoutCursorPreview', () => {
     const context: CursorPreviewContext = {
       ...CONTEXT,
       beds: [seedbed],
+      activeBedId: seedbed.id,
       cropsByBed: new Map([[seedbed.id, crops]])
     };
     const { result, rerender } = renderHook(
@@ -211,7 +217,7 @@ describe('useLayoutCursorPreview', () => {
   it.each([
     [
       'a brush stroke',
-      { brush: { brushPattern: 'individual', isDrawing: true } }
+      { brush: { brushPattern: BRUSH_PATTERNS.individual, isDrawing: true } }
     ],
     [
       'a drag preview',

@@ -2,7 +2,6 @@ import type { Coordinates } from './PlantInstance';
 
 export const PLANTING_TOOLS = {
   select: 'select',
-  plantSingle: 'plant-single',
   brush: 'brush'
 } as const;
 

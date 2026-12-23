@@ -7,9 +7,7 @@ import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import type { ActiveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import { SEEDBED_TYPE, type BedType } from '../../../../types/Bed/Bed';
 import {
-  BRUSH_PATTERNS,
   PLANTING_TOOLS,
-  type BrushPatternType,
   type PlantingToolMode
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
@@ -59,27 +57,10 @@ function showsHoleCard(input: SowingSurfaceInput): boolean {
   );
 }
 
-function sowsOnTap(toolMode: PlantingToolMode): boolean {
-  return (
-    toolMode === PLANTING_TOOLS.brush || toolMode === PLANTING_TOOLS.plantSingle
-  );
-}
-
-export function sowsOnePlantPerTap(
-  toolMode: PlantingToolMode,
-  brushPattern: BrushPatternType
-): boolean {
-  if (toolMode === PLANTING_TOOLS.plantSingle) return true;
-  return (
-    toolMode === PLANTING_TOOLS.brush &&
-    brushPattern === BRUSH_PATTERNS.individual
-  );
-}
-
 function showsSowingControls(input: SowingSurfaceInput): boolean {
   return (
     input.isPlanting &&
-    sowsOnTap(input.toolMode) &&
+    input.toolMode === PLANTING_TOOLS.brush &&
     input.hasActivePlant &&
     input.activeBedType === SEEDBED_TYPE
   );

@@ -32,13 +32,7 @@ export function useLayoutViewSurfaces(
       ),
     [placement.effectiveUnplacedByBed]
   );
-  const shortcuts = {
-    isPlacingUnplaced: unplaced.isPlacing,
-    onCancelUnplacedPlacement: unplaced.cancel,
-    isTransplantPlacing: transplant.isPlacing,
-    onTransplantEscape: transplant.escape
-  };
-  return { beds, unplaced, transplant, unplacedCountByBed, shortcuts };
+  return { beds, unplaced, transplant, unplacedCountByBed };
 }
 
 export type LayoutViewSurfaces = ReturnType<typeof useLayoutViewSurfaces>;

@@ -87,19 +87,6 @@ describe('reduceInteraction - mode', () => {
     expect(state).toEqual(buildSelectState());
   });
 
-  it('returns to sowing with the single sowing after using it', () => {
-    const state = after(
-      buildBrushState(),
-      { type: INTERACTION_EVENTS.plantSingleChosen },
-      { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.read },
-      { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.plants }
-    );
-
-    expect(state.activity).toMatchObject({
-      work: { kind: PLANTING_TOOLS.plantSingle }
-    });
-  });
-
   it('releases the plant and the selection when leaving sowing and keeps the pattern', () => {
     const state = after(
       buildBrushState({

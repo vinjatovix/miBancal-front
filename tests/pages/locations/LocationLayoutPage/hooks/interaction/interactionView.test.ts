@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
-import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import { areAssociationLinesTransparent } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
-import { reduceInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import {
   buildBrushState,
   buildPositionState,
@@ -59,12 +57,4 @@ describe('areAssociationLinesTransparent', () => {
       expect(areAssociationLinesTransparent(state)).toBe(true);
     }
   );
-
-  it('lets the pointer through with the single sowing and a plant', () => {
-    const single = reduceInteraction(buildBrushState({ plant }), {
-      type: INTERACTION_EVENTS.plantSingleChosen
-    });
-
-    expect(areAssociationLinesTransparent(single)).toBe(true);
-  });
 });

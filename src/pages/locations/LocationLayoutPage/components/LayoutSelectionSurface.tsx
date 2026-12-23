@@ -1,7 +1,6 @@
 import type { JSX } from 'react';
 
 import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
-import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import '../../../../i18n/messages/transplant';
@@ -15,7 +14,7 @@ import {
 } from '../hooks/transplantPlan';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
-import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
+import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
 import TransplantPlacementBarContainer from './TransplantPlacementBarContainer';
 
@@ -40,7 +39,7 @@ const TRANSPLANT_BLOCK_KEYS: Record<
 
 export interface LayoutSelectionSurfaceProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
-  readonly beds: readonly ResolvedBed[];
+  readonly selectionReminder: LayoutSelectionReminder;
   readonly showBar: boolean;
   readonly transplant?: LayoutTransplant;
   readonly locked?: boolean;
@@ -57,15 +56,11 @@ function transplantBlockedReason(
 
 export default function LayoutSelectionSurface({
   placement,
-  beds,
+  selectionReminder,
   showBar,
   transplant,
   locked = false
 }: LayoutSelectionSurfaceProps): JSX.Element {
-  const selectionReminder = useLayoutSelectionReminder({
-    selectedCrops: placement.actionCrops,
-    beds
-  });
   const { plan: reminderPlan } = selectionReminder;
   const reminderBlockedReason =
     reminderPlan.ok || reminderPlan.reason === SELECTION_REMINDER_BLOCKS.empty

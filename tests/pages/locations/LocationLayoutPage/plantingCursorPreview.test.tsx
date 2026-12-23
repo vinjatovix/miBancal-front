@@ -116,12 +116,13 @@ function bed(
   });
 }
 
-async function openSingleSowing(
+async function openIndividualBrush(
   placedBeds: readonly PlacedBedSummary[] = [bed({ id: BED_ID })]
 ) {
   const user = await openLayoutPlanting(placedBeds);
   await chooseCatalogPlant(user, 'Albahaca');
   await user.keyboard('p');
+  tapCanvas({ clientX: 10, clientY: 10 });
   return user;
 }
 
@@ -152,9 +153,9 @@ afterEach(() => {
   restoreCanvasGeometry();
 });
 
-describe('LocationLayoutPage - cursor preview with a single plant', () => {
+describe('LocationLayoutPage - cursor preview with the individual brush', () => {
   it('shows the active plant under the mouse', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
 
     hoverCanvas();
 
@@ -165,7 +166,7 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
   });
 
   it('follows the mouse', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
     hoverCanvas();
 
     hoverCanvas({ clientX: 70, clientY: 80 });
@@ -176,7 +177,7 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
   });
 
   it('sows the plant at the centre of the preview', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
     hoverCanvas();
 
     tapCanvas();
@@ -193,7 +194,7 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
   });
 
   it('shows no error toast when sowing a free preview', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
     hoverCanvas();
     expect(cursorMarks().map(isCollidingMark)).toEqual([false]);
 
@@ -206,7 +207,7 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
   });
 
   it('announces nothing while the preview moves', async () => {
-    await openSingleSowing();
+    await openIndividualBrush();
     const before = statusTexts();
 
     hoverCanvas({ clientX: 40, clientY: 40 });
@@ -218,7 +219,7 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('previews over another bed than the selected one', async () => {
+  it('previews over another bed once the first click activates it', async () => {
     const user = await openLayoutPlanting([
       bed({ id: BED_ID }),
       bed({
@@ -232,16 +233,27 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
     await chooseCatalogPlant(user, 'Albahaca');
     tapCanvas();
     await user.keyboard('p');
+    const onOtherBed = { clientX: 350, clientY: 50 };
 
-    hoverCanvas({ clientX: 350, clientY: 50 });
+    hoverCanvas(onOtherBed);
+    expect(cursorLayer()).toBeNull();
 
+    tapCanvas(onOtherBed);
+    expect(
+      screen.getByRole('button', { name: /Bancal Lechugas,/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.queryByRole('button', { name: /^Guardar cambios \(/ })
+    ).not.toBeInTheDocument();
+
+    hoverCanvas(onOtherBed);
     expect(cursorLayer()?.getAttribute('transform')).toBe(
       'translate(300 0) rotate(0)'
     );
   });
 
   it('reads each new plant once for the associations and writes nothing', async () => {
-    const user = await openSingleSowing();
+    const user = await openIndividualBrush();
     hoverCanvas();
     await waitFor(() =>
       expect(readsOf(getPlantRelationsForPlants, 'plant-2')).toBe(1)
@@ -268,16 +280,18 @@ describe('LocationLayoutPage - cursor preview with a single plant', () => {
   });
 
   it('marks a colliding preview and keeps the draft on click', async () => {
-    await openSingleSowing([bed({ id: BED_ID, crops: [pepper] })]);
+    await openIndividualBrush([bed({ id: BED_ID, crops: [pepper] })]);
     await screen.findByRole('button', { name: /^Pimiento en 50, 50/ });
 
     hoverCanvas({ clientX: 70, clientY: 50 });
 
     expect(cursorMarks().map(isCollidingMark)).toEqual([true]);
     tapCanvas({ clientX: 70, clientY: 50 });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Colisión detectada con otro cultivo. No se puede soltar aquí.'
-    );
+    expect(
+      await screen.findByText(
+        'No se colocó ninguna planta: todas colisionan o desbordan el bancal'
+      )
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /^Guardar cambios \(/ })
     ).not.toBeInTheDocument();

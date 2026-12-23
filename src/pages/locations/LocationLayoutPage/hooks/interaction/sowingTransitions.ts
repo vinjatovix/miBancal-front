@@ -115,8 +115,6 @@ export function reduceSowing(
       return withTool(state, activity, PLANTING_TOOLS.select);
     case INTERACTION_EVENTS.brushSelected:
       return withBrush(state, activity, event.pattern);
-    case INTERACTION_EVENTS.plantSingleChosen:
-      return withTool(state, activity, PLANTING_TOOLS.plantSingle);
     case INTERACTION_EVENTS.patternChosen:
       return withPattern(state, event.pattern);
     case INTERACTION_EVENTS.plantChosen:

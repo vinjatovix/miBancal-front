@@ -2,7 +2,12 @@ import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import CropRetirementDialog from '../../../../../src/components/beds/layout/CropRetirementDialog';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { planCropRetirement } from '../../../../../src/components/beds/layout/cropRetirementPlan';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -11,9 +16,9 @@ import { useLayoutKeyboardShortcuts } from '../../../../../src/pages/locations/L
 
 describe('useLayoutKeyboardShortcuts', () => {
   it.each([
-    ['1', 'read', 'position'],
-    ['2', 'position', 'read'],
-    ['3', 'plants', 'read']
+    ['1', LAYOUT_MODES.read, LAYOUT_MODES.position],
+    ['2', LAYOUT_MODES.position, LAYOUT_MODES.read],
+    ['3', LAYOUT_MODES.plants, LAYOUT_MODES.read]
   ] as const)(
     'switches to %s mode on key %s',
     (key, expectedMode, currentMode) => {
@@ -32,16 +37,15 @@ describe('useLayoutKeyboardShortcuts', () => {
   );
 
   it.each([
-    ['v', 'select'],
-    ['p', 'plant-single'],
-    ['b', 'brush']
+    ['v', PLANTING_TOOLS.select],
+    ['b', PLANTING_TOOLS.brush]
   ] as const)(
     'switches tool to %s on key %s when in plants mode',
     (key, expectedTool) => {
       const setTool = vi.fn();
       renderHook(() =>
         useLayoutKeyboardShortcuts({
-          mode: 'plants',
+          mode: LAYOUT_MODES.plants,
           setMode: vi.fn(),
           setTool
         })
@@ -53,11 +57,26 @@ describe('useLayoutKeyboardShortcuts', () => {
     }
   );
 
+  it('selects the brush with the individual pattern on key p in plants mode', () => {
+    const onSelectIndividualBrush = vi.fn();
+    renderHook(() =>
+      useLayoutKeyboardShortcuts({
+        mode: LAYOUT_MODES.plants,
+        setMode: vi.fn(),
+        onSelectIndividualBrush
+      })
+    );
+
+    fireEvent.keyDown(window, { key: 'p' });
+
+    expect(onSelectIndividualBrush).toHaveBeenCalledOnce();
+  });
+
   it('invokes onDeleteSelected on Delete key', () => {
     const onDeleteSelected = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'plants',
+        mode: LAYOUT_MODES.plants,
         setMode: vi.fn(),
         onDeleteSelected
       })
@@ -72,7 +91,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onDuplicateSelected = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'plants',
+        mode: LAYOUT_MODES.plants,
         setMode: vi.fn(),
         onDuplicateSelected
       })
@@ -87,7 +106,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onClearSelection = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'plants',
+        mode: LAYOUT_MODES.plants,
         setMode: vi.fn(),
         onClearSelection
       })
@@ -102,7 +121,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onFitToView = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'read',
+        mode: LAYOUT_MODES.read,
         setMode: vi.fn(),
         onFitToView
       })
@@ -117,7 +136,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onSave = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'position',
+        mode: LAYOUT_MODES.position,
         setMode: vi.fn(),
         onSave,
         canSave: true
@@ -133,7 +152,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onRotateSelected = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'position',
+        mode: LAYOUT_MODES.position,
         setMode: vi.fn(),
         onRotateSelected
       })
@@ -148,7 +167,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onUnplaceSelected = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'position',
+        mode: LAYOUT_MODES.position,
         setMode: vi.fn(),
         onUnplaceSelected
       })
@@ -164,7 +183,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const onUnplaceSelected = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'read',
+        mode: LAYOUT_MODES.read,
         setMode: vi.fn(),
         onRotateSelected,
         onUnplaceSelected
@@ -182,7 +201,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     const setMode = vi.fn();
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'read',
+        mode: LAYOUT_MODES.read,
         setMode
       })
     );
@@ -211,7 +230,7 @@ describe('useLayoutKeyboardShortcuts', () => {
     document.body.append(dialog);
     renderHook(() =>
       useLayoutKeyboardShortcuts({
-        mode: 'plants',
+        mode: LAYOUT_MODES.plants,
         setMode: vi.fn(),
         onClearSelection,
         onDeleteSelected,
@@ -246,7 +265,7 @@ describe('useLayoutKeyboardShortcuts', () => {
       );
       renderHook(() =>
         useLayoutKeyboardShortcuts({
-          mode: 'plants',
+          mode: LAYOUT_MODES.plants,
           setMode: vi.fn(),
           onDeleteSelected,
           onDuplicateSelected
@@ -265,7 +284,7 @@ describe('useLayoutKeyboardShortcuts', () => {
 describe('useLocationLayoutShortcuts with a greenhouse selected', () => {
   function setup(selectedGreenhouseId: string | null) {
     const editor = {
-      mode: 'position',
+      mode: LAYOUT_MODES.position,
       selectedGreenhouseId,
       greenhouse: { rotate: vi.fn(), unplace: vi.fn() },
       rotateBedBy: vi.fn(),
@@ -325,7 +344,7 @@ describe('useLocationLayoutShortcuts with a greenhouse selected', () => {
 });
 
 describe('useLayoutKeyboardShortcuts while placing a transplant', () => {
-  function renderPlacing(mode: 'position' | 'plants' = 'plants') {
+  function renderPlacing(mode: LayoutMode = LAYOUT_MODES.plants) {
     const handlers = {
       setMode: vi.fn(),
       setTool: vi.fn(),
@@ -350,17 +369,17 @@ describe('useLayoutKeyboardShortcuts while placing a transplant', () => {
   }
 
   it.each([
-    [{ key: 'Delete' }, 'plants'],
-    [{ key: 'd', ctrlKey: true }, 'plants'],
-    [{ key: 's', ctrlKey: true }, 'plants'],
-    [{ key: '1' }, 'plants'],
-    [{ key: '2' }, 'plants'],
-    [{ key: '3' }, 'plants'],
-    [{ key: 'v' }, 'plants'],
-    [{ key: 'p' }, 'plants'],
-    [{ key: 'b' }, 'plants'],
-    [{ key: 'r' }, 'position'],
-    [{ key: 'u' }, 'position']
+    [{ key: 'Delete' }, LAYOUT_MODES.plants],
+    [{ key: 'd', ctrlKey: true }, LAYOUT_MODES.plants],
+    [{ key: 's', ctrlKey: true }, LAYOUT_MODES.plants],
+    [{ key: '1' }, LAYOUT_MODES.plants],
+    [{ key: '2' }, LAYOUT_MODES.plants],
+    [{ key: '3' }, LAYOUT_MODES.plants],
+    [{ key: 'v' }, LAYOUT_MODES.plants],
+    [{ key: 'p' }, LAYOUT_MODES.plants],
+    [{ key: 'b' }, LAYOUT_MODES.plants],
+    [{ key: 'r' }, LAYOUT_MODES.position],
+    [{ key: 'u' }, LAYOUT_MODES.position]
   ] as const)('ignores %o', (event, mode) => {
     const handlers = renderPlacing(mode);
 

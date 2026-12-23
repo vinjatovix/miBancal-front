@@ -7,7 +7,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import type { Coordinates } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import {
   batchPlacePlantInstances,
@@ -75,6 +78,14 @@ function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   );
 }
 
+function sowAt(
+  placement: () => ReturnType<typeof useLayoutPlantPlacement>,
+  point: Coordinates
+): void {
+  act(() => placement().brush.handlePointerDown(point));
+  act(() => placement().brush.handlePointerUp());
+}
+
 describe('useLayoutPlantPlacement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -82,7 +93,7 @@ describe('useLayoutPlantPlacement', () => {
 
   it('exposes placement defaults', () => {
     const { result } = renderPlantPlacement();
-    expect(result.current.toolMode).toBe('brush');
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
     expect(result.current.activePlantId).toBeNull();
     expect(result.current.selectedCropId).toBeNull();
     expect(result.current.hasChanges).toBe(false);
@@ -91,24 +102,24 @@ describe('useLayoutPlantPlacement', () => {
 
   it('switches the tool mode', () => {
     const { result } = renderPlantPlacement();
-    act(() => result.current.setToolMode('select'));
-    expect(result.current.toolMode).toBe('select');
-    act(() => result.current.setToolMode('brush'));
-    expect(result.current.toolMode).toBe('brush');
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.select);
+    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
   });
 
-  it('selects a palette plant and tap-places it', () => {
+  it('selects a palette plant and sows it with the brush', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
     expect(result.current.activePlantId).toBe('plant-1');
-    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    sowAt(() => result.current, { x: 20, y: 20 });
     expect(result.current.hasChanges).toBe(true);
     expect(result.current.pendingCount).toBeGreaterThan(0);
   });
 
   it('selects, toggles, and clears crop selection', () => {
     const { result } = renderPlantPlacement();
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop('crop-a1'));
     expect(result.current.selectedCropId).toBe('crop-a1');
     expect(result.current.selectedCrop?.id).toBe('crop-a1');
@@ -143,7 +154,7 @@ describe('useLayoutPlantPlacement', () => {
   it('discards staged changes', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    sowAt(() => result.current, { x: 20, y: 20 });
     expect(result.current.hasChanges).toBe(true);
     act(() => result.current.discardChanges());
     expect(result.current.hasChanges).toBe(false);
@@ -156,14 +167,14 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderPlantPlacement([terminal]);
       act(() => result.current.selectPalettePlant(plant));
 
-      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      sowAt(() => result.current, { x: 50, y: 50 });
       expect(result.current.hasChanges).toBe(false);
 
-      act(() => result.current.setToolMode('select'));
+      act(() => result.current.setToolMode(PLANTING_TOOLS.select));
       act(() => result.current.selectCrop(terminal.id));
       act(() => result.current.deleteSelectedCrops());
-      act(() => result.current.setToolMode('brush'));
-      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+      sowAt(() => result.current, { x: 50, y: 50 });
 
       const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
       expect(crops.map((item) => item.id)).not.toContain(terminal.id);
@@ -190,7 +201,7 @@ describe('useLayoutPlantPlacement', () => {
         )
       }
     );
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop(crop.id));
     act(() => result.current.toggleCropSelection(unplaced.id));
     act(() => result.current.deleteSelectedCrops());
@@ -258,8 +269,8 @@ describe('useLayoutPlantPlacement', () => {
         }
       );
       act(() => result.current.selectPalettePlant(plant));
-      act(() => result.current.tapPlace({ x: 20, y: 20 }));
-      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+      sowAt(() => result.current, { x: 20, y: 20 });
+      sowAt(() => result.current, { x: 220, y: 20 });
 
       await act(async () => {
         await result.current.save();
@@ -327,8 +338,8 @@ describe('useLayoutPlantPlacement', () => {
         }
       );
       act(() => result.current.selectPalettePlant(plant));
-      act(() => result.current.tapPlace({ x: 20, y: 20 }));
-      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+      sowAt(() => result.current, { x: 20, y: 20 });
+      sowAt(() => result.current, { x: 220, y: 20 });
 
       await act(async () => {
         await result.current.save();
@@ -376,7 +387,7 @@ describe('useLayoutPlantPlacement', () => {
       );
       await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
       act(() => result.current.placement.selectPalettePlant(plant));
-      act(() => result.current.placement.tapPlace({ x: 20, y: 20 }));
+      sowAt(() => result.current.placement, { x: 20, y: 20 });
 
       let saving: Promise<unknown> = Promise.resolve();
       act(() => {
@@ -399,7 +410,7 @@ describe('useLayoutPlantPlacement', () => {
         width: 100,
         height: 100,
         shape: { kind: 'rectangle' },
-        bedType: 'seedbed',
+        bedType: SEEDBED_TYPE,
         position: { x: 0, y: 0 },
         rotation: 0
       };
@@ -424,7 +435,7 @@ describe('useLayoutPlantPlacement', () => {
       );
 
       act(() => {
-        result.current.setToolMode('plant-single');
+        result.current.setToolMode(PLANTING_TOOLS.brush);
         result.current.holeSowing.setSeedsText('3');
       });
 
@@ -482,7 +493,7 @@ describe('useLayoutPlantPlacement cursor preview', () => {
   it('clears the cursor preview on reset', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.setToolMode('plant-single'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
     act(() => result.current.cursor.hoverAt(FREE_HOVER));
     expect(result.current.cursor.preview).not.toBeNull();
 

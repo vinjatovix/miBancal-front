@@ -1,8 +1,14 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
-import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../../types/PlantInstance/brushSelectionTypes';
 
 import './layoutGestureHints.css';
 
@@ -16,15 +22,15 @@ type HintKey =
   | 'location.layout.touch.hint_read'
   | 'location.layout.touch.hint_position'
   | 'location.layout.touch.hint_plant_select'
-  | 'location.layout.touch.hint_plant_brush'
-  | 'location.layout.touch.hint_plant_single';
+  | 'location.layout.touch.hint_plant_brush';
 
 function hintKey(mode: LayoutMode, toolMode: PlantingToolMode): HintKey {
-  if (mode === 'read') return 'location.layout.touch.hint_read';
-  if (mode === 'position') return 'location.layout.touch.hint_position';
-  if (toolMode === 'select') return 'location.layout.touch.hint_plant_select';
-  if (toolMode === 'brush') return 'location.layout.touch.hint_plant_brush';
-  return 'location.layout.touch.hint_plant_single';
+  if (mode === LAYOUT_MODES.read) return 'location.layout.touch.hint_read';
+  if (mode === LAYOUT_MODES.position)
+    return 'location.layout.touch.hint_position';
+  return toolMode === PLANTING_TOOLS.select
+    ? 'location.layout.touch.hint_plant_select'
+    : 'location.layout.touch.hint_plant_brush';
 }
 
 export default function LayoutGestureHints({

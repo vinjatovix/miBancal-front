@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
+import { planMarkup } from '../../../test-utils/layoutOutcome';
 import {
   dragPlantOver,
   endCatalogDrag,
@@ -194,18 +195,23 @@ describe('LocationLayoutPage - gestures interrupted by another action', () => {
     ['bed', groundBed],
     ['greenhouse', greenhouseWall]
   ])(
-    'can undo a %s drag interrupted by Escape',
+    'returns a dragged %s to its place on Escape',
     async (_item, draggedElement) => {
       const { user } = await openInteractionPage({
         mode: MODE_NAMES.position,
         layout: buildInteractionGarden({ greenhouses: [GREENHOUSE] })
       });
+      tapAt({ x: 60, y: 60 }, draggedElement());
+      const before = planMarkup();
       press({ x: 60, y: 60 }, draggedElement());
       moveTo({ x: 60, y: 400 }, draggedElement());
+      expect(planMarkup()).not.toBe(before);
 
       await user.keyboard('{Escape}');
+      release({ x: 60, y: 400 }, draggedElement());
 
-      expect(namedButton('Deshacer')).toBeEnabled();
+      expect(planMarkup()).toBe(before);
+      expect(namedButton('Deshacer')).toBeDisabled();
     }
   );
 

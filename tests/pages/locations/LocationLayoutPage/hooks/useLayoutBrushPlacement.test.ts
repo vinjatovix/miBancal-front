@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BRUSH_PATTERNS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import '../../../../../src/i18n/messages/beds';
 
 import { useLayoutBrushPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutBrushPlacement';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -70,7 +72,7 @@ describe('useLayoutBrushPlacement', () => {
   it('starts idle with a default pattern', () => {
     const { result } = setup();
     expect(result.current.isDrawing).toBe(false);
-    expect(result.current.brushPattern).toBe('single-row');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.singleRow);
     expect(result.current.directrix).toBeNull();
     expect(result.current.candidates).toEqual([]);
   });
@@ -111,7 +113,7 @@ describe('useLayoutBrushPlacement', () => {
 
   it('computes a single position when pattern is individual', () => {
     const { result } = setup();
-    act(() => result.current.setBrushPattern('individual'));
+    act(() => result.current.setBrushPattern(BRUSH_PATTERNS.individual));
     drawStroke(result);
     expect(result.current.candidates).toHaveLength(1);
   });
@@ -156,21 +158,11 @@ describe('useLayoutBrushPlacement', () => {
 
   it('switches the brush pattern and still generates candidates', () => {
     const { result } = setup();
-    act(() => result.current.setBrushPattern('double-row'));
+    act(() => result.current.setBrushPattern(BRUSH_PATTERNS.doubleRow));
     drawStroke(result);
     expect(result.current.candidates.length).toBeGreaterThan(0);
-    act(() => result.current.setBrushPattern('staggered-triangle'));
+    act(() => result.current.setBrushPattern(BRUSH_PATTERNS.staggeredTriangle));
     expect(result.current.candidates.length).toBeGreaterThan(0);
-  });
-
-  it('cancels the stroke when Escape is pressed', () => {
-    const { result } = setup();
-    drawStroke(result);
-    expect(result.current.isDrawing).toBe(true);
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-    expect(result.current.isDrawing).toBe(false);
   });
 
   it('cancels the stroke explicitly', () => {
@@ -210,7 +202,7 @@ describe('useLayoutBrushPlacement', () => {
 });
 
 describe('useLayoutBrushPlacement in a seedbed', () => {
-  const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+  const seedbed: ResolvedBed = { ...bed, bedType: SEEDBED_TYPE };
   const sown = buildCropPlacementItem({
     id: 'sown',
     bedId: 'bed-a',
@@ -221,19 +213,19 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
   it('turns a row pattern into individual when the active bed is a seedbed', () => {
     const { result } = setup({ beds: [seedbed], activeBedId: 'bed-a' });
 
-    expect(result.current.brushPattern).toBe('individual');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.individual);
   });
 
   it('keeps the row pattern in a bed in the ground', () => {
     const { result } = setup({ activeBedId: 'bed-a' });
 
-    expect(result.current.brushPattern).toBe('single-row');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.singleRow);
   });
 
   it('turns a row pattern into individual in the only placed seedbed when nothing is selected', () => {
     const { result } = setup({ beds: [seedbed], activeBedId: null });
 
-    expect(result.current.brushPattern).toBe('individual');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.individual);
   });
 
   it('restores the row pattern when the active bed goes from a seedbed back to a bed in the ground', () => {
@@ -251,10 +243,10 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
     });
 
     rerender(params([seedbed]));
-    expect(result.current.brushPattern).toBe('individual');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.individual);
 
     rerender(params([bed]));
-    expect(result.current.brushPattern).toBe('single-row');
+    expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.singleRow);
   });
 
   it('places one plant inside the spacing of another when a stroke starts in a seedbed', () => {

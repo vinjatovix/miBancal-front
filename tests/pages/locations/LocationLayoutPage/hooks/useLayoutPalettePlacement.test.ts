@@ -6,6 +6,7 @@ import {
   toPlacingPlant,
   useLayoutPalettePlacement
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPalettePlacement';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -81,39 +82,38 @@ describe('useLayoutPalettePlacement', () => {
     expect(result.current.activePlantId).toBeNull();
   });
 
-  it('tap-places the active plant on a bed', () => {
+  it('drops the active plant on a bed', () => {
     const { result, addCrop } = setup();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+    act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
     expect(addCrop).toHaveBeenCalledWith(
       expect.objectContaining({ bedId: 'bed-a', plantId: 'plant-1' })
     );
   });
 
-  it('clears the selection when tap-placing without an active plant', () => {
-    const { result, addCrop, onClearSelection } = setup();
-    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+  it('places nothing without an active plant', () => {
+    const { result, addCrop } = setup();
+    act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
     expect(addCrop).not.toHaveBeenCalled();
-    expect(onClearSelection).toHaveBeenCalled();
   });
 
   it('does not place outside any bed', () => {
     const { result, addCrop } = setup();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 500, y: 500 }));
+    act(() => result.current.dropPlant({ x: 500, y: 500 }, plant.id));
     expect(addCrop).not.toHaveBeenCalled();
   });
 
   it('announces out-of-bounds and collision placements', () => {
     const outside = setup({ hasCollision: false, isOutOfBounds: true });
     act(() => outside.result.current.selectPalettePlant(plant));
-    act(() => outside.result.current.tapPlace({ x: 50, y: 50 }));
+    act(() => outside.result.current.dropPlant({ x: 50, y: 50 }, plant.id));
     expect(outside.addCrop).not.toHaveBeenCalled();
     expect(outside.onAnnounceError).toHaveBeenCalledTimes(1);
 
     const colliding = setup({ hasCollision: true, isOutOfBounds: false });
     act(() => colliding.result.current.selectPalettePlant(plant));
-    act(() => colliding.result.current.tapPlace({ x: 50, y: 50 }));
+    act(() => colliding.result.current.dropPlant({ x: 50, y: 50 }, plant.id));
     expect(colliding.addCrop).not.toHaveBeenCalled();
     expect(colliding.onAnnounceError).toHaveBeenCalledTimes(1);
   });
@@ -155,7 +155,7 @@ describe('useLayoutPalettePlacement', () => {
 });
 
 describe('useLayoutPalettePlacement in a seedbed', () => {
-  const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+  const seedbed: ResolvedBed = { ...bed, bedType: SEEDBED_TYPE };
   const sown = buildCropPlacementItem({
     id: 'sown',
     bedId: 'bed-a',
@@ -205,13 +205,13 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     );
   });
 
-  it('delegates to placeHole in a seedbed on tapPlace and dropPlant', () => {
+  it('delegates to placeHole in a seedbed on every drop', () => {
     const placeHole = vi.fn();
     const addCrop = vi.fn();
     const seedbedBed: ResolvedBed = {
       ...bed,
       id: 'seedbed-1',
-      bedType: 'seedbed'
+      bedType: SEEDBED_TYPE
     };
     const { result } = renderHook(() =>
       useLayoutPalettePlacement({
@@ -225,7 +225,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     );
 
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+    act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
 
     expect(placeHole).toHaveBeenCalledTimes(1);
     expect(addCrop).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     expect(addCrop).not.toHaveBeenCalled();
   });
 
-  it('calls addCrop in a normal bed on tapPlace and dropPlant', () => {
+  it('calls addCrop in a normal bed on every drop', () => {
     const placeHole = vi.fn();
     const addCrop = vi.fn();
     const inGroundBed: ResolvedBed = {
@@ -256,7 +256,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     );
 
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 50, y: 50 }));
+    act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
 
     expect(addCrop).toHaveBeenCalledTimes(1);
     expect(placeHole).not.toHaveBeenCalled();

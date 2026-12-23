@@ -99,7 +99,6 @@ export function reduceInteraction(
       return reduceItem(state, event);
     case INTERACTION_EVENTS.selectToolChosen:
     case INTERACTION_EVENTS.brushSelected:
-    case INTERACTION_EVENTS.plantSingleChosen:
     case INTERACTION_EVENTS.patternChosen:
     case INTERACTION_EVENTS.plantChosen:
     case INTERACTION_EVENTS.plantReleased:

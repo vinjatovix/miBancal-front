@@ -83,6 +83,17 @@ describe('LocationLayoutPage - long press interrupted by a mode change', () => {
     expect(screen.getByRole('radio', { name: MODE_NAMES.read })).toBeChecked();
   });
 
+  it('rotates a bed from its menu while it is still pressed', async () => {
+    const { user } = await openInteractionPage({ mode: MODE_NAMES.position });
+    touch(groundBed());
+    await waitForLongPress();
+
+    await user.click(namedButton('Acciones del bancal Suelo'));
+    await user.click(screen.getByRole('menuitem', { name: /^Rotar bancal/ }));
+
+    expect(groundBed().innerHTML).toContain('rotate(90)');
+  });
+
   it('does not drag a pressed crop behind the confirmation', async () => {
     const { user } = await openInteractionPage();
     await showCatalog(user);

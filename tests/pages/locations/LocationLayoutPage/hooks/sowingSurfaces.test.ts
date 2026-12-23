@@ -9,9 +9,12 @@ import {
   type SowingSurfaces,
   type SowingSurfaceSources
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sowingSurfaces';
-import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
-import type { BedType } from '../../../../../src/types/Bed/Bed';
-import type { PlantingToolMode } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import {
+  LAYOUT_MODES,
+  type ResolvedBed
+} from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import { SEEDBED_TYPE, type BedType } from '../../../../../src/types/Bed/Bed';
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -29,7 +32,7 @@ const seedbed: ResolvedBed = {
   ...bed,
   id: 'seedbed-a',
   name: 'Semillero A',
-  bedType: 'seedbed'
+  bedType: SEEDBED_TYPE
 };
 
 const NONE: SowingSurfaces = {
@@ -41,7 +44,7 @@ const NONE: SowingSurfaces = {
 
 const baseInput: SowingSurfaceInput = {
   isPlanting: true,
-  toolMode: 'brush',
+  toolMode: PLANTING_TOOLS.brush,
   activeBedType: null,
   hasActivePlant: false,
   hasHoleSelection: false,
@@ -83,13 +86,13 @@ const selectRows = (bedType: BedType | null): readonly MatrixRow[] => {
   const rows: readonly MatrixRow[] = [
     {
       name: `select on ${bedType ?? 'no bed'}, empty selection`,
-      input: { toolMode: 'select', activeBedType: bedType },
+      input: { toolMode: PLANTING_TOOLS.select, activeBedType: bedType },
       expected: { ...NONE, selectionBar: true }
     },
     {
       name: `select on ${bedType ?? 'no bed'}, a hole`,
       input: {
-        toolMode: 'select',
+        toolMode: PLANTING_TOOLS.select,
         activeBedType: bedType,
         hasHoleSelection: true
       },
@@ -98,7 +101,7 @@ const selectRows = (bedType: BedType | null): readonly MatrixRow[] => {
     {
       name: `select on ${bedType ?? 'no bed'}, a single crop with a lot`,
       input: {
-        toolMode: 'select',
+        toolMode: PLANTING_TOOLS.select,
         activeBedType: bedType,
         isSingleCropWithLot: true
       },
@@ -121,38 +124,15 @@ const MATRIX: readonly MatrixRow[] = [
   }),
   {
     name: 'brush on a seedbed, plant not chosen',
-    input: { activeBedType: 'seedbed', hasActivePlant: false },
+    input: { activeBedType: SEEDBED_TYPE, hasActivePlant: false },
     expected: NONE
   },
   {
     name: 'brush on a seedbed, plant chosen',
-    input: { activeBedType: 'seedbed', hasActivePlant: true },
+    input: { activeBedType: SEEDBED_TYPE, hasActivePlant: true },
     expected: { ...NONE, sowingControls: true }
   },
-  ...withAndWithoutPlant({
-    name: 'single plant tool on a bed in the ground',
-    input: { toolMode: 'plant-single', activeBedType: 'in_ground' },
-    expected: NONE
-  }),
-  {
-    name: 'single plant tool on a seedbed, plant not chosen',
-    input: {
-      toolMode: 'plant-single',
-      activeBedType: 'seedbed',
-      hasActivePlant: false
-    },
-    expected: NONE
-  },
-  {
-    name: 'single plant tool on a seedbed, plant chosen',
-    input: {
-      toolMode: 'plant-single',
-      activeBedType: 'seedbed',
-      hasActivePlant: true
-    },
-    expected: { ...NONE, sowingControls: true }
-  },
-  ...selectRows('seedbed'),
+  ...selectRows(SEEDBED_TYPE),
   ...selectRows('in_ground'),
   ...selectRows(null)
 ];
@@ -162,17 +142,13 @@ describe('resolveSowingSurfaces', () => {
     expect(resolveSowingSurfaces({ ...baseInput, ...input })).toEqual(expected);
   });
 
-  const toolModes: readonly PlantingToolMode[] = [
-    'select',
-    'plant-single',
-    'brush'
-  ];
+  const toolModes = Object.values(PLANTING_TOOLS);
   const bedTypes: readonly (BedType | null)[] = [
     null,
     'in_ground',
     'raised_bed',
     'container',
-    'seedbed'
+    SEEDBED_TYPE
   ];
   const flags = [true, false];
   const expand = <K extends keyof SowingSurfaceInput>(
@@ -202,22 +178,8 @@ describe('resolveSowingSurfaces', () => {
 
   it('shows nothing outside the planting mode', () => {
     const outside = allInputs.filter((input) => !input.isPlanting);
-    expect(outside).toHaveLength(120);
+    expect(outside).toHaveLength(80);
     expect(outside.map(resolveSowingSurfaces)).toEqual(outside.map(() => NONE));
-  });
-
-  it('shows only the sowing controls with the single plant tool', () => {
-    const single = allInputs.filter(
-      (input) => input.toolMode === 'plant-single'
-    );
-    expect(
-      single
-        .map(resolveSowingSurfaces)
-        .filter(
-          (surfaces) =>
-            surfaces.selectionBar || surfaces.patternBar || surfaces.holeCard
-        )
-    ).toEqual([]);
   });
 
   it('never shows the hole card and the sowing controls together', () => {
@@ -243,9 +205,13 @@ function sources(
   } = {}
 ): SowingSurfaceSources {
   return {
-    editor: { mode: 'plants', placedBeds: [seedbed], ...overrides.editor },
+    editor: {
+      mode: LAYOUT_MODES.plants,
+      placedBeds: [seedbed],
+      ...overrides.editor
+    },
     placement: {
-      toolMode: 'brush',
+      toolMode: PLANTING_TOOLS.brush,
       activePlant: buildPlantListItem(),
       holeSelection: null,
       selectedCrops: [],
@@ -259,8 +225,8 @@ describe('sowingSurfaceInputFor', () => {
   it('derives every input from the editor, the placement and the selected bed', () => {
     expect(sowingSurfaceInputFor(sources())).toEqual({
       isPlanting: true,
-      toolMode: 'brush',
-      activeBedType: 'seedbed',
+      toolMode: PLANTING_TOOLS.brush,
+      activeBedType: SEEDBED_TYPE,
       hasActivePlant: true,
       hasHoleSelection: false,
       isSingleCropWithLot: false
@@ -274,7 +240,7 @@ describe('sowingSurfaceInputFor', () => {
         selectedBed: seedbed
       })
     );
-    expect(input.activeBedType).toBe('seedbed');
+    expect(input.activeBedType).toBe(SEEDBED_TYPE);
   });
 
   it('has no active bed type with several beds and nothing selected', () => {
@@ -290,9 +256,9 @@ describe('sowingSurfaceInputFor', () => {
     const crop = buildCropPlacementItem({ id: 'crop-1', bedId: 'seedbed-a' });
     const input = sowingSurfaceInputFor(
       sources({
-        editor: { mode: 'read' },
+        editor: { mode: LAYOUT_MODES.read },
         placement: {
-          toolMode: 'select',
+          toolMode: PLANTING_TOOLS.select,
           activePlant: null,
           holeSelection: { holeId: 'hole-1', bedId: 'seedbed-a', crops: [crop] }
         }
@@ -300,7 +266,7 @@ describe('sowingSurfaceInputFor', () => {
     );
     expect(input).toMatchObject({
       isPlanting: false,
-      toolMode: 'select',
+      toolMode: PLANTING_TOOLS.select,
       hasActivePlant: false,
       hasHoleSelection: true
     });

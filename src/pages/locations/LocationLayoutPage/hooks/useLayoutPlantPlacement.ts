@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
@@ -20,7 +19,6 @@ import {
 } from './interaction/useLayoutInteraction';
 import { useSowingTaskControls } from './interaction/useSowingTaskControls';
 import { useSowingTool } from './interaction/useSowingTool';
-import { sowsOnePlantPerTap } from './sowingSurfaces';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
 import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
 import { useDeleteWithUnplaced } from './useDeleteWithUnplaced';
@@ -258,9 +256,6 @@ export function useLayoutPlantPlacement({
     dropPlant: palette.dropPlant,
     holeSowing,
     holeSelection,
-    tapPlace: (g: Point) => {
-      if (sowsOnePlantPerTap(toolMode, brush.brushPattern)) palette.tapPlace(g);
-    },
     selectCrop: marquee.selectSingleCrop,
     selectCropIds: marquee.selectCropIds,
     toggleCropSelection: marquee.toggleCropSelection,

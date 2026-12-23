@@ -1,11 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SEEDBED_TYPE } from '../../../../src/types/Bed/Bed';
 import LocationLayoutCanvas from '../../../../src/components/beds/layout/LocationLayoutCanvas';
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../../src/types/PlantInstance/brushSelectionTypes';
 import type { BedViewportState } from '../../../../src/components/beds/visualizer/hooks/useBedViewport';
-import type {
-  ResolvedBed,
-  ResolvedGreenhouse
+import {
+  LAYOUT_MODES,
+  type ResolvedBed,
+  type ResolvedGreenhouse
 } from '../../../../src/components/beds/layout/utils/layoutTypes';
 import '../../../../src/i18n/messages/seeds';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
@@ -91,7 +97,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="read"
+        mode={LAYOUT_MODES.read}
         viewport={buildViewport()}
         onSelectBed={onSelectBed}
         onBedMove={onBedMove}
@@ -126,7 +132,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="position"
+        mode={LAYOUT_MODES.position}
         viewport={buildViewport()}
         onBedDragStart={onBedDragStart}
         onBedDragMove={onBedDragMove}
@@ -167,7 +173,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="position"
+        mode={LAYOUT_MODES.position}
         selectedId="bed-1"
         viewport={buildViewport()}
         onBedMove={onBedMove}
@@ -190,9 +196,9 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="plants"
+        mode={LAYOUT_MODES.plants}
         selectedId="bed-1"
-        toolMode="select"
+        toolMode={PLANTING_TOOLS.select}
         cropsByBed={new Map()}
         viewport={buildViewport()}
         onMarqueePointerDown={onMarqueePointerDown}
@@ -234,7 +240,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="read"
+        mode={LAYOUT_MODES.read}
         viewport={viewport}
       />
     );
@@ -272,7 +278,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
         beds={BEDS}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="read"
+        mode={LAYOUT_MODES.read}
         viewport={viewport}
       />
     );
@@ -286,7 +292,7 @@ describe('LocationLayoutCanvas mouse non-regression', () => {
 });
 
 describe('LocationLayoutCanvas crop press threshold', () => {
-  const seedbed: ResolvedBed = { ...BEDS[0], bedType: 'seedbed' };
+  const seedbed: ResolvedBed = { ...BEDS[0], bedType: SEEDBED_TYPE };
   const cropsByBed = new Map([
     [
       seedbed.id,
@@ -311,7 +317,7 @@ describe('LocationLayoutCanvas crop press threshold', () => {
     clientY: y
   });
 
-  function renderPlanting(toolMode: 'plant-single' | 'select') {
+  function renderPlanting(toolMode: PlantingToolMode) {
     const handlers = {
       onCropDragStart: vi.fn(),
       onCropDragMove: vi.fn(),
@@ -324,7 +330,7 @@ describe('LocationLayoutCanvas crop press threshold', () => {
         beds={[seedbed]}
         viewBox="0 0 400 400"
         label="Layout"
-        mode="plants"
+        mode={LAYOUT_MODES.plants}
         selectedId={seedbed.id}
         toolMode={toolMode}
         cropsByBed={cropsByBed}
@@ -337,8 +343,9 @@ describe('LocationLayoutCanvas crop press threshold', () => {
   }
 
   it('ends a press that barely moved without a drop point', () => {
-    const { mark, onCropDragMove, onCropDragEnd } =
-      renderPlanting('plant-single');
+    const { mark, onCropDragMove, onCropDragEnd } = renderPlanting(
+      PLANTING_TOOLS.brush
+    );
 
     fireEvent.pointerDown(mark, at(40, 25));
     fireEvent.pointerMove(mark, at(42, 26));
@@ -349,8 +356,9 @@ describe('LocationLayoutCanvas crop press threshold', () => {
   });
 
   it('drops the mark where the pointer is once it passes the threshold', () => {
-    const { mark, onCropDragMove, onCropDragEnd } =
-      renderPlanting('plant-single');
+    const { mark, onCropDragMove, onCropDragEnd } = renderPlanting(
+      PLANTING_TOOLS.brush
+    );
 
     fireEvent.pointerDown(mark, at(30, 25));
     fireEvent.pointerMove(mark, at(50, 25));
@@ -361,8 +369,9 @@ describe('LocationLayoutCanvas crop press threshold', () => {
   });
 
   it('hands the pressed mark to the select tool and waits for a real move', () => {
-    const { mark, onMarqueePointerDown, onMarqueePointerMove } =
-      renderPlanting('select');
+    const { mark, onMarqueePointerDown, onMarqueePointerMove } = renderPlanting(
+      PLANTING_TOOLS.select
+    );
 
     fireEvent.pointerDown(mark, at(30, 25));
     fireEvent.pointerMove(mark, at(32, 25));
@@ -419,7 +428,7 @@ describe('LocationLayoutCanvas greenhouses', () => {
         greenhouses={[GREENHOUSE]}
         viewBox="0 0 800 400"
         label="Layout"
-        mode="position"
+        mode={LAYOUT_MODES.position}
         viewport={viewport}
         greenhouseHandlers={greenhouseHandlers}
         onSurfaceTap={onSurfaceTap}
@@ -499,7 +508,7 @@ describe('LocationLayoutCanvas greenhouses', () => {
 
   it('does not select a greenhouse with a short tap in planting mode', () => {
     const { interior, svg, onSurfaceTap } = renderGreenhouse({
-      mode: 'plants'
+      mode: LAYOUT_MODES.plants
     });
 
     fireEvent.pointerDown(interior, { ...mouse, clientX: 300, clientY: 150 });

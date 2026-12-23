@@ -23,6 +23,7 @@ import {
 } from '../hooks/useGreenhouseCanvasProps';
 import {
   areAssociationLinesTransparent,
+  isGestureInProgress,
   resolveItemDrag
 } from '../hooks/interaction/interactionView';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
@@ -115,6 +116,8 @@ export default function LocationLayoutWorkspace({
     interaction?.state
   );
 
+  const isGestureActive =
+    interaction !== undefined && isGestureInProgress(interaction.state);
   const isPlacingCrops = areAssociationLinesTransparent(interaction?.state);
 
   return (
@@ -143,6 +146,12 @@ export default function LocationLayoutWorkspace({
           selectedGreenhouseId={editor.selectedGreenhouseId}
           conflictingGreenhouseIds={editor.conflictingGreenhouseIds}
           {...greenhouseCanvas}
+          greenhouseHandlers={{
+            ...greenhouseCanvas.greenhouseHandlers,
+            onRotate: isGestureActive
+              ? undefined
+              : greenhouseCanvas.greenhouseHandlers.onRotate
+          }}
           overlappingBedIds={editor.overlappingBedIds}
           viewBox={editor.viewBox}
           label={t('bed.layout.canvas_label', {
@@ -191,10 +200,10 @@ export default function LocationLayoutWorkspace({
           onBedDragMove={editor.moveBedDrag}
           onBedDragEnd={editor.endBedDrag}
           onBedRotate={editor.rotateBedBy}
+          areBedKeysLocked={isGestureActive}
           onPlacementDragOver={placement.updateDropPreview}
           onPlacementDragLeave={placement.clearPreview}
           onPlacementDrop={placement.dropPlant}
-          onPlacementTap={placement.tapPlace}
           onCropSelect={placement.selectCrop}
           onCropClick={placement.marquee.handleCropClick}
           onCropDragStart={placement.beginCropDrag}

@@ -176,9 +176,10 @@ afterEach(() => {
 });
 
 describe('LocationLayoutPage - sowing over an association line', () => {
-  it('sows with the single sowing when the press lands on the preview line', async () => {
+  it('sows with the individual brush when the press lands on the preview line', async () => {
     const user = await openSowing([pepper]);
     await user.keyboard('p');
+    tapCanvas({ clientX: 10, clientY: 10 });
     const line = await lineUnder(ON_PREVIEW_LINE);
 
     pressOn(line, ON_PREVIEW_LINE);
@@ -189,12 +190,13 @@ describe('LocationLayoutPage - sowing over an association line', () => {
     ).toBeInTheDocument();
   });
 
-  it('sows with the single sowing when the press lands on a line between crops', async () => {
+  it('sows with the individual brush when the press lands on a line between crops', async () => {
     vi.mocked(getPlantRelationsForPlants).mockResolvedValue([
       beneficial('plant-1', 'plant-3')
     ]);
     const user = await openSowing([pepper, tomato]);
     await user.keyboard('p');
+    tapCanvas({ clientX: 10, clientY: 10 });
     const line = await lineUnder(ON_CROPS_LINE);
 
     pressOn(line, ON_CROPS_LINE);
@@ -215,7 +217,7 @@ describe('LocationLayoutPage - sowing over an association line', () => {
       }
     ],
     [
-      'with the single sowing and no plant chosen',
+      'with the individual brush and no plant chosen',
       async (crops: readonly LayoutCrop[]) => {
         const user = await openLayoutPlanting([bed(crops)]);
         await user.keyboard('p');

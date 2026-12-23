@@ -1,8 +1,14 @@
+import { SEEDBED_TYPE } from '../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutTypes';
+import { findBedAtPoint } from '../../src/components/beds/layout/utils/plantPlacementGeometry';
 import {
   planCursorPreview,
   type CursorPreviewInput
 } from '../../src/pages/locations/LocationLayoutPage/hooks/cursorPreviewPlan';
+import {
+  BRUSH_PATTERNS,
+  PLANTING_TOOLS
+} from '../../src/types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../src/types/PlantInstance/plantPlacementTypes';
 import type { Coordinates } from '../../src/types/PlantInstance/PlantInstance';
 import { buildPlantListItem } from './plants/buildPlantListItem';
@@ -30,7 +36,7 @@ export const SEEDBED: ResolvedBed = {
   width: 50,
   height: 50,
   position: { x: 0, y: 200 },
-  bedType: 'seedbed'
+  bedType: SEEDBED_TYPE
 };
 
 export function plantWithSpacing(min: number) {
@@ -68,13 +74,16 @@ export function cropsOf(
 export function input(
   overrides: Partial<CursorPreviewInput> = {}
 ): CursorPreviewInput {
+  const { hover } = { ...hoverAt(50, 50), ...overrides };
+  const beds = [BED_A, BED_B, SEEDBED];
+  const hoveredBed = hover ? findBedAtPoint(beds, hover.global) : null;
   return {
-    hover: { global: { x: 50, y: 50 }, isOverCrop: false },
-    toolMode: 'plant-single',
-    brushPattern: 'individual',
+    hover,
+    toolMode: PLANTING_TOOLS.brush,
+    brushPattern: BRUSH_PATTERNS.individual,
     activePlant: PLANT,
-    activeBedId: null,
-    beds: [BED_A, BED_B, SEEDBED],
+    activeBedId: hoveredBed?.id ?? null,
+    beds,
     cropsByBed: new Map(),
     seedCount: 1,
     isSuspended: false,
@@ -90,7 +99,7 @@ export function brushOn(
   bedId: string,
   overrides: Partial<CursorPreviewInput> = {}
 ) {
-  return input({ toolMode: 'brush', activeBedId: bedId, ...overrides });
+  return input({ activeBedId: bedId, ...overrides });
 }
 
 export function states(value: ReturnType<typeof planCursorPreview>) {
