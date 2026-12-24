@@ -75,8 +75,7 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
       ['Patrón individual', ['P']],
       ['Hilera simple', ['H']],
       ['Doble hilera', ['D']],
-      ['Tresbolillo', ['T']],
-      ['Duplicar', ['Ctrl + D']]
+      ['Tresbolillo', ['T']]
     ]
   ]
 ];

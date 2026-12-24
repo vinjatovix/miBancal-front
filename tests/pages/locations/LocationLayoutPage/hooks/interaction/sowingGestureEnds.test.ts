@@ -6,14 +6,12 @@ import { reduceInteraction } from '../../../../../../src/pages/locations/Locatio
 import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   buildBrushState,
-  buildCropDragState,
   buildGroupDragState,
   buildMarqueeState,
   buildSelectState,
   buildStrokeState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import {
-  buildCropDragGesture,
   buildGroupDragGesture,
   buildMarqueeGesture
 } from '../../../../../fixtures/interactionGestureFixtures';
@@ -55,18 +53,6 @@ const RESTORING_GESTURES = [
       })
     }),
     buildSelectState({ selectedCropIds: before })
-  ],
-  [
-    'a crop drag with the brush',
-    buildCropDragState({
-      plant,
-      selectedCropIds: during,
-      gesture: buildCropDragGesture({
-        cropId: 'crop-3',
-        previousSelection: before
-      })
-    }),
-    buildBrushState({ plant, selectedCropIds: before })
   ]
 ] as const;
 
@@ -163,7 +149,7 @@ describe('losing elements while sowing', () => {
     ).toEqual(buildSelectState({ selectedCropIds: new Set(['crop-2']) }));
   });
 
-  it.each(RESTORING_GESTURES.slice(0, 3))(
+  it.each(RESTORING_GESTURES)(
     'ends %s without the lost crop when its bed is lost',
     (_gesture, state, restored) => {
       const next = reduceInteraction(state, lost(['bed-1'], ['crop-1']));
@@ -191,23 +177,23 @@ describe('losing elements while sowing', () => {
     }
   );
 
-  it('ends the crop drag without selection when its crop is lost', () => {
-    const [, state] = RESTORING_GESTURES[3];
+  it('restores the previous selection when the dragged crop is lost', () => {
+    const [, state] = RESTORING_GESTURES[1];
 
     expect(reduceInteraction(state, lost([], ['crop-3']))).toEqual(
-      buildBrushState({ plant })
+      buildSelectState({ selectedCropIds: before })
     );
   });
 
   it('does not bring a lost crop back when the drag is cancelled later', () => {
-    const [, state] = RESTORING_GESTURES[3];
+    const [, state] = RESTORING_GESTURES[1];
     const afterLoss = reduceInteraction(state, lost([], ['crop-1']));
 
     expect(
       reduceInteraction(afterLoss, {
         type: INTERACTION_EVENTS.gestureCancelled
       })
-    ).toEqual(buildBrushState({ plant, selectedCropIds: new Set(['crop-2']) }));
+    ).toEqual(buildSelectState({ selectedCropIds: new Set(['crop-2']) }));
   });
 
   it('returns the same state when nothing active is lost', () => {

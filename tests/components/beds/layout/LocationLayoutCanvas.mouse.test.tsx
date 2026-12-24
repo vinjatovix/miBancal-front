@@ -319,9 +319,8 @@ describe('LocationLayoutCanvas crop press threshold', () => {
 
   function renderPlanting(toolMode: PlantingToolMode) {
     const handlers = {
-      onCropDragStart: vi.fn(),
-      onCropDragMove: vi.fn(),
-      onCropDragEnd: vi.fn(),
+      onBrushPointerDown: vi.fn(),
+      onCropSelect: vi.fn(),
       onMarqueePointerDown: vi.fn(),
       onMarqueePointerMove: vi.fn()
     };
@@ -342,30 +341,19 @@ describe('LocationLayoutCanvas crop press threshold', () => {
     return { ...handlers, mark };
   }
 
-  it('ends a press that barely moved without a drop point', () => {
-    const { mark, onCropDragMove, onCropDragEnd } = renderPlanting(
-      PLANTING_TOOLS.brush
-    );
+  it('starts the stroke where the brush presses the mark', () => {
+    const { mark, onBrushPointerDown, onCropSelect, onMarqueePointerDown } =
+      renderPlanting(PLANTING_TOOLS.brush);
 
     fireEvent.pointerDown(mark, at(40, 25));
-    fireEvent.pointerMove(mark, at(42, 26));
-    fireEvent.pointerUp(mark, at(42, 26));
+    fireEvent.click(mark, at(40, 25));
 
-    expect(onCropDragMove).not.toHaveBeenCalled();
-    expect(onCropDragEnd).toHaveBeenCalledExactlyOnceWith(null);
-  });
-
-  it('drops the mark where the pointer is once it passes the threshold', () => {
-    const { mark, onCropDragMove, onCropDragEnd } = renderPlanting(
-      PLANTING_TOOLS.brush
-    );
-
-    fireEvent.pointerDown(mark, at(30, 25));
-    fireEvent.pointerMove(mark, at(50, 25));
-    fireEvent.pointerUp(mark, at(50, 25));
-
-    expect(onCropDragMove).toHaveBeenCalledWith({ x: 50, y: 25 });
-    expect(onCropDragEnd).toHaveBeenCalledExactlyOnceWith({ x: 50, y: 25 });
+    expect(onBrushPointerDown).toHaveBeenCalledExactlyOnceWith({
+      x: 40,
+      y: 25
+    });
+    expect(onCropSelect).not.toHaveBeenCalled();
+    expect(onMarqueePointerDown).not.toHaveBeenCalled();
   });
 
   it('hands the pressed mark to the select tool and waits for a real move', () => {

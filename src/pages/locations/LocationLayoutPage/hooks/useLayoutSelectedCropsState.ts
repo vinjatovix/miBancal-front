@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { t } from '../../../../i18n/core/t';
-import '../../../../i18n/messages/transplant';
+import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -58,15 +57,10 @@ export function useLayoutSelectedCropsState({
     [selectedCropIds, effectiveUnplacedByBed]
   );
 
-  const actionCrops: readonly UnplacedCrop[] = useMemo(
-    () => [...selectedCrops, ...selectedUnplacedCrops],
-    [selectedCrops, selectedUnplacedCrops]
+  const holeSelection = useMemo(
+    () => resolveHoleSelection(selectedCrops, bedsById),
+    [selectedCrops, bedsById]
   );
-
-  const duplicateBlockedReason =
-    selectedUnplacedCrops.length > 0
-      ? t('transplant.unplaced.duplicate_blocked')
-      : undefined;
 
   const selectedCrop =
     selectedCropIds.size === 1 && selectedCrops.length === 1
@@ -77,15 +71,15 @@ export function useLayoutSelectedCropsState({
   const changeSelectedCropsStatus = useCallback(
     (status: CropGrowthStatus) => {
       changeCropsStatus(
-        actionCrops.map((crop) => crop.id),
+        selectedCrops.map((crop) => crop.id),
         status
       );
     },
-    [actionCrops, changeCropsStatus]
+    [selectedCrops, changeCropsStatus]
   );
 
   const retirement = useLayoutCropRetirement({
-    selectedCrops: actionCrops,
+    selectedCrops,
     removeCrops,
     selectCropIds,
     allCrops,
@@ -96,10 +90,9 @@ export function useLayoutSelectedCropsState({
     allCrops,
     selectedCrops,
     selectedUnplacedCrops,
-    actionCrops,
-    duplicateBlockedReason,
     selectedCrop,
     selectedCropId,
+    holeSelection,
     changeSelectedCropsStatus,
     retirement
   };

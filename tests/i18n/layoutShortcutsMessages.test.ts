@@ -44,8 +44,7 @@ const NAMES: Readonly<Record<LayoutShortcutId, string>> = {
   [IDS.individualPattern]: 'Patrón individual',
   [IDS.singleRowPattern]: 'Hilera simple',
   [IDS.doubleRowPattern]: 'Doble hilera',
-  [IDS.staggeredPattern]: 'Tresbolillo',
-  [IDS.duplicateBrushCrops]: 'Duplicar'
+  [IDS.staggeredPattern]: 'Tresbolillo'
 };
 
 describe('layout shortcut messages', () => {

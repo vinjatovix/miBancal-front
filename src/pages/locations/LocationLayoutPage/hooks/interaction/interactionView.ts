@@ -11,13 +11,13 @@ import {
   ITEM_GESTURES,
   SOWING_GESTURES,
   type ItemGesture,
-  type SowingGesture
+  type SowingGesture,
+  type UnplacedStrokeGesture
 } from './gestureTypes';
 import {
   SOWING_TASKS,
   type LayoutInteractionState,
   type LayoutItem,
-  type PlaceOneWork,
   type PlantsActivity,
   type SowingWork,
   type TransplantStage
@@ -66,24 +66,12 @@ export function draggedPlantOf(state: MaybeState): PlantListItem | null {
   return work?.kind === SOWING_TASKS.catalogDrag ? work.dragged : null;
 }
 
-export function showsDropPreview(state: MaybeState): boolean {
-  return (
-    draggedPlantOf(state) !== null ||
-    sowingGestureOf(state)?.kind === SOWING_GESTURES.cropDrag
-  );
-}
-
 export function resolveItemDrag(state: MaybeState): ItemKind | undefined {
   if (!state) return undefined;
   const gesture = itemGestureOf(state);
   return gesture?.kind === ITEM_GESTURES.itemDrag
     ? state.item.kind
     : ITEM_KINDS.none;
-}
-
-export function placeOneWorkOf(state: MaybeState): PlaceOneWork | null {
-  const work = workOf(state);
-  return work?.kind === SOWING_TASKS.placeOne ? work : null;
 }
 
 export function transplantStageOf(state: MaybeState): TransplantStage | null {
@@ -109,8 +97,20 @@ const PLACING_PHASES: ReadonlySet<TransplantPhase> = new Set([
   TRANSPLANT_PHASES.submitting
 ]);
 
-function isPlacingOne(state: MaybeState): boolean {
-  return placeOneWorkOf(state) !== null;
+export function isBrushReadyForUnplaced(state: MaybeState): boolean {
+  const work = workOf(state);
+  return work?.kind === PLANTING_TOOLS.brush && work.plant === null;
+}
+
+export function unplacedStrokeOf(
+  state: MaybeState
+): UnplacedStrokeGesture | null {
+  const gesture = sowingGestureOf(state);
+  return gesture?.kind === SOWING_GESTURES.unplacedStroke ? gesture : null;
+}
+
+export function isUnplacedStrokeInProgress(state: MaybeState): boolean {
+  return unplacedStrokeOf(state) !== null;
 }
 
 function isTransplanting(state: MaybeState): boolean {
@@ -127,7 +127,7 @@ export function areModesLocked(state: MaybeState): boolean {
 }
 
 export function areToolsLocked(state: MaybeState): boolean {
-  return isPlacingOne(state) || isTransplanting(state);
+  return isTransplanting(state);
 }
 
 export function isCatalogLocked(state: MaybeState): boolean {
@@ -135,15 +135,15 @@ export function isCatalogLocked(state: MaybeState): boolean {
 }
 
 export function isCropSelectLocked(state: MaybeState): boolean {
-  return isPlacingOne(state) || isTransplantOnPlan(state);
+  return isUnplacedStrokeInProgress(state) || isTransplantOnPlan(state);
 }
 
-export function isPlacingLocked(state: MaybeState): boolean {
-  return isTransplanting(state);
+export function isPatternLocked(state: MaybeState): boolean {
+  return isUnplacedStrokeInProgress(state) || isTransplanting(state);
 }
 
 export function isHoleCardLocked(state: MaybeState): boolean {
-  return isPlacingOne(state) || isTransplanting(state);
+  return isTransplanting(state);
 }
 
 function isReadyToSow(state: MaybeState): boolean {
@@ -152,9 +152,7 @@ function isReadyToSow(state: MaybeState): boolean {
 }
 
 export function areAssociationLinesTransparent(state: MaybeState): boolean {
-  return (
-    isReadyToSow(state) || isPlacingOne(state) || isTransplantOnPlan(state)
-  );
+  return isReadyToSow(state) || isTransplantOnPlan(state);
 }
 
 function isDrawingTransplant(state: MaybeState): boolean {
@@ -174,7 +172,6 @@ export const ESCAPE_STEPS = {
   none: 'none',
   cancelGesture: 'cancelGesture',
   cancelTransplant: 'cancelTransplant',
-  endPlacement: 'endPlacement',
   clearSelection: 'clearSelection',
   releasePlant: 'releasePlant',
   deselectItem: 'deselectItem'
@@ -208,8 +205,6 @@ function sowingEscapeStep(
   switch (work.kind) {
     case SOWING_TASKS.catalogDrag:
       return ESCAPE_STEPS.none;
-    case SOWING_TASKS.placeOne:
-      return ESCAPE_STEPS.endPlacement;
     case SOWING_TASKS.transplant:
       return work.stage.phase === TRANSPLANT_PHASES.placing
         ? ESCAPE_STEPS.cancelTransplant

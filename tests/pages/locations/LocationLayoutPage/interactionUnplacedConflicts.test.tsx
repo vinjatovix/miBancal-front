@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -63,107 +63,87 @@ afterEach(restoreLayoutPage);
 const FREE_POINT = { x: 90, y: 220 };
 const PRESSED = 'aria-pressed';
 
-function placeButton(): HTMLElement {
-  return namedButton('Colocar Albahaca');
+function markButton(): HTMLElement {
+  return namedButton('Seleccionar Albahaca');
 }
 
-function selectionBar() {
-  return within(screen.getByRole('toolbar', { name: 'Acciones de selección' }));
-}
-
-async function openPlacing() {
+async function openMarked() {
   const page = await openInteractionPage();
-  await page.user.click(placeButton());
+  await page.user.click(markButton());
   return page;
 }
 
-async function openPlacingWithSelection() {
-  const page = await openInteractionPage();
-  await page.user.click(namedButton(TOOL_NAMES.select));
-  await page.user.click(namedButton(/^Pimiento/));
-  await page.user.click(placeButton());
+async function openMarkedWithPepper() {
+  const page = await openMarked();
+  tapAt({ x: 50, y: 50 }, namedButton(/^Pimiento/));
   return page;
 }
 
-describe('LocationLayoutPage - placing an unplaced crop', () => {
+describe('LocationLayoutPage - marking an unplaced crop', () => {
   it('leaves no pressed button after visiting read mode', async () => {
-    const { user } = await openPlacing();
-    expect(placeButton()).toHaveAttribute(PRESSED, 'true');
+    const { user } = await openMarked();
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
 
     await goToMode(user, MODE_NAMES.read);
     await goToMode(user, MODE_NAMES.plants);
 
-    expect(placeButton()).toHaveAttribute(PRESSED, 'false');
+    expect(markButton()).toHaveAttribute(PRESSED, 'false');
   });
 
-  it('releases the catalog plant when the placement starts', async () => {
+  it('releases the catalog plant', async () => {
     const { user } = await openInteractionPage();
     await showCatalog(user);
     await user.click(namedButton('Sembrar Pimiento'));
     expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'true');
 
-    await user.click(placeButton());
+    await user.click(markButton());
 
     expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'false');
-    expect(placeButton()).toHaveAttribute(PRESSED, 'true');
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('ends when a catalog plant is chosen', async () => {
-    const { user } = await openPlacing();
+  it('is undone when a catalog plant is chosen', async () => {
+    const { user } = await openMarked();
     await showCatalog(user);
 
     await user.click(namedButton('Sembrar Pimiento'));
 
-    expect(placeButton()).toHaveAttribute(PRESSED, 'false');
+    expect(markButton()).toHaveAttribute(PRESSED, 'false');
     expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('ends when a catalog plant is dragged', async () => {
-    const { user } = await openPlacing();
+  it('survives the drag of a catalog plant', async () => {
+    const { user } = await openMarked();
     await showCatalog(user);
 
     startCatalogDrag('Pimiento', 'plant-3');
 
-    expect(placeButton()).toHaveAttribute(PRESSED, 'false');
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('ignores the tool, delete and duplicate keys', async () => {
-    const { user } = await openPlacingWithSelection();
+  it('keeps the crop marked when a placed one is pressed', async () => {
+    await openMarkedWithPepper();
 
-    await user.keyboard('bpv{Delete}{Control>}d{/Control}{Meta>}d{/Meta}');
-
-    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
-    expect(namedButton(/^Pimiento/)).toBeInTheDocument();
+    expect(namedButton(/^Pimiento/)).toHaveAttribute(PRESSED, 'false');
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
     expect(savePlantingButton()).toBeDisabled();
-    expect(placeButton()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('blocks the tools, the selection bar and selecting other crops', async () => {
-    await openPlacingWithSelection();
+  it('deletes nothing after pressing a placed one', async () => {
+    const { user } = await openMarkedWithPepper();
 
-    expect(namedButton(TOOL_NAMES.select)).toBeDisabled();
-    expect(namedButton(TOOL_NAMES.brush)).toBeDisabled();
-    expect(namedButton('Seleccionar Albahaca')).toBeDisabled();
-    expect(selectionBar().getAllByRole('button').length).toBeGreaterThan(0);
-    selectionBar()
-      .getAllByRole('button')
-      .forEach((button) => expect(button).toBeDisabled());
-    expect(namedButton('Trasplantar')).toBeDisabled();
+    await user.keyboard('{Delete}');
+
+    expect(namedButton(/^Pimiento/)).toBeInTheDocument();
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('blocks the pattern bar', async () => {
-    await openPlacing();
+  it('blocks neither the tools nor the patterns', async () => {
+    await openMarked();
 
-    expect(namedButton('Doble hilera')).toBeDisabled();
-  });
-
-  it('keeps the selection when it ends', async () => {
-    const { user } = await openPlacingWithSelection();
-
-    await user.keyboard('{Escape}');
-
-    expect(placeButton()).toHaveAttribute(PRESSED, 'false');
-    expect(namedButton(/^Pimiento/)).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton(TOOL_NAMES.select)).toBeEnabled();
+    expect(namedButton(TOOL_NAMES.brush)).toBeEnabled();
+    expect(namedButton('Doble hilera')).toBeEnabled();
   });
 
   it('keeps saving, undoing and redoing available', async () => {
@@ -174,7 +154,7 @@ describe('LocationLayoutPage - placing an unplaced crop', () => {
     tapAt({ x: 90, y: 100 });
     await user.click(namedButton('Deshacer'));
 
-    await user.click(placeButton());
+    await user.click(markButton());
 
     expect(savePlantingButton()).toBeEnabled();
     expect(namedButton('Deshacer')).toBeEnabled();
@@ -186,43 +166,45 @@ describe('LocationLayoutPage - placing an unplaced crop', () => {
     await showCatalog(user);
     await user.click(namedButton('Sembrar Albahaca'));
     tapAt(FREE_POINT);
-    await user.click(placeButton());
+    await user.click(markButton());
 
     await goToMode(user, MODE_NAMES.read);
     await user.click(
       await screen.findByRole('button', { name: 'Seguir editando' })
     );
 
-    expect(placeButton()).toHaveAttribute(PRESSED, 'true');
+    expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('keeps the hole card visible with its buttons blocked', async () => {
+  it('hides the card of the selected hole', async () => {
     const { user } = await openInteractionPage({
       bedId: GARDEN_IDS.seedbed
     });
     await user.click(namedButton(TOOL_NAMES.select));
     await user.click(namedButton('Golpe de 2 semillas'));
+    const card = () =>
+      screen.queryByRole('region', { name: 'Golpe de semillas' });
+    expect(card()).toBeInTheDocument();
 
-    await user.click(placeButton());
+    await user.click(markButton());
 
-    const card = screen.getByRole('region', { name: 'Golpe de semillas' });
-    expect(within(card).getAllByRole('button')).toHaveLength(4);
-    within(card)
-      .getAllByRole('button')
-      .forEach((button) => expect(button).toBeDisabled());
+    expect(card()).not.toBeInTheDocument();
   });
 
-  it('places the crop on its bed and frees the tools', async () => {
+  it('places the crop on its bed', async () => {
     const { user } = await openInteractionPage({
       layout: buildInteractionGarden({
         placedBeds: [buildGroundBed([PEPPER, UNPLACED_BASIL])]
       })
     });
-    await user.click(placeButton());
+    await user.click(markButton());
 
     tapAt(FREE_POINT);
 
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
-    expect(namedButton(TOOL_NAMES.brush)).toBeEnabled();
+    expect(namedButton(/^Albahaca en 90, 220/)).toHaveAttribute(
+      PRESSED,
+      'true'
+    );
   });
 });

@@ -107,11 +107,10 @@ describe('LocationLayoutPage - locks while transplanting', () => {
     expect(namedButton('Deshacer')).toBeDisabled();
   });
 
-  it('blocks selecting and placing unplaced crops', async () => {
+  it('blocks selecting unplaced crops', async () => {
     await placeTransplant();
 
     expect(namedButton('Seleccionar Albahaca')).toBeDisabled();
-    expect(namedButton('Colocar Albahaca')).toBeDisabled();
   });
 
   it('blocks releasing the plant from the collapsed catalog on mobile', async () => {

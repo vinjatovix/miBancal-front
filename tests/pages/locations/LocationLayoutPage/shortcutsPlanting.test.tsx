@@ -208,7 +208,7 @@ describe('LocationLayoutPage - brush shortcuts', () => {
     expect(namedButton(PATTERNS.staggered)).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('changes the pattern and duplicates nothing on D with crops selected', async () => {
+  it('changes the pattern on D and duplicates nothing with crops selected', async () => {
     const { user } = await openInteractionPage();
     await selectPepper(user);
     pressKey('b');
@@ -220,7 +220,8 @@ describe('LocationLayoutPage - brush shortcuts', () => {
     expect(savePlantingButton()).toBeDisabled();
 
     pressKey('d', { ctrlKey: true });
-    expect(savePlantingButton()).toBeEnabled();
+    expect(pepperCropCount()).toBe(1);
+    expect(savePlantingButton()).toBeDisabled();
   });
 });
 
@@ -269,6 +270,7 @@ describe('LocationLayoutPage - planting history and saving', () => {
     expect(namedButton('Guardar cambios (1)')).toBeEnabled();
 
     release({ x: 20, y: 190 });
+    pressKey('v');
     pressKey('Delete');
     expect(pepperCropCount()).toBe(0);
   });

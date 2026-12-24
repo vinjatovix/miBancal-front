@@ -1,17 +1,13 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import {
-  placeOneWorkOf,
-  selectedCropIdsOf
-} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
+import { selectedCropIdsOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import { type LayoutInteractionState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import type { PresentElements } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/lostElements';
 import { useLayoutInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { useLostElements } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLostElements';
 import {
-  buildPlaceOneState,
   buildPositionState,
   buildSelectState
 } from '../../../../../fixtures/layoutInteractionFixtures';
@@ -30,23 +26,13 @@ function present(overrides: Partial<PresentElements> = {}): PresentElements {
 interface Refresh {
   readonly present?: PresentElements;
   readonly isSettled?: boolean;
-  readonly placeableCropIds?: ReadonlySet<string>;
 }
 
 function setUp(initialState: LayoutInteractionState) {
   const { result, rerender } = renderHook(
-    ({
-      present: elements = present(),
-      isSettled = true,
-      placeableCropIds = new Set(['crop-1'])
-    }: Refresh) => {
+    ({ present: elements = present(), isSettled = true }: Refresh) => {
       const interaction = useLayoutInteraction(initialState);
-      useLostElements({
-        interaction,
-        isSettled,
-        present: elements,
-        placeableCropIds
-      });
+      useLostElements({ interaction, isSettled, present: elements });
       return interaction;
     },
     { initialProps: {} }
@@ -125,24 +111,5 @@ describe('useLostElements', () => {
 
     rerender({ present: present({ bedIds: new Set(['bed-1', 'bed-2']) }) });
     expect(result.current.state).toBe(state);
-  });
-
-  it('ends the placement of a crop that gets placed', () => {
-    const { result, rerender } = setUp(buildPlaceOneState());
-    expect(placeOneWorkOf(result.current.state)?.cropId).toBe('crop-1');
-
-    rerender({ placeableCropIds: new Set() });
-
-    expect(placeOneWorkOf(result.current.state)).toBeNull();
-  });
-
-  it('keeps the placement while the crops are not settled', () => {
-    const { result, rerender } = setUp(buildPlaceOneState());
-
-    rerender({ placeableCropIds: new Set(), isSettled: false });
-    expect(placeOneWorkOf(result.current.state)?.cropId).toBe('crop-1');
-
-    rerender({});
-    expect(placeOneWorkOf(result.current.state)?.cropId).toBe('crop-1');
   });
 });

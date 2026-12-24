@@ -18,17 +18,16 @@ import type {
   TransplantSession
 } from '../transplantSession';
 import type {
-  CropDragGesture,
   GroupDragGesture,
   ItemGesture,
   MarqueeGesture,
   SOWING_GESTURES,
-  StrokeGesture
+  StrokeGesture,
+  UnplacedStrokeGesture
 } from './gestureTypes';
 
 export const SOWING_TASKS = {
   catalogDrag: 'catalogDrag',
-  placeOne: 'placeOne',
   transplant: 'transplant'
 } as const;
 
@@ -41,6 +40,7 @@ export const INTERACTION_EVENTS = {
   plantChosen: 'plantChosen',
   plantReleased: 'plantReleased',
   cropsSelected: 'cropsSelected',
+  unplacedCropsMarked: 'unplacedCropsMarked',
   itemGestureStarted: 'itemGestureStarted',
   itemGestureEnded: 'itemGestureEnded',
   sowingGestureStarted: 'sowingGestureStarted',
@@ -49,8 +49,6 @@ export const INTERACTION_EVENTS = {
   gestureCancelled: 'gestureCancelled',
   catalogDragStarted: 'catalogDragStarted',
   catalogDragEnded: 'catalogDragEnded',
-  placeOneStarted: 'placeOneStarted',
-  placementEnded: 'placementEnded',
   transplantStageChanged: 'transplantStageChanged',
   transplantClosed: 'transplantClosed',
   elementsLost: 'elementsLost'
@@ -84,12 +82,17 @@ export type BrushWork =
   | {
       readonly kind: typeof PLANTING_TOOLS.brush;
       readonly plant: PlantListItem | null;
-      readonly gesture: CropDragGesture | null;
+      readonly gesture: null;
     }
   | {
       readonly kind: typeof PLANTING_TOOLS.brush;
       readonly plant: PlantListItem;
       readonly gesture: StrokeGesture;
+    }
+  | {
+      readonly kind: typeof PLANTING_TOOLS.brush;
+      readonly plant: null;
+      readonly gesture: UnplacedStrokeGesture;
     };
 
 export interface CatalogDragWork {
@@ -97,13 +100,6 @@ export interface CatalogDragWork {
   readonly dragged: PlantListItem;
   readonly tool: PlantingToolMode;
   readonly plant: PlantListItem | null;
-}
-
-export interface PlaceOneWork {
-  readonly kind: typeof SOWING_TASKS.placeOne;
-  readonly tool: PlantingToolMode;
-  readonly bedId: string;
-  readonly cropId: string;
 }
 
 export type TransplantStage =
@@ -134,8 +130,7 @@ export interface TransplantWork {
 
 export type ToolWork = SelectWork | BrushWork;
 
-export type SowingWork =
-  ToolWork | CatalogDragWork | PlaceOneWork | TransplantWork;
+export type SowingWork = ToolWork | CatalogDragWork | TransplantWork;
 
 export interface PlantsActivity {
   readonly mode: typeof LAYOUT_MODES.plants;
@@ -167,6 +162,12 @@ export type SowingEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.cropsSelected;
       readonly ids: ReadonlySet<string>;
+    }
+  | {
+      readonly type: typeof INTERACTION_EVENTS.unplacedCropsMarked;
+      readonly bedId: string;
+      readonly cropIds: readonly string[];
+      readonly unplacedInBed: ReadonlySet<string>;
     };
 
 export type ItemEvent =
@@ -184,7 +185,8 @@ export type ItemEvent =
 export type SowingGestureStartedEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.sowingGestureStarted;
-      readonly gesture: MarqueeGesture | GroupDragGesture | CropDragGesture;
+      readonly gesture:
+        MarqueeGesture | GroupDragGesture | UnplacedStrokeGesture;
     }
   | {
       readonly type: typeof INTERACTION_EVENTS.sowingGestureStarted;
@@ -196,7 +198,9 @@ export type SowingGestureMovedEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.sowingGestureMoved;
       readonly kind:
-        typeof SOWING_GESTURES.marquee | typeof SOWING_GESTURES.stroke;
+        | typeof SOWING_GESTURES.marquee
+        | typeof SOWING_GESTURES.stroke
+        | typeof SOWING_GESTURES.unplacedStroke;
       readonly current: Coordinates;
     }
   | {
@@ -216,12 +220,6 @@ export type TaskEvent =
       readonly plant: PlantListItem;
     }
   | { readonly type: typeof INTERACTION_EVENTS.catalogDragEnded }
-  | {
-      readonly type: typeof INTERACTION_EVENTS.placeOneStarted;
-      readonly bedId: string;
-      readonly cropId: string;
-    }
-  | { readonly type: typeof INTERACTION_EVENTS.placementEnded }
   | {
       readonly type: typeof INTERACTION_EVENTS.transplantStageChanged;
       readonly stage: TransplantStage;

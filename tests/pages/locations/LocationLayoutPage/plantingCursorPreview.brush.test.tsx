@@ -207,17 +207,17 @@ describe('LocationLayoutPage - cursor preview with the brush', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('marks every double row plant over a crop and selects it on click', async () => {
+  it('marks every double row plant over a crop and sows none on click', async () => {
     const user = await openBrush(bed([pepper]));
     const pepperNode = await findPepper();
     tapCanvas({ clientX: 10, clientY: 10 });
     await user.click(screen.getByRole('button', { name: 'Doble hilera' }));
 
-    hoverCanvas({ clientX: 50, clientY: 65 }, pepperNode);
+    hoverCanvas({ clientX: 50, clientY: 50 }, pepperNode);
 
     expect(cursorMarks().map(isCollidingMark)).toEqual([true, true]);
-    tapCanvas({ clientX: 50, clientY: 65 }, pepperNode);
-    expect(await findPepper()).toHaveAttribute('aria-pressed', 'true');
+    tapCanvas({ clientX: 50, clientY: 50 }, pepperNode);
+    expect(await findPepper()).toHaveAttribute('aria-pressed', 'false');
     expect(
       screen.queryByRole('button', { name: /^Guardar cambios \(/ })
     ).not.toBeInTheDocument();

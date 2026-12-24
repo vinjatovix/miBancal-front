@@ -14,6 +14,7 @@ import { calculateDirectrix } from '../../../../components/beds/visualizer/utils
 import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
+import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import {
@@ -187,8 +188,9 @@ export function useLayoutBrushPlacement({
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
 
     if (groupsByHole(strokeBed) && placeHole) {
+      const crops = cropsByBed.get(strokeBed.id) ?? [];
       applySeedbedStroke(
-        rawPositions,
+        rawPositions.filter((position) => !isOnCropMark(position, crops)),
         strokeBed,
         activePlant,
         placeHole,

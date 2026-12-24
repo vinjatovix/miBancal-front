@@ -5,7 +5,6 @@ import { SOWING_GESTURES } from '../../../../../../src/pages/locations/LocationL
 import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   buildBrushState,
-  buildCropDragState,
   buildGroupDragState,
   buildMarqueeState,
   buildReadState,
@@ -13,7 +12,6 @@ import {
   buildStrokeState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import {
-  buildCropDragGesture,
   buildGroupDragGesture,
   buildMarqueeGesture,
   buildStrokeGesture
@@ -40,17 +38,6 @@ describe('starting a sowing gesture', () => {
     ).toEqual(buildSelectState({ plant, selectedCropIds: before, gesture }));
   });
 
-  it('starts a crop drag with the brush', () => {
-    const gesture = buildCropDragGesture();
-
-    expect(
-      reduceInteraction(buildBrushState({ plant }), {
-        type: INTERACTION_EVENTS.sowingGestureStarted,
-        gesture
-      })
-    ).toEqual(buildCropDragState({ plant, gesture }));
-  });
-
   it('strokes with the plant of the event', () => {
     const gesture = buildStrokeGesture();
 
@@ -65,11 +52,6 @@ describe('starting a sowing gesture', () => {
 
   it.each([
     ['a marquee with the brush', buildBrushState(), buildMarqueeGesture()],
-    [
-      'a crop drag with the select tool',
-      buildSelectState(),
-      buildCropDragGesture()
-    ],
     ['a marquee in read mode', buildReadState(), buildMarqueeGesture()]
   ])('ignores %s', (_gesture, state, gesture) => {
     expect(
@@ -146,14 +128,11 @@ describe('during a sowing gesture', () => {
     }
   });
 
-  it('changes the selection and keeps the marquee and the crop drag', () => {
+  it('changes the selection and keeps the marquee', () => {
     const event = { type: INTERACTION_EVENTS.cropsSelected, ids: during };
 
     expect(reduceInteraction(buildMarqueeState(), event)).toEqual(
       buildMarqueeState({ selectedCropIds: during })
-    );
-    expect(reduceInteraction(buildCropDragState(), event)).toEqual(
-      buildCropDragState({ selectedCropIds: during })
     );
   });
 });

@@ -5,18 +5,18 @@ import type { TransplantPlacementLayerProps } from '../../../../components/beds/
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
   PLANTING_TOOLS,
+  type BrushCandidatePosition,
+  type BrushDirectrix,
   type CursorPreview,
   type PlantingToolMode,
   type PointerHover
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import { draggedPlantOf } from './interaction/interactionView';
 import type { LayoutInteractionState } from './interaction/layoutInteractionTypes';
-import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
 
 export interface PointGesture {
   readonly bedId: string | null;
-  readonly preview: LayoutPlacementPreview | null;
   readonly down: (global: Point) => void;
   readonly move: (global: Point) => void;
   readonly up: () => void;
@@ -25,20 +25,11 @@ export interface PointGesture {
 export interface CanvasGestureProps {
   readonly toolMode: PlantingToolMode;
   readonly selectedId?: string | null;
-  readonly placementPreview: LayoutPlacementPreview | null;
+  readonly placementPreview: null;
   readonly onBrushPointerDown: (global: Point) => void;
   readonly onBrushPointerMove: (global: Point) => void;
   readonly onBrushPointerUp: () => void;
   readonly onBrushPointerCancel: () => void;
-  readonly onCropSelect: () => void;
-  readonly onCropDragStart: (
-    cropId: string,
-    bedId: string,
-    pointerType: string,
-    start: Point
-  ) => void;
-  readonly onCropDragMove: (global: Point) => void;
-  readonly onCropDragEnd: () => void;
   readonly onPlacementDragOver: () => void;
   readonly onPlacementDrop: () => void;
   readonly onMarqueePointerDown: () => void;
@@ -48,28 +39,30 @@ export interface CanvasGestureProps {
   readonly onPointerHover: (hover: PointerHover | null) => void;
 }
 
+interface UnplacedStrokeProps extends Pick<
+  CanvasGestureProps,
+  | 'onBrushPointerDown'
+  | 'onBrushPointerMove'
+  | 'onBrushPointerUp'
+  | 'onBrushPointerCancel'
+  | 'onPointerHover'
+> {
+  readonly capturesStroke: boolean;
+  readonly brushDirectrix: BrushDirectrix | null;
+  readonly brushCandidates: readonly BrushCandidatePosition[];
+  readonly isBrushDrawing: boolean;
+  readonly brushBedId: string | null;
+}
+
 const IGNORE = (): void => undefined;
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
-
-function unplacedGesture(surfaces: LayoutViewSurfaces): PointGesture | null {
-  const { unplaced } = surfaces;
-  if (!unplaced.isPlacing) return null;
-  return {
-    bedId: unplaced.activeBedId,
-    preview: unplaced.preview,
-    down: unplaced.hover,
-    move: unplaced.hover,
-    up: unplaced.release
-  };
-}
 
 function transplantGesture(surfaces: LayoutViewSurfaces): PointGesture | null {
   const { transplant } = surfaces;
   if (!transplant.isPlacing) return null;
   return {
     bedId: transplant.layer?.bed.id ?? null,
-    preview: null,
     down: transplant.placingGesture.pointerDown,
     move: transplant.placingGesture.pointerMove,
     up: transplant.placingGesture.pointerUp
@@ -99,22 +92,50 @@ function gestureProps(
   return {
     toolMode: PLANTING_TOOLS.brush,
     selectedId: gesture.bedId,
-    placementPreview: gesture.preview,
+    placementPreview: null,
     onBrushPointerDown: gesture.down,
     onBrushPointerMove: gesture.move,
     onBrushPointerUp: gesture.up,
     onBrushPointerCancel: IGNORE,
-    onCropSelect: IGNORE,
-    onCropDragStart: (_cropId, _bedId, _pointerType, start) =>
-      gesture.down(start),
-    onCropDragMove: gesture.move,
-    onCropDragEnd: gesture.up,
     onMarqueePointerDown: IGNORE,
     onMarqueePointerMove: IGNORE,
     onMarqueePointerUp: IGNORE,
     cursorPreview: null,
     onPointerHover: () => clearCursor()
   };
+}
+
+function unplacedStrokeProps(
+  { unplacedStroke }: LayoutViewSurfaces,
+  clearCursor: () => void
+): UnplacedStrokeProps {
+  const { bedId, preview, down, move, up, cancel, hover } = unplacedStroke;
+  return {
+    capturesStroke: true,
+    onBrushPointerDown: down,
+    onBrushPointerMove: move,
+    onBrushPointerUp: up,
+    onBrushPointerCancel: cancel,
+    brushDirectrix: preview?.directrix ?? null,
+    brushCandidates: preview?.candidates ?? [],
+    isBrushDrawing: preview !== null,
+    brushBedId: bedId,
+    onPointerHover: (next) => {
+      clearCursor();
+      hover(next);
+    }
+  };
+}
+
+function activeGestureProps(
+  surfaces: LayoutViewSurfaces,
+  clearCursor: () => void
+): Partial<CanvasGestureProps & UnplacedStrokeProps> {
+  if (surfaces.unplacedStroke.isActive) {
+    return unplacedStrokeProps(surfaces, clearCursor);
+  }
+  const gesture = transplantGesture(surfaces);
+  return gesture ? gestureProps(gesture, clearCursor) : {};
 }
 
 function markTransplantSources(
@@ -131,7 +152,9 @@ function markTransplantSources(
   );
 }
 
-export interface LayoutCanvasGestures extends Partial<CanvasGestureProps> {
+export interface LayoutCanvasGestures extends Partial<
+  CanvasGestureProps & UnplacedStrokeProps
+> {
   readonly cropsByBed: CropsByBed | undefined;
   readonly transplantPlacement: TransplantPlacementLayerProps | null;
   readonly isTransplantPlacing: boolean;
@@ -161,10 +184,9 @@ export function useLayoutCanvasGestures(
       isTransplantPlacing: false
     };
   }
-  const gesture = transplantGesture(surfaces) ?? unplacedGesture(surfaces);
   return {
     ...catalogDropProps(state),
-    ...(gesture ? gestureProps(gesture, clearCursor) : {}),
+    ...activeGestureProps(surfaces, clearCursor),
     cropsByBed: markedCrops,
     transplantPlacement: transplant?.layer ?? null,
     isTransplantPlacing: isPlacing

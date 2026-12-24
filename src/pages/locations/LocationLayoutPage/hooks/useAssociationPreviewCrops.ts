@@ -15,15 +15,12 @@ import {
   buildBrushPreviewCrops,
   buildCursorPreviewCrops
 } from './layoutBrushPreview';
-import type { LayoutPlacementPreview } from './useLayoutPalettePlacement';
 
 export interface UseAssociationPreviewCropsOptions {
   readonly effectiveCropsByBed: ReadonlyMap<
     string,
     readonly CropPlacementItem[]
   >;
-  readonly draggingCropId: string | null;
-  readonly palettePreview: LayoutPlacementPreview | null;
   readonly groupMovePreview: GroupMovePreview | null;
   readonly activePlant: PlantListItem | null;
   readonly isBrushDrawing: boolean;
@@ -42,8 +39,6 @@ export interface UseAssociationPreviewCropsReturn {
 
 export function useAssociationPreviewCrops({
   effectiveCropsByBed,
-  draggingCropId,
-  palettePreview,
   groupMovePreview,
   activePlant,
   isBrushDrawing,
@@ -71,15 +66,11 @@ export function useAssociationPreviewCrops({
     () =>
       buildAssociationCropsByBed({
         effectiveCropsByBed,
-        draggingCropId,
-        singlePreview: palettePreview,
         groupMovePreview,
         brushPreviewCrops: brushPreviewCrops ?? cursorPreviewCrops
       }),
     [
       effectiveCropsByBed,
-      draggingCropId,
-      palettePreview,
       groupMovePreview,
       brushPreviewCrops,
       cursorPreviewCrops

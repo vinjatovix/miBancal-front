@@ -6,7 +6,7 @@ import {
   isCatalogLocked,
   isCropSelectLocked,
   isHoleCardLocked,
-  isPlacingLocked
+  isPatternLocked
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { type LayoutInteractionState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import { TRANSPLANT_PHASES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
@@ -14,16 +14,15 @@ import {
   buildBedRotationState,
   buildBrushState,
   buildCatalogDragState,
-  buildCropDragState,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
-  buildPlaceOneState,
   buildPositionState,
   buildReadState,
   buildSelectState,
   buildStrokeState,
-  buildTransplantState
+  buildTransplantState,
+  buildUnplacedStrokeState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import { TRANSPLANT_STAGES } from '../../../../../fixtures/transplantStageFixtures';
 import { buildPlantListItem } from '../../../../../fixtures/plants/buildPlantListItem';
@@ -36,7 +35,7 @@ const NOTHING_LOCKED = {
   tools: false,
   catalog: false,
   cropSelect: false,
-  placing: false,
+  patterns: false,
   holeCard: false
 };
 
@@ -45,7 +44,7 @@ const EVERYTHING_LOCKED = {
   tools: true,
   catalog: true,
   cropSelect: true,
-  placing: true,
+  patterns: true,
   holeCard: true
 };
 
@@ -55,7 +54,7 @@ function locksOf(state: LayoutInteractionState | undefined) {
     tools: areToolsLocked(state),
     catalog: isCatalogLocked(state),
     cropSelect: isCropSelectLocked(state),
-    placing: isPlacingLocked(state),
+    patterns: isPatternLocked(state),
     holeCard: isHoleCardLocked(state)
   };
 }
@@ -74,19 +73,17 @@ describe('interaction locks', () => {
     ['brushing with a plant', buildBrushState({ plant })],
     ['brushing with crops selected', buildBrushState({ selectedCropIds })],
     ['stroking', buildStrokeState()],
-    ['dragging a crop with the brush', buildCropDragState()],
     ['dragging a plant from the catalog', buildCatalogDragState()],
     ['a component without a state', undefined]
   ])('locks nothing while %s', (_situation, state) => {
     expect(locksOf(state)).toEqual(NOTHING_LOCKED);
   });
 
-  it('locks the tools, the crop selection and the hole card while placing a crop', () => {
-    expect(locksOf(buildPlaceOneState())).toEqual({
+  it('locks the patterns and the crop selection while stroking marked crops', () => {
+    expect(locksOf(buildUnplacedStrokeState())).toEqual({
       ...NOTHING_LOCKED,
-      tools: true,
       cropSelect: true,
-      holeCard: true
+      patterns: true
     });
   });
 

@@ -150,8 +150,10 @@ describe('LocationLayoutPage - gestures interrupted by another action', () => {
 
   it('ends a crop drag without moving when 1 is pressed', async () => {
     const { user } = await openInteractionPage();
+    await user.click(namedButton(TOOL_NAMES.select));
+    await user.click(pepperCrop());
     press({ x: 50, y: 50 }, pepperCrop());
-    moveTo({ x: 80, y: 50 }, pepperCrop());
+    moveTo({ x: 80, y: 50 });
     expect(placementPreviews()).toHaveLength(1);
 
     await user.keyboard('1');
@@ -179,15 +181,18 @@ describe('LocationLayoutPage - gestures interrupted by another action', () => {
     expect(groundBed().innerHTML).toBe(dropped);
   });
 
-  it('keeps the dragged crop selected when the tool changes', async () => {
+  it('ends a stroke started on a crop without selecting it when V is pressed', async () => {
     const { user } = await openInteractionPage();
+    await showCatalog(user);
+    await user.click(namedButton('Sembrar Albahaca'));
+    await user.click(namedButton('Hilera simple'));
     press({ x: 50, y: 50 }, pepperCrop());
-    moveTo({ x: 80, y: 50 }, pepperCrop());
+    moveTo({ x: 90, y: 200 }, pepperCrop());
 
     await user.keyboard('v');
-    release({ x: 80, y: 50 }, pepperCrop());
+    release({ x: 90, y: 200 }, pepperCrop());
 
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
     expect(savePlantingButton()).toBeDisabled();
   });
 

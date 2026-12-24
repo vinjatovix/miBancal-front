@@ -38,12 +38,21 @@ export interface DistributeTransplantParams {
   readonly gesture: TransplantGesture;
 }
 
+export type DistributionContext = Omit<DistributeTransplantParams, 'gesture'>;
+
+export interface OmittedPosition {
+  readonly position: Point;
+  readonly vitalRadius: number;
+  readonly conflict: TransplantConflict;
+}
+
 export interface TransplantDistribution {
   readonly positions: ReadonlyMap<string, Point>;
   readonly unfitted: readonly string[];
+  readonly omitted: readonly OmittedPosition[];
 }
 
-interface Row {
+export interface Row {
   readonly origin: Point;
   readonly direction: Point;
   readonly limit: number;
@@ -100,21 +109,31 @@ function asPlaced(crop: UnplacedCrop, position: Point): CropPlacementItem {
 interface Assignment {
   readonly positions: Map<string, Point>;
   readonly obstacles: CropPlacementItem[];
+  readonly omitted: OmittedPosition[];
 }
 
-function assign(
+function tryPosition(
+  bed: PlantingBed,
   assignment: Assignment,
   crop: UnplacedCrop,
   position: Point
-): void {
-  assignment.positions.set(crop.id, position);
-  assignment.obstacles.push(asPlaced(crop, position));
+): TransplantConflict | null {
+  const conflict = conflictAt(bed, crop, position, assignment.obstacles);
+  if (conflict) {
+    const { vitalRadius } = crop;
+    assignment.omitted.push({ position, vitalRadius, conflict });
+  } else {
+    assignment.positions.set(crop.id, position);
+    assignment.obstacles.push(asPlaced(crop, position));
+  }
+  return conflict;
 }
 
-function startAssignment(params: DistributeTransplantParams): Assignment {
+function startAssignment(context: DistributionContext): Assignment {
   return {
     positions: new Map(),
-    obstacles: [...params.destinationCrops, ...params.placed]
+    obstacles: [...context.destinationCrops, ...context.placed],
+    omitted: []
   };
 }
 
@@ -124,7 +143,7 @@ interface RowCursor {
 }
 
 function fitOnRow(
-  params: DistributeTransplantParams,
+  bed: PlantingBed,
   assignment: Assignment,
   row: Row,
   cursor: RowCursor,
@@ -137,16 +156,10 @@ function fitOnRow(
       : cursor.distance + cursor.radius + radius + BRUSH_SPACING_SAFETY_CM;
   while (distance <= row.limit) {
     const position = pointOnRow(row, distance);
-    const conflict = conflictAt(
-      params.bed,
-      crop,
-      position,
-      assignment.obstacles
-    );
+    const conflict = tryPosition(bed, assignment, crop, position);
     if (conflict === TRANSPLANT_CONFLICTS.outOfBounds && distance > 0)
       return false;
     if (conflict === null) {
-      assign(assignment, crop, position);
       cursor.distance = distance;
       cursor.radius = radius;
       return true;
@@ -156,57 +169,55 @@ function fitOnRow(
   return false;
 }
 
-function distributeOnRow(
-  params: DistributeTransplantParams
+export function distributeOnRow(
+  context: DistributionContext,
+  row: Row
 ): TransplantDistribution {
-  const row = rowFor(params.gesture);
-  const assignment = startAssignment(params);
+  const assignment = startAssignment(context);
   const cursor: RowCursor = { distance: 0, radius: null };
   const unfitted: string[] = [];
   let full = false;
-  for (const crop of params.pending) {
-    full = full || !fitOnRow(params, assignment, row, cursor, crop);
+  for (const crop of context.pending) {
+    full = full || !fitOnRow(context.bed, assignment, row, cursor, crop);
     if (full) unfitted.push(crop.id);
   }
-  return { positions: assignment.positions, unfitted };
+  const { positions, omitted } = assignment;
+  return { positions, unfitted, omitted };
 }
 
 function ringCentre(gesture: TransplantGesture): Point {
   return gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.to;
 }
 
-function distributeInRings(
-  params: DistributeTransplantParams
+export function distributeOnCandidates(
+  context: DistributionContext,
+  candidates: readonly Point[]
 ): TransplantDistribution {
-  const candidates = generateHexagonalHoleCandidates(
-    ringCentre(params.gesture)
-  );
-  const assignment = startAssignment(params);
+  const assignment = startAssignment(context);
   const unfitted: string[] = [];
   let next = 0;
-  for (const crop of params.pending) {
-    while (
-      next < candidates.length &&
-      conflictAt(params.bed, crop, candidates[next], assignment.obstacles)
-    ) {
+  for (const crop of context.pending) {
+    let isPlaced = false;
+    while (!isPlaced && next < candidates.length) {
+      const position = candidates[next];
+      isPlaced = !tryPosition(context.bed, assignment, crop, position);
       next += 1;
     }
-    if (next < candidates.length) {
-      assign(assignment, crop, candidates[next]);
-      next += 1;
-    } else {
-      unfitted.push(crop.id);
-    }
+    if (!isPlaced) unfitted.push(crop.id);
   }
-  return { positions: assignment.positions, unfitted };
+  const { positions, omitted } = assignment;
+  return { positions, unfitted, omitted };
 }
 
 export function distributeTransplant(
   params: DistributeTransplantParams
 ): TransplantDistribution {
   return params.bed.bedType === SEEDBED_TYPE
-    ? distributeInRings(params)
-    : distributeOnRow(params);
+    ? distributeOnCandidates(
+        params,
+        generateHexagonalHoleCandidates(ringCentre(params.gesture))
+      )
+    : distributeOnRow(params, rowFor(params.gesture));
 }
 
 export function evaluateTransplantConflicts(

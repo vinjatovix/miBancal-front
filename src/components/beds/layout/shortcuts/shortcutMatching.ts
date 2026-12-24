@@ -2,6 +2,7 @@ import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import {
   LAYOUT_SHORTCUTS,
+  RESERVED_KEYS,
   type KeyCombo,
   type LayoutShortcut
 } from './layoutShortcuts';
@@ -73,6 +74,15 @@ export function resolveShortcut(
         shortcut.scopes.some((scope) => scopes.includes(scope)) &&
         matchesAnyCombo(event, shortcut)
     ) ?? null
+  );
+}
+
+export function isReservedKey(
+  event: KeyPress,
+  scopes: readonly ShortcutScope[]
+): boolean {
+  return RESERVED_KEYS.some(
+    ({ combo, scope }) => scopes.includes(scope) && matchesCombo(event, combo)
   );
 }
 

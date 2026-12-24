@@ -61,7 +61,6 @@ function duplicateSelection({
   editor,
   placement
 }: UseLocationLayoutShortcutsParams): void {
-  if (placement.duplicateBlockedReason) return;
   if (editor.mode === LAYOUT_MODES.plants && placement.selectedCropCount > 0) {
     placement.duplicateSelectedCrops();
   }

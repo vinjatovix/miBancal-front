@@ -9,7 +9,7 @@ import {
 import { TRANSPLANT_PHASES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
 import {
   buildBrushState,
-  buildPlaceOneState,
+  buildCatalogDragState,
   buildSelectState,
   buildTransplantState
 } from '../../../../../fixtures/layoutInteractionFixtures';
@@ -38,9 +38,10 @@ const IGNORED_EVENTS: readonly LayoutInteractionEvent[] = [
   { type: INTERACTION_EVENTS.plantReleased },
   { type: INTERACTION_EVENTS.catalogDragStarted, plant },
   {
-    type: INTERACTION_EVENTS.placeOneStarted,
+    type: INTERACTION_EVENTS.unplacedCropsMarked,
     bedId: 'bed-1',
-    cropId: 'crop-1'
+    cropIds: ['crop-1'],
+    unplacedInBed: selectedCropIds
   }
 ];
 
@@ -79,7 +80,7 @@ describe('transplant stages', () => {
 
   it.each([
     ['without selected crops', buildSelectState()],
-    ['while placing a crop', buildPlaceOneState({ selectedCropIds })]
+    ['during a catalog drag', buildCatalogDragState({ selectedCropIds })]
   ])('does not start %s', (_situation, state) => {
     expect(
       reduceInteraction(state, {

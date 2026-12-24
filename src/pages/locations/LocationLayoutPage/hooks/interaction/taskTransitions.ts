@@ -33,23 +33,10 @@ function catalogDragStarted(
       };
 }
 
-function placeOneStarted(
-  work: SowingWork,
-  bedId: string,
-  cropId: string
-): SowingWork {
-  if (work.kind === SOWING_TASKS.transplant) return work;
-  if (work.kind === SOWING_TASKS.placeOne && work.cropId === cropId) {
-    return work;
-  }
-  return { kind: SOWING_TASKS.placeOne, tool: toolOf(work), bedId, cropId };
-}
-
-function endedTask(
-  work: SowingWork,
-  task: typeof SOWING_TASKS.catalogDrag | typeof SOWING_TASKS.placeOne
-): SowingWork {
-  return work.kind === task ? restingWork(toolOf(work), plantOf(work)) : work;
+function catalogDragEnded(work: SowingWork): SowingWork {
+  return work.kind === SOWING_TASKS.catalogDrag
+    ? restingWork(work.tool, work.plant)
+    : work;
 }
 
 function canStartTransplant(
@@ -103,14 +90,7 @@ function nextActivity(
     case INTERACTION_EVENTS.catalogDragStarted:
       return withTaskWork(activity, catalogDragStarted(work, event.plant));
     case INTERACTION_EVENTS.catalogDragEnded:
-      return withTaskWork(activity, endedTask(work, SOWING_TASKS.catalogDrag));
-    case INTERACTION_EVENTS.placeOneStarted:
-      return withTaskWork(
-        activity,
-        placeOneStarted(work, event.bedId, event.cropId)
-      );
-    case INTERACTION_EVENTS.placementEnded:
-      return withTaskWork(activity, endedTask(work, SOWING_TASKS.placeOne));
+      return withTaskWork(activity, catalogDragEnded(work));
     case INTERACTION_EVENTS.transplantStageChanged:
       return withTaskWork(activity, withStage(activity, event.stage));
     case INTERACTION_EVENTS.transplantClosed:
@@ -150,15 +130,9 @@ function withoutLostDestination(
 
 export function withoutLostTask(
   activity: PlantsActivity,
-  { bedIds, cropIds }: LostElements
+  { bedIds }: LostElements
 ): PlantsActivity {
   const { work } = activity;
-  if (work.kind === SOWING_TASKS.placeOne) {
-    const isLost = bedIds.has(work.bedId) || cropIds.has(work.cropId);
-    return isLost
-      ? withTaskWork(activity, endedTask(work, SOWING_TASKS.placeOne))
-      : activity;
-  }
   if (work.kind !== SOWING_TASKS.transplant) return activity;
   const stage = withoutLostDestination(work.stage, bedIds);
   return stage === work.stage

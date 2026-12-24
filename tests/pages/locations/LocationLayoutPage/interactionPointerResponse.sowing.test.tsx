@@ -153,7 +153,7 @@ describe('LocationLayoutPage - pointer response while selecting', () => {
 });
 
 describe('LocationLayoutPage - pointer response with the brush', () => {
-  it('activates beds and selects crops without a plant', async () => {
+  it('activates beds and leaves the crops alone without a plant', async () => {
     await openInteractionPage({ bedId: null });
     expect(isTransparent(associationLine())).toBe(false);
 
@@ -162,7 +162,7 @@ describe('LocationLayoutPage - pointer response with the brush', () => {
     expect(savePlantingButton()).toBeDisabled();
 
     tapAt({ x: 50, y: 50 }, pepperCrop());
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
   });
 
   it('sows on the bed and lets the pointer through the lines with a plant', async () => {
@@ -189,8 +189,10 @@ describe('LocationLayoutPage - pointer response with the brush', () => {
   });
 
   it('keeps sowing with a crop selected', async () => {
-    await openWithPlant();
-    tapAt({ x: 50, y: 50 }, pepperCrop());
+    const { user } = await openWithPlant();
+    await user.click(namedButton(TOOL_NAMES.select));
+    await user.click(pepperCrop());
+    await user.click(namedButton(TOOL_NAMES.brush));
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
     expect(isTransparent(associationLine())).toBe(true);
 
@@ -199,16 +201,16 @@ describe('LocationLayoutPage - pointer response with the brush', () => {
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
   });
 
-  it('only drags the pressed crop with the brush', async () => {
+  it('neither moves nor selects the pressed crop with the brush', async () => {
     await openWithPlant();
 
     press({ x: 50, y: 50 }, pepperCrop());
     moveTo({ x: 60, y: 60 }, pepperCrop());
 
-    expect(placementPreviews()).toHaveLength(1);
-    expect(drawn('.bed-brush-preview-layer__directrix')).toBeNull();
+    expect(placementPreviews()).toHaveLength(0);
     release({ x: 60, y: 60 }, pepperCrop());
-    expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
+    expect(savePlantingButton()).toBeDisabled();
     expect(screen.queryAllByRole('button', { name: /^Albahaca/ })).toHaveLength(
       0
     );

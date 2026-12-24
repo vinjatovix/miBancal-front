@@ -123,10 +123,7 @@ function buildProps(
       updateDropPreview: vi.fn(),
       clearPreview: vi.fn(),
       dropPlant: vi.fn(),
-      selectCrop: vi.fn(),
-      beginCropDrag: vi.fn(),
-      moveCropDrag: vi.fn(),
-      endCropDrag: vi.fn()
+      selectCrop: vi.fn()
     } as unknown as LocationLayoutWorkspaceProps['placement'],
     bedActions: {
       handleDeselectBed: vi.fn(),

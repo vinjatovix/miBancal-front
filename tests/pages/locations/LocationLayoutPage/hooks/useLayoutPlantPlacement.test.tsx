@@ -126,15 +126,12 @@ describe('useLayoutPlantPlacement', () => {
     expect(result.current.pendingCount).toBeGreaterThan(0);
   });
 
-  it('selects, toggles, and clears crop selection', () => {
+  it('selects and clears crops', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop('crop-a1'));
     expect(result.current.selectedCropId).toBe('crop-a1');
     expect(result.current.selectedCrop?.id).toBe('crop-a1');
-    act(() => result.current.toggleCropSelection('crop-a1'));
-    expect(result.current.selectedCropCount).toBe(0);
-    act(() => result.current.selectCrop('crop-a1'));
     act(() => result.current.clearSelection());
     expect(result.current.selectedCropId).toBeNull();
   });
@@ -191,7 +188,7 @@ describe('useLayoutPlantPlacement', () => {
     }
   );
 
-  it('deletes placed and unplaced selected crops as one undoable step', () => {
+  it('deletes only the placed crops of the selection, and undoes it', () => {
     const unplaced = omitKeys({ ...crop, id: 'crop-unplaced' }, ['position']);
     const queryClient = createTestQueryClient();
     const { result } = renderHook(
@@ -211,18 +208,16 @@ describe('useLayoutPlantPlacement', () => {
       }
     );
     act(() => result.current.setToolMode(PLANTING_TOOLS.select));
-    act(() => result.current.selectCrop(crop.id));
-    act(() => result.current.toggleCropSelection(unplaced.id));
+    act(() => result.current.selectCropIds(new Set([crop.id, unplaced.id])));
     act(() => result.current.deleteSelectedCrops());
 
     expect(result.current.effectiveCropsByBed.get('bed-a')).toEqual([]);
-    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toEqual([]);
+    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toHaveLength(1);
     expect(result.current.selectedCropCount).toBe(0);
 
     act(() => result.current.undo());
 
     expect(result.current.effectiveCropsByBed.get('bed-a')).toHaveLength(1);
-    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toHaveLength(1);
     expect(result.current.canUndo).toBe(false);
   });
 
@@ -483,7 +478,7 @@ describe('useLayoutPlantPlacement', () => {
 });
 
 describe('useLayoutPlantPlacement cursor preview', () => {
-  const FREE_HOVER = { global: { x: 20, y: 20 }, isOverCrop: false };
+  const FREE_HOVER = { global: { x: 20, y: 20 } };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -519,8 +514,7 @@ describe('useLayoutPlantPlacement cursor preview', () => {
     for (let step = 0; step < 50; step += 1) {
       act(() =>
         result.current.cursor.hoverAt({
-          global: { x: 10 + step, y: 20 },
-          isOverCrop: false
+          global: { x: 10 + step, y: 20 }
         })
       );
     }

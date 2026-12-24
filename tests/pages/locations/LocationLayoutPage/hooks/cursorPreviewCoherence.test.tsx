@@ -147,9 +147,7 @@ function sowAt(
   point: Coordinates,
   click: (point: Coordinates) => void
 ): Sample {
-  act(() =>
-    result.current.cursor.hoverAt({ global: point, isOverCrop: false })
-  );
+  act(() => result.current.cursor.hoverAt({ global: point }));
   const hasPreview = result.current.cursor.preview !== null;
   const outcome = outcomeOf(result.current);
   const expected = freeLocals(result.current);

@@ -59,8 +59,7 @@ export const calls = {
   deselect: vi.fn(),
   placeMany: vi.fn(),
   cancelPresses: vi.fn(),
-  escapeTransplant: vi.fn(),
-  endPlacement: vi.fn()
+  escapeTransplant: vi.fn()
 };
 
 export interface CommandOptions {
@@ -71,7 +70,6 @@ export interface CommandOptions {
   readonly isMobile?: boolean;
   readonly isSavingPlanting?: boolean;
   readonly canRetire?: boolean;
-  readonly duplicateBlocked?: boolean;
   readonly reminderBlocked?: boolean;
   readonly transplantBlocked?: boolean;
   readonly bedDuplication?: Partial<UseLayoutCommandsParams['bedDuplication']>;
@@ -99,15 +97,13 @@ function paramsFor(
       placeMany: calls.placeMany
     } as never,
     placement: {
+      interaction,
       toolMode: sowingToolOf(state),
       activePlant: null,
       holeSelection: null,
       selectedCrops: [],
       selectedCropCount: selectedCropIdsOf(state).size,
       isSaving: options.isSavingPlanting ?? false,
-      duplicateBlockedReason: options.duplicateBlocked
-        ? 'Bloqueado'
-        : undefined,
       retirement: { open: calls.retire, canRetire: options.canRetire ?? true },
       setToolMode: calls.setTool,
       setBrushPattern: calls.setPattern,
@@ -138,8 +134,7 @@ function paramsFor(
         open: calls.transplant,
         block: options.transplantBlocked ? TRANSPLANT_BLOCKS.unsaved : null,
         escape: calls.escapeTransplant
-      },
-      unplaced: { cancel: calls.endPlacement }
+      }
     } as never,
     workspaceActions: {
       dirty: true,

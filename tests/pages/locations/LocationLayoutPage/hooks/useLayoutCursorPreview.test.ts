@@ -10,7 +10,6 @@ import {
   type CursorPreviewContext,
   type CursorPreviewSources
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCursorPreview';
-import { generateHexagonalHoleCandidates } from '../../../../../src/shared/utils/sowingHole/holeLayout';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS,
@@ -39,7 +38,7 @@ function plantWithSpacing(id: string, min: number) {
 
 const PLANT = plantWithSpacing('plant-1', 40);
 
-const HOVER: PointerHover = { global: { x: 50, y: 50 }, isOverCrop: false };
+const HOVER: PointerHover = { global: { x: 50, y: 50 } };
 
 const CONTEXT: CursorPreviewContext = {
   toolMode: PLANTING_TOOLS.brush,
@@ -181,37 +180,27 @@ describe('useLayoutCursorPreview', () => {
       height: 50,
       bedType: SEEDBED_TYPE
     };
-    const crops = generateHexagonalHoleCandidates({ x: 25, y: 25 })
-      .slice(1)
-      .map((position, index) =>
-        buildCropPlacementItem({
-          id: `seed-${index}`,
-          bedId: seedbed.id,
-          position
-        })
-      );
     const context: CursorPreviewContext = {
       ...CONTEXT,
       beds: [seedbed],
       activeBedId: seedbed.id,
-      cropsByBed: new Map([[seedbed.id, crops]])
+      cropsByBed: new Map()
     };
+    const withSeeds = (seedCount: number | null): HookProps => ({
+      context,
+      sources: { ...SOURCES, holeSowing: { seedCount } }
+    });
     const { result, rerender } = renderHook(
       (props: HookProps) =>
         useLayoutCursorPreview(props.context, props.sources),
-      { initialProps: { context, sources: SOURCES } }
+      { initialProps: withSeeds(null) }
     );
-    act(() =>
-      result.current.hoverAt({ global: { x: 25, y: 25 }, isOverCrop: false })
-    );
-    expect(result.current.preview?.items[0]?.hasCollision).toBe(false);
+    act(() => result.current.hoverAt({ global: { x: 25, y: 25 } }));
+    expect(result.current.preview).toBeNull();
 
-    rerender({
-      context,
-      sources: { ...SOURCES, holeSowing: { seedCount: 2 } }
-    });
+    rerender(withSeeds(2));
 
-    expect(result.current.preview?.items[0]?.hasCollision).toBe(true);
+    expect(result.current.preview?.items).toHaveLength(1);
   });
 
   it.each([

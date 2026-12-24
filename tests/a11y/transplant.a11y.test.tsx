@@ -150,18 +150,44 @@ describe.each(THEMES)('transplant accessibility (%s theme)', (theme) => {
             {
               bedId: 'bed-1',
               bedName: 'Bancal 1',
-              crops: [{ id: 'c1', plantName: 'Tomate', status: 'growing' }]
+              crops: [{ id: 'c1', plantName: 'Tomate' }]
             }
           ]}
           selectedIds={new Set(['c1'])}
-          onSelect={vi.fn()}
-          onPlace={vi.fn()}
+          onToggle={vi.fn()}
         />
       </main>
     );
 
     expect(
       screen.getByRole('region', { name: 'Cultivos sin sitio' })
+    ).toBeInTheDocument();
+    await expectNoAxeViolations(container, { theme });
+  });
+
+  it('has no violations in the list with marked crops and its hint', async () => {
+    const { container } = render(
+      <main>
+        <UnplacedCropsPanel
+          groups={[
+            {
+              bedId: 'bed-1',
+              bedName: 'Bancal 1',
+              crops: [
+                { id: 'c1', plantName: 'Tomate' },
+                { id: 'c2', plantName: 'Lechuga' }
+              ]
+            }
+          ]}
+          selectedIds={new Set(['c1', 'c2'])}
+          onToggle={vi.fn()}
+          showsHint
+        />
+      </main>
+    );
+
+    expect(
+      screen.getByText('Traza en Bancal 1 para colocar 2 cultivos')
     ).toBeInTheDocument();
     await expectNoAxeViolations(container, { theme });
   });

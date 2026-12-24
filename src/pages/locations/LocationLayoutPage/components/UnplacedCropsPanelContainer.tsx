@@ -3,27 +3,22 @@ import { useMemo, type JSX } from 'react';
 import UnplacedCropsPanel, {
   type UnplacedCropsPanelGroup
 } from '../../../../components/beds/layout/UnplacedCropsPanel';
-import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
-import {
-  isCropSelectLocked,
-  isPlacingLocked
-} from '../hooks/interaction/interactionView';
+import { isCropSelectLocked } from '../hooks/interaction/interactionView';
+import { INTERACTION_EVENTS } from '../hooks/interaction/layoutInteractionTypes';
+import { withoutIds } from '../hooks/interaction/sowingWork';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 
 export interface UnplacedCropsPanelContainerProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly surfaces: LayoutViewSurfaces;
-  readonly placeDisabled?: boolean;
 }
 
 export default function UnplacedCropsPanelContainer({
   placement,
-  surfaces,
-  placeDisabled = surfaces.transplant.isPlacing ||
-    isPlacingLocked(placement.interaction?.state)
+  surfaces
 }: UnplacedCropsPanelContainerProps): JSX.Element | null {
-  const { effectiveUnplacedByBed } = placement;
+  const { effectiveUnplacedByBed, interaction } = placement;
   const groups = useMemo(
     (): readonly UnplacedCropsPanelGroup[] =>
       surfaces.beds.map((bed) => ({
@@ -31,32 +26,35 @@ export default function UnplacedCropsPanelContainer({
         bedName: bed.name,
         crops: (effectiveUnplacedByBed.get(bed.id) ?? []).map((crop) => ({
           id: crop.id,
-          plantName: crop.commonName,
-          status: crop.growthStatus
+          plantName: crop.commonName
         }))
       })),
     [surfaces.beds, effectiveUnplacedByBed]
   );
 
-  const select = (cropId: string): void => {
-    placement.setToolMode(PLANTING_TOOLS.select);
-    placement.toggleCropSelection(cropId);
-  };
-
-  const togglePlacement = (cropId: string): void => {
-    if (surfaces.unplaced.activeCropId === cropId) surfaces.unplaced.cancel();
-    else surfaces.unplaced.start(cropId);
+  const { selectedCropIds } = placement;
+  const toggle = (bedId: string, cropIds: readonly string[]): void => {
+    if (cropIds.every((id) => selectedCropIds.has(id))) {
+      placement.selectCropIds(withoutIds(selectedCropIds, new Set(cropIds)));
+      return;
+    }
+    interaction.dispatch({
+      type: INTERACTION_EVENTS.unplacedCropsMarked,
+      bedId,
+      cropIds,
+      unplacedInBed: new Set(
+        effectiveUnplacedByBed.get(bedId)?.map(({ id }) => id)
+      )
+    });
   };
 
   return (
     <UnplacedCropsPanel
       groups={groups}
-      selectedIds={placement.selectedCropIds}
-      onSelect={select}
-      onPlace={togglePlacement}
-      placingCropId={surfaces.unplaced.activeCropId}
-      placeDisabled={placeDisabled}
-      selectDisabled={isCropSelectLocked(placement.interaction?.state)}
+      selectedIds={selectedCropIds}
+      onToggle={toggle}
+      selectDisabled={isCropSelectLocked(interaction.state)}
+      showsHint={surfaces.unplacedStroke.isActive}
     />
   );
 }

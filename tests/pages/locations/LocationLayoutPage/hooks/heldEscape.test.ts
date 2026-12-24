@@ -8,15 +8,14 @@ import { useLayoutKeyboardShortcuts } from '../../../../../src/pages/locations/L
 import {
   buildBedRotationState,
   buildBrushState,
-  buildCropDragState,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
-  buildPlaceOneState,
   buildPositionState,
   buildSelectState,
   buildStrokeState,
-  buildTransplantState
+  buildTransplantState,
+  buildUnplacedStrokeState
 } from '../../../../fixtures/layoutInteractionFixtures';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { TRANSPLANT_STAGES } from '../../../../fixtures/transplantStageFixtures';
@@ -45,7 +44,7 @@ function openPlan(state: LayoutInteractionState) {
   return {
     hasStepped: () =>
       plan.current.interaction.state !== state ||
-      [calls.deselect, calls.endPlacement, calls.escapeTransplant].some(
+      [calls.deselect, calls.escapeTransplant].some(
         (call) => call.mock.calls.length > 0
       )
   };
@@ -61,13 +60,12 @@ describe('Escape held down on the plan', () => {
     ['a bed rotation', buildBedRotationState()],
     ['a marquee', buildMarqueeState()],
     ['a group drag', buildGroupDragState()],
-    ['a crop drag', buildCropDragState()],
     ['a stroke', buildStrokeState()],
     ['the chosen plant', buildBrushState({ plant })],
     ['the remembered plant', buildSelectState({ plant })],
     ['the crops selected with the brush', buildBrushState({ selectedCropIds })],
     ['the selected crops', buildSelectState({ selectedCropIds })],
-    ['the placement of a crop', buildPlaceOneState()],
+    ['the stroke of marked crops', buildUnplacedStrokeState()],
     [
       'the placement of a transplant',
       buildTransplantState({ stage: TRANSPLANT_STAGES.placing() })

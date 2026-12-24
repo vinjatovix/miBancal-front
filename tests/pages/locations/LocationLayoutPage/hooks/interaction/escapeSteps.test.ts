@@ -21,11 +21,9 @@ import {
   buildBedRotationState,
   buildBrushState,
   buildCatalogDragState,
-  buildCropDragState,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
-  buildPlaceOneState,
   buildPositionState,
   buildReadState,
   buildSelectState,
@@ -64,7 +62,6 @@ const ROWS: readonly Row[] = [
   ['a marquee', buildMarqueeState(FULL), ESCAPE_STEPS.cancelGesture],
   ['a group drag', buildGroupDragState(FULL), ESCAPE_STEPS.cancelGesture],
   ['a stroke', buildStrokeState(FULL), ESCAPE_STEPS.cancelGesture],
-  ['a crop drag', buildCropDragState(FULL), ESCAPE_STEPS.cancelGesture],
   ['a transplant gesture', drawingTransplant, ESCAPE_STEPS.cancelGesture],
   [
     'a transplant being sent',
@@ -75,11 +72,6 @@ const ROWS: readonly Row[] = [
     'a transplant being placed',
     buildTransplantState({ stage: placing }),
     ESCAPE_STEPS.cancelTransplant
-  ],
-  [
-    'a crop being placed',
-    buildPlaceOneState({ selectedCropIds }),
-    ESCAPE_STEPS.endPlacement
   ],
   [
     'selected crops and a plant with the select tool',

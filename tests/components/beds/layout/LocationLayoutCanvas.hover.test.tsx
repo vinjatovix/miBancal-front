@@ -139,12 +139,11 @@ describe('LocationLayoutCanvas pointer hover', () => {
     fireEvent.pointerMove(surface(), MOUSE_MOVE);
 
     expect(onPointerHover).toHaveBeenLastCalledWith({
-      global: { x: 30, y: 40 },
-      isOverCrop: false
+      global: { x: 30, y: 40 }
     });
   });
 
-  it('flags a mouse over a crop node', () => {
+  it('emits the same hover over a crop', () => {
     const { container, onPointerHover } = renderCanvas();
     const node = container.querySelector('.location-placement-layer__node');
     expect(node).not.toBeNull();
@@ -152,8 +151,7 @@ describe('LocationLayoutCanvas pointer hover', () => {
     fireEvent.pointerMove(node as Element, MOUSE_MOVE);
 
     expect(onPointerHover).toHaveBeenLastCalledWith({
-      global: { x: 30, y: 40 },
-      isOverCrop: true
+      global: { x: 30, y: 40 }
     });
   });
 
@@ -182,8 +180,7 @@ describe('LocationLayoutCanvas pointer hover', () => {
     fireEvent.pointerUp(surface(), MOUSE_MOVE);
 
     expect(onPointerHover).toHaveBeenLastCalledWith({
-      global: { x: 30, y: 40 },
-      isOverCrop: false
+      global: { x: 30, y: 40 }
     });
   });
 

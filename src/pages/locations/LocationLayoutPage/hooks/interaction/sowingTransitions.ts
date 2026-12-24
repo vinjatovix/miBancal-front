@@ -1,4 +1,7 @@
-import { LAYOUT_MODES } from '../../../../../components/beds/layout/utils/layoutTypes';
+import {
+  ITEM_KINDS,
+  LAYOUT_MODES
+} from '../../../../../components/beds/layout/utils/layoutTypes';
 import {
   PLANTING_TOOLS,
   type BrushPatternType,
@@ -21,6 +24,11 @@ import {
   restingWork,
   toolOf
 } from './sowingWork';
+
+type UnplacedCropsMarkedEvent = Extract<
+  SowingEvent,
+  { readonly type: typeof INTERACTION_EVENTS.unplacedCropsMarked }
+>;
 
 export function restingSowing(tool: PlantingToolMode): PlantsActivity {
   return {
@@ -104,6 +112,27 @@ function withSelection(
   return { ...state, activity: { ...activity, selectedCropIds } };
 }
 
+function withMarkedCrops(
+  state: LayoutInteractionState,
+  activity: PlantsActivity,
+  { bedId, cropIds, unplacedInBed }: UnplacedCropsMarkedEvent
+): LayoutInteractionState {
+  const { work, selectedCropIds } = activity;
+  if (!isToolWork(work) || gestureOf(work)) return state;
+  const markedCropIds = [...selectedCropIds].filter((id) =>
+    unplacedInBed.has(id)
+  );
+  return {
+    ...state,
+    item: { kind: ITEM_KINDS.bed, id: bedId },
+    activity: {
+      ...activity,
+      selectedCropIds: new Set([...markedCropIds, ...cropIds]),
+      work: restingWork(PLANTING_TOOLS.brush, null)
+    }
+  };
+}
+
 export function reduceSowing(
   state: LayoutInteractionState,
   event: SowingEvent
@@ -123,5 +152,7 @@ export function reduceSowing(
       return withoutPlant(state, activity);
     case INTERACTION_EVENTS.cropsSelected:
       return withSelection(state, activity, event.ids);
+    case INTERACTION_EVENTS.unplacedCropsMarked:
+      return withMarkedCrops(state, activity, event);
   }
 }

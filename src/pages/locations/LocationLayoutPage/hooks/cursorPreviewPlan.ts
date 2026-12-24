@@ -8,7 +8,11 @@ import { calculateDirectrix } from '../../../../components/beds/visualizer/utils
 import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
-import { evaluateHoleSowing } from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
+import {
+  evaluateHoleSowing,
+  HOLE_SOWING_STATUSES
+} from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
+import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import {
   PLANTING_TOOLS,
@@ -60,17 +64,14 @@ function planSeedbed(
   input: CursorPreviewInput
 ): readonly PlannedPosition[] | null {
   if (input.seedCount === null) return null;
-  const { status } = evaluateHoleSowing(
-    bed,
-    local,
-    input.seedCount,
-    input.cropsByBed.get(bed.id) ?? []
-  );
+  const crops = input.cropsByBed.get(bed.id) ?? [];
+  const { status } = evaluateHoleSowing(bed, local, input.seedCount, crops);
   return [
     {
       local,
-      hasCollision: status === 'collision',
-      isOutOfBounds: status === 'out-of-bounds'
+      hasCollision:
+        status === HOLE_SOWING_STATUSES.collision || isOnCropMark(local, crops),
+      isOutOfBounds: status === HOLE_SOWING_STATUSES.outOfBounds
     }
   ];
 }
@@ -133,7 +134,7 @@ export function planCursorPreview(
       local: position.local,
       vitalRadius,
       commonName,
-      hasCollision: position.hasCollision || hover.isOverCrop,
+      hasCollision: position.hasCollision,
       isOutOfBounds: position.isOutOfBounds
     }))
   };

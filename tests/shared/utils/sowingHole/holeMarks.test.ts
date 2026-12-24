@@ -5,7 +5,8 @@ import {
   HOLE_MARK_COUNT_FONT_CM,
   HOLE_MARK_RADIUS_CM,
   holeHitRadiusCm,
-  isHoleCountVisible
+  isHoleCountVisible,
+  isOnCropMark
 } from '../../../../src/shared/utils/sowingHole/holeMarks';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -128,4 +129,29 @@ describe('holeHitRadiusCm', () => {
       expect(holeHitRadiusCm(pxPerCm)).toBe(1.5);
     }
   );
+});
+
+describe('isOnCropMark', () => {
+  const seedAt = (x: number, overrides = {}) =>
+    buildCropPlacementItem({
+      id: `seed-${x}`,
+      bedId: BED_ID,
+      holeId: HOLE_ID,
+      position: { x, y: 10 },
+      ...overrides
+    });
+  const hole = [seedAt(10), seedAt(10.8)];
+
+  it.each([
+    ['the edge of the mark', 10.4 + HOLE_MARK_RADIUS_CM - 0.01, true],
+    ['a point off the mark', 10.4 + HOLE_MARK_RADIUS_CM + 0.01, false]
+  ])('measures %s from the centre of the hole', (_label, x, isOn) => {
+    expect(isOnCropMark({ x, y: 10 }, hole)).toBe(isOn);
+  });
+
+  it('covers the crops without a hole', () => {
+    const loose = seedAt(10, { holeId: undefined });
+
+    expect(isOnCropMark({ x: 11, y: 10 }, [loose])).toBe(true);
+  });
 });

@@ -85,8 +85,12 @@ describe('useLayoutPlantingHistory', () => {
 
   it('tracks a move and undoes it back to the original position', () => {
     const { result, draft } = setup();
-    act(() => result.current.moveCrop('crop-1', { x: 70, y: 70 }));
-    expect(draft.moveCrop).toHaveBeenLastCalledWith('crop-1', { x: 70, y: 70 });
+    act(() =>
+      result.current.moveCrops([{ id: 'crop-1', position: { x: 70, y: 70 } }])
+    );
+    expect(draft.moveCrops).toHaveBeenLastCalledWith([
+      { id: 'crop-1', position: { x: 70, y: 70 } }
+    ]);
 
     act(() => result.current.undo());
     expect(draft.moveCrop).toHaveBeenLastCalledWith('crop-1', { x: 50, y: 50 });
@@ -94,7 +98,9 @@ describe('useLayoutPlantingHistory', () => {
 
   it('does not record a move that keeps the same position', () => {
     const { result } = setup();
-    act(() => result.current.moveCrop('crop-1', { x: 50, y: 50 }));
+    act(() =>
+      result.current.moveCrops([{ id: 'crop-1', position: { x: 50, y: 50 } }])
+    );
     expect(result.current.canUndo).toBe(false);
   });
 
@@ -248,7 +254,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
   it('restores the original position of a moved crop when undone', () => {
     const { result } = setupWithRealDraft();
 
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     expect(
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)[0].position
     ).toEqual({ x: 70, y: 70 });
@@ -282,7 +292,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
   it('brings back a moved and removed crop at its moved position when undone', () => {
     const { result } = setupWithRealDraft();
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     act(() => result.current.history.removeCrops(['crop-1']));
 
     act(() => result.current.history.undo());
@@ -341,7 +355,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)[0];
 
     act(() => result.current.history.changeCropsStatus(['crop-1'], 'growing'));
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     act(() => result.current.history.changeCropsStatus(['crop-1'], 'seeded'));
     expect(result.current.draft.pendingCount).toBe(2);
 
@@ -414,7 +432,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
     it('undoes a mixed retirement in one step, bringing back saved and new crops', () => {
       const { result } = setupWithRealDraft([serverCrop, secondServerCrop]);
-      act(() => result.current.history.moveCrop('crop-1', { x: 60, y: 60 }));
+      act(() =>
+        result.current.history.moveCrops([
+          { id: 'crop-1', position: { x: 60, y: 60 } }
+        ])
+      );
       act(() =>
         result.current.history.changeCropsStatus(['crop-2'], 'harvested')
       );

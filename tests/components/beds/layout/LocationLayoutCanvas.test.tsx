@@ -463,9 +463,8 @@ describe('LocationLayoutCanvas', () => {
       globalThis.DOMPoint = originalDOMPoint;
     });
 
-    it('starts the crop drag for the crop nearest the touch, not the one tapped', () => {
-      const onCropDragStart = vi.fn();
-      const onCropSelect = vi.fn();
+    it('starts a stroke where the finger presses a crop with the brush', () => {
+      const onBrushPointerDown = vi.fn();
 
       render(
         <LocationLayoutCanvas
@@ -474,32 +473,28 @@ describe('LocationLayoutCanvas', () => {
           label="Layout"
           mode="plants"
           selectedId="bed-1"
+          toolMode="brush"
           cropsByBed={cropsByBed}
           viewport={buildViewport()}
-          onCropSelect={onCropSelect}
-          onCropDragStart={onCropDragStart}
+          onBrushPointerDown={onBrushPointerDown}
         />
       );
 
-      const tappedCrop = screen.getByRole('button', { name: /Cerca/ });
-      fireEvent.pointerDown(tappedCrop, {
+      fireEvent.pointerDown(screen.getByRole('button', { name: /Cerca/ }), {
         pointerId: 1,
         pointerType: 'touch',
-        clientX: 78,
-        clientY: 78
+        clientX: 20,
+        clientY: 20
       });
 
-      expect(onCropSelect).toHaveBeenCalledWith('crop-far');
-      expect(onCropDragStart).toHaveBeenCalledWith(
-        'crop-far',
-        'bed-1',
-        'touch',
-        expect.anything()
-      );
+      expect(onBrushPointerDown).toHaveBeenCalledExactlyOnceWith({
+        x: 20,
+        y: 20
+      });
     });
 
-    it('does not start a crop drag while the select tool is active', () => {
-      const onCropDragStart = vi.fn();
+    it('does not start a stroke while the select tool is active', () => {
+      const onBrushPointerDown = vi.fn();
 
       render(
         <LocationLayoutCanvas
@@ -511,7 +506,7 @@ describe('LocationLayoutCanvas', () => {
           toolMode="select"
           cropsByBed={cropsByBed}
           viewport={buildViewport()}
-          onCropDragStart={onCropDragStart}
+          onBrushPointerDown={onBrushPointerDown}
         />
       );
 
@@ -522,7 +517,7 @@ describe('LocationLayoutCanvas', () => {
         clientY: 20
       });
 
-      expect(onCropDragStart).not.toHaveBeenCalled();
+      expect(onBrushPointerDown).not.toHaveBeenCalled();
     });
   });
 

@@ -198,7 +198,8 @@ describe('LocationLayoutPage - state shared between modes', () => {
   it('clears the selected crops after visiting read mode', async () => {
     const user = await openSowing();
     const pepper = { name: /^Pimiento/ };
-    tapCanvas({}, await screen.findByRole('button', pepper));
+    await user.click(toolButton(SELECT_TOOL));
+    await user.click(await screen.findByRole('button', pepper));
     expect(screen.getByRole('button', pepper)).toHaveAttribute(
       'aria-pressed',
       'true'

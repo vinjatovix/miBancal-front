@@ -34,7 +34,7 @@ export interface LocationPlacementLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly pxPerCm: number;
-  readonly isSowing?: boolean;
+  readonly areCropsLocked?: boolean;
   readonly selectedCropId: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly preview: LocationPlacementPreview | null;
@@ -58,15 +58,13 @@ export interface LocationPlacementLayerProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
-  readonly onCropPointerMove: (event: PointerEvent<SVGGElement>) => void;
-  readonly onCropPointerUp: (event: PointerEvent<SVGGElement>) => void;
 }
 
 export default function LocationPlacementLayer({
   beds,
   cropsByBed,
   pxPerCm,
-  isSowing = false,
+  areCropsLocked = false,
   selectedCropId,
   selectedCropIds = new Set<string>(),
   preview,
@@ -81,11 +79,9 @@ export default function LocationPlacementLayer({
   groupMovePreview = null,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown,
-  onCropPointerMove,
-  onCropPointerUp
+  onCropPointerDown
 }: LocationPlacementLayerProps): JSX.Element {
-  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm, isSowing);
+  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   return (
     <g
       className="location-placement-layer"
@@ -125,11 +121,10 @@ export default function LocationPlacementLayer({
                 bedId={bed.id}
                 isSingleSelected={crop.id === selectedCropId}
                 isGroupMember={selectedCropIds.has(crop.id)}
+                isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
-                onCropPointerMove={onCropPointerMove}
-                onCropPointerUp={onCropPointerUp}
               />
             ))}
             {marks.map((mark) => (
@@ -145,11 +140,10 @@ export default function LocationPlacementLayer({
                 )}
                 pxPerCm={pxPerCm}
                 hitPolygon={hitPolygons.get(mark.id) ?? []}
+                isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
-                onCropPointerMove={onCropPointerMove}
-                onCropPointerUp={onCropPointerUp}
               />
             ))}
             {showPreview && preview && (

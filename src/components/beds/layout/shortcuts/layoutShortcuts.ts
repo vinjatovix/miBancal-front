@@ -25,6 +25,11 @@ export interface LayoutShortcut {
   readonly group: ShortcutGroup;
 }
 
+export interface ReservedKey {
+  readonly combo: KeyCombo;
+  readonly scope: ShortcutScope;
+}
+
 type ActionLabel = I18nKey extends infer Key
   ? Key extends `layout_shortcuts.actions.${infer Name}`
     ? Name
@@ -32,7 +37,8 @@ type ActionLabel = I18nKey extends infer Key
   : never;
 
 const DELETE_COMBOS = [{ key: 'Delete' }, { key: 'Backspace' }];
-const DUPLICATE_COMBOS = [{ key: 'd' }, { key: 'd', mod: true }];
+const DUPLICATE_WITH_MOD: KeyCombo = { key: 'd', mod: true };
+const DUPLICATE_COMBOS = [{ key: 'd' }, DUPLICATE_WITH_MOD];
 const ARROW_COMBOS = [
   { key: 'ArrowUp' },
   { key: 'ArrowDown' },
@@ -201,8 +207,7 @@ export const LAYOUT_SHORTCUTS: readonly LayoutShortcut[] = [
     'delete',
     GROUPS.select,
     DELETE_COMBOS,
-    SCOPES.selectedCrops,
-    SCOPES.brushCrops
+    SCOPES.selectedCrops
   ),
   define(
     IDS.individualBrush,
@@ -238,12 +243,9 @@ export const LAYOUT_SHORTCUTS: readonly LayoutShortcut[] = [
     GROUPS.brush,
     't',
     SCOPES.brushPatterns
-  ),
-  define(
-    IDS.duplicateBrushCrops,
-    'duplicate_crops',
-    GROUPS.brush,
-    [{ key: 'd', mod: true }],
-    SCOPES.brushCrops
   )
+];
+
+export const RESERVED_KEYS: readonly ReservedKey[] = [
+  { combo: DUPLICATE_WITH_MOD, scope: SCOPES.brushCrops }
 ];

@@ -8,19 +8,14 @@ import type { LayoutInteraction } from './useLayoutInteraction';
 export interface UseSowingTaskControlsParams {
   readonly interaction: LayoutInteraction;
   readonly chooseTool: (tool: PlantingToolMode) => void;
-  readonly cancelCropPress: () => void;
 }
 
 export function useSowingTaskControls({
   interaction,
-  chooseTool,
-  cancelCropPress
+  chooseTool
 }: UseSowingTaskControlsParams) {
   const { dispatch } = interaction;
-  const cancelGesture = useInteractionCancel({
-    interaction,
-    cancelPendingPresses: cancelCropPress
-  });
+  const cancelGesture = useInteractionCancel({ interaction });
 
   const setToolMode = useCallback(
     (tool: PlantingToolMode) => {
@@ -33,7 +28,6 @@ export function useSowingTaskControls({
   const endTasks = useCallback(() => {
     cancelGesture();
     dispatch({ type: INTERACTION_EVENTS.catalogDragEnded });
-    dispatch({ type: INTERACTION_EVENTS.placementEnded });
     dispatch({
       type: INTERACTION_EVENTS.transplantClosed,
       clearsSelection: true

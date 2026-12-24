@@ -8,6 +8,7 @@ import {
 } from '../../../../../src/components/beds/layout/shortcuts/shortcutVocabulary';
 import {
   ariaKeyShortcuts,
+  isReservedKey,
   matchesShortcut,
   resolveShortcut,
   shortcutLabel,
@@ -95,6 +96,23 @@ describe('resolving the active shortcut', () => {
   it('finds nothing without an active scope', () => {
     expect(resolveShortcut(press('t'), [])).toBeNull();
     expect(resolveShortcut(press('t'), [SCOPES.modes])).toBeNull();
+  });
+});
+
+describe('reserving a key without an action', () => {
+  it.each([{ ctrlKey: true }, { metaKey: true }])(
+    'reserves D with %o while the brush has crops highlighted',
+    (modifiers) => {
+      const event = press('d', modifiers);
+
+      expect(isReservedKey(event, [SCOPES.brushCrops])).toBe(true);
+      expect(resolveShortcut(event, [SCOPES.brushCrops])).toBeNull();
+      expect(isReservedKey(event, [SCOPES.brushPatterns])).toBe(false);
+    }
+  );
+
+  it.each(['d', 'Delete', 'Backspace'])('does not reserve %s alone', (key) => {
+    expect(isReservedKey(press(key), [SCOPES.brushCrops])).toBe(false);
   });
 });
 

@@ -95,8 +95,6 @@ function plantsScopes(
   switch (work.kind) {
     case SOWING_TASKS.catalogDrag:
       return [];
-    case SOWING_TASKS.placeOne:
-      return AT_REST;
     case SOWING_TASKS.transplant:
       return transplantScopes(work.stage);
     case PLANTING_TOOLS.select:
