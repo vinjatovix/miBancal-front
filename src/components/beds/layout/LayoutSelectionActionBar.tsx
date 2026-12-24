@@ -4,9 +4,13 @@ import { t } from '../../../i18n/core/t';
 import '../../../i18n/messages/transplant';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { CropGrowthStatus } from '../../../types/PlantInstance/PlantInstance';
+import { selectedCropCountText } from '../visualizer/utils/selectedCropCountText';
 import BlockableActionButton from './BlockableActionButton';
 import CropGrowthStatusControl from './CropGrowthStatusControl';
 import type { SelectedCropStatus } from './cropGrowthStatusSelection';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 
 import './layoutSelectionActionBar.css';
 
@@ -66,7 +70,7 @@ export default function LayoutSelectionActionBar({
       <div className="layout-selection-action-bar__summary">
         {hasSelection ? (
           <span className="layout-selection-action-bar__count">
-            {t('bed.placement.group_selected_count', { count: String(count) })}
+            {selectedCropCountText(count)}
           </span>
         ) : (
           <span className="layout-selection-action-bar__hint">
@@ -93,6 +97,7 @@ export default function LayoutSelectionActionBar({
                 blockedReason={reminderBlockedReason}
                 disabled={disabled}
                 onClick={onCreateReminder}
+                shortcut={LAYOUT_SHORTCUT_IDS.createReminder}
               />
             )}
 
@@ -103,6 +108,7 @@ export default function LayoutSelectionActionBar({
                 blockedReason={transplantBlockedReason}
                 disabled={disabled}
                 onClick={onTransplant}
+                shortcut={LAYOUT_SHORTCUT_IDS.transplantCrops}
                 buttonRef={transplantButtonRef}
               />
             )}
@@ -113,9 +119,13 @@ export default function LayoutSelectionActionBar({
                 className="layout-selection-action-bar__button"
                 disabled={disabled}
                 onClick={retire}
+                aria-keyshortcuts={ariaKeyShortcuts(
+                  LAYOUT_SHORTCUT_IDS.retireCrops
+                )}
               >
                 <Icon name="sheaf_of_rice" decorative />
                 <span>{t('bed.layout.retire_selection')}</span>
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.retireCrops} />
               </button>
             )}
 
@@ -125,31 +135,23 @@ export default function LayoutSelectionActionBar({
               blockedReason={duplicateBlockedReason}
               disabled={disabled}
               onClick={onDuplicate}
-            >
-              <kbd
-                className="layout-selection-action-bar__kbd"
-                aria-hidden="true"
-              >
-                {t('bed.layout.key_d')}
-              </kbd>
-            </BlockableActionButton>
+              shortcut={LAYOUT_SHORTCUT_IDS.duplicateCrops}
+            />
 
             <button
               type="button"
               className="layout-selection-action-bar__button layout-selection-action-bar__button--danger"
               disabled={disabled}
               onClick={onDelete}
+              aria-keyshortcuts={ariaKeyShortcuts(
+                LAYOUT_SHORTCUT_IDS.deleteCrops
+              )}
               title={t('bed.layout.delete_selection_description')}
               aria-describedby={deleteDescriptionId}
             >
               <Icon name="delete" decorative />
               <span>{t('bed.layout.delete_selection')}</span>
-              <kbd
-                className="layout-selection-action-bar__kbd"
-                aria-hidden="true"
-              >
-                {t('bed.layout.key_delete')}
-              </kbd>
+              <ShortcutKey id={LAYOUT_SHORTCUT_IDS.deleteCrops} />
             </button>
             <span id={deleteDescriptionId} className="sr-only">
               {t('bed.layout.delete_selection_description')}
@@ -160,15 +162,11 @@ export default function LayoutSelectionActionBar({
               className="layout-selection-action-bar__button"
               disabled={disabled}
               onClick={onClear}
+              aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.escape)}
             >
               <Icon name="close" decorative />
               <span>{t('bed.layout.clear_selection')}</span>
-              <kbd
-                className="layout-selection-action-bar__kbd"
-                aria-hidden="true"
-              >
-                {t('bed.layout.key_esc')}
-              </kbd>
+              <ShortcutKey id={LAYOUT_SHORTCUT_IDS.escape} />
             </button>
           </>
         )}

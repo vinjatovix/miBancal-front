@@ -245,7 +245,7 @@ function sentIds(): readonly string[] {
 
 function selectedCountText(count: number): HTMLElement {
   return within(screen.getByRole('toolbar', { name: /acciones/i })).getByText(
-    `${count} plantas seleccionadas`
+    count === 1 ? '1 planta seleccionada' : `${count} plantas seleccionadas`
   );
 }
 

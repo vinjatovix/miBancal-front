@@ -2,8 +2,17 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
-import type { BrushPatternType } from '../../../types/PlantInstance/brushSelectionTypes';
+import {
+  BRUSH_PATTERNS,
+  type BrushPatternType
+} from '../../../types/PlantInstance/brushSelectionTypes';
 import LayoutGlyph, { type LayoutGlyphName } from './LayoutGlyph';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import {
+  LAYOUT_SHORTCUT_IDS,
+  type LayoutShortcutId
+} from './shortcuts/shortcutVocabulary';
 
 import './layoutBrushPatternBar.css';
 
@@ -18,28 +27,33 @@ interface PatternOption {
   readonly key: BrushPatternType;
   readonly labelKey: I18nKey;
   readonly glyph: LayoutGlyphName;
+  readonly shortcut: LayoutShortcutId;
 }
 
 const PATTERNS: readonly PatternOption[] = [
   {
-    key: 'individual',
+    key: BRUSH_PATTERNS.individual,
     labelKey: 'bed.placement.tool_single_plant_short',
-    glyph: 'seed'
+    glyph: 'seed',
+    shortcut: LAYOUT_SHORTCUT_IDS.individualPattern
   },
   {
-    key: 'single-row',
+    key: BRUSH_PATTERNS.singleRow,
     labelKey: 'bed.placement.brush_single_row',
-    glyph: 'row-single'
+    glyph: 'row-single',
+    shortcut: LAYOUT_SHORTCUT_IDS.singleRowPattern
   },
   {
-    key: 'double-row',
+    key: BRUSH_PATTERNS.doubleRow,
     labelKey: 'bed.placement.brush_double_row',
-    glyph: 'row-double'
+    glyph: 'row-double',
+    shortcut: LAYOUT_SHORTCUT_IDS.doubleRowPattern
   },
   {
-    key: 'staggered-triangle',
+    key: BRUSH_PATTERNS.staggeredTriangle,
     labelKey: 'bed.placement.brush_staggered_triangle',
-    glyph: 'row-staggered'
+    glyph: 'row-staggered',
+    shortcut: LAYOUT_SHORTCUT_IDS.staggeredPattern
   }
 ];
 
@@ -80,12 +94,14 @@ export default function LayoutBrushPatternBar({
               }`}
               aria-pressed={isActive}
               aria-label={label}
+              aria-keyshortcuts={ariaKeyShortcuts(pattern.shortcut)}
               title={label}
               disabled={disabled}
               onClick={() => onSelectPattern(pattern.key)}
             >
               <LayoutGlyph name={pattern.glyph} />
               <span className={isMobile ? 'sr-only' : undefined}>{label}</span>
+              <ShortcutKey id={pattern.shortcut} />
             </button>
           );
         })}

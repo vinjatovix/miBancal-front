@@ -89,8 +89,16 @@ function comboLabel({ key, mod, shift }: KeyCombo): string {
   ].join(' + ');
 }
 
+function presentedCombos(id: LayoutShortcutId): readonly KeyCombo[] {
+  return combosOf(id).filter(({ key }) => key !== DELETE_SYNONYM);
+}
+
+export function shortcutLabels(id: LayoutShortcutId): readonly string[] {
+  return [...new Set(presentedCombos(id).map(comboLabel))];
+}
+
 export function shortcutLabel(id: LayoutShortcutId): string {
-  return combosOf(id).slice(0, 1).map(comboLabel).join('');
+  return shortcutLabels(id)[0] ?? '';
 }
 
 function announcedCombos({ key, mod, shift }: KeyCombo): readonly string[] {
@@ -100,10 +108,7 @@ function announcedCombos({ key, mod, shift }: KeyCombo): readonly string[] {
 }
 
 export function ariaKeyShortcuts(id: LayoutShortcutId): string {
-  return combosOf(id)
-    .filter(({ key }) => key !== DELETE_SYNONYM)
-    .flatMap(announcedCombos)
-    .join(' ');
+  return presentedCombos(id).flatMap(announcedCombos).join(' ');
 }
 
 export function shortcutsByGroup(): readonly ShortcutSection[] {

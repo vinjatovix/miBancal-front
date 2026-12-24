@@ -1,11 +1,51 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX
+} from 'react';
 
 import LayoutGlyph from '../../../../components/beds/layout/LayoutGlyph';
+import {
+  shortcutLabels,
+  shortcutsByGroup,
+  type ShortcutSection
+} from '../../../../components/beds/layout/shortcuts/shortcutMatching';
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Icon from '../../../../shared/components/Icon/Icon';
 
 import './layoutKeyboardHelp.css';
+
+function ShortcutGroupList({
+  labelKey,
+  shortcuts
+}: ShortcutSection): JSX.Element {
+  const titleId = useId();
+  return (
+    <section className="layout-keyboard-help__group">
+      <h4 id={titleId} className="layout-keyboard-help__group-title">
+        {t(labelKey)}
+      </h4>
+      <ul className="layout-keyboard-help__list" aria-labelledby={titleId}>
+        {shortcuts.map((shortcut) => (
+          <li key={shortcut.id} className="layout-keyboard-help__item">
+            <span>{t(shortcut.labelKey)}</span>
+            <span className="layout-keyboard-help__keys">
+              {shortcutLabels(shortcut.id).map((label) => (
+                <kbd key={label} className="layout-keyboard-help__key">
+                  {label}
+                </kbd>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function LayoutKeyboardHelp(): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
@@ -70,21 +110,11 @@ export default function LayoutKeyboardHelp(): JSX.Element {
               </Button>
             </div>
 
-            <ul className="layout-keyboard-help__list">
-              <li>{t('bed.layout.shortcut_mode_view')}</li>
-              <li>{t('bed.layout.shortcut_mode_position')}</li>
-              <li>{t('bed.layout.shortcut_mode_plants')}</li>
-              <li>{t('bed.layout.shortcut_tool_pointer')}</li>
-              <li>{t('bed.layout.shortcut_tool_single')}</li>
-              <li>{t('bed.layout.shortcut_tool_brush')}</li>
-              <li>{t('bed.layout.shortcut_delete')}</li>
-              <li>{t('bed.layout.shortcut_duplicate')}</li>
-              <li>{t('bed.layout.shortcut_escape')}</li>
-              <li>{t('bed.layout.shortcut_fit')}</li>
-              <li>{t('bed.layout.shortcut_save')}</li>
-              <li>{t('bed.layout.shortcut_rotate_bed')}</li>
-              <li>{t('bed.layout.shortcut_unplace_bed')}</li>
-            </ul>
+            <div className="layout-keyboard-help__groups">
+              {shortcutsByGroup().map((section) => (
+                <ShortcutGroupList key={section.group} {...section} />
+              ))}
+            </div>
 
             <div className="layout-keyboard-help__footer">
               <Button variant="secondary" size="sm" onClick={handleClose}>

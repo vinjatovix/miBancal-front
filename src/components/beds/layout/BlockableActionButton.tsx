@@ -1,7 +1,10 @@
-import { useId, type JSX, type ReactNode, type Ref } from 'react';
+import { useId, type JSX, type Ref } from 'react';
 
 import Icon from '../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../shared/components/Icon/iconPaths';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import type { LayoutShortcutId } from './shortcuts/shortcutVocabulary';
 
 export interface BlockableActionButtonProps {
   readonly icon: IconName;
@@ -10,7 +13,7 @@ export interface BlockableActionButtonProps {
   readonly disabled: boolean;
   readonly onClick: () => void;
   readonly buttonRef?: Ref<HTMLButtonElement>;
-  readonly children?: ReactNode;
+  readonly shortcut?: LayoutShortcutId;
 }
 
 export default function BlockableActionButton({
@@ -20,7 +23,7 @@ export default function BlockableActionButton({
   disabled,
   onClick,
   buttonRef,
-  children
+  shortcut
 }: BlockableActionButtonProps): JSX.Element {
   const descriptionId = useId();
   const isBlocked = blockedReason !== undefined;
@@ -33,12 +36,13 @@ export default function BlockableActionButton({
         disabled={disabled}
         aria-disabled={isBlocked || undefined}
         aria-describedby={isBlocked ? descriptionId : undefined}
+        aria-keyshortcuts={shortcut && ariaKeyShortcuts(shortcut)}
         title={blockedReason}
         onClick={isBlocked ? undefined : onClick}
       >
         <Icon name={icon} decorative />
         <span>{label}</span>
-        {children}
+        {shortcut && <ShortcutKey id={shortcut} />}
       </button>
       {isBlocked && (
         <span id={descriptionId} className="sr-only">
