@@ -549,7 +549,7 @@ describe('apiFetch', () => {
     await apiFetch('/test', { timeout: 0 });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:3000/test',
+      `${API_URL}/test`,
       expect.objectContaining({ signal: undefined })
     );
   });

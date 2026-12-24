@@ -6,10 +6,9 @@ import FavoriteButton from '../../../../src/shared/components/FavoriteButton/Fav
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 import { stubFetchError } from '../../../test-utils/stubFetch';
+import { unmountAndRestoreGlobals } from '../../../test-utils/restoreGlobals';
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('FavoriteButton: 401 al togglear', () => {
   it('limpia la sesión y retira el control de favorito', async () => {

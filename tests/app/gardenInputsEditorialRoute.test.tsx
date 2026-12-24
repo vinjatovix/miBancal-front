@@ -19,6 +19,7 @@ import {
 } from '../fixtures/auth/authFixtures';
 import { createTestQueryClient } from '../test-utils/createTestQueryClient';
 import { stubFetchOk } from '../test-utils/stubFetch';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -43,9 +44,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('route /garden-inputs/new', () => {
   it('redirects an anonymous user to /login', async () => {

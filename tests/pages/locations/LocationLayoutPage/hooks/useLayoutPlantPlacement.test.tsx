@@ -37,6 +37,15 @@ vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchUpdatePlantInstances: vi.fn()
 }));
 
+vi.mock('../../../../../src/services/plants.service', async () => {
+  const mocks = await import('../../../../test-utils/layoutServiceMocks');
+  return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../../../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn(() => Promise.resolve([]))
+}));
+
 const bed: ResolvedBed = {
   id: 'bed-a',
   name: 'Bancal A',

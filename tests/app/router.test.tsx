@@ -29,6 +29,7 @@ import {
   ThrowingChild
 } from '../test-utils/unexpectedErrorReports';
 import { buildPlant } from '../fixtures/plants/buildPlant';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 function renderRoute(path: string, routeObjects: RouteObject[] = routes) {
   const router = createMemoryRouter(routeObjects, { initialEntries: [path] });
@@ -44,9 +45,7 @@ function renderRoute(path: string, routeObjects: RouteObject[] = routes) {
   return router;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('router', () => {
   it('shows the not found page on an unknown route keeping the layout and the URL', () => {
