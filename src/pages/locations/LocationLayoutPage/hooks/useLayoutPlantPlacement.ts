@@ -21,11 +21,9 @@ import { useSowingTaskControls } from './interaction/useSowingTaskControls';
 import { useSowingTool } from './interaction/useSowingTool';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
 import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
-import { useDeleteWithUnplaced } from './useDeleteWithUnplaced';
 import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
 import { useLayoutCursorPreview } from './useLayoutCursorPreview';
-import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
 import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
 import { useLayoutPlantingDraft } from './useLayoutPlantingDraft';
@@ -33,7 +31,6 @@ import { useLayoutPlantingHistory } from './useLayoutPlantingHistory';
 import { useLayoutSelectedCropsState } from './useLayoutSelectedCropsState';
 import { useSeedLotCorrection } from './useSeedLotCorrection';
 import { useLayoutSaveActions } from './useLayoutSaveActions';
-import { useLayoutSingleCropDrag } from './useLayoutSingleCropDrag';
 import { useStoredPlacementEvaluation } from './useStoredPlacementEvaluation';
 
 export interface UseLayoutPlantPlacementParams {
@@ -137,41 +134,6 @@ export function useLayoutPlantPlacement({
     interaction
   });
 
-  const cropDrag = useLayoutSingleCropDrag({
-    bedsById,
-    cropsByBed: effectiveCropsByBed,
-    evaluateStored,
-    moveCrop: history.moveCrop,
-    moveHole: history.moveHole,
-    setPreview: palette.setPreview,
-    onSelectSingleCrop: marquee.selectSingleCrop,
-    onAnnounceError: announceError,
-    interaction
-  });
-
-  const cursor = useLayoutCursorPreview(
-    { toolMode, beds, activeBedId, cropsByBed: effectiveCropsByBed },
-    { brush, palette, holeSowing, marquee }
-  );
-
-  const { setToolMode, endTasks } = useSowingTaskControls({
-    interaction,
-    chooseTool,
-    cancelCropPress: cropDrag.resetCropDrag
-  });
-
-  const { associationCropsByBed } = useAssociationPreviewCrops({
-    effectiveCropsByBed,
-    draggingCropId: cropDrag.draggingCropId,
-    palettePreview: palette.preview,
-    groupMovePreview: marquee.groupMovePreview,
-    activePlant: palette.activePlant,
-    isBrushDrawing: brush.isDrawing,
-    brushStrokeBedId: brush.strokeBedId,
-    brushCandidates: brush.candidates,
-    cursorPreview: cursor.preview
-  });
-
   const selection = useLayoutSelectedCropsState({
     selectedCropIds: marquee.selectedCropIds,
     effectiveCropsByBed,
@@ -182,11 +144,25 @@ export function useLayoutPlantPlacement({
     bedsById
   });
 
-  const { selectedCrops } = selection;
-  const holeSelection = useMemo(
-    () => resolveHoleSelection(selectedCrops, bedsById),
-    [selectedCrops, bedsById]
+  const cursor = useLayoutCursorPreview(
+    { toolMode, beds, activeBedId, cropsByBed: effectiveCropsByBed },
+    { brush, palette, holeSowing, marquee }
   );
+
+  const { setToolMode, endTasks } = useSowingTaskControls({
+    interaction,
+    chooseTool
+  });
+
+  const { associationCropsByBed } = useAssociationPreviewCrops({
+    effectiveCropsByBed,
+    groupMovePreview: marquee.groupMovePreview,
+    activePlant: palette.activePlant,
+    isBrushDrawing: brush.isDrawing,
+    brushStrokeBedId: brush.strokeBedId,
+    brushCandidates: brush.candidates,
+    cursorPreview: cursor.preview
+  });
 
   const reset = useCallback(() => {
     endTasks();
@@ -207,8 +183,6 @@ export function useLayoutPlantPlacement({
     effectiveCropsByBed,
     onSeedLotRejected: seedLotCorrection.open
   });
-
-  const deleteSelected = useDeleteWithUnplaced(history, selection, marquee);
 
   const selectPalettePlant = useCallback(
     (plant: PlantListItem | null) => {
@@ -255,19 +229,13 @@ export function useLayoutPlantPlacement({
     clearPreview: palette.clearPreview,
     dropPlant: palette.dropPlant,
     holeSowing,
-    holeSelection,
     selectCrop: marquee.selectSingleCrop,
     selectCropIds: marquee.selectCropIds,
-    toggleCropSelection: marquee.toggleCropSelection,
     clearSelection: marquee.clearSelection,
-    deleteSelectedCrops: deleteSelected,
+    deleteSelectedCrops: marquee.deleteSelectedCrops,
     duplicateSelectedCrops: marquee.duplicateSelectedCrops,
     removeCrops: history.removeCrops,
     replacePendingSeedLot: draft.replacePendingSeedLot,
-    beginCropDrag: cropDrag.beginCropDrag,
-    moveCropDrag: cropDrag.moveCropDrag,
-    endCropDrag: cropDrag.endCropDrag,
-    cancelCropPress: cropDrag.resetCropDrag,
     seedLotCorrection,
     cursor,
     reset

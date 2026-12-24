@@ -57,8 +57,9 @@ export function useLayoutTransplant({
   const today = todayCalendarDate();
   const seedMarks = useTransplantSeedMarks(placement.selectedCropIds);
   const plan = useMemo(
-    () => planTransplant(placement.actionCrops, seedMarks.markedSeedIds, today),
-    [placement.actionCrops, seedMarks.markedSeedIds, today]
+    () =>
+      planTransplant(placement.selectedCrops, seedMarks.markedSeedIds, today),
+    [placement.selectedCrops, seedMarks.markedSeedIds, today]
   );
   const block = transplantBlock(
     placement.selectedCropCount,

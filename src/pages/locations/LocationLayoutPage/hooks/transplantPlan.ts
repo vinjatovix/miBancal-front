@@ -42,11 +42,11 @@ function isCandidate(crop: UnplacedCrop, today: string): boolean {
 }
 
 function scopeOf(
-  actionCrops: readonly UnplacedCrop[],
+  selectedCrops: readonly UnplacedCrop[],
   markedSeedIds: ReadonlySet<string>
 ): readonly UnplacedCrop[] {
-  if (markedSeedIds.size === 0) return actionCrops;
-  return actionCrops.filter((crop) => markedSeedIds.has(crop.id));
+  if (markedSeedIds.size === 0) return selectedCrops;
+  return selectedCrops.filter((crop) => markedSeedIds.has(crop.id));
 }
 
 function countExclusions(
@@ -64,16 +64,16 @@ function countExclusions(
 }
 
 export function planTransplant(
-  actionCrops: readonly UnplacedCrop[],
+  selectedCrops: readonly UnplacedCrop[],
   markedSeedIds: ReadonlySet<string>,
   today: string
 ): TransplantPlan {
-  const scope = scopeOf(actionCrops, markedSeedIds);
+  const scope = scopeOf(selectedCrops, markedSeedIds);
   const items = scope.filter((crop) => isCandidate(crop, today));
   return {
     items,
     sourceBedIds: new Set(items.map((crop) => crop.bedId)),
-    selectionBedIds: new Set(actionCrops.map((crop) => crop.bedId)),
+    selectionBedIds: new Set(selectedCrops.map((crop) => crop.bedId)),
     excluded: countExclusions(scope, today),
     minDay: latestEntry(items),
     maxDay: today,

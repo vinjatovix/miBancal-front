@@ -9,8 +9,8 @@ export const ITEM_GESTURES = {
 export const SOWING_GESTURES = {
   marquee: 'marquee',
   groupDrag: 'groupDrag',
-  cropDrag: 'cropDrag',
-  stroke: 'stroke'
+  stroke: 'stroke',
+  unplacedStroke: 'unplacedStroke'
 } as const;
 
 export type ItemGesture =
@@ -40,14 +40,6 @@ export interface GroupDragGesture {
   readonly previousSelection: ReadonlySet<string>;
 }
 
-export interface CropDragGesture {
-  readonly kind: typeof SOWING_GESTURES.cropDrag;
-  readonly cropId: string;
-  readonly bedId: string;
-  readonly start: Coordinates | null;
-  readonly previousSelection: ReadonlySet<string>;
-}
-
 export interface StrokeGesture {
   readonly kind: typeof SOWING_GESTURES.stroke;
   readonly bedId: string;
@@ -55,5 +47,13 @@ export interface StrokeGesture {
   readonly current: Coordinates;
 }
 
+export interface UnplacedStrokeGesture {
+  readonly kind: typeof SOWING_GESTURES.unplacedStroke;
+  readonly bedId: string;
+  readonly cropIds: ReadonlySet<string>;
+  readonly start: Coordinates;
+  readonly current: Coordinates;
+}
+
 export type SowingGesture =
-  MarqueeGesture | GroupDragGesture | CropDragGesture | StrokeGesture;
+  MarqueeGesture | GroupDragGesture | StrokeGesture | UnplacedStrokeGesture;

@@ -2,6 +2,10 @@
   cursor: grab;
 }
 
+.location-placement-layer__node[aria-disabled='true'] {
+  cursor: crosshair;
+}
+
 .location-placement-layer__node:focus-visible {
   outline: none;
 }

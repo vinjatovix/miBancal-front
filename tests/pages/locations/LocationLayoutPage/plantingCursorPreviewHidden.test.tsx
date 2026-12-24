@@ -245,7 +245,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
     expect(cursorLayer()).toBeNull();
   });
 
-  it('hides the preview while an unplaced crop is being placed', async () => {
+  it('hides the preview while an unplaced crop is marked', async () => {
     const user = await openIndividualBrush([pepper, unplacedBasil]);
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
@@ -253,7 +253,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
     await user.click(
       within(
         screen.getByRole('region', { name: 'Cultivos sin sitio' })
-      ).getByRole('button', { name: 'Colocar Albahaca' })
+      ).getByRole('button', { name: 'Seleccionar Albahaca' })
     );
     hoverCanvas({ clientX: 70 });
 

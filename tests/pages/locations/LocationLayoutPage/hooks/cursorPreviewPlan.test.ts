@@ -162,24 +162,4 @@ describe('planCursorPreview placement state', () => {
     expect(item?.hasCollision).toBe(candidate?.omissionReason === 'collision');
     expect(item?.isOutOfBounds).toBe(false);
   });
-
-  it('marks the individual brush over a crop as colliding', () => {
-    const preview = planCursorPreview(input(hoverAt(50, 50, true)));
-
-    expect(preview?.items[0]?.hasCollision).toBe(true);
-  });
-
-  it('marks every double row entry over a crop as colliding', () => {
-    const preview = planCursorPreview(
-      brushOn(BED_A.id, {
-        brushPattern: BRUSH_PATTERNS.doubleRow,
-        ...hoverAt(50, 50, true)
-      })
-    );
-
-    expect(preview?.items.map((item) => item.hasCollision)).toEqual([
-      true,
-      true
-    ]);
-  });
 });

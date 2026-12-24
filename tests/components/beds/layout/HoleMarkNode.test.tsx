@@ -50,8 +50,6 @@ function renderNode(
         hitPolygon={HIT_SQUARE}
         onSelectCrop={vi.fn()}
         onCropPointerDown={vi.fn()}
-        onCropPointerMove={vi.fn()}
-        onCropPointerUp={vi.fn()}
         {...props}
       />
     </svg>

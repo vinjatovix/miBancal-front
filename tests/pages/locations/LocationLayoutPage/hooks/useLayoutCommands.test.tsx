@@ -19,11 +19,11 @@ import {
 import {
   buildBrushState,
   buildItemDragState,
-  buildPlaceOneState,
   buildPositionState,
   buildReadState,
   buildSelectState,
-  buildStrokeState
+  buildStrokeState,
+  buildUnplacedStrokeState
 } from '../../../../fixtures/layoutInteractionFixtures';
 import {
   BED,
@@ -104,8 +104,6 @@ const ROWS: readonly Row[] = [
   [IDS.retireCrops, SELECTION, {}, 'retire', []],
   [IDS.duplicateCrops, SELECTION, {}, 'duplicateCrops', []],
   [IDS.deleteCrops, SELECTION, {}, 'deleteCrops', []],
-  [IDS.duplicateBrushCrops, BRUSH_SELECTION, {}, 'duplicateCrops', []],
-  [IDS.deleteCrops, BRUSH_SELECTION, {}, 'deleteCrops', []],
   [IDS.selectTool, BRUSH_SELECTION, {}, 'setTool', [PLANTING_TOOLS.select]],
   [IDS.brushTool, SELECTION, {}, 'setTool', [PLANTING_TOOLS.brush]],
   [
@@ -151,7 +149,6 @@ describe('useLayoutCommands', () => {
       blockedAmong(BAR_IDS, SELECTION, options);
 
     expect(blocked({ canRetire: false })).toEqual([IDS.retireCrops]);
-    expect(blocked({ duplicateBlocked: true })).toEqual([IDS.duplicateCrops]);
     expect(blocked({ reminderBlocked: true })).toEqual([IDS.createReminder]);
     expect(blocked({ transplantBlocked: true })).toEqual([IDS.transplantCrops]);
   });
@@ -186,14 +183,24 @@ describe('useLayoutCommands', () => {
   it('blocks the sowing commands while the planting is being saved', () => {
     const saving = { ...WITH_BED, isSavingPlanting: true };
     const selection = [...BAR_IDS, IDS.deleteCrops, ...TOOL_IDS];
-    const brush = [...PATTERN_IDS, IDS.duplicateBrushCrops, IDS.deleteCrops];
 
     expect(blockedAmong(selection, SELECTION, saving)).toEqual(selection);
-    expect(blockedAmong(brush, BRUSH_SELECTION, saving)).toEqual(brush);
+    expect(blockedAmong(PATTERN_IDS, BRUSH_SELECTION, saving)).toEqual(
+      PATTERN_IDS
+    );
   });
 
-  it('blocks the tools while one crop is being placed', () => {
-    expect(blockedAmong(TOOL_IDS, buildPlaceOneState())).toEqual(TOOL_IDS);
+  it('blocks every action on the selected crops with the brush', () => {
+    const actions = [...BAR_IDS, IDS.deleteCrops];
+
+    expect(blockedAmong(actions, SELECTION)).toEqual([]);
+    expect(blockedAmong(actions, BRUSH_SELECTION)).toEqual(actions);
+  });
+
+  it('blocks only the patterns while marked crops are being placed', () => {
+    expect(
+      blockedAmong([...TOOL_IDS, ...PATTERN_IDS], buildUnplacedStrokeState())
+    ).toEqual(PATTERN_IDS);
   });
 
   it.each([

@@ -4,7 +4,6 @@ import {
   areAssociationLinesTransparent,
   chosenPlantOf,
   draggedPlantOf,
-  placeOneWorkOf,
   resolveItemDrag,
   sowingGestureOf,
   transplantStageOf
@@ -12,16 +11,13 @@ import {
 import { sowingToolOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import { PLANTING_TOOLS } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
-import { SOWING_TASKS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   buildBedRotationState,
   buildBrushState,
   buildCatalogDragState,
-  buildCropDragState,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
-  buildPlaceOneState,
   buildPositionState,
   buildSelectState,
   buildStrokeState,
@@ -41,7 +37,7 @@ describe('identifying the task and the gesture', () => {
     expect(sowingGestureOf(buildMarqueeState())).toEqual(buildMarqueeGesture());
     expect(sowingGestureOf(buildStrokeState())).toEqual(buildStrokeGesture());
     expect(sowingGestureOf(buildSelectState())).toBeNull();
-    expect(sowingGestureOf(buildPlaceOneState())).toBeNull();
+    expect(sowingGestureOf(buildCatalogDragState())).toBeNull();
     expect(sowingGestureOf(buildItemDragState())).toBeNull();
   });
 
@@ -52,18 +48,6 @@ describe('identifying the task and the gesture', () => {
     expect(draggedPlantOf(state)).toBe(dragged);
     expect(chosenPlantOf(state)).toBe(plant);
     expect(draggedPlantOf(buildBrushState({ plant }))).toBeNull();
-  });
-
-  it('finds the crop being placed, without a chosen plant', () => {
-    const state = buildPlaceOneState({ cropId: 'crop-7', bedId: 'bed-7' });
-
-    expect(placeOneWorkOf(state)).toMatchObject({
-      kind: SOWING_TASKS.placeOne,
-      cropId: 'crop-7',
-      bedId: 'bed-7'
-    });
-    expect(chosenPlantOf(state)).toBeNull();
-    expect(placeOneWorkOf(buildBrushState())).toBeNull();
   });
 
   it('finds the transplant stage and keeps the chosen plant', () => {
@@ -96,7 +80,6 @@ describe('identifying the task and the gesture', () => {
     const tool = PLANTING_TOOLS.select;
 
     expect(sowingToolOf(buildCatalogDragState({ tool }))).toBe(tool);
-    expect(sowingToolOf(buildPlaceOneState({ tool }))).toBe(tool);
     expect(sowingToolOf(buildTransplantState())).toBe(tool);
   });
 });
@@ -104,7 +87,6 @@ describe('identifying the task and the gesture', () => {
 describe('association lines during gestures and tasks', () => {
   it.each([
     ['a stroke', buildStrokeState()],
-    ['placing an unplaced crop', buildPlaceOneState()],
     [
       'placing a transplant',
       buildTransplantState({ stage: TRANSPLANT_STAGES.placing() })
@@ -122,7 +104,6 @@ describe('association lines during gestures and tasks', () => {
     ['rotating a bed', buildBedRotationState()],
     ['drawing a marquee', buildMarqueeState({ plant })],
     ['dragging a group', buildGroupDragState({ plant })],
-    ['dragging a crop without a plant', buildCropDragState()],
     ['dragging a plant from the catalog', buildCatalogDragState()],
     ['choosing a transplant destination', buildTransplantState()],
     [

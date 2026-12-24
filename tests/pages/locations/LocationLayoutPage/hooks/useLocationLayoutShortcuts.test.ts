@@ -16,7 +16,6 @@ function setup(
     deleteSelectedCrops: vi.fn(),
     clearSelection: vi.fn(),
     setToolMode: vi.fn(),
-    duplicateBlockedReason: undefined,
     ...placementOverrides
   };
   const editor = {
@@ -41,18 +40,7 @@ function setup(
 }
 
 describe('useLocationLayoutShortcuts with unplaced crops', () => {
-  it('does not duplicate on Ctrl+D with an unplaced crop selected', () => {
-    const placement = setup({
-      duplicateBlockedReason:
-        'Coloca los cultivos sin sitio antes de duplicarlos'
-    });
-
-    fireEvent.keyDown(window, { key: 'd', ctrlKey: true });
-
-    expect(placement.duplicateSelectedCrops).not.toHaveBeenCalled();
-  });
-
-  it('duplicates on Ctrl+D without unplaced crops', () => {
+  it('duplicates the selection on Ctrl+D', () => {
     const placement = setup();
 
     fireEvent.keyDown(window, { key: 'd', ctrlKey: true });

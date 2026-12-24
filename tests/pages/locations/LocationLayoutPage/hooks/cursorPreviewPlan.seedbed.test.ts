@@ -52,37 +52,18 @@ describe('planCursorPreview in a seedbed', () => {
   });
 
   it.each([
-    [1, false],
-    [2, true]
-  ])(
-    'evaluates a hole of %s seeds with a single free candidate as colliding: %s',
-    (seedCount, hasCollision) => {
-      const crops = generateHexagonalHoleCandidates({ x: 25, y: 25 })
-        .slice(1)
-        .map((position, index) =>
-          cropAt(SEEDBED.id, position, {
-            id: `seed-${index}`,
-            holeId: 'hole-1'
-          })
-        );
+    ['on the mark of a crop', 26, true],
+    ['next to the mark of a crop', 28, false]
+  ])('tells whether a hole %s collides', (_label, x, hasCollision) => {
+    const cropsByBed = cropsOf(SEEDBED.id, [
+      cropAt(SEEDBED.id, { x: 25, y: 25 })
+    ]);
 
-      const preview = planCursorPreview(
-        input({
-          seedCount,
-          cropsByBed: cropsOf(SEEDBED.id, crops),
-          ...hoverAt(25, 225)
-        })
-      );
+    const preview = planCursorPreview(
+      input({ cropsByBed, ...hoverAt(x, 225) })
+    );
 
-      expect(preview?.items).toHaveLength(1);
-      expect(preview?.items[0]?.hasCollision).toBe(hasCollision);
-    }
-  );
-
-  it('marks a hole over a crop as colliding', () => {
-    const preview = planCursorPreview(input(hoverAt(25, 225, true)));
-
-    expect(preview?.items[0]?.hasCollision).toBe(true);
+    expect(preview?.items[0]?.hasCollision).toBe(hasCollision);
   });
 
   it.each([

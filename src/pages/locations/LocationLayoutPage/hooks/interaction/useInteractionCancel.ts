@@ -16,7 +16,7 @@ import type { LayoutInteraction } from './useLayoutInteraction';
 
 export interface UseInteractionCancelParams {
   readonly interaction: LayoutInteraction;
-  readonly cancelPendingPresses: () => void;
+  readonly cancelPendingPresses?: () => void;
   readonly endBedDrag?: () => void;
   readonly endGreenhouseDrag?: () => void;
 }
@@ -30,7 +30,7 @@ export function useInteractionCancel({
   const { getState, dispatch } = interaction;
 
   return useCallback(() => {
-    cancelPendingPresses();
+    cancelPendingPresses?.();
     const state = getState();
     if (sowingGestureOf(state)) {
       dispatch({ type: INTERACTION_EVENTS.gestureCancelled });
@@ -53,7 +53,6 @@ export interface UseInteractionEscapeParams {
   readonly cancelPendingPresses: () => void;
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly escapeTransplant: () => void;
-  readonly endPlacement: () => void;
   readonly deselectItem: () => void;
 }
 
@@ -69,7 +68,6 @@ export function useInteractionEscape({
   cancelPendingPresses,
   placeMany,
   escapeTransplant,
-  endPlacement,
   deselectItem
 }: UseInteractionEscapeParams): () => void {
   const { getState, dispatch } = interaction;
@@ -94,9 +92,6 @@ export function useInteractionEscape({
         return;
       case ESCAPE_STEPS.cancelTransplant:
         escapeTransplant();
-        return;
-      case ESCAPE_STEPS.endPlacement:
-        endPlacement();
         return;
       case ESCAPE_STEPS.clearSelection:
         dispatch({ type: INTERACTION_EVENTS.cropsSelected, ids: new Set() });

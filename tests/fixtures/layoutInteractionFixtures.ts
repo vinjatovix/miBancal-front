@@ -11,7 +11,6 @@ import {
   type BrushWork,
   type CatalogDragWork,
   type LayoutItem,
-  type PlaceOneWork,
   type TransplantWork,
   type LayoutInteractionState,
   type PlantsActivity,
@@ -21,17 +20,17 @@ import {
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 
 import type {
-  CropDragGesture,
   ItemGesture,
-  StrokeGesture
+  StrokeGesture,
+  UnplacedStrokeGesture
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/gestureTypes';
 import {
   buildBedRotationGesture,
-  buildCropDragGesture,
   buildGroupDragGesture,
   buildItemDragGesture,
   buildMarqueeGesture,
-  buildStrokeGesture
+  buildStrokeGesture,
+  buildUnplacedStrokeGesture
 } from './interactionGestureFixtures';
 import { buildPlantListItem } from './plants/buildPlantListItem';
 import { TRANSPLANT_STAGES } from './transplantStageFixtures';
@@ -157,17 +156,6 @@ export function buildGroupDragState({
   return buildSelectState({ ...rest, plant, gesture });
 }
 
-export function buildCropDragState({
-  plant = null,
-  gesture = buildCropDragGesture(),
-  ...rest
-}: SowingOverrides<{
-  readonly plant: BrushWork['plant'];
-  readonly gesture: CropDragGesture;
-}> = {}): LayoutInteractionState {
-  return buildPlantsState({ kind: PLANTING_TOOLS.brush, plant, gesture }, rest);
-}
-
 export function buildStrokeState({
   plant = buildPlantListItem(),
   gesture = buildStrokeGesture(),
@@ -190,15 +178,16 @@ export function buildCatalogDragState({
   );
 }
 
-export function buildPlaceOneState({
-  tool = PLANTING_TOOLS.brush,
-  bedId = 'bed-1',
-  cropId = 'crop-1',
-  ...rest
-}: SowingOverrides<PlaceOneWork> = {}): LayoutInteractionState {
+export function buildUnplacedStrokeState({
+  gesture = buildUnplacedStrokeGesture(),
+  selectedCropIds = new Set(['crop-1', 'crop-2']),
+  ...context
+}: SowingOverrides<{
+  readonly gesture: UnplacedStrokeGesture;
+}> = {}): LayoutInteractionState {
   return buildPlantsState(
-    { kind: SOWING_TASKS.placeOne, tool, bedId, cropId },
-    rest
+    { kind: PLANTING_TOOLS.brush, plant: null, gesture },
+    { selectedCropIds, ...context }
   );
 }
 

@@ -33,8 +33,7 @@ export const LAYOUT_SHORTCUT_IDS = {
   individualPattern: 'individualPattern',
   singleRowPattern: 'singleRowPattern',
   doubleRowPattern: 'doubleRowPattern',
-  staggeredPattern: 'staggeredPattern',
-  duplicateBrushCrops: 'duplicateBrushCrops'
+  staggeredPattern: 'staggeredPattern'
 } as const;
 
 export type LayoutShortcutId =

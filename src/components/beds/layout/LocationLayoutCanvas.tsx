@@ -20,11 +20,7 @@ import LocationPlacementLayer, {
 import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
 import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
-import {
-  findBedAtPoint,
-  globalToBedLocal
-} from './utils/plantPlacementGeometry';
-import { resolveCropAtPoint } from './utils/touchSelection';
+import { findBedAtPoint } from './utils/plantPlacementGeometry';
 import {
   clientPointToGlobal,
   layoutMaxZoom,
@@ -125,7 +121,6 @@ export interface LocationLayoutCanvasProps {
   readonly selectedCropId?: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly toolMode?: PlantingToolMode;
-  readonly isSowing?: boolean;
   readonly isPlacingCrops?: boolean;
   readonly brushDirectrix?: BrushDirectrix | null;
   readonly brushCandidates?: readonly BrushCandidatePosition[];
@@ -155,14 +150,7 @@ export interface LocationLayoutCanvasProps {
     cropId: string,
     bedId: string
   ) => void;
-  readonly onCropDragStart?: (
-    cropId: string,
-    bedId: string,
-    pointerType: string,
-    start: Point
-  ) => void;
-  readonly onCropDragMove?: (global: Point) => void;
-  readonly onCropDragEnd?: (global: Point | null) => void;
+  readonly capturesStroke?: boolean;
   readonly onBrushPointerDown?: (global: Point) => void;
   readonly onBrushPointerMove?: (global: Point) => void;
   readonly onBrushPointerUp?: () => void;
@@ -206,6 +194,16 @@ function isItemDragged(
   return isDraggingBed && itemDrag !== ITEM_KINDS.none;
 }
 
+function surfaceClassName(isPanning: boolean, isBrushing: boolean): string {
+  return [
+    'location-layout-canvas__svg',
+    isPanning && 'location-layout-canvas__svg--dragging',
+    isBrushing && 'location-layout-canvas__svg--brushing'
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export default function LocationLayoutCanvas({
   beds,
   greenhouses = [],
@@ -240,7 +238,6 @@ export default function LocationLayoutCanvas({
   selectedCropId = null,
   selectedCropIds = new Set<string>(),
   toolMode = PLANTING_TOOLS.brush,
-  isSowing = false,
   isPlacingCrops = false,
   brushDirectrix = null,
   brushCandidates = [],
@@ -266,9 +263,7 @@ export default function LocationLayoutCanvas({
   onPlacementDrop,
   onCropSelect,
   onCropClick,
-  onCropDragStart,
-  onCropDragMove,
-  onCropDragEnd,
+  capturesStroke = false,
   onBrushPointerDown,
   onBrushPointerMove,
   onBrushPointerUp,
@@ -291,6 +286,7 @@ export default function LocationLayoutCanvas({
     interactive ||
     (mode === LAYOUT_MODES.read && onBedViewAnomalies !== undefined);
   const isPlanting = mode === LAYOUT_MODES.plants;
+  const isBrushing = isPlanting && toolMode === PLANTING_TOOLS.brush;
   const showCrops =
     mode === LAYOUT_MODES.read && showPlants && cropsByBed !== undefined;
   const showOccupancyHint = interactive && cropsByBed !== undefined;
@@ -306,7 +302,6 @@ export default function LocationLayoutCanvas({
   const surfaceDownRef = useRef<{ x: number; y: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const transformGroupRef = useRef<SVGGElement>(null);
-  const cropDragActiveRef = useRef(false);
   const pressRef = useRef<{ x: number; y: number; moved: boolean } | null>(
     null
   );
@@ -436,8 +431,7 @@ export default function LocationLayoutCanvas({
   const hover = useCanvasPointerHover(
     viewport,
     clientToGlobal,
-    isPlanting ? onPointerHover : undefined,
-    cropsByBed
+    isPlanting ? onPointerHover : undefined
   );
 
   const handlePlacementDragOver = (event: DragEvent<SVGSVGElement>): void => {
@@ -452,17 +446,6 @@ export default function LocationLayoutCanvas({
     const plantId = readDraggedPlantId(event.dataTransfer);
     const global = clientToGlobal(event.clientX, event.clientY);
     if (plantId && global) onPlacementDrop?.(global, plantId);
-  };
-
-  const resolveCropForTap = (
-    global: Point | null,
-    bedId: string
-  ): string | null => {
-    if (!global || !cropsByBed) return null;
-    const bed = beds.find((candidate) => candidate.id === bedId);
-    const crops = cropsByBed.get(bedId);
-    if (!bed || !crops) return null;
-    return resolveCropAtPoint(globalToBedLocal(bed, global), crops);
   };
 
   const startPress = (event: PointerEvent<SVGElement>): void => {
@@ -490,38 +473,14 @@ export default function LocationLayoutCanvas({
     bedId: string,
     event: PointerEvent<SVGGElement>
   ): void => {
-    if (isPlanting && toolMode === PLANTING_TOOLS.select) {
+    if (!isBrushing) {
       pressedHoleCropRef.current = findHoleCropId(cropId, bedId);
       return;
     }
-    event.stopPropagation();
-    startPress(event);
-    const global = clientToGlobal(event.clientX, event.clientY);
-    const resolvedId = resolveCropForTap(global, bedId) ?? cropId;
-    if (global && onCropDragStart) {
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      cropDragActiveRef.current = true;
-      onCropDragStart(resolvedId, bedId, event.pointerType, global);
+    const isTransplantDestination = bedId === transplantPlacement?.bed.id;
+    if (transplantPlacement && !isTransplantDestination) {
+      event.stopPropagation();
     }
-    onCropSelect?.(resolvedId);
-  };
-
-  const handleCropPointerMove = (event: PointerEvent<SVGGElement>): void => {
-    if (!cropDragActiveRef.current || !hasLeftPress(event)) return;
-    const global = clientToGlobal(event.clientX, event.clientY);
-    if (global) onCropDragMove?.(global);
-  };
-
-  const handleCropPointerUp = (event: PointerEvent<SVGGElement>): void => {
-    if (!cropDragActiveRef.current) return;
-    cropDragActiveRef.current = false;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-    if (!hasLeftPress(event)) {
-      onCropDragEnd?.(null);
-      return;
-    }
-    const global = clientToGlobal(event.clientX, event.clientY);
-    if (global) onCropDragEnd?.(global);
   };
 
   const startSurfacePan = (event: PointerEvent<SVGSVGElement>): void => {
@@ -542,12 +501,15 @@ export default function LocationLayoutCanvas({
         startSurfacePan(event);
         return;
       }
-      if (insideBed.id !== selectedId) {
+      if (insideBed.id !== (selectedId ?? brushBedId)) {
         onSelectBed?.(insideBed.id);
         return;
       }
       if (toolMode === PLANTING_TOOLS.brush) {
         surfaceGestureRef.current = SURFACE_GESTURES.brush;
+        if (capturesStroke) {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }
         onBrushPointerDown?.(global);
       } else {
         surfaceGestureRef.current = SURFACE_GESTURES.select;
@@ -743,9 +705,7 @@ export default function LocationLayoutCanvas({
     >
       <svg
         ref={svgRef}
-        className={`location-layout-canvas__svg ${
-          viewport.isDragging ? 'location-layout-canvas__svg--dragging' : ''
-        }`}
+        className={surfaceClassName(viewport.isDragging, isBrushing)}
         role="graphics-document"
         aria-label={label}
         viewBox={viewBox}
@@ -897,7 +857,7 @@ export default function LocationLayoutCanvas({
               links={associationLinks}
               filterMode={associationFilterMode}
               highlightCropId={showCrops ? hoveredCropId : null}
-              isPointerTransparent={isSowing || isPlacingCrops}
+              isPointerTransparent={isPlacingCrops}
               onSelectLink={onSelectAssociationLink}
             />
           )}
@@ -926,7 +886,7 @@ export default function LocationLayoutCanvas({
               beds={beds}
               cropsByBed={cropsByBed}
               pxPerCm={pxPerCm}
-              isSowing={isSowing}
+              areCropsLocked={isBrushing}
               selectedCropId={selectedCropId}
               selectedCropIds={selectedCropIds}
               preview={placementPreview}
@@ -942,8 +902,6 @@ export default function LocationLayoutCanvas({
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
               onCropClick={onCropClick}
               onCropPointerDown={handleCropPointerDown}
-              onCropPointerMove={handleCropPointerMove}
-              onCropPointerUp={handleCropPointerUp}
             />
           )}
           <LocationCursorPreviewLayer beds={beds} preview={shownCursor} />

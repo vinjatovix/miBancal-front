@@ -52,22 +52,28 @@ afterEach(restoreLayoutPage);
 
 beforeEach(serveAssociation);
 
-async function openPlacing(): Promise<void> {
+async function openMarked(): Promise<void> {
   const { user } = await openInteractionPage();
-  await user.click(namedButton('Colocar Albahaca'));
+  await user.click(namedButton('Seleccionar Albahaca'));
 }
 
 describe('LocationLayoutPage - one state for the whole plan', () => {
-  it('lets the pointer through the association lines while placing a crop', async () => {
-    await openPlacing();
+  it('lets the pointer through the association lines with a marked crop', async () => {
+    await openMarked();
 
     await waitFor(() => expect(isTransparent(associationLine())).toBe(true));
   });
 
-  it('blocks the tools of the top bar while placing a crop', async () => {
-    await openPlacing();
+  it('goes to the brush in the top bar when a crop is marked', async () => {
+    await openMarked();
 
-    expect(namedButton(TOOL_NAMES.select)).toBeDisabled();
-    expect(namedButton(TOOL_NAMES.brush)).toBeDisabled();
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 });

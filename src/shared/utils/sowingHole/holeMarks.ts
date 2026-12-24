@@ -1,5 +1,6 @@
 import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
+import { spaceOccupyingCrops } from '../cropSpaceOccupancy';
 import { clusterBedHoles } from './holeClusters';
 
 export const HOLE_MARK_RADIUS_CM = 1.5;
@@ -66,4 +67,16 @@ export function groupHoleMarks(
   }));
 
   return { marks, loose };
+}
+
+export function isOnCropMark(
+  point: Coordinates,
+  crops: readonly CropPlacementItem[]
+): boolean {
+  const { marks, loose } = groupHoleMarks(spaceOccupyingCrops(crops));
+  return [...marks, ...loose].some(
+    ({ position }) =>
+      Math.hypot(position.x - point.x, position.y - point.y) <=
+      HOLE_MARK_RADIUS_CM
+  );
 }

@@ -2,15 +2,14 @@ import { useCallback } from 'react';
 
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
-import {
-  findBedAtPoint,
-  globalToBedLocal
-} from '../../../../components/beds/layout/utils/plantPlacementGeometry';
+import { localPointInBed } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import {
   TRANSPLANT_GESTURES,
   type TransplantGesture
 } from './transplantDistribution';
 import type { GestureTrack } from './transplantSession';
+
+type TrackEnds = Pick<GestureTrack, 'from' | 'to'>;
 
 export const TRANSPLANT_LINE_MIN_CM = 2;
 
@@ -32,11 +31,11 @@ export interface UseTransplantPlacingGestureParams {
   readonly onUnplace: (cropId: string) => void;
 }
 
-function length(track: GestureTrack): number {
+function length(track: TrackEnds): number {
   return Math.hypot(track.to.x - track.from.x, track.to.y - track.from.y);
 }
 
-function toGesture(track: GestureTrack): TransplantGesture {
+export function toGesture(track: TrackEnds): TransplantGesture {
   return length(track) < TRANSPLANT_LINE_MIN_CM
     ? { kind: TRANSPLANT_GESTURES.point, at: track.from }
     : { kind: TRANSPLANT_GESTURES.line, from: track.from, to: track.to };
@@ -66,11 +65,7 @@ export function useTransplantPlacingGesture({
   onUnplace
 }: UseTransplantPlacingGestureParams) {
   const localIn = useCallback(
-    (global: Point): Point | null => {
-      const bed = findBedAtPoint(beds, global);
-      if (!bed || destinationBedId === null) return null;
-      return bed.id === destinationBedId ? globalToBedLocal(bed, global) : null;
-    },
+    (global: Point) => localPointInBed(beds, destinationBedId, global),
     [beds, destinationBedId]
   );
 

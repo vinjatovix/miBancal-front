@@ -123,11 +123,10 @@ afterEach(() => {
 });
 
 describe('LocationLayoutCanvas - association lines while sowing', () => {
-  it.each([
-    ['a plant is chosen to sow', { isSowing: true }],
-    ['crops are being placed', { isPlacingCrops: true }]
-  ] as const)('lets the pointer through the lines when %s', (_state, props) => {
-    const { onBrushPointerDown, onSelectAssociationLink } = renderCanvas(props);
+  it('lets the pointer through the lines while crops are being placed', () => {
+    const { onBrushPointerDown, onSelectAssociationLink } = renderCanvas({
+      isPlacingCrops: true
+    });
 
     pressAndClick(associationLine());
 
@@ -137,7 +136,7 @@ describe('LocationLayoutCanvas - association lines while sowing', () => {
   });
 
   it('keeps the lines visible and announced while sowing', () => {
-    renderCanvas({ isSowing: true });
+    renderCanvas({ isPlacingCrops: true });
 
     expect(
       document.querySelector('.crop-association-line__visual')
@@ -147,9 +146,9 @@ describe('LocationLayoutCanvas - association lines while sowing', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps the lines clickable without a plant chosen to sow', () => {
+  it('keeps the lines clickable while no crop is being placed', () => {
     const { onBrushPointerDown, onSelectAssociationLink } = renderCanvas({
-      isSowing: false
+      isPlacingCrops: false
     });
 
     pressAndClick(

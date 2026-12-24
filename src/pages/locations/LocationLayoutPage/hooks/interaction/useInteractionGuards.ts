@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import type { LocationLayoutResponse } from '../../../../../types/Location/LocationLayout';
 import type { LayoutEditor } from '../useLayoutEditor';
@@ -6,6 +6,7 @@ import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LocationBedCropsResult } from '../useLocationBedCrops';
 import { useInteractionCancel } from './useInteractionCancel';
 import { useLostElements } from './useLostElements';
+import { useUnplacedMarks } from './useUnplacedMarks';
 
 export interface InteractionGuards {
   readonly isSaving: boolean;
@@ -34,7 +35,7 @@ export function useInteractionGuards(
   placement: ReturnType<typeof useLayoutPlantPlacement>,
   onBedLost: (bedId: string) => void
 ): InteractionGuards {
-  const { interaction, effectiveUnplacedByBed, cancelCropPress } = placement;
+  const { interaction, effectiveUnplacedByBed } = placement;
   const { cancelBedPress, endBedDrag, greenhouse } = editor;
 
   const present = useMemo(
@@ -45,31 +46,22 @@ export function useInteractionGuards(
     }),
     [layout, cropsByBed, unplacedByBed]
   );
-  const placeableCropIds = useMemo(
-    () => cropIdsOf(effectiveUnplacedByBed),
-    [effectiveUnplacedByBed]
-  );
 
   const isSaving = editor.saving || placement.isSaving;
-  useLostElements({
+  const isSettled = !isSaving && !isLoading;
+  useLostElements({ interaction, isSettled, present, onBedLost });
+  useUnplacedMarks({
     interaction,
-    isSettled: !isSaving && !isLoading,
-    present,
-    placeableCropIds,
-    onBedLost
+    isSettled,
+    unplacedByBed: effectiveUnplacedByBed
   });
-
-  const cancelPendingPresses = useCallback(() => {
-    cancelBedPress();
-    cancelCropPress();
-  }, [cancelBedPress, cancelCropPress]);
 
   const cancelGesture = useInteractionCancel({
     interaction,
-    cancelPendingPresses,
+    cancelPendingPresses: cancelBedPress,
     endBedDrag,
     endGreenhouseDrag: greenhouse.endDrag
   });
 
-  return { isSaving, cancelGesture, cancelPendingPresses };
+  return { isSaving, cancelGesture, cancelPendingPresses: cancelBedPress };
 }

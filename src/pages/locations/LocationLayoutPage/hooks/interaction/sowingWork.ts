@@ -36,7 +36,6 @@ export function toolOf(work: SowingWork): PlantingToolMode {
     case PLANTING_TOOLS.brush:
       return work.kind;
     case SOWING_TASKS.catalogDrag:
-    case SOWING_TASKS.placeOne:
       return work.tool;
     case SOWING_TASKS.transplant:
       return PLANTING_TOOLS.select;
@@ -44,7 +43,7 @@ export function toolOf(work: SowingWork): PlantingToolMode {
 }
 
 export function plantOf(work: SowingWork): PlantListItem | null {
-  return work.kind === SOWING_TASKS.placeOne ? null : work.plant;
+  return work.plant;
 }
 
 export function gestureOf(work: SowingWork): SowingGesture | null {

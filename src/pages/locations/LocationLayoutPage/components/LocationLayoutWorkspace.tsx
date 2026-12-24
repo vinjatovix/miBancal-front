@@ -10,7 +10,6 @@ import type { LayersPopoverButtonProps } from '../../../../components/beds/visua
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { t } from '../../../../i18n/core/t';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
-import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
   ASSOCIATION_FILTER_MODES,
@@ -24,6 +23,7 @@ import {
 import {
   areAssociationLinesTransparent,
   isGestureInProgress,
+  isUnplacedStrokeInProgress,
   resolveItemDrag
 } from '../hooks/interaction/interactionView';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
@@ -118,7 +118,11 @@ export default function LocationLayoutWorkspace({
 
   const isGestureActive =
     interaction !== undefined && isGestureInProgress(interaction.state);
-  const isPlacingCrops = areAssociationLinesTransparent(interaction?.state);
+  const isHistoryLocked =
+    isTransplantPlacing || isUnplacedStrokeInProgress(interaction?.state);
+  const isPlacingCrops =
+    areAssociationLinesTransparent(interaction?.state) ||
+    viewSurfaces?.unplacedStroke.isActive;
 
   return (
     <>
@@ -132,9 +136,9 @@ export default function LocationLayoutWorkspace({
           onZoomIn={viewport.zoomIn}
           onZoomOut={viewport.zoomOut}
           onFitToScreen={onFitToView}
-          canUndo={canUndo && !isTransplantPlacing}
+          canUndo={canUndo && !isHistoryLocked}
           onUndo={onUndo ?? (() => undefined)}
-          canRedo={canRedo && !isTransplantPlacing}
+          canRedo={canRedo && !isHistoryLocked}
           onRedo={onRedo ?? (() => undefined)}
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
@@ -178,10 +182,6 @@ export default function LocationLayoutWorkspace({
           selectedCropId={placement.selectedCropId}
           selectedCropIds={placement.selectedCropIds}
           toolMode={placement.toolMode}
-          isSowing={
-            placement.activePlantId !== null &&
-            placement.toolMode !== PLANTING_TOOLS.select
-          }
           isPlacingCrops={isPlacingCrops}
           brushDirectrix={placement.brush.directrix}
           brushCandidates={placement.brush.candidates}
@@ -206,9 +206,6 @@ export default function LocationLayoutWorkspace({
           onPlacementDrop={placement.dropPlant}
           onCropSelect={placement.selectCrop}
           onCropClick={placement.marquee.handleCropClick}
-          onCropDragStart={placement.beginCropDrag}
-          onCropDragMove={placement.moveCropDrag}
-          onCropDragEnd={placement.endCropDrag}
           onBrushPointerDown={placement.brush.handlePointerDown}
           onBrushPointerMove={placement.brush.handlePointerMove}
           onBrushPointerUp={placement.brush.handlePointerUp}

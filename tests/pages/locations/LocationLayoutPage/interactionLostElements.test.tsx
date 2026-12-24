@@ -87,18 +87,20 @@ async function selectPepperAndTomato({ user }: Page): Promise<void> {
 }
 
 describe('LocationLayoutPage - elements removed by a refresh', () => {
-  it('ends the placement of a removed crop and does not resume it', async () => {
+  it('unmarks a removed crop and does not mark it again', async () => {
     const { user, refresh } = await openInteractionPage();
-    await user.click(namedButton('Colocar Albahaca'));
+    await user.click(namedButton('Seleccionar Albahaca'));
 
     await refresh(GARDEN_WITHOUT_BASIL);
     expect(
-      screen.queryByRole('button', { name: 'Colocar Albahaca' })
+      screen.queryByRole('button', { name: 'Seleccionar Albahaca' })
     ).toBeNull();
-    expect(namedButton(TOOL_NAMES.brush)).toBeEnabled();
 
     await refresh(FULL_GARDEN);
-    expect(namedButton('Colocar Albahaca')).toHaveAttribute(PRESSED, 'false');
+    expect(namedButton('Seleccionar Albahaca')).toHaveAttribute(
+      PRESSED,
+      'false'
+    );
   });
 
   it('keeps the rest of the selection', async () => {

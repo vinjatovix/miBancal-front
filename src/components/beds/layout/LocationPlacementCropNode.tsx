@@ -9,6 +9,7 @@ export interface LocationPlacementCropNodeProps {
   readonly bedId: string;
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
+  readonly isLocked?: boolean;
   readonly onSelectCrop: (cropId: string) => void;
   readonly onCropClick?: (
     event: MouseEvent<SVGGElement>,
@@ -20,8 +21,6 @@ export interface LocationPlacementCropNodeProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
-  readonly onCropPointerMove: (event: PointerEvent<SVGGElement>) => void;
-  readonly onCropPointerUp: (event: PointerEvent<SVGGElement>) => void;
 }
 
 const BLOCK = 'location-placement-layer';
@@ -55,11 +54,10 @@ export default function LocationPlacementCropNode({
   bedId,
   isSingleSelected,
   isGroupMember,
+  isLocked = false,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown,
-  onCropPointerMove,
-  onCropPointerUp
+  onCropPointerDown
 }: LocationPlacementCropNodeProps): JSX.Element {
   const isSelected = isSingleSelected || isGroupMember;
   return (
@@ -70,8 +68,10 @@ export default function LocationPlacementCropNode({
       tabIndex={0}
       aria-label={buildCropNodeLabel(crop)}
       aria-pressed={isSelected}
+      aria-disabled={isLocked || undefined}
       onClick={(event) => {
         event.stopPropagation();
+        if (isLocked) return;
         if (onCropClick) {
           onCropClick(event, crop.id, bedId);
         } else {
@@ -79,8 +79,6 @@ export default function LocationPlacementCropNode({
         }
       }}
       onPointerDown={(event) => onCropPointerDown(crop.id, bedId, event)}
-      onPointerMove={onCropPointerMove}
-      onPointerUp={onCropPointerUp}
     >
       <circle
         className="location-placement-layer__radius"

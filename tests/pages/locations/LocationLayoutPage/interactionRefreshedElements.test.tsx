@@ -90,7 +90,7 @@ function greenhouseWall(): Element {
 }
 
 describe('LocationLayoutPage - elements that change with a refresh', () => {
-  it('keeps a selected crop that loses its position', async () => {
+  it('deselects a crop that loses its position', async () => {
     const { user, refresh } = await openInteractionPage();
     await user.click(namedButton(TOOL_NAMES.select));
     await user.click(pepperCrop());
@@ -105,7 +105,7 @@ describe('LocationLayoutPage - elements that change with a refresh', () => {
     );
     await refresh(FULL_GARDEN);
 
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
   });
 
   it('keeps a selected bed that leaves the plan for the tray', async () => {
@@ -185,23 +185,30 @@ describe('LocationLayoutPage - elements that change with a refresh', () => {
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
   });
 
-  it('ends the placement when redoing places its crop', async () => {
+  it('stops waiting for a stroke when redoing places the marked crop', async () => {
     const { user } = await openInteractionPage();
-    await user.click(namedButton('Colocar Albahaca'));
+    await user.click(namedButton('Seleccionar Albahaca'));
     tapAt(FREE_POINT);
     await user.click(namedButton('Deshacer'));
-    await user.click(namedButton('Colocar Albahaca'));
-    expect(namedButton(TOOL_NAMES.brush)).toBeDisabled();
+    expect(namedButton('Seleccionar Albahaca')).toHaveAttribute(
+      PRESSED,
+      'true'
+    );
 
     await user.click(namedButton('Rehacer'));
 
-    expect(namedButton(TOOL_NAMES.brush)).toBeEnabled();
+    expect(screen.queryByText(/^Traza en /)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Seleccionar Albahaca' })
+    ).toBeNull();
   });
 
   it('removes the preview of a dragged crop that is removed', async () => {
-    const { refresh } = await openInteractionPage();
+    const { user, refresh } = await openInteractionPage();
+    await user.click(namedButton(TOOL_NAMES.select));
+    await user.click(pepperCrop());
     press({ x: 50, y: 50 }, pepperCrop());
-    moveTo({ x: 80, y: 50 }, pepperCrop());
+    moveTo({ x: 80, y: 50 });
     expect(placementPreviews()).toHaveLength(1);
 
     await refresh(GARDEN_WITHOUT_PEPPER);

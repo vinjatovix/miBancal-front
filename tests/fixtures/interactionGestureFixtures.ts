@@ -1,11 +1,11 @@
 import {
   ITEM_GESTURES,
   SOWING_GESTURES,
-  type CropDragGesture,
   type GroupDragGesture,
   type ItemGesture,
   type MarqueeGesture,
-  type StrokeGesture
+  type StrokeGesture,
+  type UnplacedStrokeGesture
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/gestureTypes';
 import type { PlacementEntry } from '../../src/pages/locations/LocationLayoutPage/hooks/useLayoutDraft';
 
@@ -48,19 +48,6 @@ export function buildGroupDragGesture(
   };
 }
 
-export function buildCropDragGesture(
-  overrides: Partial<CropDragGesture> = {}
-): CropDragGesture {
-  return {
-    kind: SOWING_GESTURES.cropDrag,
-    cropId: 'crop-1',
-    bedId: 'bed-1',
-    start: { x: 0, y: 0 },
-    previousSelection: new Set(),
-    ...overrides
-  };
-}
-
 export function buildStrokeGesture(
   overrides: Partial<StrokeGesture> = {}
 ): StrokeGesture {
@@ -69,6 +56,19 @@ export function buildStrokeGesture(
     bedId: 'bed-1',
     start: { x: 0, y: 0 },
     current: { x: 10, y: 0 },
+    ...overrides
+  };
+}
+
+export function buildUnplacedStrokeGesture(
+  overrides: Partial<UnplacedStrokeGesture> = {}
+): UnplacedStrokeGesture {
+  return {
+    kind: SOWING_GESTURES.unplacedStroke,
+    bedId: 'bed-1',
+    cropIds: new Set(['crop-1', 'crop-2']),
+    start: { x: 10, y: 50 },
+    current: { x: 90, y: 50 },
     ...overrides
   };
 }

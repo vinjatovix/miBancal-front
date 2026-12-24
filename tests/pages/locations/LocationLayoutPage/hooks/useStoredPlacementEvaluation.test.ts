@@ -23,16 +23,19 @@ const crop = buildCropPlacementItem({
 const cropsByBed = new Map([['bed-a', [crop]]]);
 
 describe('useStoredPlacementEvaluation', () => {
-  it.each([
-    { name: 'collides with a crop of the bed', ignored: undefined, hit: true },
-    { name: 'ignores the crop that moves', ignored: 'crop-a1', hit: false }
-  ])('$name', ({ ignored, hit }) => {
+  it('collides with a crop of the bed', () => {
     const { result } = renderHook(() =>
       useStoredPlacementEvaluation(cropsByBed)
     );
 
-    const { hasCollision } = result.current(bed, { x: 55, y: 50 }, 10, ignored);
+    expect(result.current(bed, { x: 55, y: 50 }, 10).hasCollision).toBe(true);
+  });
 
-    expect(hasCollision).toBe(hit);
+  it('is free away from the crops', () => {
+    const { result } = renderHook(() =>
+      useStoredPlacementEvaluation(cropsByBed)
+    );
+
+    expect(result.current(bed, { x: 80, y: 50 }, 10).hasCollision).toBe(false);
   });
 });

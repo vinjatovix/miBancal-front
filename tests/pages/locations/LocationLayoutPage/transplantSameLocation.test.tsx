@@ -655,32 +655,3 @@ describe('LocationLayoutPage - focus during a transplant', () => {
     );
   });
 });
-
-describe('LocationLayoutPage - transplanting an unplaced crop', () => {
-  it('transplants an unplaced crop selected from its list', async () => {
-    mockedTransplant.mockResolvedValue([]);
-    const { user } = await openSelection({
-      seedbed: [lettuce, omitKeys({ ...onion }, ['position'])]
-    });
-    await user.click(
-      within(
-        screen.getByRole('region', { name: 'Cultivos sin sitio' })
-      ).getByRole('button', { name: 'Seleccionar Cebolla' })
-    );
-    const dialog = await openDialog(user);
-    await chooseTarget(user, dialog);
-    await user.click(
-      within(dialog).getByRole('radio', { name: 'Trasplantar sin colocar' })
-    );
-
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
-    );
-
-    await waitFor(() =>
-      expect(mockedTransplant.mock.calls[0][0].items).toEqual([
-        { id: ONION_ID, version: 4, bedId: TARGET_ID }
-      ])
-    );
-  });
-});

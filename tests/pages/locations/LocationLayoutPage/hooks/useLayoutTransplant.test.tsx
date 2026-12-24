@@ -120,8 +120,9 @@ function setup() {
 }
 
 async function openWithBoth(result: Harness): Promise<void> {
-  act(() => result.current.placement.toggleCropSelection('lettuce'));
-  act(() => result.current.placement.toggleCropSelection('onion'));
+  act(() =>
+    result.current.placement.selectCropIds(new Set(['lettuce', 'onion']))
+  );
   act(() => result.current.transplant.open());
   await waitFor(() =>
     expect(result.current.transplant.destinations.groups).not.toHaveLength(0)
@@ -482,8 +483,9 @@ describe('useLayoutTransplant gestures on placed crops', () => {
 
 describe('useLayoutTransplant marked seeds', () => {
   function selectBoth(result: Harness): void {
-    act(() => result.current.placement.toggleCropSelection('lettuce'));
-    act(() => result.current.placement.toggleCropSelection('onion'));
+    act(() =>
+      result.current.placement.selectCropIds(new Set(['lettuce', 'onion']))
+    );
   }
 
   it('adds and removes a seed with toggleSeed', () => {

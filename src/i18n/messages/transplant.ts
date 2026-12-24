@@ -95,10 +95,19 @@ export const transplantMessages = {
     unplaced: {
       title: 'Cultivos sin sitio',
       select: 'Seleccionar {plant}',
-      place: 'Colocar {plant}',
-      placing: 'Toca un punto libre de {bed} para colocar {plant}',
-      count_suffix: '{count} sin sitio',
-      duplicate_blocked: 'Coloca los cultivos sin sitio antes de duplicarlos'
+      select_nth: 'Seleccionar {plant} ({position} de {total})',
+      all: 'Todos',
+      all_of_bed: 'Seleccionar todos los cultivos sin sitio de {bed}',
+      choose: 'Marca los que quieras colocar',
+      hint: 'Traza en {bed} para colocar {count} cultivos',
+      hint_one: 'Traza en {bed} para colocar 1 cultivo',
+      other_bed:
+        'Los cultivos marcados son de otro bancal: {bed}. Traza allí para colocarlos.',
+      partial: 'Cultivos colocados: {placed} de {total}. Faltan {missing}.',
+      partial_one: 'Cultivos colocados: {placed} de {total}. Falta 1.',
+      none_fits: 'Ningún cultivo cabe en el trazo. Faltan {missing}.',
+      none_fits_one: 'El cultivo no cabe en el trazo. Falta 1.',
+      count_suffix: '{count} sin sitio'
     },
     hole: {
       seeds_group: 'Semillas para trasplantar',

@@ -107,23 +107,12 @@ const ROWS: readonly Row[] = [
   [IDS.transplantCrops, GROUPS.select, [SCOPES.selectedCrops], [{ key: 't' }]],
   [IDS.retireCrops, GROUPS.select, [SCOPES.selectedCrops], [{ key: 'r' }]],
   [IDS.duplicateCrops, GROUPS.select, [SCOPES.selectedCrops], DUPLICATE],
-  [
-    IDS.deleteCrops,
-    GROUPS.select,
-    [SCOPES.selectedCrops, SCOPES.brushCrops],
-    DELETE
-  ],
+  [IDS.deleteCrops, GROUPS.select, [SCOPES.selectedCrops], DELETE],
   [IDS.individualBrush, GROUPS.select, [SCOPES.select], [{ key: 'p' }]],
   [IDS.individualPattern, GROUPS.brush, [SCOPES.brushPatterns], [{ key: 'p' }]],
   [IDS.singleRowPattern, GROUPS.brush, [SCOPES.brushPatterns], [{ key: 'h' }]],
   [IDS.doubleRowPattern, GROUPS.brush, [SCOPES.brushPatterns], [{ key: 'd' }]],
   [IDS.staggeredPattern, GROUPS.brush, [SCOPES.brushPatterns], [{ key: 't' }]],
-  [
-    IDS.duplicateBrushCrops,
-    GROUPS.brush,
-    [SCOPES.brushCrops],
-    [{ key: 'd', mod: true }]
-  ],
   [IDS.escape, GROUPS.plan, [SCOPES.escape], [{ key: 'Escape' }]]
 ];
 

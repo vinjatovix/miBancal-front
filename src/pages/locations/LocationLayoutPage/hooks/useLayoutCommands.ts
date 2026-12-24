@@ -17,7 +17,8 @@ import {
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import {
   areToolsLocked,
-  isGestureInProgress
+  isGestureInProgress,
+  isPatternLocked
 } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import { useInteractionEscape } from './interaction/useInteractionCancel';
@@ -139,10 +140,8 @@ function selectionCommands(
 ) {
   const { retirement } = placement;
   const { transplant } = viewSurfaces;
-  const isDisabled = isLocked || placement.selectedCropCount === 0;
-  const isBarBlocked = isDisabled || !isBarVisible;
-  const isDuplicateBlocked = placement.duplicateBlockedReason !== undefined;
-  const duplicate = () => placement.duplicateSelectedCrops();
+  const isBarBlocked =
+    isLocked || !isBarVisible || placement.selectedCropCount === 0;
   return {
     [IDS.createReminder]: command(
       selectionReminder.open,
@@ -157,16 +156,12 @@ function selectionCommands(
       isBarBlocked || !retirement.canRetire
     ),
     [IDS.duplicateCrops]: command(
-      duplicate,
-      isBarBlocked || isDuplicateBlocked
-    ),
-    [IDS.duplicateBrushCrops]: command(
-      duplicate,
-      isDisabled || isDuplicateBlocked
+      () => placement.duplicateSelectedCrops(),
+      isBarBlocked
     ),
     [IDS.deleteCrops]: command(
       () => placement.deleteSelectedCrops(),
-      isDisabled
+      isBarBlocked
     )
   };
 }
@@ -179,11 +174,10 @@ function toolCommands(
 ) {
   const tool = (mode: PlantingToolMode) =>
     command(() => placement.setToolMode(mode), isLocked);
+  const isPatternBlocked =
+    isLocked || isPatternLocked(interaction.state) || !isPatternBarVisible;
   const pattern = (type: BrushPatternType) =>
-    command(
-      () => placement.setBrushPattern(type),
-      isLocked || !isPatternBarVisible
-    );
+    command(() => placement.setBrushPattern(type), isPatternBlocked);
   const chooseIndividualBrush = () => {
     cancelPendingPresses();
     interaction.dispatch({
@@ -237,7 +231,6 @@ export function useLayoutCommands(
     cancelPendingPresses: params.cancelPendingPresses,
     placeMany: editor.placeMany,
     escapeTransplant: viewSurfaces.transplant.escape,
-    endPlacement: viewSurfaces.unplaced.cancel,
     deselectItem: editor.deselectBed
   });
   const surfaceInput = sowingSurfaceInputFor({

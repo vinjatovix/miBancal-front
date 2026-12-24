@@ -45,7 +45,6 @@ export interface LayoutPlantingHistory {
   readonly addCrops: (
     inputs: readonly LayoutCreateInput[]
   ) => readonly string[];
-  readonly moveCrop: (id: string, position: Coordinates) => void;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly moveHole: (moves: readonly CropMoveInput[]) => void;
   readonly placeUnplaced: (placements: readonly UnplacedPlacement[]) => void;
@@ -116,15 +115,6 @@ export function useLayoutPlantingHistory(
     useLayoutEditHistory({
       onRevert
     });
-
-  const moveCrop = useCallback(
-    (id: string, position: Coordinates): void => {
-      const [record] = cropMoveRecords([{ id, position }], findCrop);
-      draftMoveCrop(id, position);
-      if (record) push({ type: 'move-crop', ...record });
-    },
-    [draftMoveCrop, findCrop, push]
-  );
 
   const moveCrops = useCallback(
     (moves: readonly CropMoveInput[]): void => {
@@ -209,7 +199,6 @@ export function useLayoutPlantingHistory(
     () => ({
       addCrop,
       addCrops,
-      moveCrop,
       moveCrops,
       moveHole,
       placeUnplaced,
@@ -225,7 +214,6 @@ export function useLayoutPlantingHistory(
     [
       addCrop,
       addCrops,
-      moveCrop,
       moveCrops,
       moveHole,
       placeUnplaced,

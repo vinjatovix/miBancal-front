@@ -48,36 +48,17 @@ describe('useLayoutSelectedCropsState with unplaced crops', () => {
     expect(result.current.selectedCrops.map((c) => c.id)).toEqual(['p1']);
   });
 
-  it('joins placed and unplaced crops in the action crops', () => {
-    const { result } = renderState(['u1', 'p1']);
-
-    expect(result.current.actionCrops.map((c) => c.id)).toEqual(['p1', 'u1']);
-  });
-
-  it('changes the status of every action crop', () => {
+  it('changes the status of the placed crops only', () => {
     const { result, changeCropsStatus } = renderState(['u1', 'p1']);
 
     act(() => result.current.changeSelectedCropsStatus('dead'));
 
-    expect(changeCropsStatus).toHaveBeenCalledWith(['p1', 'u1'], 'dead');
+    expect(changeCropsStatus).toHaveBeenCalledWith(['p1'], 'dead');
   });
 
-  it('gives the action crops to the retirement', () => {
+  it('gives no unplaced crop to the retirement', () => {
     const { result } = renderState(['u1']);
 
-    expect(result.current.retirement.plan).toEqual(
-      expect.objectContaining({
-        retirable: [expect.objectContaining({ id: 'u1' })]
-      })
-    );
-  });
-
-  it('blocks the duplicate only with an unplaced crop selected', () => {
-    expect(renderState(['u1']).result.current.duplicateBlockedReason).toBe(
-      'Coloca los cultivos sin sitio antes de duplicarlos'
-    );
-    expect(
-      renderState(['p1']).result.current.duplicateBlockedReason
-    ).toBeUndefined();
+    expect(result.current.retirement.canRetire).toBe(false);
   });
 });

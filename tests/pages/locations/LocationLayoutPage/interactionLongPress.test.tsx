@@ -12,6 +12,7 @@ import {
   pepperCrop,
   placementPreviews,
   restoreLayoutPage,
+  savePlantingButton,
   showCatalog,
   stubLayoutPage,
   tapAt
@@ -94,7 +95,7 @@ describe('LocationLayoutPage - long press interrupted by a mode change', () => {
     expect(groundBed().innerHTML).toContain('rotate(90)');
   });
 
-  it('does not drag a pressed crop behind the confirmation', async () => {
+  it('neither drags a pressed crop nor sows behind the confirmation', async () => {
     const { user } = await openInteractionPage();
     await showCatalog(user);
     await user.click(namedButton('Sembrar Albahaca'));
@@ -107,5 +108,6 @@ describe('LocationLayoutPage - long press interrupted by a mode change', () => {
     moveTo({ x: 80, y: 50 }, pepperCrop());
 
     expect(placementPreviews()).toHaveLength(0);
+    expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
   });
 });

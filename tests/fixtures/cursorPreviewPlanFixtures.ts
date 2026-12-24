@@ -91,8 +91,8 @@ export function input(
   };
 }
 
-export function hoverAt(x: number, y: number, isOverCrop = false) {
-  return { hover: { global: { x, y }, isOverCrop } };
+export function hoverAt(x: number, y: number) {
+  return { hover: { global: { x, y } } };
 }
 
 export function brushOn(

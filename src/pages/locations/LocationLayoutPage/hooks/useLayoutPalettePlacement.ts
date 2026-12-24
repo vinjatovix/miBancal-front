@@ -12,11 +12,7 @@ import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection'
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import type { LayoutCreateInput } from '../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  chosenPlantOf,
-  draggedPlantOf,
-  showsDropPreview
-} from './interaction/interactionView';
+import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
 import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import {
@@ -174,8 +170,7 @@ export function useLayoutPalettePlacement({
     activePlant,
     activePlantId: activePlant?.id ?? null,
     activePlantName: activePlant?.identity.name.primary ?? null,
-    preview: showsDropPreview(state) ? preview : null,
-    setPreview,
+    preview: draggedPlantOf(state) ? preview : null,
     selectPalettePlant: (p: PlantListItem) => {
       knownPlants.current.set(p.id, p);
       dispatch({ type: INTERACTION_EVENTS.plantChosen, plant: p });

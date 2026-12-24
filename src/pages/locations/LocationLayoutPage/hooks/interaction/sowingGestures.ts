@@ -1,8 +1,9 @@
 import { LAYOUT_MODES } from '../../../../../components/beds/layout/utils/layoutTypes';
 import { PLANTING_TOOLS } from '../../../../../types/PlantInstance/brushSelectionTypes';
+import type { Coordinates } from '../../../../../types/PlantInstance/PlantInstance';
 import {
-  type CropDragGesture,
   type SowingGesture,
+  type UnplacedStrokeGesture,
   SOWING_GESTURES
 } from './gestureTypes';
 import {
@@ -19,13 +20,15 @@ import {
 import { gestureOf, isToolWork, restingWork, withoutIds } from './sowingWork';
 import { withWork } from './sowingTransitions';
 
-function withCropDrag(work: ToolWork, gesture: CropDragGesture): SowingWork {
-  switch (work.kind) {
-    case PLANTING_TOOLS.select:
-      return work;
-    case PLANTING_TOOLS.brush:
-      return { kind: work.kind, plant: work.plant, gesture };
-  }
+function withUnplacedStroke(
+  work: ToolWork,
+  gesture: UnplacedStrokeGesture
+): SowingWork {
+  const isReady =
+    work.kind === PLANTING_TOOLS.brush &&
+    work.plant === null &&
+    work.gesture === null;
+  return isReady ? { kind: work.kind, plant: null, gesture } : work;
 }
 
 function startedWork(
@@ -38,8 +41,8 @@ function startedWork(
       : work;
   }
   const { gesture } = event;
-  if (gesture.kind === SOWING_GESTURES.cropDrag) {
-    return withCropDrag(work, gesture);
+  if (gesture.kind === SOWING_GESTURES.unplacedStroke) {
+    return withUnplacedStroke(work, gesture);
   }
   return work.kind === PLANTING_TOOLS.select ? { ...work, gesture } : work;
 }
@@ -58,6 +61,15 @@ function movedStroke(
         gesture: { ...gesture, current: event.current }
       }
     : work;
+}
+
+function movedUnplacedStroke(work: ToolWork, current: Coordinates): SowingWork {
+  if (work.gesture?.kind !== SOWING_GESTURES.unplacedStroke) return work;
+  return {
+    kind: PLANTING_TOOLS.brush,
+    plant: null,
+    gesture: { ...work.gesture, current }
+  };
 }
 
 function movedSelection(
@@ -82,9 +94,15 @@ function movedSelection(
 }
 
 function movedWork(work: ToolWork, event: SowingGestureMovedEvent): SowingWork {
-  return event.kind === SOWING_GESTURES.stroke
-    ? movedStroke(work, event)
-    : movedSelection(work, event);
+  switch (event.kind) {
+    case SOWING_GESTURES.stroke:
+      return movedStroke(work, event);
+    case SOWING_GESTURES.unplacedStroke:
+      return movedUnplacedStroke(work, event.current);
+    case SOWING_GESTURES.marquee:
+    case SOWING_GESTURES.groupDrag:
+      return movedSelection(work, event);
+  }
 }
 
 function endedWork(work: ToolWork): SowingWork {
@@ -118,9 +136,9 @@ function selectionBefore(
   gesture: SowingGesture,
   selectedCropIds: ReadonlySet<string>
 ): ReadonlySet<string> {
-  return gesture.kind === SOWING_GESTURES.stroke
-    ? selectedCropIds
-    : gesture.previousSelection;
+  return 'previousSelection' in gesture
+    ? gesture.previousSelection
+    : selectedCropIds;
 }
 
 function withoutGesture(
@@ -163,9 +181,8 @@ function losesGesture(
       return false;
     case SOWING_GESTURES.marquee:
       return hasAny(gesture.previousSelection, cropIds);
-    case SOWING_GESTURES.cropDrag:
-      return cropIds.has(gesture.cropId);
     case SOWING_GESTURES.groupDrag:
+    case SOWING_GESTURES.unplacedStroke:
       return hasAny(gesture.cropIds, cropIds);
   }
 }
@@ -174,17 +191,11 @@ function withoutLostPreviousCrops(
   { work }: PlantsActivity,
   cropIds: ReadonlySet<string>
 ): SowingWork {
-  if (!isToolWork(work) || !work.gesture) return work;
-  if (!('previousSelection' in work.gesture)) return work;
+  if (work.kind !== PLANTING_TOOLS.select || !work.gesture) return work;
   const { previousSelection } = work.gesture;
   if (!hasAny(previousSelection, cropIds)) return work;
   const kept = withoutIds(previousSelection, cropIds);
-  switch (work.kind) {
-    case PLANTING_TOOLS.select:
-      return { ...work, gesture: { ...work.gesture, previousSelection: kept } };
-    case PLANTING_TOOLS.brush:
-      return withCropDrag(work, { ...work.gesture, previousSelection: kept });
-  }
+  return { ...work, gesture: { ...work.gesture, previousSelection: kept } };
 }
 
 export function withoutLostGesture(
@@ -197,9 +208,6 @@ export function withoutLostGesture(
     const work = withoutLostPreviousCrops(activity, lost.cropIds);
     return work === activity.work ? activity : { ...activity, work };
   }
-  const selection =
-    gesture.kind === SOWING_GESTURES.cropDrag
-      ? activity.selectedCropIds
-      : selectionBefore(gesture, activity.selectedCropIds);
+  const selection = selectionBefore(gesture, activity.selectedCropIds);
   return withoutGesture(activity, selection);
 }

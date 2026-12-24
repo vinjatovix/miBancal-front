@@ -98,19 +98,22 @@ describe('LocationLayoutPage - pointer response during a task', () => {
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
   });
 
-  it('places the crop only on its bed', async () => {
+  it('places the marked crop only on its bed', async () => {
     const { user } = await openInteractionPage();
-    await user.click(namedButton('Colocar Albahaca'));
+    await user.click(namedButton('Seleccionar Albahaca'));
     expect(isTransparent(associationLine())).toBe(true);
-    expect(placementPreviews()).toHaveLength(1);
 
     tapAt({ x: 50, y: 50 }, pepperCrop());
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
 
     tapAt({ x: 280, y: 80 });
     expect(savePlantingButton()).toBeDisabled();
-    expect(namedButton('Colocar Albahaca')).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton('Seleccionar Albahaca')).toHaveAttribute(
+      PRESSED,
+      'true'
+    );
 
+    tapAt(FREE_POINT);
     tapAt(FREE_POINT);
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');
   });
@@ -122,7 +125,6 @@ describe('LocationLayoutPage - pointer response during a task', () => {
 
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: MODE_NAMES.read })).toBeDisabled();
-    expect(namedButton('Colocar Albahaca')).toBeDisabled();
     expect(transplantBar()).toBeNull();
     expect(distributedCrops()).toHaveLength(0);
   });

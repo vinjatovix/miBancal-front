@@ -103,6 +103,7 @@ export function reduceInteraction(
     case INTERACTION_EVENTS.plantChosen:
     case INTERACTION_EVENTS.plantReleased:
     case INTERACTION_EVENTS.cropsSelected:
+    case INTERACTION_EVENTS.unplacedCropsMarked:
       return reduceSowing(state, event);
     case INTERACTION_EVENTS.sowingGestureStarted:
     case INTERACTION_EVENTS.sowingGestureMoved:
@@ -110,8 +111,6 @@ export function reduceInteraction(
       return reduceSowingGesture(state, event);
     case INTERACTION_EVENTS.catalogDragStarted:
     case INTERACTION_EVENTS.catalogDragEnded:
-    case INTERACTION_EVENTS.placeOneStarted:
-    case INTERACTION_EVENTS.placementEnded:
     case INTERACTION_EVENTS.transplantStageChanged:
     case INTERACTION_EVENTS.transplantClosed:
       return reduceTask(state, event);

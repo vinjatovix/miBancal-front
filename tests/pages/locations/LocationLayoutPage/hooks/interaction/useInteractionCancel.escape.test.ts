@@ -9,8 +9,7 @@ import {
   chosenPlantOf,
   isGestureInProgress,
   itemGestureOf,
-  selectedCropIdsOf,
-  sowingGestureOf
+  selectedCropIdsOf
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import {
   INTERACTION_EVENTS,
@@ -21,7 +20,6 @@ import { useLayoutInteraction } from '../../../../../../src/pages/locations/Loca
 import { useLayoutBrushPlacement } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutBrushPlacement';
 import { useLayoutEditor } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
 import { TRANSPLANT_PHASES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
-import { useLayoutSingleCropDrag } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutSingleCropDrag';
 import {
   getLocationLayout,
   updateLocationLayout
@@ -29,7 +27,6 @@ import {
 import { ApiError } from '../../../../../../src/shared/errors/ApiError';
 import {
   buildBrushState,
-  buildPlaceOneState,
   buildPositionState,
   buildStrokeState,
   buildTransplantState
@@ -66,8 +63,7 @@ const layout = buildLocationLayout({
 
 const plant = buildPlantListItem();
 const actions = {
-  escapeTransplant: vi.fn(),
-  endPlacement: vi.fn()
+  escapeTransplant: vi.fn()
 };
 
 function setUp(initialState: LayoutInteractionState = buildPositionState()) {
@@ -75,7 +71,6 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
     () => {
       const interaction = useLayoutInteraction(initialState);
       const editor = useLayoutEditor('loc-1', '"1"', layout, interaction);
-      const [selected] = editor.placedBeds;
       const brush = useLayoutBrushPlacement({
         isEnabled: true,
         beds: editor.placedBeds,
@@ -88,32 +83,15 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
         addCrops: vi.fn(),
         interaction
       });
-      const cropDrag = useLayoutSingleCropDrag({
-        bedsById: new Map([[selected.id, selected]]),
-        cropsByBed: new Map(),
-        evaluateStored: vi.fn(),
-        moveCrop: vi.fn(),
-        setPreview: vi.fn(),
-        onSelectSingleCrop: (cropId) =>
-          interaction.dispatch({
-            type: INTERACTION_EVENTS.cropsSelected,
-            ids: new Set([cropId])
-          }),
-        onAnnounceError: vi.fn(),
-        interaction
-      });
       const escape = useInteractionEscape({
         interaction,
         isSaving: false,
-        cancelPendingPresses: () => {
-          editor.cancelBedPress();
-          cropDrag.resetCropDrag();
-        },
+        cancelPendingPresses: editor.cancelBedPress,
         placeMany: editor.placeMany,
         deselectItem: editor.deselectBed,
         ...actions
       });
-      return { interaction, editor, brush, cropDrag, escape };
+      return { interaction, editor, brush, escape };
     },
     { wrapper: createProvidersWrapper(createTestQueryClient()) }
   );
@@ -299,21 +277,6 @@ describe('Escape during an item gesture', () => {
 });
 
 describe('Escape while sowing', () => {
-  it('restores the selection from before a crop drag', () => {
-    const previous = new Set(['crop-9']);
-    const { result, escape, state } = setUp(
-      buildBrushState({ plant, selectedCropIds: previous })
-    );
-    act(() => result.current.cropDrag.beginCropDrag('crop-1', BED_ID));
-    expect(selectedCropIdsOf(state())).toEqual(new Set(['crop-1']));
-
-    escape();
-
-    expect(sowingGestureOf(state())).toBeNull();
-    expect(selectedCropIdsOf(state())).toEqual(previous);
-    expect(chosenPlantOf(state())).toBe(plant);
-  });
-
   it('cancels the stroke', () => {
     const { result, escape } = setUp(buildBrushState({ plant }));
     act(() => result.current.brush.handlePointerDown({ x: 110, y: 110 }));
@@ -343,10 +306,7 @@ describe('Escape while sowing', () => {
     expect(selectedCropIdsOf(state()).size).toBe(0);
   });
 
-  it('leaves the tasks to their owners', () => {
-    setUp(buildPlaceOneState()).escape();
-    expect(actions.endPlacement).toHaveBeenCalledOnce();
-
+  it('leaves the transplant to its owner', () => {
     setUp(
       buildTransplantState({ stage: TRANSPLANT_STAGES.placing() })
     ).escape();

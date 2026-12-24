@@ -14,16 +14,15 @@ import {
   buildBedRotationState,
   buildBrushState,
   buildCatalogDragState,
-  buildCropDragState,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
-  buildPlaceOneState,
   buildPositionState,
   buildReadState,
   buildSelectState,
   buildStrokeState,
-  buildTransplantState
+  buildTransplantState,
+  buildUnplacedStrokeState
 } from '../../../../fixtures/layoutInteractionFixtures';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import {
@@ -94,13 +93,8 @@ const STATES: readonly Row[] = [
     [...SOWING, SCOPES.brushPatterns, SCOPES.brushCrops]
   ],
   ['drawing a stroke', buildStrokeState({ selectedCropIds }), SOWING_GESTURE],
-  [
-    'dragging a crop with the brush',
-    buildCropDragState({ selectedCropIds }),
-    SOWING_GESTURE
-  ],
   ['dragging from the catalog', buildCatalogDragState(), []],
-  ['placing one crop', buildPlaceOneState({ selectedCropIds }), AT_REST],
+  ['placing marked crops', buildUnplacedStrokeState(), SOWING_GESTURE],
   ['choosing a transplant', buildTransplantState(), []],
   [
     'placing a transplant',

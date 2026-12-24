@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { resolveShortcut } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import {
+  isReservedKey,
+  resolveShortcut
+} from '../../../../components/beds/layout/shortcuts/shortcutMatching';
 import {
   LAYOUT_SHORTCUT_IDS as IDS,
   SHORTCUT_SCOPES,
@@ -121,7 +124,9 @@ export function useLayoutKeyboardShortcuts(
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isBehindDialogRef.current || isEditableElement(event.target)) return;
-      const shortcut = resolveShortcut(event, scopesOf(configRef.current));
+      const scopes = scopesOf(configRef.current);
+      if (isReservedKey(event, scopes)) event.preventDefault();
+      const shortcut = resolveShortcut(event, scopes);
       const active = shortcut && commandsOf(configRef.current)[shortcut.id];
       if (!active) return;
       event.preventDefault();

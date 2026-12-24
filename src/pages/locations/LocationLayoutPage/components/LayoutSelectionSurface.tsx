@@ -80,7 +80,7 @@ export default function LayoutSelectionSurface({
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
           disabled={placement.isSaving || locked}
-          selectedCrops={placement.actionCrops.map((crop) => ({
+          selectedCrops={placement.selectedCrops.map((crop) => ({
             name: crop.commonName,
             status: crop.growthStatus
           }))}
@@ -89,7 +89,6 @@ export default function LayoutSelectionSurface({
           canRetire={placement.retirement.canRetire}
           onCreateReminder={selectionReminder.open}
           reminderBlockedReason={reminderBlockedReason}
-          duplicateBlockedReason={placement.duplicateBlockedReason}
           onTransplant={transplant?.open}
           transplantBlockedReason={transplantBlockedReason(transplant)}
           transplantButtonRef={transplant?.transplantButtonRef}

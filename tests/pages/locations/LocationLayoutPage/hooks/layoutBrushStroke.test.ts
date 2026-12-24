@@ -90,6 +90,20 @@ describe('evaluateStroke', () => {
     expect(result.candidates[0]?.omissionReason).toBe('collision');
   });
 
+  it.each([
+    ['inside', 51, false],
+    ['outside', 52, true]
+  ])('tells a seedbed position %s the mark of a crop', (_label, x, isValid) => {
+    const result = evaluateStroke(
+      SEEDBED,
+      cropsOf(SEEDBED.id, [cropAt(50)]),
+      [{ x, y: 50 }],
+      RADIUS
+    );
+
+    expect(result.candidates[0]?.isValid).toBe(isValid);
+  });
+
   it('ignores the crops of another bed', () => {
     const result = evaluateStroke(
       BED,

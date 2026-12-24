@@ -159,7 +159,7 @@ export default function LocationLayoutView(
   });
   const greenhouses = useGreenhouseManagement(id, layout, editor);
   const selectionReminder = useLayoutSelectionReminder({
-    selectedCrops: placement.actionCrops,
+    selectedCrops: placement.selectedCrops,
     beds: editor.placedBeds
   });
   const commands = useLayoutCommands({

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 
-import { useToast } from '../../../../shared/toast/useToast';
+import { resolveActiveBed } from './sowingSurfaces';
 import { useLayoutTransplant } from './useLayoutTransplant';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
-import { useUnplacedCropPlacement } from './useUnplacedCropPlacement';
+import { useUnplacedStroke } from './useUnplacedStroke';
 
 export function useLayoutViewSurfaces(
   editor: LayoutEditor,
@@ -12,13 +12,13 @@ export function useLayoutViewSurfaces(
   locationId: string
 ) {
   const beds = editor.placedBeds;
-  const { showErrorToast } = useToast();
-  const unplaced = useUnplacedCropPlacement({
+  const unplacedStroke = useUnplacedStroke({
     beds,
+    activeBedId: resolveActiveBed(beds, editor.selectedId)?.id ?? null,
+    pattern: placement.brushPattern,
+    markedCrops: placement.selectedUnplacedCrops,
     effectiveCropsByBed: placement.effectiveCropsByBed,
-    effectiveUnplacedByBed: placement.effectiveUnplacedByBed,
     placeUnplaced: placement.placeUnplaced,
-    onAnnounceError: (message) => showErrorToast(null, message),
     interaction: placement.interaction
   });
   const transplant = useLayoutTransplant({ placement, beds, locationId });
@@ -32,7 +32,7 @@ export function useLayoutViewSurfaces(
       ),
     [placement.effectiveUnplacedByBed]
   );
-  return { beds, unplaced, transplant, unplacedCountByBed };
+  return { beds, unplacedStroke, transplant, unplacedCountByBed };
 }
 
 export type LayoutViewSurfaces = ReturnType<typeof useLayoutViewSurfaces>;

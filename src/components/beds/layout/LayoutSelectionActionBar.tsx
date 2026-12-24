@@ -26,7 +26,6 @@ export interface LayoutSelectionActionBarProps {
   readonly canRetire?: boolean;
   readonly onCreateReminder?: () => void;
   readonly reminderBlockedReason?: string;
-  readonly duplicateBlockedReason?: string;
   readonly onTransplant?: () => void;
   readonly transplantBlockedReason?: string;
   readonly transplantButtonRef?: Ref<HTMLButtonElement>;
@@ -45,7 +44,6 @@ export default function LayoutSelectionActionBar({
   canRetire = false,
   onCreateReminder,
   reminderBlockedReason,
-  duplicateBlockedReason,
   onTransplant,
   transplantBlockedReason,
   transplantButtonRef,
@@ -132,7 +130,6 @@ export default function LayoutSelectionActionBar({
             <BlockableActionButton
               icon="content_copy"
               label={t('bed.layout.duplicate_selection')}
-              blockedReason={duplicateBlockedReason}
               disabled={disabled}
               onClick={onDuplicate}
               shortcut={LAYOUT_SHORTCUT_IDS.duplicateCrops}

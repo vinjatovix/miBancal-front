@@ -13,6 +13,7 @@ export interface HoleMarkNodeProps {
   readonly isGroupMember: boolean;
   readonly pxPerCm: number;
   readonly hitPolygon: readonly Coordinates[];
+  readonly isLocked?: boolean;
   readonly onSelectCrop: (cropId: string) => void;
   readonly onCropClick?: (
     event: MouseEvent<SVGGElement>,
@@ -24,8 +25,6 @@ export interface HoleMarkNodeProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
-  readonly onCropPointerMove: (event: PointerEvent<SVGGElement>) => void;
-  readonly onCropPointerUp: (event: PointerEvent<SVGGElement>) => void;
 }
 
 const BLOCK = 'location-placement-layer';
@@ -37,11 +36,10 @@ export default function HoleMarkNode({
   isGroupMember,
   pxPerCm,
   hitPolygon,
+  isLocked = false,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown,
-  onCropPointerMove,
-  onCropPointerUp
+  onCropPointerDown
 }: HoleMarkNodeProps): JSX.Element {
   const firstCrop = mark.crops[0];
   const firstCropId = firstCrop.id;
@@ -81,8 +79,10 @@ export default function HoleMarkNode({
       tabIndex={0}
       aria-label={label}
       aria-pressed={isSelected}
+      aria-disabled={isLocked || undefined}
       onClick={(event) => {
         event.stopPropagation();
+        if (isLocked) return;
         if (onCropClick) {
           onCropClick(event, firstCropId, bedId);
         } else {
@@ -90,6 +90,7 @@ export default function HoleMarkNode({
         }
       }}
       onKeyDown={(event: KeyboardEvent<SVGGElement>) => {
+        if (isLocked) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           event.stopPropagation();
@@ -97,8 +98,6 @@ export default function HoleMarkNode({
         }
       }}
       onPointerDown={(event) => onCropPointerDown(firstCropId, bedId, event)}
-      onPointerMove={onCropPointerMove}
-      onPointerUp={onCropPointerUp}
     >
       <HoleMarkGlyph
         count={mark.count}

@@ -175,27 +175,6 @@ describe('LayoutSelectionActionBar', () => {
   });
 });
 
-describe('LayoutSelectionActionBar duplicate blocked by unplaced crops', () => {
-  const REASON = 'Coloca los cultivos sin sitio antes de duplicarlos';
-
-  it('marks the duplicate button blocked with its reason', () => {
-    renderBar({ duplicateBlockedReason: REASON });
-
-    const button = screen.getByRole('button', { name: /^Duplicar/ });
-    expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAccessibleDescription(REASON);
-  });
-
-  it('does not duplicate on a blocked click', async () => {
-    const user = userEvent.setup();
-    const props = renderBar({ duplicateBlockedReason: REASON });
-
-    await user.click(screen.getByRole('button', { name: /^Duplicar/ }));
-
-    expect(props.onDuplicate).not.toHaveBeenCalled();
-  });
-});
-
 describe('LayoutSelectionActionBar transplant button', () => {
   const REASON = 'Guarda o descarta los cambios antes de trasplantar';
 

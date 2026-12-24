@@ -8,7 +8,8 @@ import * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTyp
 import type { I18nKey } from '../../../../i18n/core/types';
 import {
   areModesLocked,
-  areToolsLocked
+  areToolsLocked,
+  isPatternLocked
 } from '../hooks/interaction/interactionView';
 import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
@@ -201,7 +202,7 @@ export default function LocationLayoutTopStack({
         <LayoutBrushPatternBar
           activePattern={placement.brushPattern}
           onSelectPattern={placement.setBrushPattern}
-          disabled={placement.isSaving || toolsLocked}
+          disabled={placement.isSaving || isPatternLocked(interaction?.state)}
           isMobile={isMobile}
         />
       )}

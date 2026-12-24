@@ -9,18 +9,12 @@ export function useStoredPlacementEvaluation(
   cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>
 ) {
   return useCallback(
-    (
-      bed: ResolvedBed,
-      stored: Coordinates,
-      vitalRadius: number,
-      ignoreCropId?: string
-    ) =>
+    (bed: ResolvedBed, stored: Coordinates, vitalRadius: number) =>
       evaluateStoredPlacement(
         bed,
         stored,
         vitalRadius,
-        cropsByBed.get(bed.id) ?? [],
-        ignoreCropId
+        cropsByBed.get(bed.id) ?? []
       ),
     [cropsByBed]
   );
