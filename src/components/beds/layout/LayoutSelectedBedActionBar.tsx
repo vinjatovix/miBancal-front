@@ -3,6 +3,7 @@ import { useId, type JSX } from 'react';
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { BedAction } from './bedActionItems';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
 import { ITEM_KINDS, type ItemKind } from './utils/layoutTypes';
 
 import './layoutSelectedBedActionBar.css';
@@ -31,6 +32,7 @@ function ActionButton({
         onClick={action.onSelect}
         aria-label={action.label}
         aria-describedby={action.disabledReason ? reasonId : undefined}
+        aria-keyshortcuts={action.shortcut && ariaKeyShortcuts(action.shortcut)}
         title={action.disabledReason ?? action.label}
       >
         {action.icon}

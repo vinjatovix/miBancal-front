@@ -1,5 +1,8 @@
 import type { JSX, RefObject } from 'react';
 
+import ShortcutKey from '../../../../components/beds/layout/shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
 import SnapToggle from '../../../../components/beds/layout/SnapToggle';
 import PlantingToolSelector from '../../../../components/beds/visualizer/PlantingToolSelector';
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -122,6 +125,7 @@ export default function LocationLayoutTopBar({
                 size="sm"
                 icon="save"
                 onClick={onSavePlanting}
+                aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
                 disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {resolveSavePlantingLabel(
@@ -129,6 +133,7 @@ export default function LocationLayoutTopBar({
                   hasPlantingChanges,
                   pendingPlantingCount
                 )}
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
               </Button>
             </div>
           )}
@@ -147,11 +152,13 @@ export default function LocationLayoutTopBar({
                 size="sm"
                 icon="save"
                 onClick={onSavePosition}
+                aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
                 disabled={!hasPositionChanges || isSavingPosition}
               >
                 {isSavingPosition
                   ? t('bed.layout.saving')
                   : t('bed.layout.save')}
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
               </Button>
             </div>
           )}

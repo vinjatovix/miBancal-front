@@ -788,6 +788,7 @@ completa:
 > - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
+> - **Pendiente**: 9 (barras del plano en ventanas pequeñas).
 
 | It. | Título                                | Estado    | Especificaciones / Evidencia                                                                                                                            |
 | --- | ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -799,6 +800,7 @@ completa:
 | 6   | Rotación de cultivos (6a, 6b y 6c)    | Parcial   | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
 | 7   | Plano con número fijo de peticiones   | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 | 8   | Alta múltiple de espacios de cultivo  | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
+| 9   | Barras del plano en ventanas pequeñas | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
 
 ## Objetivo final
 
@@ -1224,6 +1226,21 @@ con el nombre escrito y el resto «<nombre> N». Tras crear, el plano se recarga
 los espacios aparecen donde decida la aclaración: en la bandeja de sin colocar o colocados solos
 en el plano sin solaparse, como las copias al duplicar. El formulario de «Invernadero» no cambia.
 ```
+
+## Iteración 9: Barras del plano en ventanas pequeñas
+
+- **Estado (2026-12-24)**: pendiente. Surge en la spec 087, al mostrar las teclas en los botones.
+- **Valor entregado**: se puede sembrar con ratón en una ventana estrecha sin ensancharla.
+- **Situación de partida**: con ratón, cada botón con atajo muestra su tecla y las barras pasan a
+  varias líneas. En el modo Sembrar a 400×800 px, las barras y los controles flotantes tapan casi
+  todo el plano. A 320×640 px no se puede abrir la ayuda. A 560 px o más el plano se ve. En táctil
+  no se muestran teclas y no hay cambio.
+- **Definition of Done**:
+  - Entre 320 y 560 px con ratón, el plano se ve y se puede sembrar en los tres modos.
+  - Todos los botones, también el de la ayuda, se pueden pulsar.
+  - Queda decidido en `/speckit.clarify` si las teclas se siguen mostrando a esos anchos.
+  - El diseño táctil no cambia y CI está en verde.
+- **Dependencias**: spec 087.
 
 ---
 
