@@ -54,6 +54,7 @@ vi.mock('../../../../../../src/services/locations.service', () => ({
 
 const BED_ID = 'bed-1';
 const GREENHOUSE_ID = 'house-1';
+const LONG_PRESS_MS = 300;
 
 const layout = buildLocationLayout({
   placedBeds: [
@@ -291,7 +292,7 @@ describe('Escape during an item gesture', () => {
     act(() => result.current.editor.beginBedDrag(BED_ID, POINTER_KINDS.touch));
 
     escape();
-    act(() => vi.runAllTimers());
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
 
     expect(itemGestureOf(state())).toBeNull();
   });

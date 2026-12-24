@@ -21,6 +21,7 @@ import {
   validateRequest,
   validateSchema
 } from './openApiContract';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 vi.mock('../../src/services/families.service', () => ({
   getFamilyList: vi.fn(() => Promise.resolve([]))
@@ -44,9 +45,7 @@ function expected(query: string): string {
   return `${API_URL}/api/v1/plants?${query}&${LIST_FIELDS}`;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('plant list requests conform to contract', () => {
   it.each([

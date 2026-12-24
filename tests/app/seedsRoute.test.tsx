@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { routes } from '../../src/app/router';
 import { t } from '../../src/i18n/core/t';
@@ -17,6 +17,7 @@ import {
 } from '../fixtures/auth/authFixtures';
 import { createTestQueryClient } from '../test-utils/createTestQueryClient';
 import { stubFetchOk } from '../test-utils/stubFetch';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -42,7 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  unmountAndRestoreGlobals();
   clearStoredToken();
 });
 

@@ -35,6 +35,8 @@ export const TOOL_NAMES = {
   brush: /^Brochas de siembra/
 } as const;
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 const ROUTE = '/locations/loc-1/layout';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -42,6 +44,14 @@ type User = ReturnType<typeof userEvent.setup>;
 interface CanvasPoint {
   readonly x: number;
   readonly y: number;
+}
+
+function stubReducedMotion(): void {
+  const matchMedia = window.matchMedia;
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const list = matchMedia(query);
+    return query === REDUCED_MOTION_QUERY ? { ...list, matches: true } : list;
+  });
 }
 
 export function stubLayoutPage(): void {
@@ -53,6 +63,7 @@ export function stubLayoutPage(): void {
   vi.mocked(getPlantRelationsForPlants).mockResolvedValue([]);
   stubPointerCapture();
   stubIdentityCanvasGeometry();
+  stubReducedMotion();
 }
 
 export function restoreLayoutPage(): void {

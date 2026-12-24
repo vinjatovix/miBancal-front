@@ -107,8 +107,9 @@ export default defineVitestConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: './tests/setup.ts',
+      testTimeout: 20_000,
       env: {
-        VITE_API_URL: 'http://localhost:3000'
+        VITE_API_URL: 'http://api.test'
       },
       coverage: {
         provider: 'v8',

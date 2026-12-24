@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { routes } from '../../src/app/router';
 import { t } from '../../src/i18n/core/t';
@@ -24,6 +24,7 @@ import {
   stubFetchByRequest,
   stubFetchOk
 } from '../test-utils/stubFetch';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 const EMPTY_PAGE = {
   data: [],
@@ -68,7 +69,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  unmountAndRestoreGlobals();
   clearStoredToken();
 });
 

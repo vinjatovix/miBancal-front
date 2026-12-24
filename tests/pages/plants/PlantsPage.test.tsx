@@ -13,6 +13,10 @@ vi.mock('../../../src/shared/hooks/useMediaQuery', () => ({
   default: () => isMobile
 }));
 
+vi.mock('../../../src/services/families.service', () => ({
+  getFamilyList: vi.fn(() => Promise.resolve([]))
+}));
+
 vi.mock('../../../src/pages/plants/hooks/usePlants', () => ({
   usePlants: () => ({
     query: {
