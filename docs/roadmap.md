@@ -57,6 +57,7 @@ Revisado contra el código real, los tests de contrato y las 55 especificaciones
 | 20  | Fotografías adaptadas al tema oscuro       | Pendiente | Descartada de la spec 039. Sin atenuación de fotos en oscuro.                                                                                                                                                                          |
 | 21  | Estructura de títulos y regiones de página | Parcial   | `h1` único por página y landmarks declarados auditados en spec 039; pendiente test global estricto de jerarquía.                                                                                                                       |
 | 22  | Cumplimiento legal y acceso a documentos   | Pendiente | Borradores en `docs/legal/`; pendiente aceptación de términos, primera capa informativa, cláusula SSO y rutas públicas `/legal`, `/privacidad`, `/terminos`.                                                                           |
+| 23  | Textos legales al día con los ajustes      | Pendiente | Los Términos (§3) y la Privacidad (§7) piden escribir un correo para borrar la cuenta u obtener los datos; ya hay botones en `/settings`.                                                                                              |
 
 Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, calidad estática, accesibilidad, autenticación, administración, insumos, anomalías, PWA, ubicaciones y el diseñador interactivo de bancales.
 
@@ -733,6 +734,23 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   app. El payload de POST /api/v1/auth/register no cambia (contrato OpenAPI con
   additionalProperties: false).
   ```
+
+## Iteración 23: Textos legales al día con los ajustes de la cuenta
+
+- **Origen**: los Términos de Uso (apartado 3) dicen «Puedes solicitar la eliminación de tu cuenta
+  en cualquier momento escribiendo a hola@mibancal.app». Ya no hace falta escribir: los ajustes de
+  la cuenta (`/settings`) tienen los botones «Borrar mi cuenta» y «Descargar mis datos».
+- **Valor entregado**: quien lee los textos legales sabe que puede borrar su cuenta y descargar sus
+  datos sin ayuda de nadie.
+- **Definition of Done**:
+  - `docs/legal/terminos-de-uso.md`, apartado 3: indica que la cuenta se borra desde los ajustes,
+    con «Borrar mi cuenta», y que antes se puede descargar una copia con «Descargar mis datos».
+  - `docs/legal/politica-privacidad.md`, apartado 7: los derechos de supresión y de portabilidad
+    mencionan esos mismos botones. El correo se mantiene como vía para los demás derechos y para
+    quien no pueda entrar en su cuenta.
+  - Los nombres de los botones coinciden con los que muestra la app.
+  - Se actualiza la fecha de «Última actualización» de los documentos modificados.
+- **Dependencias**: ninguna.
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
