@@ -5,6 +5,7 @@ import type { ResolvedBed } from '../../../../components/beds/layout/utils/layou
 import { t } from '../../../../i18n/core/t';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
 import { buildDuplicationDialogProps } from '../hooks/layoutWorkspaceActions';
+import type { CropDetailsView } from '../hooks/cropDetails/cropDetailsView';
 import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
 import type { useLayoutAddPanel } from '../hooks/useLayoutAddPanel';
 import type { useLayoutBedDuplication } from '../hooks/useLayoutBedDuplication';
@@ -14,6 +15,8 @@ import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import BedPdfExportModal from './BedPdfExportModal/BedPdfExportModal';
 import LayoutAddPanel from './LayoutAddPanel';
 import LocationLayoutDialogs from './LocationLayoutDialogs';
+import UnappliedDetailsDialog from './UnappliedDetailsDialog';
+import UnappliedDetailsLeavePrompt from './UnappliedDetailsLeavePrompt';
 import LocationLayoutPlantingDialogs, {
   type LocationLayoutPlantingDialogsProps
 } from './LocationLayoutPlantingDialogs';
@@ -24,6 +27,7 @@ export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDi
   readonly editor: LayoutEditor;
   readonly selectedBed: ResolvedBed | undefined;
   readonly hasPendingPlanting: boolean;
+  readonly cropDetails: CropDetailsView;
   readonly isSaving: boolean;
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
   readonly bedDuplication: ReturnType<typeof useLayoutBedDuplication>;
@@ -44,6 +48,7 @@ export default function LocationLayoutViewDialogs({
   editor,
   selectedBed,
   hasPendingPlanting,
+  cropDetails,
   isSaving,
   bedActions,
   bedDuplication,
@@ -58,6 +63,8 @@ export default function LocationLayoutViewDialogs({
   isExportOpen,
   onCloseExport
 }: LocationLayoutViewDialogsProps): JSX.Element {
+  const { form, question } = cropDetails;
+  const hasDraftChanges = editor.dirty || hasPendingPlanting;
   return (
     <>
       <LayoutAddPanel
@@ -71,18 +78,34 @@ export default function LocationLayoutViewDialogs({
         selectedBedId={selectedBed?.id ?? null}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}
-        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
+        hasPendingChanges={(hasDraftChanges || form.hasUnapplied) && !isSaving}
         pendingPrompt={t(
           hasPendingPlanting
             ? 'bed.placement.unsaved_message'
             : 'bed.layout.discard_message'
         )}
+        renderLeavePrompt={
+          form.hasUnapplied || !hasDraftChanges
+            ? (navigation) => (
+                <UnappliedDetailsLeavePrompt
+                  cropDetails={cropDetails}
+                  {...navigation}
+                />
+              )
+            : undefined
+        }
         onDiscardPendingChanges={transitions.discardPendingChanges}
         onUpdated={bedActions.refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}
         onCancelDiscard={transitions.cancelDiscardPosition}
         greenhouseManagement={greenhouses}
         {...bedActions.dialogProps}
+      />
+      <UnappliedDetailsDialog
+        isOpen={question.isAsking}
+        onApply={question.apply}
+        onDiscard={question.discard}
+        onClose={question.cancel}
       />
       <BedDuplicationDialog
         {...buildDuplicationDialogProps(bedDuplication.duplication)}

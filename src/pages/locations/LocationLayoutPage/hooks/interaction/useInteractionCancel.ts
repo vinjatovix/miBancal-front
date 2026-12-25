@@ -53,6 +53,7 @@ export interface UseInteractionEscapeParams {
   readonly cancelPendingPresses: () => void;
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly escapeTransplant: () => void;
+  readonly clearSelection: () => void;
   readonly deselectItem: () => void;
 }
 
@@ -68,6 +69,7 @@ export function useInteractionEscape({
   cancelPendingPresses,
   placeMany,
   escapeTransplant,
+  clearSelection,
   deselectItem
 }: UseInteractionEscapeParams): () => void {
   const { getState, dispatch } = interaction;
@@ -94,7 +96,7 @@ export function useInteractionEscape({
         escapeTransplant();
         return;
       case ESCAPE_STEPS.clearSelection:
-        dispatch({ type: INTERACTION_EVENTS.cropsSelected, ids: new Set() });
+        clearSelection();
         return;
       case ESCAPE_STEPS.releasePlant:
         dispatch({ type: INTERACTION_EVENTS.plantReleased });

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import type { BedType } from '../../../../types/Bed/Bed';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
@@ -10,6 +10,14 @@ import type {
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
+import {
+  applyCorrections,
+  applyCreatedCorrections,
+  withoutCorrections,
+  type CorrectionSide,
+  type CropCorrectionTransition
+} from './layoutPlantingDraftCorrections';
+import type { CropCorrectionState } from './useCropCorrectionState';
 import { buildNewCrops } from './layoutPlantingDraftCrops';
 import {
   applyMoves,
@@ -30,6 +38,11 @@ import {
   type StatusChanges
 } from './layoutPlantingDraftStatus';
 
+export interface PersistedChanges {
+  readonly resolvedIds: ReadonlySet<string>;
+  readonly correctedIds: ReadonlySet<string>;
+}
+
 interface LayoutMoveInput {
   readonly id: string;
   readonly position: Coordinates;
@@ -42,13 +55,19 @@ function isNewCrop(crop: UnplacedCrop): crop is NewCrop {
 interface UsePlantingDraftStateParams {
   readonly serverById: ReadonlyMap<string, UnplacedCrop>;
   readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
+  readonly correctionState: CropCorrectionState;
 }
 
 export function usePlantingDraftState({
   serverById,
-  bedsById
+  bedsById,
+  correctionState: { corrections, setCorrections }
 }: UsePlantingDraftStateParams) {
   const [created, setCreated] = useState<readonly NewCrop[]>([]);
+  const latestCreatedRef = useRef(created);
+  useLayoutEffect(() => {
+    latestCreatedRef.current = created;
+  }, [created]);
   const [moved, setMoved] = useState<ReadonlyMap<string, Coordinates>>(
     new Map()
   );
@@ -146,20 +165,41 @@ export function usePlantingDraftState({
     [serverById]
   );
 
+  const correctCrops = useCallback(
+    (
+      transitions: readonly CropCorrectionTransition[],
+      side: CorrectionSide
+    ) => {
+      const createdIds = new Set(
+        latestCreatedRef.current.map((crop) => crop.id)
+      );
+      const saved = transitions.filter(({ cropId }) => !createdIds.has(cropId));
+      setCreated((prev) => applyCreatedCorrections(prev, transitions, side));
+      setCorrections((prev) => applyCorrections(prev, saved, side));
+    },
+    [setCorrections]
+  );
+
   const discardChanges = useCallback(() => {
     setCreated([]);
     setMoved(new Map());
     setRemovals(new Map());
     setStatusChanges(new Map());
-  }, []);
+    setCorrections(new Map());
+  }, [setCorrections]);
 
-  const dropPersisted = useCallback((ids: ReadonlySet<string>) => {
-    if (ids.size === 0) return;
-    setCreated((prev) => prev.filter((crop) => !ids.has(crop.id)));
-    setMoved((prev) => new Map([...prev].filter(([id]) => !ids.has(id))));
-    setRemovals((prev) => withoutRemovals(prev, ids));
-    setStatusChanges((prev) => withoutStatusChanges(prev, ids));
-  }, []);
+  const dropPersisted = useCallback(
+    ({ resolvedIds, correctedIds }: PersistedChanges) => {
+      setCreated((prev) => prev.filter((crop) => !resolvedIds.has(crop.id)));
+      setMoved((prev) => withoutMoves(prev, resolvedIds));
+      setRemovals((prev) => withoutRemovals(prev, resolvedIds));
+      setStatusChanges((prev) => withoutStatusChanges(prev, resolvedIds));
+      setCorrections((prev) =>
+        withoutCorrections(prev, [...resolvedIds, ...correctedIds])
+      );
+    },
+    [setCorrections]
+  );
 
   const replacePendingSeedLot = useCallback(
     (oldId: string, newId: string | null) => {
@@ -181,6 +221,7 @@ export function usePlantingDraftState({
     moved,
     removals,
     statusChanges,
+    corrections,
     addCrop,
     addCrops,
     moveCrop,
@@ -189,6 +230,7 @@ export function usePlantingDraftState({
     removeCrops,
     restoreCrops,
     setCropStatuses,
+    correctCrops,
     replacePendingSeedLot,
     discardChanges,
     dropPersisted

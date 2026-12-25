@@ -87,6 +87,11 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
         isSaving: false,
         cancelPendingPresses: editor.cancelBedPress,
         placeMany: editor.placeMany,
+        clearSelection: () =>
+          interaction.dispatch({
+            type: INTERACTION_EVENTS.cropsSelected,
+            ids: new Set()
+          }),
         deselectItem: editor.deselectBed,
         ...actions
       });

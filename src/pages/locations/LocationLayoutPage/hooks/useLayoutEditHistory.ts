@@ -8,6 +8,8 @@ import type {
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
+import type { CropCorrectionTransition } from './layoutPlantingDraftCorrections';
+
 export interface CropStatusTransition {
   readonly cropId: string;
   readonly from: CropGrowthStatus;
@@ -21,6 +23,7 @@ export const EDIT_ACTIONS = {
   removeCrop: 'remove-crop',
   placeUnplaced: 'place-unplaced',
   changeCropStatus: 'change-crop-status',
+  correctCrops: 'correct-crops',
   moveBed: 'move-bed',
   placeBed: 'place-bed',
   moveGroup: 'move-group'
@@ -59,6 +62,10 @@ export type EditAction =
   | {
       readonly type: typeof EDIT_ACTIONS.changeCropStatus;
       readonly changes: readonly CropStatusTransition[];
+    }
+  | {
+      readonly type: typeof EDIT_ACTIONS.correctCrops;
+      readonly corrections: readonly CropCorrectionTransition[];
     }
   | {
       readonly type: typeof EDIT_ACTIONS.moveBed;

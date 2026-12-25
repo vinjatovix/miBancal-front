@@ -1,4 +1,4 @@
-import { useId, type JSX } from 'react';
+import { useId, type JSX, type Ref } from 'react';
 
 import './textField.css';
 
@@ -9,6 +9,8 @@ interface TextFieldProps {
   readonly onChange: (value: string) => void;
   readonly hint?: string;
   readonly error?: string;
+  readonly disabled?: boolean;
+  readonly ref?: Ref<HTMLInputElement>;
 }
 
 export default function TextField({
@@ -17,7 +19,9 @@ export default function TextField({
   value,
   onChange,
   hint,
-  error
+  error,
+  disabled,
+  ref
 }: TextFieldProps): JSX.Element {
   const inputId = useId();
   const hintId = useId();
@@ -30,10 +34,12 @@ export default function TextField({
         {label}
       </label>
       <input
+        ref={ref}
         id={inputId}
         type={type}
         className="app-text-field__input"
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={descriptionIds.join(' ') || undefined}

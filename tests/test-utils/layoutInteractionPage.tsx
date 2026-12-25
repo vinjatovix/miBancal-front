@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 
 import LocationLayoutPage from '../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
@@ -84,11 +85,13 @@ function flushQueryNotifications(): Promise<void> {
 export async function openInteractionPage({
   layout = buildInteractionGarden(),
   mode = MODE_NAMES.plants,
-  bedId = GARDEN_IDS.ground
+  bedId = GARDEN_IDS.ground,
+  exits
 }: {
   readonly layout?: LocationLayoutResponse;
   readonly mode?: ModeName;
   readonly bedId?: string | null;
+  readonly exits?: readonly RouteObject[];
 } = {}) {
   let version = 1;
   const serve = (next: LocationLayoutResponse) =>
@@ -97,10 +100,11 @@ export async function openInteractionPage({
       etag: `"${version++}"`
     });
   serve(layout);
-  const { queryClient } = renderWithProviders(<LocationLayoutPage />, {
+  const { queryClient, router } = renderWithProviders(<LocationLayoutPage />, {
     path: '/locations/:id/layout',
     route: `${ROUTE}?${new URLSearchParams(bedId ? { bed: bedId } : {})}`,
-    initialToken: VALID_TEST_TOKEN
+    initialToken: VALID_TEST_TOKEN,
+    exits
   });
   const user = userEvent.setup();
   await goToMode(user, mode);
@@ -114,7 +118,7 @@ export async function openInteractionPage({
       await flushQueryNotifications();
     });
   };
-  return { user, refresh, queryClient };
+  return { user, refresh, queryClient, router };
 }
 
 export function namedButton(name: string | RegExp): HTMLElement {

@@ -49,11 +49,10 @@ export interface LocationLayoutTopBarProps {
 
 function resolveSavePlantingLabel(
   isSaving: boolean,
-  hasChanges: boolean,
   pendingCount: number
 ): string {
   if (isSaving) return t('bed.placement.saving');
-  if (!hasChanges) return t('bed.placement.save_changes');
+  if (pendingCount === 0) return t('bed.placement.save_changes');
   return t('bed.placement.save_changes_count', {
     count: String(pendingCount)
   });
@@ -130,7 +129,6 @@ export default function LocationLayoutTopBar({
               >
                 {resolveSavePlantingLabel(
                   isSavingPlacement,
-                  hasPlantingChanges,
                   pendingPlantingCount
                 )}
                 <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />

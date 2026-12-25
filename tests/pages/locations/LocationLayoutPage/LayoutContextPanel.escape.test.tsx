@@ -49,6 +49,21 @@ describe('LayoutContextPanel on Escape', () => {
     expect(onRequestClose).toHaveBeenCalledOnce();
   });
 
+  it('keeps the sheet open when Escape closes a dialog before reaching it', async () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+    window.addEventListener('keydown', () => dialog.remove(), { once: true });
+    const { user, onRequestClose } = renderPanel(true, true);
+
+    await user.keyboard('{Escape}');
+    expect(dialog).not.toBeInTheDocument();
+    expect(onRequestClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onRequestClose).toHaveBeenCalledOnce();
+  });
+
   it('keeps Tab inside the sheet', async () => {
     const { user } = renderPanel(true);
     screen.getByRole('button', { name: 'Segundo' }).focus();

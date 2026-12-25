@@ -1,3 +1,4 @@
+import { cropEnteredAt } from '../../../../shared/utils/cropEnteredAt';
 import type {
   Coordinates,
   CropGrowthStatus
@@ -8,6 +9,11 @@ import type {
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
+import type {
+  CropCorrection,
+  CropCorrections
+} from './layoutPlantingDraftCorrections';
+
 export type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
 export type UnplacedByBed = ReadonlyMap<string, readonly UnplacedCrop[]>;
 
@@ -16,6 +22,7 @@ export interface PlantingDraftOverlay {
   readonly moved: ReadonlyMap<string, Coordinates>;
   readonly removals: CropRemovals;
   readonly statusChanges: ReadonlyMap<string, CropGrowthStatus>;
+  readonly corrections: CropCorrections;
 }
 
 function overlayStatus<T extends UnplacedCrop>(
@@ -25,13 +32,42 @@ function overlayStatus<T extends UnplacedCrop>(
   return growthStatus ? { ...crop, growthStatus, hasStatusChange: true } : crop;
 }
 
+function overlayCorrection<T extends UnplacedCrop>(
+  crop: T,
+  correction: CropCorrection | undefined
+): T {
+  if (!correction) return crop;
+  const { dates, changes } = correction;
+  const sownAt = changes.sownAt ?? dates.sownAt;
+  return {
+    ...crop,
+    sownAt,
+    enteredAt: cropEnteredAt({
+      sownAt,
+      transplantedAt: dates.lastTransplantAt ?? undefined,
+      boughtSeedling:
+        dates.plantedAt === null ? undefined : { plantedAt: dates.plantedAt }
+    })
+  };
+}
+
+function overlayData<T extends UnplacedCrop>(
+  crop: T,
+  { statusChanges, corrections }: PlantingDraftOverlay
+): T {
+  return overlayCorrection(
+    overlayStatus(crop, statusChanges.get(crop.id)),
+    corrections.get(crop.id)
+  );
+}
+
 function overlayServerCrop(
   crop: CropPlacementItem,
-  position: Coordinates | undefined,
-  growthStatus: CropGrowthStatus | undefined
+  overlay: PlantingDraftOverlay
 ): CropPlacementItem {
-  const status = overlayStatus(crop, growthStatus);
-  return position ? { ...status, position, hasMoved: true } : status;
+  const current = overlayData(crop, overlay);
+  const position = overlay.moved.get(crop.id);
+  return position ? { ...current, position, hasMoved: true } : current;
 }
 
 export function indexServerCrops(
@@ -61,8 +97,7 @@ function placedUnplacedCrops(
   return [...unplacedByBed.values()].flat().flatMap((crop) => {
     const position = overlay.moved.get(crop.id);
     if (!position || overlay.removals.has(crop.id)) return [];
-    const status = overlay.statusChanges.get(crop.id);
-    return [{ ...overlayStatus(crop, status), position, hasMoved: true }];
+    return [{ ...overlayData(crop, overlay), position, hasMoved: true }];
   });
 }
 
@@ -78,7 +113,7 @@ export function buildEffectiveUnplacedByBed(
           (crop) =>
             !overlay.moved.has(crop.id) && !overlay.removals.has(crop.id)
         )
-        .map((crop) => overlayStatus(crop, overlay.statusChanges.get(crop.id)))
+        .map((crop) => overlayData(crop, overlay))
     ])
   );
 }
@@ -95,13 +130,7 @@ export function buildEffectiveCropsByBed(
       bedId,
       crops
         .filter((crop) => !overlay.removals.has(crop.id))
-        .map((crop) =>
-          overlayServerCrop(
-            crop,
-            overlay.moved.get(crop.id),
-            overlay.statusChanges.get(crop.id)
-          )
-        )
+        .map((crop) => overlayServerCrop(crop, overlay))
     );
   }
   for (const crop of placedUnplacedCrops(unplacedByBed, overlay)) {

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon/Icon';
 import type { IconName } from '../Icon/iconPaths';
@@ -20,6 +20,7 @@ export interface BaseButtonProps {
 export type ButtonAsButtonProps = BaseButtonProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof BaseButtonProps> & {
     readonly to?: undefined;
+    readonly ref?: Ref<HTMLButtonElement>;
   };
 
 export type ButtonAsLinkProps = BaseButtonProps & {

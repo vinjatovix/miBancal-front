@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CropRemovalItem } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
-import { classifyLayoutSaveError } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
+import {
+  classifyLayoutSaveError,
+  LAYOUT_SAVE_RESULTS,
+  type LayoutSaveFailure
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { BatchRequestError } from '../../../../../src/shared/errors/BatchRequestError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
@@ -46,12 +50,20 @@ function removalsOf(
   return new Map([[BED_ID, items]]);
 }
 
+function classify(
+  error: unknown,
+  crops = cropsByBed,
+  removals = NO_REMOVALS
+): LayoutSaveFailure {
+  return classifyLayoutSaveError(error, crops, removals, () => undefined);
+}
+
 function classifyRemovalRejection(
   removals: readonly CropRemoval[],
   errors: Record<string, string>
 ) {
   const itemIds = removals.map((_, index) => `crop-${index}`);
-  return classifyLayoutSaveError(
+  return classify(
     inBatch(new ApiError('Validation failed', 400, errors), itemIds),
     cropsByBed,
     removalsOf(removals)
@@ -75,16 +87,16 @@ describe('classifyLayoutSaveError', () => {
     ['direct', new PreconditionFailedError()],
     ['wrapped', inBatch(new PreconditionFailedError())]
   ])('classifies a %s 412 as preconditionFailed', (_label, error) => {
-    expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual({
-      kind: 'preconditionFailed'
+    expect(classify(error)).toEqual({
+      kind: LAYOUT_SAVE_RESULTS.preconditionFailed
     });
   });
 
   it('classifies a 413 as payloadTooLarge', () => {
     const error = inBatch(new ApiError('Request body too large', 413), ['a']);
 
-    expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual({
-      kind: 'payloadTooLarge'
+    expect(classify(error)).toEqual({
+      kind: LAYOUT_SAVE_RESULTS.payloadTooLarge
     });
   });
 
@@ -93,8 +105,8 @@ describe('classifyLayoutSaveError', () => {
     ['as a non-error value', 'offline'],
     ['as another api error', inBatch(new ApiError('Server error', 500))]
   ])('classifies a failure %s as error', (_label, error) => {
-    expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual({
-      kind: 'error'
+    expect(classify(error)).toEqual({
+      kind: LAYOUT_SAVE_RESULTS.error
     });
   });
 
@@ -113,14 +125,10 @@ describe('classifyLayoutSaveError', () => {
         ['a', 'b']
       );
 
-      const result = classifyLayoutSaveError(
-        error,
-        localCropsByBed,
-        NO_REMOVALS
-      );
+      const result = classify(error, localCropsByBed, NO_REMOVALS);
 
       expect(result).toEqual({
-        kind: 'seedLotRejected',
+        kind: LAYOUT_SAVE_RESULTS.seedLotRejected,
         rejectedLotIds: ['lot-x']
       });
     });
@@ -151,14 +159,10 @@ describe('classifyLayoutSaveError', () => {
         ['c1', 'c2', 'c3']
       );
 
-      const result = classifyLayoutSaveError(
-        error,
-        localCropsByBed,
-        NO_REMOVALS
-      );
+      const result = classify(error, localCropsByBed, NO_REMOVALS);
 
       expect(result).toEqual({
-        kind: 'seedLotRejected',
+        kind: LAYOUT_SAVE_RESULTS.seedLotRejected,
         rejectedLotIds: ['lot-1', 'lot-2']
       });
     });
@@ -194,7 +198,7 @@ describe('classifyLayoutSaveError', () => {
       'classifies the rejected not_germinated reason of %s as removalReasonRejected',
       (_label, removals, errors) => {
         expect(classifyRemovalRejection(removals, errors)).toEqual({
-          kind: 'removalReasonRejected'
+          kind: LAYOUT_SAVE_RESULTS.removalReasonRejected
         });
       }
     );
@@ -211,7 +215,7 @@ describe('classifyLayoutSaveError', () => {
           classifyRemovalRejection([removal, NOT_GERMINATED], {
             'items.0.reason': 'Unknown reason'
           })
-        ).toEqual({ kind: 'error' });
+        ).toEqual({ kind: LAYOUT_SAVE_RESULTS.error });
       }
     );
 
@@ -236,9 +240,11 @@ describe('classifyLayoutSaveError', () => {
         ['late-seed']
       );
 
-      const result = classifyLayoutSaveError(error, cropsByBed, removalsByBed);
+      const result = classify(error, cropsByBed, removalsByBed);
 
-      expect(result).toEqual({ kind: 'removalReasonRejected' });
+      expect(result).toEqual({
+        kind: LAYOUT_SAVE_RESULTS.removalReasonRejected
+      });
     });
 
     it.each([['items.0.position'], ['items.0.reason']])(
@@ -249,9 +255,9 @@ describe('classifyLayoutSaveError', () => {
           ['a', 'b']
         );
 
-        const result = classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS);
+        const result = classify(error);
 
-        expect(result).toEqual({ kind: 'error' });
+        expect(result).toEqual({ kind: LAYOUT_SAVE_RESULTS.error });
       }
     );
 
@@ -266,7 +272,7 @@ describe('classifyLayoutSaveError', () => {
       (key) => {
         expect(
           classifyRemovalRejection([NOT_GERMINATED], { [key]: 'Invalid value' })
-        ).toEqual({ kind: 'error' });
+        ).toEqual({ kind: LAYOUT_SAVE_RESULTS.error });
       }
     );
   });
@@ -282,11 +288,9 @@ describe('classifyLayoutSaveError', () => {
           )
         );
 
-        expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual(
-          {
-            kind: 'concurrentModification'
-          }
-        );
+        expect(classify(error)).toEqual({
+          kind: LAYOUT_SAVE_RESULTS.concurrentModification
+        });
       });
 
       it.each([
@@ -296,11 +300,9 @@ describe('classifyLayoutSaveError', () => {
       ])('classifies a 409 %s as generalConflict', (_label, errors) => {
         const error = inBatch(conflict(errors, message));
 
-        expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual(
-          {
-            kind: 'generalConflict'
-          }
-        );
+        expect(classify(error)).toEqual({
+          kind: LAYOUT_SAVE_RESULTS.generalConflict
+        });
       });
 
       it('marks the offending crop of a bounds conflict', () => {
@@ -311,22 +313,20 @@ describe('classifyLayoutSaveError', () => {
           )
         );
 
-        expect(classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)).toEqual(
-          {
-            kind: 'spatialConflict',
-            conflict: {
-              cause: 'bounds',
-              itemIndex: 1,
-              samePosition: false,
-              bedBoundsCm: { width: 120, height: 80 }
-            },
-            mark: {
-              cropId: 'b',
-              position: { x: 30, y: 20 },
-              growthStatus: 'growing'
-            }
+        expect(classify(error)).toEqual({
+          kind: LAYOUT_SAVE_RESULTS.spatialConflict,
+          conflict: {
+            cause: 'bounds',
+            itemIndex: 1,
+            samePosition: false,
+            bedBoundsCm: { width: 120, height: 80 }
+          },
+          mark: {
+            cropId: 'b',
+            position: { x: 30, y: 20 },
+            growthStatus: 'growing'
           }
-        );
+        });
       });
 
       it('marks the colliding item of an internal conflict', () => {
@@ -341,10 +341,10 @@ describe('classifyLayoutSaveError', () => {
           )
         );
 
-        const result = classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS);
+        const result = classify(error);
 
         expect(result).toMatchObject({
-          kind: 'spatialConflict',
+          kind: LAYOUT_SAVE_RESULTS.spatialConflict,
           mark: { cropId: 'b', collidingCropId: 'a' }
         });
       });
@@ -361,10 +361,8 @@ describe('classifyLayoutSaveError', () => {
           )
         );
 
-        expect(
-          classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)
-        ).toMatchObject({
-          kind: 'spatialConflict',
+        expect(classify(error)).toMatchObject({
+          kind: LAYOUT_SAVE_RESULTS.spatialConflict,
           mark: { cropId: 'a', collidingCropId: 'srv-1' }
         });
       });
@@ -386,10 +384,8 @@ describe('classifyLayoutSaveError', () => {
           conflict({ conflictType: 'bounds', itemIndex: '0' }, message)
         ]
       ])('does not mark a crop for %s', (_label, error) => {
-        expect(
-          classifyLayoutSaveError(error, cropsByBed, NO_REMOVALS)
-        ).toMatchObject({
-          kind: 'spatialConflict',
+        expect(classify(error)).toMatchObject({
+          kind: LAYOUT_SAVE_RESULTS.spatialConflict,
           mark: null
         });
       });

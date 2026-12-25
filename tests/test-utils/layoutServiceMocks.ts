@@ -44,6 +44,7 @@ export function buildPlantsServiceMock() {
 export function buildPlantInstancesServiceMock() {
   return {
     batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] }),
     batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
     batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
     transplantPlantInstances: vi.fn()

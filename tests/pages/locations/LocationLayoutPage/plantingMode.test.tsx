@@ -88,6 +88,7 @@ vi.mock(
       typeof import('../../../../src/services/plantInstances.service')
     >()),
     batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] }),
     batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
     batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
   })

@@ -16,6 +16,10 @@
   color: var(--color-fg);
 }
 
+.layout-selection-action-bar__details {
+  min-height: var(--target-min);
+}
+
 .layout-selection-action-bar__hint {
   font-family: var(--font-ui);
   font-size: 0.875rem;

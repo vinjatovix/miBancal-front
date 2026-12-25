@@ -7,6 +7,11 @@ import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutT
 import { selectedCropIdsOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { sowingToolOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import type { LayoutInteractionState } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { INTERACTION_EVENTS } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import {
+  useSowingTool,
+  type ChooseSowingTool
+} from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useSowingTool';
 import { useLayoutInteraction } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { TRANSPLANT_BLOCKS } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
 import {
@@ -78,6 +83,7 @@ export interface CommandOptions {
 
 function paramsFor(
   interaction: ReturnType<typeof useLayoutInteraction>,
+  chooseTool: ChooseSowingTool,
   options: CommandOptions
 ): UseLayoutCommandsParams {
   const { state } = interaction;
@@ -105,7 +111,15 @@ function paramsFor(
       selectedCropCount: selectedCropIdsOf(state).size,
       isSaving: options.isSavingPlanting ?? false,
       retirement: { open: calls.retire, canRetire: options.canRetire ?? true },
-      setToolMode: calls.setTool,
+      setToolMode: (...choice: Parameters<typeof chooseTool>) => {
+        calls.setTool(...choice);
+        chooseTool(...choice);
+      },
+      clearSelection: () =>
+        interaction.dispatch({
+          type: INTERACTION_EVENTS.cropsSelected,
+          ids: new Set()
+        }),
       setBrushPattern: calls.setPattern,
       duplicateSelectedCrops: calls.duplicateCrops,
       deleteSelectedCrops: calls.deleteCrops
@@ -161,9 +175,10 @@ export function commandsFor(
 ) {
   const { result } = renderHook(() => {
     const interaction = useLayoutInteraction(state);
+    const { setToolMode } = useSowingTool(interaction);
     return {
       interaction,
-      commands: useLayoutCommands(paramsFor(interaction, options))
+      commands: useLayoutCommands(paramsFor(interaction, setToolMode, options))
     };
   });
   return result;

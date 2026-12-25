@@ -2,10 +2,12 @@ import { useId, type JSX, type Ref } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import '../../../i18n/messages/transplant';
+import Button from '../../../shared/components/Button/Button';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { CropGrowthStatus } from '../../../types/PlantInstance/PlantInstance';
 import { selectedCropCountText } from '../visualizer/utils/selectedCropCountText';
 import BlockableActionButton from './BlockableActionButton';
+import { cropCountText } from './CropDetailsCard/cropCountText';
 import CropGrowthStatusControl from './CropGrowthStatusControl';
 import type { SelectedCropStatus } from './cropGrowthStatusSelection';
 import ShortcutKey from './shortcuts/ShortcutKey';
@@ -30,6 +32,44 @@ export interface LayoutSelectionActionBarProps {
   readonly transplantBlockedReason?: string;
   readonly transplantButtonRef?: Ref<HTMLButtonElement>;
   readonly barRef?: Ref<HTMLDivElement>;
+  readonly detailsToggle?: DetailsToggle;
+  readonly countButtonRef?: Ref<HTMLButtonElement>;
+}
+
+interface DetailsToggle {
+  readonly isExpanded: boolean;
+  readonly opensDialog: boolean;
+  readonly onToggle: () => void;
+}
+
+function SelectionCount({
+  count,
+  detailsToggle,
+  countButtonRef
+}: Pick<
+  LayoutSelectionActionBarProps,
+  'count' | 'detailsToggle' | 'countButtonRef'
+>): JSX.Element {
+  if (!detailsToggle) {
+    return (
+      <span className="layout-selection-action-bar__count">
+        {selectedCropCountText(count)}
+      </span>
+    );
+  }
+  return (
+    <Button
+      ref={countButtonRef}
+      size="sm"
+      className="layout-selection-action-bar__details"
+      aria-expanded={detailsToggle.isExpanded}
+      aria-haspopup={detailsToggle.opensDialog ? 'dialog' : undefined}
+      onClick={detailsToggle.onToggle}
+    >
+      {cropCountText(count)}{' '}
+      <span className="sr-only">{t('cropDetails.open_hint')}</span>
+    </Button>
+  );
 }
 
 export default function LayoutSelectionActionBar({
@@ -47,7 +87,9 @@ export default function LayoutSelectionActionBar({
   onTransplant,
   transplantBlockedReason,
   transplantButtonRef,
-  barRef
+  barRef,
+  detailsToggle,
+  countButtonRef
 }: LayoutSelectionActionBarProps): JSX.Element {
   const deleteDescriptionId = useId();
   const hasSelection = count > 0;
@@ -67,9 +109,11 @@ export default function LayoutSelectionActionBar({
     >
       <div className="layout-selection-action-bar__summary">
         {hasSelection ? (
-          <span className="layout-selection-action-bar__count">
-            {selectedCropCountText(count)}
-          </span>
+          <SelectionCount
+            count={count}
+            detailsToggle={detailsToggle}
+            countButtonRef={countButtonRef}
+          />
         ) : (
           <span className="layout-selection-action-bar__hint">
             {t('bed.placement.group_selection_hint')}

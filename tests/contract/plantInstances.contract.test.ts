@@ -462,7 +462,7 @@ describe('planting draft batch payloads with growth status', () => {
   ])(
     'sends a %s update that validates against BatchUpdatePlantInstancesRequest',
     async (_label, change) => {
-      const fetchMock = stubFetchOk({ data: [] });
+      const fetchMock = stubFetchOk([]);
 
       await batchUpdateCrops([{ id: CROP_ID, version: 3, ...change }]);
 

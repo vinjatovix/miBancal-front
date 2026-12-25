@@ -5,11 +5,7 @@ import type {
   GroupBoundingBox,
   GroupMovePreview
 } from '../../../../types/PlantInstance/brushSelectionTypes';
-import type {
-  CropPlacementItem,
-  LayoutCreateInput,
-  PlantingBed
-} from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   findBedAtPoint,
@@ -17,17 +13,10 @@ import {
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import {
   buildGroupMoves,
-  computeMarqueeBox,
-  evaluateGroupMovement,
-  findCropsInMarquee
+  evaluateGroupMovement
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
-import {
-  expandToHoles,
-  groupsByHole
-} from '../../../../shared/utils/sowingHole/holeSelection';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import { planHoleMove } from './holeGroupMove';
-import { computeHoleDuplicates } from './holeDuplicatePlacements';
-import { computeDuplicatePlacements } from './layoutDuplicatePlacements';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import type { CropMoveInput } from './useLayoutPlantingHistory';
 
@@ -53,32 +42,6 @@ export type PressTarget =
       readonly local: Point;
     }
   | { readonly kind: typeof PRESS_TARGETS.clear };
-
-export function computeMarqueeSelectedIds({
-  startPoint,
-  currentPoint,
-  marqueeBed,
-  cropsByBed,
-  bedsById,
-  prevSelectedIds,
-  shiftKey
-}: {
-  readonly startPoint: Point;
-  readonly currentPoint: Point;
-  readonly marqueeBed: ResolvedBed;
-  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
-  readonly bedsById: ReadonlyMap<string, { readonly bedType?: string }>;
-  readonly prevSelectedIds: ReadonlySet<string>;
-  readonly shiftKey: boolean;
-}): Set<string> {
-  const box = computeMarqueeBox(startPoint, currentPoint);
-  const bedCrops = cropsByBed.get(marqueeBed.id) ?? [];
-  const foundIds = findCropsInMarquee(bedCrops, box);
-  const expandedIds = expandToHoles(foundIds, bedCrops, bedsById);
-  const next = shiftKey ? new Set(prevSelectedIds) : new Set<string>();
-  for (const id of expandedIds) next.add(id);
-  return next;
-}
 
 export function resolveSelectionBed(
   beds: readonly ResolvedBed[],
@@ -274,64 +237,4 @@ export function deleteSelectedCropsAction({
   if (targetCrops.length === 0) return;
   removeCrops(targetCrops.map((c) => c.id));
   clearSelection();
-}
-
-export interface DuplicateSelectedCropsOptions {
-  readonly selectedCropIds: ReadonlySet<string>;
-  readonly activeCrops: readonly CropPlacementItem[];
-  readonly beds: readonly PlantingBed[];
-  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
-  readonly addCrops: (
-    placements: readonly LayoutCreateInput[]
-  ) => readonly string[];
-  readonly deletedLotIds?: ReadonlySet<string>;
-}
-
-export function duplicateSelectedCropsAction({
-  selectedCropIds,
-  activeCrops,
-  beds,
-  cropsByBed,
-  addCrops,
-  deletedLotIds
-}: DuplicateSelectedCropsOptions): readonly string[] {
-  if (selectedCropIds.size === 0) return [];
-  const targetCrops = activeCrops.filter((c) => selectedCropIds.has(c.id));
-  if (targetCrops.length === 0) return [];
-  const affectedBeds = new Set(targetCrops.map((c) => c.bedId));
-  const newIds: string[] = [];
-  for (const bedId of affectedBeds) {
-    const bed = beds.find((b) => b.id === bedId);
-    if (!bed) continue;
-    const bedTargets = targetCrops.filter((c) => c.bedId === bedId);
-    const existing = cropsByBed.get(bedId) ?? [];
-    const placements: LayoutCreateInput[] = [];
-
-    if (groupsByHole(bed)) {
-      const holeTargets = bedTargets.filter((c) => Boolean(c.holeId));
-      const looseTargets = bedTargets.filter((c) => !c.holeId);
-      if (holeTargets.length > 0) {
-        placements.push(
-          ...computeHoleDuplicates(holeTargets, bed, existing, deletedLotIds)
-        );
-      }
-      if (looseTargets.length > 0) {
-        placements.push(
-          ...computeDuplicatePlacements(
-            looseTargets,
-            bed,
-            existing,
-            deletedLotIds
-          )
-        );
-      }
-    } else {
-      placements.push(
-        ...computeDuplicatePlacements(bedTargets, bed, existing, deletedLotIds)
-      );
-    }
-
-    newIds.push(...addCrops(placements));
-  }
-  return newIds;
 }

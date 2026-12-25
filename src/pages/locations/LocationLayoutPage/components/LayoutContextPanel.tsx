@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/cropDetails';
 import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
 import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import {
@@ -48,6 +49,8 @@ function trapTabWithin(container: HTMLElement, event: KeyboardEvent): void {
 function getVariantTitle(variant: ContextPanelVariant): string {
   if (variant === CONTEXT_PANEL_VARIANTS.palette)
     return t('bed.placement.palette_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.cropDetails)
+    return t('cropDetails.title');
   if (variant === CONTEXT_PANEL_VARIANTS.tray)
     return t('bed.layout.tray_title');
   if (variant === CONTEXT_PANEL_VARIANTS.properties)
@@ -64,6 +67,7 @@ export default function LayoutContextPanel({
   children
 }: LayoutContextPanelProps): JSX.Element | null {
   const sheetRef = useRef<HTMLDialogElement>(null);
+  const isBehindDialogRef = useRef(false);
   const dragStartRef = useRef<number | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -105,8 +109,12 @@ export default function LayoutContextPanel({
   useEffect(() => {
     if (!open) return;
 
+    const handleCapture = (): void => {
+      isBehindDialogRef.current = isModalDialogOpen(sheetRef.current);
+    };
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isMobileSheet && closesOnEscape && event.key === 'Escape') {
+        if (isBehindDialogRef.current) return;
         event.stopPropagation();
         onRequestClose?.();
         return;
@@ -116,8 +124,12 @@ export default function LayoutContextPanel({
       }
     };
 
+    window.addEventListener('keydown', handleCapture, { capture: true });
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleCapture, { capture: true });
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open, isMobileSheet, closesOnEscape, onRequestClose]);
 
   useEscapeLayer(open && !isMobileSheet, () => {

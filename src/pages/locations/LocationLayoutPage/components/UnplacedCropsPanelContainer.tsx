@@ -4,7 +4,6 @@ import UnplacedCropsPanel, {
   type UnplacedCropsPanelGroup
 } from '../../../../components/beds/layout/UnplacedCropsPanel';
 import { isCropSelectLocked } from '../hooks/interaction/interactionView';
-import { INTERACTION_EVENTS } from '../hooks/interaction/layoutInteractionTypes';
 import { withoutIds } from '../hooks/interaction/sowingWork';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
@@ -38,14 +37,7 @@ export default function UnplacedCropsPanelContainer({
       placement.selectCropIds(withoutIds(selectedCropIds, new Set(cropIds)));
       return;
     }
-    interaction.dispatch({
-      type: INTERACTION_EVENTS.unplacedCropsMarked,
-      bedId,
-      cropIds,
-      unplacedInBed: new Set(
-        effectiveUnplacedByBed.get(bedId)?.map(({ id }) => id)
-      )
-    });
+    placement.markUnplaced(bedId, cropIds);
   };
 
   return (

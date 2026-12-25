@@ -8,22 +8,22 @@ import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { GroupBoundingBox } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  SOWING_GESTURES,
-  type GroupDragGesture,
-  type MarqueeGesture,
-  type SowingGesture
-} from './interaction/gestureTypes';
+import { SOWING_GESTURES } from './interaction/gestureTypes';
 import { sowingGestureOf } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import {
   commitGroupDrag,
   computeDragDisplacement,
-  computeMarqueeSelectedIds,
   evaluatePointerDownTarget,
   PRESS_TARGETS
 } from './layoutSelectionActions';
+import {
+  computeMarqueeSelectedIds,
+  groupDragOf,
+  marqueeOf
+} from './marqueeGestureResult';
+import { useSelectionRelease } from './useSelectionRelease';
 import type { CropMoveInput } from './useLayoutPlantingHistory';
 
 export interface UseMarqueeDragAndBoxParams {
@@ -42,18 +42,11 @@ export interface UseMarqueeDragAndBoxParams {
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly moveHole?: (moves: readonly CropMoveInput[]) => void;
   readonly onAnnounceError: (message: string) => void;
-  readonly onClearSelection: () => void;
+  readonly requestSelection: (ids: ReadonlySet<string>) => void;
+  readonly isSelectionHeld: boolean;
 }
 
 const NO_DISPLACEMENT: Coordinates = { x: 0, y: 0 };
-
-function marqueeOf(gesture: SowingGesture | null): MarqueeGesture | null {
-  return gesture?.kind === SOWING_GESTURES.marquee ? gesture : null;
-}
-
-function groupDragOf(gesture: SowingGesture | null): GroupDragGesture | null {
-  return gesture?.kind === SOWING_GESTURES.groupDrag ? gesture : null;
-}
 
 export function useMarqueeDragAndBox({
   interaction,
@@ -69,7 +62,8 @@ export function useMarqueeDragAndBox({
   moveCrops,
   moveHole,
   onAnnounceError,
-  onClearSelection
+  requestSelection,
+  isSelectionHeld
 }: UseMarqueeDragAndBoxParams) {
   const { state, getState, dispatch } = interaction;
   const gesture = sowingGestureOf(state);
@@ -79,6 +73,13 @@ export function useMarqueeDragAndBox({
     if (!marqueeOf(current) && !groupDragOf(current)) return;
     dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
   }, [getState, dispatch]);
+
+  const { pressOutside, releaseGesture } = useSelectionRelease({
+    interaction,
+    isSelectionHeld,
+    requestSelection,
+    endGesture: resetDragAndMarquee
+  });
 
   const startGroupDrag = useCallback(
     (bed: ResolvedBed, startLocal: Point, cropIds: ReadonlySet<string>) =>
@@ -153,7 +154,7 @@ export function useMarqueeDragAndBox({
           startMarquee(target.bed, target.local, shiftKey);
           return;
         case PRESS_TARGETS.clear:
-          onClearSelection();
+          pressOutside();
       }
     },
     [
@@ -163,7 +164,7 @@ export function useMarqueeDragAndBox({
       beds,
       activeBedId,
       selectedCropIds,
-      onClearSelection,
+      pressOutside,
       startPressedDrag,
       startGroupDrag,
       startMarquee
@@ -223,12 +224,10 @@ export function useMarqueeDragAndBox({
   );
 
   const handlePointerUp = useCallback(() => {
-    const drag = groupDragOf(sowingGestureOf(getState()));
-    resetDragAndMarquee();
+    const drag = releaseGesture();
     const bed = drag ? bedsById.get(drag.bedId) : undefined;
     if (!drag || !bed) return;
     const { cropIds, displacement } = drag;
-    if (displacement.x || displacement.y) setSelectedCropIds(cropIds);
     commitGroupDrag({
       bed,
       displacement,
@@ -239,14 +238,12 @@ export function useMarqueeDragAndBox({
       onAnnounceError
     });
   }, [
-    getState,
-    resetDragAndMarquee,
+    releaseGesture,
     bedsById,
     cropsByBed,
     moveCrops,
     moveHole,
-    onAnnounceError,
-    setSelectedCropIds
+    onAnnounceError
   ]);
 
   return {

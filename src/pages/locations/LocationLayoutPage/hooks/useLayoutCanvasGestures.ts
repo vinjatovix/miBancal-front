@@ -157,7 +157,6 @@ export interface LayoutCanvasGestures extends Partial<
 > {
   readonly cropsByBed: CropsByBed | undefined;
   readonly transplantPlacement: TransplantPlacementLayerProps | null;
-  readonly isTransplantPlacing: boolean;
 }
 
 export function useLayoutCanvasGestures(
@@ -180,15 +179,13 @@ export function useLayoutCanvasGestures(
     return {
       ...catalogDropProps(state),
       cropsByBed,
-      transplantPlacement: null,
-      isTransplantPlacing: false
+      transplantPlacement: null
     };
   }
   return {
     ...catalogDropProps(state),
     ...activeGestureProps(surfaces, clearCursor),
     cropsByBed: markedCrops,
-    transplantPlacement: transplant?.layer ?? null,
-    isTransplantPlacing: isPlacing
+    transplantPlacement: transplant?.layer ?? null
   };
 }

@@ -51,6 +51,38 @@ describe('LayoutSelectionActionBar', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the count as text without a panel to open', () => {
+    renderBar({ count: 3 });
+
+    expect(screen.getByText('3 plantas seleccionadas')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /3 cultivos/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { opensDialog: true, isExpanded: false, popup: 'dialog' },
+    { opensDialog: false, isExpanded: true, popup: null }
+  ])(
+    'toggles the crop details with the count when the dialog is $opensDialog',
+    async ({ opensDialog, isExpanded, popup }) => {
+      const onToggle = vi.fn();
+      renderBar({
+        count: 3,
+        detailsToggle: { isExpanded, opensDialog, onToggle }
+      });
+      const count = screen.getByRole('button', {
+        name: '3 cultivos Ver y corregir sus datos'
+      });
+
+      expect(count).toHaveAttribute('aria-expanded', String(isExpanded));
+      expect(count.getAttribute('aria-haspopup')).toBe(popup);
+      await userEvent.setup().click(count);
+
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('hides the growth status control without a selection', () => {
     renderBar({ count: 0, selectedCrops: [] });
 

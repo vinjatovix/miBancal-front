@@ -14,6 +14,7 @@ export interface UseLayoutModeTransitionsParams {
   readonly modeController: ReturnType<typeof useLayoutModeController>;
   readonly selectedBedId: string | null;
   readonly cancelGesture?: () => void;
+  readonly discardUnappliedDetails?: () => void;
 }
 
 export function useLayoutModeTransitions({
@@ -21,12 +22,18 @@ export function useLayoutModeTransitions({
   placement,
   modeController,
   selectedBedId,
-  cancelGesture
+  cancelGesture,
+  discardUnappliedDetails
 }: UseLayoutModeTransitionsParams) {
   const [pendingLeaveMode, setPendingLeaveMode] = useState<LayoutMode | null>(
     null
   );
   const [isDiscardPlantingOpen, setIsDiscardPlantingOpen] = useState(false);
+
+  const discardPlantingChanges = useCallback(() => {
+    placement.discardChanges();
+    discardUnappliedDetails?.();
+  }, [placement, discardUnappliedDetails]);
 
   const performModeChange = useCallback(
     (nextMode: LayoutMode) => {
@@ -71,9 +78,9 @@ export function useLayoutModeTransitions({
     const nextMode = pendingLeaveMode;
     setPendingLeaveMode(null);
     if (!nextMode) return;
-    placement.discardChanges();
+    discardPlantingChanges();
     performModeChange(nextMode);
-  }, [pendingLeaveMode, placement, performModeChange]);
+  }, [pendingLeaveMode, discardPlantingChanges, performModeChange]);
 
   const cancelLeavePlanting = useCallback(() => setPendingLeaveMode(null), []);
 
@@ -93,9 +100,9 @@ export function useLayoutModeTransitions({
   const discardPendingChanges = useCallback(() => {
     editor.discard();
     editor.cancelDiscard();
-    placement.discardChanges();
+    discardPlantingChanges();
     setPendingLeaveMode(null);
-  }, [editor, placement]);
+  }, [editor, discardPlantingChanges]);
 
   const openDiscardPlanting = useCallback(
     () => setIsDiscardPlantingOpen(true),
@@ -104,8 +111,8 @@ export function useLayoutModeTransitions({
 
   const confirmDiscardPlanting = useCallback(() => {
     setIsDiscardPlantingOpen(false);
-    placement.discardChanges();
-  }, [placement]);
+    discardPlantingChanges();
+  }, [discardPlantingChanges]);
 
   const cancelDiscardPlanting = useCallback(
     () => setIsDiscardPlantingOpen(false),
