@@ -4,8 +4,17 @@ import type {
   CropRemoval,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import {
+  CORRECTION_SIDES,
+  type CorrectionSide,
+  type CropCorrectionTransition
+} from './layoutPlantingDraftCorrections';
 import type { CropStatusUpdate } from './layoutPlantingDraftStatus';
-import type { CropStatusTransition, EditAction } from './useLayoutEditHistory';
+import {
+  EDIT_ACTIONS,
+  type CropStatusTransition,
+  type EditAction
+} from './useLayoutEditHistory';
 
 export interface RevertDraftOperations {
   readonly moveCrop: (id: string, position: Coordinates) => void;
@@ -16,6 +25,10 @@ export interface RevertDraftOperations {
   readonly removeCrops: (ids: readonly string[], removal?: CropRemoval) => void;
   readonly restoreCrops: (crops: readonly UnplacedCrop[]) => void;
   readonly setCropStatuses: (updates: readonly CropStatusUpdate[]) => void;
+  readonly correctCrops: (
+    corrections: readonly CropCorrectionTransition[],
+    side: CorrectionSide
+  ) => void;
   readonly findCrop: (id: string) => CropPlacementItem | null;
 }
 
@@ -45,7 +58,7 @@ function revertMoves(
 }
 
 function revertPlant(
-  action: ActionOf<'plant'>,
+  action: ActionOf<typeof EDIT_ACTIONS.plant>,
   ops: RevertDraftOperations
 ): Redo {
   const planted = action.cropIds
@@ -56,7 +69,7 @@ function revertPlant(
 }
 
 function revertRemoval(
-  action: ActionOf<'remove-crop'>,
+  action: ActionOf<typeof EDIT_ACTIONS.removeCrop>,
   ops: RevertDraftOperations
 ): Redo {
   ops.restoreCrops(action.crops);
@@ -68,7 +81,7 @@ function revertRemoval(
 }
 
 function revertPlacement(
-  action: ActionOf<'place-unplaced'>,
+  action: ActionOf<typeof EDIT_ACTIONS.placeUnplaced>,
   ops: RevertDraftOperations
 ): Redo {
   ops.clearMoves(action.placements.map((placement) => placement.cropId));
@@ -82,11 +95,19 @@ function revertPlacement(
 }
 
 function revertStatus(
-  action: ActionOf<'change-crop-status'>,
+  action: ActionOf<typeof EDIT_ACTIONS.changeCropStatus>,
   ops: RevertDraftOperations
 ): Redo {
   ops.setCropStatuses(toStatusUpdates(action.changes, 'from'));
   return () => ops.setCropStatuses(toStatusUpdates(action.changes, 'to'));
+}
+
+function revertCorrection(
+  { corrections }: ActionOf<typeof EDIT_ACTIONS.correctCrops>,
+  ops: RevertDraftOperations
+): Redo {
+  ops.correctCrops(corrections, CORRECTION_SIDES.from);
+  return () => ops.correctCrops(corrections, CORRECTION_SIDES.to);
 }
 
 export function revertEditAction(
@@ -94,18 +115,20 @@ export function revertEditAction(
   ops: RevertDraftOperations
 ): Redo | void {
   switch (action.type) {
-    case 'move-crop':
+    case EDIT_ACTIONS.moveCrop:
       return revertMoves([action], ops);
-    case 'move-crops':
+    case EDIT_ACTIONS.moveCrops:
       return revertMoves(action.moves, ops);
-    case 'plant':
+    case EDIT_ACTIONS.plant:
       return revertPlant(action, ops);
-    case 'remove-crop':
+    case EDIT_ACTIONS.removeCrop:
       return revertRemoval(action, ops);
-    case 'place-unplaced':
+    case EDIT_ACTIONS.placeUnplaced:
       return revertPlacement(action, ops);
-    case 'change-crop-status':
+    case EDIT_ACTIONS.changeCropStatus:
       return revertStatus(action, ops);
+    case EDIT_ACTIONS.correctCrops:
+      return revertCorrection(action, ops);
     default:
       return undefined;
   }

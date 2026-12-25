@@ -12,6 +12,10 @@ import type {
   BatchCreateCropItem,
   BatchCropUpdateInput
 } from './layoutPlantingOperations';
+import type {
+  CropCorrection,
+  CropCorrections
+} from './layoutPlantingDraftCorrections';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 
 export interface CropStatusChange {
@@ -22,6 +26,10 @@ export interface CropStatusChange {
 export interface SavePayload {
   readonly affectedBedIds: ReadonlySet<string>;
   readonly creationsByBed: ReadonlyMap<string, readonly BatchCreateCropItem[]>;
+  readonly retiredCorrectionsByBed: ReadonlyMap<
+    string,
+    readonly BatchCropUpdateInput[]
+  >;
   readonly updatesByBed: ReadonlyMap<string, readonly BatchCropUpdateInput[]>;
   readonly removalsByBed: ReadonlyMap<string, readonly CropRemovalItem[]>;
 }
@@ -80,22 +88,56 @@ function groupCreations(
   return creationsByBed;
 }
 
+function correctionUpdate(
+  crop: UnplacedCrop,
+  correction: CropCorrection | undefined
+): BatchCropUpdateInput {
+  if (!correction) return { id: crop.id, version: crop.version };
+  return {
+    id: crop.id,
+    version: Math.min(crop.version, correction.version),
+    ...correction.changes
+  };
+}
+
+function groupRetiredCorrections(
+  corrections: CropCorrections,
+  removals: CropRemovals,
+  serverById: ReadonlyMap<string, UnplacedCrop>
+): Map<string, BatchCropUpdateInput[]> {
+  const correctionsByBed = new Map<string, BatchCropUpdateInput[]>();
+  for (const [id, correction] of corrections) {
+    const crop = serverById.get(id);
+    if (!crop || !removals.has(id)) continue;
+    appendToBed(
+      correctionsByBed,
+      crop.bedId,
+      correctionUpdate(crop, correction)
+    );
+  }
+  return correctionsByBed;
+}
+
 function groupUpdates(
   moved: ReadonlyMap<string, Coordinates>,
   statusChanges: ReadonlyMap<string, CropGrowthStatus>,
+  corrections: CropCorrections,
   removals: CropRemovals,
   serverById: ReadonlyMap<string, UnplacedCrop>
 ): Map<string, BatchCropUpdateInput[]> {
   const updatesByBed = new Map<string, BatchCropUpdateInput[]>();
-  const updatedIds = new Set([...moved.keys(), ...statusChanges.keys()]);
+  const updatedIds = new Set([
+    ...moved.keys(),
+    ...statusChanges.keys(),
+    ...corrections.keys()
+  ]);
   for (const id of updatedIds) {
     const crop = serverById.get(id);
     if (!crop || removals.has(id)) continue;
     const position = moved.get(id);
     const growthStatus = statusChanges.get(id);
     appendToBed(updatesByBed, crop.bedId, {
-      id,
-      version: crop.version,
+      ...correctionUpdate(crop, corrections.get(id)),
       ...(position && { position }),
       ...(growthStatus && { growthStatus })
     });
@@ -120,12 +162,19 @@ export function buildSavePayload(
   moved: ReadonlyMap<string, Coordinates>,
   removals: CropRemovals,
   effectiveStatusChanges: ReadonlyMap<string, CropGrowthStatus>,
+  effectiveCorrections: CropCorrections,
   serverById: ReadonlyMap<string, UnplacedCrop>
 ): SavePayload {
   const creationsByBed = groupCreations(created);
   const updatesByBed = groupUpdates(
     moved,
     effectiveStatusChanges,
+    effectiveCorrections,
+    removals,
+    serverById
+  );
+  const retiredCorrectionsByBed = groupRetiredCorrections(
+    effectiveCorrections,
     removals,
     serverById
   );
@@ -136,5 +185,11 @@ export function buildSavePayload(
     ...removalsByBed.keys()
   ]);
 
-  return { affectedBedIds, creationsByBed, updatesByBed, removalsByBed };
+  return {
+    affectedBedIds,
+    creationsByBed,
+    retiredCorrectionsByBed,
+    updatesByBed,
+    removalsByBed
+  };
 }

@@ -2,7 +2,6 @@ import { useState, type JSX } from 'react';
 
 import { greenhouseWriteBlockedReason } from '../../../../components/beds/layout/greenhouseActionItems';
 import UnplacedBedsTray from '../../../../components/beds/layout/UnplacedBedsTray';
-import PlantPlacementPalette from '../../../../components/beds/visualizer/PlantPlacementPalette';
 import Button from '../../../../shared/components/Button/Button';
 import Icon from '../../../../shared/components/Icon/Icon';
 import { t } from '../../../../i18n/core/t';
@@ -20,9 +19,11 @@ import {
   CONTEXT_PANEL_VARIANTS,
   type ContextPanelVariant
 } from './contextPanelVariants';
+import type { CropDetailsView } from '../hooks/cropDetails/cropDetailsView';
+import CropDetailsCardContainer from './CropDetailsCardContainer';
 import LayoutContextPanel from './LayoutContextPanel';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
-import SowingColumnSurfaces from './SowingColumnSurfaces';
+import PlantingPanelContent from './PlantingPanelContent';
 
 export interface LocationLayoutContextPanelProps {
   readonly isPlanting: boolean;
@@ -34,6 +35,7 @@ export interface LocationLayoutContextPanelProps {
   readonly onPlaceGreenhouse?: (id: string) => void;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
   readonly viewSurfaces?: LayoutViewSurfaces;
+  readonly cropDetails?: CropDetailsView;
 }
 
 export default function LocationLayoutContextPanel({
@@ -45,7 +47,8 @@ export default function LocationLayoutContextPanel({
   isMobile = false,
   onPlaceGreenhouse,
   greenhouseDialogs,
-  viewSurfaces
+  viewSurfaces,
+  cropDetails
 }: LocationLayoutContextPanelProps): JSX.Element {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
@@ -57,38 +60,28 @@ export default function LocationLayoutContextPanel({
   let panelVariant: ContextPanelVariant = CONTEXT_PANEL_VARIANTS.none;
   let panelContent: JSX.Element | null = null;
 
-  if (isPlanting) {
+  const detailsPanel = cropDetails?.panel;
+  if (isPlanting && cropDetails && detailsPanel?.isOpen) {
+    panelVariant = CONTEXT_PANEL_VARIANTS.cropDetails;
+    panelContent = (
+      <CropDetailsCardContainer
+        details={placement.cropDetails}
+        form={cropDetails.form}
+        isSaving={placement.isSaving}
+        onClose={detailsPanel.close}
+      />
+    );
+  } else if (isPlanting) {
     panelVariant = CONTEXT_PANEL_VARIANTS.palette;
     panelContent = (
-      <>
-        {!isMobile && (
-          <SowingColumnSurfaces
-            surfaces={surfaces}
-            placement={placement}
-            viewSurfaces={viewSurfaces}
-          />
-        )}
-        <PlantPlacementPalette
-          isOpen
-          onClose={isMobile ? () => setCatalogDismissed(true) : undefined}
-          onSelectPlant={(plant) => {
-            placement.selectPalettePlant(plant);
-            if (isMobile) {
-              setCatalogDismissed(true);
-            }
-          }}
-          onDragPlant={placement.dragPalettePlant}
-          onDragEnd={placement.endPaletteDrag}
-          disabled={catalogLocked}
-          activePlacingPlantId={placement.activePlantId}
-          onCancelPlacing={placement.cancelPalettePlant}
-          onSearchEscape={
-            isMobile || isGestureActive
-              ? undefined
-              : placement.cancelPalettePlant
-          }
-        />
-      </>
+      <PlantingPanelContent
+        surfaces={surfaces}
+        placement={placement}
+        viewSurfaces={viewSurfaces}
+        cropDetails={cropDetails}
+        isMobile={isMobile}
+        onDismiss={() => setCatalogDismissed(true)}
+      />
     );
   } else if (
     editor.unplacedBeds.length > 0 ||
@@ -115,7 +108,10 @@ export default function LocationLayoutContextPanel({
 
   const suppressOnMobile =
     isMobile && panelVariant === CONTEXT_PANEL_VARIANTS.tray;
-  const catalogCollapsed = isMobile && isPlanting && catalogDismissed;
+  const catalogCollapsed =
+    isMobile &&
+    panelVariant === CONTEXT_PANEL_VARIANTS.palette &&
+    catalogDismissed;
   const panelOpen =
     panelVariant !== CONTEXT_PANEL_VARIANTS.none &&
     !suppressOnMobile &&
@@ -127,9 +123,13 @@ export default function LocationLayoutContextPanel({
         open={panelOpen}
         variant={panelVariant}
         isMobileSheet={isMobileSheet}
-        closesOnEscape={isMobile && !isGestureActive}
+        closesOnEscape={
+          isMobile && !isGestureActive && !cropDetails?.question.isAsking
+        }
         onRequestClose={() => {
-          if (isPlanting) {
+          if (detailsPanel?.isOpen) {
+            detailsPanel.close();
+          } else if (isPlanting) {
             if (isMobile) {
               setCatalogDismissed(true);
               return;

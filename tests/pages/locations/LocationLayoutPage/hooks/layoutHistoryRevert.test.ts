@@ -5,6 +5,8 @@ import {
   type RevertDraftOperations
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutHistoryRevert';
 
+import { EDIT_ACTIONS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditHistory';
+
 function buildOps(): RevertDraftOperations {
   return {
     moveCrop: vi.fn(),
@@ -13,6 +15,7 @@ function buildOps(): RevertDraftOperations {
     removeCrops: vi.fn(),
     restoreCrops: vi.fn(),
     setCropStatuses: vi.fn(),
+    correctCrops: vi.fn(),
     findCrop: vi.fn(() => null)
   };
 }
@@ -26,7 +29,7 @@ describe('revertEditAction with place-unplaced', () => {
   it('clears the moves of the placed crops on undo', () => {
     const ops = buildOps();
 
-    revertEditAction({ type: 'place-unplaced', placements }, ops);
+    revertEditAction({ type: EDIT_ACTIONS.placeUnplaced, placements }, ops);
 
     expect(ops.clearMoves).toHaveBeenCalledWith(['crop-1', 'crop-2']);
   });
@@ -34,7 +37,10 @@ describe('revertEditAction with place-unplaced', () => {
   it('moves the crops to their positions again on redo', () => {
     const ops = buildOps();
 
-    const redo = revertEditAction({ type: 'place-unplaced', placements }, ops);
+    const redo = revertEditAction(
+      { type: EDIT_ACTIONS.placeUnplaced, placements },
+      ops
+    );
     redo?.();
 
     expect(ops.moveCrops).toHaveBeenCalledWith([

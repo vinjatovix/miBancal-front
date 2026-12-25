@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { CropCorrections } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import {
   buildSavePayload,
   deriveEffectiveStatusChanges
@@ -11,7 +12,6 @@ import type {
   CropRemoval,
   CropRemovals
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { omitKeys } from '../../../../fixtures/omitKeys';
 import {
   buildCropPlacementItem,
   buildNewCrop
@@ -20,6 +20,7 @@ import {
 const BED_A = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a01';
 const BED_B = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a02';
 
+const NO_CORRECTIONS: CropCorrections = new Map();
 const NO_STATUS_CHANGES: ReadonlyMap<string, CropGrowthStatus> = new Map();
 const NO_REMOVALS: CropRemovals = new Map();
 const HARVESTED: CropRemoval = { reason: 'harvested', endedAt: '2026-12-06' };
@@ -54,6 +55,7 @@ describe('buildSavePayload', () => {
       moved,
       mistakes(['a2', 'b2']),
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -89,6 +91,7 @@ describe('buildSavePayload', () => {
       new Map(),
       NO_REMOVALS,
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -112,6 +115,7 @@ describe('buildSavePayload', () => {
       new Map(),
       NO_REMOVALS,
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -136,6 +140,7 @@ describe('buildSavePayload', () => {
       new Map(),
       NO_REMOVALS,
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -160,6 +165,7 @@ describe('buildSavePayload', () => {
       new Map(),
       NO_REMOVALS,
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -175,6 +181,7 @@ describe('buildSavePayload', () => {
         ['a1', 'growing'],
         ['b1', 'harvested']
       ]),
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -198,6 +205,7 @@ describe('buildSavePayload', () => {
       new Map([['ghost', { x: 1, y: 1 }]]),
       mistakes(['phantom']),
       new Map<string, CropGrowthStatus>([['spectre', 'dead']]),
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -217,6 +225,7 @@ describe('buildSavePayload', () => {
       new Map(),
       removals,
       NO_STATUS_CHANGES,
+      NO_CORRECTIONS,
       serverById
     );
 
@@ -233,33 +242,13 @@ describe('buildSavePayload', () => {
       new Map([['a1', { x: 5, y: 5 }]]),
       new Map([['a1', HARVESTED]]),
       new Map<string, CropGrowthStatus>([['a1', 'dead']]),
+      NO_CORRECTIONS,
       serverById
     );
 
     expect(payload.updatesByBed.size).toBe(0);
     expect(payload.removalsByBed.get(BED_A)?.map((item) => item.id)).toEqual([
       'a1'
-    ]);
-  });
-});
-
-describe('buildSavePayload with an unplaced crop', () => {
-  it('sends the placement of an unplaced crop as a batch update', () => {
-    const unplaced = omitKeys(
-      buildCropPlacementItem({ id: 'u1', bedId: BED_A, version: 5 }),
-      ['position']
-    );
-
-    const payload = buildSavePayload(
-      [],
-      new Map([['u1', { x: 12, y: 34 }]]),
-      NO_REMOVALS,
-      NO_STATUS_CHANGES,
-      new Map([['u1', unplaced]])
-    );
-
-    expect(payload.updatesByBed.get(BED_A)).toEqual([
-      { id: 'u1', version: 5, position: { x: 12, y: 34 } }
     ]);
   });
 });

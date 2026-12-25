@@ -4,6 +4,10 @@ import type { BedType } from '../../../../types/Bed/Bed';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { runLayoutDraftSave } from './layoutDraftSave';
 import {
+  deriveEffectiveCorrections,
+  type CropDetailsById
+} from './layoutPlantingDraftCorrections';
+import {
   buildEffectiveCropsByBed,
   buildEffectiveUnplacedByBed,
   indexServerCrops,
@@ -13,7 +17,14 @@ import {
   buildSavePayload,
   deriveEffectiveStatusChanges
 } from './layoutPlantingDraftPayload';
-import type { LayoutSaveResult } from './layoutSaveFailure';
+import {
+  LAYOUT_SAVE_RESULTS,
+  type LayoutSaveResult
+} from './layoutSaveFailure';
+import {
+  useCropCorrectionState,
+  type CropCorrectionState
+} from './useCropCorrectionState';
 import { usePlantingDraftState } from './usePlantingDraftState';
 
 export interface UseLayoutPlantingDraftParams {
@@ -21,15 +32,20 @@ export interface UseLayoutPlantingDraftParams {
   readonly unplacedByBed?: UnplacedByBed;
   readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
   readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
+  readonly correctionState?: CropCorrectionState;
+  readonly cropDetailsById?: CropDetailsById;
 }
 
 const NO_UNPLACED: UnplacedByBed = new Map();
+const NO_DETAILS: CropDetailsById = new Map();
 
 export function useLayoutPlantingDraft({
   cropsByBed,
   unplacedByBed = NO_UNPLACED,
   invalidateBeds,
-  bedsById
+  bedsById,
+  correctionState: sharedCorrectionState,
+  cropDetailsById = NO_DETAILS
 }: UseLayoutPlantingDraftParams) {
   const [isSaving, setIsSaving] = useState(false);
 
@@ -38,24 +54,43 @@ export function useLayoutPlantingDraft({
     [cropsByBed, unplacedByBed]
   );
 
+  const correctionState = useCropCorrectionState(sharedCorrectionState);
   const {
     created,
     moved,
     removals,
     statusChanges,
+    corrections,
     discardChanges,
     dropPersisted,
     ...operations
-  } = usePlantingDraftState({ serverById, bedsById });
+  } = usePlantingDraftState({ serverById, bedsById, correctionState });
 
   const effectiveStatusChanges = useMemo(
     () => deriveEffectiveStatusChanges(statusChanges, removals, serverById),
     [statusChanges, removals, serverById]
   );
 
+  const effectiveCorrections = useMemo(
+    () =>
+      deriveEffectiveCorrections(
+        corrections,
+        removals,
+        cropDetailsById,
+        serverById
+      ),
+    [corrections, removals, cropDetailsById, serverById]
+  );
+
   const overlay = useMemo(
-    () => ({ created, moved, removals, statusChanges: effectiveStatusChanges }),
-    [created, moved, removals, effectiveStatusChanges]
+    () => ({
+      created,
+      moved,
+      removals,
+      statusChanges: effectiveStatusChanges,
+      corrections: effectiveCorrections
+    }),
+    [created, moved, removals, effectiveStatusChanges, effectiveCorrections]
   );
   const effectiveCropsByBed = useMemo(
     () =>
@@ -68,11 +103,15 @@ export function useLayoutPlantingDraft({
   );
 
   const pendingCount =
-    created.length + moved.size + removals.size + effectiveStatusChanges.size;
+    created.length +
+    moved.size +
+    removals.size +
+    effectiveStatusChanges.size +
+    effectiveCorrections.size;
   const hasChanges = pendingCount > 0;
 
   const save = useCallback(async (): Promise<LayoutSaveResult> => {
-    if (isSaving || !hasChanges) return { kind: 'noop' };
+    if (isSaving || !hasChanges) return { kind: LAYOUT_SAVE_RESULTS.noop };
     setIsSaving(true);
     try {
       return await runLayoutDraftSave(
@@ -81,13 +120,17 @@ export function useLayoutPlantingDraft({
           moved,
           removals,
           effectiveStatusChanges,
+          effectiveCorrections,
           serverById
         ),
         {
           effectiveCropsByBed,
           invalidateBeds,
           onSaved: discardChanges,
-          onFailed: dropPersisted
+          onFailed: dropPersisted,
+          findCropName: (id) =>
+            (serverById.get(id) ?? created.find((crop) => crop.id === id))
+              ?.commonName
         }
       );
     } finally {
@@ -100,6 +143,7 @@ export function useLayoutPlantingDraft({
     moved,
     removals,
     effectiveStatusChanges,
+    effectiveCorrections,
     serverById,
     effectiveCropsByBed,
     discardChanges,
@@ -110,6 +154,9 @@ export function useLayoutPlantingDraft({
   return {
     effectiveCropsByBed,
     effectiveUnplacedByBed,
+    created,
+    removals,
+    effectiveCorrections,
     pendingCount,
     hasChanges,
     isSaving,

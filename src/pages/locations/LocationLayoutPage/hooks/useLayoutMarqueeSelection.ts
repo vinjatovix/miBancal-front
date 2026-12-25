@@ -24,7 +24,6 @@ import type { CropMoveInput } from './useLayoutPlantingHistory';
 import {
   buildGroupMovePreview,
   deleteSelectedCropsAction,
-  duplicateSelectedCropsAction,
   offsetBoundingBox,
   resolveSelectionBed
 } from './layoutSelectionActions';
@@ -32,8 +31,9 @@ import {
   expandToHoles,
   toggleHole
 } from '../../../../shared/utils/sowingHole/holeSelection';
-import { useDuplicatedLotCheck } from './useDuplicatedLotCheck';
+import { useCropDuplication } from './useCropDuplication';
 import { useMarqueeDragAndBox } from './useMarqueeDragAndBox';
+import { useSelectionRequest, type SelectionHold } from './useSelectionRequest';
 
 const SELECTING = restingState(LAYOUT_MODES.plants, {
   sowingTool: PLANTING_TOOLS.select
@@ -53,6 +53,7 @@ export interface UseLayoutMarqueeSelectionParams {
   readonly removeCrops: (ids: readonly string[]) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly interaction?: LayoutInteraction;
+  readonly hold?: SelectionHold;
 }
 
 export function useLayoutMarqueeSelection({
@@ -66,11 +67,17 @@ export function useLayoutMarqueeSelection({
   moveHole,
   removeCrops,
   onAnnounceError,
-  interaction: sharedInteraction
+  interaction: sharedInteraction,
+  hold
 }: UseLayoutMarqueeSelectionParams) {
   const interaction = useSharedInteraction(sharedInteraction, SELECTING);
   const { selectedCropIds, setSelectedCropIds } =
     useSelectedCropIds(interaction);
+  const requestSelection = useSelectionRequest(
+    interaction,
+    setSelectedCropIds,
+    hold
+  );
 
   const activeCrops = useMemo(
     () => [...cropsByBed.values()].flat(),
@@ -90,10 +97,6 @@ export function useLayoutMarqueeSelection({
     [beds, cropsByBed, selectedCropIds]
   );
 
-  const clearSelectionState = useCallback(() => {
-    setSelectedCropIds(new Set());
-  }, [setSelectedCropIds]);
-
   const dragBox = useMarqueeDragAndBox({
     interaction,
     isEnabled,
@@ -108,7 +111,8 @@ export function useLayoutMarqueeSelection({
     moveCrops,
     moveHole,
     onAnnounceError,
-    onClearSelection: clearSelectionState
+    requestSelection,
+    isSelectionHeld: hold?.isHeld ?? false
   });
 
   const { marquee, groupDrag, resetDragAndMarquee } = dragBox;
@@ -122,10 +126,10 @@ export function useLayoutMarqueeSelection({
 
   const toggleCropSelection = useCallback(
     (cropId: string) =>
-      setSelectedCropIds((prev) =>
+      requestSelection((prev) =>
         toggleHole(prev, cropId, activeCrops, bedsById)
       ),
-    [activeCrops, bedsById, setSelectedCropIds]
+    [activeCrops, bedsById, requestSelection]
   );
 
   const selectCropIds = useCallback(
@@ -135,10 +139,10 @@ export function useLayoutMarqueeSelection({
 
   const selectSingleCrop = useCallback(
     (cropId: string | null) =>
-      setSelectedCropIds(
+      requestSelection(
         cropId ? expandToHoles([cropId], activeCrops, bedsById) : new Set()
       ),
-    [activeCrops, bedsById, setSelectedCropIds]
+    [activeCrops, bedsById, requestSelection]
   );
 
   const boundingBox = useMemo(
@@ -183,39 +187,14 @@ export function useLayoutMarqueeSelection({
     });
   }, [selectedCropIds, activeCrops, removeCrops, clearSelection]);
 
-  const { checkDeletedLots } = useDuplicatedLotCheck();
-
-  const duplicateSelectedCrops = useCallback(() => {
-    const targetCrops = activeCrops.filter((c) => selectedCropIds.has(c.id));
-    const hasLots = targetCrops.some((c) => Boolean(c.seedLotId));
-
-    const performDuplicate = (deletedLotIds?: ReadonlySet<string>) => {
-      const ids = duplicateSelectedCropsAction({
-        selectedCropIds,
-        activeCrops,
-        beds,
-        cropsByBed,
-        addCrops,
-        deletedLotIds
-      });
-      if (ids.length > 0) setSelectedCropIds(new Set(ids));
-    };
-
-    if (!hasLots) {
-      performDuplicate();
-      return;
-    }
-
-    void checkDeletedLots(targetCrops).then(performDuplicate);
-  }, [
+  const duplicateSelectedCrops = useCropDuplication({
     selectedCropIds,
+    setSelectedCropIds,
     activeCrops,
     beds,
     cropsByBed,
-    addCrops,
-    checkDeletedLots,
-    setSelectedCropIds
-  ]);
+    addCrops
+  });
 
   return {
     selectedCropIds,

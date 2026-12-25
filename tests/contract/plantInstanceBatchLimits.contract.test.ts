@@ -119,6 +119,7 @@ const cases = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockedUpdate.mockResolvedValue({ data: [] });
 });
 
 describe.each(cases)(

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import {
   createMemoryRouter,
@@ -11,6 +12,7 @@ import {
 
 import {
   UnsavedChangesGuard,
+  type BlockedNavigation,
   type NavigationTransition
 } from '../../../../src/shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 
@@ -19,6 +21,7 @@ const PROMPT = 'Hay cambios sin guardar. ¿Deseas descartarlos y salir?';
 interface GuardOptions {
   readonly onConfirm?: () => void;
   readonly shouldBlock?: (transition: NavigationTransition) => boolean;
+  readonly renderPrompt?: (navigation: BlockedNavigation) => ReactNode;
 }
 
 function renderInDataRouter(when: boolean, options: GuardOptions = {}) {
@@ -33,6 +36,7 @@ function renderInDataRouter(when: boolean, options: GuardOptions = {}) {
               prompt={PROMPT}
               onConfirm={options.onConfirm}
               shouldBlock={options.shouldBlock}
+              renderPrompt={options.renderPrompt}
             />
             <Link to="/other">salir</Link>
           </>
@@ -131,6 +135,38 @@ describe('UnsavedChangesGuard', () => {
       await screen.findByRole('button', { name: 'Descartar cambios' })
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/form');
+  });
+
+  function renderOwnPrompt({ proceed, reset }: BlockedNavigation) {
+    return (
+      <>
+        <button onClick={proceed}>Go on</button>
+        <button onClick={reset}>Stay</button>
+      </>
+    );
+  }
+
+  it('shows its own prompt only while the navigation is blocked', async () => {
+    const user = userEvent.setup();
+    const router = renderInDataRouter(true, { renderPrompt: renderOwnPrompt });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'salir' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Stay' }));
+
+    expect(router.state.location.pathname).toBe('/form');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('leaves when its own prompt proceeds', async () => {
+    const user = userEvent.setup();
+    renderInDataRouter(true, { renderPrompt: renderOwnPrompt });
+
+    await user.click(screen.getByRole('link', { name: 'salir' }));
+    await user.click(await screen.findByRole('button', { name: 'Go on' }));
+
+    expect(await screen.findByText('OTHER')).toBeInTheDocument();
   });
 
   it('avisa antes de cerrar o recargar la pestaña con cambios', () => {

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import TextField from '../../../../src/shared/components/TextField/TextField';
@@ -65,5 +66,36 @@ describe('TextField', () => {
     const { input } = renderField({ hint: HINT, error: ERROR });
 
     expect(input).toHaveAccessibleDescription(`${HINT} ${ERROR}`);
+  });
+
+  it('blocks the input', () => {
+    render(
+      <TextField
+        label={LABEL}
+        type="date"
+        value=""
+        onChange={vi.fn()}
+        disabled
+      />
+    );
+
+    expect(screen.getByLabelText(LABEL)).toBeDisabled();
+  });
+
+  it('gives access to the input to move the focus', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(
+      <TextField
+        ref={ref}
+        label={LABEL}
+        type="date"
+        value=""
+        onChange={vi.fn()}
+      />
+    );
+
+    act(() => ref.current?.focus());
+
+    expect(screen.getByLabelText(LABEL)).toHaveFocus();
   });
 });

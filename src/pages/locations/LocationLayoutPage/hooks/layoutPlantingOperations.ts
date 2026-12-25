@@ -43,7 +43,10 @@ export interface BatchCropUpdateInput {
   readonly version?: number;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
+  readonly sownAt?: string;
 }
+
+export type CropVersions = ReadonlyMap<string, number>;
 
 export interface StoredPlacementEvaluation {
   readonly hasCollision: boolean;
@@ -155,30 +158,32 @@ export async function batchRemoveCrops(
 
 export async function batchUpdateCrops(
   updates: readonly BatchCropUpdateInput[]
-): Promise<void> {
-  if (updates.length === 0) {
-    return;
-  }
-  await batchUpdatePlantInstances({
-    items: updates.map(({ id, version, position, growthStatus }) => ({
+): Promise<CropVersions> {
+  if (updates.length === 0) return new Map();
+  const { data } = await batchUpdatePlantInstances({
+    items: updates.map(({ id, version, position, growthStatus, sownAt }) => ({
       id,
       version: version ?? 0,
       ...(position && { position }),
-      ...(growthStatus && { growthStatus })
+      ...(growthStatus && { growthStatus }),
+      ...(sownAt && { sownAt })
     }))
   });
+  return new Map(data.map(({ id, version }) => [id, version]));
 }
 
 export async function persistPerBed<T extends { readonly id: string }>(
   itemsByBed: ReadonlyMap<string, readonly T[]>,
-  persist: (items: readonly T[], bedId: string) => Promise<void>,
+  persist: (items: readonly T[], bedId: string) => Promise<unknown>,
   onPersisted: (items: readonly T[]) => void,
   groupKeyOf?: (item: T) => string | undefined
 ): Promise<void> {
   await runInSeries(itemsByBed, ([bedId, items]) =>
     sendPlantInstanceBatch(
       items,
-      (part) => persist(part, bedId),
+      async (part) => {
+        await persist(part, bedId);
+      },
       onPersisted,
       groupKeyOf
     )

@@ -19,6 +19,13 @@ export function isCropRetirement(
   return 'endedAt' in removal;
 }
 
+export function isRemovedByMistake(
+  removals: CropRemovals,
+  id: string
+): boolean {
+  return removals.get(id)?.reason === MISTAKE_REMOVAL.reason;
+}
+
 export function applyRemovals(
   removals: CropRemovals,
   ids: readonly string[],

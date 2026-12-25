@@ -22,7 +22,7 @@ import {
   type SowingWork,
   type TransplantStage
 } from './layoutInteractionTypes';
-import { gestureOf, NO_SELECTED_CROPS, plantOf } from './sowingWork';
+import { gestureOf, NO_SELECTED_CROPS, plantOf, toolOf } from './sowingWork';
 
 type MaybeState = LayoutInteractionState | undefined;
 
@@ -90,6 +90,18 @@ export function selectedCropIdsOf({
   return activity.mode === LAYOUT_MODES.plants
     ? activity.selectedCropIds
     : NO_SELECTED_CROPS;
+}
+
+export function settledSelectionOf(
+  state: LayoutInteractionState
+): ReadonlySet<string> {
+  const work = workOf(state);
+  if (!work || work.kind === SOWING_TASKS.transplant) return NO_SELECTED_CROPS;
+  if (toolOf(work) !== PLANTING_TOOLS.select) return NO_SELECTED_CROPS;
+  const gesture = gestureOf(work);
+  return gesture && 'previousSelection' in gesture
+    ? gesture.previousSelection
+    : selectedCropIdsOf(state);
 }
 
 const PLACING_PHASES: ReadonlySet<TransplantPhase> = new Set([

@@ -10,19 +10,17 @@ import {
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import {
-  BRUSH_PATTERNS,
-  PLANTING_TOOLS,
-  type BrushPatternType,
-  type PlantingToolMode
-} from '../../../../types/PlantInstance/brushSelectionTypes';
-import {
   areToolsLocked,
-  isGestureInProgress,
-  isPatternLocked
+  isGestureInProgress
 } from './interaction/interactionView';
-import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import { useInteractionEscape } from './interaction/useInteractionCancel';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import {
+  command,
+  selectionCommands,
+  toolCommands,
+  type LayoutCommand
+} from './layoutCommandGroups';
 import type { WorkspaceActionProps } from './layoutWorkspaceActions';
 import { selectedBedActions } from './selectedBedActions';
 import { sowingSurfaceInputFor, resolveSowingSurfaces } from './sowingSurfaces';
@@ -36,11 +34,6 @@ import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 import type { LayoutSelectionReminder } from './useLayoutSelectionReminder';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
 import type { useLocationBedActions } from './useLocationBedActions';
-
-export interface LayoutCommand {
-  readonly run: () => void;
-  readonly isBlocked: boolean;
-}
 
 type FocusedElementShortcutId =
   | typeof IDS.moveFocusedBed
@@ -77,10 +70,6 @@ export interface UseLayoutCommandsParams {
 }
 
 const NOTHING = (): void => undefined;
-
-function command(run: () => void, isBlocked = false): LayoutCommand {
-  return { run, isBlocked };
-}
 
 function actionCommand(
   actions: readonly BedAction[],
@@ -133,69 +122,6 @@ function itemCommands(
   };
 }
 
-function selectionCommands(
-  { placement, selectionReminder, viewSurfaces }: UseLayoutCommandsParams,
-  isBarVisible: boolean,
-  isLocked: boolean
-) {
-  const { retirement } = placement;
-  const { transplant } = viewSurfaces;
-  const isBarBlocked =
-    isLocked || !isBarVisible || placement.selectedCropCount === 0;
-  return {
-    [IDS.createReminder]: command(
-      selectionReminder.open,
-      isBarBlocked || !selectionReminder.plan.ok
-    ),
-    [IDS.transplantCrops]: command(
-      transplant.open,
-      isBarBlocked || transplant.block !== null
-    ),
-    [IDS.retireCrops]: command(
-      retirement.open,
-      isBarBlocked || !retirement.canRetire
-    ),
-    [IDS.duplicateCrops]: command(
-      () => placement.duplicateSelectedCrops(),
-      isBarBlocked
-    ),
-    [IDS.deleteCrops]: command(
-      () => placement.deleteSelectedCrops(),
-      isBarBlocked
-    )
-  };
-}
-
-function toolCommands(
-  { placement, interaction, cancelPendingPresses }: UseLayoutCommandsParams,
-  isPatternBarVisible: boolean,
-  allowsPatterns: boolean,
-  isLocked: boolean
-) {
-  const tool = (mode: PlantingToolMode) =>
-    command(() => placement.setToolMode(mode), isLocked);
-  const isPatternBlocked =
-    isLocked || isPatternLocked(interaction.state) || !isPatternBarVisible;
-  const pattern = (type: BrushPatternType) =>
-    command(() => placement.setBrushPattern(type), isPatternBlocked);
-  const chooseIndividualBrush = () => {
-    cancelPendingPresses();
-    interaction.dispatch({
-      type: INTERACTION_EVENTS.brushSelected,
-      pattern: allowsPatterns ? BRUSH_PATTERNS.individual : undefined
-    });
-  };
-  return {
-    [IDS.selectTool]: tool(PLANTING_TOOLS.select),
-    [IDS.brushTool]: tool(PLANTING_TOOLS.brush),
-    [IDS.individualBrush]: command(chooseIndividualBrush, isLocked),
-    [IDS.individualPattern]: pattern(BRUSH_PATTERNS.individual),
-    [IDS.singleRowPattern]: pattern(BRUSH_PATTERNS.singleRow),
-    [IDS.doubleRowPattern]: pattern(BRUSH_PATTERNS.doubleRow),
-    [IDS.staggeredPattern]: pattern(BRUSH_PATTERNS.staggeredTriangle)
-  };
-}
-
 function planCommands({
   interaction,
   workspaceActions: actions,
@@ -231,6 +157,7 @@ export function useLayoutCommands(
     cancelPendingPresses: params.cancelPendingPresses,
     placeMany: editor.placeMany,
     escapeTransplant: viewSurfaces.transplant.escape,
+    clearSelection: placement.clearSelection,
     deselectItem: editor.deselectBed
   });
   const surfaceInput = sowingSurfaceInputFor({

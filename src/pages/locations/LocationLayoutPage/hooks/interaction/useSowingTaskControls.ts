@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
 
-import type { PlantingToolMode } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import { INTERACTION_EVENTS } from './layoutInteractionTypes';
 import { useInteractionCancel } from './useInteractionCancel';
 import type { LayoutInteraction } from './useLayoutInteraction';
+import type { ChooseSowingTool } from './useSowingTool';
 
 export interface UseSowingTaskControlsParams {
   readonly interaction: LayoutInteraction;
-  readonly chooseTool: (tool: PlantingToolMode) => void;
+  readonly chooseTool: ChooseSowingTool;
 }
 
 export function useSowingTaskControls({
@@ -17,10 +17,10 @@ export function useSowingTaskControls({
   const { dispatch } = interaction;
   const cancelGesture = useInteractionCancel({ interaction });
 
-  const setToolMode = useCallback(
-    (tool: PlantingToolMode) => {
+  const setToolMode = useCallback<ChooseSowingTool>(
+    (tool, pattern) => {
       cancelGesture();
-      chooseTool(tool);
+      chooseTool(tool, pattern);
     },
     [cancelGesture, chooseTool]
   );

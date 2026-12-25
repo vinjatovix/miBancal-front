@@ -23,6 +23,10 @@ vi.mock('../../../../../src/shared/auth/useAuth', () => ({
   useAuth: () => ({ user: { id: 'user-1' } })
 }));
 
+vi.mock('../../../../../src/services/plantInstances.service', () => ({
+  getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] })
+}));
+
 vi.mock('../../../../../src/services/plants.service', async () => {
   const { buildCursorPreviewPlant } =
     await import('../../../../fixtures/plants/buildCursorPreviewPlant');

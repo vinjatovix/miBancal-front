@@ -26,9 +26,7 @@ function remainingHoleCropIds(
 
 function removeSeed(placement: Placement, seedId: string): void {
   if (!placement.holeSelection) return;
-  const remaining = remainingHoleCropIds(placement, seedId);
-  placement.removeCrops([seedId]);
-  placement.selectCropIds(remaining);
+  placement.removeSeed(seedId, remainingHoleCropIds(placement, seedId));
 }
 
 function thinSeed(placement: Placement, seedId: string): void {

@@ -21,7 +21,7 @@ import {
   type PlantingToolMode
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import { GENERAL_SCOPES, TRANSPLANT_PLACING_SCOPES } from './shortcutScopes';
-import type { LayoutCommand } from './useLayoutCommands';
+import type { LayoutCommand } from './layoutCommandGroups';
 
 type ShortcutCommands = Readonly<
   Partial<Record<LayoutShortcutId, LayoutCommand>>

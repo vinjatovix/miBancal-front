@@ -12,6 +12,7 @@ import {
   isPatternLocked
 } from '../hooks/interaction/interactionView';
 import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import { selectedBedActions } from '../hooks/selectedBedActions';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
@@ -31,6 +32,7 @@ import SowingDayField from './SowingDayField';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
+import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 
 export interface LocationLayoutTopStackProps {
@@ -41,7 +43,7 @@ export interface LocationLayoutTopStackProps {
   readonly selectedBed: LayoutTypes.ResolvedBed | undefined;
   readonly isMobile: boolean;
   readonly onModeChange: (mode: LayoutTypes.LayoutMode) => void;
-  readonly onDiscardPlanting: () => void;
+  readonly workspaceActions: WorkspaceActionProps;
   readonly onExportPdf: () => void;
   readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly addBlockedReasonKey: I18nKey | null;
@@ -53,6 +55,7 @@ export interface LocationLayoutTopStackProps {
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly selectionReminder: LayoutSelectionReminder;
+  readonly detailsPanel?: CropDetailsPanel;
 }
 
 export default function LocationLayoutTopStack({
@@ -63,7 +66,7 @@ export default function LocationLayoutTopStack({
   selectedBed,
   isMobile,
   onModeChange,
-  onDiscardPlanting,
+  workspaceActions,
   onExportPdf,
   addTriggerRef,
   addBlockedReasonKey,
@@ -74,7 +77,8 @@ export default function LocationLayoutTopStack({
   duplicating = false,
   greenhouseDialogs,
   viewSurfaces,
-  selectionReminder
+  selectionReminder,
+  detailsPanel
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
   const isPlanting = editor.mode === LayoutTypes.LAYOUT_MODES.plants;
@@ -105,10 +109,10 @@ export default function LocationLayoutTopStack({
         toolMode={placement.toolMode}
         onSelectToolMode={placement.setToolMode}
         isSavingPlacement={placement.isSaving}
-        hasPlantingChanges={placement.hasChanges}
+        hasPlantingChanges={workspaceActions.dirty}
         pendingPlantingCount={placement.pendingCount}
-        onSavePlanting={() => void placement.save()}
-        onDiscardPlanting={onDiscardPlanting}
+        onSavePlanting={workspaceActions.onSave}
+        onDiscardPlanting={workspaceActions.onDiscard}
         hasPositionChanges={editor.dirty}
         isSavingPosition={editor.saving}
         onSavePosition={editor.save}
@@ -160,6 +164,7 @@ export default function LocationLayoutTopStack({
         showBar={surfaces.selectionBar}
         locked={toolsLocked}
         transplant={viewSurfaces?.transplant}
+        detailsPanel={isMobile ? detailsPanel : undefined}
       />
 
       {surfaces.holeCard && isMobile && (

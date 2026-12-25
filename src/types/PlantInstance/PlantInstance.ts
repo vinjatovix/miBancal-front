@@ -48,6 +48,7 @@ export interface PlantInstanceResponse {
   readonly sownAt: string;
   readonly boughtSeedling?: BoughtSeedling;
   readonly transplantedAt?: string;
+  readonly germinatedAt?: string;
   readonly removedAt?: string;
   readonly variety?: string;
   readonly notes?: string;
@@ -105,6 +106,7 @@ export interface BatchUpdatePlantInstanceItem {
   readonly version: number;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
+  readonly sownAt?: string;
   readonly variety?: string | null;
   readonly notes?: string | null;
 }
