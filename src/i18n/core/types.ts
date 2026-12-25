@@ -3,6 +3,7 @@ import type { anomalyOutlookMessages } from '../messages/anomalyOutlook';
 import type { bedsMessages } from '../messages/beds';
 import type { consentMessages } from '../messages/consent';
 import type { coreMessages } from '../messages/core';
+import type { cropDetailsMessages } from '../messages/cropDetails';
 import type { cultivationLogMessages } from '../messages/cultivationLog';
 import type { designSystemMessages } from '../messages/designSystem';
 import type { familyMessages } from '../messages/family';
@@ -38,6 +39,7 @@ export type Dictionary = typeof coreMessages &
   typeof anomalyOutlookMessages &
   typeof remindersMessages &
   typeof seedsMessages &
+  typeof cropDetailsMessages &
   typeof cultivationLogMessages &
   typeof journalMessages &
   typeof transplantMessages &

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeHoleDuplicates } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/holeDuplicatePlacements';
 import type { PlantingBed } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
@@ -17,6 +17,31 @@ const HOLE_ID = '00000000-0000-4000-8000-000000000001';
 const SEED_LOT_ID = '0b7f1c2e-5d4a-4c1b-9f3e-2a6d8e1f4b70';
 
 describe('computeHoleDuplicates', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sows every seed of the copy today, whatever the day of the original', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 30));
+    const seeds = [50, 50.2].map((x, index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        sownAt: '2026-12-04',
+        position: { x, y: 50 }
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(placements.map((placement) => placement.sownAt)).toEqual([
+      '2026-12-25',
+      '2026-12-25'
+    ]);
+  });
+
   it('duplicates a hole with a fresh holeId, the remaining seed count, and the same seedLotId', () => {
     const seed1 = buildCropPlacementItem({
       id: 's1',

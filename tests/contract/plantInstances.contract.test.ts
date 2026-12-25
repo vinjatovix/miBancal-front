@@ -478,13 +478,9 @@ describe('planting draft batch payloads with growth status', () => {
   it('sends a dead creation that validates against BatchPlacePlantInstancesRequest', async () => {
     const fetchMock = stubFetchOk({ data: [] });
 
+    const crop = { id: CROP_ID, plantId: PLANT_ID, sownAt: '2026-12-04' };
     await batchCreateCrops(BED_ID, [
-      {
-        id: CROP_ID,
-        plantId: PLANT_ID,
-        position: { x: 10, y: 10 },
-        growthStatus: 'dead'
-      }
+      { ...crop, position: { x: 10, y: 10 }, growthStatus: 'dead' }
     ]);
 
     const body = requestBodyOf(fetchMock, 'POST');

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/cropDetails';
 import {
   evaluateHoleSowing,
   HOLE_SOWING_STATUSES,
@@ -46,6 +47,7 @@ export interface UseHoleSowingOptions {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly plantId?: string | null;
   readonly draggedPlantId?: string | null;
+  readonly sowingDay: string | null;
 }
 
 export interface UseHoleSowingReturn {
@@ -71,7 +73,8 @@ export function useHoleSowing({
   onAnnounceError,
   cropsByBed,
   plantId: sharedPlantId,
-  draggedPlantId = null
+  draggedPlantId = null,
+  sowingDay
 }: UseHoleSowingOptions): UseHoleSowingReturn {
   const [ownPlantId, setOwnPlantId] = useState<string | null>(null);
   const [customSeedsText, setCustomSeedsText] = useState<string | null>(null);
@@ -116,6 +119,10 @@ export function useHoleSowing({
       plant: SowingPlantItem,
       seedLotIdOverride?: string
     ): readonly string[] | null => {
+      if (sowingDay === null) {
+        onAnnounceError(t('cropDetails.sowingDay.required'));
+        return null;
+      }
       if (isDraggedPending) {
         onAnnounceError(t('bed.placement.announce_seeds_loading'));
         return null;
@@ -144,6 +151,7 @@ export function useHoleSowing({
         scientificName: plant.scientificName,
         vitalRadius: plant.vitalRadius,
         position: pos,
+        sownAt: sowingDay,
         holeId,
         ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
       }));
@@ -151,6 +159,7 @@ export function useHoleSowing({
       return addCrops(inputs);
     },
     [
+      sowingDay,
       isDraggedPending,
       isHoleBlocked,
       holeCount,

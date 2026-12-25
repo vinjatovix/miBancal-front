@@ -22,7 +22,8 @@ describe('useLayoutBrushPlacement while placing marked crops', () => {
         onAnnounceWarning: vi.fn(),
         onAnnounceError: vi.fn(),
         addCrops: vi.fn(),
-        interaction
+        interaction,
+        sowingDay: '2026-12-04'
       });
       return { interaction, brush };
     });

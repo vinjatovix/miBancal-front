@@ -1,4 +1,10 @@
-import { useId, useMemo, type ChangeEvent, type JSX } from 'react';
+import {
+  useId,
+  useMemo,
+  type ChangeEvent,
+  type JSX,
+  type ReactNode
+} from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
@@ -30,7 +36,7 @@ export interface SowingHoleBarProps {
   readonly isSeedLotsError?: boolean;
   readonly onRetrySeedLots?: () => void;
   readonly variant?: SowingHoleBarVariant;
-  readonly plantName?: string;
+  readonly dayField?: ReactNode;
 }
 
 export default function SowingHoleBar({
@@ -45,9 +51,8 @@ export default function SowingHoleBar({
   isSeedLotsError = false,
   onRetrySeedLots,
   variant = SOWING_HOLE_BAR_VARIANTS.bar,
-  plantName
+  dayField
 }: SowingHoleBarProps): JSX.Element {
-  const headingId = useId();
   const inputId = useId();
   const errorId = useId();
   const lotSelectId = useId();
@@ -75,8 +80,15 @@ export default function SowingHoleBar({
     seedLots || isSeedLotsLoading || isSeedLotsError
   );
 
-  const fields = (
-    <>
+  return (
+    <div
+      className={
+        variant === SOWING_HOLE_BAR_VARIANTS.column
+          ? 'sowing-hole-bar sowing-hole-bar--column'
+          : 'sowing-hole-bar'
+      }
+    >
+      {dayField}
       <div className="sowing-hole-bar__field">
         <label htmlFor={inputId} className="sowing-hole-bar__label">
           {t('seeds.sowing.seeds_per_hole')}
@@ -147,22 +159,6 @@ export default function SowingHoleBar({
             />
           </div>
         )}
-    </>
+    </div>
   );
-
-  if (variant === SOWING_HOLE_BAR_VARIANTS.column) {
-    return (
-      <fieldset
-        className="sowing-hole-bar sowing-hole-bar--column"
-        aria-labelledby={headingId}
-      >
-        <h3 id={headingId} className="sowing-hole-bar__heading">
-          {t('bed.placement.placing_active_short', { name: plantName ?? '' })}
-        </h3>
-        {fields}
-      </fieldset>
-    );
-  }
-
-  return <div className="sowing-hole-bar">{fields}</div>;
 }

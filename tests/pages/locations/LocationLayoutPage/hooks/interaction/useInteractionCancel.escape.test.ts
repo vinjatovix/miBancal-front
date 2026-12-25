@@ -62,9 +62,7 @@ const layout = buildLocationLayout({
 });
 
 const plant = buildPlantListItem();
-const actions = {
-  escapeTransplant: vi.fn()
-};
+const actions = { escapeTransplant: vi.fn() };
 
 function setUp(initialState: LayoutInteractionState = buildPositionState()) {
   const { result } = renderHook(
@@ -81,7 +79,8 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
         onAnnounceWarning: vi.fn(),
         onAnnounceError: vi.fn(),
         addCrops: vi.fn(),
-        interaction
+        interaction,
+        sowingDay: '2026-12-04'
       });
       const escape = useInteractionEscape({
         interaction,

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   batchCreateCrops,
@@ -36,10 +36,6 @@ const BED_DIMENSIONS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('evaluateStoredPlacement', () => {
@@ -126,22 +122,22 @@ describe('evaluateStoredPlacement', () => {
 });
 
 describe('batchCreateCrops', () => {
-  it('submits a single batch place request with the draft ids and growth statuses', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 4, 10, 9, 30));
+  it('submits a single batch place request with the day of each draft crop', async () => {
     mockedBatchPlace.mockResolvedValue({ data: [] });
     const items = [
       {
         id: 'draft-a',
         plantId: 'plant-a',
         position: { x: 10, y: 10 },
-        growthStatus: 'planted' as const
+        growthStatus: 'planted' as const,
+        sownAt: '2026-04-19'
       },
       {
         id: 'draft-b',
         plantId: 'plant-b',
         position: { x: 30, y: 30 },
-        growthStatus: 'dead' as const
+        growthStatus: 'dead' as const,
+        sownAt: '2026-05-20'
       }
     ];
 
@@ -156,14 +152,14 @@ describe('batchCreateCrops', () => {
           plantId: 'plant-a',
           position: { x: 10, y: 10 },
           growthStatus: 'planted',
-          sownAt: '2026-05-10'
+          sownAt: '2026-04-19'
         },
         {
           id: 'draft-b',
           plantId: 'plant-b',
           position: { x: 30, y: 30 },
           growthStatus: 'dead',
-          sownAt: '2026-05-10'
+          sownAt: '2026-05-20'
         }
       ]
     });

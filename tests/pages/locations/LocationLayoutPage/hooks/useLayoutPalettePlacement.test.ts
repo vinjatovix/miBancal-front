@@ -39,7 +39,8 @@ function setup(
       evaluateStored,
       addCrop,
       onAnnounceError,
-      onClearSelection
+      onClearSelection,
+      sowingDay: '2026-12-04'
     })
   );
   return {
@@ -173,7 +174,8 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
           evaluateStoredPlacement(target, stored, vitalRadius, [sown]),
         addCrop,
         onAnnounceError,
-        onClearSelection: vi.fn()
+        onClearSelection: vi.fn(),
+        sowingDay: '2026-12-04'
       })
     );
     act(() => utils.result.current.dragPalettePlant(plant));
@@ -220,7 +222,8 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
         addCrop,
         placeHole,
         onAnnounceError: vi.fn(),
-        onClearSelection: vi.fn()
+        onClearSelection: vi.fn(),
+        sowingDay: '2026-12-04'
       })
     );
 
@@ -251,7 +254,8 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
         addCrop,
         placeHole,
         onAnnounceError: vi.fn(),
-        onClearSelection: vi.fn()
+        onClearSelection: vi.fn(),
+        sowingDay: '2026-12-04'
       })
     );
 

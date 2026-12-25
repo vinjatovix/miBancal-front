@@ -6,6 +6,7 @@ import {
 import { spiralCandidates } from '../../../../shared/utils/bedDuplication/spiralCandidates';
 import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
 import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
+import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -93,6 +94,7 @@ export function computeHoleDuplicates(
   };
 
   const placements: LayoutCreateInput[] = [];
+  const today = todayCalendarDate();
 
   for (const holeCrops of holes.values()) {
     const centroid = computeGroupCentroid(holeCrops);
@@ -137,6 +139,7 @@ export function computeHoleDuplicates(
         scientificName: template.scientificName,
         vitalRadius: template.vitalRadius,
         position,
+        sownAt: today,
         holeId: newHoleId,
         ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
       });

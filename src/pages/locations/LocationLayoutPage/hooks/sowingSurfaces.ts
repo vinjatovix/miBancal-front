@@ -11,6 +11,8 @@ import {
   type PlantingToolMode
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import type { LayoutInteractionState } from './interaction/layoutInteractionTypes';
+import { plantOf, toolOf } from './interaction/sowingWork';
 
 export function resolveActiveBed(
   beds: readonly ResolvedBed[],
@@ -22,6 +24,14 @@ export function resolveActiveBed(
   return beds.length === 1 ? beds[0] : null;
 }
 
+export function offersSowingDay(
+  state: LayoutInteractionState | undefined
+): boolean {
+  if (state?.activity.mode !== LAYOUT_MODES.plants) return false;
+  const { work } = state.activity;
+  return toolOf(work) === PLANTING_TOOLS.brush && plantOf(work) !== null;
+}
+
 export interface SowingSurfaceInput {
   readonly isPlanting: boolean;
   readonly toolMode: PlantingToolMode;
@@ -29,6 +39,7 @@ export interface SowingSurfaceInput {
   readonly hasActivePlant: boolean;
   readonly hasHoleSelection: boolean;
   readonly isSingleCropWithLot: boolean;
+  readonly offersSowingDay: boolean;
 }
 
 export interface SowingSurfaces {
@@ -36,6 +47,7 @@ export interface SowingSurfaces {
   readonly patternBar: boolean;
   readonly holeCard: boolean;
   readonly sowingControls: boolean;
+  readonly sowingDay: boolean;
 }
 
 function showsSelectionBar(input: SowingSurfaceInput): boolean {
@@ -73,7 +85,8 @@ export function resolveSowingSurfaces(
     selectionBar: showsSelectionBar(input),
     patternBar: showsPatternBar(input),
     holeCard: showsHoleCard(input),
-    sowingControls: showsSowingControls(input)
+    sowingControls: showsSowingControls(input),
+    sowingDay: input.isPlanting && input.offersSowingDay
   };
 }
 
@@ -87,6 +100,7 @@ export interface SowingSurfaceSources {
     readonly activePlant: PlantListItem | null;
     readonly holeSelection: ActiveHoleSelection | null;
     readonly selectedCrops: readonly { readonly seedLotId?: string | null }[];
+    readonly interaction?: { readonly state: LayoutInteractionState };
   };
   readonly selectedBed: ResolvedBed | undefined;
 }
@@ -108,7 +122,8 @@ export function sowingSurfaceInputFor({
     hasActivePlant: Boolean(placement.activePlant),
     hasHoleSelection: placement.holeSelection !== null,
     isSingleCropWithLot:
-      selectedCrops.length === 1 && Boolean(selectedCrops[0].seedLotId)
+      selectedCrops.length === 1 && Boolean(selectedCrops[0].seedLotId),
+    offersSowingDay: offersSowingDay(placement.interaction?.state)
   };
 }
 

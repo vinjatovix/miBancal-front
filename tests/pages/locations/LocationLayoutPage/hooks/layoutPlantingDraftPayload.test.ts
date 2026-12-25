@@ -12,7 +12,10 @@ import type {
   CropRemovals
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { omitKeys } from '../../../../fixtures/omitKeys';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropPlacementItem,
+  buildNewCrop
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const BED_A = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a01';
 const BED_B = '5f0c6a3e-1b6e-4f5f-9a51-2a7c1d1e0a02';
@@ -66,18 +69,18 @@ describe('buildSavePayload', () => {
     expect(payload.removalsByBed.get(BED_B)?.map((item) => item.id)).toEqual([
       'b2'
     ]);
-    expect([...payload.affectedBedIds].sort()).toEqual([BED_A, BED_B].sort());
+    expect(payload.affectedBedIds).toEqual(new Set([BED_A, BED_B]));
   });
 
-  it('keeps the draft id and growth status of each creation grouped by bed', () => {
+  it('keeps the draft id, day and growth status of each creation grouped by bed', () => {
     const created = [
-      buildCropPlacementItem({
+      buildNewCrop({
         id: 'draft-1',
         bedId: BED_B,
         plantId: 'plant-1',
         position: { x: 30, y: 30 },
         growthStatus: 'growing',
-        isNew: true
+        sownAt: '2026-12-04'
       })
     ];
 
@@ -94,21 +97,15 @@ describe('buildSavePayload', () => {
         id: 'draft-1',
         plantId: 'plant-1',
         position: { x: 30, y: 30 },
-        growthStatus: 'growing'
+        growthStatus: 'growing',
+        sownAt: '2026-12-04'
       }
     ]);
     expect([...payload.affectedBedIds]).toEqual([BED_B]);
   });
 
   it('keeps the seeded status of a creation in a seedbed', () => {
-    const created = [
-      buildCropPlacementItem({
-        id: 'draft-1',
-        bedId: BED_A,
-        growthStatus: 'seeded',
-        isNew: true
-      })
-    ];
+    const created = [buildNewCrop({ bedId: BED_A, growthStatus: 'seeded' })];
 
     const payload = buildSavePayload(
       created,
@@ -123,15 +120,14 @@ describe('buildSavePayload', () => {
 
   it('preserves holeId and seedLotId on creations that carry them', () => {
     const created = [
-      buildCropPlacementItem({
+      buildNewCrop({
         id: 'draft-hole-1',
         bedId: BED_A,
         plantId: 'plant-1',
         position: { x: 10, y: 10 },
         growthStatus: 'seeded',
         holeId: 'hole-123',
-        seedLotId: 'lot-456',
-        isNew: true
+        seedLotId: 'lot-456'
       })
     ];
 
@@ -150,20 +146,14 @@ describe('buildSavePayload', () => {
         position: { x: 10, y: 10 },
         growthStatus: 'seeded',
         holeId: 'hole-123',
-        seedLotId: 'lot-456'
+        seedLotId: 'lot-456',
+        sownAt: '2026-11-07'
       }
     ]);
   });
 
   it('creates a crop as planted when its draft status is unknown', () => {
-    const created = [
-      buildCropPlacementItem({
-        id: 'draft-1',
-        bedId: BED_A,
-        growthStatus: 'unknown',
-        isNew: true
-      })
-    ];
+    const created = [buildNewCrop({ bedId: BED_A, growthStatus: 'unknown' })];
 
     const payload = buildSavePayload(
       created,
@@ -199,7 +189,7 @@ describe('buildSavePayload', () => {
     expect(payload.updatesByBed.get(BED_B)).toStrictEqual([
       { id: 'b1', version: 7, growthStatus: 'harvested' }
     ]);
-    expect([...payload.affectedBedIds].sort()).toEqual([BED_A, BED_B].sort());
+    expect(payload.affectedBedIds).toEqual(new Set([BED_A, BED_B]));
   });
 
   it('ignores moves, status changes and deletions of crops that are not on the server', () => {

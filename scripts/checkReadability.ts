@@ -1,6 +1,7 @@
 import { getMessages } from '../src/i18n/core/registry.ts';
 import { glossaryMessages } from '../src/i18n/messages/glossary.ts';
 import '../src/i18n/messages/consent.ts';
+import '../src/i18n/messages/cropDetails.ts';
 import '../src/i18n/messages/cultivationLog.ts';
 import '../src/i18n/messages/features.ts';
 import '../src/i18n/messages/journal.ts';

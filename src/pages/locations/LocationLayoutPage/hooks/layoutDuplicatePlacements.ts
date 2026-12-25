@@ -1,6 +1,7 @@
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import { isLocalPointInBed } from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
+import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -83,6 +84,7 @@ export function computeDuplicatePlacements(
   }
 
   const placements: LayoutCreateInput[] = [];
+  const today = todayCalendarDate();
 
   for (const crop of cropsToDuplicate) {
     const obstacles = obstaclesByBed.get(crop.bedId) ?? [];
@@ -110,6 +112,7 @@ export function computeDuplicatePlacements(
       scientificName: crop.scientificName,
       vitalRadius: crop.vitalRadius,
       position,
+      sownAt: today,
       ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
     });
   }

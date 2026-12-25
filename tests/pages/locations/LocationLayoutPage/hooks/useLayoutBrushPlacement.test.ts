@@ -43,6 +43,7 @@ function setup(overrides: Partial<Params> = {}) {
     onAnnounceWarning,
     onAnnounceError,
     addCrops,
+    sowingDay: '2026-12-04',
     ...overrides
   };
   const utils = renderHook((props: Params) => useLayoutBrushPlacement(props), {
@@ -50,6 +51,7 @@ function setup(overrides: Partial<Params> = {}) {
   });
   return {
     ...utils,
+    params,
     onAnnounceSuccess,
     onAnnounceWarning,
     onAnnounceError,
@@ -129,7 +131,9 @@ describe('useLayoutBrushPlacement', () => {
     drawStroke(result);
     act(() => result.current.handlePointerUp());
     expect(addCrops).toHaveBeenCalledTimes(1);
-    expect(onAnnounceSuccess).toHaveBeenCalledTimes(1);
+    expect(onAnnounceSuccess).toHaveBeenCalledExactlyOnceWith(
+      `Se colocaron ${addCrops.mock.calls[0][0].length} plantas`
+    );
     expect(result.current.isDrawing).toBe(false);
   });
 
@@ -144,9 +148,12 @@ describe('useLayoutBrushPlacement', () => {
       cropsByBed: new Map([['bed-a', [existing]]])
     });
     drawStroke(result);
+    const total = result.current.candidates.length;
     act(() => result.current.handlePointerUp());
-    expect(addCrops).toHaveBeenCalledTimes(1);
-    expect(onAnnounceWarning).toHaveBeenCalledTimes(1);
+    const planted = addCrops.mock.calls[0][0].length;
+    expect(onAnnounceWarning).toHaveBeenCalledExactlyOnceWith(
+      `Se colocaron ${planted} de ${total} plantas; ${total - planted} omitidas por colisión o desbordamiento`
+    );
   });
 
   it('cancels a stroke on pointer up when there is nothing drawn', () => {
@@ -229,23 +236,12 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
   });
 
   it('restores the row pattern when the active bed goes from a seedbed back to a bed in the ground', () => {
-    const { result, rerender } = setup({ activeBedId: 'bed-a' });
-    const params = (beds: readonly ResolvedBed[]): Params => ({
-      isEnabled: true,
-      beds,
-      cropsByBed: new Map<string, readonly CropPlacementItem[]>(),
-      activePlant: plant,
-      activeBedId: 'bed-a',
-      onAnnounceSuccess: vi.fn(),
-      onAnnounceWarning: vi.fn(),
-      onAnnounceError: vi.fn(),
-      addCrops: vi.fn()
-    });
+    const { result, rerender, params } = setup({ activeBedId: 'bed-a' });
 
-    rerender(params([seedbed]));
+    rerender({ ...params, beds: [seedbed] });
     expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.individual);
 
-    rerender(params([bed]));
+    rerender({ ...params, beds: [bed] });
     expect(result.current.brushPattern).toBe(BRUSH_PATTERNS.singleRow);
   });
 

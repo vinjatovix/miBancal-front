@@ -2121,11 +2121,11 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 # Roadmap del objetivo: Vida de cada cultivo
 
-> **Estado a 2026-12-25**: nada hecho. El back lo tiene todo publicado desde la 2.1.0.
+> **Estado a 2026-12-25**: iteración 1 en curso. El back lo tiene todo publicado desde la 2.1.0.
 
 | It. | Título                     | Estado    | Evidencia / estado actual                                                                     |
 | --- | -------------------------- | --------- | --------------------------------------------------------------------------------------------- |
-| 1   | Fechas y datos del cultivo | Pendiente | `batchCreateCrops` envía siempre `sownAt: todayCalendarDate()`.                               |
+| 1   | Fechas y datos del cultivo | En curso  | Al sembrar se elige el día (`useSowingDay`). Falta corregir los datos de lo ya colocado.      |
 | 2   | Germinación                | Pendiente | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.    |
 | 3   | Progreso por temperatura   | Pendiente | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta. |
 | 4   | Historial de trasplantes   | Pendiente | `transplants` está en el tipo, pero no se muestra.                                            |
@@ -2141,10 +2141,10 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 ## Iteración 1: Fechas y datos del cultivo
 
-- **Estado (2026-12-25)**: pendiente.
+- **Estado (2026-12-25)**: en curso (feature 090). Hecho: elegir el día al sembrar.
 - **Valor entregado**: quien sembró hace tres semanas puede decirlo, y anotar la variedad o una nota.
-- **Situación de partida**: todo lo que se coloca en el plano se guarda como sembrado hoy y no se
-  puede corregir. El tipo `UpdatePlantInstance` del front no tiene `sownAt`, `boughtSeedling` ni
+- **Situación de partida**: todo lo que se colocaba en el plano se guardaba como sembrado hoy y no se
+  podía corregir. El tipo `UpdatePlantInstance` del front no tiene `sownAt`, `boughtSeedling` ni
   `seedLotId`, que el contrato sí admite, y ninguna pantalla edita `variety` ni `notes`.
 - **Definition of Done**:
   - Al sembrar se propone hoy, pero se puede elegir otro día.

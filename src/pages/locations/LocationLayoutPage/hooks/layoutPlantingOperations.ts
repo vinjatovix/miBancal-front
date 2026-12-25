@@ -11,7 +11,6 @@ import {
 } from '../../../../shared/utils/bedPlantingRules';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import { runInSeries } from '../../../../shared/utils/runInSeries';
-import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import {
   evaluateCollision,
   evaluatePerimeter
@@ -34,6 +33,7 @@ export interface BatchCreateCropItem {
   readonly plantId: string;
   readonly position: Coordinates;
   readonly growthStatus: CropGrowthStatus;
+  readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
 }
@@ -130,7 +130,7 @@ export async function batchCreateCrops(
       plantId: item.plantId,
       position: item.position,
       growthStatus: item.growthStatus,
-      sownAt: todayCalendarDate(),
+      sownAt: item.sownAt,
       ...(item.holeId && { holeId: item.holeId }),
       ...(item.seedLotId && { seedLotId: item.seedLotId })
     }))

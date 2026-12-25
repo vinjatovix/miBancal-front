@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/cropDetails';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
@@ -33,11 +34,17 @@ export interface LayoutPlacementPreview {
   readonly isOutOfBounds: boolean;
 }
 
-export interface PlacingPlant {
+interface PlacingPlant {
   readonly plantId: string;
   readonly commonName: string;
   readonly vitalRadius: number;
 }
+
+export type PlaceHole = (
+  center: Coordinates,
+  bed: ResolvedBed,
+  plant: PlacingPlant
+) => readonly string[] | null;
 
 export function toPlacingPlant(plant: PlantListItem): PlacingPlant {
   return {
@@ -55,14 +62,11 @@ export interface UseLayoutPalettePlacementParams {
     vitalRadius: number
   ) => StoredPlacementEvaluation;
   readonly addCrop: (input: LayoutCreateInput) => void;
-  readonly placeHole?: (
-    center: Coordinates,
-    bed: ResolvedBed,
-    plant: PlacingPlant
-  ) => readonly string[] | null;
+  readonly placeHole?: PlaceHole;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
   readonly interaction?: LayoutInteraction;
+  readonly sowingDay: string | null;
 }
 
 export function useLayoutPalettePlacement({
@@ -72,7 +76,8 @@ export function useLayoutPalettePlacement({
   placeHole,
   onAnnounceError,
   onClearSelection,
-  interaction
+  interaction,
+  sowingDay
 }: UseLayoutPalettePlacementParams) {
   const { state, getState, dispatch } = useSharedInteraction(
     interaction,
@@ -97,6 +102,10 @@ export function useLayoutPalettePlacement({
     (global: Point, plant: PlacingPlant) => {
       const target = resolveTarget(global, plant.vitalRadius);
       if (!target) return;
+      if (sowingDay === null) {
+        onAnnounceError(t('cropDetails.sowingDay.required'));
+        return;
+      }
       if (groupsByHole(target.bed) && placeHole) {
         placeHole(target.stored, target.bed, plant);
         return;
@@ -114,10 +123,11 @@ export function useLayoutPalettePlacement({
         plantId: plant.plantId,
         commonName: plant.commonName,
         vitalRadius: plant.vitalRadius,
-        position: target.stored
+        position: target.stored,
+        sownAt: sowingDay
       });
     },
-    [resolveTarget, placeHole, addCrop, onAnnounceError]
+    [resolveTarget, placeHole, addCrop, onAnnounceError, sowingDay]
   );
 
   const endPaletteDrag = useCallback(() => {
