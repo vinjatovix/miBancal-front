@@ -13,7 +13,16 @@ const DAY_ERROR_KEYS: Record<TransplantDayError, I18nKey> = {
   server: 'transplant.day.error_server'
 };
 
+function dayHint(minDay: string | null, cropCount: number): string {
+  if (minDay === null) return t('transplant.day.hint_today');
+  const day = formatCivilDate(minDay);
+  return cropCount === 1
+    ? t('transplant.day.hint_range_one', { day })
+    : t('transplant.day.hint_range_many', { day });
+}
+
 export interface TransplantDayFieldProps {
+  readonly cropCount: number;
   readonly day: string;
   readonly minDay: string | null;
   readonly maxDay: string;
@@ -22,6 +31,7 @@ export interface TransplantDayFieldProps {
 }
 
 export default function TransplantDayField({
+  cropCount,
   day,
   minDay,
   maxDay,
@@ -49,9 +59,7 @@ export default function TransplantDayField({
         onChange={(event) => onChange(event.target.value)}
       />
       <p id={hintId} className="transplant-dialog__hint">
-        {minDay
-          ? t('transplant.day.hint_range', { day: min })
-          : t('transplant.day.hint_today')}
+        {dayHint(minDay, cropCount)}
       </p>
       {error && (
         <p id={errorId} role="alert" className="transplant-dialog__error">

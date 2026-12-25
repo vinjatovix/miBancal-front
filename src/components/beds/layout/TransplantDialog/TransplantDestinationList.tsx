@@ -124,17 +124,15 @@ export default function TransplantDestinationList(
         value={props.search}
         onChange={(event) => props.onSearchChange(event.target.value)}
       />
-      <div className="transplant-dialog__list">
-        <DestinationBody
-          groups={props.groups}
-          isLoading={props.isLoading}
-          error={props.error}
-          onRetry={props.onRetry}
-          search={props.search}
-          selectedId={props.selectedId}
-          onSelect={props.onSelect}
-        />
-      </div>
+      <DestinationBody
+        groups={props.groups}
+        isLoading={props.isLoading}
+        error={props.error}
+        onRetry={props.onRetry}
+        search={props.search}
+        selectedId={props.selectedId}
+        onSelect={props.onSelect}
+      />
     </div>
   );
 }

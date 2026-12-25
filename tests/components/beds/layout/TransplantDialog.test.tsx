@@ -344,7 +344,17 @@ describe('TransplantDialog mode and notes', () => {
     expect(field).toHaveAttribute('min', '2026-12-01');
     expect(field).toHaveAttribute('max', '2026-12-21');
     expect(field).toHaveAccessibleDescription(
-      'Elige un día desde el 01 dic 2026 hasta hoy'
+      'Desde el 01 dic 2026, cuando llegó el último a su bancal, hasta hoy'
+    );
+  });
+
+  it('explains the first day of a single crop', () => {
+    renderDialog({ plan: buildPlan({ items: buildPlan().items.slice(0, 1) }) });
+
+    expect(
+      screen.getByLabelText('Día del trasplante')
+    ).toHaveAccessibleDescription(
+      'Desde el 01 dic 2026, cuando llegó a su bancal, hasta hoy'
     );
   });
 
@@ -573,3 +583,38 @@ function renderlessProps(): TransplantDialogProps {
     onConfirm: vi.fn()
   };
 }
+
+describe('TransplantDialog main action', () => {
+  it.each([
+    ['place', 'Colocar en el plano'],
+    ['unplaced', 'Confirmar trasplante']
+  ] as const)('is a primary button when the mode is %s', (mode, name) => {
+    renderDialog({ mode, destinationPlacement: 'here' });
+
+    expect(screen.getByRole('button', { name })).toHaveClass(
+      'app-button--primary'
+    );
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass(
+      'app-button--secondary'
+    );
+  });
+
+  it('is a primary link in the result', () => {
+    renderDialog({
+      result: {
+        outcome: {
+          count: 2,
+          bedName: 'Bancal grande',
+          locationId: 'loc-2',
+          locationName: 'Finca',
+          isElsewhere: true
+        },
+        onClose: vi.fn()
+      }
+    });
+
+    expect(screen.getByRole('link', { name: /Finca/ })).toHaveClass(
+      'app-button--primary'
+    );
+  });
+});

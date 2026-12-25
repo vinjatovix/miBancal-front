@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import Modal, {
   type ModalVariant
@@ -285,5 +285,79 @@ describe('Modal', () => {
 
     expect(document.activeElement).toBe(triggerButton);
     document.body.removeChild(triggerButton);
+  });
+});
+
+function stubContentHeight(scrollHeight: number): void {
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+    scrollHeight
+  );
+}
+
+function scrollEdge(): Element | null {
+  return screen.getByRole('dialog').querySelector('.modal-scroll-edge');
+}
+
+describe('Modal with content taller than the window', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('marks the edge of the content when it opens with hidden content', () => {
+    stubContentHeight(500);
+    const { rerender } = render(
+      <Modal isOpen={false} onClose={vi.fn()}>
+        Long text
+      </Modal>
+    );
+
+    rerender(
+      <Modal isOpen={true} onClose={vi.fn()}>
+        Long text
+      </Modal>
+    );
+
+    expect(scrollEdge()).toBeInTheDocument();
+  });
+
+  it('does not mark the edge when all the content is visible', () => {
+    stubContentHeight(200);
+    render(
+      <Modal isOpen={true} onClose={vi.fn()}>
+        Short text
+      </Modal>
+    );
+
+    expect(scrollEdge()).not.toBeInTheDocument();
+  });
+
+  it('lets the keyboard reach long content without controls', () => {
+    stubContentHeight(500);
+    render(
+      <Modal isOpen={true} onClose={vi.fn()} title="Help">
+        Long text
+      </Modal>
+    );
+
+    const region = screen.getByRole('region', { name: 'Help' });
+    expect(region).toHaveAttribute('tabindex', '0');
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Cerrar ventana' }), {
+      key: 'Tab',
+      shiftKey: true
+    });
+    expect(region).toHaveFocus();
+  });
+
+  it('adds no tab stop when the long content has its own controls', () => {
+    stubContentHeight(500);
+    render(
+      <Modal isOpen={true} onClose={vi.fn()} title="Form">
+        <input type="text" />
+      </Modal>
+    );
+
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 });
