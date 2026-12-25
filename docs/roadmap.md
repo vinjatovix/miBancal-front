@@ -29,6 +29,43 @@ GitHub y destino de observabilidad en producción.
 - 12 → 10 · 13 → 10 · 14 → 4, 10 · 15 → 6, 10
 - Se recomienda cerrar 1 y 2 antes que las demás, para que ya se verifiquen con los gates.
 
+## Lo que ofrece el back y la app no usa (2026-12-25)
+
+Comparación entre el contrato de `agro-back` (`develop`, `5f6e6958`) y lo que `src/` usa de verdad.
+Está hecha leyendo el código, no usando la app. Es la lista de partida para elegir la siguiente
+feature; el detalle está en cada iteración.
+
+| Orden | Hueco                                    | En el back                     | Dónde está planificado                 |
+| ----- | ---------------------------------------- | ------------------------------ | -------------------------------------- |
+| 1     | Nombres antiguos en el cuaderno          | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 4       |
+| 2     | Fechas y datos del cultivo               | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 1      |
+| 3     | Germinación                              | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 2      |
+| 4     | Progreso por temperatura                 | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 3      |
+| 5     | De la agenda al cuaderno                 | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 3       |
+| 6     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8 |
+| 7     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c         |
+| 8     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4      |
+| 9     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                  |
+
+El orden es una propuesta, pendiente de decidir.
+
+**Sync del contrato pendiente**: la copia del front es la de `e836e7da`. Con la de `5f6e6958` fallan
+8 tests, todos por fixtures incompletas: `permission` en `Location` y cuatro listas en
+`PersonalDataExport` (`sharedLocations`, `receivedInvitations`, `locationEditors` e
+`invitedEmails`). `permission` va como opcional en el tipo, porque el contrato pide leer su ausencia
+como `owner`.
+
+## Fallos conocidos sin arreglar (2026-12-25)
+
+- **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
+  el clic siguiente.
+- **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
+- **Trazar en el plano mientras se guarda (sin reproducir)**: al terminar el guardado se vaciarían
+  todos los cambios pendientes, también los nuevos. Visto leyendo el código; hay que reproducirlo con
+  un test antes de arreglarlo.
+- **Contador de «me gusta» (sin reproducir)**: el servidor lo actualiza unos segundos después, pero
+  `useTogglePlantLike` lo vuelve a pedir enseguida. Podría verse 12, 13 y otra vez 12.
+
 ## Estado a 2026-11-17
 
 Revisado contra el código real, los tests de contrato y las 55 especificaciones completadas en `specs/`. Los prompts de cada iteración describen el problema de partida y se conservan como contexto histórico.
@@ -804,6 +841,7 @@ completa:
 > - **Features 052 a 054**: Editor y gestos táctiles para dispositivos móviles y tablets (long-press drag, selección por área táctil, barra de guardado móvil y dock de herramientas flotante).
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
 > - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
+> - **Feature 088**: colocar varios cultivos sin sitio con un trazo de la Brocha (PR 182), en `develop`, sin publicar.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
 > - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 10 (teclas, nombres de los modos y etiquetas del plano).
@@ -1400,7 +1438,8 @@ el proxy está activo) y los logs de Cloudflare, cuya exportación es de pago.
 > anomalías. Los cambios futuros serán aditivos. La copia `contracts/openapi.yaml` ya está al día.
 > Las iteraciones 1 (spec 063), 2 (spec 067) y 3 (spec 068) están hechas: la perspectiva ya tiene
 > tipos, servicio, hook, fixtures y la pestaña «Plagas y enfermedades», que pinta las ventanas de
-> emergencia y los riesgos por el clima. De los recordatorios todavía no hay nada en `src/`.
+> emergencia y los riesgos por el clima. Desde entonces también están hechas la 4 (spec 070) y la 6
+> (spec 071).
 > Este bloque se apoya en lo ya entregado: la pestaña Clima del layout (specs 057 y 058), los
 > remedios enlazados y las fuentes de las anomalías (059 y 060) y las anomalías y el perfil térmico
 > en la ficha de planta (061).
@@ -1410,11 +1449,11 @@ el proxy está activo) y los logs de Cloudflare, cuya exportación es de pago.
 | 1   | Cultivos cosechados y muertos                 | Hecha     | Spec 063 (`063-crop-growth-status`): estado de crecimiento editable en el plano, con `dead` y confirmación de estados finales.  |
 | 2   | Perspectiva de la zona y ventanas de plagas   | Hecha     | Spec 067 (`067-pest-emergence-outlook`): pestaña «Plagas y enfermedades» con las ventanas de emergencia por vuelos y atención.  |
 | 3   | Riesgo por el clima día a día                 | Hecha     | Spec 068 (`068-favourable-conditions-strip`): sección «Riesgos por el clima» con franja de días y condiciones de infección.     |
-| 4   | Mis cultivos amenazados                       | Pendiente | Desbloqueada. `affectedCrops` y `cropsWithoutAnomalyList` ya llegan en la respuesta de la 2, pero no se pintan.                 |
+| 4   | Mis cultivos amenazados                       | Hecha     | Spec 070 (`070-threatened-crops-outlook`).                                                                                      |
 | 5   | Fichas conectadas: plantas afectadas          | Parcial   | Remedios en la ficha (`include=remedies`) e insumo → anomalías hechos (059 y 060). Faltan `filter[anomaly]` y el 409 al borrar. |
-| 6   | Agenda de recordatorios                       | Pendiente | Ni tipos, ni servicio, ni ruta de `/api/v1/reminders`.                                                                          |
-| 7   | Del aviso a la acción: planificar tratamiento | Pendiente | Depende de la 4 y la 6.                                                                                                         |
-| 8   | Avisos de atención en la app                  | Pendiente | Depende de la 4. Hay que decidir antes cómo pedir el panorama de todas las ubicaciones (ver la iteración).                      |
+| 6   | Agenda de recordatorios                       | Hecha     | Spec 071 (`071-care-reminders-agenda`). Desde la spec 084 se abre en el Diario (`/journal`), junto al cuaderno.                 |
+| 7   | Del aviso a la acción: planificar tratamiento | Pendiente | Desbloqueada: la 4 y la 6 están hechas. El formulario de la agenda no envía `anomalySlug`.                                      |
+| 8   | Avisos de atención en la app                  | Pendiente | Desbloqueada: el back ya resume todas las ubicaciones en `GET /api/v1/anomaly-alerts`.                                          |
 | 9   | Avisos de atención en el plano                | Propuesta | Depende de la 4. No la pide el backend: es una propuesta del front.                                                             |
 
 ## Objetivo final
@@ -1832,7 +1871,12 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 8: Avisos de atención en la app
 
-- **Estado (2026-12-02)**: pendiente. Requiere una decisión antes de especificarla (ver riesgos).
+- **Estado (2026-12-25)**: pendiente y desbloqueada. El back entregó `GET /api/v1/anomaly-alerts` el
+  2026-12-03 (iteración 84s de `agro-back`): da, por ubicación, cuántas anomalías amenazan cultivos
+  vivos `now` y `soon`, más los totales. Una ubicación sin datos llega como `unavailable` con su
+  motivo. **Esto deja sin efecto lo que dicen abajo la DoD, los riesgos y el prompt sobre pedir la
+  perspectiva ubicación por ubicación**: basta una petición. Hay que reescribirlos al
+  especificarla.
 - **Valor entregado**: el usuario se entera, sin entrar en cada ubicación, de que algo amenaza
   ahora o pronto a sus cultivos.
 - **Definition of Done**:
@@ -1891,18 +1935,18 @@ recalcular el riesgo en el cliente.
 
 # Roadmap del objetivo: Cuaderno de cultivo
 
-> **Estado a 2026-12-21**: la iteración 1 está implementada en la rama `083-cultivation-log`
-> (spec 083), sin publicar. El contrato está en `contracts/openapi.yaml` (entrega del 2026-12-19,
+> **Estado a 2026-12-25**: la iteración 1 (specs 083 y 084) está en `develop`, sin publicar. El contrato está en `contracts/openapi.yaml` (entrega del 2026-12-19,
 > `db7018f7`) y en `agro-back` los endpoints están en `develop`, sin release todavía. No se publica
 > hasta que el back los despliegue y el contrato documente la regla de encaje entre anomalía y
 > objetivo.
 > Responde a la petición de la spec 063: registrar cosechas repetidas con fecha y cantidad.
 
-| It. | Título                             | Estado                     | Evidencia / estado actual                                                                                     |
-| --- | ---------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1   | Anotar, consultar y borrar labores | Implementada, sin publicar | Spec 083 en la rama `083-cultivation-log`. Espera el despliegue del back y la regla de FR-042 en el contrato. |
-| 2   | El cuaderno en el plano            | Propuesta                  | Depende de la 1. No la pide el backend: es una propuesta del front.                                           |
-| 3   | De la agenda al cuaderno           | Pendiente                  | Depende de la 1 y de la spec 136 de `agro-back`, implementada en su rama, sin mergear.                        |
+| It. | Título                             | Estado              | Evidencia / estado actual                                                           |
+| --- | ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| 1   | Anotar, consultar y borrar labores | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
+| 2   | El cuaderno en el plano            | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
+| 3   | De la agenda al cuaderno           | Pendiente           | Desbloqueada: la spec 136 de `agro-back` está en su `develop`.                      |
+| 4   | Nombres antiguos en el cuaderno    | Pendiente           | El contrato ya trae los nombres guardados en cada labor, pero el front no los lee.  |
 
 ## Objetivo final
 
@@ -1924,13 +1968,13 @@ poco y el historial es fiable: cuenta lo que pasó y no cambia solo.
 **Fuera de alcance**: editar entradas, estadísticas de producción o de consumo de agua, fotos y
 el análisis de suelo (iteración 73 de `agro-back`).
 
-**Mapa de dependencias**: 2 → 1 · 3 → 1 y backend.
+**Mapa de dependencias**: 2 → 1 · 3 → 1 y backend · 4 → 1 y backend 2.2.0.
 
 ---
 
 ## Iteración 1: Anotar, consultar y borrar labores
 
-- **Estado (2026-12-21)**: implementada en la rama `083-cultivation-log` (spec 083), sin publicar.
+- **Estado (2026-12-25)**: hecha y en `develop` (specs 083 y 084), sin publicar.
   La publicación espera a que `agro-back` despliegue los endpoints de
   `/api/v1/cultivation-log-entries` y `/api/v1/plant-instances/history`, y a que el contrato
   documente la regla de encaje entre anomalía y objetivo (FR-042). Hasta entonces, el front aplica
@@ -2037,8 +2081,8 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2026-12-20)**: pendiente. La iteración 80 de `agro-back` (spec
-  `136-log-driven-reminders`) está implementada en su rama, sin mergear. No cambia la API.
+- **Estado (2026-12-25)**: pendiente y desbloqueada. La iteración 80 de `agro-back` (spec
+  `136-log-driven-reminders`) está en su `develop`, sin publicar. No cambia la API.
 - **Valor entregado**: el usuario no apunta lo mismo dos veces. Al anotar una labor, el
   recordatorio que le corresponde se completa solo.
 - **Definition of Done** (provisional, se cierra cuando el back mergee la spec 136):
@@ -2062,3 +2106,142 @@ el análisis de suelo (iteración 73 de `agro-back`).
     cosecha de un bancal con varias especies.
   - El texto de `anomalyRecovered` habla de un cultivo, pero la recuperación puede ser del bancal.
 - **Prompt para /speckit.specify**: se redacta al terminar la iteración 1.
+
+## Iteración 4: Nombres antiguos en el cuaderno
+
+- **Estado (2026-12-25)**: pendiente. El contrato del front ya trae los campos (entregas del
+  2026-12-22 y del 2026-12-23), pero `src/` no los usa.
+- **Valor entregado**: una labor antigua sigue diciendo dónde se hizo, aunque el bancal ya no exista.
+- **Situación de partida**: el cuaderno busca el nombre entre los bancales actuales. Si se borra
+  «Bancal norte», sus labores pasan a decir «bancal no disponible». Cada entrada trae, opcionales,
+  `bedName`, `locationId`, `locationName`, `originBedName` y `cropsSnapshot` (`plantInstanceId` y
+  `plantId`), tal como eran al anotarla.
+- **Definition of Done**:
+  - Una labor de un bancal borrado muestra el nombre guardado, y un trasplante, el del bancal de
+    origen.
+  - Si no se encuentra el cultivo, `cropsSnapshot` sirve para decir al menos la especie.
+  - Sin nombre guardado se mantiene «bancal no disponible».
+  - Tipos y fixtures fieles al contrato. CI en verde.
+- **Dependencias**: 1 y `agro-back` 2.2.0 publicado.
+- **Por decidir** en `/speckit.clarify`: si el bancal existe pero se ha renombrado, ¿se muestra el
+  nombre de entonces, el actual o los dos?
+
+---
+
+# Roadmap del objetivo: Vida de cada cultivo
+
+> **Estado a 2026-12-25**: nada hecho. El back lo tiene todo publicado desde la 2.1.0.
+
+| It. | Título                     | Estado    | Evidencia / estado actual                                                                     |
+| --- | -------------------------- | --------- | --------------------------------------------------------------------------------------------- |
+| 1   | Fechas y datos del cultivo | Pendiente | `batchCreateCrops` envía siempre `sownAt: todayCalendarDate()`.                               |
+| 2   | Germinación                | Pendiente | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.    |
+| 3   | Progreso por temperatura   | Pendiente | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta. |
+| 4   | Historial de trasplantes   | Pendiente | `transplants` está en el tipo, pero no se muestra.                                            |
+
+## Objetivo final
+
+Cada cultivo del plano cuenta su historia real: cuándo se sembró, de qué variedad es, cuándo brotó,
+por qué bancales ha pasado y cuánto le falta para cosecharse.
+
+**Mapa de dependencias**: 2 → 1 · 3 → 1 · 4 es independiente.
+
+---
+
+## Iteración 1: Fechas y datos del cultivo
+
+- **Estado (2026-12-25)**: pendiente.
+- **Valor entregado**: quien sembró hace tres semanas puede decirlo, y anotar la variedad o una nota.
+- **Situación de partida**: todo lo que se coloca en el plano se guarda como sembrado hoy y no se
+  puede corregir. El tipo `UpdatePlantInstance` del front no tiene `sownAt`, `boughtSeedling` ni
+  `seedLotId`, que el contrato sí admite, y ninguna pantalla edita `variety` ni `notes`.
+- **Definition of Done**:
+  - Al sembrar se propone hoy, pero se puede elegir otro día.
+  - En uno o varios cultivos guardados se corrigen el día de siembra, el lote, la variedad (máximo
+    100 caracteres) y las notas (máximo 1000).
+  - Un cultivo se puede marcar como plantón de vivero (`boughtSeedling`), con el día en que se plantó
+    y si la fecha de siembra es estimada. Un plantón no admite lote de semillas.
+  - Los rechazos por fechas se explican: la siembra no puede ser posterior al primer trasplante, al
+    día en que se plantó ni al día en que brotó.
+  - Los cambios siguen el guardado del plano (`PATCH /api/v1/plant-instances/batch`) y se deshacen
+    igual que los demás. CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: la barra de acciones del plano tiene poco sitio en móvil. Hay que enseñar el recorrido
+  antes de implementar y reutilizar las herramientas que ya existen.
+
+## Iteración 2: Germinación
+
+- **Estado (2026-12-25)**: pendiente.
+- **Valor entregado**: se sabe qué semillas brotaron y si un sobre merece la pena: «este lote germina
+  al 80 %».
+- **Definition of Done**:
+  - En uno o varios cultivos sembrados se anota, corrige o borra el día en que brotaron
+    (`germinatedAt`), nunca anterior a la siembra.
+  - La página de semillas muestra el porcentaje de cada lote con
+    `GET /api/v1/seed-lots/{id}/germination-ratio`: sembradas, brotadas, no germinadas, pendientes y
+    el detalle por siembra. Con `include=holes`, también por hoyo.
+  - Sin `percentage` se dice que aún no hay datos, nunca 0 %.
+  - CI en verde.
+- **Dependencias**: 1.
+- **Riesgos**: el porcentaje se pide lote a lote. Hay que decidir si va en la lista o solo al abrir
+  el lote.
+
+## Iteración 3: Progreso por temperatura
+
+- **Estado (2026-12-25)**: pendiente.
+- **Valor entregado**: el cultivo dice cuánto lleva y cuándo llegará su siguiente etapa, según el
+  tiempo que ha hecho de verdad en su ubicación.
+- **Definition of Done**:
+  - Al abrir un cultivo se pide `GET /api/v1/plant-instances/{id}?include=thermalProgress`, nunca al
+    entrar en el plano: `layoutRequestBudget.test.tsx` no cambia.
+  - Cada etapa muestra si está esperando al trasplante, contando (porcentaje y previsión) o
+    alcanzada (día).
+  - La previsión distingue la del pronóstico, el rango habitual y la que no se puede calcular.
+  - Si no hay datos, se explica por qué: cosechado, muerto, planta sin perfil térmico, bancal de
+    interior o ubicación sin coordenadas. Un motivo desconocido se trata como «no disponible».
+  - Se avisa de que en invernadero o con plantones de vivero el cálculo se queda corto.
+  - CI en verde.
+- **Dependencias**: 1. Con una fecha de siembra falsa, el progreso también sería falso.
+- **Riesgos**: solo tienen perfil térmico las plantas del catálogo que lo han recibido.
+
+## Iteración 4: Historial de trasplantes
+
+- **Estado (2026-12-25)**: pendiente.
+- **Valor entregado**: se ve por qué bancales ha pasado un cultivo y qué día se movió.
+- **Definition of Done**: al abrir un cultivo se listan sus traslados (`transplants`), del más antiguo
+  al más reciente, con el día, el origen y el destino. Un bancal borrado no rompe la lista. CI en
+  verde.
+- **Dependencias**: ninguna. Conviene hacerla con la 3, porque comparten pantalla.
+
+---
+
+# Roadmap del objetivo: Compartir ubicaciones
+
+> **Estado a 2026-12-25**: nada hecho. El back lo tiene en `develop` (iteración 94) y sale en la
+> 2.2.0. Será una spec propia.
+
+- **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
+- **Definition of Done**:
+  - Página `/invitations`, a la que enlaza el correo de invitación. Hoy da «página no encontrada».
+    Lista las invitaciones recibidas y permite aceptarlas o rechazarlas.
+  - La persona dueña invita por correo, ve los correos invitados con su caducidad (7 días), los
+    retira, ve quién puede editar y le quita el acceso. Quien edita puede salir de la ubicación.
+  - La respuesta al invitar no revela si el correo tiene cuenta: se muestra el aviso del servidor con
+    el mismo sentido.
+  - Las ubicaciones compartidas se distinguen y dicen de quién son (`permission` y `ownerUsername`).
+    Sin `permission`, se entiende que es propia.
+  - A quien edita no se le ofrece borrar la ubicación, cambiar los lotes de semillas de la persona
+    dueña ni ver su porcentaje de germinación (403).
+  - Al sembrar en una ubicación compartida se eligen los lotes de la persona dueña
+    (`filter[locationId][eq]` en `/api/v1/seed-lots`).
+  - Mover un bancal o trasplantar entre huertos de distinto dueño (`409` con `differentOwner`) se
+    explica. Hoy el trasplante diría «Un cultivo ya está cosechado o muerto», que es falso.
+  - Límites explicados: 10 editores por ubicación y 10 peticiones de invitación al día (429).
+  - `deleted-account-holder` se traduce si se llega a mostrar quién creó o cambió algo.
+  - La descripción de «Descargar mis datos» menciona las invitaciones y los accesos.
+- **Dependencias**: `agro-back` 2.2.0 publicado.
+- **Antes de abrirlo al público**:
+  - La política de privacidad debe decir que se guardan los correos invitados, también de personas sin
+    cuenta, durante 7 días o hasta que se retiren.
+  - El back pide no anunciarlo hasta sus iteraciones 94b (cuaderno, recordatorios y avisos
+    compartidos) y 94c (ceder bancales y plantas), que hoy son propuestas sin fecha.
