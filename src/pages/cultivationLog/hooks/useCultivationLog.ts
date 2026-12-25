@@ -14,6 +14,7 @@ import type {
   CultivationLogEntry,
   CultivationLogPage
 } from '../../../types/CultivationLog/CultivationLogEntry';
+import { LOG_TYPES } from '../../../types/CultivationLog/cultivationLogValues';
 import {
   toCultivationLogListRequest,
   type CultivationLogFilters
@@ -25,6 +26,7 @@ import {
 } from '../utils/logDayGroups';
 import { toLogEntryView, type LogEntryView } from '../utils/logEntryView';
 import type { LogNames } from '../utils/logNames';
+import { recordedSpeciesId } from '../utils/logRecordedNames';
 import { useLogCatalogs, type LogCatalogs } from './useLogCatalogs';
 import { useLogGarden, type LogGarden } from './useLogGarden';
 
@@ -45,7 +47,10 @@ function uniqueOf(values: readonly (string | undefined)[]): string[] {
 }
 
 function productSlugOf(entry: CultivationLogEntry): string | undefined {
-  if (entry.type !== 'fertilization' && entry.type !== 'treatment') {
+  if (
+    entry.type !== LOG_TYPES.fertilization &&
+    entry.type !== LOG_TYPES.treatment
+  ) {
     return undefined;
   }
   const product: Partial<Record<string, unknown>> = {
@@ -57,7 +62,7 @@ function productSlugOf(entry: CultivationLogEntry): string | undefined {
 }
 
 function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
-  if (entry.type === 'recovery' || entry.type === 'treatment') {
+  if (entry.type === LOG_TYPES.recovery || entry.type === LOG_TYPES.treatment) {
     return entry.details.anomalySlug;
   }
   return undefined;
@@ -66,7 +71,10 @@ function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
 function namedIn(entries: readonly CultivationLogEntry[]) {
   return {
     speciesIds: uniqueOf(
-      entries.map((entry) => ('plantId' in entry ? entry.plantId : undefined))
+      entries.flatMap((entry) => [
+        'plantId' in entry ? entry.plantId : undefined,
+        recordedSpeciesId(entry)
+      ])
     ),
     cropIds: uniqueOf(entries.map((entry) => entry.plantInstanceId)),
     namesInputs: entries.some((entry) => productSlugOf(entry) !== undefined),
@@ -83,7 +91,7 @@ export function toLogNames(garden: LogGarden, catalogs: LogCatalogs): LogNames {
     bedsById: garden.bedsById,
     cropsById: garden.cropsById,
     plantsById: garden.plantsById,
-    areBedsLoading: garden.status === 'loading',
+    bedsStatus: garden.status,
     areCropsLoading: garden.isHistoryLoading,
     arePlantsLoading: garden.arePlantsLoading,
     gardenInputs: catalogs.gardenInputs,

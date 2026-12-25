@@ -1,23 +1,32 @@
-import type { BedOption } from '../../../shared/utils/gardenLookup';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
   isLogScope,
   isLogType,
+  LOG_SCOPES,
   type LogScope,
   type LogType
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { detailRowsOf, type LogDetailRow } from './logDetailRows';
-import type { LogCrop, NameState } from './logGarden';
-import { bedState, cropState, speciesState, type LogNames } from './logNames';
+import { NAME_STATUSES, type LogCrop, type NameState } from './logGarden';
+import {
+  bedState,
+  cropState,
+  speciesState,
+  type LogBedName,
+  type LogNames
+} from './logNames';
+import { recordedSpeciesId } from './logRecordedNames';
 
-export type Known<T extends string> = T | 'unknown';
+export const UNKNOWN_LOG_VALUE = 'unknown';
+
+export type Known<T extends string> = T | typeof UNKNOWN_LOG_VALUE;
 
 export interface LogEntryView {
   readonly id: string;
   readonly date: string;
   readonly type: Known<LogType>;
   readonly scope: Known<LogScope>;
-  readonly bed: NameState<BedOption>;
+  readonly bed: NameState<LogBedName>;
   readonly crop?: NameState<LogCrop>;
   readonly species?: NameState<string>;
   readonly details: readonly LogDetailRow[];
@@ -32,6 +41,23 @@ function speciesOf(
   return plantId ? speciesState(plantId, names) : undefined;
 }
 
+function subjectOf(
+  entry: CultivationLogEntry,
+  names: LogNames
+): Pick<LogEntryView, 'crop' | 'species'> {
+  const species = speciesOf(entry, names);
+  if (entry.scope !== LOG_SCOPES.instance) return { species };
+  const crop = cropState(entry.plantInstanceId, names);
+  const recordedId = recordedSpeciesId(entry);
+  if (crop.status !== NAME_STATUSES.unavailable || recordedId === undefined) {
+    return { crop, species };
+  }
+  const recordedSpecies = speciesState(recordedId, names);
+  return recordedSpecies.status === NAME_STATUSES.found
+    ? { species: recordedSpecies }
+    : { crop: recordedSpecies, species };
+}
+
 export function toLogEntryView(
   entry: CultivationLogEntry,
   names: LogNames
@@ -39,14 +65,10 @@ export function toLogEntryView(
   return {
     id: entry.id,
     date: entry.date,
-    type: isLogType(entry.type) ? entry.type : 'unknown',
-    scope: isLogScope(entry.scope) ? entry.scope : 'unknown',
-    bed: bedState(entry.bedId, names),
-    crop:
-      entry.scope === 'instance'
-        ? cropState(entry.plantInstanceId, names)
-        : undefined,
-    species: speciesOf(entry, names),
+    type: isLogType(entry.type) ? entry.type : UNKNOWN_LOG_VALUE,
+    scope: isLogScope(entry.scope) ? entry.scope : UNKNOWN_LOG_VALUE,
+    bed: bedState(entry.bedId, entry, names),
+    ...subjectOf(entry, names),
     details: detailRowsOf(entry, names),
     notes: entry.notes
   };

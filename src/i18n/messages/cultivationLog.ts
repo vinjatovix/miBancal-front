@@ -45,6 +45,8 @@ export const cultivationLogMessages = {
       name: '{type}, {place}',
       retired: 'retirado',
       sownAt: 'sembrado el {date}',
+      bedDeleted: 'borrado',
+      bedRenamed: '{recorded} (ahora «{current}»)',
       bedUnavailable: 'bancal no disponible',
       cropUnavailable: 'cultivo no disponible',
       plantUnavailable: 'planta no disponible',

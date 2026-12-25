@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/cultivationLog';
-import { toLogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
+import {
+  toLogEntryView,
+  UNKNOWN_LOG_VALUE
+} from '../../../../src/pages/cultivationLog/utils/logEntryView';
+import { NAME_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import type { LogNames } from '../../../../src/pages/cultivationLog/utils/logNames';
 import type { CultivationLogEntry } from '../../../../src/types/CultivationLog/CultivationLogEntry';
 import {
@@ -88,6 +92,13 @@ describe('details of each type', () => {
     expect(rowsOf(entry)).toEqual(rows);
   });
 
+  it('ignores the name of an origin bed in a watering', () => {
+    const entry = buildWateringEntry({ originBedName: 'Semillero' });
+
+    expect(entry.originBedName).toBe('Semillero');
+    expect(rowsOf(entry)).toEqual([['Cantidad', '12,5 l']]);
+  });
+
   it.each<{ entry: CultivationLogEntry; rows: [string, string][] }>([
     {
       entry: buildWateringEntry({ details: undefined }),
@@ -152,8 +163,8 @@ describe('unknown values', () => {
     const view = toLogEntryView(UNKNOWN_TYPE_ENTRY, buildLogNames());
 
     expect(view).toMatchObject({
-      type: 'unknown',
-      bed: { status: 'found', value: { name: 'Bancal norte' } },
+      type: UNKNOWN_LOG_VALUE,
+      bed: { status: NAME_STATUSES.found, value: { name: 'Bancal norte' } },
       notes: 'Pincel en las flores',
       details: []
     });
@@ -162,7 +173,7 @@ describe('unknown values', () => {
   it('marks an unknown scope', () => {
     const view = toLogEntryView(UNKNOWN_SCOPE_ENTRY, buildLogNames());
 
-    expect(view.scope).toBe('unknown');
+    expect(view.scope).toBe(UNKNOWN_LOG_VALUE);
     expect(view.crop).toBeUndefined();
   });
 });

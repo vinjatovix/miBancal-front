@@ -1,4 +1,6 @@
 import type {
+  LOG_SCOPES,
+  LOG_TYPES,
   LogAmountUnit,
   LogConcentrationUnit,
   LogFertilizationMethod,
@@ -66,34 +68,34 @@ export interface RecoveryDetails {
 }
 
 export interface WateringWork {
-  readonly type: 'watering';
+  readonly type: typeof LOG_TYPES.watering;
   readonly details?: WateringDetails;
 }
 
 export interface FertilizationWork {
-  readonly type: 'fertilization';
+  readonly type: typeof LOG_TYPES.fertilization;
   readonly details: FertilizationDetails;
 }
 
 export interface PruningWork {
-  readonly type: 'pruning';
+  readonly type: typeof LOG_TYPES.pruning;
   readonly plantId?: string;
   readonly details?: PruningDetails;
 }
 
 export interface HarvestWork {
-  readonly type: 'harvest';
+  readonly type: typeof LOG_TYPES.harvest;
   readonly plantId?: string;
   readonly details?: HarvestDetails;
 }
 
 export interface TreatmentWork {
-  readonly type: 'treatment';
+  readonly type: typeof LOG_TYPES.treatment;
   readonly details: TreatmentDetails;
 }
 
 export interface RecoveryWork {
-  readonly type: 'recovery';
+  readonly type: typeof LOG_TYPES.recovery;
   readonly details: RecoveryDetails;
 }
 
@@ -105,12 +107,22 @@ export type RecordableWork =
   | TreatmentWork
   | RecoveryWork;
 
+export interface LoggedCrop {
+  readonly plantInstanceId: string;
+  readonly plantId: string;
+}
+
 interface RecordedEntry {
   readonly id: string;
   readonly bedId: string;
   readonly date: string;
   readonly recordedAt: string;
   readonly notes?: string;
+  readonly bedName?: string;
+  readonly locationId?: string;
+  readonly locationName?: string;
+  readonly originBedName?: string;
+  readonly cropsSnapshot?: readonly LoggedCrop[];
 }
 
 interface TargetedEntry extends RecordedEntry {
@@ -119,9 +131,9 @@ interface TargetedEntry extends RecordedEntry {
 }
 
 export interface TransplantEntry extends RecordedEntry {
-  readonly scope: 'instance';
+  readonly scope: typeof LOG_SCOPES.instance;
   readonly plantInstanceId: string;
-  readonly type: 'transplant';
+  readonly type: typeof LOG_TYPES.transplant;
   readonly details: TransplantDetails;
 }
 

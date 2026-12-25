@@ -43,6 +43,7 @@
   background-color: var(--color-bg-sunken);
   border: 1px solid var(--color-border-decor);
   border-radius: var(--radius-full);
+  overflow-wrap: normal;
 }
 
 .log-entry__place {
@@ -64,6 +65,10 @@
   align-items: flex-start;
   gap: var(--space-xs);
   color: var(--color-fg-muted);
+}
+
+.log-entry__bed-name {
+  min-width: 0;
 }
 
 .log-entry__icon {

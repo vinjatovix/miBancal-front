@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../../../../src/i18n/messages/cultivationLog';
 import LogEntryCard from '../../../../src/pages/cultivationLog/components/LogEntryCard/LogEntryCard';
 import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
+import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   buildBedHarvestEntry,
   buildFertilizationEntry,
@@ -13,7 +14,9 @@ import {
   buildTransplantEntry,
   buildTreatmentEntry,
   buildWateringEntry,
+  LOG_ABSENT_BED_ID,
   LOG_DELETED_BED_ID,
+  LOG_OTHER_BED_ID,
   LOG_RETIRED_CROP_ID,
   logEntryId
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -23,6 +26,10 @@ import {
   buildGardenInputCatalog,
   buildLogNames
 } from '../../../fixtures/cultivationLog/buildLogNames';
+import {
+  RECORDED_BED,
+  RECORDED_NAMES
+} from '../../../fixtures/cultivationLog/recordedNames';
 import { UNKNOWN_TYPE_ENTRY } from '../../../fixtures/cultivationLog/unknownValueEntries';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
@@ -39,6 +46,15 @@ function detailsOf(card: HTMLElement): string[] {
     .queryAllByRole('definition')
     .map((detail) => detail.textContent ?? '');
 }
+
+function bedLineOf(card: HTMLElement): string | null | undefined {
+  return within(card).getAllByRole('paragraph').at(-1)?.textContent;
+}
+
+const DELETED_BED_WATERING = buildWateringEntry({
+  bedId: LOG_DELETED_BED_ID,
+  ...RECORDED_BED
+});
 
 describe('LogEntryCard', () => {
   it.each([
@@ -107,12 +123,101 @@ describe('LogEntryCard', () => {
     expect(within(card).getByText('retirado')).toBeInTheDocument();
   });
 
+  it('names an unknown crop by its recorded species alone', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildHarvestEntry({
+          plantInstanceId: LOG_RETIRED_CROP_ID,
+          cropsSnapshot: RECORDED_NAMES.cropsSnapshot
+        })
+      )
+    );
+
+    expect(card).toHaveAccessibleName('Cosecha, Tomate, Bancal norte');
+    expect(within(card).getByText('Tomate')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/sembrado|retirado/);
+  });
+
+  it('names a deleted bed and marks it outside of the accessible name', () => {
+    const card = renderCard(buildLogEntryView(DELETED_BED_WATERING));
+
+    expect(bedLineOf(card)).toBe('Bancal norte · Huerto de casa borrado');
+    expect(within(card).getByText('borrado')).toHaveClass('log-entry__badge');
+    expect(card).toHaveAccessibleName('Riego, Bancal norte · Huerto de casa');
+  });
+
+  it('names a renamed bed by both names, without the mark', () => {
+    const card = renderCard(
+      buildLogEntryView(buildWateringEntry({ bedName: 'Bancal viejo' }))
+    );
+
+    expect(bedLineOf(card)).toBe('Bancal viejo (ahora «Bancal norte»)');
+    expect(card).toHaveAccessibleName(
+      'Riego, Bancal viejo (ahora «Bancal norte»)'
+    );
+  });
+
+  it.each([
+    [
+      'only the origin',
+      buildTransplantEntry({
+        ...RECORDED_NAMES,
+        bedName: 'Bancal sur',
+        details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_OTHER_BED_ID }
+      }),
+      ['Bancal sur', 'Semillero borrado', 'Bancal sur']
+    ],
+    [
+      'only the destination',
+      buildTransplantEntry({
+        ...RECORDED_NAMES,
+        originBedName: 'Bancal sur',
+        bedId: LOG_DELETED_BED_ID,
+        details: { fromBedId: LOG_OTHER_BED_ID, toBedId: LOG_DELETED_BED_ID }
+      }),
+      [
+        'Bancal norte · Huerto de casa borrado',
+        'Bancal sur',
+        'Bancal norte · Huerto de casa borrado'
+      ]
+    ],
+    [
+      'both beds',
+      buildTransplantEntry({
+        ...RECORDED_NAMES,
+        bedId: LOG_ABSENT_BED_ID,
+        details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_ABSENT_BED_ID }
+      }),
+      [
+        'Bancal norte · Huerto de casa borrado',
+        'Semillero borrado',
+        'Bancal norte · Huerto de casa borrado'
+      ]
+    ]
+  ])('marks %s of a transplant as deleted', (_label, entry, places) => {
+    const card = renderCard(buildLogEntryView(entry));
+
+    expect([bedLineOf(card), ...detailsOf(card)]).toEqual(places);
+  });
+
+  it('names an absent bed without the mark when the beds failed', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        DELETED_BED_WATERING,
+        buildLogNames({ bedsStatus: LOG_GARDEN_STATUSES.error })
+      )
+    );
+
+    expect(bedLineOf(card)).toBe('Bancal norte · Huerto de casa');
+  });
+
   it('shows a deleted bed as not available', () => {
     const card = renderCard(
       buildLogEntryView(buildWateringEntry({ bedId: LOG_DELETED_BED_ID }))
     );
 
     expect(card).toHaveAccessibleName('Riego, bancal no disponible');
+    expect(bedLineOf(card)).toBe('bancal no disponible');
   });
 
   it('keeps the bed and the notes of an unknown type', () => {

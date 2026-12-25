@@ -1,11 +1,10 @@
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
-import { formatQuantity } from '../../../shared/utils/formatQuantity';
 import type {
   CultivationLogEntry,
   FertilizationDetails,
   PruningDetails,
-  TransplantDetails,
+  TransplantEntry,
   TreatmentDetails
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
@@ -15,28 +14,34 @@ import {
   isLogPruningIntensity,
   isLogPruningKind,
   isLogTreatmentTarget,
-  isLogType
+  isLogType,
+  LOG_TYPES
 } from '../../../types/CultivationLog/cultivationLogValues';
+import type { NameState } from './logGarden';
+import {
+  measureText,
+  toMeasure,
+  unavailable,
+  type Measure
+} from './logMeasureText';
 import { bedNameText } from './logNameTexts';
-import { bedState, type LogCatalog, type LogNames } from './logNames';
+import {
+  bedState,
+  isDeletedBed,
+  type LogBedName,
+  type LogCatalog,
+  type LogNames
+} from './logNames';
 
 export interface LogDetailRow {
   readonly labelKey: I18nKey;
   readonly value: string;
   readonly href?: string;
-}
-
-interface Measure {
-  readonly value: number;
-  readonly unit: string;
+  readonly isBedDeleted?: boolean;
 }
 
 const INPUTS_PATH = '/garden-inputs';
 const ANOMALIES_PATH = '/anomalies';
-
-function unavailable(): string {
-  return t('cultivationLog.entry.unavailable');
-}
 
 function enumText<T extends string>(
   value: unknown,
@@ -46,21 +51,6 @@ function enumText<T extends string>(
   return isKnown(value) ? t(toKey(value)) : unavailable();
 }
 
-function measureText(
-  measure: Measure,
-  isKnownUnit: (unit: unknown) => boolean
-): string {
-  const isReadable =
-    Number.isFinite(measure.value) &&
-    measure.value > 0 &&
-    isKnownUnit(measure.unit);
-  if (!isReadable) return unavailable();
-  return t('cultivationLog.entry.quantity', {
-    value: formatQuantity(measure.value),
-    unit: measure.unit
-  });
-}
-
 function amountRow(measure: Measure | undefined): LogDetailRow {
   return {
     labelKey: 'cultivationLog.entry.labels.amount',
@@ -68,13 +58,6 @@ function amountRow(measure: Measure | undefined): LogDetailRow {
       ? measureText(measure, isLogAmountUnit)
       : t('cultivationLog.entry.noAmount')
   };
-}
-
-function toMeasure(
-  value: number | undefined,
-  unit: string
-): Measure | undefined {
-  return value === undefined ? undefined : { value, unit };
 }
 
 function concentrationRows(
@@ -126,12 +109,12 @@ function anomalyRow(
   return { labelKey, ...catalogValue(slug, names.anomalies, ANOMALIES_PATH) };
 }
 
-function bedRow(
-  bedId: string,
-  names: LogNames,
-  labelKey: I18nKey
-): LogDetailRow {
-  return { labelKey, value: bedNameText(bedState(bedId, names)) };
+function bedRow(state: NameState<LogBedName>, labelKey: I18nKey): LogDetailRow {
+  return {
+    labelKey,
+    value: bedNameText(state),
+    isBedDeleted: isDeletedBed(state)
+  };
 }
 
 function optionalEnumRow<T extends string>(
@@ -211,12 +194,18 @@ function treatmentRows(
 }
 
 function transplantRows(
-  details: TransplantDetails,
+  { details, bedName, locationName, originBedName }: TransplantEntry,
   names: LogNames
 ): readonly LogDetailRow[] {
   return [
-    bedRow(details.fromBedId, names, 'cultivationLog.entry.labels.fromBed'),
-    bedRow(details.toBedId, names, 'cultivationLog.entry.labels.toBed')
+    bedRow(
+      bedState(details.fromBedId, { bedName: originBedName }, names),
+      'cultivationLog.entry.labels.fromBed'
+    ),
+    bedRow(
+      bedState(details.toBedId, { bedName, locationName }, names),
+      'cultivationLog.entry.labels.toBed'
+    )
   ];
 }
 
@@ -226,19 +215,19 @@ export function detailRowsOf(
 ): readonly LogDetailRow[] {
   if (!isLogType(entry.type)) return [];
   switch (entry.type) {
-    case 'watering':
+    case LOG_TYPES.watering:
       return [amountRow(toMeasure(entry.details?.amountLiters, 'l'))];
-    case 'fertilization':
+    case LOG_TYPES.fertilization:
       return fertilizationRows(entry.details, names);
-    case 'pruning':
+    case LOG_TYPES.pruning:
       return pruningRows(entry.details);
-    case 'harvest':
+    case LOG_TYPES.harvest:
       return [amountRow(toMeasure(entry.details?.yieldGrams, 'g'))];
-    case 'treatment':
+    case LOG_TYPES.treatment:
       return treatmentRows(entry.details, names);
-    case 'transplant':
-      return transplantRows(entry.details, names);
-    case 'recovery':
+    case LOG_TYPES.transplant:
+      return transplantRows(entry, names);
+    case LOG_TYPES.recovery:
       return [
         anomalyRow(
           entry.details.anomalySlug,

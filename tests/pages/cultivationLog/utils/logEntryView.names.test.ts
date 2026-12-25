@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/cultivationLog';
 import { toLogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
+import {
+  LOG_GARDEN_STATUSES,
+  NAME_STATUSES
+} from '../../../../src/pages/cultivationLog/utils/logGarden';
 import type { LogNames } from '../../../../src/pages/cultivationLog/utils/logNames';
 import type { CultivationLogEntry } from '../../../../src/types/CultivationLog/CultivationLogEntry';
 import {
@@ -11,6 +15,7 @@ import {
   buildHarvestEntry,
   buildRecoveryEntry,
   buildTransplantEntry,
+  buildWateringEntry,
   LOG_DELETED_BED_ID,
   LOG_OTHER_BED_ID,
   LOG_RETIRED_CROP_ID
@@ -21,6 +26,7 @@ import {
   buildGardenInputCatalog,
   buildLogNames
 } from '../../../fixtures/cultivationLog/buildLogNames';
+import { RECORDED_BED } from '../../../fixtures/cultivationLog/recordedNames';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 
 function rowsOf(
@@ -33,6 +39,13 @@ function rowsOf(
   ]);
 }
 
+function bedOf(
+  entry: CultivationLogEntry,
+  bedsStatus: LogNames['bedsStatus'] = LOG_GARDEN_STATUSES.success
+) {
+  return toLogEntryView(entry, buildLogNames({ bedsStatus })).bed;
+}
+
 describe('names', () => {
   const unknownCrop = buildHarvestEntry({
     plantInstanceId: LOG_RETIRED_CROP_ID
@@ -40,12 +53,12 @@ describe('names', () => {
 
   it('finds the bed, the crop and the species', () => {
     expect(toLogEntryView(buildHarvestEntry(), buildLogNames())).toMatchObject({
-      bed: { status: 'found', value: { name: 'Bancal norte' } },
-      crop: { status: 'found', value: { plantName: 'Tomate' } }
+      bed: { status: NAME_STATUSES.found, value: { name: 'Bancal norte' } },
+      crop: { status: NAME_STATUSES.found, value: { plantName: 'Tomate' } }
     });
     expect(
       toLogEntryView(buildBedHarvestEntry(), buildLogNames()).species
-    ).toEqual({ status: 'found', value: 'Judía' });
+    ).toEqual({ status: NAME_STATUSES.found, value: 'Judía' });
   });
 
   it('waits for the names that are still loading', () => {
@@ -53,7 +66,7 @@ describe('names', () => {
       bedsById: new Map(),
       cropsById: new Map(),
       plantsById: new Map(),
-      areBedsLoading: true,
+      bedsStatus: LOG_GARDEN_STATUSES.loading,
       areCropsLoading: true,
       arePlantsLoading: true,
       gardenInputs: buildGardenInputCatalog({
@@ -64,11 +77,11 @@ describe('names', () => {
     });
 
     expect(toLogEntryView(buildHarvestEntry(), names)).toMatchObject({
-      bed: { status: 'loading' },
-      crop: { status: 'loading' }
+      bed: { status: NAME_STATUSES.loading },
+      crop: { status: NAME_STATUSES.loading }
     });
     expect(toLogEntryView(buildBedHarvestEntry(), names).species).toEqual({
-      status: 'loading'
+      status: NAME_STATUSES.loading
     });
     expect(rowsOf(buildFertilizationEntry(), names)[0]).toEqual([
       'Producto',
@@ -87,7 +100,7 @@ describe('names', () => {
         buildHarvestEntry(),
         buildLogNames({ cropsById, arePlantsLoading: true })
       ).crop
-    ).toEqual({ status: 'loading' });
+    ).toEqual({ status: NAME_STATUSES.loading });
   });
 
   it('reports the names nobody can give', () => {
@@ -96,8 +109,8 @@ describe('names', () => {
       buildLogNames({ plantsById: new Map() })
     );
 
-    expect(view.bed).toEqual({ status: 'unavailable' });
-    expect(view.crop).toEqual({ status: 'unavailable' });
+    expect(view.bed).toEqual({ status: NAME_STATUSES.unavailable });
+    expect(view.crop).toEqual({ status: NAME_STATUSES.unavailable });
   });
 
   it('marks a retired crop', () => {
@@ -106,7 +119,7 @@ describe('names', () => {
     expect(
       toLogEntryView(unknownCrop, buildLogNames({ cropsById })).crop
     ).toMatchObject({
-      status: 'found',
+      status: NAME_STATUSES.found,
       value: { plantName: 'Judía', isRetired: true }
     });
   });
@@ -117,8 +130,11 @@ describe('names', () => {
       buildLogNames()
     );
 
-    expect(view.bed).toEqual({ status: 'unavailable' });
-    expect(view.species).toEqual({ status: 'found', value: 'Judía' });
+    expect(view.bed).toEqual({ status: NAME_STATUSES.unavailable });
+    expect(view.species).toEqual({
+      status: NAME_STATUSES.found,
+      value: 'Judía'
+    });
   });
 
   it.each([
@@ -136,5 +152,65 @@ describe('names', () => {
     const rows = rowsOf(buildTransplantEntry({ details }));
 
     expect(rows.map(([, value]) => value)).toEqual(values);
+  });
+});
+
+describe('the bed of an entry', () => {
+  it.each([
+    [
+      'its location',
+      RECORDED_BED,
+      { name: 'Bancal norte', locationName: 'Huerto de casa' }
+    ],
+    ['no location', { bedName: 'Bancal norte' }, { name: 'Bancal norte' }],
+    [
+      'a blank location',
+      { bedName: 'Bancal norte', locationName: '  ' },
+      { name: 'Bancal norte' }
+    ]
+  ])('names a deleted bed recorded with %s', (_label, recorded, bed) => {
+    const entry = buildWateringEntry({
+      bedId: LOG_DELETED_BED_ID,
+      ...recorded
+    });
+
+    expect(bedOf(entry)).toEqual({
+      status: NAME_STATUSES.found,
+      value: { ...bed, isDeleted: true }
+    });
+    expect(bedOf(entry, LOG_GARDEN_STATUSES.error)).toEqual({
+      status: NAME_STATUSES.found,
+      value: { ...bed, isDeleted: false }
+    });
+    expect(bedOf(entry, LOG_GARDEN_STATUSES.loading)).toEqual({
+      status: NAME_STATUSES.loading
+    });
+  });
+
+  it.each([
+    ['no name', {}],
+    ['an empty name', { bedName: '' }],
+    ['a blank name', { bedName: '   ' }],
+    ['only a location', { locationName: 'Huerto de casa' }]
+  ])('cannot name a deleted bed recorded with %s', (_label, recorded) => {
+    const entry = buildWateringEntry({
+      bedId: LOG_DELETED_BED_ID,
+      ...recorded
+    });
+
+    expect(bedOf(entry)).toEqual({ status: NAME_STATUSES.unavailable });
+    expect(bedOf(entry, LOG_GARDEN_STATUSES.error)).toEqual({
+      status: NAME_STATUSES.unavailable
+    });
+  });
+
+  it.each([
+    ['with recorded names', RECORDED_BED],
+    ['without recorded names', {}]
+  ])('names an active bed %s, without location', (_label, recorded) => {
+    expect(bedOf(buildWateringEntry(recorded))).toEqual({
+      status: NAME_STATUSES.found,
+      value: { name: 'Bancal norte', isDeleted: false }
+    });
   });
 });

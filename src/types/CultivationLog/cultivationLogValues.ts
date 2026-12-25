@@ -1,29 +1,29 @@
-export const LOG_TYPES = [
-  'watering',
-  'fertilization',
-  'pruning',
-  'harvest',
-  'treatment',
-  'transplant',
-  'recovery'
-] as const;
+export const LOG_TYPES = {
+  watering: 'watering',
+  fertilization: 'fertilization',
+  pruning: 'pruning',
+  harvest: 'harvest',
+  treatment: 'treatment',
+  transplant: 'transplant',
+  recovery: 'recovery'
+} as const;
 
-export type LogType = (typeof LOG_TYPES)[number];
+export type LogType = (typeof LOG_TYPES)[keyof typeof LOG_TYPES];
 
 export const RECORDABLE_LOG_TYPES = [
-  'watering',
-  'fertilization',
-  'pruning',
-  'harvest',
-  'treatment',
-  'recovery'
+  LOG_TYPES.watering,
+  LOG_TYPES.fertilization,
+  LOG_TYPES.pruning,
+  LOG_TYPES.harvest,
+  LOG_TYPES.treatment,
+  LOG_TYPES.recovery
 ] as const satisfies readonly LogType[];
 
 export type RecordableLogType = (typeof RECORDABLE_LOG_TYPES)[number];
 
-export const LOG_SCOPES = ['bed', 'instance'] as const;
+export const LOG_SCOPES = { bed: 'bed', instance: 'instance' } as const;
 
-export type LogScope = (typeof LOG_SCOPES)[number];
+export type LogScope = (typeof LOG_SCOPES)[keyof typeof LOG_SCOPES];
 
 export const LOG_FERTILIZATION_METHODS = [
   'soil',
@@ -62,9 +62,9 @@ function guardFor<T extends string>(values: readonly T[]) {
     (values as readonly unknown[]).includes(value);
 }
 
-export const isLogType = guardFor(LOG_TYPES);
+export const isLogType = guardFor(Object.values(LOG_TYPES));
 export const isRecordableLogType = guardFor(RECORDABLE_LOG_TYPES);
-export const isLogScope = guardFor(LOG_SCOPES);
+export const isLogScope = guardFor(Object.values(LOG_SCOPES));
 export const isLogFertilizationMethod = guardFor(LOG_FERTILIZATION_METHODS);
 export const isLogPruningKind = guardFor(LOG_PRUNING_KINDS);
 export const isLogPruningIntensity = guardFor(LOG_PRUNING_INTENSITIES);

@@ -37,23 +37,16 @@ feature; el detalle está en cada iteración.
 
 | Orden | Hueco                                    | En el back                     | Dónde está planificado                 |
 | ----- | ---------------------------------------- | ------------------------------ | -------------------------------------- |
-| 1     | Nombres antiguos en el cuaderno          | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 4       |
-| 2     | Fechas y datos del cultivo               | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 1      |
-| 3     | Germinación                              | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 2      |
-| 4     | Progreso por temperatura                 | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 3      |
-| 5     | De la agenda al cuaderno                 | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 3       |
-| 6     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8 |
-| 7     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c         |
-| 8     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4      |
-| 9     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                  |
+| 1     | Fechas y datos del cultivo               | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 1      |
+| 2     | Germinación                              | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 2      |
+| 3     | Progreso por temperatura                 | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 3      |
+| 4     | De la agenda al cuaderno                 | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 3       |
+| 5     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8 |
+| 6     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c         |
+| 7     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4      |
+| 8     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                  |
 
 El orden es una propuesta, pendiente de decidir.
-
-**Sync del contrato pendiente**: la copia del front es la de `e836e7da`. Con la de `5f6e6958` fallan
-8 tests, todos por fixtures incompletas: `permission` en `Location` y cuatro listas en
-`PersonalDataExport` (`sharedLocations`, `receivedInvitations`, `locationEditors` e
-`invitedEmails`). `permission` va como opcional en el tipo, porque el contrato pide leer su ausencia
-como `owner`.
 
 ## Fallos conocidos sin arreglar (2026-12-25)
 
@@ -1935,10 +1928,9 @@ recalcular el riesgo en el cliente.
 
 # Roadmap del objetivo: Cuaderno de cultivo
 
-> **Estado a 2026-12-25**: la iteración 1 (specs 083 y 084) está en `develop`, sin publicar. El contrato está en `contracts/openapi.yaml` (entrega del 2026-12-19,
-> `db7018f7`) y en `agro-back` los endpoints están en `develop`, sin release todavía. No se publica
-> hasta que el back los despliegue y el contrato documente la regla de encaje entre anomalía y
-> objetivo.
+> **Estado a 2026-12-25**: las iteraciones 1 (specs 083 y 084) y 4 (spec 089) están hechas, sin
+> publicar. La copia de `contracts/openapi.yaml` es la de `agro-back` `5f6e6958`. En `agro-back` los
+> endpoints están en `develop`, sin release todavía. No se publica antes que `agro-back` 2.2.0.
 > Responde a la petición de la spec 063: registrar cosechas repetidas con fecha y cantidad.
 
 | It. | Título                             | Estado              | Evidencia / estado actual                                                           |
@@ -1946,7 +1938,7 @@ recalcular el riesgo en el cliente.
 | 1   | Anotar, consultar y borrar labores | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
 | 2   | El cuaderno en el plano            | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
 | 3   | De la agenda al cuaderno           | Pendiente           | Desbloqueada: la spec 136 de `agro-back` está en su `develop`.                      |
-| 4   | Nombres antiguos en el cuaderno    | Pendiente           | El contrato ya trae los nombres guardados en cada labor, pero el front no los lee.  |
+| 4   | Nombres antiguos en el cuaderno    | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
 
 ## Objetivo final
 
@@ -1976,9 +1968,9 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 - **Estado (2026-12-25)**: hecha y en `develop` (specs 083 y 084), sin publicar.
   La publicación espera a que `agro-back` despliegue los endpoints de
-  `/api/v1/cultivation-log-entries` y `/api/v1/plant-instances/history`, y a que el contrato
-  documente la regla de encaje entre anomalía y objetivo (FR-042). Hasta entonces, el front aplica
-  la tabla de `anomalyTargetFit.ts`, que se compara con el contrato antes de publicar.
+  `/api/v1/cultivation-log-entries` y `/api/v1/plant-instances/history` (2.2.0). El contrato ya
+  documenta la regla de encaje entre anomalía y objetivo (FR-042), que coincide con la tabla de
+  `anomalyTargetFit.ts`.
 - **Valor entregado**: el usuario anota las labores de sus bancales y cultivos, también varias
   cosechas del mismo cultivo con su fecha y sus gramos, y consulta el historial.
 - **Acceso (spec 084)**: el cuaderno se abre desde el Diario (`/journal`), junto a la agenda, en
@@ -2109,11 +2101,10 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 4: Nombres antiguos en el cuaderno
 
-- **Estado (2026-12-25)**: pendiente. El contrato del front ya trae los campos (entregas del
-  2026-12-22 y del 2026-12-23), pero `src/` no los usa.
+- **Estado (2026-12-25)**: hecha, sin publicar (spec 089).
 - **Valor entregado**: una labor antigua sigue diciendo dónde se hizo, aunque el bancal ya no exista.
-- **Situación de partida**: el cuaderno busca el nombre entre los bancales actuales. Si se borra
-  «Bancal norte», sus labores pasan a decir «bancal no disponible». Cada entrada trae, opcionales,
+- **Situación de partida**: el cuaderno buscaba el nombre entre los bancales actuales. Si se borraba
+  «Bancal norte», sus labores pasaban a decir «bancal no disponible». Cada entrada trae, opcionales,
   `bedName`, `locationId`, `locationName`, `originBedName` y `cropsSnapshot` (`plantInstanceId` y
   `plantId`), tal como eran al anotarla.
 - **Definition of Done**:
@@ -2123,8 +2114,8 @@ el análisis de suelo (iteración 73 de `agro-back`).
   - Sin nombre guardado se mantiene «bancal no disponible».
   - Tipos y fixtures fieles al contrato. CI en verde.
 - **Dependencias**: 1 y `agro-back` 2.2.0 publicado.
-- **Por decidir** en `/speckit.clarify`: si el bancal existe pero se ha renombrado, ¿se muestra el
-  nombre de entonces, el actual o los dos?
+- **Decidido**: si el bancal existe pero se ha renombrado, la labor muestra los dos nombres:
+  «Bancal norte (ahora «Bancal de tomates»)».
 
 ---
 

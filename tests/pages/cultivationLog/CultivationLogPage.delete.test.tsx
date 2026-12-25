@@ -8,9 +8,11 @@ import {
   buildEntryOfEachType,
   buildHarvestEntry,
   buildWateringEntry,
+  LOG_DELETED_BED_ID,
   logEntryId
 } from '../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
+import { RECORDED_BED } from '../../fixtures/cultivationLog/recordedNames';
 import { UNKNOWN_TYPE_ENTRY } from '../../fixtures/cultivationLog/unknownValueEntries';
 import {
   logPageMocks,
@@ -101,6 +103,40 @@ describe('CultivationLogPage deletion', () => {
         name: 'Borrar cosecha de Judía del 10 de julio en Bancal norte'
       })
     ).toBeInTheDocument();
+  });
+
+  it('names a deleted bed without its mark in the button and the confirmation', async () => {
+    serveEntries([
+      buildWateringEntry({ bedId: LOG_DELETED_BED_ID, ...RECORDED_BED })
+    ]);
+    const { user } = renderCultivationLogPage();
+    expect(await screen.findByText('borrado')).toBeInTheDocument();
+    const opener = screen.getByRole('button', { name: /^Borrar / });
+
+    await user.click(opener);
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(opener).toHaveAccessibleName(
+      'Borrar riego del 9 de diciembre en Bancal norte · Huerto de casa'
+    );
+    expect(dialog).toHaveTextContent('Bancal norte · Huerto de casa');
+    expect(within(dialog).queryByText('borrado')).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('Huerto de casa borrado');
+  });
+
+  it('names both names of a renamed bed in the button and the confirmation', async () => {
+    serveEntries([buildWateringEntry({ bedName: 'Bancal viejo' })]);
+    const { user } = renderCultivationLogPage();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Borrar riego del 9 de diciembre en Bancal viejo (ahora «Bancal norte»)'
+      })
+    );
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Bancal viejo (ahora «Bancal norte»)'
+    );
   });
 
   it('removes the entry and the day it leaves empty', async () => {

@@ -11,9 +11,11 @@ import {
   bedNameText,
   speciesText
 } from '../../../../src/pages/cultivationLog/utils/logNameTexts';
-import type { LogCrop } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
-  LOG_BED_ID,
+  NAME_STATUSES,
+  type LogCrop
+} from '../../../../src/pages/cultivationLog/utils/logGarden';
+import {
   LOG_CROP_ID,
   LOG_RETIRED_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -36,13 +38,19 @@ function cropOf(id: string, source = index): LogCrop {
 describe('cropText', () => {
   it('names an active crop by plant, variety and sowing day', () => {
     expect(
-      cropText({ status: 'found', value: cropOf(LOG_CROP_ID) }, TODAY)
+      cropText(
+        { status: NAME_STATUSES.found, value: cropOf(LOG_CROP_ID) },
+        TODAY
+      )
     ).toBe('Tomate · Cherry · sembrado el 3 de abril');
   });
 
   it('names a retired crop by plant and sowing day', () => {
     expect(
-      cropText({ status: 'found', value: cropOf(LOG_RETIRED_CROP_ID) }, TODAY)
+      cropText(
+        { status: NAME_STATUSES.found, value: cropOf(LOG_RETIRED_CROP_ID) },
+        TODAY
+      )
     ).toBe('Judía · sembrado el 3 de abril');
   });
 
@@ -52,14 +60,14 @@ describe('cropText', () => {
       buildLogIndex({ kept: [buildCropHistoryEntry()], plants: new Map() })
     );
 
-    expect(cropText({ status: 'found', value: crop }, TODAY)).toBe(
+    expect(cropText({ status: NAME_STATUSES.found, value: crop }, TODAY)).toBe(
       'planta no disponible · sembrado el 3 de abril'
     );
   });
 
   it.each([
-    ['unavailable', 'cultivo no disponible'],
-    ['loading', 'Cargando…']
+    [NAME_STATUSES.unavailable, 'cultivo no disponible'],
+    [NAME_STATUSES.loading, 'Cargando…']
   ] as const)('reads an %s crop as «%s»', (status, expected) => {
     expect(cropText({ status }, TODAY)).toBe(expected);
   });
@@ -68,11 +76,36 @@ describe('cropText', () => {
 describe('bedNameText', () => {
   it.each([
     [
-      { status: 'found', value: { id: LOG_BED_ID, name: 'Bancal norte' } },
+      {
+        status: NAME_STATUSES.found,
+        value: { name: 'Bancal norte', isDeleted: false }
+      },
       'Bancal norte'
     ],
-    [{ status: 'unavailable' }, 'bancal no disponible'],
-    [{ status: 'loading' }, 'Cargando…']
+    [
+      {
+        status: NAME_STATUSES.found,
+        value: {
+          name: 'Bancal norte',
+          locationName: 'Huerto de casa',
+          isDeleted: true
+        }
+      },
+      'Bancal norte · Huerto de casa'
+    ],
+    [
+      {
+        status: NAME_STATUSES.found,
+        value: {
+          name: 'Bancal norte',
+          currentName: 'Bancal de tomates',
+          isDeleted: false
+        }
+      },
+      'Bancal norte (ahora «Bancal de tomates»)'
+    ],
+    [{ status: NAME_STATUSES.unavailable }, 'bancal no disponible'],
+    [{ status: NAME_STATUSES.loading }, 'Cargando…']
   ] as const)('reads %o as «%s»', (state, expected) => {
     expect(bedNameText(state)).toBe(expected);
   });
@@ -80,9 +113,9 @@ describe('bedNameText', () => {
 
 describe('speciesText', () => {
   it.each([
-    [{ status: 'found', value: 'Judía' }, 'Judía'],
-    [{ status: 'unavailable' }, 'planta no disponible'],
-    [{ status: 'loading' }, 'Cargando…']
+    [{ status: NAME_STATUSES.found, value: 'Judía' }, 'Judía'],
+    [{ status: NAME_STATUSES.unavailable }, 'planta no disponible'],
+    [{ status: NAME_STATUSES.loading }, 'Cargando…']
   ] as const)('reads %o as «%s»', (state, expected) => {
     expect(speciesText(state)).toBe(expected);
   });
