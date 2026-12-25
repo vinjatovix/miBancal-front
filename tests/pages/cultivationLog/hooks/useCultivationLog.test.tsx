@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCultivationLog } from '../../../../src/pages/cultivationLog/hooks/useCultivationLog';
+import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import { getAnomalyCatalogSummaries } from '../../../../src/services/anomalies.service';
 import { getBedList } from '../../../../src/services/beds.service';
 import { getCropHistory } from '../../../../src/services/cropHistory.service';
@@ -121,7 +122,9 @@ describe('useCultivationLog', () => {
       wrapper
     });
 
-    await waitFor(() => expect(result.current.garden.status).toBe('success'));
+    await waitFor(() =>
+      expect(result.current.garden.status).toBe(LOG_GARDEN_STATUSES.success)
+    );
     expect(mocks.getCultivationLogPage).not.toHaveBeenCalled();
     expect(result.current.views).toEqual([]);
   });

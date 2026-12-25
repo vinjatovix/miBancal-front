@@ -8,7 +8,10 @@ import { useCallback, useMemo } from 'react';
 
 import { getBedList } from '../../../services/beds.service';
 import { getCropHistory } from '../../../services/cropHistory.service';
-import type { CropHistoryKind } from '../../../services/cropHistoryListQuery';
+import {
+  CROP_HISTORY_KINDS,
+  type CropHistoryKind
+} from '../../../services/cropHistoryListQuery';
 import { getPlantSummariesByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
@@ -24,15 +27,18 @@ import { sortedUniqueIds } from '../../../shared/utils/sortedUniqueIds';
 import type { Bed } from '../../../types/Bed/Bed';
 import type { CropHistoryEntry } from '../../../types/PlantInstance/CropHistory';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
-import { buildLogGardenIndex, type LogGardenIndex } from '../utils/logGarden';
+import {
+  buildLogGardenIndex,
+  LOG_GARDEN_STATUSES,
+  type LogGardenIndex,
+  type LogGardenStatus
+} from '../utils/logGarden';
 
 export interface LogGardenNeeds {
   readonly speciesIds: readonly string[];
   readonly cropIds: readonly string[];
   readonly isAwaitingEntries: boolean;
 }
-
-export type LogGardenStatus = 'loading' | 'error' | 'success';
 
 export interface LogGarden extends LogGardenIndex {
   readonly plantsById: ReadonlyMap<string, PlantSummary>;
@@ -60,8 +66,10 @@ function isWaiting(query: UseQueryResult, isWanted: boolean): boolean {
 }
 
 function bedsStatus(query: UseQueryResult): LogGardenStatus {
-  if (failureOf(query) !== null) return 'error';
-  return query.isPending ? 'loading' : 'success';
+  if (failureOf(query) !== null) return LOG_GARDEN_STATUSES.error;
+  return query.isPending
+    ? LOG_GARDEN_STATUSES.loading
+    : LOG_GARDEN_STATUSES.success;
 }
 
 function useCropHistory(
@@ -119,14 +127,19 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
   );
   const hasBeds = bedIds.length > 0;
 
-  const keptQuery = useCropHistory(userId, bedIds, 'kept', hasBeds);
+  const keptQuery = useCropHistory(
+    userId,
+    bedIds,
+    CROP_HISTORY_KINDS.kept,
+    hasBeds
+  );
   const kept = keptQuery.data ?? NO_STAYS;
   const hasMissingCrops =
     keptQuery.isSuccess && missingCropIds(needs.cropIds, beds, kept).length > 0;
   const discardedQuery = useCropHistory(
     userId,
     bedIds,
-    'discarded',
+    CROP_HISTORY_KINDS.discarded,
     hasMissingCrops
   );
   const discarded = discardedQuery.data ?? NO_STAYS;
@@ -149,7 +162,6 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
   });
   const plantsById = plantsQuery.data ?? NO_PLANTS;
   const arePlantsLoading =
-    failureOf(bedsQuery) === null &&
     failureOf(plantsQuery) === null &&
     (areSourcesPending ||
       (plantIds.length > 0 &&

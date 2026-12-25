@@ -2,6 +2,7 @@ import type {
   CultivationLogEntry,
   TransplantEntry
 } from '../../../src/types/CultivationLog/CultivationLogEntry';
+import type { LOG_TYPES } from '../../../src/types/CultivationLog/cultivationLogValues';
 
 type EntryOf<T extends CultivationLogEntry['type']> = Extract<
   CultivationLogEntry,
@@ -11,6 +12,7 @@ type EntryOf<T extends CultivationLogEntry['type']> = Extract<
 export const LOG_BED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 export const LOG_OTHER_BED_ID = '4fa85f64-5717-4562-b3fc-2c963f66afa7';
 export const LOG_DELETED_BED_ID = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
+export const LOG_ABSENT_BED_ID = '6fa85f64-5717-4562-b3fc-2c963f66afa9';
 export const LOG_CROP_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 export const LOG_RETIRED_CROP_ID = '2a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5e';
 export const LOG_TOMATO_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
@@ -28,8 +30,8 @@ const RECORDED = {
 } as const;
 
 export function buildWateringEntry(
-  overrides: Partial<EntryOf<'watering'>> = {}
-): EntryOf<'watering'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.watering>> = {}
+): EntryOf<typeof LOG_TYPES.watering> {
   return {
     ...RECORDED,
     scope: 'bed',
@@ -40,8 +42,8 @@ export function buildWateringEntry(
 }
 
 export function buildFertilizationEntry(
-  overrides: Partial<EntryOf<'fertilization'>> = {}
-): EntryOf<'fertilization'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.fertilization>> = {}
+): EntryOf<typeof LOG_TYPES.fertilization> {
   return {
     ...RECORDED,
     scope: 'bed',
@@ -57,8 +59,8 @@ export function buildFertilizationEntry(
 }
 
 export function buildPruningEntry(
-  overrides: Partial<EntryOf<'pruning'>> = {}
-): EntryOf<'pruning'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.pruning>> = {}
+): EntryOf<typeof LOG_TYPES.pruning> {
   return {
     ...RECORDED,
     scope: 'instance',
@@ -70,8 +72,8 @@ export function buildPruningEntry(
 }
 
 export function buildHarvestEntry(
-  overrides: Partial<EntryOf<'harvest'>> = {}
-): EntryOf<'harvest'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.harvest>> = {}
+): EntryOf<typeof LOG_TYPES.harvest> {
   return {
     ...RECORDED,
     scope: 'instance',
@@ -83,8 +85,8 @@ export function buildHarvestEntry(
 }
 
 export function buildBedHarvestEntry(
-  overrides: Partial<EntryOf<'harvest'>> = {}
-): EntryOf<'harvest'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.harvest>> = {}
+): EntryOf<typeof LOG_TYPES.harvest> {
   return {
     ...RECORDED,
     scope: 'bed',
@@ -96,8 +98,8 @@ export function buildBedHarvestEntry(
 }
 
 export function buildTreatmentEntry(
-  overrides: Partial<EntryOf<'treatment'>> = {}
-): EntryOf<'treatment'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.treatment>> = {}
+): EntryOf<typeof LOG_TYPES.treatment> {
   return {
     ...RECORDED,
     scope: 'bed',
@@ -128,8 +130,8 @@ export function buildTransplantEntry(
 }
 
 export function buildRecoveryEntry(
-  overrides: Partial<EntryOf<'recovery'>> = {}
-): EntryOf<'recovery'> {
+  overrides: Partial<EntryOf<typeof LOG_TYPES.recovery>> = {}
+): EntryOf<typeof LOG_TYPES.recovery> {
   return {
     ...RECORDED,
     scope: 'instance',

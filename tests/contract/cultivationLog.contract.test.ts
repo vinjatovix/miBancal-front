@@ -24,6 +24,11 @@ import {
   withoutDetails
 } from '../fixtures/cultivationLog/buildCultivationLogRequest';
 import {
+  buildEntryOfEachTypeWithRecordedNames,
+  LOG_LOCATION_ID,
+  RECORDED_CROPS
+} from '../fixtures/cultivationLog/recordedNames';
+import {
   lastRequest,
   stubFetchOk,
   type FetchMock
@@ -48,6 +53,20 @@ describe('CultivationLogEntry schema', () => {
   it.each(buildEntryOfEachType())('accepts a $type entry', (entry) => {
     expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
   });
+
+  it.each(buildEntryOfEachTypeWithRecordedNames())(
+    'accepts a $type entry with the names it recorded',
+    (entry) => {
+      expect(entry).toMatchObject({
+        bedName: 'Bancal norte',
+        locationId: LOG_LOCATION_ID,
+        locationName: 'Huerto de casa',
+        originBedName: 'Semillero',
+        cropsSnapshot: RECORDED_CROPS
+      });
+      expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+    }
+  );
 
   it('accepts the harvest of a whole bed with its species', () => {
     expect(

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   LOG_BEAN_ID,
   LOG_BED_ID,
@@ -96,7 +97,7 @@ describe('LogFormDialog sources', () => {
 
   it('waits for the beds', () => {
     const { field } = renderLogForm(
-      buildLogGardenState({ status: 'loading', beds: [] })
+      buildLogGardenState({ status: LOG_GARDEN_STATUSES.loading, beds: [] })
     );
 
     expect(field('Bancal')).toBeDisabled();
@@ -106,7 +107,10 @@ describe('LogFormDialog sources', () => {
   it.each([
     [
       'beds',
-      { status: 'error', bedsError: new Error('boom') } as const,
+      {
+        status: LOG_GARDEN_STATUSES.error,
+        bedsError: new Error('boom')
+      } as const,
       'No hemos podido cargar tus bancales.'
     ],
     [
@@ -196,5 +200,23 @@ describe('LogFormDialog sources', () => {
       type: 'harvest'
     });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('waits for the species of a bed harvest after the beds fail', async () => {
+    const { choose, field } = renderLogForm(
+      buildLogGardenState(
+        {
+          status: LOG_GARDEN_STATUSES.error,
+          bedsError: new Error('boom'),
+          arePlantsLoading: true
+        },
+        { beds: [] }
+      )
+    );
+
+    await choose('Labor', 'Cosecha');
+
+    expect(field('Especie')).toBeDisabled();
+    expect(field('Especie')).toHaveDisplayValue('Cargando…');
   });
 });

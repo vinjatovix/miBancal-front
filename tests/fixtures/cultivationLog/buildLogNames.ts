@@ -1,3 +1,4 @@
+import { LOG_GARDEN_STATUSES } from '../../../src/pages/cultivationLog/utils/logGarden';
 import type {
   LogCatalog,
   LogNames
@@ -45,7 +46,7 @@ export function buildLogNames(overrides: Partial<LogNames> = {}): LogNames {
     bedsById,
     cropsById,
     plantsById: LOG_PLANTS,
-    areBedsLoading: false,
+    bedsStatus: LOG_GARDEN_STATUSES.success,
     areCropsLoading: false,
     arePlantsLoading: false,
     gardenInputs: buildGardenInputCatalog(),

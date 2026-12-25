@@ -21,10 +21,25 @@ export interface LogCrop extends CropOption {
 
 export type LogCropGroup = CropGroup<LogCrop>;
 
+export const NAME_STATUSES = {
+  found: 'found',
+  loading: 'loading',
+  unavailable: 'unavailable'
+} as const;
+
 export type NameState<T> =
-  | { readonly status: 'found'; readonly value: T }
-  | { readonly status: 'loading' }
-  | { readonly status: 'unavailable' };
+  | { readonly status: typeof NAME_STATUSES.found; readonly value: T }
+  | { readonly status: typeof NAME_STATUSES.loading }
+  | { readonly status: typeof NAME_STATUSES.unavailable };
+
+export const LOG_GARDEN_STATUSES = {
+  loading: 'loading',
+  error: 'error',
+  success: 'success'
+} as const;
+
+export type LogGardenStatus =
+  (typeof LOG_GARDEN_STATUSES)[keyof typeof LOG_GARDEN_STATUSES];
 
 export interface LogGardenSources {
   readonly beds: readonly Bed[];

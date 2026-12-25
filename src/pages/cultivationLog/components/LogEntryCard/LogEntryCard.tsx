@@ -4,7 +4,10 @@ import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Icon from '../../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../../shared/components/Icon/iconPaths';
-import type { LogType } from '../../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_TYPES,
+  type LogType
+} from '../../../../types/CultivationLog/cultivationLogValues';
 import {
   cropText,
   DELETE_BUTTON_KEYS,
@@ -13,8 +16,14 @@ import {
   logTypeText
 } from '../../utils/cultivationLogTexts';
 import type { LogDetailRow } from '../../utils/logDetailRows';
-import type { Known, LogEntryView } from '../../utils/logEntryView';
+import {
+  UNKNOWN_LOG_VALUE,
+  type Known,
+  type LogEntryView
+} from '../../utils/logEntryView';
 import { logEntryCardId } from '../../utils/logFocus';
+import { NAME_STATUSES } from '../../utils/logGarden';
+import { isDeletedBed } from '../../utils/logNames';
 import { bedNameText, speciesText } from '../../utils/logNameTexts';
 
 import './logEntryCard.css';
@@ -26,18 +35,19 @@ export interface LogEntryCardProps {
 }
 
 const TYPE_ICONS: Record<Known<LogType>, IconName> = {
-  watering: 'water_drop',
-  fertilization: 'eco',
-  pruning: 'content_cut',
-  harvest: 'sheaf_of_rice',
-  treatment: 'local_pharmacy',
-  transplant: 'sync_alt',
-  recovery: 'check_circle',
-  unknown: 'info'
+  [LOG_TYPES.watering]: 'water_drop',
+  [LOG_TYPES.fertilization]: 'eco',
+  [LOG_TYPES.pruning]: 'content_cut',
+  [LOG_TYPES.harvest]: 'sheaf_of_rice',
+  [LOG_TYPES.treatment]: 'local_pharmacy',
+  [LOG_TYPES.transplant]: 'sync_alt',
+  [LOG_TYPES.recovery]: 'check_circle',
+  [UNKNOWN_LOG_VALUE]: 'info'
 };
 
 function subjectText(view: LogEntryView, today: string): string | undefined {
-  if (view.scope === 'unknown') return t('cultivationLog.entry.unavailable');
+  if (view.scope === UNKNOWN_LOG_VALUE)
+    return t('cultivationLog.entry.unavailable');
   if (view.crop) return cropText(view.crop, today);
   return view.species ? speciesText(view.species) : undefined;
 }
@@ -51,13 +61,25 @@ function DetailValue({ row }: { readonly row: LogDetailRow }) {
   );
 }
 
+function DeletedBedBadge() {
+  return (
+    <>
+      {' '}
+      <span className="log-entry__badge">
+        {t('cultivationLog.entry.bedDeleted')}
+      </span>
+    </>
+  );
+}
+
 export default function LogEntryCard({
   view,
   today,
   onDelete
 }: LogEntryCardProps) {
   const subject = subjectText(view, today);
-  const isRetired = view.crop?.status === 'found' && view.crop.value.isRetired;
+  const isRetired =
+    view.crop?.status === NAME_STATUSES.found && view.crop.value.isRetired;
   return (
     <article
       id={logEntryCardId(view.id)}
@@ -80,7 +102,10 @@ export default function LogEntryCard({
         {subject && <p className="log-entry__subject">{subject}</p>}
         <p className="log-entry__bed">
           <Icon name="yard" decorative className="log-entry__icon" />
-          <span>{bedNameText(view.bed)}</span>
+          <span className="log-entry__bed-name">
+            {bedNameText(view.bed)}
+            {isDeletedBed(view.bed) && <DeletedBedBadge />}
+          </span>
         </p>
       </div>
       {view.details.length > 0 && (
@@ -90,6 +115,7 @@ export default function LogEntryCard({
               <dt>{t(row.labelKey)}</dt>
               <dd>
                 <DetailValue row={row} />
+                {row.isBedDeleted && <DeletedBedBadge />}
               </dd>
             </div>
           ))}

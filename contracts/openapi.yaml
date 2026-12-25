@@ -29,6 +29,8 @@ tags:
     description: Endpoints for managing garden beds.
   - name: Locations
     description: Endpoints for managing a user's growing locations (geographic context).
+  - name: LocationSharing
+    description: Invitations and editors of the locations shared between two accounts.
   - name: PlantInstances
     description: Endpoints for managing crop instances in beds.
   - name: Users
@@ -65,6 +67,14 @@ paths:
                 properties:
                   status:
                     type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/register:
@@ -101,6 +111,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/activate:
@@ -125,6 +141,12 @@ paths:
           description: Email validated. Log in with `/auth/login`.
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/password/forgot:
@@ -153,6 +175,12 @@ paths:
             its way.
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/password/reset:
@@ -180,6 +208,12 @@ paths:
           description: Password reset completed successfully. No body.
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/login:
@@ -212,6 +246,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/google:
@@ -283,6 +323,12 @@ paths:
                     example: Invalid Google token
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
@@ -364,6 +410,12 @@ paths:
                     example: Invalid GitHub authorization
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
@@ -390,8 +442,16 @@ paths:
                 properties:
                   token:
                     type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/update:
@@ -423,6 +483,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/families:
@@ -472,6 +538,12 @@ paths:
                     $ref: '#/components/schemas/PaginationResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -507,6 +579,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/families/{idOrSlug}:
@@ -536,6 +614,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -579,8 +663,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/anomalies:
@@ -638,6 +728,12 @@ paths:
                     $ref: '#/components/schemas/PaginationResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -674,6 +770,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/anomalies/{idOrSlug}:
@@ -707,6 +809,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -748,8 +856,14 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -772,6 +886,8 @@ paths:
       responses:
         '204':
           description: Deleted (no content)
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -782,8 +898,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/garden-inputs:
@@ -842,6 +964,12 @@ paths:
                     $ref: '#/components/schemas/PaginationResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -876,6 +1004,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/garden-inputs/{idOrSlug}:
@@ -912,6 +1046,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -954,8 +1094,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -973,6 +1119,8 @@ paths:
       responses:
         '204':
           description: No Content
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -981,8 +1129,14 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plants:
@@ -1047,6 +1201,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -1082,6 +1242,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plants/{id}:
@@ -1125,6 +1291,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -1172,8 +1344,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -1207,8 +1385,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/beds:
@@ -1251,6 +1435,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -1294,6 +1484,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BedCreateConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/beds/{id}:
@@ -1329,6 +1525,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -1382,7 +1584,9 @@ paths:
             the new shape or size), `bedOverlap` (the new footprint overlaps
             another placed bed of the same location), `structureBoundary` (the
             bed would cross a greenhouse wall), `immovableBedType` (only mobile
-            beds like containers and seedbeds can change location) or
+            beds like containers and seedbeds can change location),
+            `differentOwner` (the destination belongs to another person; it
+            answers before a stale `If-Match` version is checked) or
             `concurrentModification` (the bed or its location changed at the same
             time; reload and retry). A stale `If-Match` version is a `412`, not a
             `409`.
@@ -1392,8 +1596,14 @@ paths:
                 $ref: '#/components/schemas/BedUpdateConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -1421,8 +1631,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/beds/{id}/copies:
@@ -1509,16 +1725,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BedCopyConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations:
     get:
       tags:
         - Locations
-      summary: List owner's locations
+      summary: List own and shared locations
       description: >
-        Owner-scoped, active locations only. Paginated; sortable by `name`
-        (under the `es`/strength-1 collation) and `createdAt`.
+        Active locations that the user owns or that someone shares with them;
+        `permission` tells them apart. An own and a shared location can have the
+        same name. Paginated; sortable by `name` (under the `es`/strength-1
+        collation) and `createdAt`.
       security:
         - bearerAuth: []
       parameters:
@@ -1538,6 +1762,9 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Vary:
+              $ref: '#/components/headers/VaryByReader'
           content:
             application/json:
               schema:
@@ -1556,6 +1783,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -1579,6 +1812,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Vary:
+              $ref: '#/components/headers/VaryByReader'
           content:
             application/json:
               schema:
@@ -1589,6 +1824,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations/{id}:
@@ -1617,6 +1858,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ReadETag'
+            Vary:
+              $ref: '#/components/headers/VaryByReader'
           content:
             application/json:
               schema:
@@ -1629,6 +1872,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -1653,6 +1902,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Vary:
+              $ref: '#/components/headers/VaryByReader'
           content:
             application/json:
               schema:
@@ -1667,8 +1918,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -1680,7 +1937,9 @@ paths:
         query, no body. The name is reusable afterwards. The location's
         greenhouses and beds are deleted asynchronously, a few seconds after the
         response; the beds' crops are retired and their reminders dismissed as
-        for any deleted bed.
+        for any deleted bed. Only the owner can delete a location: an editor gets
+        `403`, before the version check. Its editors and invited emails end in
+        the same transaction as the location.
       security:
         - bearerAuth: []
       parameters:
@@ -1695,12 +1954,44 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: >-
+            Its editors or invited emails were changing at that moment
+            (`concurrentModification`). Nothing changed and the request can be
+            repeated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                  - errors
+                properties:
+                  message:
+                    type: string
+                  errors:
+                    type: object
+                    required:
+                      - conflictType
+                    properties:
+                      conflictType:
+                        type: string
+                        enum:
+                          - concurrentModification
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations/{id}/anomaly-outlook:
@@ -1751,6 +2042,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/anomaly-alerts:
@@ -1797,6 +2094,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations/{id}/layout:
@@ -1840,10 +2143,18 @@ paths:
                 $ref: '#/components/schemas/LocationLayoutResponse'
         '304':
           $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -1894,8 +2205,14 @@ paths:
                 $ref: '#/components/schemas/LayoutConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations/{locationId}/greenhouses:
@@ -1929,6 +2246,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -1977,6 +2300,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GreenhouseCreateConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/locations/{locationId}/greenhouses/{id}:
@@ -2011,6 +2340,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -2058,8 +2393,14 @@ paths:
                 $ref: '#/components/schemas/GreenhouseConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -2091,8 +2432,373 @@ paths:
                 $ref: '#/components/schemas/GreenhouseConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/locations/{id}/invited-emails:
+    post:
+      tags:
+        - LocationSharing
+      summary: Invite a person to edit a location
+      description: >
+        Only the owner can invite. The answer is the same whether or not the
+        email has an account, and `notice` says so: the invitation only arrives
+        if the email has an active account, which then gets an email. Inviting
+        the same email again restarts its 7 days. An account can make 10
+        requests in 24 hours; a malformed one does not count, and one refused
+        later does. The refusals are checked in this order: `400` shape, `404`,
+        `403`, `429`, `400` own or refused email, `409`. The answer carries no
+        `ETag`, because a version would change when the person declines.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteToLocation'
+      responses:
+        '202':
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationRequestAccepted'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: >-
+            The person already edits the location (`alreadyEditor`), it has 10
+            editors (`editorLimitReached`), or its editors were changing at that
+            moment and the request can be repeated (`concurrentModification`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      tags:
+        - LocationSharing
+      summary: List the emails invited to a location
+      description: >
+        Only the owner can read them. Newest `sentAt` first, then by `id`.
+        Expired, withdrawn and accepted ones are left out. Nothing tells whether
+        an email has an account or whether the person declined. The list carries
+        no `ETag`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+        - in: query
+          name: pagination
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ListPagination'
+      responses:
+        '200':
+          description: Invited emails
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvitedEmails'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/locations/{id}/invited-emails/{invitedEmailId}:
+    delete:
+      tags:
+        - LocationSharing
+      summary: Withdraw an invited email
+      description: >
+        Only the owner can withdraw it. Its invitation, if any, can no longer be
+        answered. The answer is the same whether the invitation is pending,
+        declined or never existed. An id that is not in the list, or an expired
+        one, answers `404`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+        - in: path
+          name: invitedEmailId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/locations/{id}/editors:
+    get:
+      tags:
+        - LocationSharing
+      summary: List the people who can edit a location
+      description: >
+        Only the owner can read them. Oldest `since` first, then by `id`. The
+        `id` names the access, not the account. The list carries no `ETag`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+        - in: query
+          name: pagination
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ListPagination'
+      responses:
+        '200':
+          description: Editors of the location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationEditors'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/locations/{id}/editors/me:
+    delete:
+      tags:
+        - LocationSharing
+      summary: Leave a shared location
+      description: >
+        The editor stops editing the location and what they created stays with
+        its owner. The owner cannot leave → 403.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/locations/{id}/editors/{editorId}:
+    delete:
+      tags:
+        - LocationSharing
+      summary: Revoke an editor
+      description: >
+        Only the owner can revoke. `editorId` is the `id` of the list of
+        editors. The next request of that person answers `404`, and what they
+        created stays with the owner. An unknown id, or one of another location,
+        answers `404`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+        - in: path
+          name: editorId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/location-invitations:
+    get:
+      tags:
+        - LocationSharing
+      summary: List the invitations the user can answer
+      description: >
+        The pending, unexpired invitations addressed to the account of the
+        session, newest first. An account that asked to be deleted gets an empty
+        page. The list carries no `ETag`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: pagination
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/ListPagination'
+      responses:
+        '200':
+          description: Received invitations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationInvitations'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/location-invitations/{id}/accept:
+    post:
+      tags:
+        - LocationSharing
+      summary: Accept an invitation and become an editor
+      description: >
+        The user becomes an editor of the location and the email leaves the list
+        of the owner. An invitation that is expired, declined, withdrawn,
+        already accepted or addressed to another account answers `404`, and so
+        does an account that asked to be deleted. The answer carries no `ETag`:
+        an access has no version.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationInvitationId'
+      responses:
+        '200':
+          description: Access granted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantedLocationAccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: >-
+            The location has 10 editors (`editorLimitReached`) and the invitation
+            stays pending, or its editors were changing at that moment and the
+            request can be repeated (`concurrentModification`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptInvitationConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/location-invitations/{id}/decline:
+    post:
+      tags:
+        - LocationSharing
+      summary: Decline an invitation
+      description: >
+        The owner is not told, and their list does not change. The causes of
+        `404` are those of accepting.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LocationInvitationId'
+      responses:
+        '204':
+          description: Declined
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-instances:
@@ -2144,6 +2850,12 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     get:
@@ -2194,6 +2906,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-instances/batch:
@@ -2205,6 +2923,7 @@ paths:
         checked only against the bed's edges and against exactly repeated
         positions (among the items and against occupying crops). Every active
         crop of the bed occupies its space, harvested and dead ones included.
+        When the answer is `413`, split the batch into smaller requests.
       operationId: batchPlacePlantInstances
       security:
         - bearerAuth: []
@@ -2244,6 +2963,10 @@ paths:
                 $ref: '#/components/schemas/SpatialConflictError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -2256,6 +2979,7 @@ paths:
         and dead crops are not locked, may be moved within their bed and may be
         set back to a living status. Every active crop of the bed occupies its
         space, harvested and dead ones included.
+        When the answer is `413`, split the batch into smaller requests.
       operationId: batchUpdatePlantInstances
       security:
         - bearerAuth: []
@@ -2286,8 +3010,9 @@ paths:
           description: >-
             A position outside the bed, a spacing or same-position collision
             (among the items or with a crop of the bed), or the bed or a crop
-            changed concurrently. A harvested or dead crop never causes a `409`
-            here. `errors.conflictType` names the cause and `errors.itemIndex`
+            changed concurrently, or crops of more than one owner
+            (`differentOwner`, checked before the versions). A harvested or dead
+            crop never causes a `409` here. `errors.conflictType` names the cause and `errors.itemIndex`
             the item (see `SpatialConflictError`). An outdated item `version` is
             a `412`, not a `409`.
           content:
@@ -2298,6 +3023,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailedError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -2312,6 +3041,7 @@ paths:
         changed concurrently answers `409` with `errors.conflictType:
         concurrentModification` and `errors.bedId`; an outdated item `version`
         answers `412`.
+        When the answer is `413`, split the batch into smaller requests.
       operationId: batchRemovePlantInstances
       security:
         - bearerAuth: []
@@ -2335,7 +3065,9 @@ paths:
         '409':
           description: >-
             A bed changed concurrently (`errors.conflictType:
-            concurrentModification`, see `SpatialConflictError`).
+            concurrentModification`), or the crops belong to more than one owner
+            (`differentOwner`, checked before the versions). See
+            `SpatialConflictError`.
           content:
             application/json:
               schema:
@@ -2344,6 +3076,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailedError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-instances/transplant:
@@ -2364,6 +3100,7 @@ paths:
         event is published per moved crop, only if the move is committed. Each
         committed transplant automatically records a corresponding `transplant`
         entry in the cultivation log.
+        When the answer is `413`, split the batch into smaller requests.
       operationId: transplantPlantInstances
       security:
         - bearerAuth: []
@@ -2393,7 +3130,9 @@ paths:
         '409':
           description: >-
             A position outside the target bed, a spacing or same-position
-            collision, a harvested or dead crop, or a bed changed concurrently.
+            collision, a harvested or dead crop, a bed changed concurrently, or
+            crops and beds of more than one owner (`differentOwner`, checked
+            before the versions).
           content:
             application/json:
               schema:
@@ -2402,6 +3141,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailedError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-instances/history:
@@ -2456,6 +3199,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-instances/{id}:
@@ -2504,6 +3253,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -2557,8 +3312,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -2612,8 +3373,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/users/profile:
@@ -2643,8 +3410,16 @@ paths:
                 $ref: '#/components/schemas/UserProfileView'
         '304':
           $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -2681,8 +3456,14 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/users/lookup:
@@ -2731,6 +3512,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/users/me:
@@ -2756,8 +3543,16 @@ paths:
         '202':
           description: |
             The request is recorded (or was already recorded). No body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/users/me/export:
@@ -2773,6 +3568,10 @@ paths:
         (locations), beds, crops, seed lots, greenhouses, reminders, cultivation
         log entries, bookmarks and plant likes, in every state the app keeps
         them (deleted gardens and beds, ended crops, reminders in every status).
+        It also lists both sides of the shared locations: those of other people
+        the user can edit, the invitations received, the editors of the user's
+        own locations and the emails invited to them. The content of a location
+        of another person is never included.
         Catalog plants appear by reference (id and names). Credentials, email
         tokens, external provider account ids and document versions are never
         included. Computed on each request and never stored; no pagination, no
@@ -2793,8 +3592,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PersonalDataExport'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/users/{userId}/roles:
@@ -2843,10 +3650,16 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '422':
           $ref: '#/components/responses/UnprocessableEntityError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/bookmarks:
@@ -2878,8 +3691,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserBookmarksResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/bookmarks/plants:
@@ -2920,6 +3741,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/bookmarks/plants/{plantId}:
@@ -2948,6 +3775,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     get:
@@ -2978,6 +3811,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plants/{plantId}/likes:
@@ -2986,9 +3825,10 @@ paths:
         - Plant Likes
       summary: Like a catalog plant
       description: >
-        Registers the authenticated user's like on an active catalog plant and
-        increments the plant's projected `likesCount`. Idempotent: liking an
-        already-liked plant succeeds without a second increment.
+        Registers the authenticated user's like on an active catalog plant.
+        Idempotent: liking an already-liked plant succeeds and changes nothing.
+        The plant's `likesCount` is the number of likes that exist; it is
+        updated asynchronously, usually within seconds.
       security:
         - bearerAuth: []
       parameters:
@@ -3002,14 +3842,13 @@ paths:
       responses:
         '200':
           description: >-
-            Plant was already liked; returned the existing like idempotently (no
-            increment).
+            Plant was already liked; returned the existing like idempotently.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlantLikeItem'
         '201':
-          description: Like registered; the counter increased by one.
+          description: Like registered; `likesCount` is updated asynchronously.
           content:
             application/json:
               schema:
@@ -3020,6 +3859,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -3027,9 +3872,10 @@ paths:
         - Plant Likes
       summary: Remove a like from a catalog plant
       description: >
-        Removes the authenticated user's like and decrements the plant's
-        projected `likesCount` (never below zero). Idempotent: removing a like
-        that is not present returns 204 without changing the counter.
+        Removes the authenticated user's like. Idempotent: removing a like that
+        is not present returns 204 and changes nothing. The plant's `likesCount`
+        is the number of likes that exist; it is updated asynchronously, usually
+        within seconds.
       security:
         - bearerAuth: []
       parameters:
@@ -3049,6 +3895,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plants/{plantId}/likes/me:
@@ -3080,6 +3932,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-relations:
@@ -3232,6 +4090,12 @@ paths:
                 $ref: '#/components/schemas/PaginatedPlantRelationsResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -3267,6 +4131,12 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/plant-relations/{id}:
@@ -3314,6 +4184,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -3362,8 +4238,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -3397,8 +4279,14 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/reminders:
@@ -3465,6 +4353,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -3511,6 +4405,12 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/reminders/{id}:
@@ -3541,6 +4441,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -3583,8 +4489,14 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -3610,8 +4522,14 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/cultivation-log-entries:
@@ -3670,6 +4588,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -3714,6 +4638,12 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/cultivation-log-entries/{id}:
@@ -3747,6 +4677,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -3769,6 +4705,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/seed-lots:
@@ -3781,6 +4723,9 @@ paths:
         the newest lot comes first. Lots created at the same instant keep a
         stable order across pages. `filter[plantId]` (one plant with `eq`, or
         several with `in`) returns the lots of those plants.
+        `filter[locationId][eq]` lists the lots of the owner of that location,
+        so an editor can choose what to sow in a shared garden. It combines with
+        `filter[plantId]`. Without it, only the lots of the session user.
       security:
         - bearerAuth: []
       parameters:
@@ -3827,6 +4772,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -3863,6 +4814,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/seed-lots/{id}:
@@ -3871,7 +4828,8 @@ paths:
         - SeedLots
       summary: Get a seed lot by id
       description: |
-        A missing, deleted or another user's lot → 404.
+        A missing or deleted lot → 404, and so is a lot of another user, except
+        for an editor of any of that user's locations, who can read it.
       security:
         - bearerAuth: []
       parameters:
@@ -3895,6 +4853,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -3905,7 +4869,8 @@ paths:
         Partial update: an absent field is kept, `null` clears it. `origin`
         cannot be null and `plantId` cannot be changed (400). Check order:
         authentication, If-Match, then request validation. A missing, deleted or
-        another user's lot → 404.
+        another user's lot → 404. An editor of a location of the lot's owner
+        can read the lot but not change it → 403.
       security:
         - bearerAuth: []
       parameters:
@@ -3931,12 +4896,20 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -3947,7 +4920,8 @@ paths:
         Soft delete: the lot disappears from the owner's reads and can no longer
         be chosen for a sowing, but stays stored, and crops sown from it keep
         their `seedLotId`. Check order: authentication, If-Match, then request
-        validation. No query, no body.
+        validation. No query, no body. An editor of a location of the lot's
+        owner → 403.
       security:
         - bearerAuth: []
       parameters:
@@ -3960,12 +4934,20 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
         '412':
           $ref: '#/components/responses/PreconditionFailedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '428':
           $ref: '#/components/responses/PreconditionRequiredError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/seed-lots/{id}/germination-ratio:
@@ -3978,7 +4960,8 @@ paths:
         and served without an `ETag`. Totals for the lot and one entry per batch
         (the seeds sown in the same bed on the same day). Bought seedlings and
         crops removed as `mistake` never count. A missing, deleted or another
-        user's lot → 404.
+        user's lot → 404. An editor of a location of the lot's owner → 403,
+        because the ratio counts sowings of every location of the owner.
       security:
         - bearerAuth: []
       parameters:
@@ -3995,8 +4978,16 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/v1/weather/forecast:
@@ -4041,8 +5032,14 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '422':
           $ref: '#/components/responses/UnprocessableEntityError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
@@ -4098,8 +5095,14 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
         '422':
           $ref: '#/components/responses/UnprocessableEntityError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
@@ -4127,6 +5130,14 @@ components:
         type: string
         pattern: ^"(0|[1-9][0-9]*)(?:-(0|[1-9][0-9]*))?"$
         example: '"4"'
+    VaryByReader:
+      description: >
+        Names `Authorization`, next to any other request header: the body
+        depends on who reads it, and the `ETag` names only the stored version.
+      required: true
+      schema:
+        type: string
+        example: Origin, Authorization
     PersonalDataExportDisposition:
       description: >
         Offers the answer as a file named with the UTC day it was produced. The
@@ -4136,6 +5147,46 @@ components:
         type: string
         pattern: ^attachment; filename="agro-data-export-\d{4}-\d{2}-\d{2}\.json"$
         example: attachment; filename="agro-data-export-2026-12-10.json"
+    RetryAfter:
+      description: >-
+        Seconds to wait before the next request. The invitation limit does not
+        send it.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        example: 900
+    RateLimitPolicy:
+      description: >-
+        Limit of requests and length of its window in seconds.
+      required: false
+      schema:
+        type: string
+        example: 300;w=900
+    RateLimitLimit:
+      description: >-
+        Requests allowed in the window.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        example: 300
+    RateLimitRemaining:
+      description: >-
+        Requests left in the window.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        example: 0
+    RateLimitReset:
+      description: >-
+        Seconds until the window ends.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        example: 900
     NoStoreCacheControl:
       description: No browser or intermediary may keep a copy of the answer.
       required: true
@@ -4317,6 +5368,14 @@ components:
       in: path
       required: true
       description: Location identifier (UUID).
+      schema:
+        type: string
+        format: uuid
+    LocationInvitationId:
+      name: id
+      in: path
+      required: true
+      description: Invitation id, as its addressee lists it
       schema:
         type: string
         format: uuid
@@ -4579,6 +5638,7 @@ components:
         - updatedAt
         - updatedBy
         - version
+        - permission
       properties:
         id:
           type: string
@@ -4603,11 +5663,17 @@ components:
           format: date-time
         createdBy:
           type: string
+          description: >
+            Username of whoever created the record, or `deleted-account-holder` once
+            that account is erased. No username can equal that mark.
         updatedAt:
           type: string
           format: date-time
         updatedBy:
           type: string
+          description: >
+            Username of whoever last changed the record, or `deleted-account-holder` once
+            that account is erased. No username can equal that mark.
         beds:
           type: array
           items:
@@ -4617,6 +5683,22 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        permission:
+          type: string
+          enum:
+            - owner
+            - editor
+          readOnly: true
+          description: >
+            What the user who reads can do. An editor does everything except
+            deleting the location and deciding who has access. Clients MUST
+            read a missing `permission` as `owner`: a copy stored before this
+            field existed can survive a `304`.
+        ownerUsername:
+          type: string
+          readOnly: true
+          description: >
+            Username of the owner. Present only when `permission` is `editor`.
     CreateLocation:
       type: object
       additionalProperties: false
@@ -4664,6 +5746,211 @@ components:
           minimum: 0
           maximum: 359
           nullable: true
+    InviteToLocation:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 6
+          maxLength: 255
+    InvitedEmail:
+      type: object
+      description: >-
+        An email that the owner invited. `id` is a handle to withdraw it and says
+        nothing about an account.
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - sentAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        sentAt:
+          type: string
+          format: date-time
+          description: Last request for this email.
+        expiresAt:
+          type: string
+          format: date-time
+          description: 7 days after `sentAt`.
+    InvitationRequestAccepted:
+      type: object
+      description: The entry of the email in the list of the owner.
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - sentAt
+        - expiresAt
+        - notice
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        sentAt:
+          type: string
+          format: date-time
+          description: Last request for this email.
+        expiresAt:
+          type: string
+          format: date-time
+          description: 7 days after `sentAt`.
+        notice:
+          type: string
+          description: The same text for every email.
+          enum:
+            - The invitation only arrives if this email has an active account.
+    PaginatedInvitedEmails:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvitedEmail'
+        pagination:
+          $ref: '#/components/schemas/PaginationResponse'
+    LocationInvitation:
+      type: object
+      description: An invitation that the user can answer.
+      additionalProperties: false
+      required:
+        - id
+        - locationName
+        - invitedBy
+        - sentAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        locationName:
+          type: string
+        invitedBy:
+          type: string
+          description: Username of the owner.
+        sentAt:
+          type: string
+          format: date-time
+          description: Last request for this email.
+        expiresAt:
+          type: string
+          format: date-time
+          description: 7 days after `sentAt`.
+    LocationEditor:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - username
+        - since
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Id of the access, not of the account.
+        username:
+          type: string
+        since:
+          type: string
+          format: date-time
+    PaginatedLocationEditors:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocationEditor'
+        pagination:
+          $ref: '#/components/schemas/PaginationResponse'
+    PaginatedLocationInvitations:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocationInvitation'
+        pagination:
+          $ref: '#/components/schemas/PaginationResponse'
+    GrantedLocationAccess:
+      type: object
+      description: The access that the user has from now on.
+      additionalProperties: false
+      required:
+        - locationId
+        - permission
+        - since
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        permission:
+          type: string
+          enum:
+            - editor
+        since:
+          type: string
+          format: date-time
+          description: When the person accepted.
+    InvitationConflictError:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          required:
+            - conflictType
+          properties:
+            conflictType:
+              type: string
+              enum:
+                - alreadyEditor
+                - editorLimitReached
+                - concurrentModification
+    AcceptInvitationConflictError:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          required:
+            - conflictType
+          properties:
+            conflictType:
+              type: string
+              enum:
+                - editorLimitReached
+                - concurrentModification
     UserProfileView:
       type: object
       description: >
@@ -4715,6 +6002,30 @@ components:
           format: date-time
         updatedBy:
           type: string
+    GardenMetadata:
+      type: object
+      required:
+        - createdAt
+        - createdBy
+        - updatedAt
+        - updatedBy
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: >
+            Username of whoever created the record, or `deleted-account-holder` once
+            that account is erased. No username can equal that mark.
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+          description: >
+            Username of whoever last changed the record, or `deleted-account-holder` once
+            that account is erased. No username can equal that mark.
     PaginationResponse:
       type: object
       properties:
@@ -7701,7 +9012,7 @@ components:
             Present only when `include=location` is requested. Null if
             associated location was soft-deleted or locationId is null.
         metadata:
-          $ref: '#/components/schemas/Metadata'
+          $ref: '#/components/schemas/GardenMetadata'
         deleted:
           type: boolean
         deletedAt:
@@ -8294,7 +9605,7 @@ components:
         notes:
           type: string
         metadata:
-          $ref: '#/components/schemas/Metadata'
+          $ref: '#/components/schemas/GardenMetadata'
         version:
           type: integer
           minimum: 0
@@ -9681,12 +10992,15 @@ components:
                 - internal
                 - existing
                 - concurrentModification
+                - differentOwner
               description: >-
                 `bounds`: the item lies outside the bed. `internal`: the item
                 collides with another item of the request. `existing`: the item
                 collides with a crop already in the bed.
                 `concurrentModification`: the bed or a crop was changed by
-                another request at the same time; reload and retry. Absent only
+                another request at the same time; reload and retry.
+                `differentOwner`: the crops, or the beds they come from and go
+                to, belong to more than one person; it names no item. Absent only
                 on conflicts that are not about space: an item `id` already in
                 use (batch placement) or a harvested or dead crop sent to
                 transplant.
@@ -9779,12 +11093,15 @@ components:
                 - greenhouseEnvironment
                 - concurrentModification
                 - immovableBedType
+                - differentOwner
               description: >-
                 `bounds`: an active crop would fall outside the bed.
                 `bedOverlap`: the bed would overlap another placed bed.
                 `structureBoundary`: the bed would cross a greenhouse wall.
                 `greenhouseEnvironment`: the bed lies inside a greenhouse, so
                 its environment cannot be anything else.
+                `differentOwner`: the destination location belongs to another
+                person.
                 `concurrentModification`: the bed or its location was changed by
                 another request at the same time.
                 `immovableBedType`: only mobile beds (`container` or `seedbed`)
@@ -11883,6 +13200,18 @@ components:
               format: uuid
             in:
               $ref: '#/components/schemas/FilterTextList'
+        locationId:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          maxProperties: 1
+          description: >-
+            Lists the lots of the owner of this location. A location that the
+            session user cannot open answers an empty page.
+          properties:
+            eq:
+              type: string
+              format: uuid
     SeedLotListSort:
       type: object
       additionalProperties: false
@@ -12078,6 +13407,10 @@ components:
         - cultivationLogEntries
         - bookmarks
         - plantLikes
+        - sharedLocations
+        - receivedInvitations
+        - locationEditors
+        - invitedEmails
       properties:
         exportedAt:
           type: string
@@ -12131,6 +13464,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExportedPlantLike'
+        sharedLocations:
+          type: array
+          description: >
+            The locations of other people that the user can edit, by `since` and
+            then by `locationId`. Their content belongs to their owner and is
+            not part of this export.
+          items:
+            $ref: '#/components/schemas/ExportedSharedLocation'
+        receivedInvitations:
+          type: array
+          description: >
+            The invitations to edit a location of another person that have not
+            expired, declined ones included, by `sentAt` and then by `id`.
+          items:
+            $ref: '#/components/schemas/ExportedReceivedInvitation'
+        locationEditors:
+          type: array
+          description: >
+            The people who can edit a location of the user, by `since` and then
+            by `username`.
+          items:
+            $ref: '#/components/schemas/ExportedLocationEditor'
+        invitedEmails:
+          type: array
+          description: >
+            The emails the user invited that have not expired, by `sentAt` and
+            then by `email`. Every entry holds the same fields, whether or not
+            the email has an account.
+          items:
+            $ref: '#/components/schemas/ExportedInvitedEmail'
     ExportedAccount:
       type: object
       additionalProperties: false
@@ -13635,6 +14998,102 @@ components:
         likedAt:
           type: string
           format: date-time
+    ExportedSharedLocation:
+      type: object
+      additionalProperties: false
+      required:
+        - locationId
+        - name
+        - ownerUsername
+        - permission
+        - since
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ownerUsername:
+          type: string
+        permission:
+          type: string
+          enum:
+            - editor
+        since:
+          type: string
+          format: date-time
+    ExportedReceivedInvitation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - locationName
+        - invitedBy
+        - status
+        - sentAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        locationName:
+          type: string
+        invitedBy:
+          type: string
+          description: Username of the owner of the location.
+        status:
+          type: string
+          enum:
+            - pending
+            - declined
+        sentAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    ExportedLocationEditor:
+      type: object
+      additionalProperties: false
+      required:
+        - locationId
+        - username
+        - permission
+        - since
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        permission:
+          type: string
+          enum:
+            - editor
+        since:
+          type: string
+          format: date-time
+    ExportedInvitedEmail:
+      type: object
+      additionalProperties: false
+      required:
+        - locationId
+        - email
+        - sentAt
+        - expiresAt
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        sentAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
   responses:
     UnprocessableEntityError:
       description: >
@@ -13677,8 +15136,8 @@ components:
                 type: string
     PayloadTooLargeError:
       description: >-
-        The request body exceeds the JSON body size limit (1 MB by default).
-        Split the batch into smaller requests.
+        The request body exceeds the size limit (1 MB by default), or a form has
+        more than 1000 fields.
       content:
         application/json:
           schema:
@@ -13696,6 +15155,57 @@ components:
             message: Request body too large
             errors:
               body: Exceeds the request body size limit
+    UnsupportedMediaTypeError:
+      description: >-
+        The request body uses a compression or a character set that the API
+        cannot read.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: string
+          example:
+            message: Unsupported request body format
+            errors:
+              body: Unsupported compression
+    TooManyRequestsError:
+      description: >-
+        The client reached a limit of requests, by address or by account. It can
+        try again later. When the limit of invitations refuses the request, the
+        `RateLimit-…` headers describe the general limit, not the limit of
+        invitations. A web page of another origin cannot read these headers.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+        RateLimit-Policy:
+          $ref: '#/components/headers/RateLimitPolicy'
+        RateLimit-Limit:
+          $ref: '#/components/headers/RateLimitLimit'
+        RateLimit-Remaining:
+          $ref: '#/components/headers/RateLimitRemaining'
+        RateLimit-Reset:
+          $ref: '#/components/headers/RateLimitReset'
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: string
     ConflictError:
       description: >-
         Conflict with a business rule (e.g. duplicate resource, bed that still

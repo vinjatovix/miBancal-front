@@ -83,7 +83,7 @@ export default function LogFilters({
             id={typeId}
             value={filters.type ?? ''}
             placeholder={t('cultivationLog.filters.allTypes')}
-            options={LOG_TYPES.map((type) => ({
+            options={Object.values(LOG_TYPES).map((type) => ({
               value: type,
               label: logTypeText(type)
             }))}

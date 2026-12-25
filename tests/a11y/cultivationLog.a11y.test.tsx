@@ -3,8 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../src/i18n/messages/cultivationLog';
 import '../../src/i18n/messages/plantRelations';
-import { buildEntryOfEachType } from '../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildEntryOfEachType,
+  buildTransplantEntry,
+  buildWateringEntry,
+  LOG_DELETED_BED_ID,
+  LOG_OTHER_BED_ID,
+  logEntryId
+} from '../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultivationLogPage';
+import {
+  RECORDED_BED,
+  RECORDED_NAMES
+} from '../fixtures/cultivationLog/recordedNames';
 import {
   logPageMocks,
   renderCultivationLogPage,
@@ -45,6 +56,21 @@ vi.mock('../../src/services/anomalies.service', () => ({
 
 const ENTRIES = buildEntryOfEachType();
 
+const ENTRIES_OF_CHANGED_BEDS = [
+  buildWateringEntry({
+    id: logEntryId(1),
+    bedId: LOG_DELETED_BED_ID,
+    ...RECORDED_BED
+  }),
+  buildWateringEntry({ id: logEntryId(2), bedName: 'Bancal viejo' }),
+  buildTransplantEntry({
+    ...RECORDED_NAMES,
+    id: logEntryId(3),
+    bedName: 'Bancal sur',
+    details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_OTHER_BED_ID }
+  })
+];
+
 beforeEach(() => {
   setUpCultivationLogPage();
   logPageMocks.getCultivationLogPage.mockResolvedValue(
@@ -63,6 +89,25 @@ describe('Cultivation log accessibility (a11y)', () => {
       await waitFor(() =>
         expect(screen.getAllByRole('article')).toHaveLength(ENTRIES.length)
       );
+
+      await expect(
+        expectNoAxeViolations(container, { theme })
+      ).resolves.toBeUndefined();
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has zero axe violations on deleted and renamed beds in %s theme',
+    async (theme) => {
+      logPageMocks.getCultivationLogPage.mockResolvedValue(
+        buildCultivationLogPage(ENTRIES_OF_CHANGED_BEDS)
+      );
+      const { container } = renderCultivationLogPage();
+
+      expect(await screen.findAllByText('borrado')).toHaveLength(2);
+      expect(
+        screen.getByText('Bancal viejo (ahora «Bancal norte»)')
+      ).toBeInTheDocument();
 
       await expect(
         expectNoAxeViolations(container, { theme })
