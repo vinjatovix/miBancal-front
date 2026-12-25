@@ -25,7 +25,9 @@ export const transplantMessages = {
     },
     day: {
       label: 'Día del trasplante',
-      hint_range: 'Elige un día desde el {day} hasta hoy',
+      hint_range_one: 'Desde el {day}, cuando llegó a su bancal, hasta hoy',
+      hint_range_many:
+        'Desde el {day}, cuando llegó el último a su bancal, hasta hoy',
       hint_today: 'Elige hoy o un día anterior',
       error_required: 'Elige el día del trasplante',
       error_before_entry: 'El día no puede ser anterior al {day}',

@@ -74,7 +74,7 @@
   },
   "src/shared/hooks/useFocusTrap.ts": {
     "sonarjs/different-types-comparison": {
-      "count": 2
+      "count": 1
     }
   },
   "src/types/Anomaly/Anomaly.ts": {

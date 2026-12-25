@@ -58,6 +58,21 @@ describe('SeedLotFormDialog', () => {
     expect(screen.queryByLabelText(/cantidad/i)).not.toBeInTheDocument();
   });
 
+  it('keeps the buttons outside the content that scrolls', () => {
+    renderDialog();
+
+    const footer = screen
+      .getByRole('dialog')
+      .querySelector<HTMLElement>('.modal-footer');
+
+    expect(footer).toContainElement(
+      screen.getByRole('button', { name: 'Cancelar' })
+    );
+    expect(footer).toContainElement(
+      screen.getByRole('button', { name: 'Guardar lote' })
+    );
+  });
+
   it('shows client error when plant is not selected in create mode', async () => {
     const onSubmit = vi.fn();
     renderDialog({ onSubmit });

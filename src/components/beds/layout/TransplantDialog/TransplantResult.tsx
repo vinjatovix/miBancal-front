@@ -28,6 +28,7 @@ export default function TransplantResult({
             {t('transplant.result.close')}
           </Button>
           <Button
+            variant="primary"
             to={`/locations/${outcome.locationId}/layout`}
             onClick={onClose}
           >

@@ -132,12 +132,17 @@ function DialogFooter(props: DialogFooterProps): JSX.Element {
         {t('transplant.dialog.cancel')}
       </Button>
       {canAct && placesOnMap && (
-        <Button disabled={noDestination} onClick={props.onPlace}>
+        <Button
+          variant="primary"
+          disabled={noDestination}
+          onClick={props.onPlace}
+        >
           {t('transplant.dialog.place')}
         </Button>
       )}
       {canAct && !placesOnMap && (
         <Button
+          variant="primary"
           disabled={noDestination || props.isSubmitting}
           onClick={props.onConfirm}
         >
@@ -186,6 +191,7 @@ export default function TransplantDialog(
         ) : (
           <>
             <TransplantDayField
+              cropCount={plan.items.length}
               day={props.day}
               minDay={plan.minDay}
               maxDay={plan.maxDay}
