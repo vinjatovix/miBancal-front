@@ -3,8 +3,8 @@ import type {
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
-  CropPlacementItem,
   CropRemovals,
+  NewCrop,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
@@ -61,7 +61,7 @@ export function deriveEffectiveStatusChanges(
 }
 
 function groupCreations(
-  created: readonly CropPlacementItem[]
+  created: readonly NewCrop[]
 ): Map<string, BatchCreateCropItem[]> {
   const creationsByBed = new Map<string, BatchCreateCropItem[]>();
   for (const crop of created) {
@@ -72,6 +72,7 @@ function groupCreations(
       growthStatus: isKnownGrowthStatus(crop.growthStatus)
         ? crop.growthStatus
         : DEFAULT_CREATION_STATUS,
+      sownAt: crop.sownAt,
       ...(crop.holeId && { holeId: crop.holeId }),
       ...(crop.seedLotId && { seedLotId: crop.seedLotId })
     });
@@ -115,7 +116,7 @@ function groupRemovals(
 }
 
 export function buildSavePayload(
-  created: readonly CropPlacementItem[],
+  created: readonly NewCrop[],
   moved: ReadonlyMap<string, Coordinates>,
   removals: CropRemovals,
   effectiveStatusChanges: ReadonlyMap<string, CropGrowthStatus>,

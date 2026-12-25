@@ -544,19 +544,17 @@ describe('sowing column', () => {
   });
 
   describe('sowing controls on desktop', () => {
-    it('shows the controls once, above the catalog, with a seedbed, the brush and a plant', async () => {
+    it('shows one block with the day and the seeds in the column of a seedbed', async () => {
       const user = await openPlanting([seedbed()]);
 
       await chooseTomato(user);
 
+      const block = await screen.findByRole('group', { name: SOWING_CONTROLS });
+      expect(catalogColumn()).toContainElement(block);
       expect(
-        await within(catalogColumn()).findByRole('group', {
-          name: SOWING_CONTROLS
-        })
+        within(block).getByLabelText('Día de siembra')
       ).toBeInTheDocument();
-      expect(
-        screen.getAllByRole('group', { name: SOWING_CONTROLS })
-      ).toHaveLength(1);
+      expect(within(block).getByLabelText(SEEDS_PER_HOLE)).toBeInTheDocument();
     });
 
     it('hides the controls with the select tool', async () => {
@@ -586,11 +584,13 @@ describe('sowing column', () => {
       });
     });
 
-    it('shows no controls in a bed in the ground', async () => {
+    it('shows the block with the day but no seeds in a bed in the ground', async () => {
       const user = await openPlanting([groundBed()]);
 
       await chooseTomato(user);
 
+      const block = await screen.findByRole('group', { name: SOWING_CONTROLS });
+      expect(within(block).getByLabelText('Día de siembra')).toBeVisible();
       expect(screen.queryByLabelText(SEEDS_PER_HOLE)).not.toBeInTheDocument();
     });
 

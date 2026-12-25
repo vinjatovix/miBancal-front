@@ -3,7 +3,7 @@ import type { ResolvedBed } from '../../../../components/beds/layout/utils/layou
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
-import type { PlacingPlant } from './useLayoutPalettePlacement';
+import type { PlaceHole } from './useLayoutPalettePlacement';
 
 export function placedMessage(planted: number): string {
   return planted === 1
@@ -15,11 +15,7 @@ export function applySeedbedStroke(
   positions: readonly Coordinates[],
   bed: ResolvedBed,
   plant: PlantListItem,
-  placeHole: (
-    center: Coordinates,
-    bed: ResolvedBed,
-    plant: PlacingPlant
-  ) => readonly string[] | null,
+  placeHole: PlaceHole,
   onSuccess: (message: string) => void,
   onWarning: (message: string) => void
 ): void {

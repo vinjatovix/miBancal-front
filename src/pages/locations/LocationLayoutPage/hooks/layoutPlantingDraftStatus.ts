@@ -1,6 +1,6 @@
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
-  CropPlacementItem,
+  NewCrop,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
@@ -42,9 +42,9 @@ export function applyStatusChanges(
 }
 
 export function applyCreatedStatuses(
-  created: readonly CropPlacementItem[],
+  created: readonly NewCrop[],
   updates: readonly CropStatusUpdate[]
-): readonly CropPlacementItem[] {
+): readonly NewCrop[] {
   const statusById = new Map(updates.map(({ id, status }) => [id, status]));
   if (!created.some((crop) => statusById.has(crop.id))) return created;
   return created.map((crop) => {

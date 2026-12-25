@@ -31,6 +31,8 @@ const PLANT: SowingPlantItem = {
   vitalRadius: 5
 };
 
+const DAY = '2026-12-04';
+
 function setUp() {
   const addCrops = vi.fn((inputs) =>
     inputs.map((i: { id?: string }) => i.id ?? 'crop-id')
@@ -39,11 +41,7 @@ function setUp() {
   const cropsByBed = new Map();
 
   const hook = renderHook(() =>
-    useHoleSowing({
-      addCrops,
-      onAnnounceError,
-      cropsByBed
-    })
+    useHoleSowing({ addCrops, onAnnounceError, cropsByBed, sowingDay: DAY })
   );
 
   return { hook, addCrops, onAnnounceError };

@@ -9,7 +9,11 @@ import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy
 import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput
+} from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { PlantListItem } from '../../../../types/Plants/Plant';
 
 function toObstacles(
   crops: readonly CropPlacementItem[]
@@ -39,4 +43,25 @@ export function evaluateStroke(
       ? (position) => isOnCropMark(position, crops)
       : undefined
   });
+}
+
+interface StrokeSowing {
+  readonly bedId: string;
+  readonly plant: PlantListItem;
+  readonly vitalRadius: number;
+  readonly sownAt: string;
+}
+
+export function strokeCreations(
+  positions: readonly Coordinates[],
+  { bedId, plant, vitalRadius, sownAt }: StrokeSowing
+): readonly LayoutCreateInput[] {
+  return positions.map((position) => ({
+    bedId,
+    plantId: plant.id,
+    commonName: plant.identity.name.primary,
+    vitalRadius,
+    position,
+    sownAt
+  }));
 }

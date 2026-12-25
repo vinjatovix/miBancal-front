@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { evaluateStroke } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushStroke';
+import {
+  evaluateStroke,
+  strokeCreations
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushStroke';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 
 const BED: ResolvedBed = {
   id: 'bed-a',
@@ -113,5 +117,31 @@ describe('evaluateStroke', () => {
     );
 
     expect(result.candidates[0]?.isValid).toBe(true);
+  });
+});
+
+describe('strokeCreations', () => {
+  it('creates one crop of the plant at each position, on the bed and day of the stroke', () => {
+    const plant = buildPlantListItem({ id: 'plant-1' });
+    const crop = {
+      bedId: 'bed-a',
+      plantId: 'plant-1',
+      commonName: plant.identity.name.primary,
+      vitalRadius: 15,
+      sownAt: '2026-12-04'
+    };
+
+    const creations = strokeCreations(
+      [
+        { x: 10, y: 50 },
+        { x: 40, y: 50 }
+      ],
+      { bedId: 'bed-a', plant, vitalRadius: 15, sownAt: '2026-12-04' }
+    );
+
+    expect(creations).toEqual([
+      { ...crop, position: { x: 10, y: 50 } },
+      { ...crop, position: { x: 40, y: 50 } }
+    ]);
   });
 });

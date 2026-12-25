@@ -37,7 +37,8 @@ function setup(initialPlantId: string | null) {
         addCrops: vi.fn(() => []),
         onAnnounceError: vi.fn(),
         cropsByBed: new Map(),
-        plantId
+        plantId,
+        sowingDay: '2026-12-04'
       }),
     {
       initialProps: { plantId: initialPlantId },

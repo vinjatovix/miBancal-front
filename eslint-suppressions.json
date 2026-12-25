@@ -186,26 +186,6 @@
       "count": 1
     }
   },
-  "tests/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload.test.ts": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 4
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft.test.tsx": {
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraftSave.test.tsx": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory.test.ts": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    }
-  },
   "tests/pages/locations/LocationLayoutPage/hooks/useLocationBedCrops.test.tsx": {
     "sonarjs/no-alphabetical-sort": {
       "count": 1

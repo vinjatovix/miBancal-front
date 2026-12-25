@@ -6,7 +6,11 @@ import type {
   PlantInstanceResponse,
   UpdatePlantInstance
 } from '../../../src/types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput,
+  NewCrop
+} from '../../../src/types/PlantInstance/plantPlacementTypes';
 
 export function buildCropPlacementItem(
   overrides: Partial<CropPlacementItem> = {}
@@ -22,6 +26,29 @@ export function buildCropPlacementItem(
     growthStatus: 'planted',
     etag: '"etag-1"',
     version: 1,
+    ...overrides
+  };
+}
+
+export function buildNewCrop(overrides: Partial<NewCrop> = {}): NewCrop {
+  return {
+    ...buildCropPlacementItem({ etag: undefined, version: 0 }),
+    isNew: true,
+    sownAt: '2026-11-07',
+    ...overrides
+  };
+}
+
+export function buildLayoutCreateInput(
+  overrides: Partial<LayoutCreateInput> = {}
+): LayoutCreateInput {
+  return {
+    bedId: 'd3b07384-d113-48e0-bb12-f0183f05b0c8',
+    plantId: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+    commonName: 'Tomate',
+    vitalRadius: 25,
+    position: { x: 60, y: 40 },
+    sownAt: '2026-11-07',
     ...overrides
   };
 }

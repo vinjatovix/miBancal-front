@@ -3,16 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { useAuth } from '../../../../shared/auth/useAuth';
-import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
 import { useToast } from '../../../../shared/toast/useToast';
 import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { RESTING_BRUSH_STATE } from './interaction/layoutInteractionReducer';
-import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
 import {
   useSharedInteraction,
   type LayoutInteraction
@@ -21,14 +18,12 @@ import { useSowingTaskControls } from './interaction/useSowingTaskControls';
 import { useSowingTool } from './interaction/useSowingTool';
 import { invalidateSavedBeds } from './layoutBedInvalidation';
 import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
-import { useHoleSowing } from './useHoleSowing';
-import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
 import { useLayoutCursorPreview } from './useLayoutCursorPreview';
 import { useLayoutMarqueeSelection } from './useLayoutMarqueeSelection';
-import { useLayoutPalettePlacement } from './useLayoutPalettePlacement';
 import { useLayoutPlantingDraft } from './useLayoutPlantingDraft';
 import { useLayoutPlantingHistory } from './useLayoutPlantingHistory';
 import { useLayoutSelectedCropsState } from './useLayoutSelectedCropsState';
+import { usePlantSowing } from './usePlantSowing';
 import { useSeedLotCorrection } from './useSeedLotCorrection';
 import { useLayoutSaveActions } from './useLayoutSaveActions';
 import { useStoredPlacementEvaluation } from './useStoredPlacementEvaluation';
@@ -51,7 +46,7 @@ export function useLayoutPlantPlacement({
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const queryClient = useQueryClient();
-  const { showSuccessToast, showErrorToast, showToast } = useToast();
+  const { showErrorToast } = useToast();
 
   const interaction = useSharedInteraction(
     sharedInteraction,
@@ -101,38 +96,18 @@ export function useLayoutPlantPlacement({
     interaction
   });
 
-  const holeSowing = useHoleSowing({
-    addCrops: history.addCrops,
-    onAnnounceError: announceError,
-    cropsByBed: effectiveCropsByBed,
-    plantId: chosenPlantOf(interaction.state)?.id ?? null,
-    draggedPlantId: draggedPlantOf(interaction.state)?.id ?? null
-  });
-
-  const palette = useLayoutPalettePlacement({
-    beds,
-    evaluateStored,
-    addCrop: history.addCrop,
-    placeHole: holeSowing.placeHole,
-    onAnnounceError: announceError,
-    onClearSelection: marquee.clearSelection,
-    interaction
-  });
-
-  const brush = useLayoutBrushPlacement({
-    isEnabled: toolMode === PLANTING_TOOLS.brush,
-    beds,
-    cropsByBed: effectiveCropsByBed,
-    activePlant: palette.activePlant,
-    activeBedId,
-    onAnnounceSuccess: (msg) => showSuccessToast(msg),
-    onAnnounceWarning: (msg) =>
-      showToast({ message: msg, variant: TOAST_VARIANTS.warning }),
-    onAnnounceError: announceError,
-    addCrops: history.addCrops,
-    placeHole: holeSowing.placeHole,
-    interaction
-  });
+  const { palette, brush, holeSowing, sowingDay, selectPalettePlant } =
+    usePlantSowing({
+      interaction,
+      toolMode,
+      beds,
+      activeBedId,
+      cropsByBed: effectiveCropsByBed,
+      evaluateStored,
+      history,
+      onAnnounceError: announceError,
+      onClearSelection: marquee.clearSelection
+    });
 
   const selection = useLayoutSelectedCropsState({
     selectedCropIds: marquee.selectedCropIds,
@@ -169,8 +144,9 @@ export function useLayoutPlantPlacement({
     palette.resetPalette();
     marquee.clearSelection();
     holeSowing.reset();
+    sowingDay.reset();
     cursor.clear();
-  }, [endTasks, palette, marquee, holeSowing, cursor]);
+  }, [endTasks, palette, marquee, holeSowing, sowingDay, cursor]);
 
   const seedLotCorrection = useSeedLotCorrection({
     effectiveCropsByBed,
@@ -183,15 +159,6 @@ export function useLayoutPlantPlacement({
     effectiveCropsByBed,
     onSeedLotRejected: seedLotCorrection.open
   });
-
-  const selectPalettePlant = useCallback(
-    (plant: PlantListItem | null) => {
-      if (plant) palette.selectPalettePlant(plant);
-      else palette.cancelPalettePlant();
-      holeSowing.choosePlant(plant?.id ?? null);
-    },
-    [palette, holeSowing]
-  );
 
   return {
     interaction,
@@ -229,6 +196,7 @@ export function useLayoutPlantPlacement({
     clearPreview: palette.clearPreview,
     dropPlant: palette.dropPlant,
     holeSowing,
+    sowingDay,
     selectCrop: marquee.selectSingleCrop,
     selectCropIds: marquee.selectCropIds,
     clearSelection: marquee.clearSelection,

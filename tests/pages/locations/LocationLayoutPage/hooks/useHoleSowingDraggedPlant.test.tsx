@@ -68,7 +68,8 @@ function setUp({
         onAnnounceError,
         cropsByBed,
         plantId,
-        draggedPlantId
+        draggedPlantId,
+        sowingDay: '2026-12-04'
       }),
     { wrapper: createProvidersWrapper(queryClient) }
   );

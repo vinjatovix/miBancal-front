@@ -15,7 +15,10 @@ import type {
   CropRemoval
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { omitKeys } from '../../../../fixtures/omitKeys';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropPlacementItem,
+  buildLayoutCreateInput
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
@@ -66,13 +69,11 @@ describe('useLayoutPlantingHistory', () => {
     const { result, draft } = setup();
     act(() =>
       result.current.addCrops([
-        {
+        buildLayoutCreateInput({
           bedId: BED_ID,
           plantId: 'plant-1',
-          commonName: 'Lechuga',
-          vitalRadius: 20,
           position: { x: 10, y: 10 }
-        }
+        })
       ])
     );
     expect(draft.addCrops).toHaveBeenCalledTimes(1);
@@ -230,13 +231,13 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     const { result } = setupWithRealDraft();
 
     act(() =>
-      result.current.history.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      })
+      result.current.history.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      )
     );
     expect(
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)
@@ -422,13 +423,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
   });
 
   describe('retiring crops at the end of their cycle', () => {
-    const NEW_CROP_INPUT = {
+    const NEW_CROP_INPUT = buildLayoutCreateInput({
       bedId: BED_ID,
       plantId: 'plant-9',
-      commonName: 'Lechuga',
-      vitalRadius: 10,
       position: { x: 150, y: 150 }
-    };
+    });
 
     it('undoes a mixed retirement in one step, bringing back saved and new crops', () => {
       const { result } = setupWithRealDraft([serverCrop, secondServerCrop]);
@@ -463,8 +462,9 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
         result.current.draft.effectiveCropsByBed,
         BED_ID
       );
-      expect(restored.map((crop) => crop.id).sort()).toEqual(
-        ['crop-1', 'crop-2', newId].sort()
+      expect(restored).toHaveLength(3);
+      expect(new Set(restored.map((crop) => crop.id))).toEqual(
+        new Set(['crop-1', 'crop-2', newId])
       );
       expect(restored.find((crop) => crop.id === 'crop-1')?.position).toEqual({
         x: 60,

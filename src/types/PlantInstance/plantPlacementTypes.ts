@@ -29,9 +29,15 @@ export interface CropPlacementItem {
   readonly familyId?: string;
   readonly familyName?: string;
   readonly genus?: string;
+  readonly sownAt?: string;
   readonly enteredAt?: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+}
+
+export interface NewCrop extends CropPlacementItem {
+  readonly isNew: true;
+  readonly sownAt: string;
 }
 
 export type UnplacedCrop = Omit<CropPlacementItem, 'position'>;
@@ -54,6 +60,7 @@ export interface LayoutCreateInput {
   readonly scientificName?: string;
   readonly vitalRadius: number;
   readonly position: Coordinates;
+  readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
 }

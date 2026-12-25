@@ -39,7 +39,8 @@ const NONE: SowingSurfaces = {
   selectionBar: false,
   patternBar: false,
   holeCard: false,
-  sowingControls: false
+  sowingControls: false,
+  sowingDay: false
 };
 
 const baseInput: SowingSurfaceInput = {
@@ -48,7 +49,8 @@ const baseInput: SowingSurfaceInput = {
   activeBedType: null,
   hasActivePlant: false,
   hasHoleSelection: false,
-  isSingleCropWithLot: false
+  isSingleCropWithLot: false,
+  offersSowingDay: false
 };
 
 describe('resolveActiveBed', () => {
@@ -229,7 +231,8 @@ describe('sowingSurfaceInputFor', () => {
       activeBedType: SEEDBED_TYPE,
       hasActivePlant: true,
       hasHoleSelection: false,
-      isSingleCropWithLot: false
+      isSingleCropWithLot: false,
+      offersSowingDay: false
     });
   });
 
@@ -273,24 +276,13 @@ describe('sowingSurfaceInputFor', () => {
   });
 
   it.each([
-    {
-      name: 'one crop with a lot',
-      crops: [{ seedLotId: 'lot-1' }],
-      expected: true
-    },
-    {
-      name: 'one crop without a lot',
-      crops: [{ seedLotId: null }],
-      expected: false
-    },
-    {
-      name: 'two crops with a lot',
-      crops: [{ seedLotId: 'lot-1' }, { seedLotId: 'lot-1' }],
-      expected: false
-    }
-  ])('marks a single crop with a lot only for $name', ({ crops, expected }) => {
+    { name: 'one crop with a lot', lots: ['lot-1'], expected: true },
+    { name: 'one crop without a lot', lots: [null], expected: false },
+    { name: 'two crops with a lot', lots: ['lot-1', 'lot-1'], expected: false }
+  ])('marks a single crop with a lot only for $name', ({ lots, expected }) => {
+    const selectedCrops = lots.map((seedLotId) => ({ seedLotId }));
     const input = sowingSurfaceInputFor(
-      sources({ placement: { selectedCrops: crops } })
+      sources({ placement: { selectedCrops } })
     );
     expect(input.isSingleCropWithLot).toBe(expected);
   });
