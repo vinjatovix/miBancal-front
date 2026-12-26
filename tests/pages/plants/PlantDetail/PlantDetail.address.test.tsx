@@ -58,15 +58,12 @@ describe('PlantDetail address', () => {
     toEditorQueryKey: (key) => plantKeys.detail(key, 'admin')
   });
 
-  it.each([
-    ['no slug', undefined],
-    ['an empty slug', '']
-  ])('keeps the id of a plant with %s', async (_case, slug) => {
-    const plantWithoutSlug = buildPlant({ slug });
-    vi.mocked(getPlantById).mockResolvedValue(plantWithoutSlug);
+  it('keeps the id of a plant with an empty slug', async () => {
+    const plantWithEmptySlug = buildPlant({ slug: '' });
+    vi.mocked(getPlantById).mockResolvedValue(plantWithEmptySlug);
 
     const { router, queryClient } = renderWithProviders(<PlantDetail />, {
-      route: `/plants/${plantWithoutSlug.id}`,
+      route: `/plants/${plantWithEmptySlug.id}`,
       path: '/plants/:slug',
       exits: []
     });
@@ -75,11 +72,11 @@ describe('PlantDetail address', () => {
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
     expect(router?.state.location).toMatchObject({
-      pathname: `/plants/${plantWithoutSlug.id}`,
+      pathname: `/plants/${plantWithEmptySlug.id}`,
       key: openedEntry
     });
     expect(canonicalUrls()).toEqual([
-      `https://www.mibancal.app/plants/${plantWithoutSlug.id}`
+      `https://www.mibancal.app/plants/${plantWithEmptySlug.id}`
     ]);
   });
 });

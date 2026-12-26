@@ -11,9 +11,8 @@ export const SITEMAP_PATHS = [
 ];
 
 export const CATALOG_STUB_PATHS = [
-  '/plants/stub-plant-002',
+  '/plants/stub-plant-001',
   '/plants/stub-plant-101',
-  '/plants/stub-plant-id-001',
   '/families/Stub%20Lili%C3%A1ceas',
   '/anomalies/stub-anomaly',
   '/garden-inputs/stub-garden-input'

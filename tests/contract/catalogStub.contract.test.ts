@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalogStubResponse } from '../../scripts/catalogStub';
+import { CATALOG_STUB_PATHS } from '../../scripts/deliveryPaths';
 import { CATALOG_LISTINGS } from '../../scripts/sitemap/catalogListings';
 import {
   LISTING_OUTCOMES,
@@ -36,7 +37,7 @@ describe('catalog stub', () => {
     }
   );
 
-  it('lists 101 plants in two pages, one of them without a slug, and an encoded family', async () => {
+  it('lists 101 plants in two pages, all of them with a slug, and an encoded family', async () => {
     const results = await readPublicCatalog({
       apiUrl: API_URL,
       fetch: (input) => {
@@ -52,12 +53,7 @@ describe('catalog stub', () => {
     const [plants, ...others] = paths;
 
     expect(plants).toHaveLength(101);
-    expect(plants).toEqual(
-      expect.arrayContaining([
-        '/plants/stub-plant-id-001',
-        '/plants/stub-plant-101'
-      ])
-    );
+    expect(paths.flat()).toEqual(expect.arrayContaining(CATALOG_STUB_PATHS));
     expect(others).toEqual([
       ['/families/Stub%20Lili%C3%A1ceas'],
       ['/anomalies/stub-anomaly'],

@@ -4,6 +4,6 @@ import { buildPlant } from './buildPlant';
 export function buildFamilyPlantItem(
   overrides: Partial<FamilyPlantItem> = {}
 ): FamilyPlantItem {
-  const { id, identity } = buildPlant();
-  return { id, identity, status: 'ACTIVE', ...overrides };
+  const { id, slug, identity } = buildPlant();
+  return { id, slug, identity, status: 'ACTIVE', ...overrides };
 }

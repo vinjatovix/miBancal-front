@@ -14,6 +14,5 @@ export function formatPlantPdfFilename(
   plant: Plant,
   date: Date = new Date()
 ): string {
-  const base = plant.slug ?? plant.identity.name.primary;
-  return `${slugify(base, DEFAULT_SLUG)}-${formatDate(date)}.pdf`;
+  return `${slugify(plant.slug, DEFAULT_SLUG)}-${formatDate(date)}.pdf`;
 }

@@ -5,9 +5,10 @@ import { buildPlant } from './buildPlant';
 export function buildPlantListItem(
   overrides: Partial<PlantListItem> = {}
 ): PlantListItem {
-  const { id, identity, traits, image, likesCount } = buildPlant();
+  const { id, slug, identity, traits, image, likesCount } = buildPlant();
   return {
     id,
+    slug,
     identity,
     traits,
     image,

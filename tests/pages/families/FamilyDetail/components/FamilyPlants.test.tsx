@@ -173,7 +173,7 @@ describe('FamilyPlants', () => {
 
     const plantLinks = screen.getAllByTestId('family-plants-link');
 
-    expect(plantLinks[0]).toHaveAttribute('href', `/plants/${plants[0].id}`);
+    expect(plantLinks[0]).toHaveAttribute('href', `/plants/${plants[0].slug}`);
   });
 
   it('renders plant links with capitalized primary names', () => {
@@ -224,11 +224,8 @@ describe('FamilyPlants', () => {
     );
   });
 
-  it.each([
-    ['its slug', 'menta ñ', '/plants/menta%20%C3%B1'],
-    ['its id without a slug', undefined, '/plants/family-plant']
-  ])('links to a plant by %s', (_case, slug, expectedPath) => {
-    const plant = buildFamilyPlantItem({ id: 'family-plant', slug });
+  it('links to a plant by its slug', () => {
+    const plant = buildFamilyPlantItem({ slug: 'menta ñ' });
 
     renderFamilyPlants({ plants: [plant] });
 
@@ -236,6 +233,6 @@ describe('FamilyPlants', () => {
       screen.getByRole('link', {
         name: new RegExp(plant.identity.name.primary, 'i')
       })
-    ).toHaveAttribute('href', expectedPath);
+    ).toHaveAttribute('href', '/plants/menta%20%C3%B1');
   });
 });

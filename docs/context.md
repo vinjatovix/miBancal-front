@@ -385,7 +385,8 @@ CI. `npm run caddy:routes` reescribe las líneas `@appRoute` y `path_regexp noin
 **Dirección principal de las fichas** (`src/shared/seo/recordPaths.ts`): `plantPath`, `familyPath`,
 `anomalyPath` y `gardenInputPath` construyen la única dirección de cada ficha. Todos los enlaces y
 navegaciones a una ficha los usan. Es el prefijo del tipo más el slug con `encodeURIComponent`, sin
-cambiar mayúsculas. Una planta sin slug usa su identificador. Las direcciones por identificador
+cambiar mayúsculas. El contrato garantiza el slug de toda planta. Solo las referencias de plantas
+compañeras pueden no traerlo; entonces se usa su identificador. Las direcciones por identificador
 siguen abriendo la ficha. El módulo no importa React ni configuración.
 
 **Canónica** (`<link rel="canonical">`, origen `https://www.mibancal.app`): la pinta React en
