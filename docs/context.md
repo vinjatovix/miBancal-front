@@ -200,13 +200,13 @@ Es una SPA: no tiene CLIs, jobs, colas ni schedulers.
 
 **Llamadas HTTP salientes** (todas `GET`, sin auth):
 
-| Función           | Endpoint                                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getPlantList`    | `GET /api/v1/plants?filter[...]&pagination[page]&pagination[limit]&sort[name]=asc\|desc&fields[plants]=identity,traits,image,status`                                            |
-| `getPlantById`    | `GET /api/v1/plants/{id}?include=family`                                                                                                                                        |
-| `getFamilyList`   | `GET /api/v1/families?pagination[page]=<n>&pagination[limit]=100&sort[name]=asc&fields[families]=name,scientificName`, página a página hasta `totalPages` (desde `useFamilies`) |
-| `getFamilyById`   | `GET /api/v1/families/{idOrSlug}`                                                                                                                                               |
-| `getFamilyPlants` | `GET /api/v1/plants?filter[family][eq]=<uuid>&sort[name]=asc&fields[plants]=identity,status` (desde `useFamilyPlants`)                                                          |
+| Función           | Endpoint                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getPlantList`    | `GET /api/v1/plants?filter[...]&pagination[page]&pagination[limit]&sort[name]=asc\|desc&fields[plants]=identity,traits,image,status`                                                 |
+| `getPlantById`    | `GET /api/v1/plants/{id}?include=family`                                                                                                                                             |
+| `getFamilyList`   | `GET /api/v1/families?pagination[page]=<n>&pagination[limit]=100&sort[name]=asc&fields[families]=slug,name,scientificName`, página a página hasta `totalPages` (desde `useFamilies`) |
+| `getFamilyById`   | `GET /api/v1/families/{idOrSlug}`                                                                                                                                                    |
+| `getFamilyPlants` | `GET /api/v1/plants?filter[family][eq]=<uuid>&sort[name]=asc&fields[plants]=identity,status` (desde `useFamilyPlants`)                                                               |
 
 ## 6. Modelo de datos
 
@@ -267,22 +267,22 @@ Alineado con el contrato: `traits.ecological` (`edible`, `toxic`, `toxicityNotes
 
 Los listados envían `fields[plants]` (feature 007) con selecciones de `services/plantListQuery.ts`: el listado de plantas pide `PLANT_LIST_FIELDS` (`identity,traits,image,status`; `traits` por los indicadores de `traits.ecological` e `image` por la imagen principal) y la ficha de familia `FAMILY_PLANTS_FIELDS` (`identity,status`). La ficha de planta sigue pidiendo la planta completa con `include=family`. Para los nombres de sus anomalías hace **una** petición `GET /anomalies?filter[slug][in]=…&fields[anomalies]=slug,name,category,status` (en bloques de 100 si hay más) y ninguna si la planta no tiene `anomalies`; el formulario carga una vez el catálogo completo (`fields[anomalies]=slug,name,scientificName,category,status`, todas las páginas en paralelo) y filtra en el cliente sin distinguir mayúsculas ni tildes. Al guardar, `anomalies` y `phenology.thermal` solo se envían si cambiaron por valor, con `null` para eliminarlos (nunca `[]` ni `{}`). La medición está en `specs/007-lightweight-list-requests/measurements.md`: la familia baja un 94,5 % y el listado un 82,6 %. `image` (`PlantImage`) es la imagen principal que calcula el back (el primer recurso `image` de `knowledge.resources`); es obligatoria porque toda planta tiene imagen, así que la tarjeta y `PlantHero` la pintan sin ramas. Si una planta guardada no tuviera imagen, las peticiones que piden `image` (o la planta completa) responden 500; la ficha de familia no se ve afectada.
 
-El listado de familias envía `fields[families]=name,scientificName` (feature 008) con `FAMILY_LIST_FIELDS` de `services/familyListQuery.ts`: lo comparten el `FamilySelect` de `/plants` y `FamilyList` (`/families`), con una sola petición en caché. Devuelve `FamilyListItem[]` (`id` y `name` obligatorios, porque toda familia tiene nombre; `scientificName` opcional, como en `FamilyFieldset`); si falta `scientificName`, se pinta como cadena vacía. La ficha de familia sigue pidiendo la familia completa. La medición está en `specs/008-lightweight-family-list/measurements.md`: la respuesta baja un 95,7 % (161 336 B → 6 887 B).
+El listado de familias envía `fields[families]=slug,name,scientificName` (feature 008) con `FAMILY_LIST_FIELDS` de `services/familyListQuery.ts`: lo comparten el `FamilySelect` de `/plants` y `FamilyList` (`/families`), con una sola petición en caché. Devuelve `FamilyListItem[]` (`id`, `slug` y `name` obligatorios; `slug` forma el enlace a la ficha; `scientificName` opcional, como en `FamilyFieldset`); si falta `scientificName`, se pinta como cadena vacía. La ficha de familia sigue pidiendo la familia completa. La medición está en `specs/008-lightweight-family-list/measurements.md`: la respuesta baja un 95,7 % (161 336 B → 6 887 B).
 
 `PlantStatusBadge` marca con «Borrada» las plantas `DELETED` en los dos listados, pero hoy no se ve en dev: el front no envía token, así que la API nunca le devuelve plantas borradas (deudas 24–26).
 
 ## 7. Dependencias externas
 
-| Dependencia                    | Uso                                                                                                | Configuración                                                  |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`)           |
-| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"`           |
-| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                               |
-| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                              |
-| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                           |
-| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                              |
-| **Railway**                    | Hosting y deploy del front (Railpack + Caddy con el `Caddyfile` del repo, ver 8.5)                 | `VITE_API_URL`, `SITE_ENV` y `SITE_ORIGIN` por entorno, a mano |
-| **Cloudflare**                 | DNS, TLS y caché delante de Railway (ver 8.5)                                                      | Panel de Cloudflare, a mano                                    |
+| Dependencia                    | Uso                                                                                                | Configuración                                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`)                                                                            |
+| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"`                                                                            |
+| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                                                                                                |
+| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                                                                                               |
+| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                                                                                            |
+| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                                                                                               |
+| **Railway**                    | Hosting y deploy del front (Railpack + Caddy con el `Caddyfile` del repo, ver 8.5)                 | `VITE_API_URL`, `SITE_ENV`, `SITE_ORIGIN`, `NO_CACHE` y, solo como excepción, `SITEMAP_KEEP_PUBLISHED_FOR`, por entorno, a mano |
+| **Cloudflare**                 | Solo resuelve los nombres: los registros van sin proxy, directos a Railway (ver 8.5)               | Panel de Cloudflare, a mano                                                                                                     |
 
 No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las fuentes se sirven desde el propio origen (Fontsource).
 
@@ -310,12 +310,12 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 
 ### 8.3 CI/CD (`.github/workflows/`)
 
-| Workflow             | Disparador                                            | Pasos                                                                                                                                                                                     |
-| -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`             | PR (todos) y push a `develop`                         | Ver «Jobs de `ci.yml`»                                                                                                                                                                    |
-| `commitlint.yml`     | PR                                                    | `wagoid/commitlint-github-action` (fijada por SHA)                                                                                                                                        |
-| `release-please.yml` | push a `develop`                                      | `release-please-action` (fijada por SHA) en modo manifest (`release-please-config.json`, `.release-please-manifest.json`): abre el PR de release en `develop` (ver «Releases»)            |
-| `delivery.yml`       | PR, push a `develop`/`main`, lunes 06:00 UTC y manual | `check:security-txt`, build, `caddy validate` y `caddy fmt --diff`, y `smoke:delivery` contra `caddy:2` (fijada por digest) sin `SITE_ENV`, con `production` y con `Production` (ver 8.5) |
+| Workflow             | Disparador                                            | Pasos                                                                                                                                                                                                                           |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | PR (todos) y push a `develop`                         | Ver «Jobs de `ci.yml`»                                                                                                                                                                                                          |
+| `commitlint.yml`     | PR                                                    | `wagoid/commitlint-github-action` (fijada por SHA)                                                                                                                                                                              |
+| `release-please.yml` | push a `develop`                                      | `release-please-action` (fijada por SHA) en modo manifest (`release-please-config.json`, `.release-please-manifest.json`): abre el PR de release en `develop` (ver «Releases»)                                                  |
+| `delivery.yml`       | PR, push a `develop`/`main`, lunes 06:00 UTC y manual | `check:security-txt`, build, `caddy validate` y `caddy fmt --diff`, `smoke:delivery` contra `caddy:2` (fijada por digest) sin `SITE_ENV` y con `Production`, `build:catalog-stub` y `smoke:delivery` con `production` (ver 8.5) |
 
 **Jobs de `ci.yml`**: los tests se ejecutan una vez en cada PR y una vez en cada cambio de `develop`. No se repiten al fusionar en `main`, cuyo PR los acaba de pasar. Un push nuevo cancela la ejecución anterior del mismo PR.
 
@@ -364,8 +364,10 @@ se emite como `Content-Security-Policy-Report-Only` fuera de producción y como
 `index.html`. Fuera de producción, `X-Robots-Tag: noindex, nofollow` en todo; en producción,
 `X-Robots-Tag: noindex` solo en las rutas `private` y `devOnly` del catálogo (`@noindexRoute`).
 
-Orden de evaluación (`route`): `/health` (200, `no-store`) → `*.up.railway.app` (301 a
-`SITE_ORIGIN` + ruta y query) → barra final (301 sin barra, conserva la query) → `/robots.txt` por
+Orden de evaluación (`route`): `/health` (200, `no-store`) → solo en producción y con
+`Host: mibancal.app`, `/sw.js` (service worker de retirada) y el resto (301 a
+`https://www.mibancal.app` + ruta y query) → `*.up.railway.app` (301 a `SITE_ORIGIN` + ruta y
+query) → barra final (301 sin barra, conserva la query) → `/robots.txt` por
 entorno → `/sitemap.xml` (archivo en producción, 404 fuera) → `/.well-known/security.txt` →
 archivo existente → dirección con extensión que no existe (404 texto, `no-store`) → `@appRoute`
 (`index.html` con 200) → resto (`index.html` con 404). Caché: `/assets/*` y `/workbox-*.js` un año
@@ -376,10 +378,60 @@ iconos, favicon y `og-image.png` un día.
 (`public`, `private`, `devOnly`), del mapa del sitio y de los textos de título y descripción
 (`seo.routes.*`). Un test lo compara con `createRoutes(true)`: una ruta nueva sin catalogar rompe
 CI. `npm run caddy:routes` reescribe las líneas `@appRoute` y `path_regexp noindexRoute` del
-`Caddyfile` a partir del catálogo; hay que ejecutarlo tras tocar el catálogo. El plugin
-`sitemapPlugin` de `vite.config.ts` emite `dist/sitemap.xml`. `usePageMetadata` (montado en
-`MainLayout`) actualiza título, descripción y `<link rel="canonical">` (solo rutas públicas,
-origen `https://www.mibancal.app`); `NotFound` añade `<meta name="robots" content="noindex">`.
+`Caddyfile` a partir del catálogo; hay que ejecutarlo tras tocar el catálogo. `usePageMetadata` (montado en
+`MainLayout`) actualiza título y descripción; `NotFound` añade
+`<meta name="robots" content="noindex">`.
+
+**Dirección principal de las fichas** (`src/shared/seo/recordPaths.ts`): `plantPath`, `familyPath`,
+`anomalyPath` y `gardenInputPath` construyen la única dirección de cada ficha. Todos los enlaces y
+navegaciones a una ficha los usan. Es el prefijo del tipo más el slug con `encodeURIComponent`, sin
+cambiar mayúsculas. Una planta sin slug usa su identificador. Las direcciones por identificador
+siguen abriendo la ficha. El módulo no importa React ni configuración.
+
+**Canónica** (`<link rel="canonical">`, origen `https://www.mibancal.app`): la pinta React en
+`<head>`. `RouteCanonicalLink`, montado en `MainLayout`, la declara en las rutas públicas sin
+parámetros. Cada página de ficha pinta `CanonicalLink` con la dirección principal cuando la ficha
+está cargada, también en edición. Durante la carga, con error y en «no encontrado» no hay canónica.
+
+**Ficha abierta por identificador** (`src/shared/seo/usePrimaryRecordAddress.ts`): la página
+sustituye la dirección de la barra por la principal, sin otra petición ni entrada nueva en el
+historial. Copia la ficha a la clave de consulta del slug con su `dataUpdatedAt` original. Espera a
+que la última lectura termine bien y a que se cierre la edición. Las peticiones de edición usan el
+identificador de la ficha cargada, no el parámetro de la ruta. Si al guardar una planta o una familia
+cambia el slug, la página navega a la dirección nueva con `replace`.
+
+**Mapa del sitio** (`scripts/sitemap/`): `sitemapPlugin` solo actúa si `SITE_ENV` es exactamente
+`production` durante el build. Lee sin sesión los cuatro listados públicos y emite `dist/sitemap.xml`
+con las 9 páginas fijas y la dirección principal de cada ficha. Sin ese valor no hace peticiones ni
+crea el archivo, y `/sitemap.xml` responde 404. Cada página se intenta 3 veces (red, `429` y `5xx`),
+con 30 s de espera máxima. El build falla, e indica el tipo y el motivo, en estos casos:
+
+- Un listado no se puede leer, no tiene fichas o su total no cuadra tras 3 lecturas.
+- Falta el slug de una familia, una anomalía o un insumo.
+- Un slug no se puede servir: contiene `/`, contiene un punto seguido de otro carácter, es `.` o es
+  `new`. Hay que corregirlo en su ficha y publicar de nuevo.
+- Falta `VITE_API_URL`.
+
+Si el build falla, no hay despliegue nuevo: sigue activa la versión anterior con su mapa. Lo que
+cambia en el catálogo llega al mapa con la siguiente publicación.
+
+**Publicar con el catálogo caído** (`SITEMAP_KEEP_PUBLISHED_FOR`): conserva el mapa que ya está en
+producción. Solo actúa si su valor es la `version` de `package.json` que se publica y si el catálogo
+falla.
+
+1. Copiar del error del build la línea `SITEMAP_KEEP_PUBLISHED_FOR=<versión>`, añadir la variable al
+   servicio de producción en Railway y publicar.
+2. Comprobar en el registro del build el aviso «sitemap.xml is not new».
+3. Retirar la variable y publicar de nuevo cuando el catálogo responda.
+
+Vale para una versión, también si se publica más de una vez. No sirve si falta `VITE_API_URL`, si un
+slug no se puede servir o si el mapa publicado no tiene fichas de los cuatro tipos. Por eso no sirve
+en la primera publicación con fichas.
+
+- **Comprobar en producción**: `curl -s https://www.mibancal.app/sitemap.xml | grep -c '<loc>'` da el
+  total que aparece en el registro del build («sitemap.xml with N addresses»).
+- **Comprobar en local**: `npm run build:catalog-stub` ejecuta el build de producción contra un
+  catálogo simulado (`scripts/catalogStub.ts`), sin red. Sobrescribe `dist/`.
 
 **Checks** (en `check:static` y en `ci.yml`): `check:csp-hash` (el hash del script inline de
 `index.html` coincide con el del `Caddyfile`; si se edita el script, poner el hash que indica el
@@ -390,11 +442,13 @@ con el catálogo y no tiene comentarios ni `{{`). En local, el smoke se reproduc
 
 **Railway** (a mano, en las variables de cada servicio):
 
-| Variable       | Desarrollo                 | Producción                 | Comprobación                                                                                                     |
-| -------------- | -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `SITE_ENV`     | ausente                    | `production`               | `curl -sI https://dev.mibancal.app/ \| grep -i x-robots-tag` → `noindex, nofollow`; en `www`, sin `X-Robots-Tag` |
-| `SITE_ORIGIN`  | `https://dev.mibancal.app` | `https://www.mibancal.app` | `curl -sI https://<servicio>.up.railway.app/plants?x=1` → 301 a `SITE_ORIGIN/plants?x=1`                         |
-| `VITE_API_URL` | origen del API, sin ruta   | origen del API, sin ruta   | `curl -sI https://<dominio>/ \| grep -i content-security` contiene el origen en `connect-src`                    |
+| Variable                     | Desarrollo                 | Producción                          | Comprobación                                                                                                                                                |
+| ---------------------------- | -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_ENV`                   | ausente                    | `production`                        | Lo leen Caddy y el build (mapa del sitio). `curl -sI https://dev.mibancal.app/ \| grep -i x-robots-tag` → `noindex, nofollow`; en `www`, sin `X-Robots-Tag` |
+| `SITE_ORIGIN`                | `https://dev.mibancal.app` | `https://www.mibancal.app`          | `curl -sI https://<servicio>.up.railway.app/plants?x=1` → 301 a `SITE_ORIGIN/plants?x=1`                                                                    |
+| `VITE_API_URL`               | origen del API, sin ruta   | origen del API, sin ruta            | Lo leen Caddy y el build. `curl -sI https://<dominio>/ \| grep -i content-security` contiene el origen en `connect-src`                                     |
+| `NO_CACHE`                   | ausente                    | `1`                                 | Evita que Railway reutilice un build anterior con un mapa antiguo. El registro de cada build muestra «sitemap.xml with N addresses»                         |
+| `SITEMAP_KEEP_PUBLISHED_FOR` | ausente                    | ausente, salvo durante la excepción | El registro del build avisa de que «sitemap.xml is not new»                                                                                                 |
 
 Producción necesita además el dominio propio `www.mibancal.app` en el servicio de Railway
 (Settings → Networking → Custom Domain) y conserva su dominio técnico, que redirige.
@@ -402,39 +456,39 @@ Producción necesita además el dominio propio `www.mibancal.app` en el servicio
 **Guía del propietario** (fuera del repo; cada paso con su comprobación):
 
 1. **Cloudflare DNS**: registro `CNAME` `www` → dominio de Railway de producción (el que indica
-   Railway al añadir el dominio propio), con proxy activado. Comprobar con
-   `curl -sI https://www.mibancal.app/health` → 200.
-2. **Cloudflare, redirección del apex**: regla de redirección (Rules → Redirect Rules) de
-   `mibancal.app/*` a `https://www.mibancal.app/${1}`, 301, conservando la query. Comprobar con
-   `curl -sI 'https://mibancal.app/x?y=1'` → un único 301 a `https://www.mibancal.app/x?y=1`.
-3. **Cloudflare SSL/TLS**: modo «Full (strict)» y «Always Use HTTPS» activado. Comprobar con
-   `curl -sI http://www.mibancal.app/x` → un único 301 a `https://www.mibancal.app/x`. Si «Full
-   (strict)» da error 526 con el certificado de Railway, usar «Full» y anotarlo aquí antes de la
-   release.
-4. **Cloudflare caché**: Caching → Configuration → «Browser Cache TTL: Respect existing headers» y
-   ninguna Cache Rule que fuerce TTL en HTML. Comprobar que `curl -sI https://www.mibancal.app/`
-   devuelve `Cache-Control: no-cache`.
-5. **Cloudflare, inyecciones**: desactivar Rocket Loader, Email Obfuscation y la inyección
-   automática de Web Analytics, porque añaden scripts que la CSP bloquea. Comprobar que el HTML de
-   `curl -s https://www.mibancal.app/` no contiene `rocket-loader`, `email-decode` ni
-   `cloudflareinsights`.
-6. **Limitación de `Server`**: Cloudflare añade `Server: cloudflare` y no se puede quitar en el
-   plan gratuito. No revela el software ni la versión del origen (FR-009).
-7. **Email Routing**: alias `security@mibancal.app` hacia el buzón del propietario. Comprobar
+   Railway al añadir el dominio propio), sin proxy («DNS only»). Railway emite el certificado.
+   Comprobar con `curl -sI https://www.mibancal.app/health` → 200.
+2. **Dominio desnudo**: añadir `mibancal.app` como dominio propio del mismo servicio de Railway y
+   apuntar en Cloudflare el registro que Railway indique, sin proxy. La redirección a `www` la hace
+   el `Caddyfile`; una regla de Cloudflare no actuaría sin proxy. Comprobar con
+   `curl -sI 'https://mibancal.app/plants?page=2'` → un único 301 a
+   `https://www.mibancal.app/plants?page=2`.
+3. **Email Routing**: alias `security@mibancal.app` hacia el buzón del propietario. Comprobar
    enviando un correo de prueba.
-8. **Google Cloud** (credencial OAuth de GIS): añadir `https://www.mibancal.app` a «Orígenes de
+4. **Google Cloud** (credencial OAuth de GIS): añadir `https://www.mibancal.app` a «Orígenes de
    JavaScript autorizados». Comprobar iniciando sesión con Google en `www`.
-9. **GitHub OAuth App**: URL de retorno `https://www.mibancal.app/auth/github/callback`. Comprobar
+5. **GitHub OAuth App**: URL de retorno `https://www.mibancal.app/auth/github/callback`. Comprobar
    iniciando sesión con GitHub en `www`.
-10. **agro-back**: CORS y retornos de OAuth para `https://www.mibancal.app` (petición entregada
-    por el chat al cerrar el PR 1).
-11. **Search Console**: verificar el dominio `mibancal.app` con un registro DNS `TXT`, enviar
-    `https://www.mibancal.app/sitemap.xml` tras la release y pedir la retirada de las URL de
-    `dev.mibancal.app` y del dominio técnico que ya estén indexadas.
+6. **agro-back**: CORS y retornos de OAuth para `https://www.mibancal.app` (petición entregada
+   por el chat al cerrar el PR 1).
+7. **Search Console**: verificar el dominio `mibancal.app` con un registro DNS `TXT`, enviar
+   `https://www.mibancal.app/sitemap.xml` tras la release y pedir la retirada de las URL de
+   `dev.mibancal.app` y del dominio técnico que ya estén indexadas.
 
 **Orden de la release**: PR 1–4 en `develop` → 7 días con la CSP aplicada en desarrollo sin
-informes de funciones rotas → pasos 1–11 en producción → release a `main` → comprobar con
+informes de funciones rotas → pasos 1–7 en producción → release a `main` → comprobar con
 `quickstart.md` §4 sobre `https://www.mibancal.app` y con un validador de tarjetas sociales.
+
+**Comprobar el dominio desnudo en producción**: `curl -sI https://mibancal.app/health` → 200;
+`curl -sI https://mibancal.app/plants/` → 301 a `https://www.mibancal.app/plants/`, que redirige a
+la dirección sin barra; `curl -s https://mibancal.app/sw.js | grep -c unregister` → al menos 1.
+
+**Aplicación instalada desde `mibancal.app`** (`public/bareDomainServiceWorker.js`): el navegador
+guardó el service worker de la aplicación y no pide la página al servidor. En la siguiente visita
+recibe el de retirada, que borra las cachés del dominio, se da de baja y recarga las pestañas
+abiertas, ya en `www`. La sesión y los datos guardados en el navegador no pasan de un dominio a otro:
+hay que iniciar sesión en `www`. Quien la tenga instalada debe desinstalarla e instalarla otra vez
+desde `https://www.mibancal.app`. `globIgnores` de `vite.config.ts` excluye el archivo de la precarga.
 
 ## 9. Cobertura de tests por módulo (aproximada)
 

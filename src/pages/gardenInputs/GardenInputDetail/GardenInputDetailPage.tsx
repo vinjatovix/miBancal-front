@@ -10,6 +10,11 @@ import { SectionErrorBoundary } from '../../../shared/components/SectionErrorBou
 import { reportRejection } from '../../../shared/observability/reportRejection';
 import { useReportedNavigate } from '../../../shared/observability/useReportedNavigate';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
+import { gardenInputKeys } from '../../../shared/reactQuery/gardenInputKeys';
+import { useGardenInputRoleScope } from '../../../shared/reactQuery/useGardenInputRoleScope';
+import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { gardenInputPath } from '../../../shared/seo/recordPaths';
+import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
 import { useGardenInput } from '../hooks/useGardenInput';
 import { useGardenInputForEdit } from '../hooks/useGardenInputForEdit';
 import GardenInputDeleteDialog from './components/GardenInputDeleteDialog';
@@ -37,9 +42,24 @@ export default function GardenInputDetailPage() {
   }
 
   const query = useGardenInput(slug);
-  const forEditQuery = useGardenInputForEdit(slug, isEditor || isEditing);
-  const viewState = getDetailViewState(slug, query);
   const gardenInput = query.data;
+  const forEditQuery = useGardenInputForEdit(
+    gardenInput?.id,
+    isEditor || isEditing
+  );
+  const viewState = getDetailViewState(slug, query);
+  const scope = useGardenInputRoleScope();
+
+  usePrimaryRecordAddress({
+    routeKey: slug,
+    primary: gardenInput && {
+      key: gardenInput.slug,
+      path: gardenInputPath(gardenInput.slug)
+    },
+    query,
+    toQueryKey: (key) => gardenInputKeys.detail(key, scope),
+    isEditing
+  });
 
   if (viewState === 'notFound') {
     return (
@@ -67,17 +87,24 @@ export default function GardenInputDetailPage() {
     return <Loader labelKey="gardenInput.detail.loading" />;
   }
 
+  const canonicalLink = (
+    <CanonicalLink path={gardenInputPath(gardenInput.slug)} />
+  );
+
   if (isEditing) {
     return (
-      <GardenInputDetailEditView
-        fallbackGardenInput={gardenInput}
-        forEditQuery={forEditQuery}
-        onCancel={() => setIsEditing(false)}
-        onSuccess={() => {
-          setIsEditing(false);
-          query.refetch().catch(reportRejection('garden-input-detail'));
-        }}
-      />
+      <>
+        {canonicalLink}
+        <GardenInputDetailEditView
+          fallbackGardenInput={gardenInput}
+          forEditQuery={forEditQuery}
+          onCancel={() => setIsEditing(false)}
+          onSuccess={() => {
+            setIsEditing(false);
+            query.refetch().catch(reportRejection('garden-input-detail'));
+          }}
+        />
+      </>
     );
   }
 
@@ -92,6 +119,7 @@ export default function GardenInputDetailPage() {
 
   return (
     <article className="garden-input-detail">
+      {canonicalLink}
       <SectionErrorBoundary section="gardenInput.hero">
         <GardenInputHero
           gardenInput={gardenInput}

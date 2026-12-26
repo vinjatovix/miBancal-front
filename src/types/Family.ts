@@ -18,7 +18,10 @@ export interface Family {
   metadata?: Metadata;
 }
 
-export type FamilyListItem = Pick<Family, 'id' | 'name' | 'scientificName'>;
+export type FamilyListItem = Pick<
+  Family,
+  'id' | 'slug' | 'name' | 'scientificName'
+>;
 
 export interface CreateFamilyRequest {
   id: string;

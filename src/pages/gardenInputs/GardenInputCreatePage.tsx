@@ -3,6 +3,7 @@ import { useReportedNavigate } from '../../shared/observability/useReportedNavig
 
 import { t } from '../../i18n/core/t';
 import { ApiError } from '../../shared/errors/ApiError';
+import { gardenInputPath } from '../../shared/seo/recordPaths';
 import GardenInputForm from './components/GardenInputForm';
 import { useCreateGardenInput } from './hooks/useCreateGardenInput';
 import {
@@ -22,7 +23,7 @@ export default function GardenInputCreatePage() {
     try {
       const payload = toCreateRequest(values);
       const result = await createMutation.mutateAsync(payload);
-      navigate(`/garden-inputs/${result.gardenInput.slug}`);
+      navigate(gardenInputPath(result.gardenInput.slug));
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 409) {

@@ -6,6 +6,9 @@ import {
   type ResponseExpectation
 } from './deliveryExpectations.ts';
 import {
+  BARE_DOMAIN_HOST,
+  BARE_DOMAIN_REDIRECTED_PATHS,
+  CATALOG_STUB_PATHS,
   contentPolicyDirectives,
   INDEXABLE_PATHS,
   NOINDEX_PATHS,
@@ -19,10 +22,13 @@ const BASE = process.env.BASE ?? 'http://localhost:8080';
 const SITE_ORIGIN = process.env.SITE_ORIGIN ?? '';
 const API_URL = process.env.VITE_API_URL ?? '';
 const DIST_DIR = process.env.DIST_DIR ?? 'dist';
+const PRIMARY_HOST = 'www.mibancal.app';
+const PRIMARY_ORIGIN = `https://${PRIMARY_HOST}`;
 const TECHNICAL_HOST = 'dev-agro-front.up.railway.app';
 const APP_SHELL = '<div id="root">';
 const NO_CACHE = { 'Cache-Control': 'no-cache' };
 const PLAIN_TEXT = /^text\/plain/;
+const PRECACHE_CALL = 'precacheAndRoute';
 
 const FIRST_SCRIPT_ASSET = `/assets/${
   readdirSync(join(DIST_DIR, 'assets'))
@@ -83,6 +89,45 @@ const commonHeaders = (path: string, host?: string): ResponseExpectation => ({
   absentHeaders: ['Server', OTHER_POLICY_HEADER]
 });
 
+const appServiceWorker = (host: string): ResponseExpectation => ({
+  path: '/sw.js',
+  host,
+  status: 200,
+  headers: NO_CACHE,
+  bodyIncludes: [PRECACHE_CALL],
+  bodyExcludes: ['bareDomainServiceWorker']
+});
+
+const bareDomainExpectations: ResponseExpectation[] = byEnv(
+  [
+    { ...appShell('/plants', 200), host: BARE_DOMAIN_HOST },
+    appServiceWorker(BARE_DOMAIN_HOST)
+  ],
+  [
+    ...BARE_DOMAIN_REDIRECTED_PATHS.map((path) => ({
+      ...commonHeaders(path, BARE_DOMAIN_HOST),
+      status: 301,
+      location: `${PRIMARY_ORIGIN}${path}`
+    })),
+    {
+      path: '/health',
+      host: BARE_DOMAIN_HOST,
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' }
+    },
+    {
+      path: '/sw.js',
+      host: BARE_DOMAIN_HOST,
+      status: 200,
+      headers: { ...NO_CACHE, 'Content-Type': /^text\/javascript/ },
+      bodyIncludes: ['registration.unregister'],
+      bodyExcludes: [PRECACHE_CALL]
+    },
+    { ...appShell('/plants', 200), host: PRIMARY_HOST },
+    appServiceWorker(PRIMARY_HOST)
+  ]
+);
+
 const indexingExpectations: ResponseExpectation[] = byEnv(
   [
     ...[...NON_PRODUCTION_ROBOTS_PATHS, FIRST_SCRIPT_ASSET].map((path) =>
@@ -103,6 +148,7 @@ const indexingExpectations: ResponseExpectation[] = byEnv(
   [
     ...NOINDEX_PATHS.map((path) => robotsTag(path, 'noindex')),
     ...INDEXABLE_PATHS.map((path) => robotsTag(path)),
+    ...CATALOG_STUB_PATHS.map((path) => appShell(path, 200)),
     {
       path: '/robots.txt',
       status: 200,
@@ -113,8 +159,8 @@ const indexingExpectations: ResponseExpectation[] = byEnv(
       path: '/sitemap.xml',
       status: 200,
       headers: { ...NO_CACHE, 'Content-Type': /^application\/xml/ },
-      bodyIncludes: SITEMAP_PATHS.map(
-        (path) => `<loc>https://www.mibancal.app${path}</loc>`
+      bodyIncludes: [...SITEMAP_PATHS, ...CATALOG_STUB_PATHS].map(
+        (path) => `<loc>${PRIMARY_ORIGIN}${path}</loc>`
       )
     }
   ]
@@ -180,7 +226,11 @@ const sharedExpectations: ResponseExpectation[] = [
 
 const { expectResponse, failures } = createDeliveryChecker(BASE);
 
-for (const expectation of [...sharedExpectations, ...indexingExpectations]) {
+for (const expectation of [
+  ...sharedExpectations,
+  ...bareDomainExpectations,
+  ...indexingExpectations
+]) {
   await expectResponse(expectation);
 }
 

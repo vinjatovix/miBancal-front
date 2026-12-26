@@ -5,6 +5,7 @@ import { useReportedNavigate } from '../../shared/observability/useReportedNavig
 import { t } from '../../i18n/core/t';
 import { CancelConfirmModal } from '../../shared/components/Modal/CancelConfirmModal';
 import { UnsavedChangesGuard } from '../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
+import { anomalyPath } from '../../shared/seo/recordPaths';
 import { useToast } from '../../shared/toast/useToast';
 import { AnomalyFormActions } from './components/AnomalyForm/AnomalyFormActions';
 import { AnomalyFormFeedback } from './components/AnomalyForm/AnomalyFormFeedback';
@@ -93,7 +94,7 @@ export default function AnomalyCreatePage() {
       const result = await createMutation.mutateAsync(
         formStateToCreateAnomalyRequest(values)
       );
-      leaveTo(`${CATALOG_PATH}/${result.anomaly.slug}`);
+      leaveTo(anomalyPath(result.anomaly.slug));
     } catch (error: unknown) {
       const failure = resolveAnomalySubmitError(error);
       if (failure.kind === 'session') {

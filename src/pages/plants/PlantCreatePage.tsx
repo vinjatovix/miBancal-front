@@ -4,6 +4,7 @@ import { useReportedNavigate } from '../../shared/observability/useReportedNavig
 import { t } from '../../i18n/core/t';
 import Button from '../../shared/components/Button/Button';
 import { CancelConfirmModal } from '../../shared/components/Modal/CancelConfirmModal';
+import { plantPath } from '../../shared/seo/recordPaths';
 import { useToast } from '../../shared/toast/useToast';
 import { usePlantFormState } from './components/PlantForm/hooks/usePlantFormState';
 import { usePlantFormValidationContext } from './components/PlantForm/hooks/usePlantFormValidationContext';
@@ -69,7 +70,7 @@ export default function PlantCreatePage() {
     try {
       const request = formStateToCreatePlantRequest(values);
       const result = await createMutation.mutateAsync(request);
-      navigate(`/plants/${result.plant.id}`);
+      navigate(plantPath(result.plant));
     } catch (err: unknown) {
       handlePlantSubmitError(err, { setErrors, showErrorToast });
     }

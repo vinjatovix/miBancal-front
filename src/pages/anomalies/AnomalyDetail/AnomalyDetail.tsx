@@ -6,7 +6,12 @@ import { Loader } from '../../../shared/components/Loader/Loader';
 import { NotFound } from '../../../shared/components/NotFound/NotFound';
 import { SectionErrorBoundary } from '../../../shared/components/SectionErrorBoundary/SectionErrorBoundary';
 import { AuthContext } from '../../../shared/auth/authContextDef';
+import { anomalyKeys } from '../../../shared/reactQuery/anomalyKeys';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
+import { useAnomalyRoleScope } from '../../../shared/reactQuery/useAnomalyRoleScope';
+import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { anomalyPath } from '../../../shared/seo/recordPaths';
+import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
 import { useAnomaly } from '../hooks/useAnomaly';
 import { useAnomalyForEdit } from '../hooks/useAnomalyForEdit';
 
@@ -36,9 +41,18 @@ export default function AnomalyDetail() {
   }
 
   const anomalyQuery = useAnomaly(slug);
-  const forEditQuery = useAnomalyForEdit(slug, isEditing || isEditor);
-  const viewState = getDetailViewState(slug, anomalyQuery);
   const anomaly = anomalyQuery.data;
+  const forEditQuery = useAnomalyForEdit(anomaly?.id, isEditing || isEditor);
+  const viewState = getDetailViewState(slug, anomalyQuery);
+  const scope = useAnomalyRoleScope();
+
+  usePrimaryRecordAddress({
+    routeKey: slug,
+    primary: anomaly && { key: anomaly.slug, path: anomalyPath(anomaly.slug) },
+    query: anomalyQuery,
+    toQueryKey: (key) => anomalyKeys.detail(key, scope),
+    isEditing
+  });
 
   const reload = () => {
     void anomalyQuery.refetch();
@@ -59,25 +73,41 @@ export default function AnomalyDetail() {
     );
   }
 
+  if (!anomaly) {
+    return viewState === 'error' ? (
+      <ErrorResponse
+        error={anomalyQuery.error}
+        onRetry={() => void anomalyQuery.refetch()}
+      />
+    ) : (
+      <Loader labelKey="anomaly.detail.loading" />
+    );
+  }
+
+  const canonicalLink = <CanonicalLink path={anomalyPath(anomaly.slug)} />;
+
   if (isEditing) {
     if (!forEditQuery.data) {
-      return forEditQuery.isError ? (
-        <ErrorResponse
-          error={forEditQuery.error}
-          onRetry={() => void forEditQuery.refetch()}
-        />
-      ) : (
-        <Loader labelKey="common.loading" />
+      return (
+        <>
+          {canonicalLink}
+          {forEditQuery.isError ? (
+            <ErrorResponse
+              error={forEditQuery.error}
+              onRetry={() => void forEditQuery.refetch()}
+            />
+          ) : (
+            <Loader labelKey="common.loading" />
+          )}
+        </>
       );
     }
 
     return (
       <div className="anomaly-detail">
+        {canonicalLink}
         <SectionErrorBoundary section="anomaly.hero">
-          <AnomalyDetailStickyHeader
-            anomaly={anomaly ?? forEditQuery.data.anomaly}
-            isEditing={true}
-          />
+          <AnomalyDetailStickyHeader anomaly={anomaly} isEditing={true} />
         </SectionErrorBoundary>
         <AnomalyInlineEditForm
           key={forEditQuery.data.etag}
@@ -94,52 +124,40 @@ export default function AnomalyDetail() {
     );
   }
 
-  if (anomaly) {
-    return (
-      <div className="anomaly-detail">
-        <SectionErrorBoundary section="anomaly.hero">
-          <AnomalyHero
-            anomaly={anomaly}
-            onEdit={() => setIsEditing(true)}
-            onDelete={() => setIsDeleteOpen(true)}
-          />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="anomaly.confusedWith">
-          <AnomalyConfusedWith slugs={anomaly.confusedWith} />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="anomaly.riskSeason">
-          <AnomalyRiskSeasonSection anomaly={anomaly} />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="anomaly.sections">
-          <AnomalySections anomaly={anomaly} />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="anomaly.resources">
-          <AnomalyResources resources={anomaly.resources} />
-        </SectionErrorBoundary>
-        <AnomalyDeleteDialog
-          isOpen={isDeleteOpen}
-          slug={anomaly.slug}
-          name={anomaly.name}
-          resolveEtag={resolveEtag}
-          onClose={() => setIsDeleteOpen(false)}
-          onDeleted={() => navigate('/anomalies')}
-          onReload={() => {
-            setIsDeleteOpen(false);
-            reload();
-          }}
+  return (
+    <div className="anomaly-detail">
+      {canonicalLink}
+      <SectionErrorBoundary section="anomaly.hero">
+        <AnomalyHero
+          anomaly={anomaly}
+          onEdit={() => setIsEditing(true)}
+          onDelete={() => setIsDeleteOpen(true)}
         />
-      </div>
-    );
-  }
-
-  if (viewState === 'error') {
-    return (
-      <ErrorResponse
-        error={anomalyQuery.error}
-        onRetry={() => void anomalyQuery.refetch()}
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="anomaly.confusedWith">
+        <AnomalyConfusedWith slugs={anomaly.confusedWith} />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="anomaly.riskSeason">
+        <AnomalyRiskSeasonSection anomaly={anomaly} />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="anomaly.sections">
+        <AnomalySections anomaly={anomaly} />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="anomaly.resources">
+        <AnomalyResources resources={anomaly.resources} />
+      </SectionErrorBoundary>
+      <AnomalyDeleteDialog
+        isOpen={isDeleteOpen}
+        slug={anomaly.slug}
+        name={anomaly.name}
+        resolveEtag={resolveEtag}
+        onClose={() => setIsDeleteOpen(false)}
+        onDeleted={() => navigate('/anomalies')}
+        onReload={() => {
+          setIsDeleteOpen(false);
+          reload();
+        }}
       />
-    );
-  }
-
-  return <Loader labelKey="anomaly.detail.loading" />;
+    </div>
+  );
 }

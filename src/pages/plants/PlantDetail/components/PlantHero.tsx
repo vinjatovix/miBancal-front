@@ -6,6 +6,7 @@ import FavoriteButton from '../../../../shared/components/FavoriteButton/Favorit
 import Icon from '../../../../shared/components/Icon/Icon';
 import ScientificName from '../../../../shared/components/ScientificName/ScientificName';
 import { useBookmarks } from '../../../../shared/hooks/useBookmarks';
+import { familyPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Plant } from '../../../../types/Plants/Plant';
 import { readPlantFamily } from '../../utils/plantFamily';
@@ -55,7 +56,7 @@ export default function PlantHero({ plant }: Props) {
 
       {familyView?.kind === 'linked' && (
         <Link
-          to={`/families/${encodeURIComponent(familyView.slug)}`}
+          to={familyPath(familyView.slug)}
           className="plant-hero__family-link"
         >
           <Badge variant="family" icon="biotech">

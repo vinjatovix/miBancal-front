@@ -50,6 +50,15 @@
 	header @revalidated Cache-Control no-cache
 	header @shortLived Cache-Control "public, max-age=86400"
 
+	@bareDomain {
+		expression `"{$SITE_ENV}" == "production"`
+		host mibancal.app
+	}
+	@bareDomainServiceWorker {
+		expression `"{$SITE_ENV}" == "production"`
+		host mibancal.app
+		path /sw.js
+	}
 	@technicalDomain host *.up.railway.app
 	@trailingSlashWithQuery {
 		path_regexp trailingSlash ^(.*[^/])/+$
@@ -64,6 +73,13 @@
 		handle /health {
 			header Cache-Control no-store
 			respond 200
+		}
+		handle @bareDomainServiceWorker {
+			rewrite * /bareDomainServiceWorker.js
+			file_server
+		}
+		handle @bareDomain {
+			redir https://www.mibancal.app{uri} 301
 		}
 		handle @technicalDomain {
 			redir {$SITE_ORIGIN}{uri} 301
