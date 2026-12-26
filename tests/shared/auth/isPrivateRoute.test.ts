@@ -17,7 +17,13 @@ describe('isPrivateRoute', () => {
     '/anomalies/new',
     '/anomalies/new/',
     '/garden-inputs/new',
-    '/garden-inputs/new/'
+    '/garden-inputs/new/',
+    '/locations',
+    '/locations/123/layout',
+    '/journal',
+    '/reminders',
+    '/cultivation-log',
+    '/seeds'
   ])('returns true for private route %s', (path) => {
     const result = isPrivateRoute(path);
 

@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import {
   createBaseSessionSyncMessage,
   SESSION_SYNC_STORAGE_KEY,
@@ -20,4 +22,18 @@ export function receiveFromOtherTab(message: OtherTabMessage): void {
       })
     })
   );
+}
+
+export function recordMessagesToOtherTabs(): SessionSyncMessage[] {
+  const messages: SessionSyncMessage[] = [];
+  const setItem = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key,
+    value
+  ) {
+    if (key === SESSION_SYNC_STORAGE_KEY) messages.push(JSON.parse(value));
+    setItem.call(this, key, value);
+  });
+  return messages;
 }

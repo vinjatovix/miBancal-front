@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountDropdown, {
   type AccountDropdownProps
 } from '../../../src/components/layout/AccountDropdown/AccountDropdown';
+import * as authServiceModule from '../../../src/services/auth.service';
 import {
   clearStoredToken,
+  getStoredToken,
   setStoredToken
 } from '../../../src/shared/auth/session';
 import {
@@ -21,6 +23,7 @@ describe('AccountDropdown', () => {
     sessionStorage.clear();
     clearStoredToken();
     vi.restoreAllMocks();
+    vi.spyOn(authServiceModule, 'logout').mockResolvedValue();
   });
 
   afterEach(() => {
@@ -322,7 +325,7 @@ describe('AccountDropdown', () => {
           onClose={onClose}
           triggerRef={triggerRef}
         />,
-        { initialToken: VALID_TEST_TOKEN }
+        { initialToken: VALID_TEST_TOKEN, exits: [] }
       );
 
       const logoutButton = screen.getByRole('menuitem', {
@@ -330,7 +333,7 @@ describe('AccountDropdown', () => {
       });
       await user.click(logoutButton);
 
-      expect(onClose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });
 
     it('preserves public location on logout without redirecting to root', async () => {
@@ -353,7 +356,7 @@ describe('AccountDropdown', () => {
           onClose={vi.fn()}
           triggerRef={triggerRef}
         />,
-        { initialToken: VALID_TEST_TOKEN, route: '/plants' }
+        { initialToken: VALID_TEST_TOKEN, route: '/plants', exits: [] }
       );
 
       const logoutButton = screen.getByRole('menuitem', {
@@ -361,6 +364,7 @@ describe('AccountDropdown', () => {
       });
       await user.click(logoutButton);
 
+      await waitFor(() => expect(getStoredToken()).toBeNull());
       expect(screen.getByTestId('current-pathname').textContent).toBe(
         '/plants'
       );
@@ -386,7 +390,7 @@ describe('AccountDropdown', () => {
           onClose={vi.fn()}
           triggerRef={triggerRef}
         />,
-        { initialToken: VALID_TEST_TOKEN, route: '/settings' }
+        { initialToken: VALID_TEST_TOKEN, route: '/settings', exits: [] }
       );
 
       const logoutButton = screen.getByRole('menuitem', {
@@ -394,7 +398,9 @@ describe('AccountDropdown', () => {
       });
       await user.click(logoutButton);
 
-      expect(screen.getByTestId('current-pathname').textContent).toBe('/');
+      await waitFor(() =>
+        expect(screen.getByTestId('current-pathname').textContent).toBe('/')
+      );
     });
 
     it('passes current location and scrollY to login link navigation state', async () => {

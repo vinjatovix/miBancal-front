@@ -41,6 +41,7 @@ import {
   SESSION_SYNC_MESSAGES,
   subscribeToSessionSync
 } from './sessionSync';
+import { useLogout } from './useLogout';
 import { useSessionRenewal } from './useSessionRenewal';
 
 interface AuthProviderProps {
@@ -62,13 +63,23 @@ export function AuthProvider({
     sessionRef.current = session;
   }, [session]);
 
-  const logout = useCallback(() => {
-    clearStoredToken();
-    broadcastSessionLogout();
+  const resetQueries = useCallback(() => {
     void queryClient?.cancelQueries();
     queryClient?.clear();
-    setSession(null);
   }, [queryClient]);
+
+  const endSession = useCallback(() => {
+    clearStoredToken();
+    broadcastSessionLogout();
+    resetQueries();
+    setSession(null);
+  }, [resetQueries]);
+
+  const { logout, isLoggingOut, isLoggingOutRef } = useLogout(endSession);
+
+  const clearSession = useCallback(() => {
+    if (!isLoggingOutRef.current) endSession();
+  }, [endSession, isLoggingOutRef]);
 
   const commitSession = useCallback(
     (token: string) => {
@@ -80,11 +91,10 @@ export function AuthProvider({
       }
       setStoredToken(token);
       broadcastSessionLogin(token);
-      void queryClient?.cancelQueries();
-      queryClient?.clear();
+      resetQueries();
       setSession(nextSession);
     },
-    [queryClient]
+    [resetQueries]
   );
 
   const withLoading = useCallback(
@@ -153,22 +163,14 @@ export function AuthProvider({
     [withLoading]
   );
 
-  useEffect(() => {
-    return subscribeToSessionPurge(() => {
-      clearStoredToken();
-      broadcastSessionLogout();
-      void queryClient?.cancelQueries();
-      queryClient?.clear();
-      setSession(null);
-    });
-  }, [queryClient]);
+  useEffect(() => subscribeToSessionPurge(clearSession), [clearSession]);
 
   useEffect(() => {
     return subscribeToSessionSync((message) => {
       if (message.type === SESSION_SYNC_MESSAGES.logout) {
+        if (isLoggingOutRef.current) return;
         clearStoredToken();
-        void queryClient?.cancelQueries();
-        queryClient?.clear();
+        resetQueries();
         if (sessionRef.current !== null) {
           toastActions.showToast({
             message: t('auth.session_closed_in_other_tab'),
@@ -188,19 +190,16 @@ export function AuthProvider({
       const nextSession = buildSessionFromToken(message.token);
       if (nextSession) {
         setStoredToken(message.token);
-        if (message.type === SESSION_SYNC_MESSAGES.login) {
-          void queryClient?.cancelQueries();
-          queryClient?.clear();
-        }
+        if (message.type === SESSION_SYNC_MESSAGES.login) resetQueries();
         setSession(nextSession);
       } else {
         clearStoredToken();
         setSession(null);
       }
     });
-  }, [queryClient]);
+  }, [isLoggingOutRef, resetQueries]);
 
-  useSessionRenewal(session, setSession, logout);
+  useSessionRenewal(session, setSession, clearSession);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -210,6 +209,7 @@ export function AuthProvider({
       isAdmin: session?.user.roles.includes(USER_ROLES.admin) ?? false,
       isEditor: hasCatalogEditorRole(session?.user ?? null),
       isLoading,
+      isLoggingOut,
       login,
       register,
       activate,
@@ -218,11 +218,13 @@ export function AuthProvider({
       forgotPassword,
       resetPassword,
       updatePassword,
-      logout
+      logout,
+      clearSession
     }),
     [
       session,
       isLoading,
+      isLoggingOut,
       login,
       register,
       activate,
@@ -231,7 +233,8 @@ export function AuthProvider({
       forgotPassword,
       resetPassword,
       updatePassword,
-      logout
+      logout,
+      clearSession
     ]
   );
 

@@ -5,6 +5,7 @@ import {
   type Location
 } from 'react-router-dom';
 
+import { AuthContext } from '../../auth/authContextDef';
 import { CancelConfirmModal } from '../Modal/CancelConfirmModal';
 
 export interface NavigationTransition {
@@ -73,11 +74,13 @@ export function UnsavedChangesGuard({
   renderPrompt
 }: Props) {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
-  useBeforeUnloadGuard(when);
+  const isLoggingOut = useContext(AuthContext)?.isLoggingOut ?? false;
+  const isGuarding = when && !isLoggingOut;
+  useBeforeUnloadGuard(isGuarding);
 
   return hasDataRouter ? (
     <NavigationBlocker
-      when={when}
+      when={isGuarding}
       prompt={prompt}
       onConfirm={onConfirm}
       shouldBlock={shouldBlock}

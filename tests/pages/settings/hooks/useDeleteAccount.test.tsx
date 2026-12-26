@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/settings';
 import { useDeleteAccount } from '../../../../src/pages/settings/hooks/useDeleteAccount';
+import * as authServiceModule from '../../../../src/services/auth.service';
 import { requestAccountDeletion } from '../../../../src/services/users.service';
 import { AuthProvider } from '../../../../src/shared/auth/AuthContext';
 import {
@@ -17,7 +18,10 @@ import {
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../src/shared/errors/NetworkError';
 import { toastStore } from '../../../../src/shared/toast/toastStore';
-import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import {
+  OTHER_SESSION_TEST_TOKEN,
+  VALID_TEST_TOKEN
+} from '../../../fixtures/auth/authFixtures';
 import { holdAccountDeletion } from '../../../fixtures/users/accountDeletion';
 import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 import {
@@ -93,7 +97,10 @@ describe('useDeleteAccount', () => {
     act(() => result.current.deleteAccount());
 
     await waitFor(() => expect(getStoredToken()).toBeNull());
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/',
+      expect.objectContaining({ replace: true })
+    );
     expect(toastStore.getSnapshot()).toEqual([
       expect.objectContaining({
         message: t('settings.delete_account.success_toast'),
@@ -113,7 +120,35 @@ describe('useDeleteAccount', () => {
     await act(async () => pending.resolve());
 
     await waitFor(() => expect(getStoredToken()).toBeNull());
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/',
+      expect.objectContaining({ replace: true })
+    );
+  });
+
+  it('does not ask the server to sign out of a deleted account', async () => {
+    const logout = vi.spyOn(authServiceModule, 'logout');
+    const { result } = renderDeleteAccountHook();
+
+    act(() => result.current.deleteAccount());
+
+    await waitFor(() => expect(getStoredToken()).toBeNull());
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('leaves another session alone when the answer arrives late', async () => {
+    const pending = holdAccountDeletion(mockedRequestAccountDeletion);
+    const { result } = renderDeleteAccountHook();
+    act(() => result.current.deleteAccount());
+    await waitFor(() => expect(result.current.isDeleting).toBe(true));
+    setStoredToken(OTHER_SESSION_TEST_TOKEN);
+
+    await act(async () => pending.resolve());
+
+    await waitFor(() => expect(result.current.isDeleting).toBe(false));
+    expect(getStoredToken()).toBe(OTHER_SESSION_TEST_TOKEN);
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(toastStore.getSnapshot()).toEqual([]);
   });
 
   it('ignores duplicate calls while in flight', async () => {

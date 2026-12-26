@@ -1,11 +1,10 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useReportedNavigate } from '../../../shared/observability/useReportedNavigate';
 
 import { t } from '../../../i18n/core/t';
-import { isPrivateRoute } from '../../../shared/auth/isPrivateRoute';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { useSignOut } from '../../../shared/auth/useSignOut';
 import Icon from '../../../shared/components/Icon/Icon';
 import { AccountDropdownLegalGroup } from './AccountDropdownLegalGroup';
 import './accountDropdown.css';
@@ -16,14 +15,33 @@ export interface AccountDropdownProps {
   readonly triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export default function AccountDropdown({
+interface AccountMenuProps extends AccountDropdownProps {
+  readonly isLoggingOut: boolean;
+  readonly signOut: () => Promise<void>;
+}
+
+export default function AccountDropdown(props: AccountDropdownProps) {
+  const { signOut, isLoggingOut } = useSignOut('account-menu', props.onClose);
+
+  return (
+    <>
+      <output className="sr-only">
+        {isLoggingOut ? t('auth.logging_out') : null}
+      </output>
+      <AccountMenu {...props} signOut={signOut} isLoggingOut={isLoggingOut} />
+    </>
+  );
+}
+
+function AccountMenu({
   isOpen,
   onClose,
-  triggerRef
-}: AccountDropdownProps) {
-  const { isAuthenticated, user, isAdmin, logout } = useAuth();
+  triggerRef,
+  isLoggingOut,
+  signOut
+}: AccountMenuProps) {
+  const { isAuthenticated, user, isAdmin } = useAuth();
   const location = useLocation();
-  const navigate = useReportedNavigate('account-menu');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -123,14 +141,6 @@ export default function AccountDropdown({
     return null;
   }
 
-  const handleLogout = () => {
-    logout();
-    onClose();
-    if (isPrivateRoute(location.pathname)) {
-      navigate('/');
-    }
-  };
-
   return (
     <div
       id="account-dropdown-menu"
@@ -171,13 +181,14 @@ export default function AccountDropdown({
 
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => void signOut()}
+            aria-disabled={isLoggingOut}
             role="menuitem"
             tabIndex={-1}
             className="account-dropdown__item account-dropdown__item--button"
           >
             <Icon name="close" decorative />
-            <span>{t('auth.logout')}</span>
+            <span>{t(isLoggingOut ? 'auth.logging_out' : 'auth.logout')}</span>
           </button>
         </>
       ) : (

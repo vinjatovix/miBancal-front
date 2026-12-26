@@ -29,7 +29,7 @@ const INITIAL_VALUES: FormValues = {
 };
 
 export default function AccountSettings() {
-  const { user, updatePassword, logout } = useAuth();
+  const { user, updatePassword } = useAuth();
   const { dismissAll, showErrorToast } = useToast();
 
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
@@ -75,14 +75,13 @@ export default function AccountSettings() {
       } catch (error) {
         handlePasswordUpdateError(error, {
           setFieldErrors,
-          showErrorToast,
-          logout
+          showErrorToast
         });
       } finally {
         setIsSubmitting(false);
       }
     },
-    [values, updatePassword, logout, dismissAll, showErrorToast]
+    [values, updatePassword, dismissAll, showErrorToast]
   );
 
   return (

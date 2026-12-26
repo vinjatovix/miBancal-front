@@ -3,6 +3,10 @@ import { useCallback, useRef } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { requestAccountDeletion } from '../../../services/users.service';
+import {
+  getStoredToken,
+  isOtherSessionStored
+} from '../../../shared/auth/session';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { classifyFailure } from '../../../shared/errors/classifyFailure';
@@ -11,7 +15,8 @@ import {
   shouldReportFailure,
   toUnexpectedErrorReport
 } from '../../../shared/observability/reportUnexpectedError';
-import { useReportedNavigate } from '../../../shared/observability/useReportedNavigate';
+import { useSettledNavigate } from '../../../shared/observability/useReportedNavigate';
+import { TOAST_VARIANTS } from '../../../shared/toast/toastStore';
 import { useToast } from '../../../shared/toast/useToast';
 
 const UNAUTHORIZED_STATUS = 401;
@@ -29,8 +34,8 @@ function reportDeletionFailure(error: unknown): void {
 }
 
 export function useDeleteAccount() {
-  const { logout } = useAuth();
-  const navigate = useReportedNavigate('settings-delete-account');
+  const { clearSession } = useAuth();
+  const navigate = useSettledNavigate('settings-delete-account');
   const { showToast } = useToast();
   const isRunningRef = useRef(false);
 
@@ -38,12 +43,15 @@ export function useDeleteAccount() {
     mutationFn: requestAccountDeletion,
     gcTime: 0,
     retry: false,
-    onSuccess: () => {
-      logout();
-      navigate('/', { replace: true });
+    onMutate: getStoredToken,
+    onSuccess: async (_response, _variables, deletedToken) => {
+      if (isOtherSessionStored(deletedToken)) return;
+      await navigate('/', { replace: true });
+      if (isOtherSessionStored(deletedToken)) return;
+      clearSession();
       showToast({
         message: t('settings.delete_account.success_toast'),
-        variant: 'success',
+        variant: TOAST_VARIANTS.success,
         duration: 0
       });
     },
