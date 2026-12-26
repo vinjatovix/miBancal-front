@@ -4,11 +4,13 @@ import {
   applyCorrections,
   applyCreatedCorrections,
   CORRECTION_SIDES,
-  deriveEffectiveCorrections,
-  reconcileCorrections,
   replaceCorrectedSeedLot,
   type CorrectedValues
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
+import {
+  deriveEffectiveCorrections,
+  reconcileCorrections
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/correctionReconciliation';
 import {
   buildCorrectionTransition,
   buildCropCorrection

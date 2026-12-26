@@ -4,14 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { batchRemovePlantInstances } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
+  applyDetails,
+  changeCardDay,
   correctDay,
   openGardenWithCrops,
+  SAVED_TOMATO,
   saveSuccessfully,
   selectCrops,
   sentUpdates,
   TOMATO_NAME,
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
+import { clickMark, markPlantedOn } from '../../../test-utils/cropSeedlingPage';
 import {
   namedButton,
   restoreLayoutPage,
@@ -53,7 +57,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo, today, nextYear } = SOWING_DAYS;
+const { threeWeeksAgo, today, yesterday, nextYear } = SOWING_DAYS;
 const RETIRE = /^Retirar/;
 
 async function openRetirement({ user }: GardenPage) {
@@ -112,6 +116,46 @@ describe('LocationLayoutPage - retiring corrected crops', () => {
       ]
     ]);
     expect(screen.queryByText(/Se ha descartado/)).not.toBeInTheDocument();
+  });
+
+  it('takes the first day of the retirement from the corrected planting', async () => {
+    const page = await openGardenWithCrops();
+    await selectCrops(page, TOMATO_NAME);
+    await changeCardDay(threeWeeksAgo);
+    await markPlantedOn(page, yesterday);
+    await applyDetails(page);
+
+    const dialog = await openRetirement(page);
+
+    expect(dialog.getByLabelText(/^Día/)).toHaveAttribute('min', yesterday);
+  });
+
+  it('takes the first day from the sowing when the mark is removed', async () => {
+    const page = await openGardenWithCrops([
+      {
+        ...SAVED_TOMATO,
+        sownAt: threeWeeksAgo,
+        boughtSeedling: { plantedAt: yesterday }
+      }
+    ]);
+    await selectCrops(page, TOMATO_NAME);
+    await clickMark(page);
+    await applyDetails(page);
+
+    const dialog = await openRetirement(page);
+
+    expect(dialog.getByLabelText(/^Día/)).toHaveAttribute('min', threeWeeksAgo);
+  });
+
+  it('cannot retire a seedling that will be planted in the future', async () => {
+    const page = await openGardenWithCrops();
+    await selectCrops(page, TOMATO_NAME);
+    await markPlantedOn(page, nextYear);
+    await applyDetails(page);
+
+    expect(
+      screen.queryByRole('button', { name: RETIRE })
+    ).not.toBeInTheDocument();
   });
 
   it('cannot retire a crop whose corrected sowing is in the future', async () => {

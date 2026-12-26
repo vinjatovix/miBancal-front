@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import LocationLayoutContextPanel from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutContextPanel';
-import { buildFieldControl } from '../../../../test-utils/cropDetailsCardProps';
+import {
+  buildFieldControl,
+  buildSeedlingControl
+} from '../../../../test-utils/cropDetailsCardProps';
 import {
   CARD_NAME,
   openGardenWithCrops,
@@ -86,6 +89,7 @@ function renderOpenDetails({
       cropDetails={
         {
           form: {
+            seedling: buildSeedlingControl(),
             sowingDay: field,
             seedLot: field,
             variety: field,

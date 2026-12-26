@@ -1,21 +1,19 @@
 import type { CropDetails } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
-import type {
-  CropRemovals,
-  NewCrop,
-  UnplacedCrop
-} from '../../../../types/PlantInstance/plantPlacementTypes';
-import { isRemovedByMistake } from './layoutPlantingDraftRemovals';
+import type { NewCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { BoughtSeedling } from '../../../../types/PlantInstance/PlantInstance';
 
 export type CorrectedValues = Partial<
-  Pick<CropDetails, 'sownAt' | 'seedLotId' | 'variety' | 'notes'>
+  Pick<
+    CropDetails,
+    'sownAt' | 'boughtSeedling' | 'seedLotId' | 'variety' | 'notes'
+  >
 >;
 
 export type CorrectedField = keyof CorrectedValues;
 
-type CorrectionDates = Pick<
-  CropDetails,
-  'sownAt' | 'plantedAt' | 'lastTransplantAt'
->;
+type CorrectionDates = Pick<CropDetails, 'sownAt' | 'lastTransplantAt'> & {
+  readonly plantedAt: string | null;
+};
 
 export interface CropCorrection {
   readonly cropName: string;
@@ -47,7 +45,32 @@ export interface LostCorrection {
 }
 
 export type CropDetailsById = ReadonlyMap<string, CropDetails>;
-type CropsById = ReadonlyMap<string, UnplacedCrop>;
+
+type CorrectedValue = CorrectedValues[CorrectedField];
+
+function isBoughtSeedling(value: CorrectedValue): value is BoughtSeedling {
+  return typeof value === 'object' && value !== null;
+}
+
+export function isSameValue(a: CorrectedValue, b: CorrectedValue): boolean {
+  if (!isBoughtSeedling(a) || !isBoughtSeedling(b)) return a === b;
+  return (
+    a.plantedAt === b.plantedAt &&
+    Boolean(a.sownAtEstimated) === Boolean(b.sownAtEstimated)
+  );
+}
+
+export function correctionDatesOf({
+  sownAt,
+  boughtSeedling,
+  lastTransplantAt
+}: CropDetails): CorrectionDates {
+  return {
+    sownAt,
+    plantedAt: boughtSeedling?.plantedAt ?? null,
+    lastTransplantAt
+  };
+}
 
 export function fieldsOf(values: CorrectedValues): readonly CorrectedField[] {
   return Object.keys(values) as CorrectedField[];
@@ -68,7 +91,7 @@ export function cropValuesOf(
   );
 }
 
-function withFields(
+export function withFields(
   correction: CropCorrection,
   fields: readonly CorrectedField[]
 ): CropCorrection | null {
@@ -81,13 +104,13 @@ function withFields(
   };
 }
 
-function withoutUnchangedFields(
+export function withoutUnchangedFields(
   correction: CropCorrection
 ): CropCorrection | null {
   return withFields(
     correction,
     fieldsOf(correction.changes).filter(
-      (field) => correction.changes[field] !== correction.base[field]
+      (field) => !isSameValue(correction.changes[field], correction.base[field])
     )
   );
 }
@@ -162,87 +185,4 @@ export function replaceCorrectedSeedLot(
     return [id, { ...correction, changes }] as const;
   });
   return new Map([...corrections, ...replaced]);
-}
-
-function currentDetails(
-  details: CropDetails | undefined,
-  crop: UnplacedCrop | undefined
-): CropDetails | null {
-  return details && crop && details.version >= crop.version ? details : null;
-}
-
-function updatedWith(
-  correction: CropCorrection,
-  details: CropDetails
-): CropCorrection | null {
-  const { sownAt, plantedAt, lastTransplantAt, version } = details;
-  const intact = withFields(
-    correction,
-    fieldsOf(correction.changes).filter(
-      (field) => details[field] === correction.base[field]
-    )
-  );
-  return (
-    intact && {
-      ...intact,
-      dates: { sownAt, plantedAt, lastTransplantAt },
-      version
-    }
-  );
-}
-
-export function deriveEffectiveCorrections(
-  corrections: CropCorrections,
-  removals: CropRemovals,
-  detailsById: CropDetailsById,
-  serverById: CropsById
-): CropCorrections {
-  const effective = new Map<string, CropCorrection>();
-  for (const [id, correction] of corrections) {
-    if (isRemovedByMistake(removals, id)) continue;
-    const details = currentDetails(detailsById.get(id), serverById.get(id));
-    const current = details ? updatedWith(correction, details) : correction;
-    const changed = current && withoutUnchangedFields(current);
-    if (changed) effective.set(id, changed);
-  }
-  return effective;
-}
-
-export function reconcileCorrections(
-  corrections: CropCorrections,
-  removals: CropRemovals,
-  detailsById: CropDetailsById,
-  serverById: CropsById
-): {
-  readonly kept: CropCorrections;
-  readonly lost: readonly LostCorrection[];
-} {
-  const kept = new Map<string, CropCorrection>();
-  const lost: LostCorrection[] = [];
-  let changed = false;
-  for (const [id, correction] of corrections) {
-    const crop = serverById.get(id);
-    const isMistake = isRemovedByMistake(removals, id);
-    const details = currentDetails(detailsById.get(id), crop);
-    if (crop && (isMistake || !details)) {
-      kept.set(id, correction);
-      continue;
-    }
-    const { cropName, base, changes } = correction;
-    const fields = fieldsOf(changes);
-    const intact = fields.filter((field) => details?.[field] === base[field]);
-    const lostFields = fields.filter(
-      (field) =>
-        changes[field] !== base[field] &&
-        details?.[field] !== base[field] &&
-        details?.[field] !== changes[field]
-    );
-    const remaining = withFields(correction, intact);
-    if (remaining) kept.set(id, remaining);
-    if (lostFields.length > 0 && !isMistake) {
-      lost.push({ cropName, fields: lostFields });
-    }
-    changed ||= remaining !== correction;
-  }
-  return { kept: changed ? kept : corrections, lost };
 }

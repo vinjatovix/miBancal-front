@@ -10,7 +10,12 @@ import { cardField, FIELD_LABELS, PEPPER_WITH_TEXTS } from './cropTextsPage';
 type DataChange = Partial<
   Pick<
     PlantInstanceResponse,
-    'sownAt' | 'seedLotId' | 'variety' | 'notes' | 'germinatedAt'
+    | 'sownAt'
+    | 'boughtSeedling'
+    | 'seedLotId'
+    | 'variety'
+    | 'notes'
+    | 'germinatedAt'
   >
 >;
 

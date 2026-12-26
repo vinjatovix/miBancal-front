@@ -40,6 +40,10 @@ function overlayCorrection<T extends UnplacedCrop>(
   if (!correction) return crop;
   const { dates, changes } = correction;
   const sownAt = changes.sownAt ?? dates.sownAt;
+  const plantedAt =
+    changes.boughtSeedling === undefined
+      ? dates.plantedAt
+      : changes.boughtSeedling?.plantedAt;
   return {
     ...crop,
     ...cropValuesOf(changes),
@@ -47,8 +51,7 @@ function overlayCorrection<T extends UnplacedCrop>(
     enteredAt: cropEnteredAt({
       sownAt,
       transplantedAt: dates.lastTransplantAt ?? undefined,
-      boughtSeedling:
-        dates.plantedAt === null ? undefined : { plantedAt: dates.plantedAt }
+      boughtSeedling: plantedAt ? { plantedAt } : undefined
     })
   };
 }

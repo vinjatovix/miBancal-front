@@ -16,6 +16,8 @@ import {
   evaluatePerimeter
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type {
+  BoughtSeedling,
+  BoughtSeedlingChange,
   Coordinates,
   CropGrowthStatus,
   PlantInstanceResponse
@@ -39,6 +41,7 @@ export interface BatchCreateCropItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly boughtSeedling?: BoughtSeedling;
 }
 
 export interface BatchCropUpdateInput {
@@ -50,6 +53,7 @@ export interface BatchCropUpdateInput {
   readonly seedLotId?: string | null;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
 export interface StoredPlacementEvaluation {
@@ -141,7 +145,8 @@ export async function batchCreateCrops(
       ...(item.holeId && { holeId: item.holeId }),
       ...(item.seedLotId && { seedLotId: item.seedLotId }),
       ...(item.variety && { variety: item.variety }),
-      ...(item.notes && { notes: item.notes })
+      ...(item.notes && { notes: item.notes }),
+      ...(item.boughtSeedling && { boughtSeedling: item.boughtSeedling })
     }))
   });
 }
@@ -175,7 +180,10 @@ export async function batchUpdateCrops(
       ...(update.sownAt && { sownAt: update.sownAt }),
       ...(update.seedLotId !== undefined && { seedLotId: update.seedLotId }),
       ...(update.variety !== undefined && { variety: update.variety }),
-      ...(update.notes !== undefined && { notes: update.notes })
+      ...(update.notes !== undefined && { notes: update.notes }),
+      ...(update.boughtSeedling !== undefined && {
+        boughtSeedling: update.boughtSeedling
+      })
     }))
   });
   return data;

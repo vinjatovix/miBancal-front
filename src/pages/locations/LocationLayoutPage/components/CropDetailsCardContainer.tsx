@@ -1,7 +1,10 @@
 import type { JSX } from 'react';
 
 import CropDetailsCard from '../../../../components/beds/layout/CropDetailsCard/CropDetailsCard';
-import { seedLotBlockReason } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsBlocks';
+import {
+  seedLotBlockReason,
+  seedlingBlockReason
+} from '../../../../components/beds/layout/CropDetailsCard/cropDetailsBlocks';
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { SelectedCropDetails } from '../hooks/cropDetails/selectedCropDetails';
 import type { CropDetailsForm } from '../hooks/cropDetails/useCropDetailsForm';
@@ -20,10 +23,13 @@ export default function CropDetailsCardContainer({
   onClose
 }: CropDetailsCardContainerProps): JSX.Element {
   const { crops, cropIds } = details;
-  const blockReason = seedLotBlockReason(crops);
+  const { mark, removesLot } = form.seedling;
+  const hasSeedlings = mark.isChecked || mark.isMixed;
+  const blockReason = seedLotBlockReason(crops, hasSeedlings);
+  const hasLotToName = !seedLotBlockReason(crops, hasSeedlings && !removesLot);
   const hasEveryCrop = crops.length === cropIds.size;
   const lotsQuery = usePlantSeedLots(
-    hasEveryCrop && !blockReason ? crops[0]?.crop.plantId : undefined
+    hasEveryCrop && hasLotToName ? crops[0]?.crop.plantId : undefined
   );
   return (
     <CropDetailsCard
@@ -32,6 +38,7 @@ export default function CropDetailsCardContainer({
       error={details.error}
       onRetry={details.retry}
       sowingDay={form.sowingDay}
+      seedling={{ ...form.seedling, blockReason: seedlingBlockReason(crops) }}
       seedLot={{
         ...form.seedLot,
         blockReason,

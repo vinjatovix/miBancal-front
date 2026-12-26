@@ -6,8 +6,8 @@ import type {
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
   fieldsOf,
+  isSameValue,
   onlyFields,
-  type CorrectedField,
   type CorrectedValues,
   type CropCorrectionTransition
 } from './layoutPlantingDraftCorrections';
@@ -59,16 +59,16 @@ export interface CropToCorrect extends Omit<
   'from' | 'to'
 > {
   readonly values: Required<CorrectedValues>;
-  readonly changedElsewhere: readonly CorrectedField[];
+  readonly changes: CorrectedValues;
 }
 
-function correctionTransition(
-  { values, changedElsewhere, ...crop }: CropToCorrect,
-  changes: CorrectedValues
-): CropCorrectionTransition | null {
+function correctionTransition({
+  values,
+  changes,
+  ...crop
+}: CropToCorrect): CropCorrectionTransition | null {
   const fields = fieldsOf(changes).filter(
-    (field) =>
-      values[field] !== changes[field] && !changedElsewhere.includes(field)
+    (field) => !isSameValue(values[field], changes[field])
   );
   if (fields.length === 0) return null;
   return {
@@ -79,11 +79,10 @@ function correctionTransition(
 }
 
 export function correctionRecord(
-  crops: readonly CropToCorrect[],
-  changes: CorrectedValues
+  crops: readonly CropToCorrect[]
 ): RecordOf<typeof EDIT_ACTIONS.correctCrops> | null {
   const corrections = crops
-    .map((crop) => correctionTransition(crop, changes))
+    .map(correctionTransition)
     .filter((transition) => transition !== null);
   return corrections.length === 0
     ? null

@@ -8,10 +8,7 @@ import {
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
-import {
-  buildCropToCorrect,
-  CORRECTED_SOWING_DAY
-} from '../../../../fixtures/plantInstances/buildCropCorrection';
+import { buildCropToCorrect } from '../../../../fixtures/plantInstances/buildCropCorrection';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
@@ -54,9 +51,7 @@ describe('useLayoutPlantPlacement with corrected crops', () => {
   it('forgets the correction of a missing crop only when the crops are loaded', () => {
     const { result, rerender } = renderPlacement();
     act(() =>
-      result.current.correctCrops([buildCropToCorrect({ cropId: CROP_ID })], {
-        sownAt: CORRECTED_SOWING_DAY
-      })
+      result.current.correctCrops([buildCropToCorrect({ cropId: CROP_ID })])
     );
     expect(result.current.pendingCount).toBe(1);
 

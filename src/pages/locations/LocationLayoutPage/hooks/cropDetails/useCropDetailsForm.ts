@@ -3,22 +3,20 @@ import type {
   CropTextControl
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { sharedText } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsValues';
-import {
-  fieldsOf,
-  onlyFields,
-  type CorrectedField,
-  type CorrectedValues
-} from '../layoutPlantingDraftCorrections';
 import type { CropToCorrect } from '../plantingHistoryRecords';
-import { fieldsChangedElsewhere } from './changedElsewhere';
+import { correctionTargets, cropToCorrect } from './correctionTargets';
 import { findFieldErrors } from './cropDetailsErrors';
-import type { DetailedCrop } from './cropDetailsOf';
 import type { SelectedCropDetails } from './selectedCropDetails';
+import {
+  seedlingFields,
+  type SeedlingEdit,
+  type SeedlingFields
+} from './seedlingEdit';
+import type { TypedField } from './touchedFields';
 import {
   EMPTY_FORM,
   hasTouchedFields,
-  type CropDetailsFormState,
-  type TouchedFields
+  type CropDetailsFormState
 } from './useCropDetailsFormState';
 import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
 
@@ -26,14 +24,12 @@ interface UseCropDetailsFormParams {
   readonly state: CropDetailsFormState;
   readonly selected: Pick<SelectedCropDetails, 'cropIds' | 'crops'>;
   readonly today: string;
-  readonly correctCrops: (
-    crops: readonly CropToCorrect[],
-    changes: CorrectedValues
-  ) => void;
+  readonly correctCrops: (crops: readonly CropToCorrect[]) => void;
 }
 
 export interface CropDetailsForm {
   readonly sowingDay: CropFieldControl;
+  readonly seedling: SeedlingFields;
   readonly seedLot: CropFieldControl;
   readonly variety: CropTextControl;
   readonly notes: CropTextControl;
@@ -43,38 +39,12 @@ export interface CropDetailsForm {
   readonly discard: () => void;
 }
 
-function cropToCorrect(
-  { crop, details }: DetailedCrop,
-  changedElsewhere: readonly CorrectedField[]
-): CropToCorrect {
-  const { sownAt, seedLotId, variety, notes } = details;
-  const { plantedAt, lastTransplantAt, version } = details;
-  return {
-    cropId: crop.id,
-    cropName: crop.commonName,
-    values: { sownAt, seedLotId, variety, notes },
-    changedElsewhere,
-    dates: { sownAt, plantedAt, lastTransplantAt },
-    version
-  };
-}
-
-function correctedValuesOf(touched: TouchedFields): CorrectedValues {
-  const { seedLotId, variety, notes } = touched;
-  return {
-    ...touched,
-    ...(seedLotId !== undefined && { seedLotId: seedLotId || null }),
-    ...(variety !== undefined && { variety: variety.trim() || null }),
-    ...(notes !== undefined && { notes: notes.trim() ? notes : null })
-  };
-}
-
-function withoutField<T extends Partial<Record<CorrectedField, unknown>>>(
+function withoutFields<T extends object>(
   values: T,
-  field: CorrectedField
+  ...fields: readonly (keyof T)[]
 ): T {
   const rest = { ...values };
-  delete rest[field];
+  for (const field of fields) delete rest[field];
   return rest;
 }
 
@@ -90,25 +60,43 @@ export function useCropDetailsForm({
   if (!isCurrent && form !== EMPTY_FORM) setForm(EMPTY_FORM);
   const { touched, cropsAtFirstTouch, errors } = isCurrent ? form : EMPTY_FORM;
 
-  const savedTextOf = (field: CorrectedField) =>
+  const savedTextOf = (field: TypedField) =>
     sharedText(crops.map(({ details }) => details[field]));
 
-  const touch = (field: CorrectedField, value: string | undefined) =>
+  const touch = (field: TypedField, value: string | undefined) =>
     setForm({
       targetIds: cropIds,
       touched:
         value === undefined
-          ? withoutField(touched, field)
+          ? withoutFields(touched, field)
           : { ...touched, [field]: value },
       cropsAtFirstTouch:
         value === undefined
-          ? withoutField(cropsAtFirstTouch, field)
+          ? withoutFields(cropsAtFirstTouch, field)
           : { [field]: crops, ...cropsAtFirstTouch },
-      errors: withoutField(errors, field)
+      errors: withoutFields(errors, field)
     });
 
+  const editSeedling = (edit: SeedlingEdit | undefined) => {
+    const admitsLot = edit?.isMarked === false;
+    const firstTouch = admitsLot
+      ? cropsAtFirstTouch
+      : withoutFields(cropsAtFirstTouch, 'seedLotId');
+    const typed = admitsLot ? touched : withoutFields(touched, 'seedLotId');
+    setForm({
+      targetIds: cropIds,
+      touched: edit
+        ? { ...typed, boughtSeedling: edit }
+        : withoutFields(typed, 'boughtSeedling'),
+      cropsAtFirstTouch: edit
+        ? { boughtSeedling: crops, ...firstTouch }
+        : withoutFields(firstTouch, 'boughtSeedling'),
+      errors: withoutFields(errors, 'plantedAt')
+    });
+  };
+
   const controlOf = (
-    field: CorrectedField,
+    field: TypedField,
     { isEmptyAChoice = false } = {}
   ): CropFieldControl => {
     const saved = savedTextOf(field);
@@ -143,32 +131,13 @@ export function useCropDetailsForm({
   const discard = () => setForm(EMPTY_FORM);
 
   const apply = (): boolean => {
-    const changes = correctedValuesOf(touched);
-    const targets = crops.map((crop) => ({
-      crop,
-      lostFields: fieldsChangedElsewhere(crop, changes, cropsAtFirstTouch)
-    }));
-    const correctableCrops = (field: CorrectedField) =>
-      targets
-        .filter(({ lostFields }) => !lostFields.includes(field))
-        .map(({ crop }) => crop);
-    const applicable = onlyFields(
-      changes,
-      fieldsOf(changes).filter((field) => correctableCrops(field).length > 0)
-    );
-    const found = findFieldErrors(
-      applicable,
-      { selected: crops, correctable: correctableCrops('sownAt') },
-      today
-    );
+    const targets = correctionTargets(crops, touched, cropsAtFirstTouch);
+    const found = findFieldErrors(targets, today);
     if (found) {
       setForm((current) => ({ ...current, errors: found }));
       return false;
     }
-    correctCrops(
-      targets.map(({ crop, lostFields }) => cropToCorrect(crop, lostFields)),
-      applicable
-    );
+    correctCrops(targets.map(cropToCorrect));
     notifyLost(
       targets
         .filter(({ lostFields }) => lostFields.length > 0)
@@ -183,6 +152,12 @@ export function useCropDetailsForm({
 
   return {
     sowingDay: controlOf('sownAt'),
+    seedling: seedlingFields({
+      crops,
+      edit: touched.boughtSeedling,
+      dayError: errors.plantedAt,
+      onEdit: editSeedling
+    }),
     seedLot: controlOf('seedLotId', { isEmptyAChoice: true }),
     variety: textControlOf('variety'),
     notes: textControlOf('notes'),

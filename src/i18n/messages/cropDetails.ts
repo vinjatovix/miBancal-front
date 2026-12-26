@@ -23,12 +23,27 @@ export const cropDetailsMessages = {
       sown_planted:
         '{name}: la siembra no puede ser posterior al día en que se plantó, el {day}',
       sown_germinated:
-        '{name}: la siembra no puede ser posterior al día en que brotó, el {day}'
+        '{name}: la siembra no puede ser posterior al día en que brotó, el {day}',
+      planted_transplant:
+        '{name}: el día en que se plantó no puede ser posterior al primer trasplante, del {day}',
+      planted_sown:
+        '{name}: el día en que se plantó no puede ser anterior a la siembra, el {day}'
     },
     sowingDay: {
       label: 'Día de siembra',
       planned: 'Siembra prevista para el {day}',
       required: 'Elige el día de siembra'
+    },
+    seedling: {
+      label: 'Plantón de vivero',
+      estimated: 'La fecha de siembra es estimada',
+      blocked_hole: 'Una semilla de un golpe no puede ser un plantón de vivero',
+      removes_lot: 'Al aplicar se quitará el lote de semillas'
+    },
+    plantedDay: {
+      label: 'Día en que se plantó',
+      planned: 'Plantación prevista para el {day}',
+      required: 'Elige el día en que se plantó'
     },
     variety: {
       label: 'Variedad',
@@ -66,6 +81,10 @@ export const cropDetailsMessages = {
     rejected: {
       sownAt:
         'El servidor no acepta el día de siembra de {name}. Corrígelo y vuelve a guardar.',
+      plantedAt:
+        'El servidor no acepta el día en que se plantó {name}. Corrígelo y vuelve a guardar.',
+      seedling:
+        'El servidor no acepta la marca de plantón de {name}. Corrígela y vuelve a guardar.',
       variety:
         'El servidor no acepta la variedad de {name}. Corrígela y vuelve a guardar.',
       notes:

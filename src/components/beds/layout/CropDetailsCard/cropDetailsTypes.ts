@@ -1,3 +1,5 @@
+import type { BoughtSeedling } from '../../../../types/PlantInstance/PlantInstance';
+
 export const CROP_DETAILS_STATUSES = {
   loading: 'loading',
   error: 'error',
@@ -11,12 +13,13 @@ export interface CropDetails {
   readonly sownAt: string;
   readonly firstTransplantAt: string | null;
   readonly lastTransplantAt: string | null;
-  readonly plantedAt: string | null;
+  readonly boughtSeedling: BoughtSeedling | null;
   readonly germinatedAt: string | null;
   readonly version: number;
   readonly seedLotId: string | null;
   readonly variety: string | null;
   readonly notes: string | null;
+  readonly holeId: string | null;
 }
 
 export interface CropFieldError {
@@ -29,6 +32,12 @@ export interface CropFieldControl {
   readonly isMixed: boolean;
   readonly error: CropFieldError | undefined;
   readonly onChange: (value: string) => void;
+}
+
+export interface CropFlagControl {
+  readonly isChecked: boolean;
+  readonly isMixed: boolean;
+  readonly onChange: (isChecked: boolean) => void;
 }
 
 export interface CropEraseAllControl {

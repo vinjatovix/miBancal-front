@@ -1,10 +1,8 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 
-import type { CorrectedField } from '../layoutPlantingDraftCorrections';
 import type { CropsAtFirstTouch } from './changedElsewhere';
 import type { CropFieldErrors } from './cropDetailsErrors';
-
-export type TouchedFields = Partial<Record<CorrectedField, string>>;
+import type { TouchedFields } from './touchedFields';
 
 interface CropDetailsFormValues {
   readonly targetIds: ReadonlySet<string>;

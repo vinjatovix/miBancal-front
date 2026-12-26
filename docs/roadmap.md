@@ -35,18 +35,91 @@ Comparación entre el contrato de `agro-back` (`develop`, `5f6e6958`) y lo que `
 Está hecha leyendo el código, no usando la app. Es la lista de partida para elegir la siguiente
 feature; el detalle está en cada iteración.
 
-| Orden | Hueco                                    | En el back                     | Dónde está planificado                 |
-| ----- | ---------------------------------------- | ------------------------------ | -------------------------------------- |
-| 1     | Fechas y datos del cultivo               | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 1      |
-| 2     | Germinación                              | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 2      |
-| 3     | Progreso por temperatura                 | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 3      |
-| 4     | De la agenda al cuaderno                 | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 3       |
-| 5     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8 |
-| 6     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c         |
-| 7     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4      |
-| 8     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                  |
+| Orden | Hueco                                    | En el back                     | Dónde está planificado                                 |
+| ----- | ---------------------------------------- | ------------------------------ | ------------------------------------------------------ |
+| 1     | Fechas y datos del cultivo               | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 1: hecha, sin publicar |
+| 2     | Germinación                              | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 2                      |
+| 3     | Progreso por temperatura                 | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 3                      |
+| 4     | De la agenda al cuaderno                 | En `develop`, sale en la 2.2.0 | Cuaderno de cultivo, iteración 3                       |
+| 5     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8                 |
+| 6     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c                         |
+| 7     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4                      |
+| 8     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                                  |
 
 El orden es una propuesta, pendiente de decidir.
+
+## Migración pendiente: campos nativos al catálogo compartido (2026-12-26)
+
+La feature 090 creó `TextField`, `TextArea` y `Checkbox` en `src/shared/components/` y solo los usa en
+el plano. Estos archivos siguen pintando `<input>` o `<textarea>` nativos. Hay que migrarlos pantalla
+a pantalla, sin cambiar su comportamiento. Los componentes solo declaran las propiedades que ya usan:
+cada migración añade las que necesite (tipo, obligatorio, mínimo, máximo). Los botones de opción y los
+deslizadores no tienen componente: hay que crearlo antes. `pages/dev/` queda fuera.
+
+| Archivo (en `src/`)                                                                   | Pasa a                                                                           |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `components/beds/BedEditDrawer/BedEditField.tsx`                                      | `TextField`                                                                      |
+| `components/beds/BedForm/BedTypeChoiceField.tsx`                                      | sin componente: botón de opción                                                  |
+| `components/beds/layout/BedCompassHud.tsx`                                            | `TextField`                                                                      |
+| `components/beds/layout/BedDuplicationDialog/BedDuplicationForm.tsx`                  | `TextField`, `Checkbox`                                                          |
+| `components/beds/layout/BedPropertiesPanel.tsx`                                       | `TextField`                                                                      |
+| `components/beds/layout/BedRotationControl.tsx`                                       | `TextField`                                                                      |
+| `components/beds/layout/CropReasonField.tsx`                                          | sin componente: botón de opción                                                  |
+| `components/beds/layout/CropRetirementDialog.tsx`                                     | `TextField`                                                                      |
+| `components/beds/layout/SowingHoleBar.tsx`                                            | `TextField`                                                                      |
+| `components/beds/layout/SowingHolePanel.tsx`                                          | `Checkbox`                                                                       |
+| `components/beds/layout/TransplantDialog/TransplantDayField.tsx`                      | `TextField`                                                                      |
+| `components/beds/layout/TransplantDialog/TransplantDestinationList.tsx`               | `TextField`, sin componente: botón de opción                                     |
+| `components/beds/layout/TransplantDialog/TransplantDialog.tsx`                        | sin componente: botón de opción                                                  |
+| `components/beds/visualizer/PlantPlacementPalette.tsx`                                | `TextField`                                                                      |
+| `components/plants/PlantFilters/components/TextFilter.tsx`                            | `TextField`                                                                      |
+| `components/plants/PlantRelationFormModal/PlantRelationCompanionField.tsx`            | `TextField`                                                                      |
+| `components/plants/PlantRelationFormModal/PlantRelationFormFields.tsx`                | `TextField`, `TextArea`, `Checkbox`, sin componente: botón de opción, deslizador |
+| `components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox.tsx`       | `TextField`                                                                      |
+| `components/plants/SliderFilter.tsx`                                                  | sin componente: deslizador                                                       |
+| `pages/admin/components/RoleManagementForm.tsx`                                       | `Checkbox`                                                                       |
+| `pages/admin/components/UserSearchForm.tsx`                                           | `TextField`                                                                      |
+| `pages/anomalies/components/AnomalyForm/AnomalyConfusedWithSection.tsx`               | `TextArea`                                                                       |
+| `pages/anomalies/components/AnomalyForm/AnomalyFormControls.tsx`                      | `TextField`, `TextArea`                                                          |
+| `pages/anomalies/components/AnomalyForm/AnomalyResourcesSection.tsx`                  | `TextField`                                                                      |
+| `pages/anomalies/components/AnomalyForm/components/AnomalyRemedyItem.tsx`             | `TextField`, `Checkbox`                                                          |
+| `pages/anomalies/components/AnomalyForm/components/AnomalyRiskSeasonFields.tsx`       | `Checkbox`                                                                       |
+| `pages/auth/ForgotPassword/ForgotPassword.tsx`                                        | `TextField`                                                                      |
+| `pages/auth/Login.tsx`                                                                | `TextField`                                                                      |
+| `pages/auth/Register.tsx`                                                             | `TextField`                                                                      |
+| `pages/auth/components/PasswordField.tsx`                                             | `TextField`                                                                      |
+| `pages/auth/components/TermsAcceptanceField.tsx`                                      | `Checkbox`                                                                       |
+| `pages/cultivationLog/components/LogFormDialog/LogFormDialog.tsx`                     | `TextField`, `TextArea`                                                          |
+| `pages/cultivationLog/components/LogFormDialog/LogPlaceFields.tsx`                    | sin componente: botón de opción                                                  |
+| `pages/cultivationLog/components/LogFormDialog/LogProductField.tsx`                   | `TextField`                                                                      |
+| `pages/cultivationLog/components/LogFormDialog/LogQuantityField.tsx`                  | `TextField`                                                                      |
+| `pages/families/components/FamilyForm/FamilyFormFields.tsx`                           | `TextField`, `TextArea`                                                          |
+| `pages/gardenInputs/components/GardenInputForm.tsx`                                   | `TextField`, `TextArea`                                                          |
+| `pages/gardenInputs/components/RecipeFormCard.tsx`                                    | `TextField`, `TextArea`                                                          |
+| `pages/gardenInputs/components/ResourcesFormSection.tsx`                              | `TextField`                                                                      |
+| `pages/locations/LocationLayoutPage/components/BedPdfExportModal/BedSelectorList.tsx` | `Checkbox`                                                                       |
+| `pages/locations/LocationLayoutPage/components/PlantCatalogSheet.tsx`                 | `TextField`                                                                      |
+| `pages/locations/LocationLayoutPage/components/weather/WeatherHistoryView.tsx`        | `TextField`                                                                      |
+| `pages/locations/LocationLayoutPage/components/weather/WeatherVariableSelector.tsx`   | `Checkbox`                                                                       |
+| `pages/plants/components/PlantForm/AnomalyPicker.tsx`                                 | `TextField`                                                                      |
+| `pages/plants/components/PlantForm/ImageUrlFieldWithPreview.tsx`                      | `TextField`                                                                      |
+| `pages/plants/components/PlantForm/PlantIdentitySection.tsx`                          | `TextField`                                                                      |
+| `pages/plants/components/PlantForm/PlantKnowledgeSection.tsx`                         | `TextField`                                                                      |
+| `pages/plants/components/PlantForm/PlantNotesSection.tsx`                             | `TextArea`                                                                       |
+| `pages/plants/components/PlantForm/PlantPhenologySection.tsx`                         | `TextField`, `TextArea`, `Checkbox`                                              |
+| `pages/plants/components/PlantForm/PlantResourcesSection.tsx`                         | `TextField`                                                                      |
+| `pages/plants/components/PlantForm/PlantThermalSubsection.tsx`                        | `TextField`, `Checkbox`                                                          |
+| `pages/plants/components/PlantForm/PlantTraitsSection.tsx`                            | `TextField`, `TextArea`, `Checkbox`                                              |
+| `pages/plants/components/PlantForm/ThermalMilestoneFields.tsx`                        | `TextField`, `TextArea`, `Checkbox`                                              |
+| `pages/plants/components/PlantForm/ThermalSourcesFields.tsx`                          | `TextField`                                                                      |
+| `pages/reminders/components/AgendaFilters/AgendaDateRange.tsx`                        | `TextField`                                                                      |
+| `pages/reminders/components/ReminderDismissDialog/ReminderDismissDialog.tsx`          | `TextArea`                                                                       |
+| `pages/reminders/components/ReminderFormDialog/ReminderTargetChoiceField.tsx`         | sin componente: botón de opción                                                  |
+| `pages/reminders/components/ReminderFormDialog/ReminderTaskFields.tsx`                | `TextField`, `TextArea`                                                          |
+| `pages/seeds/components/SeedLotFormDialog/SeedLotFormDialog.tsx`                      | `TextField`, `TextArea`                                                          |
+| `pages/settings/components/DeleteAccountSection/DeleteAccountModal.tsx`               | `TextField`                                                                      |
+| `pages/settings/locations/components/LocationFormFields/LocationFormFields.tsx`       | `TextField`                                                                      |
+| `shared/components/PdfExport/PdfExportCheckbox.tsx`                                   | `Checkbox`                                                                       |
 
 ## Fallos conocidos sin arreglar (2026-12-25)
 
@@ -2121,14 +2194,14 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 # Roadmap del objetivo: Vida de cada cultivo
 
-> **Estado a 2026-12-25**: iteración 1 en curso. El back lo tiene todo publicado desde la 2.1.0.
+> **Estado a 2026-12-26**: iteración 1 hecha, sin publicar. El back lo tiene todo publicado desde la 2.1.0.
 
-| It. | Título                     | Estado    | Evidencia / estado actual                                                                                   |
-| --- | -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| 1   | Fechas y datos del cultivo | En curso  | Se elige el día al sembrar y se corrigen día, lote, variedad y notas (`CropDetailsCard`). Falta el plantón. |
-| 2   | Germinación                | Pendiente | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                  |
-| 3   | Progreso por temperatura   | Pendiente | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.               |
-| 4   | Historial de trasplantes   | Pendiente | `transplants` está en el tipo, pero no se muestra.                                                          |
+| It. | Título                     | Estado              | Evidencia / estado actual                                                                                              |
+| --- | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | Fechas y datos del cultivo | Hecha, sin publicar | Spec 090. Se elige el día al sembrar y se corrigen día, plantón de vivero, lote, variedad y notas (`CropDetailsCard`). |
+| 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                             |
+| 3   | Progreso por temperatura   | Pendiente           | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.                          |
+| 4   | Historial de trasplantes   | Pendiente           | `transplants` está en el tipo, pero no se muestra.                                                                     |
 
 ## Objetivo final
 
@@ -2141,12 +2214,13 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 ## Iteración 1: Fechas y datos del cultivo
 
-- **Estado (2026-12-25)**: en curso (feature 090). Hecho: elegir el día al sembrar y
-  corregir el día, el lote, la variedad y las notas de uno o varios cultivos ya colocados.
+- **Estado (2026-12-26)**: hecha, sin publicar (spec 090). Se elige el día al sembrar y se corrigen
+  el día, el lote, la variedad y las notas de uno o varios cultivos ya colocados. También se marcan
+  como plantón de vivero.
 - **Valor entregado**: quien sembró hace tres semanas puede decirlo, y anotar la variedad o una nota.
 - **Situación de partida**: todo lo que se colocaba en el plano se guardaba como sembrado hoy y no se
-  podía corregir. El tipo `UpdatePlantInstance` del front no tiene `sownAt`, `boughtSeedling` ni
-  `seedLotId`, que el contrato sí admite, y ninguna pantalla edita `variety` ni `notes`.
+  podía corregir. El tipo `UpdatePlantInstance` del front no tenía `sownAt`, `boughtSeedling` ni
+  `seedLotId`, que el contrato sí admite, y ninguna pantalla editaba `variety` ni `notes`.
 - **Definition of Done**:
   - Al sembrar se propone hoy, pero se puede elegir otro día.
   - En uno o varios cultivos guardados se corrigen el día de siembra, el lote, la variedad (máximo

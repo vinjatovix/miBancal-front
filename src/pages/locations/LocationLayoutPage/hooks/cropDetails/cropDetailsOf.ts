@@ -18,17 +18,22 @@ export interface DetailedCrop {
   readonly saved?: CropDetails;
 }
 
-type LotAndTexts = 'seedLotId' | 'variety' | 'notes';
+type OptionalData =
+  'seedLotId' | 'variety' | 'notes' | 'boughtSeedling' | 'holeId';
 
-function lotAndTextsOf({
+function optionalDataOf({
   seedLotId,
   variety,
-  notes
-}: Pick<NewCrop, LotAndTexts>): Pick<CropDetails, LotAndTexts> {
+  notes,
+  boughtSeedling,
+  holeId
+}: Pick<NewCrop, OptionalData>): Pick<CropDetails, OptionalData> {
   return {
     seedLotId: seedLotId ?? null,
     variety: variety ?? null,
-    notes: notes ?? null
+    notes: notes ?? null,
+    boughtSeedling: boughtSeedling ?? null,
+    holeId: holeId ?? null
   };
 }
 
@@ -41,10 +46,9 @@ export function serverCropDetails(
     firstTransplantAt:
       transplants?.[0]?.transplantedAt ?? transplantedAt ?? null,
     lastTransplantAt: transplantedAt ?? null,
-    plantedAt: instance.boughtSeedling?.plantedAt ?? null,
     germinatedAt: instance.germinatedAt ?? null,
     version,
-    ...lotAndTextsOf(instance)
+    ...optionalDataOf(instance)
   };
 }
 
@@ -53,10 +57,9 @@ function newCropDetails(crop: NewCrop): CropDetails {
     sownAt: crop.sownAt,
     firstTransplantAt: null,
     lastTransplantAt: null,
-    plantedAt: null,
     germinatedAt: null,
     version: NO_SERVER_VERSION,
-    ...lotAndTextsOf(crop)
+    ...optionalDataOf(crop)
   };
 }
 

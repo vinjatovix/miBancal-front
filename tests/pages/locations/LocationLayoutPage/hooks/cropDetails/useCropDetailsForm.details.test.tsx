@@ -50,7 +50,7 @@ function apply(result: Result): boolean {
 }
 
 function appliedChanges(): unknown {
-  return correctCrops.mock.calls[0][1];
+  return correctCrops.mock.calls[0][0][0].changes;
 }
 
 function errorsOf({ sowingDay, variety, notes }: CropDetailsForm) {

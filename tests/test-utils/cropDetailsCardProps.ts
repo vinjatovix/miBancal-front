@@ -1,9 +1,11 @@
 import { vi } from 'vitest';
 
+import type { CropSeedlingControl } from '../../src/components/beds/layout/CropDetailsCard/BoughtSeedlingFields';
 import type { CropDetailsCardProps } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import type { CropSeedLotControl } from '../../src/components/beds/layout/CropDetailsCard/CropSeedLotField';
 import {
   CROP_DETAILS_STATUSES,
+  type CropFlagControl,
   type CropTextControl
 } from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 
@@ -34,6 +36,27 @@ export function buildSeedLotControl(
   };
 }
 
+export function buildFlagControl(
+  overrides: Partial<CropFlagControl> = {}
+): CropFlagControl {
+  return { isChecked: false, isMixed: false, onChange: vi.fn(), ...overrides };
+}
+
+export function buildSeedlingControl(
+  overrides: Partial<CropSeedlingControl> = {}
+): CropSeedlingControl {
+  const { mark = buildFlagControl() } = overrides;
+  return {
+    mark,
+    showsData: mark.isChecked,
+    plantedDay: buildFieldControl(),
+    estimated: buildFlagControl(),
+    removesLot: false,
+    blockReason: undefined,
+    ...overrides
+  };
+}
+
 export function buildCropDetailsCardProps(
   overrides: Partial<CropDetailsCardProps> = {}
 ): CropDetailsCardProps {
@@ -43,6 +66,7 @@ export function buildCropDetailsCardProps(
     error: null,
     onRetry: vi.fn(),
     sowingDay: buildFieldControl({ value: '2026-12-04' }),
+    seedling: buildSeedlingControl(),
     seedLot: buildSeedLotControl(),
     variety: buildFieldControl(),
     notes: buildFieldControl(),

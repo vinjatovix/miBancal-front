@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { CropSeedlingControl } from '../../src/components/beds/layout/CropDetailsCard/BoughtSeedlingFields';
 import CropDetailsCard, {
   type CropDetailsCardProps
 } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
@@ -12,12 +13,15 @@ import { expectNoAxeViolations } from '../test-utils/axe';
 import {
   buildCropDetailsCardProps,
   buildFieldControl,
+  buildFlagControl,
+  buildSeedlingControl,
   buildSeedLotControl
 } from '../test-utils/cropDetailsCardProps';
 
 const THEMES = ['light', 'dark'] as const;
 const DAY_LABEL = 'Día de siembra';
 const LOT_LABEL = 'Lote de semillas';
+const HOLE_BLOCK = 'Una semilla de un golpe no puede ser un plantón de vivero';
 const LOT_BLOCK = 'Un plantón de vivero no lleva lote de semillas';
 
 function renderCard(overrides: Partial<CropDetailsCardProps> = {}): void {
@@ -145,6 +149,33 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
     });
 
     expect(screen.getByRole('textbox', { name: 'Variedad' })).toBeInvalid();
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it.each<[string, Partial<CropSeedlingControl>]>([
+    [
+      'marked with its fields',
+      { mark: buildFlagControl({ isChecked: true }), removesLot: true }
+    ],
+    [
+      'in the intermediate state',
+      { mark: buildFlagControl({ isMixed: true }) }
+    ],
+    ['blocked', { blockReason: HOLE_BLOCK }]
+  ])('has no violations with the seedling mark %s', async (_, seedling) => {
+    renderCard({ seedling: buildSeedlingControl(seedling) });
+
+    const box = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Plantón de vivero'
+    });
+    expect([box.checked, box.indeterminate, box.disabled]).toEqual([
+      seedling.mark?.isChecked ?? false,
+      seedling.mark?.isMixed ?? false,
+      seedling.blockReason !== undefined
+    ]);
+    expect(screen.queryAllByLabelText('Día en que se plantó')).toHaveLength(
+      seedling.mark?.isChecked ? 1 : 0
+    );
     await expectNoAxeViolations(document.body, { theme });
   });
 

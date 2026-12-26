@@ -155,11 +155,7 @@ describe('useLayoutPlantingHistory - corrections of new crops', () => {
         ]
       ])
     );
-    act(() =>
-      result.current.history.correctCrops([buildCropToCorrect()], {
-        sownAt: CORRECTED_SOWING_DAY
-      })
-    );
+    act(() => result.current.history.correctCrops([buildCropToCorrect()]));
     expect(result.current.draft.pendingCount).toBe(1);
 
     act(() => result.current.history.undo());

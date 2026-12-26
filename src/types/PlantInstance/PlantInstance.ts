@@ -37,6 +37,13 @@ export interface BoughtSeedling {
   readonly sownAtEstimated?: true;
 }
 
+interface BoughtSeedlingPlacement {
+  readonly plantedAt: string;
+  readonly sownAtEstimated?: boolean;
+}
+
+export type BoughtSeedlingChange = Partial<BoughtSeedlingPlacement>;
+
 export interface PlantInstanceResponse {
   readonly id: string;
   readonly userId: string;
@@ -94,6 +101,7 @@ export interface BatchPlacePlantInstanceItem {
   readonly notes?: string | null;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly boughtSeedling?: BoughtSeedlingPlacement;
 }
 
 export interface BatchPlacePlantInstancesRequest {
@@ -110,6 +118,7 @@ export interface BatchUpdatePlantInstanceItem {
   readonly variety?: string | null;
   readonly notes?: string | null;
   readonly seedLotId?: string | null;
+  readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
 export interface BatchUpdatePlantInstancesRequest {

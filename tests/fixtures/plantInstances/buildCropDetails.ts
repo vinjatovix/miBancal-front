@@ -7,12 +7,13 @@ export function buildCropDetails(
     sownAt: '2026-11-07',
     firstTransplantAt: null,
     lastTransplantAt: null,
-    plantedAt: null,
+    boughtSeedling: null,
     germinatedAt: null,
     version: 1,
     seedLotId: null,
     variety: null,
     notes: null,
+    holeId: null,
     ...overrides
   };
 }

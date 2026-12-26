@@ -124,6 +124,40 @@ describe('useLostCorrections', () => {
     expect(result.current.corrections.size).toBe(0);
   });
 
+  it.each([
+    [
+      'the mark and the lot that it removes',
+      { boughtSeedling: null, seedLotId: 'lot-2' },
+      'Tomate: Plantón de vivero; Tomate: Lote de semillas'
+    ],
+    [
+      'only the mark when the lot was already removed',
+      { boughtSeedling: { plantedAt: OTHER_DAY }, seedLotId: null },
+      'Tomate: Plantón de vivero'
+    ]
+  ])('names %s', (_, server, items) => {
+    const { result } = renderCorrections(
+      { isSettled: true, details: { tomato: buildCropDetails(server) } },
+      new Map([
+        [
+          'tomato',
+          buildCropCorrection({
+            base: { boughtSeedling: null, seedLotId: 'lot-1' },
+            changes: {
+              boughtSeedling: { plantedAt: CORRECTED_SOWING_DAY },
+              seedLotId: null
+            }
+          })
+        ]
+      ])
+    );
+
+    expect(messages().map(({ message }) => message)).toEqual([
+      `Se ha descartado tu corrección porque el dato cambió en otro sitio. ${items}`
+    ]);
+    expect(result.current.corrections.size).toBe(0);
+  });
+
   it('joins several losses in one notice', () => {
     renderCorrections({
       isSettled: true,

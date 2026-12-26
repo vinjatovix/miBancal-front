@@ -51,12 +51,13 @@ export function buildCropToCorrect({
     cropName: 'Tomate',
     values: {
       sownAt: SAVED_SOWING_DAY,
+      boughtSeedling: null,
       seedLotId: null,
       variety: null,
       notes: null,
       ...values
     },
-    changedElsewhere: [],
+    changes: { sownAt: CORRECTED_SOWING_DAY },
     dates: SAVED_DATES,
     version: 1,
     ...overrides
