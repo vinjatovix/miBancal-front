@@ -1,10 +1,10 @@
-type SharedValue<T> =
-  { readonly isMixed: true } | { readonly isMixed: false; readonly value: T };
+interface SharedText {
+  readonly value: string;
+  readonly isMixed: boolean;
+}
 
-export function sharedValue<T>(values: readonly T[]): SharedValue<T> | null {
-  if (values.length === 0) return null;
-  const [value] = values;
-  return values.every((candidate) => candidate === value)
-    ? { isMixed: false, value }
-    : { isMixed: true };
+export function sharedText(values: readonly (string | null)[]): SharedText {
+  const [first = null] = values;
+  const isMixed = values.some((value) => value !== first);
+  return { value: isMixed ? '' : (first ?? ''), isMixed };
 }

@@ -5,10 +5,12 @@ import type { ResolvedBed } from '../../../../components/beds/layout/utils/layou
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { useToast } from '../../../../shared/toast/useToast';
 import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
+import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { cacheUpdatedCrops } from './cropDetails/cacheUpdatedCrops';
 import { useCropDetailsOfSelection } from './cropDetails/useCropDetailsOfSelection';
 import { useLostCorrections } from './cropDetails/useLostCorrections';
 import { useSelectedCropDetails } from './cropDetails/useSelectedCropDetails';
@@ -74,6 +76,12 @@ export function useLayoutPlantPlacement({
     [queryClient, userId]
   );
 
+  const storeUpdatedCrops = useCallback(
+    (crops: readonly PlantInstanceResponse[]) =>
+      cacheUpdatedCrops(queryClient, userId, crops),
+    [queryClient, userId]
+  );
+
   const correctionState = useCropCorrectionState();
   const settledSelection = settledSelectionOf(interaction.state);
   const serverById = useMemo(
@@ -90,6 +98,7 @@ export function useLayoutPlantPlacement({
   const draft = useLayoutPlantingDraft({
     cropsByBed,
     unplacedByBed,
+    storeUpdatedCrops,
     invalidateBeds,
     bedsById,
     correctionState,
@@ -137,7 +146,8 @@ export function useLayoutPlantPlacement({
     removeCrops: history.removeCrops,
     onAnnounceError: announceError,
     interaction,
-    hold: selectionHold
+    hold: selectionHold,
+    cropDetails
   });
 
   const { palette, brush, holeSowing, sowingDay, selectPalettePlant } =
@@ -201,6 +211,8 @@ export function useLayoutPlantPlacement({
 
   const seedLotCorrection = useSeedLotCorrection({
     effectiveCropsByBed,
+    corrections: effectiveCorrections,
+    serverById,
     replacePendingSeedLot: draft.replacePendingSeedLot
   });
 

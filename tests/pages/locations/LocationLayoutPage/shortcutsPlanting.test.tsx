@@ -17,6 +17,7 @@ import {
   release,
   restoreLayoutPage,
   savePlantingButton,
+  selectPepper,
   showCatalog,
   stubLayoutPage,
   tapAt,
@@ -84,11 +85,6 @@ const SEEDBED = { bedId: GARDEN_IDS.seedbed };
 const FREE_POINT = { x: 90, y: 220 };
 
 type User = Awaited<ReturnType<typeof openInteractionPage>>['user'];
-
-async function selectPepper(user: User): Promise<void> {
-  await user.click(namedButton(TOOL_NAMES.select));
-  await user.click(pepperCrop());
-}
 
 const SELECTION_ACTIONS = waysToTrigger([
   {

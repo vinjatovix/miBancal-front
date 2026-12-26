@@ -24,6 +24,10 @@
   box-sizing: border-box;
 }
 
+.app-text-field__input--multiline {
+  resize: vertical;
+}
+
 .app-text-field__input:disabled {
   color: var(--color-on-disabled);
   background-color: var(--color-disabled-bg);

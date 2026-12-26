@@ -21,7 +21,7 @@ function SowingToolSurface({
   placement,
   viewSurfaces
 }: SowingColumnSurfacesProps): JSX.Element | null {
-  if (surfaces.holeCard) {
+  if (surfaces.holeCard && placement.holeSelection) {
     return (
       <SowingHolePanelContainer
         placement={placement}

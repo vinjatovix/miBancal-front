@@ -35,6 +35,19 @@
   color: var(--color-fg-muted);
 }
 
+.crop-details-card__field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.crop-details-card__field .app-select {
+  width: 100%;
+  min-height: var(--target-min);
+}
+
 .crop-details-card__error {
   margin: 0;
   font: var(--type-body-md);

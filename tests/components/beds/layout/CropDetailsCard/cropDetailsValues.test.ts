@@ -1,29 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import { sharedValue } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsValues';
+import { sharedText } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsValues';
 
-describe('sharedValue', () => {
-  it('returns the value of a single crop', () => {
-    expect(sharedValue(['2026-12-04'])).toEqual({
-      isMixed: false,
-      value: '2026-12-04'
-    });
+describe('sharedText', () => {
+  it.each([
+    ['the day of a single crop', ['2026-12-04'], '2026-12-04'],
+    ['the lot that every crop has', ['lot-1', 'lot-1'], 'lot-1'],
+    ['the variety that every crop has', ['Raf', 'Raf', 'Raf'], 'Raf'],
+    ['an empty text when no crop has notes', [null, null], ''],
+    ['an empty text without crops', [], '']
+  ])('returns %s', (_, values, value) => {
+    expect(sharedText(values)).toEqual({ value, isMixed: false });
   });
 
-  it('returns the value that every crop shares', () => {
-    expect(sharedValue(['2026-12-04', '2026-12-04'])).toEqual({
-      isMixed: false,
-      value: '2026-12-04'
-    });
-  });
-
-  it('reports several values when only the last crop differs', () => {
-    expect(sharedValue(['2026-12-04', '2026-12-04', '2026-12-05'])).toEqual({
-      isMixed: true
-    });
-  });
-
-  it('has no value without crops', () => {
-    expect(sharedValue([])).toBeNull();
+  it.each([
+    ['the last day differs', ['2026-12-04', '2026-12-04', '2026-12-05']],
+    ['only the first crop has a lot', ['lot-1', null]],
+    ['only the last crop has notes', [null, 'Junto al muro']]
+  ])('reports several values when %s', (_, values) => {
+    expect(sharedText(values)).toEqual({ value: '', isMixed: true });
   });
 });

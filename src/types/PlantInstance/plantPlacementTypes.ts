@@ -33,6 +33,8 @@ export interface CropPlacementItem {
   readonly enteredAt?: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
+  readonly notes?: string;
 }
 
 export interface NewCrop extends CropPlacementItem {
@@ -63,6 +65,7 @@ export interface LayoutCreateInput {
   readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
 }
 
 export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;

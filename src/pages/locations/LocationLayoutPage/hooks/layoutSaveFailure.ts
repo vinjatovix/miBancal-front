@@ -7,13 +7,13 @@ import {
 } from '../../../../shared/errors/spatialConflict';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type { CorrectedField } from './layoutPlantingDraftCorrections';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 import {
   findRejectedCropData,
   itemIdAt,
   rejectedItemIds,
-  type FindCropName
+  type FindCropName,
+  type RejectedField
 } from './rejectedCropData';
 
 export interface SaveConflictMark {
@@ -57,7 +57,7 @@ export type LayoutSaveResult =
   | {
       readonly kind: typeof LAYOUT_SAVE_RESULTS.cropDataRejected;
       readonly cropName: string;
-      readonly field: CorrectedField;
+      readonly field: RejectedField;
     }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.error };
 
@@ -70,6 +70,7 @@ export type LayoutSaveFailure = Exclude<
 >;
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
+type SeedLotsByCrop = ReadonlyMap<string, string>;
 type RemovalsByBed = ReadonlyMap<string, readonly CropRemovalItem[]>;
 
 const PAYLOAD_TOO_LARGE_STATUS = 413;
@@ -99,12 +100,13 @@ export function findCrop(
 function extractRejectedLotIds(
   errors: Record<string, string> | undefined,
   itemIds: readonly string[],
-  cropsByBed: CropsByBed
+  cropsByBed: CropsByBed,
+  correctedLots: SeedLotsByCrop
 ): readonly string[] {
   const rejected = new Set<string>();
   for (const id of rejectedItemIds(errors, itemIds, 'seedLotId')) {
-    const crop = findCrop(cropsByBed, id);
-    if (crop?.seedLotId) rejected.add(crop.seedLotId);
+    const lotId = correctedLots.get(id) ?? findCrop(cropsByBed, id)?.seedLotId;
+    if (lotId) rejected.add(lotId);
   }
   return Array.from(rejected);
 }
@@ -134,12 +136,14 @@ function classifyBadRequest(
   itemIds: readonly string[],
   cropsByBed: CropsByBed,
   removalsByBed: RemovalsByBed,
-  findCropName: FindCropName
+  findCropName: FindCropName,
+  correctedLots: SeedLotsByCrop
 ): LayoutSaveFailure {
   const rejectedLotIds = extractRejectedLotIds(
     apiError.errors,
     itemIds,
-    cropsByBed
+    cropsByBed,
+    correctedLots
   );
   if (rejectedLotIds.length > 0) {
     return { kind: LAYOUT_SAVE_RESULTS.seedLotRejected, rejectedLotIds };
@@ -205,7 +209,8 @@ export function classifyLayoutSaveError(
   error: unknown,
   effectiveCropsByBed: CropsByBed,
   removalsByBed: RemovalsByBed,
-  findCropName: FindCropName
+  findCropName: FindCropName,
+  correctedLots: SeedLotsByCrop = new Map()
 ): LayoutSaveFailure {
   const { cause, itemIds } = unwrap(error);
   if (cause instanceof PreconditionFailedError) {
@@ -224,7 +229,8 @@ export function classifyLayoutSaveError(
       itemIds,
       effectiveCropsByBed,
       removalsByBed,
-      findCropName
+      findCropName,
+      correctedLots
     );
   }
   return { kind: LAYOUT_SAVE_RESULTS.error };

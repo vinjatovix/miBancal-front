@@ -82,7 +82,9 @@ function groupCreations(
         : DEFAULT_CREATION_STATUS,
       sownAt: crop.sownAt,
       ...(crop.holeId && { holeId: crop.holeId }),
-      ...(crop.seedLotId && { seedLotId: crop.seedLotId })
+      ...(crop.seedLotId && { seedLotId: crop.seedLotId }),
+      ...(crop.variety && { variety: crop.variety }),
+      ...(crop.notes && { notes: crop.notes })
     });
   }
   return creationsByBed;

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import type { BedType } from '../../../../types/Bed/Bed';
+import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { runLayoutDraftSave } from './layoutDraftSave';
 import {
@@ -30,6 +31,9 @@ import { usePlantingDraftState } from './usePlantingDraftState';
 export interface UseLayoutPlantingDraftParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly unplacedByBed?: UnplacedByBed;
+  readonly storeUpdatedCrops?: (
+    crops: readonly PlantInstanceResponse[]
+  ) => void;
   readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
   readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
   readonly correctionState?: CropCorrectionState;
@@ -38,10 +42,12 @@ export interface UseLayoutPlantingDraftParams {
 
 const NO_UNPLACED: UnplacedByBed = new Map();
 const NO_DETAILS: CropDetailsById = new Map();
+const WITHOUT_DETAILS_CACHE = (): void => undefined;
 
 export function useLayoutPlantingDraft({
   cropsByBed,
   unplacedByBed = NO_UNPLACED,
+  storeUpdatedCrops = WITHOUT_DETAILS_CACHE,
   invalidateBeds,
   bedsById,
   correctionState: sharedCorrectionState,
@@ -125,6 +131,7 @@ export function useLayoutPlantingDraft({
         ),
         {
           effectiveCropsByBed,
+          storeUpdatedCrops,
           invalidateBeds,
           onSaved: discardChanges,
           onFailed: dropPersisted,
@@ -148,6 +155,7 @@ export function useLayoutPlantingDraft({
     effectiveCropsByBed,
     discardChanges,
     dropPersisted,
+    storeUpdatedCrops,
     invalidateBeds
   ]);
 

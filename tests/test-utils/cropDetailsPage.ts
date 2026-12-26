@@ -81,7 +81,8 @@ export const SAVED_SEEDS: readonly PlantInstanceResponse[] = HOLE_SEEDS.map(
 export type GardenServer = Map<string, PlantInstanceResponse>;
 
 function toLayoutCrop(instance: PlantInstanceResponse): LayoutCrop {
-  const { id, plantId, position, growthStatus, version, holeId } = instance;
+  const { id, plantId, position, growthStatus, version } = instance;
+  const { holeId, seedLotId } = instance;
   return {
     id,
     plantId,
@@ -89,7 +90,8 @@ function toLayoutCrop(instance: PlantInstanceResponse): LayoutCrop {
     version,
     enteredAt: cropEnteredAt(instance),
     ...(position && { position }),
-    ...(holeId && { holeId })
+    ...(holeId && { holeId }),
+    ...(seedLotId && { seedLotId })
   };
 }
 
@@ -111,16 +113,20 @@ function gardenOf(server: GardenServer) {
 
 function updated(
   server: GardenServer,
-  { id, version, sownAt, position }: BatchUpdatePlantInstanceItem
+  { version, seedLotId, variety, notes, ...rest }: BatchUpdatePlantInstanceItem
 ): PlantInstanceResponse {
+  const saved = server.get(rest.id) ?? SAVED_TOMATO;
+  const keep = (next: string | null | undefined, current?: string) =>
+    next === undefined ? current : (next ?? undefined);
   const next = {
-    ...SAVED_TOMATO,
-    ...server.get(id),
-    ...(sownAt && { sownAt }),
-    ...(position && { position }),
+    ...saved,
+    ...rest,
+    seedLotId: keep(seedLotId, saved.seedLotId),
+    variety: keep(variety, saved.variety),
+    notes: keep(notes, saved.notes),
     version: version + 1
   };
-  server.set(id, next);
+  server.set(rest.id, next);
   return next;
 }
 

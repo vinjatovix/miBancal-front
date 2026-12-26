@@ -14,6 +14,7 @@ import type {
   CropPlacementItem,
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { SelectedCropDetails } from './cropDetails/selectedCropDetails';
 import { restingState } from './interaction/layoutInteractionReducer';
 import {
   useSharedInteraction,
@@ -54,6 +55,7 @@ export interface UseLayoutMarqueeSelectionParams {
   readonly onAnnounceError: (message: string) => void;
   readonly interaction?: LayoutInteraction;
   readonly hold?: SelectionHold;
+  readonly cropDetails?: SelectedCropDetails;
 }
 
 export function useLayoutMarqueeSelection({
@@ -68,7 +70,8 @@ export function useLayoutMarqueeSelection({
   removeCrops,
   onAnnounceError,
   interaction: sharedInteraction,
-  hold
+  hold,
+  cropDetails
 }: UseLayoutMarqueeSelectionParams) {
   const interaction = useSharedInteraction(sharedInteraction, SELECTING);
   const { selectedCropIds, setSelectedCropIds } =
@@ -193,7 +196,8 @@ export function useLayoutMarqueeSelection({
     activeCrops,
     beds,
     cropsByBed,
-    addCrops
+    addCrops,
+    cropDetails
   });
 
   return {

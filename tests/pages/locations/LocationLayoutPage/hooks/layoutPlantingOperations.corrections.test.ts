@@ -37,22 +37,20 @@ describe('batchUpdateCrops with corrections', () => {
     });
   });
 
-  it('returns the new version of each crop', async () => {
-    const versions = await batchUpdateCrops([
+  it('returns the updated crops', async () => {
+    const updated = await batchUpdateCrops([
       { id: 'a', version: 3, sownAt: '2026-12-04' },
       { id: 'b', version: 8, sownAt: '2026-12-04' }
     ]);
 
-    expect(versions).toEqual(
-      new Map([
-        ['a', 4],
-        ['b', 9]
-      ])
-    );
+    expect(updated).toEqual([
+      expect.objectContaining({ id: 'a', version: 4 }),
+      expect.objectContaining({ id: 'b', version: 9 })
+    ]);
   });
 
   it('sends nothing without updates', async () => {
-    expect((await batchUpdateCrops([])).size).toBe(0);
+    expect(await batchUpdateCrops([])).toEqual([]);
     expect(mockedUpdate).not.toHaveBeenCalled();
   });
 });

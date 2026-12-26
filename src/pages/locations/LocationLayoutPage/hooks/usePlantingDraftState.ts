@@ -13,6 +13,7 @@ import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
 import {
   applyCorrections,
   applyCreatedCorrections,
+  replaceCorrectedSeedLot,
   withoutCorrections,
   type CorrectionSide,
   type CropCorrectionTransition
@@ -212,8 +213,9 @@ export function usePlantingDraftState({
           };
         })
       );
+      setCorrections((prev) => replaceCorrectedSeedLot(prev, oldId, newId));
     },
-    []
+    [setCorrections]
   );
 
   return {

@@ -5,6 +5,7 @@ import {
   type BrushPatternType,
   type PlantingToolMode
 } from '../../../../types/PlantInstance/brushSelectionTypes';
+import { duplicateBlockReason } from './cropDetails/duplicateBlockReason';
 import { isPatternLocked } from './interaction/interactionView';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
@@ -56,7 +57,8 @@ export function selectionCommands(
     ),
     [IDS.duplicateCrops]: command(
       () => placement.duplicateSelectedCrops(),
-      isBarBlocked
+      isBarBlocked ||
+        duplicateBlockReason(placement.cropDetails.status) !== undefined
     ),
     [IDS.deleteCrops]: command(
       () => placement.deleteSelectedCrops(),

@@ -204,6 +204,15 @@ export function pepperCrop(): HTMLElement {
   return namedButton(/^Pimiento/);
 }
 
+export async function selectPepper(user: User): Promise<void> {
+  await user.click(namedButton(TOOL_NAMES.select));
+  await user.click(pepperCrop());
+  await waitFor(() => {
+    const isLoading = namedButton(/^Duplicar/).hasAttribute('aria-disabled');
+    if (isLoading) throw new Error('The crop data is loading');
+  });
+}
+
 export function associationLine(): HTMLElement {
   return namedButton(/^Asociación simbiótica/);
 }

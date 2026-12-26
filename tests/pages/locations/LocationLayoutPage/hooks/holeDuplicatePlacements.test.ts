@@ -79,6 +79,34 @@ describe('computeHoleDuplicates', () => {
     expect(placements[0].position).not.toEqual(seed1.position);
   });
 
+  it('copies the lot and the variety of each seed but not the notes', () => {
+    const texts = [
+      { variety: 'Raf', seedLotId: SEED_LOT_ID, notes: 'Primera' },
+      { variety: 'Rosa', seedLotId: 'lot-2', notes: 'Segunda' },
+      {}
+    ];
+    const seeds = texts.map((seed, index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        position: { x: 50 + index * 0.2, y: 50 },
+        ...seed
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(
+      placements.map(({ variety, seedLotId }) => [variety, seedLotId])
+    ).toEqual([
+      ['Raf', SEED_LOT_ID],
+      ['Rosa', 'lot-2'],
+      [undefined, undefined]
+    ]);
+    expect(placements.some((placement) => 'notes' in placement)).toBe(false);
+  });
+
   it('creates no placements when there is no room inside the bed', () => {
     const crowdedSeedbed: PlantingBed = {
       ...SEEDBED,

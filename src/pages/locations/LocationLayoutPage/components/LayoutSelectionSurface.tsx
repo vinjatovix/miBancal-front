@@ -8,6 +8,7 @@ import {
   type SelectionReminderBlock
 } from '../hooks/selectionReminderPlan';
 import { transplantBlockReason } from '../hooks/transplantBlockReason';
+import { duplicateBlockReason } from '../hooks/cropDetails/duplicateBlockReason';
 import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
@@ -67,6 +68,9 @@ export default function LayoutSelectionSurface({
         <LayoutSelectionActionBar
           count={placement.selectedCropCount}
           onDuplicate={() => placement.duplicateSelectedCrops()}
+          duplicateBlockedReason={duplicateBlockReason(
+            placement.cropDetails.status
+          )}
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
           disabled={placement.isSaving || locked}

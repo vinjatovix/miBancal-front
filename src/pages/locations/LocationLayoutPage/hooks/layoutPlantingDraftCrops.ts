@@ -23,6 +23,7 @@ export function buildNewCrops(
     isNew: true,
     sownAt: input.sownAt,
     ...(input.holeId && { holeId: input.holeId }),
-    ...(input.seedLotId && { seedLotId: input.seedLotId })
+    ...(input.seedLotId && { seedLotId: input.seedLotId }),
+    ...(input.variety && { variety: input.variety })
   }));
 }

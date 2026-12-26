@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { batchUpdateCrops } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
+import {
+  batchCreateCrops,
+  batchUpdateCrops
+} from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { buildPlantInstance } from '../fixtures/plantInstances/buildPlantInstance';
+import {
+  SEED_LOT_ID,
+  SEED_LOT_PLANT_ID
+} from '../fixtures/seedLots/buildSeedLot';
 import {
   lastRequest,
   requestBodyOf,
@@ -10,9 +17,10 @@ import {
 import { validateRequest, validateSchema } from './openApiContract';
 
 const CROP_ID = '00000000-0000-4000-8000-000000000001';
+const BED_ID = '00000000-0000-4000-8000-000000000002';
 const CORRECTED_DAY = '2026-12-04';
 
-describe('contract: corrected sowing day of a saved crop', () => {
+describe('contract: corrected data of a saved crop', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -34,6 +42,45 @@ describe('contract: corrected sowing day of a saved crop', () => {
     expect(validateSchema('BatchUpdatePlantInstancesRequest', body)).toEqual(
       []
     );
+  });
+
+  it.each([
+    [{ variety: 'Raf', notes: 'Junto al muro', seedLotId: SEED_LOT_ID }],
+    [{ variety: null, notes: null, seedLotId: null }]
+  ])('sends only the variety, the notes and the lot: %o', async (changes) => {
+    const fetchMock = stubFetchOk([]);
+
+    await batchUpdateCrops([{ id: CROP_ID, version: 3, ...changes }]);
+
+    const body = requestBodyOf(fetchMock, 'PATCH');
+    expect(body).toEqual({ items: [{ id: CROP_ID, version: 3, ...changes }] });
+    expect(validateSchema('BatchUpdatePlantInstancesRequest', body)).toEqual(
+      []
+    );
+  });
+
+  it('sends the variety and the notes of a new crop', async () => {
+    const fetchMock = stubFetchOk([]);
+
+    await batchCreateCrops(BED_ID, [
+      {
+        id: CROP_ID,
+        plantId: SEED_LOT_PLANT_ID,
+        position: { x: 10, y: 20 },
+        growthStatus: 'planted',
+        sownAt: CORRECTED_DAY,
+        variety: 'Raf',
+        notes: 'Junto al muro'
+      }
+    ]);
+
+    const request = lastRequest(fetchMock);
+    const body = requestBodyOf(fetchMock, 'POST');
+    expect(validateRequest('post', request.url)).toEqual([]);
+    expect(body).toMatchObject({
+      items: [{ variety: 'Raf', notes: 'Junto al muro' }]
+    });
+    expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
   });
 
   it('accepts a crop that has sprouted', () => {

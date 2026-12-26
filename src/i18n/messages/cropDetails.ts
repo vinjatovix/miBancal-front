@@ -30,6 +30,34 @@ export const cropDetailsMessages = {
       planned: 'Siembra prevista para el {day}',
       required: 'Elige el día de siembra'
     },
+    variety: {
+      label: 'Variedad',
+      too_long: 'La variedad admite 100 caracteres como máximo'
+    },
+    notes: {
+      label: 'Notas',
+      too_long: 'Las notas admiten 1000 caracteres como máximo'
+    },
+    eraseAll: {
+      action: 'Borrar en todos',
+      label: 'Borrar en todos: {field}',
+      cancel: 'Cancelar',
+      cancel_label: 'Cancelar el borrado en todos: {field}',
+      pending: 'Se borrará en todos al aplicar',
+      announced: '{field}: se borrará en todos al aplicar',
+      cancelled: '{field}: varios valores'
+    },
+    lot: {
+      label: 'Lote de semillas',
+      none: 'Sin lote',
+      blocked_plants: 'Elige cultivos de la misma planta para cambiar el lote',
+      blocked_seedling: 'Un plantón de vivero no lleva lote de semillas'
+    },
+    duplicate: {
+      loading: 'Espera a que carguen los datos del cultivo',
+      without_variety:
+        'Las copias no llevan variedad: no se han podido cargar los datos del cultivo.'
+    },
     lost: {
       message:
         'Se ha descartado tu corrección porque el dato cambió en otro sitio. {items}',
@@ -37,7 +65,11 @@ export const cropDetailsMessages = {
     },
     rejected: {
       sownAt:
-        'El servidor no acepta el día de siembra de {name}. Corrígelo y vuelve a guardar.'
+        'El servidor no acepta el día de siembra de {name}. Corrígelo y vuelve a guardar.',
+      variety:
+        'El servidor no acepta la variedad de {name}. Corrígela y vuelve a guardar.',
+      notes:
+        'El servidor no acepta las notas de {name}. Corrígelas y vuelve a guardar.'
     }
   }
 } as const;

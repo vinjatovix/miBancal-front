@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   isSeedLotExpired,
   orderSeedLotsForSowing,
-  seedLotLabel
+  seedLotLabel,
+  seedLotOptionLabel
 } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
@@ -107,6 +108,17 @@ describe('seedLotLabel', () => {
     const label = seedLotLabel(lot);
 
     expect(label).toBe('Comprado · 2026 · Vivero del barrio · 2028-12-31');
+  });
+});
+
+describe('seedLotOptionLabel', () => {
+  it.each([
+    ['2026-12-25', 'Raf · 2026 · Vivero del barrio · 2026-12-25'],
+    ['2026-12-24', 'Raf · 2026 · Vivero del barrio · 2026-12-24 (Caducado)']
+  ])('marks a lot of %s only once it has expired', (expiresAt, label) => {
+    const lot = buildSeedLot({ variety: 'Raf', expiresAt });
+
+    expect(seedLotOptionLabel(lot, '2026-12-25')).toBe(label);
   });
 });
 

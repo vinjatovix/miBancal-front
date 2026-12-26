@@ -91,11 +91,20 @@ describe('useCropDetailsForm', () => {
       {
         cropId: 'a',
         cropName: 'Tomate',
-        values: { sownAt: SAVED_DAY },
+        values: {
+          sownAt: SAVED_DAY,
+          seedLotId: null,
+          variety: null,
+          notes: null
+        },
+        changedElsewhere: [],
         dates: { sownAt: SAVED_DAY, plantedAt: null, lastTransplantAt: null },
         version: 2
       },
-      expect.objectContaining({ cropId: 'b', values: { sownAt: TODAY } })
+      expect.objectContaining({
+        cropId: 'b',
+        values: expect.objectContaining({ sownAt: TODAY })
+      })
     ]);
     expect(result.current.hasUnapplied).toBe(false);
   });

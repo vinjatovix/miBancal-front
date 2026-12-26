@@ -113,7 +113,8 @@ export function computeDuplicatePlacements(
       vitalRadius: crop.vitalRadius,
       position,
       sownAt: today,
-      ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
+      ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {}),
+      ...(crop.variety && { variety: crop.variety })
     });
   }
 

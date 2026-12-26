@@ -9,8 +9,13 @@ import CropDayField from '../CropDayField/CropDayField';
 import { cropCountText } from './cropCountText';
 import {
   CROP_DETAILS_STATUSES,
-  type CropDetailsStatus
+  type CropDetailsStatus,
+  type CropFieldControl,
+  type CropTextControl
 } from './cropDetailsTypes';
+import CropSeedLotField, { type CropSeedLotControl } from './CropSeedLotField';
+import CropTextFields from './CropTextFields';
+import { useErrorFocus } from './useErrorFocus';
 
 import './cropDetailsCard.css';
 
@@ -19,12 +24,10 @@ export interface CropDetailsCardProps {
   readonly status: CropDetailsStatus;
   readonly error: unknown;
   readonly onRetry: () => void;
-  readonly sowingDay: {
-    readonly value: string;
-    readonly isMixed: boolean;
-    readonly error: { readonly message: string } | undefined;
-    readonly onChange: (day: string) => void;
-  };
+  readonly sowingDay: CropFieldControl;
+  readonly seedLot: CropSeedLotControl;
+  readonly variety: CropTextControl;
+  readonly notes: CropTextControl;
   readonly today: string;
   readonly isSaving: boolean;
   readonly canApply: boolean;
@@ -34,24 +37,31 @@ export interface CropDetailsCardProps {
 
 interface FieldsProps extends Pick<
   CropDetailsCardProps,
-  'sowingDay' | 'today' | 'isSaving' | 'canApply' | 'onApply'
+  | 'sowingDay'
+  | 'seedLot'
+  | 'variety'
+  | 'notes'
+  | 'today'
+  | 'isSaving'
+  | 'canApply'
+  | 'onApply'
 > {
   readonly isLoading: boolean;
 }
 
 function CropDetailsFields({
   sowingDay,
+  seedLot,
+  variety,
+  notes,
   today,
   isSaving,
   isLoading,
   canApply,
   onApply
 }: FieldsProps): JSX.Element {
-  const dayRef = useRef<HTMLInputElement>(null);
   const { value, isMixed, error, onChange } = sowingDay;
-  useEffect(() => {
-    if (error) dayRef.current?.focus();
-  }, [error]);
+  const dayRef = useErrorFocus<HTMLInputElement>(error);
 
   const lockReason = lockReasonOf(isSaving, isLoading);
   const isLocked = lockReason !== undefined;
@@ -70,6 +80,12 @@ function CropDetailsFields({
         disabled={isLocked}
         onChange={onChange}
       />
+      <CropSeedLotField
+        seedLot={seedLot}
+        today={today}
+        lockReason={lockReason}
+      />
+      <CropTextFields variety={variety} notes={notes} lockReason={lockReason} />
       {isLoading && <Spinner labelKey="cropDetails.loading" />}
       <Button
         variant="primary"
