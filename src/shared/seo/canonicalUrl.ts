@@ -8,7 +8,11 @@ function withoutTrailingSlashes(pathname: string): string {
   return pathname.slice(0, end);
 }
 
+export function toAbsoluteUrl(path: string): string {
+  return `${CANONICAL_ORIGIN}${path}`;
+}
+
 export function toCanonicalUrl(pathname: string): string {
   const path = withoutTrailingSlashes(pathname.toLowerCase());
-  return `${CANONICAL_ORIGIN}${path || '/'}`;
+  return toAbsoluteUrl(path || '/');
 }

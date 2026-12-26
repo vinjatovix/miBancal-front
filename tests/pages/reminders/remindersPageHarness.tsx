@@ -1,8 +1,6 @@
-import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-import '../../../src/i18n/messages/reminders';
-import RemindersPage from '../../../src/pages/reminders/RemindersPage';
+import type { JournalLayout } from '../../../src/pages/journal/utils/journalRegion';
 import { getAnomalySummariesBySlugs } from '../../../src/services/anomalies.service';
 import { getBedList } from '../../../src/services/beds.service';
 import { getPlantsByIds } from '../../../src/services/plants.service';
@@ -23,9 +21,10 @@ import {
   buildGardenBed,
   TOMATO_PLANT_ID
 } from '../../fixtures/reminders/buildGardenBed';
-import { renderWithProviders } from '../../test-utils/renderWithProviders';
-import LocationProbe from './LocationProbe';
-import type { RouterProbe } from './reminderHookHarness';
+import {
+  renderJournalPage,
+  setUpLogServices
+} from '../journal/journalPageHarness';
 
 export const PAGE_TODAY = '2026-12-09';
 
@@ -52,6 +51,7 @@ export function setUpRemindersPage(): void {
     new Map([[TOMATO_PLANT_ID, buildPlantLayoutInfo({ id: TOMATO_PLANT_ID })]])
   );
   pageMocks.getAnomalySummariesBySlugs.mockResolvedValue([]);
+  setUpLogServices();
 }
 
 export function tearDownRemindersPage(): void {
@@ -59,19 +59,9 @@ export function tearDownRemindersPage(): void {
   clearStoredToken();
 }
 
-export function renderRemindersPage(route = '/reminders') {
-  const probe: RouterProbe = { search: '', navigationType: undefined };
-  const view = renderWithProviders(
-    <>
-      <RemindersPage />
-      <LocationProbe
-        onLocation={(search, navigationType) => {
-          probe.search = search;
-          probe.navigationType = navigationType;
-        }}
-      />
-    </>,
-    { route, path: '/reminders' }
-  );
-  return { ...view, probe, user: userEvent.setup() };
+export function renderRemindersPage(
+  route = '/journal?tab=agenda',
+  layout: JournalLayout = 'tabs'
+) {
+  return renderJournalPage(route, { layout });
 }

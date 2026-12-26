@@ -1,0 +1,150 @@
+import { screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getAnomalyOutlook } from '../../../../src/services/locations.service';
+import {
+  MODE_NAMES,
+  namedButton,
+  openInteractionPage,
+  pepperCrop,
+  restoreLayoutPage,
+  savePlantingButton,
+  stubLayoutPage,
+  TOOL_NAMES
+} from '../../../test-utils/layoutInteractionPage';
+import {
+  isDialogOpen,
+  planMarkup,
+  pressKey
+} from '../../../test-utils/layoutOutcome';
+
+vi.mock('../../../../src/services/locations.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return {
+    ...mocks.buildLocationsServiceMock(),
+    getAnomalyOutlook: vi.fn(),
+    getLocationForEdit: vi.fn()
+  };
+});
+
+vi.mock('../../../../src/services/beds.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildBedsServiceMock();
+});
+
+vi.mock('../../../../src/services/plants.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildPlantsServiceMock();
+});
+
+vi.mock(
+  '../../../../src/services/plantInstances.service',
+  async (importOriginal) => {
+    const mocks = await import('../../../test-utils/layoutServiceMocks');
+    return {
+      ...(await importOriginal<object>()),
+      ...mocks.buildPlantInstancesServiceMock()
+    };
+  }
+);
+
+vi.mock('../../../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn()
+}));
+
+vi.mock('../../../../src/services/seedLots.service', () => ({
+  getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
+}));
+
+beforeEach(stubLayoutPage);
+
+afterEach(restoreLayoutPage);
+
+vi.mock('../../../../src/services/weather.service', () => ({
+  getWeatherForecast: vi.fn(() => new Promise(() => undefined)),
+  getWeatherHistory: vi.fn(() => new Promise(() => undefined))
+}));
+
+beforeEach(() => {
+  vi.mocked(getAnomalyOutlook).mockReturnValue(new Promise(() => undefined));
+});
+
+const OUTLOOK_TAB = 'Plagas y enfermedades';
+const POSITION = { mode: MODE_NAMES.position };
+
+describe('LocationLayoutPage - when the shortcuts apply', () => {
+  it('shows the pests of the selected bed on P while reading', async () => {
+    await openInteractionPage({ mode: MODE_NAMES.read });
+
+    pressKey('p');
+
+    expect(
+      await screen.findByRole('tab', { name: OUTLOOK_TAB, selected: true })
+    ).toBeVisible();
+  });
+
+  it.each(['Clima', OUTLOOK_TAB])(
+    'deletes nothing on Delete in the %s tab',
+    async (tab) => {
+      const { user } = await openInteractionPage(POSITION);
+      await user.click(screen.getByRole('tab', { name: tab }));
+
+      expect(pressKey('Delete')).toBe(true);
+
+      expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+      await user.click(screen.getByRole('tab', { name: 'Plano' }));
+      pressKey('Delete');
+      await waitFor(() =>
+        expect(isDialogOpen(/^¿Eliminar el bancal\?.*Suelo/)).toBe(true)
+      );
+    }
+  );
+
+  it('leaves the letters to a focused field', async () => {
+    const { user } = await openInteractionPage();
+    await user.click(namedButton(TOOL_NAMES.select));
+    await user.click(pepperCrop());
+    const before = planMarkup();
+    const search = screen.getByRole('searchbox');
+
+    await user.type(search, 'dbvtr1');
+    pressKey('Delete', {}, search);
+
+    expect(search).toHaveValue('dbvtr1');
+    expect(planMarkup()).toBe(before);
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(savePlantingButton()).toBeDisabled();
+  });
+
+  it('ignores the letters behind a modal dialog', async () => {
+    const { user } = await openInteractionPage(POSITION);
+    await user.click(namedButton('Atajos de teclado'));
+    const before = planMarkup();
+
+    ['r', 'u', '1', 'Delete'].forEach((key) =>
+      expect(pressKey(key)).toBe(true)
+    );
+
+    expect(planMarkup()).toBe(before);
+    expect(
+      screen.getByRole('radio', { name: MODE_NAMES.position })
+    ).toBeChecked();
+  });
+
+  it.each(Object.values(MODE_NAMES))(
+    'leaves reload, search and tab keys to the browser in %s',
+    async (mode) => {
+      await openInteractionPage({ mode });
+
+      ['r', 'f', '1'].forEach((key) => {
+        expect(pressKey(key, { ctrlKey: true })).toBe(true);
+        expect(pressKey(key, { metaKey: true })).toBe(true);
+      });
+
+      expect(screen.getByRole('radio', { name: mode })).toBeChecked();
+    }
+  );
+});

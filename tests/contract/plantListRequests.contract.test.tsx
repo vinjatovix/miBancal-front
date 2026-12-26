@@ -1,7 +1,11 @@
 import { screen } from '@testing-library/react';
 
 import PlantList from '../../src/pages/plants/PlantList';
-import { getPlantsByIds } from '../../src/services/plants.service';
+import {
+  getPlantsByIds,
+  getPlantSummariesByIds,
+  searchPlants
+} from '../../src/services/plants.service';
 
 import { buildFamilyPlantItem } from '../fixtures/plants/buildFamilyPlantItem';
 import {
@@ -17,6 +21,7 @@ import {
   validateRequest,
   validateSchema
 } from './openApiContract';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
 vi.mock('../../src/services/families.service', () => ({
   getFamilyList: vi.fn(() => Promise.resolve([]))
@@ -40,9 +45,7 @@ function expected(query: string): string {
   return `${API_URL}/api/v1/plants?${query}&${LIST_FIELDS}`;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('plant list requests conform to contract', () => {
   it.each([
@@ -272,5 +275,31 @@ describe('plant layout data read by ids', () => {
     expect(validateSchema('PaginationResponse', response.pagination)).toEqual(
       []
     );
+  });
+});
+
+describe('cultivation log plant requests', () => {
+  it.each([
+    [
+      'names and status by id',
+      'fields[plants]=identity,status',
+      () => getPlantSummariesByIds([UUID])
+    ],
+    [
+      'the species search',
+      'fields[plants]=identity,image,status',
+      () => searchPlants('tomate')
+    ]
+  ])('conform to contract for %s', async (_label, fields, call) => {
+    const fetchMock = stubFetchOk(buildPlantLayoutListResponse([]));
+
+    await call();
+
+    const { url } = lastRequest(fetchMock);
+    expect(url).toContain(fields);
+    expect(validateRequest('get', url)).toEqual([]);
+    await expect(
+      assertContractRequest({ url, method: 'GET', strictParameters: true })
+    ).resolves.toBeUndefined();
   });
 });

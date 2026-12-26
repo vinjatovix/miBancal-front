@@ -14,7 +14,11 @@ import type {
   CropPlacementItem,
   CropRemoval
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { omitKeys } from '../../../../fixtures/omitKeys';
+import {
+  buildCropPlacementItem,
+  buildLayoutCreateInput
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
@@ -65,13 +69,11 @@ describe('useLayoutPlantingHistory', () => {
     const { result, draft } = setup();
     act(() =>
       result.current.addCrops([
-        {
+        buildLayoutCreateInput({
           bedId: BED_ID,
           plantId: 'plant-1',
-          commonName: 'Lechuga',
-          vitalRadius: 20,
           position: { x: 10, y: 10 }
-        }
+        })
       ])
     );
     expect(draft.addCrops).toHaveBeenCalledTimes(1);
@@ -84,8 +86,12 @@ describe('useLayoutPlantingHistory', () => {
 
   it('tracks a move and undoes it back to the original position', () => {
     const { result, draft } = setup();
-    act(() => result.current.moveCrop('crop-1', { x: 70, y: 70 }));
-    expect(draft.moveCrop).toHaveBeenLastCalledWith('crop-1', { x: 70, y: 70 });
+    act(() =>
+      result.current.moveCrops([{ id: 'crop-1', position: { x: 70, y: 70 } }])
+    );
+    expect(draft.moveCrops).toHaveBeenLastCalledWith([
+      { id: 'crop-1', position: { x: 70, y: 70 } }
+    ]);
 
     act(() => result.current.undo());
     expect(draft.moveCrop).toHaveBeenLastCalledWith('crop-1', { x: 50, y: 50 });
@@ -93,7 +99,9 @@ describe('useLayoutPlantingHistory', () => {
 
   it('does not record a move that keeps the same position', () => {
     const { result } = setup();
-    act(() => result.current.moveCrop('crop-1', { x: 50, y: 50 }));
+    act(() =>
+      result.current.moveCrops([{ id: 'crop-1', position: { x: 50, y: 50 } }])
+    );
     expect(result.current.canUndo).toBe(false);
   });
 
@@ -223,13 +231,13 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     const { result } = setupWithRealDraft();
 
     act(() =>
-      result.current.history.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      })
+      result.current.history.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      )
     );
     expect(
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)
@@ -247,7 +255,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
   it('restores the original position of a moved crop when undone', () => {
     const { result } = setupWithRealDraft();
 
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     expect(
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)[0].position
     ).toEqual({ x: 70, y: 70 });
@@ -281,7 +293,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
   it('brings back a moved and removed crop at its moved position when undone', () => {
     const { result } = setupWithRealDraft();
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     act(() => result.current.history.removeCrops(['crop-1']));
 
     act(() => result.current.history.undo());
@@ -340,7 +356,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)[0];
 
     act(() => result.current.history.changeCropsStatus(['crop-1'], 'growing'));
-    act(() => result.current.history.moveCrop('crop-1', { x: 70, y: 70 }));
+    act(() =>
+      result.current.history.moveCrops([
+        { id: 'crop-1', position: { x: 70, y: 70 } }
+      ])
+    );
     act(() => result.current.history.changeCropsStatus(['crop-1'], 'seeded'));
     expect(result.current.draft.pendingCount).toBe(2);
 
@@ -403,17 +423,19 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
   });
 
   describe('retiring crops at the end of their cycle', () => {
-    const NEW_CROP_INPUT = {
+    const NEW_CROP_INPUT = buildLayoutCreateInput({
       bedId: BED_ID,
       plantId: 'plant-9',
-      commonName: 'Lechuga',
-      vitalRadius: 10,
       position: { x: 150, y: 150 }
-    };
+    });
 
     it('undoes a mixed retirement in one step, bringing back saved and new crops', () => {
       const { result } = setupWithRealDraft([serverCrop, secondServerCrop]);
-      act(() => result.current.history.moveCrop('crop-1', { x: 60, y: 60 }));
+      act(() =>
+        result.current.history.moveCrops([
+          { id: 'crop-1', position: { x: 60, y: 60 } }
+        ])
+      );
       act(() =>
         result.current.history.changeCropsStatus(['crop-2'], 'harvested')
       );
@@ -440,8 +462,9 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
         result.current.draft.effectiveCropsByBed,
         BED_ID
       );
-      expect(restored.map((crop) => crop.id).sort()).toEqual(
-        ['crop-1', 'crop-2', newId].sort()
+      expect(restored).toHaveLength(3);
+      expect(new Set(restored.map((crop) => crop.id))).toEqual(
+        new Set(['crop-1', 'crop-2', newId])
       );
       expect(restored.find((crop) => crop.id === 'crop-1')?.position).toEqual({
         x: 60,
@@ -525,5 +548,67 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
 
       expect(placeOnRetiredSpot().hasCollision).toBe(false);
     });
+  });
+});
+
+describe('useLayoutPlantingHistory with unplaced crops', () => {
+  const unplaced = omitKeys(
+    buildCropPlacementItem({
+      id: 'u1',
+      bedId: BED_ID,
+      growthStatus: 'growing'
+    }),
+    ['position']
+  );
+
+  function setupUnplaced() {
+    const invalidateBeds = vi.fn(async () => {});
+    const cropsByBed = new Map([[BED_ID, [] as CropPlacementItem[]]]);
+    const unplacedByBed = new Map([[BED_ID, [unplaced]]]);
+    return renderHook(() => {
+      const draft = useLayoutPlantingDraft({
+        cropsByBed,
+        unplacedByBed,
+        invalidateBeds
+      });
+      const history = useLayoutPlantingHistory(
+        draft,
+        draft.effectiveCropsByBed,
+        draft.effectiveUnplacedByBed
+      );
+      return { draft, history };
+    });
+  }
+
+  it('removes an unplaced crop and stacks the removal', () => {
+    const { result } = setupUnplaced();
+
+    act(() => result.current.history.removeCrops(['u1']));
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([]);
+    expect(result.current.history.canUndo).toBe(true);
+  });
+
+  it('brings a removed unplaced crop back to its list on undo', () => {
+    const { result } = setupUnplaced();
+    act(() => result.current.history.removeCrops(['u1']));
+
+    act(() => result.current.history.undo());
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({ id: 'u1' })
+    ]);
+    expect(result.current.draft.hasChanges).toBe(false);
+  });
+
+  it('changes the status of an unplaced crop and stacks the change', () => {
+    const { result } = setupUnplaced();
+
+    act(() => result.current.history.changeCropsStatus(['u1'], 'dead'));
+
+    expect(result.current.draft.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({ id: 'u1', growthStatus: 'dead' })
+    ]);
+    expect(result.current.history.canUndo).toBe(true);
   });
 });

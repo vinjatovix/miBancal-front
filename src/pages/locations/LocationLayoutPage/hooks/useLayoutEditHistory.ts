@@ -4,9 +4,11 @@ import type { DraftPlacement } from '../../../../components/beds/layout/utils/la
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
-  CropPlacementItem,
-  CropRemoval
+  CropRemoval,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+
+import type { CropCorrectionTransition } from './layoutPlantingDraftCorrections';
 
 export interface CropStatusTransition {
   readonly cropId: string;
@@ -14,15 +16,28 @@ export interface CropStatusTransition {
   readonly to: CropGrowthStatus;
 }
 
+export const EDIT_ACTIONS = {
+  moveCrop: 'move-crop',
+  moveCrops: 'move-crops',
+  plant: 'plant',
+  removeCrop: 'remove-crop',
+  placeUnplaced: 'place-unplaced',
+  changeCropStatus: 'change-crop-status',
+  correctCrops: 'correct-crops',
+  moveBed: 'move-bed',
+  placeBed: 'place-bed',
+  moveGroup: 'move-group'
+} as const;
+
 export type EditAction =
   | {
-      readonly type: 'move-crop';
+      readonly type: typeof EDIT_ACTIONS.moveCrop;
       readonly cropId: string;
       readonly from: Point;
       readonly to: Point;
     }
   | {
-      readonly type: 'move-crops';
+      readonly type: typeof EDIT_ACTIONS.moveCrops;
       readonly moves: readonly {
         readonly cropId: string;
         readonly from: Point;
@@ -30,35 +45,48 @@ export type EditAction =
       }[];
     }
   | {
-      readonly type: 'plant';
+      readonly type: typeof EDIT_ACTIONS.plant;
       readonly cropIds: readonly string[];
       readonly bedId: string;
     }
   | {
-      readonly type: 'remove-crop';
+      readonly type: typeof EDIT_ACTIONS.removeCrop;
       readonly bedId: string;
-      readonly crops: readonly CropPlacementItem[];
+      readonly crops: readonly UnplacedCrop[];
       readonly removal: CropRemoval;
     }
   | {
-      readonly type: 'change-crop-status';
+      readonly type: typeof EDIT_ACTIONS.placeUnplaced;
+      readonly placements: readonly UnplacedPlacement[];
+    }
+  | {
+      readonly type: typeof EDIT_ACTIONS.changeCropStatus;
       readonly changes: readonly CropStatusTransition[];
     }
   | {
-      readonly type: 'move-bed';
+      readonly type: typeof EDIT_ACTIONS.correctCrops;
+      readonly corrections: readonly CropCorrectionTransition[];
+    }
+  | {
+      readonly type: typeof EDIT_ACTIONS.moveBed;
       readonly bedId: string;
       readonly from: DraftPlacement;
       readonly to: DraftPlacement;
     }
   | {
-      readonly type: 'place-bed';
+      readonly type: typeof EDIT_ACTIONS.placeBed;
       readonly bedId: string;
       readonly from: DraftPlacement;
     }
   | {
-      readonly type: 'move-group';
+      readonly type: typeof EDIT_ACTIONS.moveGroup;
       readonly moves: readonly PlacementMove[];
     };
+
+export interface UnplacedPlacement {
+  readonly cropId: string;
+  readonly position: Point;
+}
 
 export interface PlacementMove {
   readonly id: string;

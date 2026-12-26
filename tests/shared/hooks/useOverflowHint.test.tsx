@@ -1,5 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { useRef } from 'react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from '@testing-library/react';
+import { useRef, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useOverflowHint } from '../../../src/shared/hooks/useOverflowHint';
@@ -16,7 +22,12 @@ function setMetrics(element: HTMLElement, metrics: ScrollMetrics): void {
   }
 }
 
-function Probe({ metrics }: { readonly metrics: ScrollMetrics }) {
+interface ProbeProps {
+  readonly metrics: ScrollMetrics;
+  readonly children?: ReactNode;
+}
+
+function Probe({ metrics, children }: ProbeProps) {
   const ref = useRef<HTMLDivElement>(null);
   const hasMore = useOverflowHint(ref);
   return (
@@ -27,7 +38,17 @@ function Probe({ metrics }: { readonly metrics: ScrollMetrics }) {
         if (node) setMetrics(node, metrics);
         ref.current = node;
       }}
-    />
+    >
+      {children}
+    </div>
+  );
+}
+
+function GrowingProbe({ metrics }: { readonly metrics: ScrollMetrics }) {
+  return (
+    <Probe metrics={metrics}>
+      <p data-testid="content" />
+    </Probe>
   );
 }
 
@@ -74,6 +95,51 @@ describe('useOverflowHint', () => {
     fireEvent.scroll(region);
 
     expect(region).toHaveAttribute('data-has-more', 'false');
+  });
+
+  it('recomputes when the content grows but the region does not', () => {
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly notify: () => void;
+        constructor(notify: () => void) {
+          this.notify = notify;
+        }
+        observe(element: Element) {
+          observed.set(element, this.notify);
+        }
+        disconnect() {
+          observed.clear();
+        }
+      }
+    );
+    render(
+      <GrowingProbe
+        metrics={{ scrollTop: 0, clientHeight: 200, scrollHeight: 200 }}
+      />
+    );
+    const region = screen.getByTestId('region');
+    expect(region).toHaveAttribute('data-has-more', 'false');
+
+    setMetrics(region, { scrollTop: 0, clientHeight: 200, scrollHeight: 500 });
+    act(() => observed.get(screen.getByTestId('content'))?.());
+
+    expect(region).toHaveAttribute('data-has-more', 'true');
+  });
+
+  it('recomputes when the region receives another block', async () => {
+    render(
+      <Probe metrics={{ scrollTop: 0, clientHeight: 200, scrollHeight: 200 }} />
+    );
+    const region = screen.getByTestId('region');
+
+    setMetrics(region, { scrollTop: 0, clientHeight: 200, scrollHeight: 500 });
+    region.append(document.createElement('p'));
+
+    await waitFor(() =>
+      expect(region).toHaveAttribute('data-has-more', 'true')
+    );
   });
 
   it('computes on mount without ResizeObserver', () => {

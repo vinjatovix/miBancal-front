@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+
+import '../../../../src/i18n/messages/cultivationLog';
+import {
+  cropGroupText,
+  cropText,
+  logBedOptionLabel,
+  plantOptionText
+} from '../../../../src/pages/cultivationLog/utils/cultivationLogTexts';
+import {
+  bedNameText,
+  speciesText
+} from '../../../../src/pages/cultivationLog/utils/logNameTexts';
+import {
+  NAME_STATUSES,
+  type LogCrop
+} from '../../../../src/pages/cultivationLog/utils/logGarden';
+import {
+  LOG_CROP_ID,
+  LOG_RETIRED_CROP_ID
+} from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildLogBed,
+  buildLogCropInstance,
+  buildLogIndex
+} from '../../../fixtures/cultivationLog/buildLogGarden';
+import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
+
+const TODAY = '2026-12-09';
+const index = buildLogIndex({ kept: [buildCropHistoryEntry()] });
+
+function cropOf(id: string, source = index): LogCrop {
+  const crop = source.cropsById.get(id);
+  if (!crop) throw new Error(`crop ${id} is not in the garden`);
+  return crop;
+}
+
+describe('cropText', () => {
+  it('names an active crop by plant, variety and sowing day', () => {
+    expect(
+      cropText(
+        { status: NAME_STATUSES.found, value: cropOf(LOG_CROP_ID) },
+        TODAY
+      )
+    ).toBe('Tomate · Cherry · sembrado el 3 de abril');
+  });
+
+  it('names a retired crop by plant and sowing day', () => {
+    expect(
+      cropText(
+        { status: NAME_STATUSES.found, value: cropOf(LOG_RETIRED_CROP_ID) },
+        TODAY
+      )
+    ).toBe('Judía · sembrado el 3 de abril');
+  });
+
+  it('keeps the sowing day of a crop whose plant left the catalog', () => {
+    const crop = cropOf(
+      LOG_RETIRED_CROP_ID,
+      buildLogIndex({ kept: [buildCropHistoryEntry()], plants: new Map() })
+    );
+
+    expect(cropText({ status: NAME_STATUSES.found, value: crop }, TODAY)).toBe(
+      'planta no disponible · sembrado el 3 de abril'
+    );
+  });
+
+  it.each([
+    [NAME_STATUSES.unavailable, 'cultivo no disponible'],
+    [NAME_STATUSES.loading, 'Cargando…']
+  ] as const)('reads an %s crop as «%s»', (status, expected) => {
+    expect(cropText({ status }, TODAY)).toBe(expected);
+  });
+});
+
+describe('bedNameText', () => {
+  it.each([
+    [
+      {
+        status: NAME_STATUSES.found,
+        value: { name: 'Bancal norte', isDeleted: false }
+      },
+      'Bancal norte'
+    ],
+    [
+      {
+        status: NAME_STATUSES.found,
+        value: {
+          name: 'Bancal norte',
+          locationName: 'Huerto de casa',
+          isDeleted: true
+        }
+      },
+      'Bancal norte · Huerto de casa'
+    ],
+    [
+      {
+        status: NAME_STATUSES.found,
+        value: {
+          name: 'Bancal norte',
+          currentName: 'Bancal de tomates',
+          isDeleted: false
+        }
+      },
+      'Bancal norte (ahora «Bancal de tomates»)'
+    ],
+    [{ status: NAME_STATUSES.unavailable }, 'bancal no disponible'],
+    [{ status: NAME_STATUSES.loading }, 'Cargando…']
+  ] as const)('reads %o as «%s»', (state, expected) => {
+    expect(bedNameText(state)).toBe(expected);
+  });
+});
+
+describe('speciesText', () => {
+  it.each([
+    [{ status: NAME_STATUSES.found, value: 'Judía' }, 'Judía'],
+    [{ status: NAME_STATUSES.unavailable }, 'planta no disponible'],
+    [{ status: NAME_STATUSES.loading }, 'Cargando…']
+  ] as const)('reads %o as «%s»', (state, expected) => {
+    expect(speciesText(state)).toBe(expected);
+  });
+});
+
+describe('logBedOptionLabel', () => {
+  it('adds the location when the bed has one', () => {
+    expect(
+      logBedOptionLabel({ id: 'a', name: 'Norte', locationName: 'Casa' })
+    ).toBe('Norte · Casa');
+    expect(logBedOptionLabel({ id: 'a', name: 'Norte' })).toBe('Norte');
+  });
+});
+
+describe('cropGroupText', () => {
+  it('shows the sowing day of the only crop of a group', () => {
+    const [group] = index.activeGroups;
+
+    expect(cropGroupText(group, TODAY)).toBe(
+      'Tomate · Cherry · sembrado el 3 de abril'
+    );
+    expect(cropGroupText(group, TODAY, 'Bancal norte')).toBe(
+      'Tomate · Cherry · sembrado el 3 de abril · Bancal norte'
+    );
+  });
+
+  it('counts the plants of a bigger group and numbers each one', () => {
+    const [group] = buildLogIndex({
+      beds: [
+        buildLogBed({
+          plantInstances: [
+            buildLogCropInstance({ id: 'second', sownAt: '2026-05-10' }),
+            buildLogCropInstance({ id: 'first' })
+          ]
+        })
+      ]
+    }).activeGroups;
+
+    expect(cropGroupText(group, TODAY)).toBe('Tomate · Cherry · 2 plantas');
+    expect(
+      group.crops.map((crop, position) =>
+        plantOptionText(crop, position + 1, TODAY)
+      )
+    ).toEqual([
+      'Planta 1 · sembrada el 3 de abril',
+      'Planta 2 · sembrada el 10 de mayo'
+    ]);
+  });
+});

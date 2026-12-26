@@ -1,4 +1,10 @@
-import { useId, useMemo, type ChangeEvent, type JSX } from 'react';
+import {
+  useId,
+  useMemo,
+  type ChangeEvent,
+  type JSX,
+  type ReactNode
+} from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
@@ -6,12 +12,15 @@ import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';
 import {
-  isSeedLotExpired,
   orderSeedLotsForSowing,
-  seedLotLabel
+  seedLotOptionLabel
 } from '../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
+import {
+  SOWING_HOLE_BAR_VARIANTS,
+  type SowingHoleBarVariant
+} from './sowingHoleBarVariants';
 import './sowingHoleBar.css';
 
 export interface SowingHoleBarProps {
@@ -25,8 +34,8 @@ export interface SowingHoleBarProps {
   readonly isSeedLotsLoading?: boolean;
   readonly isSeedLotsError?: boolean;
   readonly onRetrySeedLots?: () => void;
-  readonly variant?: 'bar' | 'column';
-  readonly plantName?: string;
+  readonly variant?: SowingHoleBarVariant;
+  readonly dayField?: ReactNode;
 }
 
 export default function SowingHoleBar({
@@ -40,10 +49,9 @@ export default function SowingHoleBar({
   isSeedLotsLoading = false,
   isSeedLotsError = false,
   onRetrySeedLots,
-  variant = 'bar',
-  plantName
+  variant = SOWING_HOLE_BAR_VARIANTS.bar,
+  dayField
 }: SowingHoleBarProps): JSX.Element {
-  const headingId = useId();
   const inputId = useId();
   const errorId = useId();
   const lotSelectId = useId();
@@ -57,13 +65,10 @@ export default function SowingHoleBar({
   const lotOptions = useMemo<readonly SelectOption[]>(() => {
     if (!seedLots) return [];
     const ordered = orderSeedLotsForSowing(seedLots, today);
-    const lotItems = ordered.map((lot) => {
-      const expired = isSeedLotExpired(lot, today);
-      const label = expired
-        ? `${seedLotLabel(lot)} (${t('seeds.sowing.lot_expired_tag')})`
-        : seedLotLabel(lot);
-      return { value: lot.id, label };
-    });
+    const lotItems = ordered.map((lot) => ({
+      value: lot.id,
+      label: seedLotOptionLabel(lot, today)
+    }));
     return [{ value: '', label: t('seeds.sowing.lot_none') }, ...lotItems];
   }, [seedLots, today]);
 
@@ -71,8 +76,15 @@ export default function SowingHoleBar({
     seedLots || isSeedLotsLoading || isSeedLotsError
   );
 
-  const fields = (
-    <>
+  return (
+    <div
+      className={
+        variant === SOWING_HOLE_BAR_VARIANTS.column
+          ? 'sowing-hole-bar sowing-hole-bar--column'
+          : 'sowing-hole-bar'
+      }
+    >
+      {dayField}
       <div className="sowing-hole-bar__field">
         <label htmlFor={inputId} className="sowing-hole-bar__label">
           {t('seeds.sowing.seeds_per_hole')}
@@ -143,22 +155,6 @@ export default function SowingHoleBar({
             />
           </div>
         )}
-    </>
+    </div>
   );
-
-  if (variant === 'column') {
-    return (
-      <fieldset
-        className="sowing-hole-bar sowing-hole-bar--column"
-        aria-labelledby={headingId}
-      >
-        <h3 id={headingId} className="sowing-hole-bar__heading">
-          {t('bed.placement.placing_active_short', { name: plantName ?? '' })}
-        </h3>
-        {fields}
-      </fieldset>
-    );
-  }
-
-  return <div className="sowing-hole-bar">{fields}</div>;
 }

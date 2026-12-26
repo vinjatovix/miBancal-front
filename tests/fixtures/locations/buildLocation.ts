@@ -1,6 +1,7 @@
-import type {
-  CreateLocationRequest,
-  Location
+import {
+  LOCATION_PERMISSIONS,
+  type CreateLocationRequest,
+  type Location
 } from '../../../src/types/Location/Location';
 import { omitKeys } from '../omitKeys';
 
@@ -15,6 +16,7 @@ export function buildLocation(overrides: Partial<Location> = {}): Location {
     updatedAt: '2026-10-01T10:00:00.000Z',
     updatedBy: '00000000-0000-4000-8000-000000000001',
     version: 1,
+    permission: LOCATION_PERMISSIONS.owner,
     ...overrides
   };
 }

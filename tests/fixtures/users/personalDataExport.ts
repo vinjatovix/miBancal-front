@@ -1,6 +1,7 @@
 import type { MockedFunction } from 'vitest';
 
 import type { exportPersonalData } from '../../../src/services/users.service';
+import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import type { PersonalDataExportFile } from '../../../src/types/users';
 
 type JsonRecord = Readonly<Record<string, unknown>>;
@@ -15,8 +16,13 @@ export interface PersonalDataExportFixture {
   readonly crops: readonly JsonRecord[];
   readonly seedLots: readonly JsonRecord[];
   readonly reminders: readonly JsonRecord[];
+  readonly cultivationLogEntries: readonly JsonRecord[];
   readonly bookmarks: readonly JsonRecord[];
   readonly plantLikes: readonly JsonRecord[];
+  readonly sharedLocations: readonly JsonRecord[];
+  readonly receivedInvitations: readonly JsonRecord[];
+  readonly locationEditors: readonly JsonRecord[];
+  readonly invitedEmails: readonly JsonRecord[];
 }
 
 const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -27,9 +33,13 @@ const DELETED_GREENHOUSE_ID = '6d7e8f9a-0b1c-4d2e-9f3a-4b5c6d7e8f9a';
 const CROP_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
 const SEED_LOT_ID = '4a5b6c7d-8e9f-4a0b-8c1d-2e3f4a5b6c7d';
 const REMINDER_ID = '2f3e4d5c-6b7a-4899-8a0b-c1d2e3f4a5b7';
+const CULTIVATION_LOG_ENTRY_ID = '3a4f5e6d-7c8b-4a9a-8b0c-d1e2f3a4b5c8';
+const SHARED_LOCATION_ID = '4b5c6d7e-8f9a-4b0c-9d1e-2f3a4b5c6d7e';
+const INVITATION_ID = '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e90';
 const PLANT_ID = '678efda2-ac3d-4623-81cd-fc1d0ab80315';
 const CREATED_AT = '2026-03-01T09:00:00.000Z';
 const UPDATED_AT = '2026-11-20T18:30:00.000Z';
+const INVITATION_EXPIRES_AT = '2026-11-27T18:30:00.000Z';
 
 const PLANT_REFERENCE = {
   id: PLANT_ID,
@@ -63,8 +73,13 @@ export function buildPersonalDataExport(
     crops: [],
     seedLots: [],
     reminders: [],
+    cultivationLogEntries: [],
     bookmarks: [],
     plantLikes: [],
+    sharedLocations: [],
+    receivedInvitations: [],
+    locationEditors: [],
+    invitedEmails: [],
     ...overrides
   };
 }
@@ -162,8 +177,56 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         updatedAt: UPDATED_AT
       }
     ],
+    cultivationLogEntries: [
+      {
+        id: CULTIVATION_LOG_ENTRY_ID,
+        scope: 'bed',
+        bedId: BED_ID,
+        plant: PLANT_REFERENCE,
+        type: 'harvest',
+        date: '2026-07-20',
+        details: { yieldGrams: 850 },
+        notes: 'Primera cosecha del verano',
+        recordedAt: UPDATED_AT
+      }
+    ],
     bookmarks: [{ plant: PLANT_REFERENCE, bookmarkedAt: CREATED_AT }],
-    plantLikes: [{ plant: PLANT_REFERENCE, likedAt: CREATED_AT }]
+    plantLikes: [{ plant: PLANT_REFERENCE, likedAt: CREATED_AT }],
+    sharedLocations: [
+      {
+        locationId: SHARED_LOCATION_ID,
+        name: 'Huerto del barrio',
+        ownerUsername: 'vecina',
+        permission: LOCATION_PERMISSIONS.editor,
+        since: CREATED_AT
+      }
+    ],
+    receivedInvitations: [
+      {
+        id: INVITATION_ID,
+        locationName: 'Huerto escolar',
+        invitedBy: 'maestro',
+        status: 'pending',
+        sentAt: UPDATED_AT,
+        expiresAt: INVITATION_EXPIRES_AT
+      }
+    ],
+    locationEditors: [
+      {
+        locationId: LOCATION_ID,
+        username: 'hermana',
+        permission: LOCATION_PERMISSIONS.editor,
+        since: CREATED_AT
+      }
+    ],
+    invitedEmails: [
+      {
+        locationId: LOCATION_ID,
+        email: 'amigo@example.com',
+        sentAt: UPDATED_AT,
+        expiresAt: INVITATION_EXPIRES_AT
+      }
+    ]
   });
 }
 

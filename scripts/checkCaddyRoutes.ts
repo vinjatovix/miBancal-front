@@ -15,7 +15,7 @@ function generationFindings(): string[] {
     return replaceRouteMatchers(caddyfile, ROUTE_CATALOG) === caddyfile
       ? []
       : [
-          'Caddyfile - los matchers de rutas no coinciden con el catálogo: ejecuta npm run caddy:routes'
+          'Caddyfile - the route matchers do not match the catalog: run npm run caddy:routes'
         ];
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

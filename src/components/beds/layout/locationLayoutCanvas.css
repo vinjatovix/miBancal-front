@@ -42,6 +42,11 @@
   cursor: move;
 }
 
+.location-layout-canvas__svg--brushing
+  .location-layout-canvas__bed[role='button'] {
+  cursor: crosshair;
+}
+
 .location-layout-canvas__bed[role='button']:focus-visible {
   outline: none;
 }

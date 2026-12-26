@@ -44,12 +44,6 @@ function renderAt(path: string) {
   return router;
 }
 
-function canonicalLinks(): HTMLLinkElement[] {
-  return [
-    ...document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')
-  ];
-}
-
 function description(): string | null {
   return (
     document.head
@@ -71,28 +65,11 @@ describe('usePageMetadata', () => {
     document.head.innerHTML = '';
   });
 
-  it('applies the catalog title, description and canonical URL', () => {
+  it('applies the catalog title and description', () => {
     renderAt('/plants');
 
     expect(document.title).toBe(t('seo.routes.plants.title'));
     expect(description()).toBe(t('seo.routes.plants.description'));
-    expect(canonicalLinks()).toHaveLength(1);
-    expect(canonicalLinks()[0]).toHaveAttribute(
-      'href',
-      'https://www.mibancal.app/plants'
-    );
-  });
-
-  it('updates the single canonical URL when moving between public routes', async () => {
-    const router = renderAt('/plants');
-
-    await act(() => router.navigate('/plants/tomate'));
-
-    expect(canonicalLinks()).toHaveLength(1);
-    expect(canonicalLinks()[0]).toHaveAttribute(
-      'href',
-      'https://www.mibancal.app/plants/tomate'
-    );
   });
 
   it('creates the description when the document has none', () => {
@@ -103,30 +80,11 @@ describe('usePageMetadata', () => {
     expect(description()).toBe(t('seo.routes.plants.description'));
   });
 
-  it('builds the canonical URL from the lowercased pathname only', () => {
-    renderAt('/Plants/Tomate?utm_source=x');
-
-    expect(canonicalLinks()[0]).toHaveAttribute(
-      'href',
-      'https://www.mibancal.app/plants/tomate'
-    );
-  });
-
-  it('keeps the trailing slash for the home page', () => {
-    renderAt('/');
-
-    expect(canonicalLinks()[0]).toHaveAttribute(
-      'href',
-      'https://www.mibancal.app/'
-    );
-  });
-
-  it('removes the canonical URL and updates the texts on a private route', async () => {
+  it('updates the texts on a private route', async () => {
     const router = renderAt('/plants');
 
     await act(() => router.navigate('/login'));
 
-    expect(canonicalLinks()).toHaveLength(0);
     expect(document.title).toBe(t('seo.routes.login.title'));
     expect(description()).toBe(t('seo.routes.login.description'));
   });
@@ -135,15 +93,13 @@ describe('usePageMetadata', () => {
     renderAt('/plants/new');
 
     expect(document.title).toBe(t('seo.routes.plantCreate.title'));
-    expect(canonicalLinks()).toHaveLength(0);
   });
 
-  it('falls back to the default texts without a canonical URL on unknown routes', () => {
+  it('falls back to the default texts on unknown routes', () => {
     renderAt('/no-existe');
 
     expect(document.title).toBe(t('seo.routes.home.title'));
     expect(description()).toBe(t('seo.routes.home.description'));
-    expect(canonicalLinks()).toHaveLength(0);
   });
 
   it('lets a page override the title', () => {

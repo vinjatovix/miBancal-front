@@ -19,7 +19,9 @@ describe('LayoutGestureHelpSheet', () => {
       screen.getByText('Toca un elemento para seleccionarlo')
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Mantén pulsado y arrastra para mover')
+      screen.getByText(
+        'Mantén pulsado y arrastra para mover un bancal o un invernadero'
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText('Pellizca con dos dedos para hacer zoom')

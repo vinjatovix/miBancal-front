@@ -29,6 +29,19 @@ describe('PlantHero: linked family', () => {
     expect(familyLink).toHaveAttribute('href', '/families/solanaceae');
   });
 
+  it('encodes the family slug in the link', () => {
+    const plant = buildPlantWithFamily(
+      buildFamilySummary({ name: 'Liliáceas', slug: 'liliáceas' })
+    );
+
+    renderWithProviders(<PlantHero plant={plant} />);
+
+    expect(screen.getByRole('link', { name: 'Liliáceas' })).toHaveAttribute(
+      'href',
+      '/families/lili%C3%A1ceas'
+    );
+  });
+
   it('does not expose the raw family id in the link or text', () => {
     const familyId = '5a2380c4-1546-4511-a77b-ec9d3ebcb7cf';
     const family = buildFamilySummary({

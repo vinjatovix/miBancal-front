@@ -463,9 +463,8 @@ describe('LocationLayoutCanvas', () => {
       globalThis.DOMPoint = originalDOMPoint;
     });
 
-    it('starts the crop drag for the crop nearest the touch, not the one tapped', () => {
-      const onCropDragStart = vi.fn();
-      const onCropSelect = vi.fn();
+    it('starts a stroke where the finger presses a crop with the brush', () => {
+      const onBrushPointerDown = vi.fn();
 
       render(
         <LocationLayoutCanvas
@@ -474,32 +473,28 @@ describe('LocationLayoutCanvas', () => {
           label="Layout"
           mode="plants"
           selectedId="bed-1"
+          toolMode="brush"
           cropsByBed={cropsByBed}
           viewport={buildViewport()}
-          onCropSelect={onCropSelect}
-          onCropDragStart={onCropDragStart}
+          onBrushPointerDown={onBrushPointerDown}
         />
       );
 
-      const tappedCrop = screen.getByRole('button', { name: /Cerca/ });
-      fireEvent.pointerDown(tappedCrop, {
+      fireEvent.pointerDown(screen.getByRole('button', { name: /Cerca/ }), {
         pointerId: 1,
         pointerType: 'touch',
-        clientX: 78,
-        clientY: 78
+        clientX: 20,
+        clientY: 20
       });
 
-      expect(onCropSelect).toHaveBeenCalledWith('crop-far');
-      expect(onCropDragStart).toHaveBeenCalledWith(
-        'crop-far',
-        'bed-1',
-        'touch',
-        expect.anything()
-      );
+      expect(onBrushPointerDown).toHaveBeenCalledExactlyOnceWith({
+        x: 20,
+        y: 20
+      });
     });
 
-    it('does not start a crop drag while the select tool is active', () => {
-      const onCropDragStart = vi.fn();
+    it('does not start a stroke while the select tool is active', () => {
+      const onBrushPointerDown = vi.fn();
 
       render(
         <LocationLayoutCanvas
@@ -511,7 +506,7 @@ describe('LocationLayoutCanvas', () => {
           toolMode="select"
           cropsByBed={cropsByBed}
           viewport={buildViewport()}
-          onCropDragStart={onCropDragStart}
+          onBrushPointerDown={onBrushPointerDown}
         />
       );
 
@@ -522,7 +517,7 @@ describe('LocationLayoutCanvas', () => {
         clientY: 20
       });
 
-      expect(onCropDragStart).not.toHaveBeenCalled();
+      expect(onBrushPointerDown).not.toHaveBeenCalled();
     });
   });
 
@@ -921,5 +916,130 @@ describe('LocationLayoutCanvas bed outlook action', () => {
         'location-layout-canvas__bed--overlapping'
       );
     });
+  });
+});
+
+describe('LocationLayoutCanvas unplaced crops count', () => {
+  it('adds the unplaced crops count to the bed label in view mode', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={buildViewport()}
+        unplacedCountByBed={new Map([[BEDS[0].id, 2]])}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /· 2 sin sitio$/ })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the bed label without unplaced crops', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={buildViewport()}
+        unplacedCountByBed={new Map([[BEDS[0].id, 0]])}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /sin sitio/ })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('LocationLayoutCanvas transplant placement', () => {
+  it('paints the transplant layer on the destination bed', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={buildViewport()}
+        transplantPlacement={{
+          bed: BEDS[1],
+          placed: [
+            {
+              id: 'c1',
+              position: { x: 10, y: 10 },
+              vitalRadius: 5,
+              hasConflict: true
+            },
+            {
+              id: 'c2',
+              position: { x: 40, y: 30 },
+              vitalRadius: 5,
+              hasConflict: false
+            }
+          ],
+          directrix: null,
+          candidates: []
+        }}
+      />
+    );
+
+    const layer = screen.getByTestId('transplant-placement-layer');
+    expect(layer).toHaveAttribute('transform', 'translate(200 200) rotate(0)');
+    const crops = layer.querySelectorAll('.transplant-placement-layer__crop');
+    expect([...crops].map((crop) => crop.getAttribute('transform'))).toEqual([
+      'translate(10 10)',
+      'translate(40 30)'
+    ]);
+    expect(
+      [...crops].map((crop) =>
+        crop.classList.contains('transplant-placement-layer__crop--conflict')
+      )
+    ).toEqual([true, false]);
+  });
+
+  it('previews the crops left to place along the gesture', () => {
+    render(
+      <LocationLayoutCanvas
+        beds={BEDS}
+        viewBox="0 0 2000 1500"
+        label="Layout of Huerto"
+        mode="read"
+        viewport={buildViewport()}
+        transplantPlacement={{
+          bed: BEDS[1],
+          placed: [],
+          directrix: {
+            start: { x: 10, y: 10 },
+            end: { x: 40, y: 10 },
+            lengthCm: 30,
+            unitVector: { x: 1, y: 0 },
+            normalVector: { x: 0, y: 1 }
+          },
+          candidates: [
+            {
+              position: { x: 25, y: 10 },
+              vitalRadius: 5,
+              isValid: true,
+              rowIndex: 0,
+              itemIndex: 0
+            }
+          ]
+        }}
+      />
+    );
+
+    const layer = screen.getByTestId('transplant-placement-layer');
+    const circles = layer.querySelectorAll(
+      '.bed-brush-preview-layer__vital-circle'
+    );
+    expect(
+      [...circles].map((circle) => [
+        circle.getAttribute('cx'),
+        circle.getAttribute('cy')
+      ])
+    ).toEqual([['25', '10']]);
   });
 });

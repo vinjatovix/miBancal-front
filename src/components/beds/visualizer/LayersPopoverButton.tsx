@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import LayoutGlyph from '../layout/LayoutGlyph';
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
+import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
+import { isModalDialogOpen } from '../../../shared/utils/modalDialog';
 import type { AssociationFilterMode } from '../associations/types/cropAssociationTypes';
 import {
   BED_GRID_LAYERS,
@@ -71,21 +73,16 @@ export default function LayersPopoverButton({
       }
     };
 
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
     window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => window.removeEventListener('pointerdown', handlePointerDown);
   }, [isOpen]);
+
+  useEscapeLayer(isOpen, () => {
+    if (isModalDialogOpen(containerRef.current)) return false;
+    setIsOpen(false);
+    triggerRef.current?.focus();
+    return true;
+  });
 
   const toggle = useCallback(() => {
     setIsOpen((prev) => !prev);

@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
+import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
 import type { UseReminderAgendaReturn } from '../../hooks/useReminderAgenda';
-import { useLoadMoreFocus } from '../../hooks/useLoadMoreFocus';
-import type { AgendaItem } from '../../utils/agendaGroups';
+import { dedupeById, type AgendaItem } from '../../utils/agendaGroups';
+import { focusReminderCard } from '../../utils/reminderFocus';
 import AgendaDayGroup from '../AgendaDayGroup/AgendaDayGroup';
 import AgendaEmptyState, {
   type AgendaEmptyVariant
@@ -20,6 +21,7 @@ export interface AgendaContentProps {
   readonly lookup: GardenLookup;
   readonly today: string;
   readonly hasActiveFilters: boolean;
+  readonly isBedSelected: boolean;
   readonly onCreate?: () => void;
   readonly onClearFilters: () => void;
   readonly renderCard: (item: AgendaItem) => ReactNode;
@@ -27,10 +29,16 @@ export interface AgendaContentProps {
 
 function emptyVariant(
   lookup: GardenLookup,
-  hasActiveFilters: boolean
+  hasActiveFilters: boolean,
+  isBedSelected: boolean
 ): AgendaEmptyVariant {
   if (lookup.status === 'success' && lookup.beds.length === 0) return 'noBeds';
-  return hasActiveFilters ? 'filtered' : 'general';
+  if (hasActiveFilters) return 'filtered';
+  return isBedSelected ? 'bed' : 'general';
+}
+
+function addedRemindersText(count: number): string {
+  return t('reminder.loadMore.added', { count });
 }
 
 function LookupError({ lookup }: { readonly lookup: GardenLookup }) {
@@ -50,15 +58,24 @@ export default function AgendaContent({
   lookup,
   today,
   hasActiveFilters,
+  isBedSelected,
   onCreate,
   onClearFilters,
   renderCard
 }: AgendaContentProps) {
   const { query, views, groups } = agenda;
-  const { announcement, loadMore } = useLoadMoreFocus(
-    views,
-    query.fetchNextPage
-  );
+  const { fetchNextPage } = query;
+  const visibleIds = useMemo(() => views.map((view) => view.id), [views]);
+  const loadNextIds = useCallback(async () => {
+    const result = await fetchNextPage();
+    return dedupeById(result.data?.pages ?? []).map((reminder) => reminder.id);
+  }, [fetchNextPage]);
+  const { announcement, loadMore } = useLoadMoreFocus({
+    visibleIds,
+    loadNextIds,
+    focusItem: focusReminderCard,
+    announceAdded: addedRemindersText
+  });
 
   if (query.isPending || lookup.status === 'loading') return <AgendaLoader />;
   if (query.isError && !query.data) {
@@ -72,7 +89,7 @@ export default function AgendaContent({
       <LookupError lookup={lookup} />
       {views.length === 0 ? (
         <AgendaEmptyState
-          variant={emptyVariant(lookup, hasActiveFilters)}
+          variant={emptyVariant(lookup, hasActiveFilters, isBedSelected)}
           onCreate={onCreate}
           onClearFilters={onClearFilters}
         />

@@ -1,0 +1,109 @@
+import { useCallback } from 'react';
+
+import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
+import { useToast } from '../../../../shared/toast/useToast';
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../../types/PlantInstance/brushSelectionTypes';
+import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { offersSowingDay } from './sowingSurfaces';
+import { useHoleSowing } from './useHoleSowing';
+import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
+import {
+  useLayoutPalettePlacement,
+  type UseLayoutPalettePlacementParams
+} from './useLayoutPalettePlacement';
+import type { LayoutPlantingHistory } from './useLayoutPlantingHistory';
+import { useSowingDay, type SowingDay } from './useSowingDay';
+
+function dayForNewCrops(
+  { sowingDay, today, isMissing }: SowingDay,
+  isFieldVisible: boolean
+): string | null {
+  if (!isFieldVisible) return today;
+  return isMissing ? null : sowingDay;
+}
+
+interface UsePlantSowingParams {
+  readonly interaction: LayoutInteraction;
+  readonly toolMode: PlantingToolMode;
+  readonly beds: readonly ResolvedBed[];
+  readonly activeBedId: string | null;
+  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly evaluateStored: UseLayoutPalettePlacementParams['evaluateStored'];
+  readonly history: Pick<LayoutPlantingHistory, 'addCrop' | 'addCrops'>;
+  readonly onAnnounceError: (message: string) => void;
+  readonly onClearSelection: () => void;
+}
+
+export function usePlantSowing({
+  interaction,
+  toolMode,
+  beds,
+  activeBedId,
+  cropsByBed,
+  evaluateStored,
+  history: { addCrop, addCrops },
+  onAnnounceError,
+  onClearSelection
+}: UsePlantSowingParams) {
+  const { showSuccessToast, showToast } = useToast();
+
+  const sowingDay = useSowingDay();
+  const newCropsDay = dayForNewCrops(
+    sowingDay,
+    offersSowingDay(interaction.state)
+  );
+
+  const holeSowing = useHoleSowing({
+    addCrops,
+    onAnnounceError,
+    cropsByBed,
+    plantId: chosenPlantOf(interaction.state)?.id ?? null,
+    draggedPlantId: draggedPlantOf(interaction.state)?.id ?? null,
+    sowingDay: newCropsDay
+  });
+
+  const palette = useLayoutPalettePlacement({
+    beds,
+    evaluateStored,
+    addCrop,
+    placeHole: holeSowing.placeHole,
+    onAnnounceError,
+    onClearSelection,
+    interaction,
+    sowingDay: newCropsDay
+  });
+
+  const brush = useLayoutBrushPlacement({
+    isEnabled: toolMode === PLANTING_TOOLS.brush,
+    beds,
+    cropsByBed,
+    activePlant: palette.activePlant,
+    activeBedId,
+    onAnnounceSuccess: (msg) => showSuccessToast(msg),
+    onAnnounceWarning: (msg) =>
+      showToast({ message: msg, variant: TOAST_VARIANTS.warning }),
+    onAnnounceError,
+    addCrops,
+    placeHole: holeSowing.placeHole,
+    interaction,
+    sowingDay: newCropsDay
+  });
+
+  const selectPalettePlant = useCallback(
+    (plant: PlantListItem | null) => {
+      if (plant) palette.selectPalettePlant(plant);
+      else palette.cancelPalettePlant();
+      holeSowing.choosePlant(plant?.id ?? null);
+    },
+    [palette, holeSowing]
+  );
+
+  return { palette, brush, holeSowing, sowingDay, selectPalettePlant };
+}

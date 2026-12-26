@@ -1,4 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+
+import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  INTERACTION_EVENTS,
+  type ItemSelection
+} from './interaction/layoutInteractionTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+
+const NOTHING_SELECTED: ItemSelection = { kind: ITEM_KINDS.none };
 
 export interface LayoutSelection {
   readonly selectedId: string | null;
@@ -7,31 +16,38 @@ export interface LayoutSelection {
   readonly selectGreenhouse: (id: string | null) => void;
 }
 
-interface SelectionState {
-  readonly bedId: string | null;
-  readonly greenhouseId: string | null;
-}
+export function useLayoutSelection({
+  state,
+  dispatch
+}: LayoutInteraction): LayoutSelection {
+  const { item } = state;
 
-const NOTHING: SelectionState = { bedId: null, greenhouseId: null };
+  const select = useCallback(
+    (item: ItemSelection) =>
+      dispatch({ type: INTERACTION_EVENTS.itemSelected, item }),
+    [dispatch]
+  );
 
-export function useLayoutSelection(): LayoutSelection {
-  const [selection, setSelection] = useState<SelectionState>(NOTHING);
+  const setSelectedId = useCallback(
+    (id: string | null) =>
+      select(id ? { kind: ITEM_KINDS.bed, id } : NOTHING_SELECTED),
+    [select]
+  );
 
-  const setSelectedId = useCallback((bedId: string | null) => {
-    setSelection(bedId ? { bedId, greenhouseId: null } : NOTHING);
-  }, []);
-
-  const selectGreenhouse = useCallback((greenhouseId: string | null) => {
-    setSelection(greenhouseId ? { bedId: null, greenhouseId } : NOTHING);
-  }, []);
+  const selectGreenhouse = useCallback(
+    (id: string | null) =>
+      select(id ? { kind: ITEM_KINDS.greenhouse, id } : NOTHING_SELECTED),
+    [select]
+  );
 
   return useMemo(
     () => ({
-      selectedId: selection.bedId,
-      selectedGreenhouseId: selection.greenhouseId,
+      selectedId: item.kind === ITEM_KINDS.bed ? item.id : null,
+      selectedGreenhouseId:
+        item.kind === ITEM_KINDS.greenhouse ? item.id : null,
       setSelectedId,
       selectGreenhouse
     }),
-    [selection, setSelectedId, selectGreenhouse]
+    [item, setSelectedId, selectGreenhouse]
   );
 }

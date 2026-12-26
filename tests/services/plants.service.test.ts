@@ -6,6 +6,7 @@ import {
   getPlantForEdit,
   getPlantList,
   getPlantsByIds,
+  getPlantSummariesByIds,
   searchPlants,
   updatePlant
 } from '../../src/services/plants.service';
@@ -570,7 +571,7 @@ describe('searchPlants', () => {
 
     const { url, init } = lastRequest(fetchMock);
     expect(url).toBe(
-      `${API_URL}/api/v1/plants?filter[identity][contains]=tomate&fields[plants]=identity,image&pagination[limit]=5`
+      `${API_URL}/api/v1/plants?filter[identity][contains]=tomate&fields[plants]=identity,image,status&pagination[limit]=5`
     );
     expect(init?.method ?? 'GET').toBe('GET');
     expect(validateRequest('get', url)).toEqual([]);
@@ -717,5 +718,53 @@ describe('getPlantsByIds', () => {
 
     expect(plants.size).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getPlantSummariesByIds', () => {
+  const SUMMARY_IDS = Array.from(
+    { length: 101 },
+    (_, index) => `plant-${String(index).padStart(3, '0')}`
+  );
+
+  function summariesUrl(plantIds: readonly string[]): string {
+    return `${API_URL}/api/v1/plants?filter[id][in]=${plantIds.join(',')}&fields[plants]=identity,status&pagination[page]=1&pagination[limit]=100`;
+  }
+
+  it('reads names and status in groups of 100 ids without includes', async () => {
+    const fetchMock = stubFetchByRequest((url) =>
+      okResponse(
+        buildPlantLayoutListResponse(
+          url.includes('plant-100,') || url.includes('plant-100&')
+            ? [buildPlantLayoutInfo({ id: 'plant-100' })]
+            : [buildPlantLayoutInfo({ id: 'plant-000' })]
+        )
+      )
+    );
+
+    const summaries = await getPlantSummariesByIds(SUMMARY_IDS);
+
+    expect(requestUrls(fetchMock)).toEqual([
+      summariesUrl(SUMMARY_IDS.slice(0, 100)),
+      summariesUrl(SUMMARY_IDS.slice(100))
+    ]);
+    expect([...summaries.keys()]).toEqual(['plant-000', 'plant-100']);
+  });
+
+  it('makes no request without ids', async () => {
+    const fetchMock = stubFetchOk({});
+
+    const summaries = await getPlantSummariesByIds([]);
+
+    expect(summaries.size).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects with the ApiError of the server', async () => {
+    stubFetchError(500, { message: 'Server error' });
+
+    await expect(getPlantSummariesByIds(['plant-000'])).rejects.toThrow(
+      ApiError
+    );
   });
 });

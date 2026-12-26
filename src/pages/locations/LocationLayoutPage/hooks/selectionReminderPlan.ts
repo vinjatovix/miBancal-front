@@ -1,9 +1,17 @@
 import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
 import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
+import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
+
+export const SELECTION_REMINDER_BLOCKS = {
+  empty: 'empty',
+  severalBeds: 'severalBeds',
+  unsaved: 'unsaved',
+  notLiving: 'notLiving'
+} as const;
 
 export type SelectionReminderBlock =
-  'empty' | 'severalBeds' | 'unsaved' | 'notLiving';
+  (typeof SELECTION_REMINDER_BLOCKS)[keyof typeof SELECTION_REMINDER_BLOCKS];
 
 export type SelectionReminderPlan =
   | { readonly ok: true; readonly selection: ReminderSelectionTarget }
@@ -13,34 +21,49 @@ interface NamedBed {
   readonly name: string;
 }
 
-function isEligible(crop: CropPlacementItem): boolean {
+function isEligible(crop: UnplacedCrop): boolean {
   return crop.isNew !== true && isLivingGrowthStatus(crop.growthStatus);
 }
 
-function compareByPosition(
-  left: CropPlacementItem,
-  right: CropPlacementItem
-): number {
+const UNPLACED_POSITION = {
+  x: Number.MAX_SAFE_INTEGER,
+  y: Number.MAX_SAFE_INTEGER
+};
+
+function sortPosition(crop: UnplacedCrop) {
+  return isPlacedCrop(crop) ? crop.position : UNPLACED_POSITION;
+}
+
+function compareByPosition(left: UnplacedCrop, right: UnplacedCrop): number {
+  const leftPosition = sortPosition(left);
+  const rightPosition = sortPosition(right);
   return (
-    left.position.y - right.position.y ||
-    left.position.x - right.position.x ||
+    leftPosition.y - rightPosition.y ||
+    leftPosition.x - rightPosition.x ||
     left.id.localeCompare(right.id)
   );
 }
 
 export function planSelectionReminder(
-  selectedCrops: readonly CropPlacementItem[],
+  selectedCrops: readonly UnplacedCrop[],
   bedsById: ReadonlyMap<string, NamedBed>
 ): SelectionReminderPlan {
-  if (selectedCrops.length === 0) return { ok: false, reason: 'empty' };
+  if (selectedCrops.length === 0)
+    return { ok: false, reason: SELECTION_REMINDER_BLOCKS.empty };
 
   const bedIds = new Set(selectedCrops.map((crop) => crop.bedId));
-  if (bedIds.size > 1) return { ok: false, reason: 'severalBeds' };
+  if (bedIds.size > 1)
+    return { ok: false, reason: SELECTION_REMINDER_BLOCKS.severalBeds };
 
   const eligible = selectedCrops.filter(isEligible).sort(compareByPosition);
   if (eligible.length === 0) {
     const hasUnsaved = selectedCrops.some((crop) => crop.isNew === true);
-    return { ok: false, reason: hasUnsaved ? 'unsaved' : 'notLiving' };
+    return {
+      ok: false,
+      reason: hasUnsaved
+        ? SELECTION_REMINDER_BLOCKS.unsaved
+        : SELECTION_REMINDER_BLOCKS.notLiving
+    };
   }
 
   const [{ bedId }] = eligible;

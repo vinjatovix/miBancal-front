@@ -12,7 +12,13 @@ function locsOf(xml: string): string[] {
 }
 
 describe('renderSitemapXml', () => {
-  const xml = renderSitemapXml(ROUTE_CATALOG);
+  const recordPaths = [
+    '/plants/Ajo%20negro',
+    '/families/Lili%C3%A1ceas',
+    "/anomalies/l'oidi",
+    '/plants/Ajo%20negro'
+  ];
+  const xml = renderSitemapXml(ROUTE_CATALOG, recordPaths);
 
   it('declares the XML prolog and the sitemap namespace', () => {
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
@@ -21,13 +27,18 @@ describe('renderSitemapXml', () => {
     );
   });
 
-  it('lists one canonical location per sitemap route in catalog order', () => {
+  it('lists the fixed routes in catalog order before the records, without duplicates', () => {
     const expected = ROUTE_CATALOG.filter((entry) => entry.inSitemap).map(
       (entry) => toCanonicalUrl(entry.pattern)
     );
 
-    expect(locsOf(xml)).toEqual(expected);
     expect(expected).toHaveLength(9);
+    expect(locsOf(xml)).toEqual([
+      ...expected,
+      'https://www.mibancal.app/plants/Ajo%20negro',
+      'https://www.mibancal.app/families/Lili%C3%A1ceas',
+      'https://www.mibancal.app/anomalies/l&apos;oidi'
+    ]);
   });
 
   it('omits the last modification date', () => {
@@ -41,7 +52,7 @@ describe('renderSitemapXml', () => {
       inSitemap: true
     } as RouteCatalogEntry;
 
-    const escaped = renderSitemapXml([entry]);
+    const escaped = renderSitemapXml([entry], []);
 
     expect(escaped).toContain('&amp;');
     expect(escaped).toContain('&lt;');

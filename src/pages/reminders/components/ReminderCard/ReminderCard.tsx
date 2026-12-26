@@ -8,7 +8,10 @@ import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 import type { ReminderStatus } from '../../../../types/Reminder/Reminder';
 import type { AgendaItem } from '../../utils/agendaGroups';
 import { reminderCardId } from '../../utils/reminderFocus';
-import type { BedOption, CropOption } from '../../utils/gardenLookup';
+import type {
+  BedOption,
+  CropOption
+} from '../../../../shared/utils/gardenLookup';
 import { reminderStatusKey, reminderTypeKey } from '../../utils/reminderTexts';
 import type { Known } from '../../utils/reminderView';
 import ReminderCardActions, {
@@ -56,9 +59,9 @@ export default function ReminderCard({
       tabIndex={-1}
     >
       <header className="reminder-card__header">
-        <h3 id={titleId} className="reminder-card__title">
+        <h4 id={titleId} className="reminder-card__title">
           {t(reminderTypeKey(view.type))}
-        </h3>
+        </h4>
         <div className="reminder-card__badges">
           {isOverdue && (
             <span className="reminder-card__badge reminder-card__badge--overdue">

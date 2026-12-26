@@ -1,5 +1,8 @@
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  NewCrop,
+  UnplacedCrop
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import type { CropStatusChange } from './layoutPlantingDraftPayload';
 
@@ -14,7 +17,7 @@ export function applyStatusChange(
   statusChanges: StatusChanges,
   id: string,
   status: CropGrowthStatus,
-  server: CropPlacementItem | undefined
+  server: UnplacedCrop | undefined
 ): StatusChanges {
   if (!server || !isKnownGrowthStatus(server.growthStatus)) {
     return statusChanges;
@@ -29,7 +32,7 @@ export function applyStatusChange(
 export function applyStatusChanges(
   statusChanges: StatusChanges,
   updates: readonly CropStatusUpdate[],
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): StatusChanges {
   return updates.reduce(
     (current, { id, status }) =>
@@ -39,9 +42,9 @@ export function applyStatusChanges(
 }
 
 export function applyCreatedStatuses(
-  created: readonly CropPlacementItem[],
+  created: readonly NewCrop[],
   updates: readonly CropStatusUpdate[]
-): readonly CropPlacementItem[] {
+): readonly NewCrop[] {
   const statusById = new Map(updates.map(({ id, status }) => [id, status]));
   if (!created.some((crop) => statusById.has(crop.id))) return created;
   return created.map((crop) => {
@@ -52,8 +55,8 @@ export function applyCreatedStatuses(
 
 export function restoreStatusChanges(
   statusChanges: StatusChanges,
-  snapshots: readonly CropPlacementItem[],
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  snapshots: readonly UnplacedCrop[],
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): StatusChanges {
   return snapshots.reduce(
     (current, { id, growthStatus }) =>

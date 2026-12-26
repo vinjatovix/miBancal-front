@@ -88,6 +88,12 @@ export const bedsMessages = {
         dimension_invalid: 'La medida debe ser un número válido.',
         dimension_min: 'La medida debe ser mayor que 0 cm.',
         location_required: 'Debes seleccionar una ubicación para el bancal.',
+        location_immovable_bed:
+          'Solo las macetas y los semilleros pueden cambiar de ubicación.',
+        location_overlaps_bed:
+          'En la nueva ubicación se solaparía con otro bancal. Deja libre su sitio en ese plano o elige otra ubicación.',
+        location_crosses_greenhouse:
+          'En la nueva ubicación cruzaría la pared de un invernadero. Deja libre su sitio en ese plano o elige otra ubicación.',
         crops_outside_shape:
           'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.',
         shape_overlaps_bed:
@@ -266,27 +272,6 @@ export const bedsMessages = {
       shortcuts_button: 'Atajos de teclado',
       shortcuts_title: 'Atajos de teclado del diseñador',
       shortcuts_close: 'Cerrar panel de atajos',
-      shortcut_mode_view: 'Modo Ver: 1',
-      shortcut_mode_position: 'Modo Colocar: 2',
-      shortcut_mode_plants: 'Modo Sembrar: 3',
-      shortcut_tool_pointer: 'Puntero de selección: V',
-      shortcut_tool_single: 'Siembra individual: P',
-      shortcut_tool_brush: 'Brochas de siembra: B',
-      shortcut_delete: 'Eliminar selección puesta por error: Supr',
-      shortcut_duplicate: 'Duplicar selección: Ctrl + D',
-      shortcut_escape: 'Limpiar selección o cerrar panel: Esc',
-      shortcut_fit: 'Encajar en la vista: F',
-      shortcut_save: 'Guardar distribución: Ctrl + S',
-      shortcut_rotate_bed: 'Rotar bancal seleccionado: R',
-      shortcut_unplace_bed: 'Devolver bancal a sin colocar: U',
-      key_v: 'V',
-      key_p: 'P',
-      key_b: 'B',
-      key_d: 'D',
-      key_delete: 'Supr',
-      key_esc: 'Esc',
-      key_r: 'R',
-      key_u: 'U',
       zoom_percent: '{percent}%',
       fit_to_view: 'Encajar en la vista',
       scale_bar_label: 'Escala: {meters} m',
@@ -389,10 +374,11 @@ export const bedsMessages = {
       retire_confirm: 'Retirar del bancal',
       retire_cancel: 'Cancelar',
       thin_title: 'Aclarar una semilla de {name}',
-      thin_note: 'Queda en el historial como muerta el día que elijas.',
-      thin_day_label: 'Día del aclareo',
+      thin_reason_legend: 'Qué ha pasado con la semilla',
+      thin_reason_surplus: 'Germinó, pero sobraba',
+      thin_reason_not_germinated: 'No germinó',
       thin_warning:
-        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.',
+        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.',
       thin_confirm: 'Aclarar',
       greenhouse: {
         layer_label: 'Invernaderos',
@@ -560,6 +546,8 @@ export const bedsMessages = {
           'Algún cultivo cambió en otro sitio. Hemos recargado los bancales y tus cambios pendientes siguen ahí; revisa el plano y vuelve a guardar.',
         payload_too_large:
           'No se ha podido guardar: el cambio es demasiado grande para enviarlo.',
+        removal_reason_rejected:
+          'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.',
         general_conflict:
           'El servidor ha rechazado el guardado por un conflicto. Revisa los cambios pendientes y vuelve a intentarlo.'
       },
@@ -569,6 +557,8 @@ export const bedsMessages = {
         'Colisión detectada con otro cultivo. No se puede soltar aquí.',
       announce_out_of_bounds:
         'La posición queda fuera del bancal. No se puede soltar aquí.',
+      announce_seeds_loading:
+        'La cantidad de semillas de esta planta aún se está cargando. Vuelve a soltarla en un momento.',
       announce_moved: 'Cultivo movido a {x}, {y} centímetros.',
       unsaved_title: '¿Salir sin guardar?',
       unsaved_message:
@@ -591,6 +581,7 @@ export const bedsMessages = {
       brush_double_row: 'Doble hilera',
       brush_staggered_triangle: 'Tresbolillo (triangular)',
       clear_selection: 'Deseleccionar todo',
+      group_selected_count_one: '1 planta seleccionada',
       group_selected_count: '{count} plantas seleccionadas',
       group_selection_hint:
         'Arrastra sobre las plantas de un bancal para seleccionarlas en grupo',

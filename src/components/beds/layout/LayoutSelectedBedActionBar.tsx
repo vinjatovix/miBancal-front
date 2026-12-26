@@ -3,6 +3,8 @@ import { useId, type JSX } from 'react';
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { BedAction } from './bedActionItems';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import { ITEM_KINDS, type ItemKind } from './utils/layoutTypes';
 
 import './layoutSelectedBedActionBar.css';
 
@@ -11,7 +13,7 @@ export interface LayoutSelectedBedActionBarProps {
   readonly actions: readonly BedAction[];
   readonly onDeselect: () => void;
   readonly disabled?: boolean;
-  readonly kind?: 'bed' | 'greenhouse';
+  readonly kind?: Exclude<ItemKind, typeof ITEM_KINDS.none>;
 }
 
 const BUTTON = 'layout-selected-bed-action-bar__button';
@@ -30,6 +32,7 @@ function ActionButton({
         onClick={action.onSelect}
         aria-label={action.label}
         aria-describedby={action.disabledReason ? reasonId : undefined}
+        aria-keyshortcuts={action.shortcut && ariaKeyShortcuts(action.shortcut)}
         title={action.disabledReason ?? action.label}
       >
         {action.icon}
@@ -48,10 +51,10 @@ export default function LayoutSelectedBedActionBar({
   actions,
   onDeselect,
   disabled = false,
-  kind = 'bed'
+  kind = ITEM_KINDS.bed
 }: LayoutSelectedBedActionBarProps): JSX.Element {
   const deselectLabel = t(
-    kind === 'greenhouse'
+    kind === ITEM_KINDS.greenhouse
       ? 'bed.layout.greenhouse.deselect'
       : 'bed.layout.deselect_bed'
   );

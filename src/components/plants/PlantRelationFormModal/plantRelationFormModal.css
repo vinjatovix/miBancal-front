@@ -118,7 +118,9 @@
     grid-template-columns: 1fr;
     gap: var(--space-sm);
   }
+}
 
+@media (max-width: 480px) and (min-height: 481px) {
   .plant-relation-form-modal__actions {
     flex-direction: column-reverse;
     gap: var(--space-xs);

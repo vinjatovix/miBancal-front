@@ -7,7 +7,7 @@ import { useToastActions } from '../../../../shared/toast/useToast';
 import type { Reminder } from '../../../../types/Reminder/Reminder';
 import type { ReminderDialogState } from '../../hooks/useReminderDialog';
 import { useReminderMutations } from '../../hooks/useReminderMutations';
-import type { CropGroup } from '../../utils/gardenLookup';
+import type { CropGroup } from '../../../../shared/utils/gardenLookup';
 import {
   initialReminderFormValues,
   reminderFormValuesFromView,

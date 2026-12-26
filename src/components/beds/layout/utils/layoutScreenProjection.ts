@@ -82,3 +82,14 @@ export function projectLayoutBox(
     maxY: bottomRight.y
   };
 }
+
+export function clientPointToGlobal(
+  group: SVGGraphicsElement | null,
+  clientX: number,
+  clientY: number
+): Point | null {
+  const ctm = group?.getScreenCTM?.();
+  if (!ctm || typeof DOMPoint === 'undefined') return null;
+  const point = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+  return { x: point.x, y: point.y };
+}

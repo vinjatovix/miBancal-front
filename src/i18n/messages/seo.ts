@@ -120,9 +120,9 @@ export const seoMessages = {
         description:
           'Plano de una localización con sus bancales y lo que tienes plantado en ellos.'
       },
-      reminders: {
-        title: 'Agenda · MiBancal',
-        description: 'Tus recordatorios de cuidados del huerto.'
+      journal: {
+        title: 'Diario · MiBancal',
+        description: 'Lo que haces en tu huerto y lo que tienes pendiente.'
       },
       seeds: {
         title: 'Semillas · MiBancal',

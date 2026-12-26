@@ -33,6 +33,18 @@ function toAdvisory(via: unknown): Advisory | undefined {
   };
 }
 
+export function auditFailure(auditJson: unknown): string | undefined {
+  const { vulnerabilities, message, error } = asRecord(auditJson);
+  if (typeof vulnerabilities === 'object' && vulnerabilities !== null) {
+    return undefined;
+  }
+  const reasons = [message, asRecord(error).summary];
+  const reason = reasons.find(
+    (text) => typeof text === 'string' && text.length > 0
+  );
+  return typeof reason === 'string' ? reason : 'unrecognized npm response';
+}
+
 export function highSeverityAdvisories(auditJson: unknown): Advisory[] {
   const vulnerabilities = asRecord(asRecord(auditJson).vulnerabilities);
   const bySource = new Map<number, Advisory>();

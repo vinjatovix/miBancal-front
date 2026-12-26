@@ -1,13 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Reminder } from '../../../src/types/Reminder/Reminder';
 import {
   buildReminder,
-  REMINDER_BED_ID,
   reminderId
 } from '../../fixtures/reminders/buildReminder';
 import { buildReminderPage } from '../../fixtures/reminders/buildReminderPage';
+import { agendaPanel } from '../journal/journalPageHarness';
 import {
   pageMocks,
   renderRemindersPage,
@@ -15,6 +15,12 @@ import {
   tearDownRemindersPage
 } from './remindersPageHarness';
 
+vi.mock('../../../src/services/cultivationLog.service', () => ({
+  getCultivationLogPage: vi.fn(),
+  getCultivationLogEntry: vi.fn(),
+  recordCultivationLogEntry: vi.fn(),
+  deleteCultivationLogEntry: vi.fn()
+}));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
   getReminder: vi.fn(),
@@ -23,10 +29,19 @@ vi.mock('../../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../../src/services/cropHistory.service', () => ({
+  getCropHistory: vi.fn()
+}));
 vi.mock('../../../src/services/plants.service', () => ({
-  getPlantsByIds: vi.fn()
+  getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
+  searchPlants: vi.fn()
+}));
+vi.mock('../../../src/services/gardenInputs.service', () => ({
+  getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyCatalogSummaries: vi.fn(),
   getAnomalySummariesBySlugs: vi.fn()
 }));
 
@@ -60,7 +75,7 @@ function loadMoreButton(): HTMLElement | null {
 }
 
 describe('RemindersPage filters and pages', () => {
-  it('writes type and bed to the URL and restores them from it', async () => {
+  it('writes the type to the URL and restores it from it', async () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
     const { user, probe, unmount } = renderRemindersPage();
     await screen.findByText('No tienes tareas pendientes.');
@@ -69,39 +84,33 @@ describe('RemindersPage filters and pages', () => {
       screen.getByRole('combobox', { name: 'Tipo de tarea' }),
       'Riego'
     );
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Bancal' }),
-      'Bancal Sur · Huerto Norte'
-    );
 
     await waitFor(() =>
-      expect(probe.search).toBe(`?type=watering&bed=${REMINDER_BED_ID}`)
+      expect(probe.search).toBe('?tab=agenda&agendaType=watering')
     );
     unmount();
     pageMocks.getReminderPage.mockClear();
 
-    renderRemindersPage(`/reminders${probe.search}`);
+    renderRemindersPage(`/journal${probe.search}`);
 
     await waitFor(() =>
       expect(pageMocks.getReminderPage).toHaveBeenCalledWith({
         status: 'pending',
         type: 'watering',
-        bedId: REMINDER_BED_ID,
         page: 1,
         limit: 50
       })
     );
-    expect(screen.getByRole('combobox', { name: 'Tipo de tarea' })).toHaveValue(
-      'watering'
-    );
-    expect(screen.getByRole('combobox', { name: 'Bancal' })).toHaveValue(
-      REMINDER_BED_ID
-    );
+    expect(
+      within(agendaPanel()).getByRole('combobox', { name: 'Tipo de tarea' })
+    ).toHaveValue('watering');
   });
 
   it('does not request a reversed date range', async () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
-    const { user } = renderRemindersPage('/reminders?to=2026-12-05');
+    const { user } = renderRemindersPage(
+      '/journal?tab=agenda&agendaTo=2026-12-05'
+    );
     await screen.findByText('No hay recordatorios con estos filtros.');
     const calls = pageMocks.getReminderPage.mock.calls.length;
 
@@ -117,10 +126,10 @@ describe('RemindersPage filters and pages', () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
 
     const { probe } = renderRemindersPage(
-      '/reminders?status=archived&bed=no-es-uuid'
+      '/journal?tab=agenda&agendaStatus=archived&bed=no-es-uuid'
     );
 
-    await waitFor(() => expect(probe.search).toBe(''));
+    await waitFor(() => expect(probe.search).toBe('?tab=agenda'));
     expect(probe.navigationType).toBe('REPLACE');
   });
 

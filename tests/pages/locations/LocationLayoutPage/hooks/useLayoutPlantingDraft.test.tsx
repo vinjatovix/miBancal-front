@@ -12,7 +12,11 @@ import {
 } from '../../../../../src/services/plantInstances.service';
 import type { CropGrowthStatus } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { omitKeys } from '../../../../fixtures/omitKeys';
+import {
+  buildCropPlacementItem,
+  buildLayoutCreateInput
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildSpatialConflictError } from '../../../../fixtures/plantInstances/buildSpatialConflictError';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
@@ -26,6 +30,8 @@ const mockedBatchRemove = vi.mocked(batchRemovePlantInstances);
 const mockedBatchUpdate = vi.mocked(batchUpdatePlantInstances);
 
 const BED_ID = 'd3b07384-d113-48e0-bb12-f0183f05b0c8';
+
+type DraftResult = ReturnType<typeof useLayoutPlantingDraft>;
 
 function buildServer(
   crops: readonly CropPlacementItem[]
@@ -43,6 +49,15 @@ function renderDraft(
   return { ...view, invalidateBeds };
 }
 
+function effectiveCrop(
+  result: { current: ReturnType<typeof useLayoutPlantingDraft> },
+  id: string
+): CropPlacementItem | undefined {
+  return result.current.effectiveCropsByBed
+    .get(BED_ID)
+    ?.find((crop) => crop.id === id);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -52,13 +67,13 @@ describe('useLayoutPlantingDraft', () => {
     const { result } = renderDraft(buildServer([]));
 
     act(() => {
-      result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      });
+      result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      );
     });
 
     expect(result.current.hasChanges).toBe(true);
@@ -164,13 +179,13 @@ describe('useLayoutPlantingDraft', () => {
 
     let createdId = '';
     act(() => {
-      createdId = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      });
+      createdId = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      );
     });
     const created = result.current.effectiveCropsByBed
       .get(BED_ID)
@@ -190,13 +205,13 @@ describe('useLayoutPlantingDraft', () => {
 
     let createdId = '';
     act(() => {
-      createdId = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      });
+      createdId = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      );
     });
     act(() => result.current.removeCrops([createdId]));
 
@@ -226,13 +241,13 @@ describe('useLayoutPlantingDraft', () => {
     );
 
     act(() => {
-      result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'np',
-        commonName: 'Nueva',
-        vitalRadius: 20,
-        position: { x: 80, y: 80 }
-      });
+      result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 80, y: 80 }
+        })
+      );
     });
     act(() => result.current.moveCrop('c1', { x: 60, y: 60 }));
     act(() => result.current.removeCrops(['c2']));
@@ -304,13 +319,13 @@ describe('useLayoutPlantingDraft', () => {
     const { result } = renderDraft(buildServer([toDelete, toMove]));
 
     act(() => {
-      result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'np',
-        commonName: 'Nueva',
-        vitalRadius: 20,
-        position: { x: 50, y: 50 }
-      });
+      result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 50, y: 50 }
+        })
+      );
     });
     act(() => result.current.moveCrop('c2', { x: 160, y: 160 }));
     act(() => result.current.removeCrops(['c1']));
@@ -336,13 +351,13 @@ describe('useLayoutPlantingDraft', () => {
     );
     let createdId = '';
     act(() => {
-      createdId = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'np',
-        commonName: 'Nueva',
-        vitalRadius: 20,
-        position: { x: 80, y: 80 }
-      });
+      createdId = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 80, y: 80 }
+        })
+      );
     });
 
     rerender({
@@ -368,13 +383,13 @@ describe('useLayoutPlantingDraft', () => {
 
     let createdId = '';
     act(() => {
-      createdId = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'np',
-        commonName: 'Nueva',
-        vitalRadius: 20,
-        position: { x: 80, y: 80 }
-      });
+      createdId = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 80, y: 80 }
+        })
+      );
     });
     await act(async () => {
       await result.current.save();
@@ -496,20 +511,16 @@ describe('useLayoutPlantingDraft', () => {
 
       act(() => {
         result.current.addCrops([
-          {
+          buildLayoutCreateInput({
             bedId: BED_ID,
             plantId: 'saved',
-            commonName: 'Guardada',
-            vitalRadius: 20,
             position: { x: 80, y: 80 }
-          },
-          {
+          }),
+          buildLayoutCreateInput({
             bedId: OTHER_BED_ID,
             plantId: 'rejected',
-            commonName: 'Rechazada',
-            vitalRadius: 20,
             position: { x: 80, y: 80 }
-          }
+          })
         ]);
       });
       let status: LayoutSaveResult | undefined;
@@ -529,15 +540,6 @@ describe('useLayoutPlantingDraft', () => {
 });
 
 describe('useLayoutPlantingDraft growth status changes', () => {
-  function effectiveCrop(
-    result: { current: ReturnType<typeof useLayoutPlantingDraft> },
-    id: string
-  ): CropPlacementItem | undefined {
-    return result.current.effectiveCropsByBed
-      .get(BED_ID)
-      ?.find((crop) => crop.id === id);
-  }
-
   it('stages a final status of a saved living crop as one pending change', () => {
     const crop = buildCropPlacementItem({ id: 'c1', bedId: BED_ID });
     const { result } = renderDraft(buildServer([crop]));
@@ -558,13 +560,13 @@ describe('useLayoutPlantingDraft growth status changes', () => {
     const { result } = renderDraft(buildServer([]));
     let id = '';
     act(() => {
-      id = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 20,
-        position: { x: 10, y: 10 }
-      });
+      id = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 10, y: 10 }
+        })
+      );
     });
 
     act(() => result.current.setCropStatuses([{ id: id, status: 'growing' }]));
@@ -794,13 +796,13 @@ describe('useLayoutPlantingDraft status changes of several crops', () => {
     const { result } = renderDraft(buildServer([tomato, lettuce]));
     let createdId = '';
     act(() => {
-      createdId = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'plant-1',
-        commonName: 'Albahaca',
-        vitalRadius: 20,
-        position: { x: 150, y: 150 }
-      });
+      createdId = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'plant-1',
+          position: { x: 150, y: 150 }
+        })
+      );
     });
 
     act(() =>
@@ -830,27 +832,18 @@ describe('useLayoutPlantingDraft removals with a reason', () => {
     growthStatus: 'growing'
   });
 
-  function findCrop(
-    result: ReturnType<typeof renderDraft>['result'],
-    id: string
-  ): CropPlacementItem | undefined {
-    return result.current.effectiveCropsByBed
-      .get(BED_ID)
-      ?.find((crop) => crop.id === id);
-  }
-
   function addNewCrop(
     result: ReturnType<typeof renderDraft>['result']
   ): string {
     let id = '';
     act(() => {
-      id = result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'np',
-        commonName: 'Nueva',
-        vitalRadius: 20,
-        position: { x: 120, y: 120 }
-      });
+      id = result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'np',
+          position: { x: 120, y: 120 }
+        })
+      );
     });
     return id;
   }
@@ -892,7 +885,7 @@ describe('useLayoutPlantingDraft removals with a reason', () => {
     act(() => result.current.discardChanges());
 
     expect(result.current.pendingCount).toBe(0);
-    expect(findCrop(result, 'c1')?.growthStatus).toBe('growing');
+    expect(effectiveCrop(result, 'c1')?.growthStatus).toBe('growing');
   });
 
   it('clears the removals after a successful save', async () => {
@@ -915,7 +908,7 @@ describe('useLayoutPlantingDraft removals with a reason', () => {
     act(() => result.current.restoreCrops([saved]));
 
     expect(result.current.pendingCount).toBe(0);
-    expect(findCrop(result, 'c1')).toBeDefined();
+    expect(effectiveCrop(result, 'c1')).toBeDefined();
   });
 
   it('sends the reason and end day of a retirement and none for a mistake', async () => {
@@ -945,13 +938,11 @@ describe('useLayoutPlantingDraft removals with a reason', () => {
 });
 
 describe('useLayoutPlantingDraft initial growth status', () => {
-  const lettuce = {
+  const lettuce = buildLayoutCreateInput({
     bedId: BED_ID,
     plantId: 'plant-1',
-    commonName: 'Lechuga',
-    vitalRadius: 20,
     position: { x: 10, y: 10 }
-  };
+  });
 
   function renderTypedDraft(bedType?: 'seedbed' | 'in_ground') {
     return renderHook(() =>
@@ -1024,22 +1015,18 @@ describe('useLayoutPlantingDraft replacePendingSeedLot', () => {
     const { result } = renderDraft(buildServer([]));
     act(() => {
       result.current.addCrops([
-        {
+        buildLayoutCreateInput({
           bedId: BED_ID,
           plantId: 'p1',
-          commonName: 'Tomate',
-          vitalRadius: 5,
           position: { x: 10, y: 10 },
           seedLotId: 'old-lot'
-        },
-        {
+        }),
+        buildLayoutCreateInput({
           bedId: BED_ID,
           plantId: 'p2',
-          commonName: 'Pimiento',
-          vitalRadius: 5,
           position: { x: 20, y: 20 },
           seedLotId: 'other-lot'
-        }
+        })
       ]);
     });
 
@@ -1048,25 +1035,21 @@ describe('useLayoutPlantingDraft replacePendingSeedLot', () => {
     });
 
     const crops = result.current.effectiveCropsByBed.get(BED_ID) ?? [];
-    expect(crops.find((c) => c.commonName === 'Tomate')?.seedLotId).toBe(
-      'new-lot'
-    );
-    expect(crops.find((c) => c.commonName === 'Pimiento')?.seedLotId).toBe(
-      'other-lot'
-    );
+    expect(crops.find((c) => c.plantId === 'p1')?.seedLotId).toBe('new-lot');
+    expect(crops.find((c) => c.plantId === 'p2')?.seedLotId).toBe('other-lot');
   });
 
   it('removes the seedLotId from pending created crops when newId is null', () => {
     const { result } = renderDraft(buildServer([]));
     act(() => {
-      result.current.addCrop({
-        bedId: BED_ID,
-        plantId: 'p1',
-        commonName: 'Tomate',
-        vitalRadius: 5,
-        position: { x: 10, y: 10 },
-        seedLotId: 'old-lot'
-      });
+      result.current.addCrop(
+        buildLayoutCreateInput({
+          bedId: BED_ID,
+          plantId: 'p1',
+          position: { x: 10, y: 10 },
+          seedLotId: 'old-lot'
+        })
+      );
     });
 
     act(() => {
@@ -1075,5 +1058,121 @@ describe('useLayoutPlantingDraft replacePendingSeedLot', () => {
 
     const crops = result.current.effectiveCropsByBed.get(BED_ID) ?? [];
     expect(crops[0].seedLotId).toBeUndefined();
+  });
+});
+
+describe('useLayoutPlantingDraft with unplaced crops', () => {
+  const unplaced = omitKeys(
+    buildCropPlacementItem({ id: 'u1', bedId: BED_ID, version: 2 }),
+    ['position']
+  );
+
+  function renderWithUnplaced() {
+    return renderHook(() =>
+      useLayoutPlantingDraft({
+        cropsByBed: buildServer([]),
+        unplacedByBed: new Map([[BED_ID, [unplaced]]]),
+        invalidateBeds: vi.fn().mockResolvedValue(undefined)
+      })
+    );
+  }
+
+  it('always keeps the move of an unplaced crop', () => {
+    const { result } = renderWithUnplaced();
+
+    act(() =>
+      result.current.moveCrops([{ id: 'u1', position: { x: 0, y: 0 } }])
+    );
+
+    expect(result.current.pendingCount).toBe(1);
+  });
+
+  it('adds the placed crop to its bed as moved', () => {
+    const { result } = renderWithUnplaced();
+
+    act(() => result.current.moveCrop('u1', { x: 30, y: 40 }));
+
+    expect(result.current.effectiveCropsByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({
+        id: 'u1',
+        position: { x: 30, y: 40 },
+        hasMoved: true
+      })
+    ]);
+  });
+
+  it('drops the placed and removed crops from the unplaced list', () => {
+    const { result } = renderWithUnplaced();
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toHaveLength(1);
+
+    act(() => result.current.moveCrop('u1', { x: 30, y: 40 }));
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toEqual([]);
+
+    act(() => result.current.clearMoves(['u1']));
+    act(() => result.current.removeCrops(['u1']));
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toEqual([]);
+  });
+
+  it('applies the status changes to the unplaced list', () => {
+    const { result } = renderWithUnplaced();
+
+    act(() => result.current.setCropStatuses([{ id: 'u1', status: 'dead' }]));
+
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({
+        id: 'u1',
+        growthStatus: 'dead',
+        hasStatusChange: true
+      })
+    ]);
+  });
+
+  it.each([
+    ['placing', (draft: DraftResult) => draft.moveCrop('u1', { x: 3, y: 4 })],
+    ['removing', (draft: DraftResult) => draft.removeCrops(['u1'])],
+    [
+      'changing the status of',
+      (draft: DraftResult) =>
+        draft.setCropStatuses([{ id: 'u1', status: 'dead' }])
+    ]
+  ])('counts %s an unplaced crop as a pending change', (_label, change) => {
+    const { result } = renderWithUnplaced();
+
+    act(() => change(result.current));
+
+    expect(result.current.pendingCount).toBe(1);
+  });
+
+  it('takes a placed and then removed unplaced crop off the plan', () => {
+    const { result } = renderWithUnplaced();
+    act(() => result.current.moveCrop('u1', { x: 30, y: 40 }));
+
+    act(() => result.current.removeCrops(['u1']));
+
+    expect(result.current.effectiveCropsByBed.get(BED_ID)).toEqual([]);
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toEqual([]);
+  });
+
+  it('clears the moves of the given ids', () => {
+    const { result } = renderWithUnplaced();
+    act(() => result.current.moveCrop('u1', { x: 30, y: 40 }));
+
+    act(() => result.current.clearMoves(['u1']));
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toHaveLength(1);
+  });
+
+  it('restores a removed unplaced crop without giving it a position', () => {
+    const { result } = renderWithUnplaced();
+    act(() => result.current.removeCrops(['u1']));
+
+    act(() => result.current.restoreCrops([unplaced]));
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.effectiveUnplacedByBed.get(BED_ID)).toEqual([
+      expect.objectContaining({ id: 'u1' })
+    ]);
+    expect(result.current.effectiveCropsByBed.get(BED_ID)).toEqual([]);
   });
 });

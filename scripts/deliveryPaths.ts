@@ -10,6 +10,26 @@ export const SITEMAP_PATHS = [
   '/terminos'
 ];
 
+export const CATALOG_STUB_PATHS = [
+  '/plants/stub-plant-002',
+  '/plants/stub-plant-101',
+  '/plants/stub-plant-id-001',
+  '/families/Stub%20Lili%C3%A1ceas',
+  '/anomalies/stub-anomaly',
+  '/garden-inputs/stub-garden-input'
+];
+
+export const BARE_DOMAIN_HOST = 'mibancal.app';
+
+export const BARE_DOMAIN_REDIRECTED_PATHS = [
+  '/',
+  '/plants?page=2',
+  '/plants/',
+  '/no-existe.png',
+  '/robots.txt',
+  '/sitemap.xml'
+];
+
 export const NOINDEX_PATHS = [
   '/login',
   '/register',

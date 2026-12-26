@@ -1,13 +1,13 @@
 import type {
-  CropPlacementItem,
   CropRemoval,
   CropRemovals,
-  CropRetirement
+  CropRetirement,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export interface CropRemovalItem {
   readonly id: string;
-  readonly crop: CropPlacementItem;
+  readonly crop: UnplacedCrop;
   readonly removal: CropRemoval;
 }
 
@@ -16,7 +16,14 @@ export const MISTAKE_REMOVAL: CropRemoval = { reason: 'mistake' };
 export function isCropRetirement(
   removal: CropRemoval
 ): removal is CropRetirement {
-  return removal.reason !== 'mistake';
+  return 'endedAt' in removal;
+}
+
+export function isRemovedByMistake(
+  removals: CropRemovals,
+  id: string
+): boolean {
+  return removals.get(id)?.reason === MISTAKE_REMOVAL.reason;
 }
 
 export function applyRemovals(

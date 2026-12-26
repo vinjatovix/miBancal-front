@@ -10,6 +10,7 @@ import {
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import Button from '../../../shared/components/Button/Button';
+import { LAYOUT_MODES } from './utils/layoutTypes';
 import {
   getCardinalWind,
   normalizeAngle,
@@ -22,12 +23,19 @@ export interface BedCompassHudProps {
   readonly locationName?: string;
   readonly northAngle: number | null;
   readonly bedAzimuth: number | null;
-  readonly mode: 'read' | 'position';
+  readonly mode: typeof LAYOUT_MODES.read | typeof LAYOUT_MODES.position;
   readonly onBedRotationChange?: (newRotation: number) => void;
+  readonly isBedRotating?: boolean;
+  readonly onBedRotationStart?: () => void;
+  readonly onBedRotationEnd?: () => void;
   readonly onNorthAngleChange?: (newNorthAngle: number) => void;
   readonly onSaveNorthAngle?: () => void;
   readonly isSavingNorth?: boolean;
 }
+
+const DIAL_TARGETS = { bed: 'bed', north: 'north' } as const;
+
+type DialTarget = (typeof DIAL_TARGETS)[keyof typeof DIAL_TARGETS];
 
 const CENTER = 48;
 const RADIUS = 40;
@@ -78,16 +86,20 @@ export default function BedCompassHud({
   bedAzimuth,
   mode,
   onBedRotationChange,
+  isBedRotating,
+  onBedRotationStart,
+  onBedRotationEnd,
   onNorthAngleChange,
   onSaveNorthAngle,
   isSavingNorth = false
 }: BedCompassHudProps): JSX.Element {
   const dialRef = useRef<HTMLInputElement>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const interactive = mode === 'position';
+  const [dragTarget, setDragTarget] = useState<DialTarget | null>(null);
+  const interactive = mode === LAYOUT_MODES.position;
   const effectiveNorth = northAngle ?? 0;
   const isBedSelected = bedAzimuth !== null;
+  const dialTarget = isBedSelected ? DIAL_TARGETS.bed : DIAL_TARGETS.north;
   const currentAngle = isBedSelected ? bedAzimuth : effectiveNorth;
   const windName = getWindName(currentAngle);
 
@@ -156,13 +168,15 @@ export default function BedCompassHud({
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     if (!interactive || event.button !== 0) return;
-    setIsDragging(true);
+    setDragTarget(dialTarget);
     dragStartRef.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (isBedSelected) onBedRotationStart?.();
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-    if (!isDragging) return;
+    const isBedGestureOver = isBedSelected && isBedRotating === false;
+    if (dragTarget !== dialTarget || isBedGestureOver) return;
     const start = dragStartRef.current;
     if (start) {
       const distance = Math.hypot(
@@ -174,18 +188,18 @@ export default function BedCompassHud({
     updateAngleFromPointer(event.clientX, event.clientY, event.shiftKey);
   };
 
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>): void => {
-    if (!isDragging) return;
-    setIsDragging(false);
+  const finishDrag = (): void => {
+    if (dragTarget === null) return;
+    setDragTarget(null);
     dragStartRef.current = null;
+    if (dragTarget === DIAL_TARGETS.bed) onBedRotationEnd?.();
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>): void => {
+    finishDrag();
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     }
-  };
-
-  const handlePointerCancel = (): void => {
-    setIsDragging(false);
-    dragStartRef.current = null;
   };
 
   return (
@@ -201,13 +215,13 @@ export default function BedCompassHud({
       <div
         className={`bed-compass-hud__dial ${
           interactive ? 'bed-compass-hud__dial--interactive' : ''
-        } ${isDragging ? 'bed-compass-hud__dial--dragging' : ''}`}
+        } ${dragTarget !== null ? 'bed-compass-hud__dial--dragging' : ''}`}
         tabIndex={-1}
         onPointerDown={interactive ? handlePointerDown : undefined}
         onPointerMove={interactive ? handlePointerMove : undefined}
-        onPointerUp={interactive ? handlePointerUp : undefined}
-        onPointerCancel={interactive ? handlePointerCancel : undefined}
-        onLostPointerCapture={interactive ? handlePointerCancel : undefined}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
       >
         <input
           ref={dialRef}

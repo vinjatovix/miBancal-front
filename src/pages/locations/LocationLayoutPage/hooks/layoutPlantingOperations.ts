@@ -11,14 +11,16 @@ import {
 } from '../../../../shared/utils/bedPlantingRules';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
 import { runInSeries } from '../../../../shared/utils/runInSeries';
-import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import {
   evaluateCollision,
   evaluatePerimeter
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type {
+  BoughtSeedling,
+  BoughtSeedlingChange,
   Coordinates,
-  CropGrowthStatus
+  CropGrowthStatus,
+  PlantInstanceResponse
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -34,8 +36,12 @@ export interface BatchCreateCropItem {
   readonly plantId: string;
   readonly position: Coordinates;
   readonly growthStatus: CropGrowthStatus;
+  readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
+  readonly notes?: string;
+  readonly boughtSeedling?: BoughtSeedling;
 }
 
 export interface BatchCropUpdateInput {
@@ -43,6 +49,11 @@ export interface BatchCropUpdateInput {
   readonly version?: number;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
+  readonly sownAt?: string;
+  readonly seedLotId?: string | null;
+  readonly variety?: string | null;
+  readonly notes?: string | null;
+  readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
 export interface StoredPlacementEvaluation {
@@ -130,9 +141,12 @@ export async function batchCreateCrops(
       plantId: item.plantId,
       position: item.position,
       growthStatus: item.growthStatus,
-      sownAt: todayCalendarDate(),
+      sownAt: item.sownAt,
       ...(item.holeId && { holeId: item.holeId }),
-      ...(item.seedLotId && { seedLotId: item.seedLotId })
+      ...(item.seedLotId && { seedLotId: item.seedLotId }),
+      ...(item.variety && { variety: item.variety }),
+      ...(item.notes && { notes: item.notes }),
+      ...(item.boughtSeedling && { boughtSeedling: item.boughtSeedling })
     }))
   });
 }
@@ -155,30 +169,38 @@ export async function batchRemoveCrops(
 
 export async function batchUpdateCrops(
   updates: readonly BatchCropUpdateInput[]
-): Promise<void> {
-  if (updates.length === 0) {
-    return;
-  }
-  await batchUpdatePlantInstances({
-    items: updates.map(({ id, version, position, growthStatus }) => ({
-      id,
-      version: version ?? 0,
-      ...(position && { position }),
-      ...(growthStatus && { growthStatus })
+): Promise<readonly PlantInstanceResponse[]> {
+  if (updates.length === 0) return [];
+  const { data } = await batchUpdatePlantInstances({
+    items: updates.map((update) => ({
+      id: update.id,
+      version: update.version ?? 0,
+      ...(update.position && { position: update.position }),
+      ...(update.growthStatus && { growthStatus: update.growthStatus }),
+      ...(update.sownAt && { sownAt: update.sownAt }),
+      ...(update.seedLotId !== undefined && { seedLotId: update.seedLotId }),
+      ...(update.variety !== undefined && { variety: update.variety }),
+      ...(update.notes !== undefined && { notes: update.notes }),
+      ...(update.boughtSeedling !== undefined && {
+        boughtSeedling: update.boughtSeedling
+      })
     }))
   });
+  return data;
 }
 
 export async function persistPerBed<T extends { readonly id: string }>(
   itemsByBed: ReadonlyMap<string, readonly T[]>,
-  persist: (items: readonly T[], bedId: string) => Promise<void>,
+  persist: (items: readonly T[], bedId: string) => Promise<unknown>,
   onPersisted: (items: readonly T[]) => void,
   groupKeyOf?: (item: T) => string | undefined
 ): Promise<void> {
   await runInSeries(itemsByBed, ([bedId, items]) =>
     sendPlantInstanceBatch(
       items,
-      (part) => persist(part, bedId),
+      async (part) => {
+        await persist(part, bedId);
+      },
       onPersisted,
       groupKeyOf
     )

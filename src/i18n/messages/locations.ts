@@ -108,11 +108,10 @@ export const locationsMessages = {
           'Toca para seleccionar • Mantén y arrastra para mover un bancal',
         hint_plant_select:
           'Toca para elegir • Arrastra en vacío para marcar un grupo',
-        hint_plant_single:
-          'Toca para seleccionar • Mantén y arrastra para mover una planta',
         hint_plant_brush: 'Arrastra para sembrar siguiendo el trazo',
         gesture_tap: 'Toca un elemento para seleccionarlo',
-        gesture_long_press: 'Mantén pulsado y arrastra para mover',
+        gesture_long_press:
+          'Mantén pulsado y arrastra para mover un bancal o un invernadero',
         gesture_pinch: 'Pellizca con dos dedos para hacer zoom',
         gesture_two_finger_pan: 'Arrastra con dos dedos para desplazar',
         gesture_marquee: 'Arrastra en vacío para seleccionar un grupo',

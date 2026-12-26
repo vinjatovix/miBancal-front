@@ -63,7 +63,8 @@ const cases = [
               id,
               plantId,
               position,
-              growthStatus: 'planted' as const
+              growthStatus: 'planted' as const,
+              sownAt: '2026-12-04'
             }))
           ]
         ]),
@@ -118,6 +119,7 @@ const cases = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockedUpdate.mockResolvedValue({ data: [] });
 });
 
 describe.each(cases)(

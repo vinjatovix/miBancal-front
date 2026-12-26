@@ -82,12 +82,3 @@
   font: var(--type-body-sm);
   color: var(--color-fg-muted);
 }
-
-.bed-actions-menu__kbd {
-  padding: 0 var(--space-2xs);
-  font: var(--type-label-md);
-  color: var(--color-fg-muted);
-  background-color: var(--color-bg-sunken);
-  border: 1px solid var(--color-border-decor);
-  border-radius: var(--radius-sm);
-}

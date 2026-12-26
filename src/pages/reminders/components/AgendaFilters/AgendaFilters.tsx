@@ -11,20 +11,18 @@ import {
   isReminderType
 } from '../../../../types/Reminder/reminderValues';
 import type {
-  AgendaFilters as AgendaFilterValues,
+  AgendaPanelFilters,
   AgendaStatusFilter
 } from '../../utils/agendaFilters';
-import type { BedOption } from '../../utils/gardenLookup';
-import { bedOptionLabel, reminderTypeKey } from '../../utils/reminderTexts';
+import { reminderTypeKey } from '../../utils/reminderTexts';
 import AgendaDateRange from './AgendaDateRange';
 
 import './agendaFilters.css';
 
 export interface AgendaFiltersProps {
-  readonly filters: AgendaFilterValues;
-  readonly beds: readonly BedOption[];
+  readonly filters: AgendaPanelFilters;
   readonly activeFilterCount: number;
-  readonly onChange: (filters: AgendaFilterValues) => void;
+  readonly onChange: (filters: AgendaPanelFilters) => void;
   readonly onClear: () => void;
 }
 
@@ -39,26 +37,24 @@ function toStatus(value: string): AgendaStatusFilter {
 
 export default function AgendaFilters({
   filters,
-  beds,
   activeFilterCount,
   onChange,
   onClear
 }: AgendaFiltersProps) {
-  const titleId = useId();
   const panelId = useId();
   const statusId = useId();
   const typeId = useId();
-  const bedId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
   const panelClass = isExpanded
     ? 'agenda-filters__panel'
     : 'agenda-filters__panel agenda-filters__panel--collapsed';
 
   return (
-    <section className="agenda-filters" aria-labelledby={titleId}>
-      <h2 id={titleId} className="agenda-filters__title">
-        {t('reminder.filters.title')}
-      </h2>
+    <section
+      className="agenda-filters"
+      aria-label={t('reminder.filters.region')}
+    >
+      <h3 className="agenda-filters__title">{t('reminder.filters.title')}</h3>
       <button
         type="button"
         className="agenda-filters__toggle"
@@ -113,26 +109,6 @@ export default function AgendaFilters({
                 type: isReminderType(value) ? value : undefined
               });
             }}
-          />
-        </fieldset>
-        <fieldset
-          className="agenda-filters__group"
-          aria-label={t('reminder.filters.bed')}
-        >
-          <label htmlFor={bedId} className="agenda-filters__label">
-            {t('reminder.filters.bed')}
-          </label>
-          <Select
-            id={bedId}
-            value={filters.bedId ?? ''}
-            placeholder={t('reminder.filters.all')}
-            options={beds.map((bed) => ({
-              value: bed.id,
-              label: bedOptionLabel(bed)
-            }))}
-            onChange={(event) =>
-              onChange({ ...filters, bedId: event.target.value || undefined })
-            }
           />
         </fieldset>
         <AgendaDateRange

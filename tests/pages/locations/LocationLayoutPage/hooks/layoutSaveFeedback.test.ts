@@ -4,7 +4,10 @@ import '../../../../../src/i18n/messages/beds';
 import { t } from '../../../../../src/i18n/core/t';
 import type { I18nKey } from '../../../../../src/i18n/core/types';
 import { notifyLayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFeedback';
-import type { LayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
+import {
+  LAYOUT_SAVE_RESULTS,
+  type LayoutSaveResult
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import type { SpatialConflict } from '../../../../../src/shared/errors/spatialConflict';
 
 const showErrorToast = vi.fn();
@@ -21,7 +24,7 @@ function notify(result: LayoutSaveResult) {
 
 function spatial(conflict: Partial<SpatialConflict>): LayoutSaveResult {
   return {
-    kind: 'spatialConflict',
+    kind: LAYOUT_SAVE_RESULTS.spatialConflict,
     conflict: { cause: 'bounds', samePosition: false, ...conflict },
     mark: null
   };
@@ -37,7 +40,7 @@ beforeEach(() => {
 
 describe('notifyLayoutSaveResult', () => {
   it('clears the history and announces a successful save', () => {
-    notify({ kind: 'ok' });
+    notify({ kind: LAYOUT_SAVE_RESULTS.ok });
 
     expect(clearHistory).toHaveBeenCalledTimes(1);
     expect(showSuccessToast).toHaveBeenCalledWith(
@@ -46,22 +49,44 @@ describe('notifyLayoutSaveResult', () => {
     expect(showErrorToast).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      'sownAt',
+      'El servidor no acepta el día de siembra de Tomate. Corrígelo y vuelve a guardar.'
+    ],
+    [
+      'variety',
+      'El servidor no acepta la variedad de Tomate. Corrígela y vuelve a guardar.'
+    ],
+    [
+      'plantedAt',
+      'El servidor no acepta el día en que se plantó Tomate. Corrígelo y vuelve a guardar.'
+    ],
+    [
+      'seedling',
+      'El servidor no acepta la marca de plantón de Tomate. Corrígela y vuelve a guardar.'
+    ],
+    [
+      'notes',
+      'El servidor no acepta las notas de Tomate. Corrígelas y vuelve a guardar.'
+    ]
+  ] as const)('names the crop and its rejected %s', (field, message) => {
+    notify({
+      kind: LAYOUT_SAVE_RESULTS.cropDataRejected,
+      cropName: 'Tomate',
+      field
+    });
+
+    expect(showErrorToast).toHaveBeenCalledWith(null, message);
+    expect(clearHistory).not.toHaveBeenCalled();
+  });
+
   it('does nothing for a noop', () => {
-    notify({ kind: 'noop' });
+    notify({ kind: LAYOUT_SAVE_RESULTS.noop });
 
     expect(clearHistory).not.toHaveBeenCalled();
     expect(showSuccessToast).not.toHaveBeenCalled();
     expect(showErrorToast).not.toHaveBeenCalled();
-  });
-
-  it('shows the generic save error', () => {
-    notify({ kind: 'error' });
-
-    expect(showErrorToast).toHaveBeenCalledWith(
-      null,
-      t('bed.placement.save_error')
-    );
-    expect(clearHistory).not.toHaveBeenCalled();
   });
 
   it.each<[string, Partial<SpatialConflict>, string]>([
@@ -129,15 +154,15 @@ describe('notifyLayoutSaveResult', () => {
 
   it.each<[LayoutSaveResult, I18nKey]>([
     [
-      { kind: 'generalConflict' },
+      { kind: LAYOUT_SAVE_RESULTS.generalConflict },
       'bed.placement.save_failure.general_conflict'
     ],
     [
-      { kind: 'concurrentModification' },
+      { kind: LAYOUT_SAVE_RESULTS.concurrentModification },
       'bed.placement.save_failure.concurrent_modification'
     ],
     [
-      { kind: 'preconditionFailed' },
+      { kind: LAYOUT_SAVE_RESULTS.preconditionFailed },
       'bed.placement.save_failure.precondition_failed'
     ]
   ])('explains a $kind failure', (result, key) => {
@@ -147,18 +172,31 @@ describe('notifyLayoutSaveResult', () => {
     expect(clearHistory).not.toHaveBeenCalled();
   });
 
-  it('explains a request too large to send', () => {
-    notify({ kind: 'payloadTooLarge' });
+  it.each<[LayoutSaveResult, I18nKey]>([
+    [{ kind: LAYOUT_SAVE_RESULTS.error }, 'bed.placement.save_error'],
+    [
+      { kind: LAYOUT_SAVE_RESULTS.payloadTooLarge },
+      'bed.placement.save_failure.payload_too_large'
+    ],
+    [
+      { kind: LAYOUT_SAVE_RESULTS.removalReasonRejected },
+      'bed.placement.save_failure.removal_reason_rejected'
+    ]
+  ])(
+    'explains the $kind failure without a conflict title and keeps the history',
+    (result, key) => {
+      notify(result);
 
-    expect(showErrorToast).toHaveBeenCalledWith(
-      null,
-      t('bed.placement.save_failure.payload_too_large')
-    );
-    expect(clearHistory).not.toHaveBeenCalled();
-  });
+      expect(showErrorToast).toHaveBeenCalledExactlyOnceWith(null, t(key));
+      expect(clearHistory).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not show generic error toast nor clear history on seedLotRejected', () => {
-    notify({ kind: 'seedLotRejected', rejectedLotIds: ['lot-1'] });
+    notify({
+      kind: LAYOUT_SAVE_RESULTS.seedLotRejected,
+      rejectedLotIds: ['lot-1']
+    });
 
     expect(showErrorToast).not.toHaveBeenCalled();
     expect(showSuccessToast).not.toHaveBeenCalled();

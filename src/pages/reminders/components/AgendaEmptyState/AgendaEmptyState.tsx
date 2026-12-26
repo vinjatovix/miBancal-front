@@ -3,7 +3,7 @@ import Button from '../../../../shared/components/Button/Button';
 
 import './agendaEmptyState.css';
 
-export type AgendaEmptyVariant = 'general' | 'noBeds' | 'filtered';
+export type AgendaEmptyVariant = 'general' | 'noBeds' | 'filtered' | 'bed';
 
 export interface AgendaEmptyStateProps {
   readonly variant: AgendaEmptyVariant;
@@ -30,7 +30,7 @@ function EmptyAction({
       </Button>
     );
   }
-  if (variant === 'general' && onCreate) {
+  if ((variant === 'general' || variant === 'bed') && onCreate) {
     return (
       <Button variant="primary" icon="calendar_today" onClick={onCreate}>
         {t('reminder.page.create')}
@@ -43,7 +43,8 @@ function EmptyAction({
 const TITLE_KEYS = {
   general: 'reminder.empty.general.title',
   noBeds: 'reminder.empty.noBeds.title',
-  filtered: 'reminder.empty.filtered.title'
+  filtered: 'reminder.empty.filtered.title',
+  bed: 'reminder.empty.bed.title'
 } as const;
 
 export default function AgendaEmptyState(props: AgendaEmptyStateProps) {

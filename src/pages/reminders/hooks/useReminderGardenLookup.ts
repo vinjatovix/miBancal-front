@@ -13,14 +13,14 @@ import {
 import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
 import { sortedUniqueIds } from '../../../shared/utils/sortedUniqueIds';
 import type { Bed } from '../../../types/Bed/Bed';
-import type { PlantInstanceResponse } from '../../../types/PlantInstance/PlantInstance';
 import type { PlantLayoutInfo } from '../../../types/Plants/PlantLayoutInfo';
 import {
+  activeCropsOf,
   buildGardenIndex,
   type BedOption,
   type CropGroup,
   type CropOption
-} from '../utils/gardenLookup';
+} from '../../../shared/utils/gardenLookup';
 
 export type GardenLookupStatus = 'loading' | 'error' | 'success';
 
@@ -37,16 +37,6 @@ export interface GardenLookup {
 
 const NO_BEDS: readonly Bed[] = [];
 const NO_PLANTS: ReadonlyMap<string, PlantLayoutInfo> = new Map();
-
-function activeCrops(beds: readonly Bed[]): PlantInstanceResponse[] {
-  return beds
-    .filter((bed) => bed.deleted !== true)
-    .flatMap((bed) => bed.plantInstances)
-    .filter(
-      (crop): crop is PlantInstanceResponse =>
-        typeof crop !== 'string' && crop.instanceStatus === 'active'
-    );
-}
 
 function lookupStatus(
   isError: boolean,
@@ -69,7 +59,7 @@ export function useReminderGardenLookup(): GardenLookup {
   });
 
   const beds = bedsQuery.data ?? NO_BEDS;
-  const crops = useMemo(() => activeCrops(beds), [beds]);
+  const crops = useMemo(() => activeCropsOf(beds), [beds]);
   const plantIds = useMemo(
     () => sortedUniqueIds(crops.map((crop) => crop.plantId)),
     [crops]

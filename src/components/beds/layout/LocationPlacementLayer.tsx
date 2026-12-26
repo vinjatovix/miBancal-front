@@ -13,6 +13,7 @@ import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
 import { BedSelectionBoundingBox } from '../visualizer/BedSelectionBoundingBox';
 import HoleMarkNode from './HoleMarkNode';
 import LocationPlacementCropNode from './LocationPlacementCropNode';
+import PlacementPreviewMark from './PlacementPreviewMark';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
 import { useBedHoleMarks } from './hooks/useBedHoleMarks';
@@ -33,7 +34,7 @@ export interface LocationPlacementLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly pxPerCm: number;
-  readonly isSowing?: boolean;
+  readonly areCropsLocked?: boolean;
   readonly selectedCropId: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
   readonly preview: LocationPlacementPreview | null;
@@ -57,15 +58,13 @@ export interface LocationPlacementLayerProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
-  readonly onCropPointerMove: (event: PointerEvent<SVGGElement>) => void;
-  readonly onCropPointerUp: (event: PointerEvent<SVGGElement>) => void;
 }
 
 export default function LocationPlacementLayer({
   beds,
   cropsByBed,
   pxPerCm,
-  isSowing = false,
+  areCropsLocked = false,
   selectedCropId,
   selectedCropIds = new Set<string>(),
   preview,
@@ -80,15 +79,13 @@ export default function LocationPlacementLayer({
   groupMovePreview = null,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown,
-  onCropPointerMove,
-  onCropPointerUp
+  onCropPointerDown
 }: LocationPlacementLayerProps): JSX.Element {
-  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm, isSowing);
+  const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   return (
     <g
       className="location-placement-layer"
-      role="group"
+      role="graphics-object"
       aria-label={t('bed.layout.plants_layer_label')}
     >
       {beds.map((bed) => {
@@ -124,11 +121,10 @@ export default function LocationPlacementLayer({
                 bedId={bed.id}
                 isSingleSelected={crop.id === selectedCropId}
                 isGroupMember={selectedCropIds.has(crop.id)}
+                isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
-                onCropPointerMove={onCropPointerMove}
-                onCropPointerUp={onCropPointerUp}
               />
             ))}
             {marks.map((mark) => (
@@ -144,44 +140,20 @@ export default function LocationPlacementLayer({
                 )}
                 pxPerCm={pxPerCm}
                 hitPolygon={hitPolygons.get(mark.id) ?? []}
+                isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
-                onCropPointerMove={onCropPointerMove}
-                onCropPointerUp={onCropPointerUp}
               />
             ))}
             {showPreview && preview && (
-              <g
-                className={[
-                  'location-placement-layer__preview',
-                  preview.hasCollision
-                    ? 'location-placement-layer__preview--collision'
-                    : '',
-                  preview.isOutOfBounds
-                    ? 'location-placement-layer__preview--out'
-                    : ''
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                transform={`translate(${preview.local.x} ${preview.local.y})`}
-                pointerEvents="none"
-              >
-                {plantingRulesFor(bed.bedType).enforcesSpacing && (
-                  <circle
-                    className="location-placement-layer__radius"
-                    cx={0}
-                    cy={0}
-                    r={Math.max(preview.vitalRadius, 1)}
-                  />
-                )}
-                <circle
-                  className="location-placement-layer__center"
-                  cx={0}
-                  cy={0}
-                  r={2.5}
-                />
-              </g>
+              <PlacementPreviewMark
+                local={preview.local}
+                vitalRadius={preview.vitalRadius}
+                hasCollision={preview.hasCollision}
+                isOutOfBounds={preview.isOutOfBounds}
+                showsRadius={plantingRulesFor(bed.bedType).enforcesSpacing}
+              />
             )}
             {showBrush && (
               <BedBrushPreviewLayer
@@ -191,36 +163,15 @@ export default function LocationPlacementLayer({
               />
             )}
             {groupMove?.items.map((item) => (
-              <g
+              <PlacementPreviewMark
                 key={`group-move-${item.id}`}
-                className={[
-                  'location-placement-layer__preview',
-                  item.hasCollision
-                    ? 'location-placement-layer__preview--collision'
-                    : '',
-                  item.isOutOfBounds
-                    ? 'location-placement-layer__preview--out'
-                    : ''
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                transform={`translate(${item.local.x} ${item.local.y})`}
-                pointerEvents="none"
-              >
-                <title>{item.commonName}</title>
-                <circle
-                  className="location-placement-layer__radius"
-                  cx={0}
-                  cy={0}
-                  r={Math.max(item.vitalRadius, 1)}
-                />
-                <circle
-                  className="location-placement-layer__center"
-                  cx={0}
-                  cy={0}
-                  r={2.5}
-                />
-              </g>
+                local={item.local}
+                vitalRadius={item.vitalRadius}
+                hasCollision={item.hasCollision}
+                isOutOfBounds={item.isOutOfBounds}
+                showsRadius
+                title={item.commonName}
+              />
             ))}
             {showBounding && (
               <BedSelectionBoundingBox boundingBox={boundingBox} />

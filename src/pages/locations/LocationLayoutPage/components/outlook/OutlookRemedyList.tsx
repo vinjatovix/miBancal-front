@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 
 import { t } from '../../../../../i18n/core/t';
+import { gardenInputPath } from '../../../../../shared/seo/recordPaths';
 import { keyedByContent } from '../../../../../shared/utils/keyedByContent';
 import type { OutlookRemedyView } from './outlookRemedyView';
 import { describeRemedyPurposes } from './outlookTexts';
@@ -28,7 +29,7 @@ export default function OutlookRemedyList({
             ({ key, item: remedy }) => (
               <li key={key} className="outlook-remedies__item">
                 <Link
-                  to={`/garden-inputs/${remedy.slug}`}
+                  to={gardenInputPath(remedy.slug)}
                   className="outlook-remedies__link"
                 >
                   {remedy.name}

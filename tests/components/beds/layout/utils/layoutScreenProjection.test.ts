@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  clientPointToGlobal,
   layoutMaxZoom,
   projectLayoutBox,
   projectLayoutPoint,
@@ -101,4 +102,68 @@ describe('layoutMaxZoom', () => {
       expect(layoutMaxZoom(scale)).toBe(5);
     }
   );
+});
+
+interface Translation {
+  readonly e: number;
+  readonly f: number;
+}
+
+class TranslatingDOMPoint {
+  readonly x: number;
+  readonly y: number;
+
+  constructor(x = 0, y = 0) {
+    this.x = x;
+    this.y = y;
+  }
+
+  matrixTransform({ e, f }: Translation): { x: number; y: number } {
+    return { x: this.x + e, y: this.y + f };
+  }
+}
+
+const SCREEN_MATRIX: Translation & { inverse: () => Translation } = {
+  e: 100,
+  f: 200,
+  inverse: () => ({ e: -100, f: -200 })
+};
+
+function svgGroup(withScreenCTM: boolean): SVGGElement {
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  if (withScreenCTM) {
+    Object.defineProperty(group, 'getScreenCTM', {
+      value: () => SCREEN_MATRIX
+    });
+  }
+  return group;
+}
+
+describe('clientPointToGlobal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['without a group', null, TranslatingDOMPoint],
+    [
+      'when the group has no screen matrix',
+      svgGroup(false),
+      TranslatingDOMPoint
+    ],
+    ['without DOMPoint support', svgGroup(true), undefined]
+  ])('returns null %s', (_label, group, domPoint) => {
+    vi.stubGlobal('DOMPoint', domPoint);
+
+    expect(clientPointToGlobal(group, 10, 20)).toBeNull();
+  });
+
+  it('maps the client point through the inverse screen matrix', () => {
+    vi.stubGlobal('DOMPoint', TranslatingDOMPoint);
+
+    expect(clientPointToGlobal(svgGroup(true), 110, 220)).toEqual({
+      x: 10,
+      y: 20
+    });
+  });
 });

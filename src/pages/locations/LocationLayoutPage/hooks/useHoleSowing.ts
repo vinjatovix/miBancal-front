@@ -1,14 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import { occupiesSamePosition } from '../../../../shared/utils/bedPlantingRules';
+import '../../../../i18n/messages/cropDetails';
 import {
-  isLocalDiscInBed,
-  isLocalPointInBed
-} from '../../../../shared/utils/bedShape/bedShapeGeometry';
-import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
-import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
-import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
+  evaluateHoleSowing,
+  HOLE_SOWING_STATUSES,
+  type HoleSowingStatus
+} from '../../../../shared/utils/sowingHole/holeSowingEvaluation';
 import {
   parseSeedsPerHole,
   proposeSeedsPerHole
@@ -20,6 +18,20 @@ import type {
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { usePlant } from '../../../plants/hooks/usePlant';
+
+function rejectionMessage(status: HoleSowingStatus): string {
+  return status === HOLE_SOWING_STATUSES.outOfBounds
+    ? t('bed.placement.announce_out_of_bounds')
+    : t('bed.placement.announce_collision');
+}
+
+function proposedSeedsOf({
+  data,
+  isError
+}: Pick<ReturnType<typeof usePlant>, 'data' | 'isError'>): number {
+  return isError || !data ? 1 : proposeSeedsPerHole(data);
+}
+
 export interface SowingPlantItem {
   readonly plantId: string;
   readonly commonName: string;
@@ -33,6 +45,9 @@ export interface UseHoleSowingOptions {
   ) => readonly string[];
   readonly onAnnounceError: (message: string) => void;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly plantId?: string | null;
+  readonly draggedPlantId?: string | null;
+  readonly sowingDay: string | null;
 }
 
 export interface UseHoleSowingReturn {
@@ -43,6 +58,7 @@ export interface UseHoleSowingReturn {
   readonly setSeedLotId: (id: string | null) => void;
   readonly isValid: boolean;
   readonly isLoading: boolean;
+  readonly seedCount: number | null;
   readonly placeHole: (
     center: Coordinates,
     bed: PlantingBed,
@@ -55,27 +71,39 @@ export interface UseHoleSowingReturn {
 export function useHoleSowing({
   addCrops,
   onAnnounceError,
-  cropsByBed
+  cropsByBed,
+  plantId: sharedPlantId,
+  draggedPlantId = null,
+  sowingDay
 }: UseHoleSowingOptions): UseHoleSowingReturn {
-  const [chosenPlantId, setChosenPlantId] = useState<string | null>(null);
+  const [ownPlantId, setOwnPlantId] = useState<string | null>(null);
   const [customSeedsText, setCustomSeedsText] = useState<string | null>(null);
   const [seedLotId, setSeedLotId] = useState<string | null>(null);
 
+  const chosenPlantId =
+    sharedPlantId === undefined ? ownPlantId : sharedPlantId;
   const plantQuery = usePlant(chosenPlantId ?? undefined);
+  const draggedQuery = usePlant(draggedPlantId ?? undefined);
 
-  const proposedCount = useMemo(() => {
-    if (!chosenPlantId || plantQuery.isError) return 1;
-    if (plantQuery.data) return proposeSeedsPerHole(plantQuery.data);
-    return 1;
-  }, [chosenPlantId, plantQuery.isError, plantQuery.data]);
+  const proposedCount = chosenPlantId ? proposedSeedsOf(plantQuery) : 1;
 
   const seedsText = customSeedsText ?? String(proposedCount);
   const parsedCount = parseSeedsPerHole(seedsText);
   const isValid = parsedCount !== null;
   const isLoading = Boolean(chosenPlantId) && plantQuery.isLoading;
 
+  const usesDraggedAmount = draggedPlantId !== null && customSeedsText === null;
+  const isDraggedPending = usesDraggedAmount && draggedQuery.isPending;
+  const holeCount = usesDraggedAmount
+    ? proposedSeedsOf(draggedQuery)
+    : parsedCount;
+  const isHoleBlocked = isLoading && draggedPlantId === null;
+  const sowsChosenPlant =
+    draggedPlantId === null || draggedPlantId === chosenPlantId;
+  const holeSeedLotId = sowsChosenPlant ? seedLotId : null;
+
   const choosePlant = useCallback((plantId: string | null) => {
-    setChosenPlantId(plantId);
+    setOwnPlantId(plantId);
     setCustomSeedsText(null);
     setSeedLotId(null);
   }, []);
@@ -91,30 +119,30 @@ export function useHoleSowing({
       plant: SowingPlantItem,
       seedLotIdOverride?: string
     ): readonly string[] | null => {
-      if (isLoading || parsedCount === null) {
+      if (sowingDay === null) {
+        onAnnounceError(t('cropDetails.sowingDay.required'));
+        return null;
+      }
+      if (isDraggedPending) {
+        onAnnounceError(t('bed.placement.announce_seeds_loading'));
+        return null;
+      }
+      if (isHoleBlocked || holeCount === null) {
         return null;
       }
 
-      if (!isLocalDiscInBed(bed, center, HOLE_MARK_RADIUS_CM)) {
-        onAnnounceError(t('bed.placement.announce_out_of_bounds'));
+      const { status, positions } = evaluateHoleSowing(
+        bed,
+        center,
+        holeCount,
+        cropsByBed.get(bed.id) ?? []
+      );
+      if (status !== HOLE_SOWING_STATUSES.free) {
+        onAnnounceError(rejectionMessage(status));
         return null;
       }
 
-      const bedCrops = cropsByBed.get(bed.id) ?? [];
-      const isFree = (point: Coordinates): boolean => {
-        if (!isLocalPointInBed(bed, point)) return false;
-        return !spaceOccupyingCrops(bedCrops).some((crop) =>
-          occupiesSamePosition(crop.position, point)
-        );
-      };
-
-      const positions = placeHoleSeeds(center, parsedCount, isFree);
-      if (!positions) {
-        onAnnounceError(t('bed.placement.announce_collision'));
-        return null;
-      }
-
-      const effectiveSeedLotId = seedLotIdOverride ?? seedLotId;
+      const effectiveSeedLotId = seedLotIdOverride ?? holeSeedLotId;
       const holeId = crypto.randomUUID();
       const inputs: LayoutCreateInput[] = positions.map((pos) => ({
         bedId: bed.id,
@@ -123,17 +151,27 @@ export function useHoleSowing({
         scientificName: plant.scientificName,
         vitalRadius: plant.vitalRadius,
         position: pos,
+        sownAt: sowingDay,
         holeId,
         ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
       }));
 
       return addCrops(inputs);
     },
-    [isLoading, parsedCount, cropsByBed, seedLotId, onAnnounceError, addCrops]
+    [
+      sowingDay,
+      isDraggedPending,
+      isHoleBlocked,
+      holeCount,
+      cropsByBed,
+      holeSeedLotId,
+      onAnnounceError,
+      addCrops
+    ]
   );
 
   const reset = useCallback(() => {
-    setChosenPlantId(null);
+    setOwnPlantId(null);
     setCustomSeedsText(null);
     setSeedLotId(null);
   }, []);
@@ -146,6 +184,7 @@ export function useHoleSowing({
     setSeedLotId,
     isValid,
     isLoading,
+    seedCount: isLoading ? null : parsedCount,
     placeHole,
     reset
   };

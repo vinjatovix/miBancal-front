@@ -1,0 +1,42 @@
+import { t } from '../../../i18n/core/t';
+import type { I18nKey } from '../../../i18n/core/types';
+import { NAME_STATUSES, type NameState } from './logGarden';
+import type { LogBedName } from './logNames';
+
+export function nameText<T>(
+  state: NameState<T>,
+  toText: (value: T) => string,
+  unavailableKey: I18nKey
+): string {
+  if (state.status === NAME_STATUSES.found) return toText(state.value);
+  if (state.status === NAME_STATUSES.loading) {
+    return t('cultivationLog.entry.loading');
+  }
+  return t(unavailableKey);
+}
+
+function bedText({ name, currentName, locationName }: LogBedName): string {
+  if (currentName !== undefined) {
+    return t('cultivationLog.entry.bedRenamed', {
+      recorded: name,
+      current: currentName
+    });
+  }
+  if (locationName === undefined) return name;
+  return t('cultivationLog.entry.bedInLocation', {
+    bed: name,
+    location: locationName
+  });
+}
+
+export function bedNameText(state: NameState<LogBedName>): string {
+  return nameText(state, bedText, 'cultivationLog.entry.bedUnavailable');
+}
+
+export function speciesText(state: NameState<string>): string {
+  return nameText(
+    state,
+    (name) => name,
+    'cultivationLog.entry.plantUnavailable'
+  );
+}

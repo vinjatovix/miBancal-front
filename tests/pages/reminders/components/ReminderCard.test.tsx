@@ -10,7 +10,7 @@ import type { AgendaItem } from '../../../../src/pages/reminders/utils/agendaGro
 import type {
   BedOption,
   CropOption
-} from '../../../../src/pages/reminders/utils/gardenLookup';
+} from '../../../../src/shared/utils/gardenLookup';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
 import type { AnomalySummary } from '../../../../src/types/Anomaly/Anomaly';
 import type { Reminder } from '../../../../src/types/Reminder/Reminder';
@@ -84,7 +84,7 @@ describe('ReminderCard', () => {
     const card = screen.getByRole('article', { name: 'Riego' });
     expect(card).toHaveAttribute('id', `reminder-${buildReminder().id}`);
     expect(card).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
       'Riego'
     );
     expect(screen.getByText('Bancal Sur')).toBeInTheDocument();

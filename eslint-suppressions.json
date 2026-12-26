@@ -9,19 +9,6 @@
       "count": 1
     }
   },
-  "src/components/beds/layout/LocationLayoutCanvas.tsx": {
-    "local/no-comments": {
-      "count": 1
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 1
-    }
-  },
-  "src/components/beds/layout/LocationPlacementLayer.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/beds/layout/cropGrowthStatusSelection.ts": {
     "sonarjs/different-types-comparison": {
       "count": 1
@@ -40,11 +27,6 @@
   "src/pages/gardenInputs/components/RecipeFormCard.tsx": {
     "sonarjs/different-types-comparison": {
       "count": 1
-    }
-  },
-  "src/pages/locations/LocationLayoutPage/components/LayoutContextPanel.tsx": {
-    "local/no-comments": {
-      "count": 2
     }
   },
   "src/pages/locations/LocationLayoutPage/hooks/useWeatherVariableSelection.ts": {
@@ -92,7 +74,7 @@
   },
   "src/shared/hooks/useFocusTrap.ts": {
     "sonarjs/different-types-comparison": {
-      "count": 2
+      "count": 1
     }
   },
   "src/types/Anomaly/Anomaly.ts": {
@@ -202,26 +184,6 @@
   "tests/pages/locations/LocationLayoutPage/components/weather/weatherWmoCodes.test.ts": {
     "sonarjs/no-undefined-argument": {
       "count": 1
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload.test.ts": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 4
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft.test.tsx": {
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraftSave.test.tsx": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    }
-  },
-  "tests/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory.test.ts": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
     }
   },
   "tests/pages/locations/LocationLayoutPage/hooks/useLocationBedCrops.test.tsx": {

@@ -2,6 +2,10 @@
   cursor: grab;
 }
 
+.location-placement-layer__node[aria-disabled='true'] {
+  cursor: crosshair;
+}
+
 .location-placement-layer__node:focus-visible {
   outline: none;
 }
@@ -131,4 +135,8 @@
 .location-placement-layer__preview--collision .location-placement-layer__center,
 .location-placement-layer__preview--out .location-placement-layer__center {
   fill: var(--color-error-border);
+}
+
+.location-placement-layer__node--transplant-source {
+  opacity: 0.5;
 }

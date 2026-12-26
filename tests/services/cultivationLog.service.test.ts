@@ -1,0 +1,109 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  deleteCultivationLogEntry,
+  getCultivationLogEntry,
+  getCultivationLogPage,
+  recordCultivationLogEntry
+} from '../../src/services/cultivationLog.service';
+import { ApiError } from '../../src/shared/errors/ApiError';
+import {
+  buildHarvestEntry,
+  logEntryId
+} from '../fixtures/cultivationLog/buildCultivationLogEntry';
+import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultivationLogPage';
+import { buildHarvestRequest } from '../fixtures/cultivationLog/buildCultivationLogRequest';
+import {
+  API_URL,
+  JSON_HEADERS,
+  lastRequest,
+  stubFetchError,
+  stubFetchOk
+} from '../test-utils/stubFetch';
+
+const LOG_URL = `${API_URL}/api/v1/cultivation-log-entries`;
+const ENTRY_ID = logEntryId(1);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function caught(promise: Promise<unknown>): Promise<unknown> {
+  return promise.catch((error: unknown) => error);
+}
+
+describe('cultivation log service', () => {
+  it('lists the entries of the exact URL', async () => {
+    const page = buildCultivationLogPage([buildHarvestEntry()], 'cursor-2');
+    const fetchMock = stubFetchOk(page);
+
+    const result = await getCultivationLogPage({
+      type: 'harvest',
+      cursor: 'cursor-1'
+    });
+
+    expect(lastRequest(fetchMock)).toEqual({
+      url: `${LOG_URL}?filter[type][eq]=harvest&sort[date]=desc&pagination[limit]=25&pagination[cursor]=cursor-1`,
+      init: { headers: JSON_HEADERS }
+    });
+    expect(result).toEqual(page);
+  });
+
+  it('reads one entry without If-None-Match', async () => {
+    const entry = buildHarvestEntry();
+    const fetchMock = stubFetchOk(entry);
+
+    const result = await getCultivationLogEntry(ENTRY_ID);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(`${LOG_URL}/${ENTRY_ID}`);
+    expect(new Headers(init?.headers).has('If-None-Match')).toBe(false);
+    expect(result).toEqual(entry);
+  });
+
+  it('records an entry with the given body', async () => {
+    const request = buildHarvestRequest();
+    const entry = buildHarvestEntry();
+    const fetchMock = stubFetchOk(entry);
+
+    const result = await recordCultivationLogEntry(request);
+
+    expect(lastRequest(fetchMock)).toEqual({
+      url: LOG_URL,
+      init: {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(request)
+      }
+    });
+    expect(result).toEqual(entry);
+  });
+
+  it('deletes an entry without If-Match nor body', async () => {
+    const fetchMock = stubFetchOk(undefined);
+
+    await deleteCultivationLogEntry(ENTRY_ID);
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(`${LOG_URL}/${ENTRY_ID}`);
+    expect(init?.method).toBe('DELETE');
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).has('If-Match')).toBe(false);
+  });
+
+  it.each([
+    ['listing', 400, () => getCultivationLogPage({})],
+    ['reading', 404, () => getCultivationLogEntry(ENTRY_ID)],
+    ['recording', 400, () => recordCultivationLogEntry(buildHarvestRequest())],
+    ['recording', 404, () => recordCultivationLogEntry(buildHarvestRequest())],
+    ['recording', 409, () => recordCultivationLogEntry(buildHarvestRequest())],
+    ['deleting', 404, () => deleteCultivationLogEntry(ENTRY_ID)]
+  ])('rejects %s with the ApiError of a %i', async (_label, status, call) => {
+    stubFetchError(status, { errors: { date: 'invalid' } });
+
+    const error = await caught(call());
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status, errors: { date: 'invalid' } });
+  });
+});

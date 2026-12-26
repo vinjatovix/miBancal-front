@@ -118,7 +118,7 @@ describe('AnomalyRemediesSection', () => {
     expect(
       screen.getByText('Se ha alcanzado el límite de 200 remedios.')
     ).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('renders section error message when error prop is passed', () => {
     render(

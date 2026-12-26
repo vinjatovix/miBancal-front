@@ -1,0 +1,58 @@
+.app-text-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  min-width: 0;
+}
+
+.app-text-field__label {
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+}
+
+.app-text-field__input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target-min);
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-default);
+  box-sizing: border-box;
+}
+
+.app-text-field__input--multiline {
+  resize: vertical;
+}
+
+.app-text-field__input:disabled {
+  color: var(--color-on-disabled);
+  background-color: var(--color-disabled-bg);
+  cursor: not-allowed;
+}
+
+.app-text-field__input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.app-text-field__input[aria-invalid='true'] {
+  border: 2px solid var(--color-error-border);
+}
+
+.app-text-field__hint,
+.app-text-field__error {
+  margin: 0;
+  font: var(--type-body-md);
+}
+
+.app-text-field__hint {
+  color: var(--color-fg-muted);
+}
+
+.app-text-field__error {
+  color: var(--color-error-text);
+}

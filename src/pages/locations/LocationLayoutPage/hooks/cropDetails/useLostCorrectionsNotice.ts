@@ -1,0 +1,46 @@
+import { useCallback } from 'react';
+
+import '../../../../../i18n/messages/cropDetails';
+import { t } from '../../../../../i18n/core/t';
+import { TOAST_VARIANTS } from '../../../../../shared/toast/toastStore';
+import { useToastActions } from '../../../../../shared/toast/useToast';
+import type {
+  CorrectedField,
+  LostCorrection
+} from '../layoutPlantingDraftCorrections';
+
+const FIELD_LABELS = {
+  sownAt: 'cropDetails.sowingDay.label',
+  boughtSeedling: 'cropDetails.seedling.label',
+  seedLotId: 'cropDetails.lot.label',
+  variety: 'cropDetails.variety.label',
+  notes: 'cropDetails.notes.label'
+} as const satisfies Record<CorrectedField, string>;
+
+const ITEM_SEPARATOR = '; ';
+
+function lostMessage(lost: readonly LostCorrection[]): string {
+  const items = lost.flatMap(({ cropName, fields }) =>
+    fields.map((field) =>
+      t('cropDetails.lost.item', {
+        name: cropName,
+        field: t(FIELD_LABELS[field])
+      })
+    )
+  );
+  return t('cropDetails.lost.message', { items: items.join(ITEM_SEPARATOR) });
+}
+
+export function useLostCorrectionsNotice() {
+  const { showToast } = useToastActions();
+  return useCallback(
+    (lost: readonly LostCorrection[]): void => {
+      if (lost.length === 0) return;
+      showToast({
+        message: lostMessage(lost),
+        variant: TOAST_VARIANTS.warning
+      });
+    },
+    [showToast]
+  );
+}

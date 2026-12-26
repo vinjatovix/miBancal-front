@@ -1,8 +1,32 @@
+import { SEEDBED_TYPE } from '../../../types/Bed/Bed';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
+
+export interface HoleGroupingBed {
+  readonly bedType?: string;
+}
+
+export type HoleGroupingBeds = ReadonlyMap<string, HoleGroupingBed>;
+
+export function groupsByHole(bed: HoleGroupingBed | undefined): boolean {
+  return bed?.bedType === SEEDBED_TYPE;
+}
+
+function groupedHoleId(
+  crop: CropPlacementItem | undefined,
+  bedsById: HoleGroupingBeds
+): string | undefined {
+  if (!crop?.holeId) return undefined;
+  return groupsByHole(bedsById.get(crop.bedId)) ? crop.holeId : undefined;
+}
+
+function holeKey(crop: CropPlacementItem): string {
+  return `${crop.bedId}::${crop.holeId}`;
+}
 
 export function expandToHoles(
   ids: Iterable<string>,
-  crops: readonly CropPlacementItem[]
+  crops: readonly CropPlacementItem[],
+  bedsById: HoleGroupingBeds
 ): Set<string> {
   const result = new Set<string>();
   const cropsById = new Map<string, CropPlacementItem>();
@@ -10,8 +34,8 @@ export function expandToHoles(
 
   for (const crop of crops) {
     cropsById.set(crop.id, crop);
-    if (crop.holeId) {
-      const key = `${crop.bedId}::${crop.holeId}`;
+    if (groupedHoleId(crop, bedsById)) {
+      const key = holeKey(crop);
       const list = cropsByBedAndHole.get(key) ?? [];
       list.push(crop);
       cropsByBedAndHole.set(key, list);
@@ -20,12 +44,11 @@ export function expandToHoles(
 
   for (const id of ids) {
     const crop = cropsById.get(id);
-    if (!crop?.holeId) {
+    if (!crop || !groupedHoleId(crop, bedsById)) {
       result.add(id);
       continue;
     }
-    const key = `${crop.bedId}::${crop.holeId}`;
-    const siblings = cropsByBedAndHole.get(key) ?? [crop];
+    const siblings = cropsByBedAndHole.get(holeKey(crop)) ?? [crop];
     for (const sibling of siblings) {
       result.add(sibling.id);
     }
@@ -37,31 +60,28 @@ export function expandToHoles(
 export function toggleHole(
   selected: ReadonlySet<string>,
   id: string,
-  crops: readonly CropPlacementItem[]
+  crops: readonly CropPlacementItem[],
+  bedsById: HoleGroupingBeds
 ): Set<string> {
   const targetCrop = crops.find((c) => c.id === id);
-  if (!targetCrop?.holeId) {
+  if (!targetCrop || !groupedHoleId(targetCrop, bedsById)) {
     const next = new Set(selected);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   }
 
-  const holeCrops = crops.filter(
-    (c) => c.bedId === targetCrop.bedId && c.holeId === targetCrop.holeId
-  );
-  const holeCropIds = holeCrops.map((c) => c.id);
+  const holeCropIds = crops
+    .filter(
+      (c) => c.bedId === targetCrop.bedId && c.holeId === targetCrop.holeId
+    )
+    .map((c) => c.id);
   const isSelected = selected.has(id);
 
   const next = new Set(selected);
-  if (isSelected) {
-    for (const cropId of holeCropIds) {
-      next.delete(cropId);
-    }
-  } else {
-    for (const cropId of holeCropIds) {
-      next.add(cropId);
-    }
+  for (const cropId of holeCropIds) {
+    if (isSelected) next.delete(cropId);
+    else next.add(cropId);
   }
 
   return next;
@@ -75,13 +95,12 @@ export interface ActiveHoleSelection {
 
 export function resolveHoleSelection(
   selectedCrops: readonly CropPlacementItem[],
-  bedsById: ReadonlyMap<string, { readonly bedType?: string }>
+  bedsById: HoleGroupingBeds
 ): ActiveHoleSelection | null {
   if (selectedCrops.length === 0) return null;
   const first = selectedCrops[0];
   if (!first.holeId) return null;
-  const bed = bedsById.get(first.bedId);
-  if (bed?.bedType !== 'seedbed') return null;
+  if (!groupsByHole(bedsById.get(first.bedId))) return null;
   const isSameHole = selectedCrops.every(
     (c) => c.bedId === first.bedId && c.holeId === first.holeId
   );

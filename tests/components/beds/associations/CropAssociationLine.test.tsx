@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import CropAssociationLine from '../../../../src/components/beds/associations/CropAssociationLine';
@@ -186,5 +186,69 @@ describe('CropAssociationLine', () => {
         name: /incompatibilidad con efectos mixtos entre tomate y albahaca/i
       })
     ).toBeInTheDocument();
+  });
+
+  describe('when it lets the pointer through', () => {
+    function renderPointerTransparent(onSurfacePointerDown = vi.fn()) {
+      const handleSelect = vi.fn();
+      render(
+        <svg onPointerDown={onSurfacePointerDown}>
+          <CropAssociationLine
+            link={createMockLink()}
+            onSelect={handleSelect}
+            isPointerTransparent
+          />
+        </svg>
+      );
+      return { handleSelect, onSurfacePointerDown };
+    }
+
+    it('turns off the pointer on the line and its hit target', () => {
+      renderPointerTransparent();
+
+      expect(document.querySelector('.crop-association-line')).toHaveAttribute(
+        'pointer-events',
+        'none'
+      );
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'pointer-events',
+        'none'
+      );
+    });
+
+    function visualLine(): Element {
+      const line = document.querySelector('.crop-association-line__visual');
+      if (!line) throw new Error('visual line not rendered');
+      return line;
+    }
+
+    it.each([
+      ['the visible line', visualLine],
+      ['its hit target', () => screen.getByRole('button')]
+    ])('lets a press on %s reach the surface below', (_target, target) => {
+      const { onSurfacePointerDown } = renderPointerTransparent();
+
+      fireEvent.pointerDown(target());
+
+      expect(onSurfacePointerDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not select the link on a click on the visible line', () => {
+      const { handleSelect } = renderPointerTransparent();
+
+      fireEvent.click(visualLine());
+
+      expect(handleSelect).not.toHaveBeenCalled();
+    });
+
+    it('keeps the keyboard inspection', async () => {
+      const { handleSelect } = renderPointerTransparent();
+      const user = userEvent.setup();
+
+      screen.getByRole('button').focus();
+      await user.keyboard('{Enter}');
+
+      expect(handleSelect).toHaveBeenCalledTimes(1);
+    });
   });
 });

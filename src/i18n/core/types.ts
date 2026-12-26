@@ -3,10 +3,14 @@ import type { anomalyOutlookMessages } from '../messages/anomalyOutlook';
 import type { bedsMessages } from '../messages/beds';
 import type { consentMessages } from '../messages/consent';
 import type { coreMessages } from '../messages/core';
+import type { cropDetailsMessages } from '../messages/cropDetails';
+import type { cultivationLogMessages } from '../messages/cultivationLog';
 import type { designSystemMessages } from '../messages/designSystem';
 import type { familyMessages } from '../messages/family';
 import type { gardenInputMessages } from '../messages/gardenInput';
 import type { glossaryMessages } from '../messages/glossary';
+import type { journalMessages } from '../messages/journal';
+import type { layoutShortcutsMessages } from '../messages/layoutShortcuts';
 import type { locationsMessages } from '../messages/locations';
 import type { plantMessages } from '../messages/plant';
 import type { plantRelationsMessages } from '../messages/plantRelations';
@@ -15,6 +19,7 @@ import type { remindersMessages } from '../messages/reminders';
 import type { seedsMessages } from '../messages/seeds';
 import type { seoMessages } from '../messages/seo';
 import type { themeMessages } from '../messages/theme';
+import type { transplantMessages } from '../messages/transplant';
 import type { weatherMessages } from '../messages/weather';
 
 export type Dictionary = typeof coreMessages &
@@ -34,6 +39,11 @@ export type Dictionary = typeof coreMessages &
   typeof anomalyOutlookMessages &
   typeof remindersMessages &
   typeof seedsMessages &
+  typeof cropDetailsMessages &
+  typeof cultivationLogMessages &
+  typeof journalMessages &
+  typeof transplantMessages &
+  typeof layoutShortcutsMessages &
   typeof seoMessages;
 
 type Join<K, P> = K extends string

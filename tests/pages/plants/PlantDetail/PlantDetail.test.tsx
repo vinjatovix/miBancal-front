@@ -59,6 +59,10 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
   )
 }));
 
+vi.mock('../../../../src/services/families.service', () => ({
+  getFamilyList: vi.fn(() => Promise.resolve([]))
+}));
+
 vi.mock('../../../../src/services/anomalies.service', () => ({
   getAnomalySummariesBySlugs: vi.fn(),
   getAnomalyCatalogSummaries: vi.fn(() => Promise.resolve([]))

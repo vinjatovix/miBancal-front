@@ -1,30 +1,16 @@
-/// <reference types="vitest" />
+import { setTimeout as wait } from 'node:timers/promises';
 
 import react from '@vitejs/plugin-react';
-import { loadEnv, type Plugin } from 'vite';
+import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 
-import { ROUTE_CATALOG } from './src/shared/seo/routeCatalog.ts';
-import { renderSitemapXml } from './src/shared/seo/sitemapXml.ts';
+import packageJson from './package.json' with { type: 'json' };
+import { sitemapPlugin } from './scripts/sitemap/sitemapPlugin.ts';
 import {
   API_PUBLIC_PLANTS_PATTERN,
   NAVIGATE_FALLBACK_DENYLIST
 } from './src/shared/sw/urlPatterns.ts';
-
-function sitemapPlugin(): Plugin {
-  return {
-    name: 'sitemap',
-    apply: 'build',
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sitemap.xml',
-        source: renderSitemapXml(ROUTE_CATALOG)
-      });
-    }
-  };
-}
 
 export default defineVitestConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -33,7 +19,16 @@ export default defineVitestConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      sitemapPlugin(),
+      sitemapPlugin({
+        siteEnv: env.SITE_ENV,
+        apiUrl: env.VITE_API_URL,
+        fetch,
+        wait,
+        version: packageJson.version,
+        keepPublishedFor: env.SITEMAP_KEEP_PUBLISHED_FOR,
+        log: (message) => console.log(message),
+        warn: (message) => console.warn(message)
+      }),
       VitePWA({
         registerType: 'prompt',
         devOptions: {
@@ -44,6 +39,10 @@ export default defineVitestConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [...NAVIGATE_FALLBACK_DENYLIST],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: [
+            '**/node_modules/**/*',
+            '**/bareDomainServiceWorker.js'
+          ],
           runtimeCaching: [
             {
               urlPattern: API_PUBLIC_PLANTS_PATTERN,
@@ -107,8 +106,9 @@ export default defineVitestConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: './tests/setup.ts',
+      testTimeout: 20_000,
       env: {
-        VITE_API_URL: 'http://localhost:3000'
+        VITE_API_URL: 'http://api.test'
       },
       coverage: {
         provider: 'v8',

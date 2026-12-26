@@ -3,7 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { seedLotKeys } from '../../../../shared/reactQuery/seedLotKeys';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  UnplacedCrop
+} from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { CropCorrections } from './layoutPlantingDraftCorrections';
 
 export interface RejectedLotItem {
   readonly lotId: string;
@@ -11,11 +15,16 @@ export interface RejectedLotItem {
   readonly plantName: string;
 }
 
-export interface UseSeedLotCorrectionParams {
+interface CropsWithLot {
   readonly effectiveCropsByBed: ReadonlyMap<
     string,
     readonly CropPlacementItem[]
   >;
+  readonly corrections: CropCorrections;
+  readonly serverById: ReadonlyMap<string, UnplacedCrop>;
+}
+
+export interface UseSeedLotCorrectionParams extends CropsWithLot {
   readonly replacePendingSeedLot: (oldId: string, newId: string | null) => void;
 }
 
@@ -27,8 +36,25 @@ export interface UseSeedLotCorrectionReturn {
   readonly confirm: (replacements: ReadonlyMap<string, string | null>) => void;
 }
 
+function findCropWithLot(
+  lotId: string,
+  { effectiveCropsByBed, corrections, serverById }: CropsWithLot
+): UnplacedCrop | undefined {
+  const correctedId = [...corrections].find(
+    ([, { changes }]) => changes.seedLotId === lotId
+  )?.[0];
+  return (
+    [...effectiveCropsByBed.values()]
+      .flat()
+      .find((crop) => crop.seedLotId === lotId) ??
+    (correctedId === undefined ? undefined : serverById.get(correctedId))
+  );
+}
+
 export function useSeedLotCorrection({
   effectiveCropsByBed,
+  corrections,
+  serverById,
   replacePendingSeedLot
 }: UseSeedLotCorrectionParams): UseSeedLotCorrectionReturn {
   const queryClient = useQueryClient();
@@ -40,32 +66,32 @@ export function useSeedLotCorrection({
 
   const open = useCallback(
     (rejectedLotIds: readonly string[]) => {
-      const allCrops = [...effectiveCropsByBed.values()].flat();
-      const rejectedItems: RejectedLotItem[] = [];
+      const rejectedItems = rejectedLotIds.flatMap((lotId) => {
+        const crop = findCropWithLot(lotId, {
+          effectiveCropsByBed,
+          corrections,
+          serverById
+        });
+        if (!crop) return [];
+        const { plantId, commonName: plantName } = crop;
+        return [{ lotId, plantId, plantName }];
+      });
 
-      for (const lotId of rejectedLotIds) {
-        const crop = allCrops.find((c) => c.seedLotId === lotId);
-        if (crop) {
-          rejectedItems.push({
-            lotId,
-            plantId: crop.plantId,
-            plantName: crop.commonName
+      if (userId) {
+        for (const { lotId, plantId } of rejectedItems) {
+          void queryClient.invalidateQueries({
+            queryKey: seedLotKeys.list(userId, { plantId })
           });
-          if (userId) {
-            void queryClient.invalidateQueries({
-              queryKey: seedLotKeys.list(userId, { plantId: crop.plantId })
-            });
-            void queryClient.invalidateQueries({
-              queryKey: seedLotKeys.detail(userId, lotId)
-            });
-          }
+          void queryClient.invalidateQueries({
+            queryKey: seedLotKeys.detail(userId, lotId)
+          });
         }
       }
 
       setItems(rejectedItems);
       setIsOpen(true);
     },
-    [effectiveCropsByBed, queryClient, userId]
+    [effectiveCropsByBed, corrections, serverById, queryClient, userId]
   );
 
   const close = useCallback(() => {

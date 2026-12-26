@@ -6,6 +6,7 @@ import {
 import { spiralCandidates } from '../../../../shared/utils/bedDuplication/spiralCandidates';
 import { placeHoleSeeds } from '../../../../shared/utils/sowingHole/holeLayout';
 import { HOLE_MARK_RADIUS_CM } from '../../../../shared/utils/sowingHole/holeMarks';
+import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -74,6 +75,22 @@ function findHoleDuplicatePositions(
   return null;
 }
 
+function copiedSeed(
+  seed: CropPlacementItem,
+  deletedLotIds: ReadonlySet<string> | undefined
+) {
+  const { plantId, commonName, scientificName, vitalRadius } = seed;
+  const { seedLotId, variety } = seed;
+  return {
+    plantId,
+    commonName,
+    scientificName,
+    vitalRadius,
+    ...(seedLotId && !deletedLotIds?.has(seedLotId) && { seedLotId }),
+    ...(variety && { variety })
+  };
+}
+
 export function computeHoleDuplicates(
   cropsToDuplicate: readonly CropPlacementItem[],
   bed: PlantingBed,
@@ -93,6 +110,7 @@ export function computeHoleDuplicates(
   };
 
   const placements: LayoutCreateInput[] = [];
+  const today = todayCalendarDate();
 
   for (const holeCrops of holes.values()) {
     const centroid = computeGroupCentroid(holeCrops);
@@ -123,22 +141,14 @@ export function computeHoleDuplicates(
     }
 
     const newHoleId = crypto.randomUUID();
-    const template = holeCrops[0];
-    const isLotDeleted =
-      template.seedLotId && deletedLotIds?.has(template.seedLotId);
-    const effectiveSeedLotId = isLotDeleted ? undefined : template.seedLotId;
-
-    for (const position of placedPositions) {
+    for (const [index, position] of placedPositions.entries()) {
       allPositions.push(position);
       placements.push({
+        ...copiedSeed(holeCrops[index], deletedLotIds),
         bedId: bed.id,
-        plantId: template.plantId,
-        commonName: template.commonName,
-        scientificName: template.scientificName,
-        vitalRadius: template.vitalRadius,
         position,
-        holeId: newHoleId,
-        ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
+        sownAt: today,
+        holeId: newHoleId
       });
     }
   }

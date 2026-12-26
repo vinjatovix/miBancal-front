@@ -3,12 +3,15 @@ import { useId } from 'react';
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Select from '../../../../shared/components/Select/Select';
-import type { BedOption, CropGroup } from '../../utils/gardenLookup';
+import type {
+  BedOption,
+  CropGroup
+} from '../../../../shared/utils/gardenLookup';
+import { describedBy } from '../../../../shared/utils/describedBy';
 import type {
   ReminderFormErrors,
   ReminderFormValues
 } from '../../utils/reminderForm';
-import { describedBy } from '../../utils/reminderFormTexts';
 import {
   bedOptionLabel,
   cropGroupLabel,

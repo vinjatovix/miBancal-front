@@ -1,6 +1,10 @@
 import type { BedType } from '../Bed/Bed';
 import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
-import type { Coordinates, CropGrowthStatus } from './PlantInstance';
+import type {
+  BoughtSeedling,
+  Coordinates,
+  CropGrowthStatus
+} from './PlantInstance';
 
 export interface PlantingBed extends ShapedBedSize {
   readonly id: string;
@@ -25,18 +29,36 @@ export interface CropPlacementItem {
   readonly hasMoved?: boolean;
   readonly hasStatusChange?: boolean;
   readonly saveConflict?: 'offending' | 'colliding';
+  readonly isTransplantSource?: boolean;
   readonly familyId?: string;
   readonly familyName?: string;
   readonly genus?: string;
+  readonly sownAt?: string;
   readonly enteredAt?: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
+  readonly notes?: string;
+  readonly boughtSeedling?: BoughtSeedling;
 }
+
+export interface NewCrop extends CropPlacementItem {
+  readonly isNew: true;
+  readonly sownAt: string;
+}
+
+export type UnplacedCrop = Omit<CropPlacementItem, 'position'>;
 
 export interface CropRetirement {
   readonly reason: 'harvested' | 'dead';
   readonly endedAt: string;
 }
+
+export interface SeedThinning {
+  readonly reason: 'thinned' | 'not_germinated';
+}
+
+export type ConfirmedCropRemoval = CropRetirement | SeedThinning;
 
 export interface LayoutCreateInput {
   readonly bedId: string;
@@ -45,11 +67,13 @@ export interface LayoutCreateInput {
   readonly scientificName?: string;
   readonly vitalRadius: number;
   readonly position: Coordinates;
+  readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
 }
 
-export type CropRemoval = { readonly reason: 'mistake' } | CropRetirement;
+export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;
 
 export type CropRemovals = ReadonlyMap<string, CropRemoval>;
 

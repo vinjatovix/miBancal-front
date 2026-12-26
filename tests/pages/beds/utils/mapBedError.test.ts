@@ -45,6 +45,42 @@ describe('mapBedError', () => {
     });
   });
 
+  it('blames the location when the bed type cannot be relocated', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'immovableBedType'
+    });
+
+    expect(mapBedError(error, { changesLocation: true })).toEqual({
+      fieldErrors: { locationId: 'bed.form.errors.location_immovable_bed' },
+      isConflict: false,
+      isHandled: true
+    });
+  });
+
+  it.each([
+    ['bedOverlap', 'bed.form.errors.location_overlaps_bed'],
+    ['structureBoundary', 'bed.form.errors.location_crosses_greenhouse']
+  ])(
+    'blames the location for a %s when the bed changes location and shape',
+    (conflictType, message) => {
+      const error = new ApiError('Conflict', 409, { conflictType });
+
+      expect(
+        mapBedError(error, { changesFootprint: true, changesLocation: true })
+          .fieldErrors
+      ).toEqual({ locationId: message });
+    }
+  );
+
+  it('still blames the shape for crops outside it when the bed also changes location', () => {
+    const error = new ApiError('Conflict', 409, { conflictType: 'bounds' });
+
+    expect(
+      mapBedError(error, { changesFootprint: true, changesLocation: true })
+        .fieldErrors
+    ).toEqual({ shapeKind: 'bed.form.errors.crops_outside_shape' });
+  });
+
   it('leaves a 409 with an unknown cause unhandled, even on a footprint change', () => {
     const error = new ApiError('Conflict', 409, {
       conflictType: 'somethingNew'

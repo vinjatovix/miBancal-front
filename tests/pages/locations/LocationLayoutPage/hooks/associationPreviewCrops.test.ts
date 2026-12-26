@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { buildAssociationCropsByBed } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/associationPreviewCrops';
-import type { LayoutPlacementPreview } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPalettePlacement';
 import type { GroupMovePreview } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 
@@ -35,47 +34,6 @@ describe('buildAssociationCropsByBed', () => {
   it('returns the same reference when there is no active preview', () => {
     const result = buildAssociationCropsByBed({
       effectiveCropsByBed,
-      draggingCropId: null,
-      singlePreview: null,
-      groupMovePreview: null
-    });
-
-    expect(result).toBe(effectiveCropsByBed);
-  });
-
-  it('overrides the dragged crop position with the single-drag preview', () => {
-    const singlePreview: LayoutPlacementPreview = {
-      bedId: 'bed-1',
-      local: { x: 25, y: 40 },
-      vitalRadius: 20,
-      commonName: 'a',
-      hasCollision: false,
-      isOutOfBounds: false
-    };
-
-    const result = buildAssociationCropsByBed({
-      effectiveCropsByBed,
-      draggingCropId: 'a',
-      singlePreview,
-      groupMovePreview: null
-    });
-
-    const bedCrops = result.get('bed-1') ?? [];
-    expect(bedCrops.find((c) => c.id === 'a')?.position).toEqual({
-      x: 25,
-      y: 40
-    });
-    expect(bedCrops.find((c) => c.id === 'b')?.position).toEqual({
-      x: 50,
-      y: 0
-    });
-  });
-
-  it('does not override when dragging id has no matching preview', () => {
-    const result = buildAssociationCropsByBed({
-      effectiveCropsByBed,
-      draggingCropId: 'a',
-      singlePreview: null,
       groupMovePreview: null
     });
 
@@ -107,8 +65,6 @@ describe('buildAssociationCropsByBed', () => {
 
     const result = buildAssociationCropsByBed({
       effectiveCropsByBed,
-      draggingCropId: null,
-      singlePreview: null,
       groupMovePreview
     });
 
@@ -132,8 +88,6 @@ describe('buildAssociationCropsByBed', () => {
 
     const result = buildAssociationCropsByBed({
       effectiveCropsByBed,
-      draggingCropId: null,
-      singlePreview: null,
       groupMovePreview: null,
       brushPreviewCrops: { bedId: 'bed-1', crops: [previewCrop] }
     });
@@ -157,8 +111,6 @@ describe('buildAssociationCropsByBed', () => {
 
     const result = buildAssociationCropsByBed({
       effectiveCropsByBed,
-      draggingCropId: null,
-      singlePreview: null,
       groupMovePreview: null,
       brushPreviewCrops: { bedId: 'bed-2', crops: [previewCrop] }
     });
@@ -170,8 +122,6 @@ describe('buildAssociationCropsByBed', () => {
   it('ignores an empty brush preview', () => {
     const result = buildAssociationCropsByBed({
       effectiveCropsByBed,
-      draggingCropId: null,
-      singlePreview: null,
       groupMovePreview: null,
       brushPreviewCrops: { bedId: 'bed-1', crops: [] }
     });

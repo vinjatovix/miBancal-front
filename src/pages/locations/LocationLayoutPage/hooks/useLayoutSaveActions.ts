@@ -3,7 +3,10 @@ import { useCallback } from 'react';
 import { useToast } from '../../../../shared/toast/useToast';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { notifyLayoutSaveResult } from './layoutSaveFeedback';
-import type { LayoutSaveResult } from './layoutSaveFailure';
+import {
+  LAYOUT_SAVE_RESULTS,
+  type LayoutSaveResult
+} from './layoutSaveFailure';
 import { useLayoutSaveConflict } from './useLayoutSaveConflict';
 
 export interface UseLayoutSaveActionsParams {
@@ -37,8 +40,9 @@ export function useLayoutSaveActions({
   const save = useCallback(async () => {
     clear();
     const result = await draftSave();
-    if (result.kind === 'spatialConflict') report(result.mark);
-    if (result.kind === 'seedLotRejected') {
+    if (result.kind === LAYOUT_SAVE_RESULTS.spatialConflict)
+      report(result.mark);
+    if (result.kind === LAYOUT_SAVE_RESULTS.seedLotRejected) {
       onSeedLotRejected?.(result.rejectedLotIds);
     }
     notifyLayoutSaveResult(result, {
@@ -62,5 +66,5 @@ export function useLayoutSaveActions({
     resetHistory();
   }, [clear, draftDiscardChanges, resetHistory]);
 
-  return { save, discardChanges, markedCropsByBed };
+  return { save, discardChanges, markedCropsByBed, reportSaveConflict: report };
 }

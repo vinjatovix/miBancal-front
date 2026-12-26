@@ -56,7 +56,7 @@ const findings: Finding[] = [
 
 if (findings.length > 0) {
   process.stderr.write(
-    `${findings.map(formatFinding).join('\n')}\n${findings.length} problema(s) en bundle de producción\n`
+    `${findings.map(formatFinding).join('\n')}\n${findings.length} production bundle finding(s)\n`
   );
   process.exitCode = 1;
 }

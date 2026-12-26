@@ -34,6 +34,16 @@ export function isSeedLotExpired(
   return lot.expiresAt < today;
 }
 
+export function seedLotOptionLabel(
+  lot: Parameters<typeof seedLotLabel>[0],
+  today: string
+): string {
+  const label = seedLotLabel(lot);
+  return isSeedLotExpired(lot, today)
+    ? `${label} (${t('seeds.sowing.lot_expired_tag')})`
+    : label;
+}
+
 export function orderSeedLotsForSowing(
   lots: readonly SeedLot[],
   today: string

@@ -1,25 +1,36 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type React from 'react';
 
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { globalToBedLocal } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
+import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { GroupBoundingBox } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
-import type { CropMoveInput } from './useLayoutPlantingHistory';
-import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection';
+import { SOWING_GESTURES } from './interaction/gestureTypes';
+import { sowingGestureOf } from './interaction/interactionView';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import {
   commitGroupDrag,
   computeDragDisplacement,
-  computeMarqueeSelectedIds,
   evaluatePointerDownTarget,
-  type GroupDragState
+  PRESS_TARGETS
 } from './layoutSelectionActions';
+import {
+  computeMarqueeSelectedIds,
+  groupDragOf,
+  marqueeOf
+} from './marqueeGestureResult';
+import { useSelectionRelease } from './useSelectionRelease';
+import type { CropMoveInput } from './useLayoutPlantingHistory';
 
 export interface UseMarqueeDragAndBoxParams {
+  readonly interaction: LayoutInteraction;
   readonly isEnabled: boolean;
   readonly beds: readonly ResolvedBed[];
+  readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly activeBedId: string | null;
   readonly baseBoundingBox: GroupBoundingBox | null;
@@ -31,12 +42,17 @@ export interface UseMarqueeDragAndBoxParams {
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
   readonly moveHole?: (moves: readonly CropMoveInput[]) => void;
   readonly onAnnounceError: (message: string) => void;
-  readonly onClearSelection: () => void;
+  readonly requestSelection: (ids: ReadonlySet<string>) => void;
+  readonly isSelectionHeld: boolean;
 }
 
+const NO_DISPLACEMENT: Coordinates = { x: 0, y: 0 };
+
 export function useMarqueeDragAndBox({
+  interaction,
   isEnabled,
   beds,
+  bedsById,
   cropsByBed,
   activeBedId,
   baseBoundingBox,
@@ -46,26 +62,40 @@ export function useMarqueeDragAndBox({
   moveCrops,
   moveHole,
   onAnnounceError,
-  onClearSelection
+  requestSelection,
+  isSelectionHeld
 }: UseMarqueeDragAndBoxParams) {
-  const [isMarqueeActive, setIsMarqueeActive] = useState(false);
-  const [marqueeBed, setMarqueeBed] = useState<ResolvedBed | null>(null);
-  const [startPoint, setStartPoint] = useState<Point | null>(null);
-  const [currentPoint, setCurrentPoint] = useState<Point | null>(null);
-  const [groupDisplacement, setGroupDisplacement] =
-    useState<Coordinates | null>(null);
-  const [pressedDrag, setPressedDrag] = useState<GroupDragState | null>(null);
-  const groupDragRef = useRef<GroupDragState | null>(null);
+  const { state, getState, dispatch } = interaction;
+  const gesture = sowingGestureOf(state);
 
   const resetDragAndMarquee = useCallback(() => {
-    setIsMarqueeActive(false);
-    setMarqueeBed(null);
-    setStartPoint(null);
-    setCurrentPoint(null);
-    groupDragRef.current = null;
-    setPressedDrag(null);
-    setGroupDisplacement(null);
-  }, []);
+    const current = sowingGestureOf(getState());
+    if (!marqueeOf(current) && !groupDragOf(current)) return;
+    dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
+  }, [getState, dispatch]);
+
+  const { pressOutside, releaseGesture } = useSelectionRelease({
+    interaction,
+    isSelectionHeld,
+    requestSelection,
+    endGesture: resetDragAndMarquee
+  });
+
+  const startGroupDrag = useCallback(
+    (bed: ResolvedBed, startLocal: Point, cropIds: ReadonlySet<string>) =>
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureStarted,
+        gesture: {
+          kind: SOWING_GESTURES.groupDrag,
+          bedId: bed.id,
+          startLocal,
+          cropIds,
+          displacement: NO_DISPLACEMENT,
+          previousSelection: selectedCropIds
+        }
+      }),
+    [dispatch, selectedCropIds]
+  );
 
   const startPressedDrag = useCallback(
     (global: Point, cropId: string): boolean => {
@@ -74,17 +104,32 @@ export function useMarqueeDragAndBox({
         cropsByBed.get(candidate.id)?.some((crop) => crop.id === cropId)
       );
       if (!bed) return false;
-      const drag: GroupDragState = {
+      const crops = cropsByBed.get(bed.id) ?? [];
+      startGroupDrag(
         bed,
-        startLocal: globalToBedLocal(bed, global),
-        cropIds: expandToHoles([cropId], cropsByBed.get(bed.id) ?? [])
-      };
-      groupDragRef.current = drag;
-      setPressedDrag(drag);
-      setGroupDisplacement({ x: 0, y: 0 });
+        globalToBedLocal(bed, global),
+        expandToHoles([cropId], crops, bedsById)
+      );
       return true;
     },
-    [beds, cropsByBed, selectedCropIds]
+    [beds, bedsById, cropsByBed, selectedCropIds, startGroupDrag]
+  );
+
+  const startMarquee = useCallback(
+    (bed: ResolvedBed, start: Point, shiftKey: boolean) => {
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureStarted,
+        gesture: {
+          kind: SOWING_GESTURES.marquee,
+          bedId: bed.id,
+          start,
+          current: start,
+          previousSelection: selectedCropIds
+        }
+      });
+      if (!shiftKey) setSelectedCropIds(new Set());
+    },
+    [dispatch, selectedCropIds, setSelectedCropIds]
   );
 
   const handlePointerDown = useCallback(
@@ -101,17 +146,15 @@ export function useMarqueeDragAndBox({
         global
       });
       if (!target) return;
-      if (target.kind === 'drag') {
-        groupDragRef.current = target.drag;
-        setGroupDisplacement({ x: 0, y: 0 });
-      } else if (target.kind === 'clear') {
-        onClearSelection();
-      } else {
-        setMarqueeBed(target.bed);
-        setStartPoint(target.local);
-        setCurrentPoint(target.local);
-        setIsMarqueeActive(true);
-        if (!shiftKey) setSelectedCropIds(new Set());
+      switch (target.kind) {
+        case PRESS_TARGETS.drag:
+          startGroupDrag(target.bed, target.local, selectedCropIds);
+          return;
+        case PRESS_TARGETS.marquee:
+          startMarquee(target.bed, target.local, shiftKey);
+          return;
+        case PRESS_TARGETS.clear:
+          pressOutside();
       }
     },
     [
@@ -120,79 +163,92 @@ export function useMarqueeDragAndBox({
       selectionBed,
       beds,
       activeBedId,
-      onClearSelection,
-      setSelectedCropIds,
-      startPressedDrag
+      selectedCropIds,
+      pressOutside,
+      startPressedDrag,
+      startGroupDrag,
+      startMarquee
     ]
   );
 
-  const handlePointerMove = useCallback(
-    (global: Point, shiftKey = false) => {
-      if (groupDragRef.current) {
-        setGroupDisplacement(
-          computeDragDisplacement(groupDragRef.current, global)
-        );
-        return;
-      }
-      if (!isMarqueeActive || !marqueeBed || !startPoint) return;
-      const local = globalToBedLocal(marqueeBed, global);
-      setCurrentPoint(local);
-
-      setSelectedCropIds((prev) =>
+  const moveMarquee = useCallback(
+    (bed: ResolvedBed, start: Point, current: Point, shiftKey: boolean) => {
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureMoved,
+        kind: SOWING_GESTURES.marquee,
+        current
+      });
+      setSelectedCropIds((prevSelectedIds) =>
         computeMarqueeSelectedIds({
-          startPoint,
-          currentPoint: local,
-          marqueeBed,
+          startPoint: start,
+          currentPoint: current,
+          marqueeBed: bed,
           cropsByBed,
-          prevSelectedIds: prev,
+          bedsById,
+          prevSelectedIds,
           shiftKey
         })
       );
     },
-    [isMarqueeActive, marqueeBed, startPoint, cropsByBed, setSelectedCropIds]
+    [dispatch, cropsByBed, bedsById, setSelectedCropIds]
+  );
+
+  const handlePointerMove = useCallback(
+    (global: Point, shiftKey = false) => {
+      const current = sowingGestureOf(getState());
+      const bed = current ? bedsById.get(current.bedId) : undefined;
+      if (!bed) return;
+      const groupDrag = groupDragOf(current);
+      if (groupDrag) {
+        dispatch({
+          type: INTERACTION_EVENTS.sowingGestureMoved,
+          kind: SOWING_GESTURES.groupDrag,
+          displacement: computeDragDisplacement(
+            bed,
+            groupDrag.startLocal,
+            global
+          )
+        });
+      }
+      const marquee = marqueeOf(current);
+      if (marquee) {
+        moveMarquee(
+          bed,
+          marquee.start,
+          globalToBedLocal(bed, global),
+          shiftKey
+        );
+      }
+    },
+    [getState, dispatch, bedsById, moveMarquee]
   );
 
   const handlePointerUp = useCallback(() => {
-    const drag = groupDragRef.current;
-    if (drag) {
-      groupDragRef.current = null;
-      const displacement = groupDisplacement;
-      setGroupDisplacement(null);
-      setPressedDrag(null);
-      const hasMoved = Boolean(displacement?.x || displacement?.y);
-      if (drag.cropIds && hasMoved) setSelectedCropIds(drag.cropIds);
-      commitGroupDrag({
-        drag,
-        displacement,
-        cropsByBed,
-        selectedCropIds: drag.cropIds ?? selectedCropIds,
-        moveCrops,
-        moveHole,
-        onAnnounceError
-      });
-      return;
-    }
-    setIsMarqueeActive(false);
-    setMarqueeBed(null);
-    setStartPoint(null);
-    setCurrentPoint(null);
+    const drag = releaseGesture();
+    const bed = drag ? bedsById.get(drag.bedId) : undefined;
+    if (!drag || !bed) return;
+    const { cropIds, displacement } = drag;
+    commitGroupDrag({
+      bed,
+      displacement,
+      cropsByBed,
+      selectedCropIds: cropIds,
+      moveCrops,
+      moveHole,
+      onAnnounceError
+    });
   }, [
-    groupDisplacement,
+    releaseGesture,
+    bedsById,
     cropsByBed,
-    selectedCropIds,
     moveCrops,
     moveHole,
-    onAnnounceError,
-    setSelectedCropIds
+    onAnnounceError
   ]);
 
   return {
-    pressedDrag,
-    isMarqueeActive,
-    marqueeBed,
-    startPoint,
-    currentPoint,
-    groupDisplacement,
+    marquee: marqueeOf(gesture),
+    groupDrag: groupDragOf(gesture),
     resetDragAndMarquee,
     handlePointerDown,
     handlePointerMove,

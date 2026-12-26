@@ -2,6 +2,7 @@ import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { BedAction } from './bedActionItems';
 import LayoutGlyph from './LayoutGlyph';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 
 export interface GreenhouseActionHandlers {
   readonly placed: boolean;
@@ -31,6 +32,7 @@ export function greenhouseActions(
       label: t('bed.layout.greenhouse.actions.edit'),
       icon: <LayoutGlyph name="edit" />,
       onSelect: handlers.onEdit,
+      shortcut: placed ? LAYOUT_SHORTCUT_IDS.editGreenhouse : undefined,
       disabledReason: writeDisabledReason
     },
     {
@@ -38,7 +40,7 @@ export function greenhouseActions(
       label: t('bed.layout.greenhouse.actions.rotate'),
       icon: <LayoutGlyph name="rotate" />,
       onSelect: placed ? handlers.onRotate : undefined,
-      shortcut: t('bed.layout.key_r')
+      shortcut: LAYOUT_SHORTCUT_IDS.rotateGreenhouse
     },
     placed
       ? {
@@ -46,7 +48,7 @@ export function greenhouseActions(
           label: t('bed.layout.greenhouse.actions.unplace'),
           icon: <LayoutGlyph name="unplace" />,
           onSelect: handlers.onUnplace,
-          shortcut: t('bed.layout.key_u')
+          shortcut: LAYOUT_SHORTCUT_IDS.unplaceGreenhouse
         }
       : {
           key: 'place',
@@ -59,6 +61,7 @@ export function greenhouseActions(
       label: t('bed.layout.greenhouse.actions.delete'),
       icon: <LayoutGlyph name="trash" />,
       onSelect: handlers.onDelete,
+      shortcut: placed ? LAYOUT_SHORTCUT_IDS.deleteGreenhouse : undefined,
       disabledReason: writeDisabledReason,
       danger: true
     }
