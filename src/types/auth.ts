@@ -14,6 +14,7 @@ export interface AuthUser {
 }
 
 export interface JwtPayload {
+  readonly sid?: string;
   readonly id: string;
   readonly email: string;
   readonly username: string;

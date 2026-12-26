@@ -44,6 +44,25 @@ export function setStoredToken(token: string): void {
   }
 }
 
+export function isSameSession(token: string, otherToken: string): boolean {
+  if (token === otherToken) return true;
+  const payload = parseJwtPayload(token);
+  const otherPayload = parseJwtPayload(otherToken);
+  if (!payload || !otherPayload) return false;
+  return payload.id === otherPayload.id && payload.sid === otherPayload.sid;
+}
+
+export function isSessionStored(token: string): boolean {
+  const storedToken = getStoredToken();
+  return storedToken !== null && isSameSession(token, storedToken);
+}
+
+export function isOtherSessionStored(token: string | null): boolean {
+  const storedToken = getStoredToken();
+  if (storedToken === null) return false;
+  return token === null || !isSameSession(token, storedToken);
+}
+
 export function buildSessionFromToken(token: string): AuthSession | null {
   const payload = parseJwtPayload(token);
   if (!payload || isTokenExpired(payload.exp)) {

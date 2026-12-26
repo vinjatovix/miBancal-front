@@ -31,6 +31,7 @@ import {
   buildSessionFromToken,
   clearStoredToken,
   getInitialSession,
+  isSameSession,
   setStoredToken,
   subscribeToSessionPurge
 } from './session';
@@ -175,6 +176,13 @@ export function AuthProvider({
           });
         }
         setSession(null);
+        return;
+      }
+      const currentToken = sessionRef.current?.token;
+      if (
+        message.type === SESSION_SYNC_MESSAGES.refresh &&
+        !(currentToken && isSameSession(currentToken, message.token))
+      ) {
         return;
       }
       const nextSession = buildSessionFromToken(message.token);

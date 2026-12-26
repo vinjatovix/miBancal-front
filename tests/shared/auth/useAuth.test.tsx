@@ -21,6 +21,8 @@ import { t } from '../../../src/i18n/core/t';
 import {
   ADMIN_TEST_TOKEN,
   createTestJwt,
+  RENEWED_SESSION_TEST_TOKEN,
+  SESSION_TEST_TOKEN,
   VALID_TEST_TOKEN
 } from '../../fixtures/auth/authFixtures';
 import { createTestQueryClient } from '../../test-utils/createTestQueryClient';
@@ -649,7 +651,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
   it('synchronizes session, stores token, and preserves query cache on remote SESSION_REFRESH', async () => {
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
-    setStoredToken(VALID_TEST_TOKEN);
+    setStoredToken(SESSION_TEST_TOKEN);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => (
@@ -659,25 +661,22 @@ describe('AuthProvider: queryClient cache clearing', () => {
       )
     });
 
-    expect(result.current.isAuthenticated).toBe(true);
-
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
         type: SESSION_SYNC_MESSAGES.refresh,
         eventId: '00000000-0000-4000-8000-000000000104',
         timestamp: Date.now(),
-        token: ADMIN_TEST_TOKEN
+        token: RENEWED_SESSION_TEST_TOKEN
       });
       channel.close();
     });
 
     await vi.waitFor(() => {
-      expect(result.current.user?.username).toBe('admin');
+      expect(result.current.user?.username).toBe('renovado');
     });
 
-    expect(result.current.isAdmin).toBe(true);
-    expect(localStorage.getItem('auth_token')).toBe(ADMIN_TEST_TOKEN);
+    expect(localStorage.getItem('auth_token')).toBe(RENEWED_SESSION_TEST_TOKEN);
     expect(clearSpy).not.toHaveBeenCalled();
   });
 });

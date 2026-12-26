@@ -5,6 +5,8 @@ import type { AuthSession } from '../../types/auth';
 import { ApiError } from '../errors/ApiError';
 import {
   buildSessionFromToken,
+  isOtherSessionStored,
+  isSessionStored,
   setStoredToken,
   TOKEN_REFRESH_MARGIN_MS
 } from './session';
@@ -24,12 +26,13 @@ function renewalDelay(expiresAt: number): number {
   return Math.min(Math.max(0, rawDelay), MAX_TIMEOUT_DELAY_MS);
 }
 
-async function renewSession({
-  onRenewed,
-  onRejected
-}: SessionRenewalOutcomes): Promise<void> {
+async function renewSession(
+  session: AuthSession,
+  { onRenewed, onRejected }: SessionRenewalOutcomes
+): Promise<void> {
   try {
     const { token } = await authService.refreshToken();
+    if (!isSessionStored(session.token)) return;
     const nextSession = buildSessionFromToken(token);
     if (!nextSession) {
       onRejected();
@@ -39,9 +42,9 @@ async function renewSession({
     broadcastSessionRefresh(token);
     onRenewed(nextSession);
   } catch (error) {
-    if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
-      onRejected();
-    }
+    const isRejected =
+      error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
+    if (isRejected && !isOtherSessionStored(session.token)) onRejected();
   }
 }
 
@@ -54,7 +57,7 @@ export function useSessionRenewal(
     if (!session) return;
 
     const timer = setTimeout(() => {
-      void renewSession({ onRenewed, onRejected });
+      void renewSession(session, { onRenewed, onRejected });
     }, renewalDelay(session.expiresAt));
 
     return () => {
