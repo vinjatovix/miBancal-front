@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -101,9 +101,12 @@ describe('LocationLayoutPage - crop details during the first load', () => {
     expect(queryDetailsCard()).not.toBeInTheDocument();
 
     finishLoading();
-    expect(
-      await screen.findByRole('button', { name: 'Seleccionar Albahaca' })
-    ).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() =>
+      expect(namedButton('Seleccionar Albahaca')).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
+    );
     expect(queryDetailsCard()).not.toBeInTheDocument();
   });
 });
