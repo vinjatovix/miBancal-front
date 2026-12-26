@@ -2,18 +2,28 @@ import '../../../../i18n/messages/cropDetails';
 import { t } from '../../../../i18n/core/t';
 import type { CropDetails } from './cropDetailsTypes';
 
-interface CropWithLot {
+interface CropOfPlant {
   readonly crop: { readonly plantId: string };
-  readonly details: Pick<CropDetails, 'plantedAt'>;
+}
+
+interface CropWithHole {
+  readonly details: Pick<CropDetails, 'holeId'>;
 }
 
 export function seedLotBlockReason(
-  crops: readonly CropWithLot[]
+  crops: readonly CropOfPlant[],
+  hasSeedlings: boolean
 ): string | undefined {
   if (new Set(crops.map(({ crop }) => crop.plantId)).size > 1) {
     return t('cropDetails.lot.blocked_plants');
   }
-  return crops.some(({ details }) => details.plantedAt !== null)
-    ? t('cropDetails.lot.blocked_seedling')
+  return hasSeedlings ? t('cropDetails.lot.blocked_seedling') : undefined;
+}
+
+export function seedlingBlockReason(
+  crops: readonly CropWithHole[]
+): string | undefined {
+  return crops.some(({ details }) => details.holeId !== null)
+    ? t('cropDetails.seedling.blocked_hole')
     : undefined;
 }

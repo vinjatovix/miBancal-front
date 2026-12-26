@@ -2,18 +2,25 @@ import '../../../../../i18n/messages/cropDetails';
 import { t } from '../../../../../i18n/core/t';
 import type { I18nKey } from '../../../../../i18n/core/types';
 import {
+  PLANTING_LIMITS,
   SOWING_LIMITS,
-  type SowingLimit,
-  type SowingLimitBreach
+  type LimitBreach,
+  type PlantingLimit,
+  type SowingLimit
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsLimits';
 import { formatCalendarDay } from '../../../../../shared/utils/calendarDay';
 import type { CropPlacementItem } from '../../../../../types/PlantInstance/plantPlacementTypes';
 import type { DetailedCrop } from './cropDetailsOf';
 
-const LIMIT_KEYS: Record<SowingLimit, I18nKey> = {
+const SOWING_LIMIT_KEYS: Record<SowingLimit, I18nKey> = {
   [SOWING_LIMITS.transplant]: 'cropDetails.limit.sown_transplant',
   [SOWING_LIMITS.planted]: 'cropDetails.limit.sown_planted',
   [SOWING_LIMITS.germinated]: 'cropDetails.limit.sown_germinated'
+};
+
+const PLANTING_LIMIT_KEYS: Record<PlantingLimit, I18nKey> = {
+  [PLANTING_LIMITS.transplant]: 'cropDetails.limit.planted_transplant',
+  [PLANTING_LIMITS.sown]: 'cropDetails.limit.planted_sown'
 };
 
 function cropLabel(
@@ -31,13 +38,35 @@ function cropLabel(
   });
 }
 
-export function sowingLimitMessage(
-  { crop: { crop }, limit, day }: SowingLimitBreach<DetailedCrop>,
+function limitMessage(
+  key: I18nKey,
+  { crop: { crop }, day }: LimitBreach<DetailedCrop, unknown>,
   selected: readonly DetailedCrop[],
   today: string
 ): string {
-  return t(LIMIT_KEYS[limit], {
+  return t(key, {
     name: cropLabel(crop, selected),
     day: formatCalendarDay(day, today)
   });
+}
+
+export function sowingLimitMessage(
+  breach: LimitBreach<DetailedCrop, SowingLimit>,
+  selected: readonly DetailedCrop[],
+  today: string
+): string {
+  return limitMessage(SOWING_LIMIT_KEYS[breach.limit], breach, selected, today);
+}
+
+export function plantingLimitMessage(
+  breach: LimitBreach<DetailedCrop, PlantingLimit>,
+  selected: readonly DetailedCrop[],
+  today: string
+): string {
+  return limitMessage(
+    PLANTING_LIMIT_KEYS[breach.limit],
+    breach,
+    selected,
+    today
+  );
 }

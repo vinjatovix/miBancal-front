@@ -1,4 +1,6 @@
 import type {
+  BoughtSeedling,
+  BoughtSeedlingChange,
   Coordinates,
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
@@ -68,6 +70,13 @@ export function deriveEffectiveStatusChanges(
   return effective;
 }
 
+function holeAndLotOf({
+  holeId,
+  seedLotId
+}: NewCrop): Pick<BatchCreateCropItem, 'holeId' | 'seedLotId'> {
+  return { ...(holeId && { holeId }), ...(seedLotId && { seedLotId }) };
+}
+
 function groupCreations(
   created: readonly NewCrop[]
 ): Map<string, BatchCreateCropItem[]> {
@@ -81,8 +90,9 @@ function groupCreations(
         ? crop.growthStatus
         : DEFAULT_CREATION_STATUS,
       sownAt: crop.sownAt,
-      ...(crop.holeId && { holeId: crop.holeId }),
-      ...(crop.seedLotId && { seedLotId: crop.seedLotId }),
+      ...(crop.boughtSeedling
+        ? { boughtSeedling: crop.boughtSeedling }
+        : holeAndLotOf(crop)),
       ...(crop.variety && { variety: crop.variety }),
       ...(crop.notes && { notes: crop.notes })
     });
@@ -90,15 +100,36 @@ function groupCreations(
   return creationsByBed;
 }
 
+function seedlingChange(
+  base: BoughtSeedling | null | undefined,
+  next: BoughtSeedling | null
+): BoughtSeedlingChange | null {
+  if (!next || !base) return next;
+  const isEstimated = Boolean(next.sownAtEstimated);
+  return {
+    ...(next.plantedAt !== base.plantedAt && { plantedAt: next.plantedAt }),
+    ...(isEstimated !== Boolean(base.sownAtEstimated) && {
+      sownAtEstimated: isEstimated
+    })
+  };
+}
+
 function correctionUpdate(
   crop: UnplacedCrop,
   correction: CropCorrection | undefined
 ): BatchCropUpdateInput {
   if (!correction) return { id: crop.id, version: crop.version };
+  const { boughtSeedling, ...changes } = correction.changes;
   return {
     id: crop.id,
     version: Math.min(crop.version, correction.version),
-    ...correction.changes
+    ...changes,
+    ...(boughtSeedling !== undefined && {
+      boughtSeedling: seedlingChange(
+        correction.base.boughtSeedling,
+        boughtSeedling
+      )
+    })
   };
 }
 

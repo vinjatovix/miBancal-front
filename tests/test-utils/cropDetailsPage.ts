@@ -29,6 +29,7 @@ import {
   savePlantingButton,
   TOOL_NAMES
 } from './layoutInteractionPage';
+import { patchedCrop } from './patchedCrop';
 import { SOWING_DAYS } from './sowingDayPage';
 
 export const CARD_NAME = 'Datos del cultivo';
@@ -111,25 +112,6 @@ function gardenOf(server: GardenServer) {
   });
 }
 
-function updated(
-  server: GardenServer,
-  { version, seedLotId, variety, notes, ...rest }: BatchUpdatePlantInstanceItem
-): PlantInstanceResponse {
-  const saved = server.get(rest.id) ?? SAVED_TOMATO;
-  const keep = (next: string | null | undefined, current?: string) =>
-    next === undefined ? current : (next ?? undefined);
-  const next = {
-    ...saved,
-    ...rest,
-    seedLotId: keep(seedLotId, saved.seedLotId),
-    variety: keep(variety, saved.variety),
-    notes: keep(notes, saved.notes),
-    version: version + 1
-  };
-  server.set(rest.id, next);
-  return next;
-}
-
 function serveGarden(server: GardenServer): void {
   vi.mocked(getLocationLayout).mockImplementation(async () => ({
     layout: gardenOf(server),
@@ -138,9 +120,13 @@ function serveGarden(server: GardenServer): void {
   vi.mocked(getAllPlantInstancesByBeds).mockImplementation(async () => ({
     data: [...server.values()]
   }));
-  vi.mocked(batchUpdatePlantInstances).mockImplementation(
-    async ({ items }) => ({ data: items.map((item) => updated(server, item)) })
-  );
+  vi.mocked(batchUpdatePlantInstances).mockImplementation(async ({ items }) => {
+    const data = items.map((item) =>
+      patchedCrop(server.get(item.id) ?? SAVED_TOMATO, item)
+    );
+    for (const crop of data) server.set(crop.id, crop);
+    return { data };
+  });
   vi.mocked(batchRemovePlantInstances).mockImplementation(async ({ items }) => {
     for (const { id } of items) server.delete(id);
   });

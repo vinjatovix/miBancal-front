@@ -66,8 +66,8 @@ function appliedCorrections(form: Form): unknown {
   act(() => {
     form.current.apply();
   });
-  const [crops, changes] = correctCrops.mock.calls[0];
-  return (correctionRecord(crops, changes)?.corrections ?? []).map(
+  const [crops] = correctCrops.mock.calls[0];
+  return (correctionRecord(crops)?.corrections ?? []).map(
     ({ cropId, from, to }) => ({ cropId, from, to })
   );
 }

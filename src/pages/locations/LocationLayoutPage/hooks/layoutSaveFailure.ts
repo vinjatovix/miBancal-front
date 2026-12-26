@@ -151,7 +151,12 @@ function classifyBadRequest(
   if (isNotGerminatedRejected(apiError.errors, itemIds, removalsByBed)) {
     return { kind: LAYOUT_SAVE_RESULTS.removalReasonRejected };
   }
-  const rejected = findRejectedCropData(apiError.errors, itemIds, findCropName);
+  const rejected = findRejectedCropData(
+    apiError.errors,
+    itemIds,
+    findCropName,
+    (id) => findCrop(cropsByBed, id)?.isNew === true
+  );
   return rejected
     ? { kind: LAYOUT_SAVE_RESULTS.cropDataRejected, ...rejected }
     : { kind: LAYOUT_SAVE_RESULTS.error };

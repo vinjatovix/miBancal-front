@@ -1,0 +1,41 @@
+import type {
+  BatchUpdatePlantInstanceItem,
+  BoughtSeedling,
+  PlantInstanceResponse
+} from '../../src/types/PlantInstance/PlantInstance';
+
+function keep<T>(next: T | null | undefined, current?: T): T | undefined {
+  return next === undefined ? current : (next ?? undefined);
+}
+
+function patchedSeedling(
+  current: BoughtSeedling | undefined,
+  change: BatchUpdatePlantInstanceItem['boughtSeedling']
+): BoughtSeedling | undefined {
+  if (change === undefined) return current;
+  if (change === null) return undefined;
+  const plantedAt = change.plantedAt ?? current?.plantedAt;
+  if (!plantedAt) throw new Error('A new seedling needs its planting day');
+  const isEstimated = change.sownAtEstimated ?? current?.sownAtEstimated;
+  return { plantedAt, ...(isEstimated && { sownAtEstimated: true }) };
+}
+
+export function patchedCrop(
+  saved: PlantInstanceResponse,
+  item: BatchUpdatePlantInstanceItem
+): PlantInstanceResponse {
+  const { version, seedLotId, variety, notes, boughtSeedling, ...rest } = item;
+  const next = {
+    ...saved,
+    ...rest,
+    seedLotId: keep(seedLotId, saved.seedLotId),
+    variety: keep(variety, saved.variety),
+    notes: keep(notes, saved.notes),
+    boughtSeedling: patchedSeedling(saved.boughtSeedling, boughtSeedling),
+    version: version + 1
+  };
+  if (next.boughtSeedling && next.seedLotId) {
+    throw new Error('A bought seedling cannot have a seed lot');
+  }
+  return next;
+}

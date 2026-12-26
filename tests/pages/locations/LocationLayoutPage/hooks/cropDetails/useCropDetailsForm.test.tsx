@@ -85,24 +85,25 @@ describe('useCropDetailsForm', () => {
     expect(result.current.sowingDay.isMixed).toBe(false);
     expect(apply(result)).toBe(true);
 
-    const [corrected, changes] = correctCrops.mock.calls[0];
-    expect(changes).toEqual({ sownAt: NEW_DAY });
+    const [corrected] = correctCrops.mock.calls[0];
     expect(corrected).toEqual([
       {
         cropId: 'a',
         cropName: 'Tomate',
         values: {
           sownAt: SAVED_DAY,
+          boughtSeedling: null,
           seedLotId: null,
           variety: null,
           notes: null
         },
-        changedElsewhere: [],
+        changes: { sownAt: NEW_DAY },
         dates: { sownAt: SAVED_DAY, plantedAt: null, lastTransplantAt: null },
         version: 2
       },
       expect.objectContaining({
         cropId: 'b',
+        changes: { sownAt: NEW_DAY },
         values: expect.objectContaining({ sownAt: TODAY })
       })
     ]);
@@ -138,7 +139,7 @@ describe('useCropDetailsForm', () => {
       'Lechuga: la siembra no puede ser posterior al primer trasplante, del 1 de diciembre'
     ],
     [
-      { plantedAt: '2025-12-01' },
+      { boughtSeedling: { plantedAt: '2025-12-01' } },
       'Lechuga: la siembra no puede ser posterior al día en que se plantó, el 1 de diciembre de 2025'
     ],
     [

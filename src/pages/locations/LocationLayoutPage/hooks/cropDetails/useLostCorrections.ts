@@ -4,10 +4,8 @@ import type {
   CropRemovals,
   UnplacedCrop
 } from '../../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  reconcileCorrections,
-  type CropDetailsById
-} from '../layoutPlantingDraftCorrections';
+import { reconcileCorrections } from '../correctionReconciliation';
+import type { CropDetailsById } from '../layoutPlantingDraftCorrections';
 import type { CropCorrectionState } from '../useCropCorrectionState';
 import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
 

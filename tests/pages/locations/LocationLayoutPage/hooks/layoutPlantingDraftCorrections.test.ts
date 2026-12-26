@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   applyCorrections,
   CORRECTION_SIDES,
-  deriveEffectiveCorrections,
-  reconcileCorrections,
   withoutCorrections,
   type CropCorrections,
   type CropCorrectionTransition
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import type { CropRemoval } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import {
+  deriveEffectiveCorrections,
+  reconcileCorrections
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/correctionReconciliation';
 import {
   buildCorrectionTransition,
   CORRECTED_SOWING_DAY,
@@ -131,7 +133,7 @@ describe('deriveEffectiveCorrections', () => {
         buildCropDetails({
           sownAt: SAVED_SOWING_DAY,
           version: 5,
-          plantedAt: '2026-12-26',
+          boughtSeedling: { plantedAt: '2026-12-26' },
           lastTransplantAt: '2026-12-28'
         })
       ]

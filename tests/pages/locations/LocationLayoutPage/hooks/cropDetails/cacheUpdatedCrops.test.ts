@@ -28,6 +28,36 @@ describe('cacheUpdatedCrops', () => {
     });
   });
 
+  it.each([
+    [{ plantedAt: '2026-12-04' }, undefined],
+    [undefined, { plantedAt: '2026-12-04', sownAtEstimated: true } as const]
+  ])('changes the seedling data from %o to %o', (before, after) => {
+    const queryClient = new QueryClient();
+    const saved = omitKeys(
+      buildPlantInstance({ id: 'a', bedId: 'bed-1', version: 1 }),
+      ['seedLotId']
+    );
+    queryClient.setQueryData(BED_KEY, {
+      data: [
+        {
+          ...saved,
+          ...(before ? { boughtSeedling: before } : { seedLotId: 'lot-1' })
+        }
+      ]
+    });
+    const updated = {
+      ...saved,
+      version: 2,
+      ...(after && { boughtSeedling: after })
+    };
+
+    cacheUpdatedCrops(queryClient, USER_ID, [updated]);
+
+    expect(queryClient.getQueryData(BED_KEY)).toStrictEqual({
+      data: [updated]
+    });
+  });
+
   it('does not create a partial list for a bed that was not loaded', () => {
     const queryClient = new QueryClient();
 

@@ -1,6 +1,10 @@
 import type { BedType } from '../Bed/Bed';
 import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
-import type { Coordinates, CropGrowthStatus } from './PlantInstance';
+import type {
+  BoughtSeedling,
+  Coordinates,
+  CropGrowthStatus
+} from './PlantInstance';
 
 export interface PlantingBed extends ShapedBedSize {
   readonly id: string;
@@ -35,6 +39,7 @@ export interface CropPlacementItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly boughtSeedling?: BoughtSeedling;
 }
 
 export interface NewCrop extends CropPlacementItem {

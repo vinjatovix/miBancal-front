@@ -79,8 +79,8 @@ export default function CropSeedLotField({
 }: CropSeedLotFieldProps): JSX.Element {
   const { value, isMixed, blockReason, lots, hasLotsError } = seedLot;
   const reason = lockReason ?? blockReason;
-  const isUnknown = !blockReason && !lots;
-  const hasError = isUnknown && hasLotsError;
+  const isUnknown = !lots && (!blockReason || value !== NO_LOT);
+  const hasError = !blockReason && !lots && hasLotsError;
   const selected = isMixed ? SEVERAL_LOTS : value;
 
   return (

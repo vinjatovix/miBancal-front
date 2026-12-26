@@ -36,11 +36,16 @@ const varietyField = () => screen.getByRole('textbox', { name: 'Variedad' });
 const notesField = () => screen.getByRole('textbox', { name: 'Notas' });
 
 describe('CropDetailsCard with the seed lot, the variety and the notes', () => {
-  it('shows the fields after the day: lot, variety and notes', async () => {
+  it('shows the fields after the day: seedling, lot, variety and notes', async () => {
     renderCard();
     screen.getByLabelText('Día de siembra').focus();
 
-    for (const field of [lotField(), varietyField(), notesField()]) {
+    for (const field of [
+      screen.getByRole('checkbox', { name: 'Plantón de vivero' }),
+      lotField(),
+      varietyField(),
+      notesField()
+    ]) {
       await userEvent.tab();
       expect(field).toHaveFocus();
     }
@@ -98,10 +103,31 @@ describe('CropDetailsCard with the seed lot, the variety and the notes', () => {
 
     expect(screen.getByText(BLOCKED)).toBeVisible();
     expect(lotField()).toBeDisabled();
+    expect(lotField()).toHaveDisplayValue('Sin lote');
     expect(lotField()).toHaveAccessibleDescription(BLOCKED);
     expect(varietyField()).toBeEnabled();
     expect(notesField()).toBeEnabled();
   });
+
+  it.each([false, true])(
+    'does not call a blocked lot unavailable before its list arrives, failed: %s',
+    (hasLotsError) => {
+      renderCard({
+        seedLot: buildSeedLotControl({
+          value: seedLotId(1),
+          blockReason: BLOCKED,
+          lots: undefined,
+          hasLotsError
+        })
+      });
+
+      expect(lotField()).toHaveDisplayValue('');
+      expect(lotField()).toHaveAccessibleDescription(BLOCKED);
+      expect(
+        screen.queryByRole('button', { name: 'Reintentar' })
+      ).not.toBeInTheDocument();
+    }
+  );
 
   it.each<[string, Partial<CropDetailsCardProps>, string]>([
     [

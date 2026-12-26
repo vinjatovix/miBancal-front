@@ -26,7 +26,6 @@ vi.mock('../../../../../src/services/plantInstances.service', () => ({
 
 const BED_ID = 'bed-1';
 const OTHER_DAY = '2026-12-10';
-const CORRECTION = { sownAt: CORRECTED_SOWING_DAY };
 
 function cropIds(count: number): readonly string[] {
   return Array.from({ length: count }, (_, index) => `crop-${index + 1}`);
@@ -65,8 +64,7 @@ describe('useLayoutPlantingHistory - corrections', () => {
 
     act(() =>
       result.current.history.correctCrops(
-        cropIds(count).map((cropId) => buildCropToCorrect({ cropId })),
-        CORRECTION
+        cropIds(count).map((cropId) => buildCropToCorrect({ cropId }))
       )
     );
     expect(result.current.draft.pendingCount).toBe(count);
@@ -86,21 +84,21 @@ describe('useLayoutPlantingHistory - corrections', () => {
     const { result } = renderPlan(2);
     const correct = (cropId: string, from: string, to: string) =>
       act(() =>
-        result.current.history.correctCrops(
-          [buildCropToCorrect({ cropId, values: { sownAt: from } })],
-          { sownAt: to }
-        )
+        result.current.history.correctCrops([
+          buildCropToCorrect({
+            cropId,
+            values: { sownAt: from },
+            changes: { sownAt: to }
+          })
+        ])
       );
     correct('crop-1', SAVED_SOWING_DAY, OTHER_DAY);
 
     act(() =>
-      result.current.history.correctCrops(
-        [
-          buildCropToCorrect({ values: { sownAt: OTHER_DAY } }),
-          buildCropToCorrect({ cropId: 'crop-2' })
-        ],
-        CORRECTION
-      )
+      result.current.history.correctCrops([
+        buildCropToCorrect({ values: { sownAt: OTHER_DAY } }),
+        buildCropToCorrect({ cropId: 'crop-2' })
+      ])
     );
     act(() => result.current.history.undo());
 
@@ -112,9 +110,9 @@ describe('useLayoutPlantingHistory - corrections', () => {
     const { result } = renderPlan(1);
 
     act(() =>
-      result.current.history.correctCrops([buildCropToCorrect()], {
-        sownAt: SAVED_SOWING_DAY
-      })
+      result.current.history.correctCrops([
+        buildCropToCorrect({ changes: { sownAt: SAVED_SOWING_DAY } })
+      ])
     );
 
     expect(result.current.history.canUndo).toBe(false);
@@ -129,9 +127,7 @@ describe('useLayoutPlantingHistory - corrections', () => {
       new ApiError('failed', 500)
     );
     const { result } = renderPlan(1);
-    act(() =>
-      result.current.history.correctCrops([buildCropToCorrect()], CORRECTION)
-    );
+    act(() => result.current.history.correctCrops([buildCropToCorrect()]));
     act(() =>
       result.current.history.removeCrops(['crop-1'], {
         reason: 'dead',

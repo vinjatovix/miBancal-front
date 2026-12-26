@@ -6,6 +6,9 @@ import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
 import { Spinner } from '../../../../shared/components/Spinner/Spinner';
 import CropDayField from '../CropDayField/CropDayField';
+import BoughtSeedlingFields, {
+  type CropSeedlingControl
+} from './BoughtSeedlingFields';
 import { cropCountText } from './cropCountText';
 import {
   CROP_DETAILS_STATUSES,
@@ -25,6 +28,7 @@ export interface CropDetailsCardProps {
   readonly error: unknown;
   readonly onRetry: () => void;
   readonly sowingDay: CropFieldControl;
+  readonly seedling: CropSeedlingControl;
   readonly seedLot: CropSeedLotControl;
   readonly variety: CropTextControl;
   readonly notes: CropTextControl;
@@ -38,6 +42,7 @@ export interface CropDetailsCardProps {
 interface FieldsProps extends Pick<
   CropDetailsCardProps,
   | 'sowingDay'
+  | 'seedling'
   | 'seedLot'
   | 'variety'
   | 'notes'
@@ -51,6 +56,7 @@ interface FieldsProps extends Pick<
 
 function CropDetailsFields({
   sowingDay,
+  seedling,
   seedLot,
   variety,
   notes,
@@ -79,6 +85,11 @@ function CropDetailsFields({
         error={error?.message}
         disabled={isLocked}
         onChange={onChange}
+      />
+      <BoughtSeedlingFields
+        seedling={seedling}
+        today={today}
+        lockReason={lockReason}
       />
       <CropSeedLotField
         seedLot={seedLot}

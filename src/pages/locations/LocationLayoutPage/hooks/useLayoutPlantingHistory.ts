@@ -14,7 +14,6 @@ import { cropMoveRecords, findCropById } from './layoutHistoryCrops';
 import { revertEditAction, toStatusUpdates } from './layoutHistoryRevert';
 import {
   CORRECTION_SIDES,
-  type CorrectedValues,
   type CorrectionSide,
   type CropCorrectionTransition
 } from './layoutPlantingDraftCorrections';
@@ -68,10 +67,7 @@ export interface LayoutPlantingHistory {
     ids: readonly string[],
     status: CropGrowthStatus
   ) => void;
-  readonly correctCrops: (
-    crops: readonly CropToCorrect[],
-    changes: CorrectedValues
-  ) => void;
+  readonly correctCrops: (crops: readonly CropToCorrect[]) => void;
   readonly canUndo: boolean;
   readonly undo: () => void;
   readonly canRedo: boolean;
@@ -210,8 +206,8 @@ export function useLayoutPlantingHistory(
   );
 
   const correctCrops = useCallback(
-    (crops: readonly CropToCorrect[], changes: CorrectedValues): void => {
-      const record = correctionRecord(crops, changes);
+    (crops: readonly CropToCorrect[]): void => {
+      const record = correctionRecord(crops);
       if (!record) return;
       draftCorrectCrops(record.corrections, CORRECTION_SIDES.to);
       push(record);

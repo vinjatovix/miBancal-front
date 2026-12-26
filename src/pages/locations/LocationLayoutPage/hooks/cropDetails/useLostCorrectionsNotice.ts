@@ -11,6 +11,7 @@ import type {
 
 const FIELD_LABELS = {
   sownAt: 'cropDetails.sowingDay.label',
+  boughtSeedling: 'cropDetails.seedling.label',
   seedLotId: 'cropDetails.lot.label',
   variety: 'cropDetails.variety.label',
   notes: 'cropDetails.notes.label'

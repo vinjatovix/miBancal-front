@@ -58,7 +58,7 @@ function appliedChanges(result: Result): unknown {
   act(() => {
     result.current.apply();
   });
-  return correctCrops.mock.calls[0]?.[1];
+  return correctCrops.mock.calls[0]?.[0][0].changes;
 }
 
 describe.each(FIELDS)(

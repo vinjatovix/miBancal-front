@@ -41,7 +41,7 @@ describe('serverCropDetails', () => {
       sownAt: '2026-10-01',
       firstTransplantAt: '2026-11-01',
       lastTransplantAt: '2026-12-01',
-      plantedAt: '2026-10-20',
+      boughtSeedling: { plantedAt: '2026-10-20' },
       germinatedAt: '2026-10-10',
       version: 6
     });
@@ -63,7 +63,7 @@ describe('serverCropDetails', () => {
       sownAt: '2026-10-01',
       firstTransplantAt: null,
       lastTransplantAt: null,
-      plantedAt: null,
+      boughtSeedling: null,
       germinatedAt: null
     });
   });
@@ -76,6 +76,20 @@ describe('serverCropDetails', () => {
     };
 
     expect(serverCropDetails(buildPlantInstance(texts))).toMatchObject(texts);
+  });
+
+  it('reads the estimated sowing day of a seedling and the hole of a seed', () => {
+    const boughtSeedling = {
+      plantedAt: '2026-11-20',
+      sownAtEstimated: true
+    } as const;
+
+    expect(
+      serverCropDetails(buildPlantInstance({ boughtSeedling }))
+    ).toMatchObject({ boughtSeedling, holeId: null });
+    expect(
+      serverCropDetails(buildPlantInstance({ holeId: 'hole-1' }))
+    ).toMatchObject({ boughtSeedling: null, holeId: 'hole-1' });
   });
 
   it('has no seed lot, variety nor notes when the server sends none', () => {
@@ -145,6 +159,21 @@ describe('detailedCropsOf', () => {
     });
   });
 
+  it('takes the seedling and the hole of a new crop from the draft', () => {
+    const boughtSeedling = { plantedAt: '2026-12-20' };
+    const seedling = buildNewCrop({ id: 'seedling', boughtSeedling });
+    const seed = buildNewCrop({ id: 'seed', holeId: 'hole-1' });
+    const crops = [seedling, seed];
+
+    const detailed = detailedCropsOf(crops, crops, new Map(), new Map());
+
+    expect(detailed[0].details).toMatchObject({ boughtSeedling, holeId: null });
+    expect(detailed[1].details).toMatchObject({
+      boughtSeedling: null,
+      holeId: 'hole-1'
+    });
+  });
+
   it('takes the data of a new crop from the draft', () => {
     const crop = buildNewCrop({ id: 'new-1', sownAt: '2026-12-20' });
 
@@ -153,7 +182,7 @@ describe('detailedCropsOf', () => {
     expect(detailed.details).toMatchObject({
       sownAt: '2026-12-20',
       firstTransplantAt: null,
-      plantedAt: null
+      boughtSeedling: null
     });
   });
 

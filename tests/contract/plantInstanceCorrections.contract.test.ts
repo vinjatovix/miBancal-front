@@ -83,6 +83,58 @@ describe('contract: corrected data of a saved crop', () => {
     expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
   });
 
+  it.each([
+    [{ boughtSeedling: { plantedAt: CORRECTED_DAY }, seedLotId: null }],
+    [{ boughtSeedling: { sownAtEstimated: false } }],
+    [{ boughtSeedling: null }]
+  ])('sends the data of a bought seedling: %o', async (changes) => {
+    const fetchMock = stubFetchOk([]);
+
+    await batchUpdateCrops([{ id: CROP_ID, version: 3, ...changes }]);
+
+    const body = requestBodyOf(fetchMock, 'PATCH');
+    expect(body).toEqual({ items: [{ id: CROP_ID, version: 3, ...changes }] });
+    expect(validateSchema('BatchUpdatePlantInstancesRequest', body)).toEqual(
+      []
+    );
+  });
+
+  it('sends a new crop as a bought seedling', async () => {
+    const boughtSeedling = {
+      plantedAt: CORRECTED_DAY,
+      sownAtEstimated: true
+    } as const;
+    const fetchMock = stubFetchOk([]);
+
+    await batchCreateCrops(BED_ID, [
+      {
+        id: CROP_ID,
+        plantId: SEED_LOT_PLANT_ID,
+        position: { x: 10, y: 20 },
+        growthStatus: 'planted',
+        sownAt: CORRECTED_DAY,
+        boughtSeedling
+      }
+    ]);
+
+    const body = requestBodyOf(fetchMock, 'POST');
+    expect(body).toMatchObject({ items: [{ boughtSeedling }] });
+    expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
+    expect(
+      validateSchema('BatchPlacePlantInstancesRequest', {
+        bedId: BED_ID,
+        items: [
+          {
+            id: CROP_ID,
+            plantId: SEED_LOT_PLANT_ID,
+            sownAt: CORRECTED_DAY,
+            boughtSeedling: { sownAtEstimated: true }
+          }
+        ]
+      })
+    ).not.toEqual([]);
+  });
+
   it('accepts a crop that has sprouted', () => {
     const instance = JSON.parse(
       JSON.stringify(buildPlantInstance({ germinatedAt: CORRECTED_DAY }))

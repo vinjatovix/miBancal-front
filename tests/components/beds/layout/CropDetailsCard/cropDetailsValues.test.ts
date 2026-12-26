@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { sharedText } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsValues';
+import {
+  sharedFlag,
+  sharedText
+} from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsValues';
 
 describe('sharedText', () => {
   it.each([
@@ -19,5 +22,17 @@ describe('sharedText', () => {
     ['only the last crop has notes', [null, 'Junto al muro']]
   ])('reports several values when %s', (_, values) => {
     expect(sharedText(values)).toEqual({ value: '', isMixed: true });
+  });
+});
+
+describe('sharedFlag', () => {
+  it.each([
+    ['every crop is a seedling', [true, true], { value: true, isMixed: false }],
+    ['no crop is a seedling', [false, false], { value: false, isMixed: false }],
+    ['only the first is', [true, false], { value: false, isMixed: true }],
+    ['only the last is', [false, true], { value: false, isMixed: true }],
+    ['there are no crops', [], { value: false, isMixed: false }]
+  ])('tells when %s', (_, values, expected) => {
+    expect(sharedFlag(values)).toEqual(expected);
   });
 });

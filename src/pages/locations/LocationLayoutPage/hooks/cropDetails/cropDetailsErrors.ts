@@ -1,62 +1,112 @@
 import '../../../../../i18n/messages/cropDetails';
 import { t } from '../../../../../i18n/core/t';
-import { findSowingLimitBreach } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsLimits';
+import {
+  findPlantingLimitBreach,
+  findSowingLimitBreach
+} from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsLimits';
 import type { CropFieldError } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { isCalendarDate } from '../../../../../shared/utils/calendarDay';
-import type {
-  CorrectedField,
-  CorrectedValues
-} from '../layoutPlantingDraftCorrections';
+import type { CorrectionTarget } from './correctionTargets';
 import type { DetailedCrop } from './cropDetailsOf';
-import { sowingLimitMessage } from './sowingLimitMessage';
+import { plantingLimitMessage, sowingLimitMessage } from './cropLimitMessage';
+import type { TypedField } from './touchedFields';
 
 const VARIETY_MAX_LENGTH = 100;
 const NOTES_MAX_LENGTH = 1000;
 
-export type CropFieldErrors = Partial<Record<CorrectedField, CropFieldError>>;
+type FieldWithError = TypedField | 'plantedAt';
 
-interface CropsToCheck {
-  readonly selected: readonly DetailedCrop[];
-  readonly correctable: readonly DetailedCrop[];
+export type CropFieldErrors = Partial<Record<FieldWithError, CropFieldError>>;
+
+interface CorrectedCrop extends DetailedCrop {
+  readonly isSowingDayCorrected: boolean;
+}
+
+function correctedCrop({ crop, changes }: CorrectionTarget): CorrectedCrop {
+  return {
+    ...crop,
+    details: { ...crop.details, ...changes },
+    isSowingDayCorrected: changes.sownAt !== undefined
+  };
+}
+
+function hasNewPlantingDay({ crop, changes }: CorrectionTarget): boolean {
+  const { boughtSeedling } = changes;
+  return (
+    Boolean(boughtSeedling) &&
+    boughtSeedling?.plantedAt !== crop.details.boughtSeedling?.plantedAt
+  );
 }
 
 function sowingDayMessage(
-  sownAt: string | undefined,
-  { selected, correctable }: CropsToCheck,
+  targets: readonly CorrectionTarget[],
   today: string
 ): string | null {
+  const corrected = targets.filter(
+    ({ changes }) => changes.sownAt !== undefined
+  );
+  const sownAt = corrected[0]?.changes.sownAt;
   if (sownAt === undefined) return null;
   if (!isCalendarDate(sownAt)) return t('cropDetails.sowingDay.required');
-  const breach = findSowingLimitBreach(correctable, sownAt);
-  return breach && sowingLimitMessage(breach, selected, today);
+  const breach = findSowingLimitBreach(corrected.map(correctedCrop), sownAt);
+  return breach && sowingLimitMessage(breach, cropsOf(targets), today);
+}
+
+function plantingDayMessage(
+  targets: readonly CorrectionTarget[],
+  today: string
+): string | null {
+  const corrected = targets.filter(hasNewPlantingDay);
+  const isMissing = corrected.some(
+    ({ changes }) => !isCalendarDate(changes.boughtSeedling?.plantedAt ?? '')
+  );
+  if (isMissing) return t('cropDetails.plantedDay.required');
+  const breach = findPlantingLimitBreach(corrected.map(correctedCrop));
+  return breach && plantingLimitMessage(breach, cropsOf(targets), today);
+}
+
+function cropsOf(
+  targets: readonly CorrectionTarget[]
+): readonly DetailedCrop[] {
+  return targets.map(({ crop }) => crop);
 }
 
 function lengthMessage(
-  text: string | null | undefined,
+  targets: readonly CorrectionTarget[],
+  field: 'variety' | 'notes',
   maxLength: number,
   message: string
 ): string | null {
-  return text && text.length > maxLength ? message : null;
+  const isTooLong = targets.some(
+    ({ changes }) => (changes[field]?.length ?? 0) > maxLength
+  );
+  return isTooLong ? message : null;
 }
 
 export function findFieldErrors(
-  { sownAt, variety, notes }: CorrectedValues,
-  crops: CropsToCheck,
+  targets: readonly CorrectionTarget[],
   today: string
 ): CropFieldErrors | null {
-  const messages: readonly [CorrectedField, string | null][] = [
-    ['sownAt', sowingDayMessage(sownAt, crops, today)],
+  const messages: readonly [FieldWithError, string | null][] = [
+    ['sownAt', sowingDayMessage(targets, today)],
+    ['plantedAt', plantingDayMessage(targets, today)],
     [
       'variety',
       lengthMessage(
-        variety,
+        targets,
+        'variety',
         VARIETY_MAX_LENGTH,
         t('cropDetails.variety.too_long')
       )
     ],
     [
       'notes',
-      lengthMessage(notes, NOTES_MAX_LENGTH, t('cropDetails.notes.too_long'))
+      lengthMessage(
+        targets,
+        'notes',
+        NOTES_MAX_LENGTH,
+        t('cropDetails.notes.too_long')
+      )
     ]
   ];
   const errors = messages.flatMap(([field, message]) =>

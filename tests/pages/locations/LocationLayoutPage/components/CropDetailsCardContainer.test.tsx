@@ -7,7 +7,10 @@ import { getAllSeedLotsByPlant } from '../../../../../src/services/seedLots.serv
 import { VALID_TEST_TOKEN } from '../../../../fixtures/auth/authFixtures';
 import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropDetails';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
-import { buildFieldControl } from '../../../../test-utils/cropDetailsCardProps';
+import {
+  buildFieldControl,
+  buildSeedlingControl
+} from '../../../../test-utils/cropDetailsCardProps';
 import { flushBatchedReads } from '../../../../test-utils/flushBatchedReads';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
 
@@ -36,6 +39,7 @@ function renderCard(cropIds: readonly string[]): void {
       }}
       form={{
         sowingDay: field,
+        seedling: buildSeedlingControl(),
         seedLot: field,
         variety: field,
         notes: field,
