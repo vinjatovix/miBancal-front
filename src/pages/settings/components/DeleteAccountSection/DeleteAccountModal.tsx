@@ -5,14 +5,23 @@ import Button from '../../../../shared/components/Button/Button';
 import Modal from '../../../../shared/components/Modal/Modal';
 import { Spinner } from '../../../../shared/components/Spinner/Spinner';
 import { useIsExportInProgress } from '../../hooks/usePersonalDataExport';
+import {
+  DELETION_FAILURES,
+  type DeletionFailure
+} from '../../utils/deletionFailure';
 import DeleteAccountExport from './DeleteAccountExport';
 import { isDeleteAccountConfirmationValid } from './deleteAccountConstants';
+
+const FAILURE_MESSAGE_KEYS = {
+  [DELETION_FAILURES.unconfirmed]: 'settings.delete_account.unconfirmed',
+  [DELETION_FAILURES.notRegistered]: 'settings.delete_account.not_registered'
+} as const satisfies Record<DeletionFailure, string>;
 
 export interface DeleteAccountModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly isDeleting: boolean;
-  readonly showError: boolean;
+  readonly failure: DeletionFailure | null;
   readonly onConfirm: () => void;
   readonly onResetError: () => void;
 }
@@ -21,7 +30,7 @@ export default function DeleteAccountModal({
   isOpen,
   onClose,
   isDeleting,
-  showError,
+  failure,
   onConfirm,
   onResetError
 }: DeleteAccountModalProps) {
@@ -91,9 +100,9 @@ export default function DeleteAccountModal({
 
         <DeleteAccountExport isDisabled={isDeleting} />
 
-        {showError && (
+        {failure && (
           <p role="alert" className="delete-account-modal__error">
-            {t('settings.delete_account.error_message')}
+            {t(FAILURE_MESSAGE_KEYS[failure])}
           </p>
         )}
 
@@ -111,7 +120,7 @@ export default function DeleteAccountModal({
             className="delete-account-modal__input"
             value={confirmationText}
             onChange={(e) => {
-              if (showError) onResetError();
+              if (failure) onResetError();
               setConfirmationText(e.target.value);
             }}
             placeholder={t('settings.delete_account.confirm_input_placeholder')}

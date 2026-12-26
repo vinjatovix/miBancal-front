@@ -11,7 +11,10 @@ import {
 } from '../../src/services/users.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import { holdAccountDeletion } from '../fixtures/users/accountDeletion';
-import { openDeletionDialog } from '../fixtures/users/deleteAccountDialog';
+import {
+  openDeletionDialog,
+  requestDeletion
+} from '../fixtures/users/deleteAccountDialog';
 import {
   holdPersonalDataExport,
   PERSONAL_DATA_EXPORT_FILE
@@ -129,7 +132,7 @@ describe('delete account section a11y', () => {
   );
 
   it.each(['light', 'dark'] as const)(
-    'has no axe violations when an error is displayed (%s)',
+    'has no axe violations with the failure shown (%s)',
     async (theme) => {
       silenceConsoleError();
       mockedRequestAccountDeletion.mockRejectedValueOnce(
@@ -138,20 +141,7 @@ describe('delete account section a11y', () => {
       const user = userEvent.setup();
       const { container } = renderWithProviders(<DeleteAccountSection />);
 
-      await user.click(
-        screen.getByRole('button', {
-          name: t('settings.delete_account.action')
-        })
-      );
-      await user.type(
-        screen.getByLabelText(t('settings.delete_account.confirm_input_label')),
-        'ELIMINAR'
-      );
-      await user.click(
-        screen.getByRole('button', {
-          name: t('settings.delete_account.confirm_button')
-        })
-      );
+      await requestDeletion(user);
 
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       await expectNoAxeViolations(container, { theme });

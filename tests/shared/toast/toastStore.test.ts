@@ -157,4 +157,39 @@ describe('toastStore', () => {
       expect(snapshot[0].duration).toBe(expectedDuration);
     }
   );
+
+  it('keeps only the pinned toasts when the unpinned ones are dismissed', () => {
+    toastStore.addToast({ id: 'pinned', message: 'Pinned', isPinned: true });
+    toastStore.addToast({ id: 'other', message: 'Other' });
+
+    toastStore.dismissUnpinnedToasts();
+
+    expect(toastStore.getSnapshot().map(({ id }) => id)).toEqual(['pinned']);
+  });
+
+  it('drops the oldest unpinned toast when the queue is full', () => {
+    toastStore.addToast({ id: 'pinned', message: 'Pinned', isPinned: true });
+    toastStore.addToast({ id: 'oldest', message: 'Oldest' });
+    toastStore.addToast({ id: 'recent', message: 'Recent' });
+
+    toastStore.addToast({ id: 'new', message: 'New' });
+
+    expect(toastStore.getSnapshot().map(({ id }) => id)).toEqual([
+      'pinned',
+      'recent',
+      'new'
+    ]);
+  });
+
+  it('drops the oldest toast when every one of them is pinned', () => {
+    for (const id of ['oldest', 'second', 'third', 'new']) {
+      toastStore.addToast({ id, message: id, isPinned: true });
+    }
+
+    expect(toastStore.getSnapshot().map(({ id }) => id)).toEqual([
+      'second',
+      'third',
+      'new'
+    ]);
+  });
 });

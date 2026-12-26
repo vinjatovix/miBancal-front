@@ -62,7 +62,7 @@ describe('AuthProvider: signing out', () => {
   ])('stays in progress after %s', async (_case, interrupt) => {
     const { result, confirm } = startLogout();
 
-    act(() => (interrupt ?? result.current.clearSession)());
+    await act(async () => (interrupt ?? result.current.clearSession)());
 
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.isLoggingOut).toBe(true);
@@ -96,12 +96,12 @@ describe('AuthProvider: signing out', () => {
     expect(loadingStates).not.toContain(true);
   });
 
-  it('clears the session without asking the server', () => {
+  it('clears the session without asking the server', async () => {
     const request = vi.spyOn(authServiceModule, 'logout');
     const messages = recordMessagesToOtherTabs();
     const { result } = renderAuth();
 
-    act(() => result.current.clearSession());
+    await act(() => result.current.clearSession());
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(getStoredToken()).toBeNull();

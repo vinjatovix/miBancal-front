@@ -3,7 +3,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode
 } from 'react';
@@ -16,7 +15,6 @@ import {
   type ActivateAccountData,
   type AuthenticateWithGithubData,
   type AuthenticateWithGoogleData,
-  type AuthSession,
   type ForgotPasswordData,
   type LoginCredentials,
   type RegisterData,
@@ -30,10 +28,12 @@ import { hasCatalogEditorRole } from './roleUtils';
 import {
   buildSessionFromToken,
   clearStoredToken,
-  getInitialSession,
+  isOtherSessionStored,
   isSameSession,
+  SESSION_ENDINGS,
   setStoredToken,
-  subscribeToSessionPurge
+  subscribeToSessionPurge,
+  type SessionEnding
 } from './session';
 import {
   broadcastSessionLogin,
@@ -41,6 +41,7 @@ import {
   SESSION_SYNC_MESSAGES,
   subscribeToSessionSync
 } from './sessionSync';
+import { useCurrentSession } from './useCurrentSession';
 import { useLogout } from './useLogout';
 import { useSessionRenewal } from './useSessionRenewal';
 
@@ -55,30 +56,31 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const contextClient = useContext(QueryClientContext);
   const queryClient = explicitClient ?? contextClient;
-  const [session, setSession] = useState<AuthSession | null>(getInitialSession);
+  const { session, sessionRef, openSession, closeSession } =
+    useCurrentSession();
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const sessionRef = useRef(session);
-
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
 
   const resetQueries = useCallback(() => {
     void queryClient?.cancelQueries();
     queryClient?.clear();
   }, [queryClient]);
 
-  const endSession = useCallback(() => {
-    clearStoredToken();
-    broadcastSessionLogout();
-    resetQueries();
-    setSession(null);
-  }, [resetQueries]);
+  const endSession = useCallback(
+    (ending: SessionEnding) => {
+      if (sessionRef.current === null) return;
+      clearStoredToken();
+      broadcastSessionLogout();
+      resetQueries();
+      closeSession(ending);
+    },
+    [closeSession, resetQueries, sessionRef]
+  );
 
-  const { logout, isLoggingOut, isLoggingOutRef } = useLogout(endSession);
+  const { logout, clearSession, isLoggingOut, isLoggingOutRef } =
+    useLogout(endSession);
 
-  const clearSession = useCallback(() => {
-    if (!isLoggingOutRef.current) endSession();
+  const rejectSession = useCallback(() => {
+    if (!isLoggingOutRef.current) endSession(SESSION_ENDINGS.rejected);
   }, [endSession, isLoggingOutRef]);
 
   const commitSession = useCallback(
@@ -92,9 +94,9 @@ export function AuthProvider({
       setStoredToken(token);
       broadcastSessionLogin(token);
       resetQueries();
-      setSession(nextSession);
+      openSession(nextSession);
     },
-    [resetQueries]
+    [openSession, resetQueries]
   );
 
   const withLoading = useCallback(
@@ -163,21 +165,22 @@ export function AuthProvider({
     [withLoading]
   );
 
-  useEffect(() => subscribeToSessionPurge(clearSession), [clearSession]);
+  useEffect(() => subscribeToSessionPurge(rejectSession), [rejectSession]);
 
   useEffect(() => {
     return subscribeToSessionSync((message) => {
       if (message.type === SESSION_SYNC_MESSAGES.logout) {
         if (isLoggingOutRef.current) return;
-        clearStoredToken();
+        const closedToken = sessionRef.current?.token ?? null;
+        if (!isOtherSessionStored(closedToken)) clearStoredToken();
         resetQueries();
-        if (sessionRef.current !== null) {
+        if (closedToken !== null) {
           toastActions.showToast({
             message: t('auth.session_closed_in_other_tab'),
             variant: TOAST_VARIANTS.warning
           });
         }
-        setSession(null);
+        closeSession(SESSION_ENDINGS.closedInOtherTab);
         return;
       }
       const currentToken = sessionRef.current?.token;
@@ -191,15 +194,15 @@ export function AuthProvider({
       if (nextSession) {
         setStoredToken(message.token);
         if (message.type === SESSION_SYNC_MESSAGES.login) resetQueries();
-        setSession(nextSession);
+        openSession(nextSession);
       } else {
         clearStoredToken();
-        setSession(null);
+        closeSession(SESSION_ENDINGS.closed);
       }
     });
-  }, [isLoggingOutRef, resetQueries]);
+  }, [closeSession, isLoggingOutRef, openSession, resetQueries, sessionRef]);
 
-  useSessionRenewal(session, setSession, clearSession);
+  useSessionRenewal(session, openSession, rejectSession);
 
   const value = useMemo<AuthContextValue>(
     () => ({

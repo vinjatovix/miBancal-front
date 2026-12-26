@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -6,9 +6,14 @@ import { getStoredToken, setStoredToken } from '../../src/shared/auth/session';
 import { toastStore } from '../../src/shared/toast/toastStore';
 import { USER_ROLES } from '../../src/types/auth';
 import { createTestJwt, SESSION_ID } from '../fixtures/auth/authFixtures';
+import { requestDeletion } from '../fixtures/users/deleteAccountDialog';
 import { renderAppRoute } from '../test-utils/renderAppRoute';
 import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
-import { okResponse, stubFetchByRequest } from '../test-utils/stubFetch';
+import {
+  okResponse,
+  stubFetchByRequest,
+  stubFetchHeld
+} from '../test-utils/stubFetch';
 
 const EMPTY_PAGE = {
   data: [],
@@ -31,7 +36,7 @@ async function openPage(path: string, heading: string) {
   const router = renderAppRoute(path);
   const visitedPaths: string[] = [];
   router.subscribe(({ location }) => {
-    if (visitedPaths.at(-1) !== location.pathname) {
+    if ((visitedPaths.at(-1) ?? path) !== location.pathname) {
       visitedPaths.push(location.pathname);
     }
   });
@@ -96,14 +101,7 @@ describe('destination after signing out', () => {
       'Configuración de la cuenta'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
-    await user.type(
-      screen.getByLabelText('Escribe ELIMINAR para confirmar'),
-      'ELIMINAR'
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Borrar cuenta definitivamente' })
-    );
+    await requestDeletion(user);
 
     await waitFor(() => expect(getStoredToken()).toBeNull());
     expect(
@@ -112,6 +110,32 @@ describe('destination after signing out', () => {
     expect(visitedPaths).toEqual(['/']);
     expect(toastStore.getSnapshot()).toHaveLength(1);
   });
+
+  it.each([['an account deletion', 202, requestDeletion]])(
+    'leaves a form opened before the answer to %s',
+    async (_case, status, sendRequest) => {
+      const { releaseAll } = stubFetchHeld(() => ({
+        ...okResponse(undefined),
+        status
+      }));
+      const { router, visitedPaths, user } = await openPage(
+        '/settings',
+        'Configuración de la cuenta'
+      );
+      await sendRequest(user);
+      await act(() => router.navigate('/anomalies/new'));
+      await screen.findByRole('heading', { level: 1, name: 'Nueva anomalía' });
+      await user.type(screen.getAllByRole('textbox')[0], 'Pulgón');
+
+      await act(async () => releaseAll());
+
+      await waitFor(() => expect(getStoredToken()).toBeNull());
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'MiBancal' })
+      ).toBeInTheDocument();
+      expect(visitedPaths).toEqual(['/anomalies/new', '/']);
+    }
+  );
 
   it('leaves a form with changes without asking', async () => {
     const { visitedPaths, user } = await openPage(

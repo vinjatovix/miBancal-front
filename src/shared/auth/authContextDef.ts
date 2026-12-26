@@ -30,7 +30,7 @@ export interface AuthContextValue {
   resetPassword(data: ResetPasswordData): Promise<void>;
   updatePassword(data: UpdatePasswordData): Promise<void>;
   logout(leavePage?: () => Promise<void>): Promise<void>;
-  clearSession(): void;
+  clearSession(leavePage?: () => Promise<void>): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

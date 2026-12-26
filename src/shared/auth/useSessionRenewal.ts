@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import * as authService from '../../services/auth.service';
 import type { AuthSession } from '../../types/auth';
-import { ApiError } from '../errors/ApiError';
+import { isUnauthorizedError } from '../errors/isUnauthorizedError';
 import {
   buildSessionFromToken,
   isOtherSessionStored,
@@ -13,7 +13,6 @@ import {
 import { broadcastSessionRefresh } from './sessionSync';
 
 const MAX_TIMEOUT_DELAY_MS = 2_147_483_647;
-const UNAUTHORIZED_STATUS = 401;
 
 interface SessionRenewalOutcomes {
   readonly onRenewed: (session: AuthSession) => void;
@@ -42,9 +41,8 @@ async function renewSession(
     broadcastSessionRefresh(token);
     onRenewed(nextSession);
   } catch (error) {
-    const isRejected =
-      error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
-    if (isRejected && !isOtherSessionStored(session.token)) onRejected();
+    if (isUnauthorizedError(error) && !isOtherSessionStored(session.token))
+      onRejected();
   }
 }
 

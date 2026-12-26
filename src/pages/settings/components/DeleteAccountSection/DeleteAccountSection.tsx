@@ -8,8 +8,7 @@ import './deleteAccountSection.css';
 
 export default function DeleteAccountSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { isDeleting, deleteAccount, showError, resetError } =
-    useDeleteAccount();
+  const { isDeleting, deleteAccount, failure, resetError } = useDeleteAccount();
 
   function handleOpenModal() {
     setIsModalOpen(true);
@@ -45,7 +44,7 @@ export default function DeleteAccountSection() {
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         isDeleting={isDeleting}
-        showError={showError}
+        failure={failure}
         onConfirm={deleteAccount}
         onResetError={resetError}
       />
