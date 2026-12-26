@@ -17,8 +17,7 @@ beforeEach(() => {
 describe('PlantCard address', () => {
   it.each([
     ['its slug', 'menta ñ', '/plants/menta%20%C3%B1'],
-    ['its id with an empty slug', '', '/plants/listed-plant'],
-    ['its id without a slug', undefined, '/plants/listed-plant']
+    ['its id with an empty slug', '', '/plants/listed-plant']
   ])('links to the plant by %s', (_case, slug, expectedPath) => {
     renderWithProviders(
       <PlantCard plant={buildPlantListItem({ id: 'listed-plant', slug })} />

@@ -1,5 +1,4 @@
 const STUB_PLANT_COUNT = 101;
-const PLANT_WITHOUT_SLUG = 1;
 
 export interface CatalogStubResponse {
   readonly status: number;
@@ -10,9 +9,7 @@ function stubPlant(position: number) {
   const number = `${position}`.padStart(3, '0');
   return {
     id: `stub-plant-id-${number}`,
-    ...(position !== PLANT_WITHOUT_SLUG && {
-      slug: `stub-plant-${number}`
-    }),
+    slug: `stub-plant-${number}`,
     likesCount: 0,
     identity: {
       name: { primary: `Stub plant ${number}` },

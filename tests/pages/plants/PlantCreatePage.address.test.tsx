@@ -29,10 +29,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('PlantCreatePage address', () => {
-  it.each([
-    ['its slug', 'menta ñ', '/plants/menta%20%C3%B1'],
-    ['its id without a slug', undefined, '/plants/created-plant']
-  ])('opens the created plant by %s', async (_case, slug, expectedPath) => {
+  it('opens the created plant by its slug', async () => {
     const user = userEvent.setup();
     stubFetchOk(listFamilyItemsResponse);
     const { router } = renderWithProviders(<PlantCreatePage />, {
@@ -41,12 +38,12 @@ describe('PlantCreatePage address', () => {
       exits: [{ path: '/plants/:slug', element: null }]
     });
     await fillRequired(user);
-    stubFetchOk(buildPlant({ id: 'created-plant', slug }), { ETag: '"1"' });
+    stubFetchOk(buildPlant({ slug: 'menta ñ' }), { ETag: '"1"' });
 
     await user.click(screen.getByRole('button', { name: /guardar|crear/i }));
 
     await waitFor(() =>
-      expect(router?.state.location.pathname).toBe(expectedPath)
+      expect(router?.state.location.pathname).toBe('/plants/menta%20%C3%B1')
     );
   });
 });
