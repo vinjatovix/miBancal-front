@@ -98,4 +98,19 @@ describe('GardenInputIndicatedAnomalies', () => {
     expect(chip).toHaveAttribute('href', '/anomalies/oidio');
     expect(categoryBadge).toBeInTheDocument();
   });
+
+  it('encodes the slug in the link to the anomaly', async () => {
+    mockedGetAnomalyList.mockResolvedValue({
+      data: [buildAnomalyListItem({ slug: 'araña roja', name: 'Araña roja' })],
+      pagination: { page: 1, limit: 100, totalItems: 1, totalPages: 1 }
+    });
+
+    renderWithProviders(
+      <GardenInputIndicatedAnomalies inputSlug="caldo-bordeles" />
+    );
+
+    expect(
+      await screen.findByRole('link', { name: /Araña roja/ })
+    ).toHaveAttribute('href', '/anomalies/ara%C3%B1a%20roja');
+  });
 });

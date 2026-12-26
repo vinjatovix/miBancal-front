@@ -85,4 +85,13 @@ describe('GardenInputCard', () => {
       screen.getByText('Extracto fermentado rico en minerales.')
     ).toBeInTheDocument();
   });
+
+  it('encodes the slug in the link', () => {
+    renderCard(buildGardenInputListItem({ slug: 'jabón potásico' }));
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/garden-inputs/jab%C3%B3n%20pot%C3%A1sico'
+    );
+  });
 });

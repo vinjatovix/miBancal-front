@@ -16,6 +16,7 @@ import { Loader } from '../../shared/components/Loader/Loader';
 import Button from '../../shared/components/Button/Button';
 import PlantSortSelect from '../../shared/components/PlantSortSelect/PlantSortSelect';
 import ScientificName from '../../shared/components/ScientificName/ScientificName';
+import { plantPath } from '../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../shared/utils/capitalizeFirstLetter';
 import type { PlantListItem } from '../../types/Plants/Plant';
 import type {
@@ -199,7 +200,7 @@ export default function PlantRelationsPage() {
           </div>
 
           <Link
-            to={`/plants/${focalPlant.slug ?? focalPlant.id}`}
+            to={plantPath(focalPlant)}
             className="plant-relations-page__focal-link"
             aria-label={t('plantRelations.viewPlantDetail', {
               name: focalPlant.identity.name.primary

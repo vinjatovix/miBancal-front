@@ -114,4 +114,16 @@ describe('PlantPestsSection', () => {
     ).toBeInTheDocument();
     expect(mockedGetSummaries).toHaveBeenCalledTimes(2);
   });
+
+  it('encodes the slug in the link to the anomaly', async () => {
+    mockedGetSummaries.mockResolvedValue([
+      buildAnomalySummary({ slug: 'araña roja', name: 'Araña roja' })
+    ]);
+
+    renderSection(['araña roja']);
+
+    expect(
+      await screen.findByRole('link', { name: 'Araña roja' })
+    ).toHaveAttribute('href', '/anomalies/ara%C3%B1a%20roja');
+  });
 });

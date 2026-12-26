@@ -223,4 +223,19 @@ describe('FamilyPlants', () => {
       'Mostrando 2 de 10 plantas'
     );
   });
+
+  it.each([
+    ['its slug', 'menta ñ', '/plants/menta%20%C3%B1'],
+    ['its id without a slug', undefined, '/plants/family-plant']
+  ])('links to a plant by %s', (_case, slug, expectedPath) => {
+    const plant = buildFamilyPlantItem({ id: 'family-plant', slug });
+
+    renderFamilyPlants({ plants: [plant] });
+
+    expect(
+      screen.getByRole('link', {
+        name: new RegExp(plant.identity.name.primary, 'i')
+      })
+    ).toHaveAttribute('href', expectedPath);
+  });
 });

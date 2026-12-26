@@ -10,6 +10,11 @@ import { NotFound } from '../../../shared/components/NotFound/NotFound';
 import { SectionErrorBoundary } from '../../../shared/components/SectionErrorBoundary/SectionErrorBoundary';
 import { PreconditionFailedError } from '../../../shared/errors/PreconditionFailedError';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
+import { plantKeys } from '../../../shared/reactQuery/plantKeys';
+import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
+import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { plantPath } from '../../../shared/seo/recordPaths';
+import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
 
 import { useDeletePlant } from '../hooks/useDeletePlant';
 import { usePlant } from '../hooks/usePlant';
@@ -63,10 +68,19 @@ export default function PlantDetail() {
   }
 
   const plantQuery = usePlant(slug);
-  const plantForEditQuery = usePlantForEdit(slug, isEditing || isEditor);
+  const plant = plantQuery.data;
+  const plantForEditQuery = usePlantForEdit(plant?.id, isEditing || isEditor);
   const deleteMutation = useDeletePlant();
   const viewState = getDetailViewState(slug, plantQuery);
-  const plant = plantQuery.data;
+  const scope = usePlantRoleScope();
+
+  usePrimaryRecordAddress({
+    routeKey: slug,
+    primary: plant && { key: plant.slug || plant.id, path: plantPath(plant) },
+    query: plantQuery,
+    toQueryKey: (key) => plantKeys.detail(key, scope),
+    isEditing
+  });
 
   const handleOpenDeleteModal = () => {
     dismissAll();
@@ -138,25 +152,30 @@ export default function PlantDetail() {
     );
   }
 
+  const canonicalLink = <CanonicalLink path={plantPath(plant)} />;
+
   if (isEditing) {
     if (!plantForEditQuery.data) {
-      return plantForEditQuery.isError ? (
-        <ErrorResponse
-          error={plantForEditQuery.error}
-          onRetry={() => void plantForEditQuery.refetch()}
-        />
-      ) : (
-        <Loader labelKey="common.loading" />
+      return (
+        <>
+          {canonicalLink}
+          {plantForEditQuery.isError ? (
+            <ErrorResponse
+              error={plantForEditQuery.error}
+              onRetry={() => void plantForEditQuery.refetch()}
+            />
+          ) : (
+            <Loader labelKey="common.loading" />
+          )}
+        </>
       );
     }
 
     return (
       <div className="plant-detail">
+        {canonicalLink}
         <SectionErrorBoundary section="plant.hero">
-          <PlantDetailStickyHeader
-            plant={plant ?? plantForEditQuery.data.plant}
-            isEditing={true}
-          />
+          <PlantDetailStickyHeader plant={plant} isEditing={true} />
         </SectionErrorBoundary>
         <Suspense fallback={<Loader labelKey="common.loading" />}>
           <PlantInlineEditForm
@@ -164,9 +183,13 @@ export default function PlantDetail() {
             plant={plantForEditQuery.data.plant}
             etag={plantForEditQuery.data.etag}
             onCancel={() => setIsEditing(false)}
-            onSuccess={() => {
+            onSuccess={(updated) => {
               setIsEditing(false);
-              void plantQuery.refetch();
+              if (plantPath(updated) === plantPath(plant)) {
+                void plantQuery.refetch();
+              } else {
+                navigate(plantPath(updated), { replace: true });
+              }
             }}
             onReload={() => {
               void plantForEditQuery.refetch();
@@ -179,6 +202,7 @@ export default function PlantDetail() {
 
   return (
     <div className="plant-detail">
+      {canonicalLink}
       <SectionErrorBoundary section="plant.hero">
         <PlantDetailStickyHeader
           plant={plant}
@@ -230,7 +254,7 @@ export default function PlantDetail() {
 
       <PlantDeleteConfirmModal
         isOpen={isDeleteModalOpen}
-        plantName={plant?.identity.name.primary ?? ''}
+        plantName={plant.identity.name.primary}
         onConfirm={handleConfirmDelete}
         onCancel={handleCloseDeleteModal}
         isDeleting={deleteMutation.isPending}

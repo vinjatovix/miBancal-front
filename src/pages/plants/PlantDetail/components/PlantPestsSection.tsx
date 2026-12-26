@@ -5,6 +5,7 @@ import { t } from '../../../../i18n/core/t';
 import { tValue } from '../../../../i18n/core/tValue';
 import BodySection from '../../../../shared/components/BodySection/BodySection';
 import { Loader } from '../../../../shared/components/Loader/Loader';
+import { anomalyPath } from '../../../../shared/seo/recordPaths';
 import { usePlantAnomalySummaries } from '../../hooks/usePlantAnomalySummaries';
 import {
   groupPlantAnomalies,
@@ -38,7 +39,7 @@ function PlantPestsGroups({
             {items.map((anomaly) => (
               <li key={anomaly.slug} className="plant-pests__item">
                 <Link
-                  to={`/anomalies/${anomaly.slug}`}
+                  to={anomalyPath(anomaly.slug)}
                   className="plant-pests__link"
                 >
                   {anomaly.name}

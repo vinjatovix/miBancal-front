@@ -1,7 +1,14 @@
 import type { I18nKey } from '../../i18n/core/types.ts';
 import type { seoMessages } from '../../i18n/messages/seo.ts';
 
-export type RouteIndexing = 'public' | 'private' | 'devOnly';
+export const ROUTE_INDEXING = {
+  public: 'public',
+  private: 'private',
+  devOnly: 'devOnly'
+} as const;
+
+export type RouteIndexing =
+  (typeof ROUTE_INDEXING)[keyof typeof ROUTE_INDEXING];
 
 type SeoRouteId = keyof (typeof seoMessages)['seo']['routes'];
 
@@ -28,41 +35,41 @@ function route(
   };
 }
 
-export const HOME_ROUTE = route('/', 'home', 'public', true);
+export const HOME_ROUTE = route('/', 'home', ROUTE_INDEXING.public, true);
 
 export const ROUTE_CATALOG: readonly RouteCatalogEntry[] = [
   HOME_ROUTE,
-  route('/plants', 'plants', 'public', true),
-  route('/families', 'families', 'public', true),
-  route('/anomalies', 'anomalies', 'public', true),
-  route('/garden-inputs', 'gardenInputs', 'public', true),
-  route('/plant-relations', 'plantRelations', 'public', true),
-  route('/legal', 'legal', 'public', true),
-  route('/privacidad', 'privacy', 'public', true),
-  route('/terminos', 'terms', 'public', true),
-  route('/plants/:slug', 'plantDetail', 'public'),
-  route('/families/:id', 'familyDetail', 'public'),
-  route('/anomalies/:slug', 'anomalyDetail', 'public'),
-  route('/garden-inputs/:slug', 'gardenInputDetail', 'public'),
-  route('/plants/new', 'plantCreate', 'private'),
-  route('/families/new', 'familyCreate', 'private'),
-  route('/anomalies/new', 'anomalyCreate', 'private'),
-  route('/garden-inputs/new', 'gardenInputCreate', 'private'),
-  route('/login', 'login', 'private'),
-  route('/register', 'register', 'private'),
-  route('/activate', 'activate', 'private'),
-  route('/forgot-password', 'forgotPassword', 'private'),
-  route('/reset-password', 'resetPassword', 'private'),
-  route('/auth/github/callback', 'githubCallback', 'private'),
-  route('/locations', 'locations', 'private'),
-  route('/locations/:id/layout', 'locationLayout', 'private'),
-  route('/journal', 'journal', 'private'),
-  route('/reminders', 'journal', 'private'),
-  route('/cultivation-log', 'journal', 'private'),
-  route('/seeds', 'seeds', 'private'),
-  route('/settings', 'settings', 'private'),
-  route('/settings/locations', 'settingsLocations', 'private'),
-  route('/admin', 'admin', 'private'),
-  route('/offline', 'offline', 'private'),
-  route('/dev/design-system', 'designSystem', 'devOnly')
+  route('/plants', 'plants', ROUTE_INDEXING.public, true),
+  route('/families', 'families', ROUTE_INDEXING.public, true),
+  route('/anomalies', 'anomalies', ROUTE_INDEXING.public, true),
+  route('/garden-inputs', 'gardenInputs', ROUTE_INDEXING.public, true),
+  route('/plant-relations', 'plantRelations', ROUTE_INDEXING.public, true),
+  route('/legal', 'legal', ROUTE_INDEXING.public, true),
+  route('/privacidad', 'privacy', ROUTE_INDEXING.public, true),
+  route('/terminos', 'terms', ROUTE_INDEXING.public, true),
+  route('/plants/:slug', 'plantDetail', ROUTE_INDEXING.public),
+  route('/families/:id', 'familyDetail', ROUTE_INDEXING.public),
+  route('/anomalies/:slug', 'anomalyDetail', ROUTE_INDEXING.public),
+  route('/garden-inputs/:slug', 'gardenInputDetail', ROUTE_INDEXING.public),
+  route('/plants/new', 'plantCreate', ROUTE_INDEXING.private),
+  route('/families/new', 'familyCreate', ROUTE_INDEXING.private),
+  route('/anomalies/new', 'anomalyCreate', ROUTE_INDEXING.private),
+  route('/garden-inputs/new', 'gardenInputCreate', ROUTE_INDEXING.private),
+  route('/login', 'login', ROUTE_INDEXING.private),
+  route('/register', 'register', ROUTE_INDEXING.private),
+  route('/activate', 'activate', ROUTE_INDEXING.private),
+  route('/forgot-password', 'forgotPassword', ROUTE_INDEXING.private),
+  route('/reset-password', 'resetPassword', ROUTE_INDEXING.private),
+  route('/auth/github/callback', 'githubCallback', ROUTE_INDEXING.private),
+  route('/locations', 'locations', ROUTE_INDEXING.private),
+  route('/locations/:id/layout', 'locationLayout', ROUTE_INDEXING.private),
+  route('/journal', 'journal', ROUTE_INDEXING.private),
+  route('/reminders', 'journal', ROUTE_INDEXING.private),
+  route('/cultivation-log', 'journal', ROUTE_INDEXING.private),
+  route('/seeds', 'seeds', ROUTE_INDEXING.private),
+  route('/settings', 'settings', ROUTE_INDEXING.private),
+  route('/settings/locations', 'settingsLocations', ROUTE_INDEXING.private),
+  route('/admin', 'admin', ROUTE_INDEXING.private),
+  route('/offline', 'offline', ROUTE_INDEXING.private),
+  route('/dev/design-system', 'designSystem', ROUTE_INDEXING.devOnly)
 ];

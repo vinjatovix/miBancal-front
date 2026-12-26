@@ -1,5 +1,6 @@
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
+import { anomalyPath, gardenInputPath } from '../../../shared/seo/recordPaths';
 import type {
   CultivationLogEntry,
   FertilizationDetails,
@@ -40,9 +41,6 @@ export interface LogDetailRow {
   readonly isBedDeleted?: boolean;
 }
 
-const INPUTS_PATH = '/garden-inputs';
-const ANOMALIES_PATH = '/anomalies';
-
 function enumText<T extends string>(
   value: unknown,
   isKnown: (candidate: unknown) => candidate is T,
@@ -75,10 +73,10 @@ function concentrationRows(
 function catalogValue(
   slug: string,
   catalog: LogCatalog<{ readonly name: string }>,
-  path: string
+  toPath: (slug: string) => string
 ): Pick<LogDetailRow, 'value' | 'href'> {
   const sheet = catalog.bySlug.get(slug);
-  if (sheet) return { value: sheet.name, href: `${path}/${slug}` };
+  if (sheet) return { value: sheet.name, href: toPath(slug) };
   if (catalog.isLoading) return { value: t('cultivationLog.entry.loading') };
   if (catalog.error) return { value: slug };
   return { value: t('cultivationLog.entry.notInCatalog', { slug }) };
@@ -92,7 +90,11 @@ function productRow(
   if (typeof product?.gardenInputSlug === 'string') {
     return {
       labelKey,
-      ...catalogValue(product.gardenInputSlug, names.gardenInputs, INPUTS_PATH)
+      ...catalogValue(
+        product.gardenInputSlug,
+        names.gardenInputs,
+        gardenInputPath
+      )
     };
   }
   return {
@@ -106,7 +108,7 @@ function anomalyRow(
   names: LogNames,
   labelKey: I18nKey
 ): LogDetailRow {
-  return { labelKey, ...catalogValue(slug, names.anomalies, ANOMALIES_PATH) };
+  return { labelKey, ...catalogValue(slug, names.anomalies, anomalyPath) };
 }
 
 function bedRow(state: NameState<LogBedName>, labelKey: I18nKey): LogDetailRow {

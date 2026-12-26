@@ -50,10 +50,9 @@ jobs:
           docker run --rm -v "$PWD/Caddyfile:/Caddyfile:ro" "$CADDY_IMAGE" \
             caddy fmt --diff /Caddyfile
 
-      - name: Delivery smoke
-        env:
-          VITE_API_URL: https://api.example.test
+      - name: Smoke script
         run: |
+          cat > "$RUNNER_TEMP/smoke.sh" <<'SMOKE'
           run_smoke() {
             local smoke_env=$1 site_origin=$2 site_env=$3
             local env_args=(-e PORT=8080 -e VITE_API_URL -e "SITE_ORIGIN=$site_origin")
@@ -71,6 +70,26 @@ jobs:
             docker rm -f caddy > /dev/null
             echo "::endgroup::"
           }
+          SMOKE
+
+      - name: Non-production smokes
+        env:
+          VITE_API_URL: https://api.example.test
+        run: |
+          . "$RUNNER_TEMP/smoke.sh"
           run_smoke non-production https://dev.mibancal.app ''
-          run_smoke production https://www.mibancal.app production
           run_smoke non-production https://dev.mibancal.app Production
+
+      - name: Build with the catalog stub
+        run: |
+          set -a
+          . ./.env.example
+          set +a
+          npm run build:catalog-stub
+
+      - name: Production smoke
+        env:
+          VITE_API_URL: https://api.example.test
+        run: |
+          . "$RUNNER_TEMP/smoke.sh"
+          run_smoke production https://www.mibancal.app production

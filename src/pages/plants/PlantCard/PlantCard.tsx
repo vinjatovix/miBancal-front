@@ -7,6 +7,7 @@ import FavoriteButton from '../../../shared/components/FavoriteButton/FavoriteBu
 import Icon from '../../../shared/components/Icon/Icon';
 import ScientificName from '../../../shared/components/ScientificName/ScientificName';
 import { useBookmarks } from '../../../shared/hooks/useBookmarks';
+import { plantPath } from '../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
 import type { PlantListItem } from '../../../types/Plants/Plant';
 import PlantSafetyIndicators from '../components/PlantSafetyIndicators/PlantSafetyIndicators';
@@ -35,10 +36,7 @@ export default function PlantCard({ plant }: PlantCardProps) {
         isFavorite={bookmarks.data?.has(plant.id) ?? false}
         isReady={bookmarks.data !== undefined}
       />
-      <Link
-        to={`/plants/${plant.slug ?? plant.id}`}
-        className="plant-card__link"
-      >
+      <Link to={plantPath(plant)} className="plant-card__link">
         <div className="plant-card__heading">
           <h3>{capitalizeFirstLetter(plant.identity.name.primary)}</h3>
           <PlantSafetyIndicators safety={readPlantSafety(plant)} />

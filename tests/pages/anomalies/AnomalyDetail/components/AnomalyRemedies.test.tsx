@@ -46,6 +46,7 @@ describe('AnomalyRemedies', () => {
     });
     const remedySecond = buildAnomalyRemedyView({
       input: buildRemedySummary({
+        id: 'potassium-bicarbonate',
         name: 'Bicarbonato potásico',
         slug: 'bicarbonato-potasico'
       })
@@ -195,4 +196,21 @@ describe('AnomalyRemedies', () => {
       expect(sourcesSummary).not.toBeInTheDocument();
     }
   );
+
+  it('encodes the slug in the link to the garden input', () => {
+    const remedy = buildAnomalyRemedyView({
+      input: buildRemedySummary({ slug: 'jabón potásico' })
+    });
+
+    render(
+      <MemoryRouter>
+        <AnomalyRemedies remedies={[remedy]} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/garden-inputs/jab%C3%B3n%20pot%C3%A1sico'
+    );
+  });
 });

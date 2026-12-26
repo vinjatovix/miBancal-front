@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 function familyListUrl(page: number): string {
-  return `${API_URL}/api/v1/families?pagination[page]=${page}&pagination[limit]=100&sort[name]=asc&fields[families]=name,scientificName`;
+  return `${API_URL}/api/v1/families?pagination[page]=${page}&pagination[limit]=100&sort[name]=asc&fields[families]=slug,name,scientificName`;
 }
 
 function familyListPage(
@@ -152,6 +152,24 @@ describe('getFamilyById', () => {
     const apiError = error as ApiError;
     expect(apiError.status).toBe(404);
     expect(apiError.message).toBe('Family not found');
+  });
+});
+
+describe('family requests with a slug that needs encoding', () => {
+  const slug = 'liliáceas 50%?#';
+
+  it.each([
+    ['getFamilyById', () => getFamilyById(slug)],
+    ['getFamilyForEdit', () => getFamilyForEdit(slug)],
+    ['updateFamily', () => updateFamily(slug, {}, '"1"')]
+  ])('%s encodes it in the URL', async (_name, request) => {
+    const fetchMock = stubFetchOk(buildFamily({ slug }), { ETag: '"1"' });
+
+    await request();
+
+    expect(fetchMock.mock.lastCall?.[0]).toBe(
+      `${API_URL}/api/v1/families/lili%C3%A1ceas%2050%25%3F%23`
+    );
   });
 });
 

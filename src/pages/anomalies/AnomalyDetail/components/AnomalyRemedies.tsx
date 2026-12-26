@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../../../i18n/core/t';
 import { tValue } from '../../../../i18n/core/tValue';
 import BodySection from '../../../../shared/components/BodySection/BodySection';
+import { gardenInputPath } from '../../../../shared/seo/recordPaths';
 import {
   isRemedySummary,
   type AnomalyRemedyView
@@ -32,7 +33,7 @@ export function AnomalyRemedies({ remedies }: AnomalyRemediesProps) {
               <div className="anomaly-remedy__header">
                 {isSummary ? (
                   <Link
-                    to={`/garden-inputs/${remedy.input.slug}`}
+                    to={gardenInputPath(remedy.input.slug)}
                     className="anomaly-remedy__link"
                   >
                     {remedy.input.name}
