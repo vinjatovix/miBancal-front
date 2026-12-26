@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MiBancal API
-  version: 2.1.0
+  version: 2.2.0
   description: API for managing plants and user authentication in the MiBancal application.
   termsOfService: http://example.com/terms/
   contact:
@@ -193,10 +193,12 @@ paths:
         token. Validates password rules and confirmation match before checking
         the token. On success, sets or creates the local password, marks the
         email as validated, removes the reset token, discards any pending
-        activation token, and notifies the owner. Does not issue a session
-        token; user must log in explicitly with the new password. Failed
-        attempts count towards the authentication rate limit (5 failed attempts
-        per 15 minutes per IP).
+        activation token, closes every session of the account, and notifies the
+        owner. Does not issue a session token; user must log in explicitly with
+        the new password. `409` when the account kept changing at the same time:
+        nothing changed and the client can try again. Failed attempts count
+        towards the authentication rate limit (5 failed attempts per 15 minutes
+        per IP).
       requestBody:
         required: true
         content:
@@ -208,6 +210,8 @@ paths:
           description: Password reset completed successfully. No body.
         '400':
           $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
         '415':
@@ -223,7 +227,7 @@ paths:
       summary: Login user
       description: >
         An account whose email is not validated is refused with the same `401`
-        as wrong credentials (except when the API runs in `development`).
+        as wrong credentials.
       requestBody:
         required: true
         content:
@@ -426,8 +430,13 @@ paths:
         - Auth
       summary: Refresh token
       description: >
-        Refused with the same `401` as an invalid token when the account no
-        longer exists or its email is not validated (except in `development`).
+        Renews the session that sends the request and returns a token of that
+        same session, with the current roles of the account. The new expiry is
+        one session lifetime from now, and never later than 30 days after the
+        sign-in. Refused with the same `401` as an invalid token when the token
+        already expires at that limit, when the session was closed meanwhile,
+        and when the account no longer exists, waits to be deleted or its email
+        is not validated.
       security:
         - bearerAuth: []
       responses:
@@ -454,11 +463,73 @@ paths:
           $ref: '#/components/responses/TooManyRequestsError'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Sign out of this device
+      description: >
+        Closes the session that sends the request; its token stops working at
+        once. The other sessions of the account stay open. Takes no query and no
+        fields in the body. A session that was already closed or expired gets
+        the `401` of an invalid token, which a client can treat as signed out.
+      operationId: signOut
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Signed out. No body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/auth/logout/all:
+    post:
+      tags:
+        - Auth
+      summary: Sign out of all devices
+      description: >
+        Closes every session of the account, the current one included. Takes no
+        query, no fields in the body and no password. `409` when the account
+        kept changing at the same time: nothing was closed and the client can
+        try again.
+      operationId: signOutAll
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Signed out. No body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/v1/auth/update:
     post:
       tags:
         - Auth
       summary: Update password
+      description: >
+        Changes the password of the requester and closes every other session of
+        the account; the one that sends the request stays open. A refused change
+        closes nothing. `409` when the account changed at the same time.
       security:
         - bearerAuth: []
       requestBody:
@@ -481,8 +552,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-        '404':
-          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
         '415':
@@ -1540,16 +1611,16 @@ paths:
       description: >
         Partial update. Check order — authentication, If-Match, then request
         validation. `locationId` can be replaced with another valid location
-        UUID to relocate the bed, but setting `locationId: null` is rejected (400).
-        Relocating between locations is strictly restricted to mobile beds (`container`
-        or `seedbed`); immovable beds are rejected with 409 (`immovableBedType`).
-        Canvas placement (`position`, `rotation`) and relative coordinates of active
-        crops are preserved in the destination canvas. Overlap with an existing placed
-        bed (`bedOverlap`) or crossing greenhouse walls (`structureBoundary`) in the
-        destination canvas triggers 409. Leaving a greenhouse resets `environment` to
-        `outdoor`. Layout versions of both origin and destination advance atomically.
-        Relocation is tracked via domain events and bed audit history; it does not
-        generate entries in the cultivation log.
+        UUID to relocate the bed, but setting `locationId: null` is rejected
+        (400). Relocating between locations is strictly restricted to mobile
+        beds (`container` or `seedbed`); immovable beds are rejected with 409
+        (`immovableBedType`). Canvas placement (`position`, `rotation`) and
+        relative coordinates of active crops are preserved in the destination
+        canvas. Overlap with an existing placed bed (`bedOverlap`) or crossing
+        greenhouse walls (`structureBoundary`) in the destination canvas
+        triggers 409. Leaving a greenhouse resets `environment` to `outdoor`.
+        Layout versions of both origin and destination advance atomically.
+        Relocation does not generate entries in the cultivation log.
       security:
         - bearerAuth: []
       parameters:
@@ -1587,9 +1658,9 @@ paths:
             beds like containers and seedbeds can change location),
             `differentOwner` (the destination belongs to another person; it
             answers before a stale `If-Match` version is checked) or
-            `concurrentModification` (the bed or its location changed at the same
-            time; reload and retry). A stale `If-Match` version is a `412`, not a
-            `409`.
+            `concurrentModification` (the bed or its location changed at the
+            same time; reload and retry). A stale `If-Match` version is a `412`,
+            not a `409`.
           content:
             application/json:
               schema:
@@ -1937,9 +2008,9 @@ paths:
         query, no body. The name is reusable afterwards. The location's
         greenhouses and beds are deleted asynchronously, a few seconds after the
         response; the beds' crops are retired and their reminders dismissed as
-        for any deleted bed. Only the owner can delete a location: an editor gets
-        `403`, before the version check. Its editors and invited emails end in
-        the same transaction as the location.
+        for any deleted bed. Only the owner can delete a location: an editor
+        gets `403`, before the version check. Its editors and invited emails end
+        in the same transaction as the location.
       security:
         - bearerAuth: []
       parameters:
@@ -2697,8 +2768,7 @@ paths:
       summary: List the invitations the user can answer
       description: >
         The pending, unexpired invitations addressed to the account of the
-        session, newest first. An account that asked to be deleted gets an empty
-        page. The list carries no `ETag`.
+        session, newest first. The list carries no `ETag`.
       security:
         - bearerAuth: []
       parameters:
@@ -2735,9 +2805,8 @@ paths:
       description: >
         The user becomes an editor of the location and the email leaves the list
         of the owner. An invitation that is expired, declined, withdrawn,
-        already accepted or addressed to another account answers `404`, and so
-        does an account that asked to be deleted. The answer carries no `ETag`:
-        an access has no version.
+        already accepted or addressed to another account answers `404`. The
+        answer carries no `ETag`: an access has no version.
       security:
         - bearerAuth: []
       parameters:
@@ -2757,9 +2826,9 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           description: >-
-            The location has 10 editors (`editorLimitReached`) and the invitation
-            stays pending, or its editors were changing at that moment and the
-            request can be repeated (`concurrentModification`).
+            The location has 10 editors (`editorLimitReached`) and the
+            invitation stays pending, or its editors were changing at that
+            moment and the request can be repeated (`concurrentModification`).
           content:
             application/json:
               schema:
@@ -2978,8 +3047,8 @@ paths:
         corrected per item. `growthStatus` may change to any status: harvested
         and dead crops are not locked, may be moved within their bed and may be
         set back to a living status. Every active crop of the bed occupies its
-        space, harvested and dead ones included.
-        When the answer is `413`, split the batch into smaller requests.
+        space, harvested and dead ones included. When the answer is `413`, split
+        the batch into smaller requests.
       operationId: batchUpdatePlantInstances
       security:
         - bearerAuth: []
@@ -3012,9 +3081,9 @@ paths:
             (among the items or with a crop of the bed), or the bed or a crop
             changed concurrently, or crops of more than one owner
             (`differentOwner`, checked before the versions). A harvested or dead
-            crop never causes a `409` here. `errors.conflictType` names the cause and `errors.itemIndex`
-            the item (see `SpatialConflictError`). An outdated item `version` is
-            a `412`, not a `409`.
+            crop never causes a `409` here. `errors.conflictType` names the
+            cause and `errors.itemIndex` the item (see `SpatialConflictError`).
+            An outdated item `version` is a `412`, not a `409`.
           content:
             application/json:
               schema:
@@ -3040,8 +3109,8 @@ paths:
         (`errors["items.<i>.reason"]`, `errors["items.<i>.endedAt"]`). A bed
         changed concurrently answers `409` with `errors.conflictType:
         concurrentModification` and `errors.bedId`; an outdated item `version`
-        answers `412`.
-        When the answer is `413`, split the batch into smaller requests.
+        answers `412`. When the answer is `413`, split the batch into smaller
+        requests.
       operationId: batchRemovePlantInstances
       security:
         - bearerAuth: []
@@ -3099,8 +3168,8 @@ paths:
         loses a crop raises its version once. One `plant-instance.transplanted`
         event is published per moved crop, only if the move is committed. Each
         committed transplant automatically records a corresponding `transplant`
-        entry in the cultivation log.
-        When the answer is `413`, split the batch into smaller requests.
+        entry in the cultivation log. When the answer is `413`, split the batch
+        into smaller requests.
       operationId: transplantPlantInstances
       security:
         - bearerAuth: []
@@ -3528,25 +3597,28 @@ paths:
       description: >
         Records that the authenticated user wants their account deleted and
         answers at once. From that moment the account cannot start a session
-        (password, Google, GitHub) or renew one; those attempts get the same 401
-        as any account that cannot sign in. Sessions already issued stay valid
-        until they expire. Once every one of them has expired (the session
-        lifetime, two hours by default), a background job permanently deletes
-        the account and everything it owns: gardens, beds, crops, reminders,
-        bookmarks and plant likes. Final: there is no undo. Asking again keeps
-        the time of the first request. Only ever concerns the requester; no
-        body, no confirmation field.
+        (password, Google, GitHub); those attempts get the same 401 as any
+        account that cannot sign in. Every open session closes at once, the one
+        that sends the request included, so a second request gets the usual 401
+        and the time of the first one stays. After one session lifetime (two
+        hours by default), a background job permanently deletes the account and
+        everything it owns: gardens, beds, crops, reminders, bookmarks and plant
+        likes. Final: there is no undo. `409` when the account kept changing at
+        the same time: nothing was recorded and the client can try again. Only
+        ever concerns the requester; no body, no confirmation field.
       operationId: requestAccountDeletion
       security:
         - bearerAuth: []
       responses:
         '202':
           description: |
-            The request is recorded (or was already recorded). No body.
+            The request is recorded and every session is closed. No body.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '413':
           $ref: '#/components/responses/PayloadTooLargeError'
         '415':
@@ -3571,12 +3643,13 @@ paths:
         It also lists both sides of the shared locations: those of other people
         the user can edit, the invitations received, the editors of the user's
         own locations and the emails invited to them. The content of a location
-        of another person is never included.
-        Catalog plants appear by reference (id and names). Credentials, email
-        tokens, external provider account ids and document versions are never
-        included. Computed on each request and never stored; no pagination, no
-        ETag, and marked so that no cache keeps a copy. Only ever concerns the
-        requester: there is no way to export another user's data.
+        of another person is never included. Catalog plants appear by reference
+        (id and names). Credentials, email tokens, external provider account ids
+        and document versions are never included. Computed on each request and
+        never stored; no pagination, no ETag, and marked so that no cache keeps
+        a copy. Only ever concerns the requester: there is no way to export
+        another user's data. Not available once the account waits to be deleted:
+        its sessions are closed, so the request gets the usual 401.
       operationId: exportPersonalData
       security:
         - bearerAuth: []
@@ -3841,8 +3914,7 @@ paths:
           description: Unique identifier of the plant to like.
       responses:
         '200':
-          description: >-
-            Plant was already liked; returned the existing like idempotently.
+          description: Plant was already liked; returned the existing like idempotently.
           content:
             application/json:
               schema:
@@ -4562,7 +4634,7 @@ paths:
             $ref: '#/components/schemas/CultivationLogFilter'
         - in: query
           name: sort
-          description: >
+          description: |
             Only `date`, `desc` by default. Any other key → 400.
           style: deepObject
           explode: true
@@ -4571,8 +4643,8 @@ paths:
         - in: query
           name: pagination
           description: >
-            Page size and cursor. `page`, a malformed cursor or a cursor given for
-            the other direction → 400.
+            Page size and cursor. `page`, a malformed cursor or a cursor given
+            for the other direction → 400.
           style: deepObject
           explode: true
           schema:
@@ -4869,8 +4941,8 @@ paths:
         Partial update: an absent field is kept, `null` clears it. `origin`
         cannot be null and `plantId` cannot be changed (400). Check order:
         authentication, If-Match, then request validation. A missing, deleted or
-        another user's lot → 404. An editor of a location of the lot's owner
-        can read the lot but not change it → 403.
+        another user's lot → 404. An editor of a location of the lot's owner can
+        read the lot but not change it → 403.
       security:
         - bearerAuth: []
       parameters:
@@ -5157,31 +5229,27 @@ components:
         minimum: 0
         example: 900
     RateLimitPolicy:
-      description: >-
-        Limit of requests and length of its window in seconds.
+      description: Limit of requests and length of its window in seconds.
       required: false
       schema:
         type: string
         example: 300;w=900
     RateLimitLimit:
-      description: >-
-        Requests allowed in the window.
+      description: Requests allowed in the window.
       required: false
       schema:
         type: integer
         minimum: 0
         example: 300
     RateLimitRemaining:
-      description: >-
-        Requests left in the window.
+      description: Requests left in the window.
       required: false
       schema:
         type: integer
         minimum: 0
         example: 0
     RateLimitReset:
-      description: >-
-        Seconds until the window ends.
+      description: Seconds until the window ends.
       required: false
       schema:
         type: integer
@@ -5218,8 +5286,9 @@ components:
       name: fields
       description: >
         JSON:API sparse fieldset. `fields[plants]` is a comma-separated list of
-        top-level fields: `id`, `identity`, `traits`, `phenology`, `knowledge`,
-        `anomalies`, `image`, `metadata`, `status`, `deletedAt`, `version`.
+        top-level fields: `id`, `slug`, `identity`, `traits`, `phenology`,
+        `knowledge`, `anomalies`, `image`, `metadata`, `status`, `deletedAt`,
+        `version`, `likesCount`.
         `image` is the plant's primary picture, so a listing can show it without
         requesting `knowledge`. Entries are trimmed, blanks and repeats dropped,
         and the order does not matter; `id` is always sent. Any other resource
@@ -5525,12 +5594,16 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: >
-        HS256 JWT returned as `{ token }` by `/auth/login`, `/auth/google` and
-        `/auth/refresh`. Payload: `id` (UUID), `email`, `username`, `roles`
-        (array of `admin` | `user` | `collaborator`), plus the standard `iat`
-        and `exp` claims. Lifetime comes from `JWT_DEFAULT_DURATION` (2h by
-        default); read `exp` instead of assuming it. `/auth/refresh` only renews
-        a token that has not expired yet.
+        HS256 JWT returned as `{ token }` by `/auth/login`, `/auth/google`,
+        `/auth/github` and `/auth/refresh`. Payload: `sid` (UUID of the stored
+        session), `id` (UUID), `email`, `username`, `roles` (array of `admin` |
+        `user` | `collaborator`), plus the standard `iat` and `exp` claims.
+        `email`, `username` and `roles` are for the client only: the API reads
+        the stored values on each request, so a role change applies at the next
+        one. Lifetime comes from `JWT_DEFAULT_DURATION` (2h by default); read
+        `exp` instead of assuming it. A token can stop working before `exp`,
+        when its session is closed. `/auth/refresh` only renews a token that has
+        not expired yet, up to 30 days after the sign-in.
   schemas:
     Role:
       type: string
@@ -5664,16 +5737,17 @@ components:
         createdBy:
           type: string
           description: >
-            Username of whoever created the record, or `deleted-account-holder` once
-            that account is erased. No username can equal that mark.
+            Username of whoever created the record, or `deleted-account-holder`
+            once that account is erased. No username can equal that mark.
         updatedAt:
           type: string
           format: date-time
         updatedBy:
           type: string
           description: >
-            Username of whoever last changed the record, or `deleted-account-holder` once
-            that account is erased. No username can equal that mark.
+            Username of whoever last changed the record, or
+            `deleted-account-holder` once that account is erased. No username
+            can equal that mark.
         beds:
           type: array
           items:
@@ -5691,13 +5765,13 @@ components:
           readOnly: true
           description: >
             What the user who reads can do. An editor does everything except
-            deleting the location and deciding who has access. Clients MUST
-            read a missing `permission` as `owner`: a copy stored before this
-            field existed can survive a `304`.
+            deleting the location and deciding who has access. Clients MUST read
+            a missing `permission` as `owner`: a copy stored before this field
+            existed can survive a `304`.
         ownerUsername:
           type: string
           readOnly: true
-          description: >
+          description: |
             Username of the owner. Present only when `permission` is `editor`.
     CreateLocation:
       type: object
@@ -5760,8 +5834,8 @@ components:
     InvitedEmail:
       type: object
       description: >-
-        An email that the owner invited. `id` is a handle to withdraw it and says
-        nothing about an account.
+        An email that the owner invited. `id` is a handle to withdraw it and
+        says nothing about an account.
       additionalProperties: false
       required:
         - id
@@ -6016,16 +6090,17 @@ components:
         createdBy:
           type: string
           description: >
-            Username of whoever created the record, or `deleted-account-holder` once
-            that account is erased. No username can equal that mark.
+            Username of whoever created the record, or `deleted-account-holder`
+            once that account is erased. No username can equal that mark.
         updatedAt:
           type: string
           format: date-time
         updatedBy:
           type: string
           description: >
-            Username of whoever last changed the record, or `deleted-account-holder` once
-            that account is erased. No username can equal that mark.
+            Username of whoever last changed the record, or
+            `deleted-account-holder` once that account is erased. No username
+            can equal that mark.
     PaginationResponse:
       type: object
       properties:
@@ -7961,9 +8036,11 @@ components:
       type: object
       required:
         - id
+        - slug
         - identity
         - traits
         - phenology
+        - knowledge
         - image
         - likesCount
       properties:
@@ -7972,9 +8049,7 @@ components:
         slug:
           type: string
           readOnly: true
-          description: >
-            URL-friendly identifier derived from the scientific name; absent on
-            legacy documents.
+          description: URL-friendly identifier derived from the scientific name.
         version:
           type: integer
           minimum: 0
@@ -8066,6 +8141,10 @@ components:
       properties:
         id:
           type: string
+        slug:
+          type: string
+          readOnly: true
+          description: URL-friendly identifier derived from the scientific name.
         version:
           type: integer
           minimum: 0
@@ -8151,7 +8230,6 @@ components:
             - $ref: '#/components/schemas/PlantKnowledge'
             - type: object
               required:
-                - rootSystem
                 - soil
                 - light
                 - propagation
@@ -8716,7 +8794,8 @@ components:
         $ref: '#/components/schemas/RequiredLongText'
     PlantKnowledge:
       type: object
-      nullable: true
+      required:
+        - rootSystem
       properties:
         soil:
           type: object
@@ -9198,14 +9277,14 @@ components:
           type: string
           format: uuid
           description: >
-            Relocates bed to another owned active location. Null is rejected (400).
-            Omitted leaves location unchanged. Relocation is restricted to mobile beds
-            (`container`, `seedbed`); immovable beds return 409 (`immovableBedType`).
-            Preserves placement (`position`, `rotation`) and crops. Checked against
-            `bedOverlap` and `structureBoundary` in the destination canvas. Leaving a
-            greenhouse resets `environment` to `outdoor`. Atomically advances layout
-            versions of both locations. Relocation is recorded in bed audit history,
-            not in the cultivation log.
+            Relocates bed to another owned active location. Null is rejected
+            (400). Omitted leaves location unchanged. Relocation is restricted
+            to mobile beds (`container`, `seedbed`); immovable beds return 409
+            (`immovableBedType`). Preserves placement (`position`, `rotation`)
+            and crops. Checked against `bedOverlap` and `structureBoundary` in
+            the destination canvas. Leaving a greenhouse resets `environment` to
+            `outdoor`. Atomically advances layout versions of both locations.
+            Relocation creates no entry in the cultivation log.
         position:
           nullable: true
           oneOf:
@@ -11000,9 +11079,9 @@ components:
                 `concurrentModification`: the bed or a crop was changed by
                 another request at the same time; reload and retry.
                 `differentOwner`: the crops, or the beds they come from and go
-                to, belong to more than one person; it names no item. Absent only
-                on conflicts that are not about space: an item `id` already in
-                use (batch placement) or a harvested or dead crop sent to
+                to, belong to more than one person; it names no item. Absent
+                only on conflicts that are not about space: an item `id` already
+                in use (batch placement) or a harvested or dead crop sent to
                 transplant.
             itemIndex:
               type: string
@@ -11099,14 +11178,12 @@ components:
                 `bedOverlap`: the bed would overlap another placed bed.
                 `structureBoundary`: the bed would cross a greenhouse wall.
                 `greenhouseEnvironment`: the bed lies inside a greenhouse, so
-                its environment cannot be anything else.
-                `differentOwner`: the destination location belongs to another
-                person.
+                its environment cannot be anything else. `differentOwner`: the
+                destination location belongs to another person.
                 `concurrentModification`: the bed or its location was changed by
-                another request at the same time.
-                `immovableBedType`: only mobile beds (`container` or `seedbed`)
-                can change location; fixed ground beds or unclassified beds
-                cannot be relocated.
+                another request at the same time. `immovableBedType`: only
+                mobile beds (`container` or `seedbed`) can change location;
+                fixed ground beds or unclassified beds cannot be relocated.
             cropId:
               type: string
               format: uuid
@@ -13563,12 +13640,6 @@ components:
             acceptedAt:
               type: string
               format: date-time
-        deletionRequestedAt:
-          type: string
-          format: date-time
-          description: >
-            When the owner asked for the account to be deleted. Present only
-            while the account is waiting to be erased.
     ExportedRecordStatus:
       type: string
       enum:
@@ -14561,7 +14632,9 @@ components:
         plantId:
           type: string
           format: uuid
-          description: Species harvested; required with scope `bed`, refused with `instance`.
+          description: >-
+            Species harvested; required with scope `bed`, refused with
+            `instance`.
         type:
           type: string
           enum:
@@ -15113,7 +15186,11 @@ components:
                 additionalProperties:
                   type: string
     UnauthorizedError:
-      description: Unauthorized
+      description: >
+        Unauthorized. With a Bearer token, the token is not valid, its session
+        is closed, expired or unknown, or its account no longer exists; the
+        answer never says which. A `500` is not a sign-out: the client keeps its
+        token and tries again.
       content:
         application/json:
           schema:
