@@ -77,8 +77,10 @@ export function createRoutes(isDevTools = IS_DEV_TOOLS): RouteObject[] {
             {
               path: '/settings',
               lazy: async () => {
-                const { default: AccountSettings } =
-                  await import('../pages/settings/AccountSettings');
+                const [{ default: AccountSettings }] = await Promise.all([
+                  import('../pages/settings/AccountSettings'),
+                  import('../i18n/messages/settings')
+                ]);
                 return {
                   Component: () => (
                     <ProtectedRoute requireAdmin={false}>

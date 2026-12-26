@@ -18,6 +18,7 @@ import type { pwaMessages } from '../messages/pwa';
 import type { remindersMessages } from '../messages/reminders';
 import type { seedsMessages } from '../messages/seeds';
 import type { seoMessages } from '../messages/seo';
+import type { settingsMessages } from '../messages/settings';
 import type { themeMessages } from '../messages/theme';
 import type { transplantMessages } from '../messages/transplant';
 import type { weatherMessages } from '../messages/weather';
@@ -44,7 +45,8 @@ export type Dictionary = typeof coreMessages &
   typeof journalMessages &
   typeof transplantMessages &
   typeof layoutShortcutsMessages &
-  typeof seoMessages;
+  typeof seoMessages &
+  typeof settingsMessages;
 
 type Join<K, P> = K extends string
   ? P extends string

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../../src/i18n/core/t';
+import '../../../../src/i18n/messages/settings';
 import DeleteAccountSection from '../../../../src/pages/settings/components/DeleteAccountSection/DeleteAccountSection';
 import { requestAccountDeletion } from '../../../../src/services/users.service';
 import {
