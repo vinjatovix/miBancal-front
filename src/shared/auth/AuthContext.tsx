@@ -11,18 +11,19 @@ import { QueryClientContext, type QueryClient } from '@tanstack/react-query';
 
 import { t } from '../../i18n/core/t';
 import * as authService from '../../services/auth.service';
-import type {
-  ActivateAccountData,
-  AuthenticateWithGithubData,
-  AuthenticateWithGoogleData,
-  AuthSession,
-  ForgotPasswordData,
-  LoginCredentials,
-  RegisterData,
-  ResetPasswordData,
-  UpdatePasswordData
+import {
+  USER_ROLES,
+  type ActivateAccountData,
+  type AuthenticateWithGithubData,
+  type AuthenticateWithGoogleData,
+  type AuthSession,
+  type ForgotPasswordData,
+  type LoginCredentials,
+  type RegisterData,
+  type ResetPasswordData,
+  type UpdatePasswordData
 } from '../../types/auth';
-import { ApiError } from '../errors/ApiError';
+import { TOAST_VARIANTS } from '../toast/toastStore';
 import { toastActions } from '../toast/useToast';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import { hasCatalogEditorRole } from './roleUtils';
@@ -31,17 +32,15 @@ import {
   clearStoredToken,
   getInitialSession,
   setStoredToken,
-  subscribeToSessionPurge,
-  TOKEN_REFRESH_MARGIN_MS
+  subscribeToSessionPurge
 } from './session';
 import {
   broadcastSessionLogin,
   broadcastSessionLogout,
-  broadcastSessionRefresh,
+  SESSION_SYNC_MESSAGES,
   subscribeToSessionSync
 } from './sessionSync';
-
-const MAX_TIMEOUT_DELAY_MS = 2_147_483_647;
+import { useSessionRenewal } from './useSessionRenewal';
 
 interface AuthProviderProps {
   readonly children: ReactNode;
@@ -76,7 +75,7 @@ export function AuthProvider({
       if (!nextSession) {
         clearStoredToken();
         broadcastSessionLogout();
-        throw new Error('Token de sesión no válido');
+        throw new Error('Invalid session token');
       }
       setStoredToken(token);
       broadcastSessionLogin(token);
@@ -165,14 +164,14 @@ export function AuthProvider({
 
   useEffect(() => {
     return subscribeToSessionSync((message) => {
-      if (message.type === 'SESSION_LOGOUT') {
+      if (message.type === SESSION_SYNC_MESSAGES.logout) {
         clearStoredToken();
         void queryClient?.cancelQueries();
         queryClient?.clear();
         if (sessionRef.current !== null) {
           toastActions.showToast({
             message: t('auth.session_closed_in_other_tab'),
-            variant: 'warning'
+            variant: TOAST_VARIANTS.warning
           });
         }
         setSession(null);
@@ -181,7 +180,7 @@ export function AuthProvider({
       const nextSession = buildSessionFromToken(message.token);
       if (nextSession) {
         setStoredToken(message.token);
-        if (message.type === 'SESSION_LOGIN') {
+        if (message.type === SESSION_SYNC_MESSAGES.login) {
           void queryClient?.cancelQueries();
           queryClient?.clear();
         }
@@ -193,42 +192,14 @@ export function AuthProvider({
     });
   }, [queryClient]);
 
-  useEffect(() => {
-    if (!session) return;
-
-    const refreshTimestamp = session.expiresAt * 1000 - TOKEN_REFRESH_MARGIN_MS;
-    const rawDelay = refreshTimestamp - Date.now();
-    const delay = Math.min(Math.max(0, rawDelay), MAX_TIMEOUT_DELAY_MS);
-
-    const timer = setTimeout(async () => {
-      try {
-        const response = await authService.refreshToken();
-        const nextSession = buildSessionFromToken(response.token);
-        if (nextSession) {
-          setStoredToken(response.token);
-          broadcastSessionRefresh(response.token);
-          setSession(nextSession);
-        } else {
-          logout();
-        }
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          logout();
-        }
-      }
-    }, delay);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [session, logout]);
+  useSessionRenewal(session, setSession, logout);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
       user: session?.user ?? null,
       isAuthenticated: session !== null,
-      isAdmin: session?.user.roles.includes('admin') ?? false,
+      isAdmin: session?.user.roles.includes(USER_ROLES.admin) ?? false,
       isEditor: hasCatalogEditorRole(session?.user ?? null),
       isLoading,
       login,

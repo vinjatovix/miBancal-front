@@ -52,16 +52,6 @@
       "count": 1
     }
   },
-  "src/shared/auth/AuthContext.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
-  "src/shared/auth/sessionSync.ts": {
-    "local/no-comments": {
-      "count": 1
-    }
-  },
   "src/shared/components/SectionErrorBoundary/SectionErrorBoundary.tsx": {
     "sonarjs/function-return-type": {
       "count": 1

@@ -1,10 +1,10 @@
 import {
-  MUTATION_TIMEOUT_MS,
   apiFetch,
   apiFetchResponse,
   apiFetchWithMeta,
   readResponseBlob
 } from './api';
+import { MUTATION_TIMEOUT_MS } from './requestSignal';
 import { UnexpectedResponseBodyError } from '../shared/errors/UnexpectedResponseBodyError';
 import { isJsonObjectText } from '../shared/utils/isJsonObjectText';
 import { resolveExportFileName } from '../shared/utils/personalDataExportFileName';

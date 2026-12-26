@@ -1,7 +1,13 @@
 import { isTokenExpired, parseJwtPayload } from './jwt';
 
+export const SESSION_SYNC_MESSAGES = {
+  logout: 'SESSION_LOGOUT',
+  login: 'SESSION_LOGIN',
+  refresh: 'SESSION_REFRESH'
+} as const;
+
 export type SessionSyncMessageType =
-  'SESSION_LOGOUT' | 'SESSION_LOGIN' | 'SESSION_REFRESH';
+  (typeof SESSION_SYNC_MESSAGES)[keyof typeof SESSION_SYNC_MESSAGES];
 
 export interface BaseSessionSyncMessage {
   readonly eventId: string;
@@ -9,16 +15,16 @@ export interface BaseSessionSyncMessage {
 }
 
 export interface SessionSyncLogoutMessage extends BaseSessionSyncMessage {
-  readonly type: 'SESSION_LOGOUT';
+  readonly type: typeof SESSION_SYNC_MESSAGES.logout;
 }
 
 export interface SessionSyncLoginMessage extends BaseSessionSyncMessage {
-  readonly type: 'SESSION_LOGIN';
+  readonly type: typeof SESSION_SYNC_MESSAGES.login;
   readonly token: string;
 }
 
 export interface SessionSyncRefreshMessage extends BaseSessionSyncMessage {
-  readonly type: 'SESSION_REFRESH';
+  readonly type: typeof SESSION_SYNC_MESSAGES.refresh;
   readonly token: string;
 }
 
@@ -105,8 +111,11 @@ export function isValidSessionSyncMessage(
   if (typeof candidate !== 'object' || candidate === null) return false;
   const record = candidate as Record<string, unknown>;
   if (!hasValidBaseEnvelope(record)) return false;
-  if (record.type === 'SESSION_LOGOUT') return true;
-  if (record.type === 'SESSION_LOGIN' || record.type === 'SESSION_REFRESH') {
+  if (record.type === SESSION_SYNC_MESSAGES.logout) return true;
+  if (
+    record.type === SESSION_SYNC_MESSAGES.login ||
+    record.type === SESSION_SYNC_MESSAGES.refresh
+  ) {
     return isValidTokenPayload(record.token);
   }
   return false;
@@ -123,33 +132,37 @@ function createBroadcastChannel(): BroadcastChannel | null {
   }
 }
 
+function postSessionMessage(message: SessionSyncMessage): void {
+  const channel = createBroadcastChannel();
+  if (!channel) return;
+  try {
+    channel.postMessage(message);
+  } catch {
+    return;
+  } finally {
+    channel.close();
+  }
+}
+
+function storeSessionMessage(message: SessionSyncMessage): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(SESSION_SYNC_STORAGE_KEY, JSON.stringify(message));
+  } catch {
+    return;
+  }
+}
+
 function broadcastSessionMessage(message: SessionSyncMessage): void {
   recordSessionSyncEvent(message.eventId);
-
-  const channel = createBroadcastChannel();
-  if (channel) {
-    try {
-      channel.postMessage(message);
-    } catch {
-      // Ignored on purpose: continue to the localStorage fallback below.
-    } finally {
-      channel.close();
-    }
-  }
-
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.setItem(SESSION_SYNC_STORAGE_KEY, JSON.stringify(message));
-    } catch {
-      return;
-    }
-  }
+  postSessionMessage(message);
+  storeSessionMessage(message);
 }
 
 export function broadcastSessionLogout(): void {
   const base = createBaseSessionSyncMessage();
   broadcastSessionMessage({
-    type: 'SESSION_LOGOUT',
+    type: SESSION_SYNC_MESSAGES.logout,
     eventId: base.eventId,
     timestamp: base.timestamp
   });
@@ -158,7 +171,7 @@ export function broadcastSessionLogout(): void {
 export function broadcastSessionLogin(token: string): void {
   const base = createBaseSessionSyncMessage();
   broadcastSessionMessage({
-    type: 'SESSION_LOGIN',
+    type: SESSION_SYNC_MESSAGES.login,
     eventId: base.eventId,
     timestamp: base.timestamp,
     token
@@ -168,7 +181,7 @@ export function broadcastSessionLogin(token: string): void {
 export function broadcastSessionRefresh(token: string): void {
   const base = createBaseSessionSyncMessage();
   broadcastSessionMessage({
-    type: 'SESSION_REFRESH',
+    type: SESSION_SYNC_MESSAGES.refresh,
     eventId: base.eventId,
     timestamp: base.timestamp,
     token
