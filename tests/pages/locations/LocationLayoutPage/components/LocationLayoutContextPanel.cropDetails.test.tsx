@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import LocationLayoutContextPanel from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutContextPanel';
+import { buildFieldControl } from '../../../../test-utils/cropDetailsCardProps';
 import {
   CARD_NAME,
   openGardenWithCrops,
@@ -17,6 +18,7 @@ import {
   restoreLayoutPage,
   stubLayoutPage
 } from '../../../../test-utils/layoutInteractionPage';
+import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../../test-utils/layoutServiceMocks');
@@ -62,7 +64,8 @@ function renderOpenDetails({
   readonly isAsking: boolean;
   readonly close: () => void;
 }) {
-  render(
+  const field = buildFieldControl();
+  renderWithProviders(
     <LocationLayoutContextPanel
       isPlanting
       isPosition={false}
@@ -82,7 +85,13 @@ function renderOpenDetails({
       }
       cropDetails={
         {
-          form: { sowingDay: { value: '' }, today: '2026-12-25' },
+          form: {
+            sowingDay: field,
+            seedLot: field,
+            variety: field,
+            notes: field,
+            today: '2026-12-25'
+          },
           panel: { isOpen: true, isSheet: true, close },
           question: { isAsking }
         } as never

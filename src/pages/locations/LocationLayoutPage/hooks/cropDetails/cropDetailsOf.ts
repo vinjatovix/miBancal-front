@@ -15,6 +15,21 @@ const NO_SERVER_VERSION = Number.POSITIVE_INFINITY;
 export interface DetailedCrop {
   readonly crop: CropPlacementItem;
   readonly details: CropDetails;
+  readonly saved?: CropDetails;
+}
+
+type LotAndTexts = 'seedLotId' | 'variety' | 'notes';
+
+function lotAndTextsOf({
+  seedLotId,
+  variety,
+  notes
+}: Pick<NewCrop, LotAndTexts>): Pick<CropDetails, LotAndTexts> {
+  return {
+    seedLotId: seedLotId ?? null,
+    variety: variety ?? null,
+    notes: notes ?? null
+  };
 }
 
 export function serverCropDetails(
@@ -28,18 +43,20 @@ export function serverCropDetails(
     lastTransplantAt: transplantedAt ?? null,
     plantedAt: instance.boughtSeedling?.plantedAt ?? null,
     germinatedAt: instance.germinatedAt ?? null,
-    version
+    version,
+    ...lotAndTextsOf(instance)
   };
 }
 
-function newCropDetails({ sownAt }: NewCrop): CropDetails {
+function newCropDetails(crop: NewCrop): CropDetails {
   return {
-    sownAt,
+    sownAt: crop.sownAt,
     firstTransplantAt: null,
     lastTransplantAt: null,
     plantedAt: null,
     germinatedAt: null,
-    version: NO_SERVER_VERSION
+    version: NO_SERVER_VERSION,
+    ...lotAndTextsOf(crop)
   };
 }
 
@@ -59,12 +76,10 @@ export function detailedCropsOf(
   const createdById = new Map(created.map((crop) => [crop.id, crop]));
   return crops.flatMap((crop) => {
     const newCrop = createdById.get(crop.id);
-    const details = newCrop
-      ? newCropDetails(newCrop)
-      : detailsById.get(crop.id);
-    if (!details) return [];
-    return [
-      { crop, details: withCorrection(details, corrections.get(crop.id)) }
-    ];
+    const saved = newCrop ? undefined : detailsById.get(crop.id);
+    const uncorrected = newCrop ? newCropDetails(newCrop) : saved;
+    if (!uncorrected) return [];
+    const details = withCorrection(uncorrected, corrections.get(crop.id));
+    return [{ crop, details, saved }];
   });
 }

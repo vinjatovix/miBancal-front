@@ -2,6 +2,10 @@ import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import '../../src/i18n/messages/beds';
+import {
+  CROP_DETAILS_STATUSES,
+  type CropDetailsStatus
+} from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import type { LayoutShortcutId } from '../../src/components/beds/layout/shortcuts/shortcutVocabulary';
 import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutTypes';
 import { selectedCropIdsOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
@@ -74,6 +78,7 @@ export interface CommandOptions {
   readonly saving?: boolean;
   readonly isMobile?: boolean;
   readonly isSavingPlanting?: boolean;
+  readonly detailsStatus?: CropDetailsStatus;
   readonly canRetire?: boolean;
   readonly reminderBlocked?: boolean;
   readonly transplantBlocked?: boolean;
@@ -110,6 +115,9 @@ function paramsFor(
       selectedCrops: [],
       selectedCropCount: selectedCropIdsOf(state).size,
       isSaving: options.isSavingPlanting ?? false,
+      cropDetails: {
+        status: options.detailsStatus ?? CROP_DETAILS_STATUSES.ready
+      },
       retirement: { open: calls.retire, canRetire: options.canRetire ?? true },
       setToolMode: (...choice: Parameters<typeof chooseTool>) => {
         calls.setTool(...choice);

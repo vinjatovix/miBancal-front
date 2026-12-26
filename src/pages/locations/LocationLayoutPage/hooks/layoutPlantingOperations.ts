@@ -17,7 +17,8 @@ import {
 } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type {
   Coordinates,
-  CropGrowthStatus
+  CropGrowthStatus,
+  PlantInstanceResponse
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -36,6 +37,8 @@ export interface BatchCreateCropItem {
   readonly sownAt: string;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly variety?: string;
+  readonly notes?: string;
 }
 
 export interface BatchCropUpdateInput {
@@ -44,9 +47,10 @@ export interface BatchCropUpdateInput {
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
   readonly sownAt?: string;
+  readonly seedLotId?: string | null;
+  readonly variety?: string | null;
+  readonly notes?: string | null;
 }
-
-export type CropVersions = ReadonlyMap<string, number>;
 
 export interface StoredPlacementEvaluation {
   readonly hasCollision: boolean;
@@ -135,7 +139,9 @@ export async function batchCreateCrops(
       growthStatus: item.growthStatus,
       sownAt: item.sownAt,
       ...(item.holeId && { holeId: item.holeId }),
-      ...(item.seedLotId && { seedLotId: item.seedLotId })
+      ...(item.seedLotId && { seedLotId: item.seedLotId }),
+      ...(item.variety && { variety: item.variety }),
+      ...(item.notes && { notes: item.notes })
     }))
   });
 }
@@ -158,18 +164,21 @@ export async function batchRemoveCrops(
 
 export async function batchUpdateCrops(
   updates: readonly BatchCropUpdateInput[]
-): Promise<CropVersions> {
-  if (updates.length === 0) return new Map();
+): Promise<readonly PlantInstanceResponse[]> {
+  if (updates.length === 0) return [];
   const { data } = await batchUpdatePlantInstances({
-    items: updates.map(({ id, version, position, growthStatus, sownAt }) => ({
-      id,
-      version: version ?? 0,
-      ...(position && { position }),
-      ...(growthStatus && { growthStatus }),
-      ...(sownAt && { sownAt })
+    items: updates.map((update) => ({
+      id: update.id,
+      version: update.version ?? 0,
+      ...(update.position && { position: update.position }),
+      ...(update.growthStatus && { growthStatus: update.growthStatus }),
+      ...(update.sownAt && { sownAt: update.sownAt }),
+      ...(update.seedLotId !== undefined && { seedLotId: update.seedLotId }),
+      ...(update.variety !== undefined && { variety: update.variety }),
+      ...(update.notes !== undefined && { notes: update.notes })
     }))
   });
-  return new Map(data.map(({ id, version }) => [id, version]));
+  return data;
 }
 
 export async function persistPerBed<T extends { readonly id: string }>(

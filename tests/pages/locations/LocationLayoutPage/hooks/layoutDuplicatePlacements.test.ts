@@ -39,4 +39,18 @@ describe('computeDuplicatePlacements', () => {
       seedLotId: SEED_LOT_ID
     });
   });
+
+  it('copies the variety but not the notes', () => {
+    const crop = buildCropPlacementItem({
+      bedId: BED.id,
+      vitalRadius: 10,
+      variety: 'Raf',
+      notes: 'Junto al muro'
+    });
+
+    const [placement] = computeDuplicatePlacements([crop], BED, [crop]);
+
+    expect(placement.variety).toBe('Raf');
+    expect(placement).not.toHaveProperty('notes');
+  });
 });

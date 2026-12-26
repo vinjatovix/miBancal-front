@@ -1,3 +1,4 @@
+import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { SavePayload } from './layoutPlantingDraftPayload';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
@@ -7,7 +8,7 @@ import {
   batchRemoveCrops,
   batchUpdateCrops,
   persistPerBed,
-  type CropVersions
+  type BatchCropUpdateInput
 } from './layoutPlantingOperations';
 import {
   classifyLayoutSaveError,
@@ -20,6 +21,7 @@ export interface LayoutDraftSaveDeps {
     string,
     readonly CropPlacementItem[]
   >;
+  readonly storeUpdatedCrops: (crops: readonly PlantInstanceResponse[]) => void;
   readonly invalidateBeds: (bedIds: readonly string[]) => Promise<void>;
   readonly onSaved: () => void;
   readonly onFailed: (persisted: PersistedChanges) => void;
@@ -28,7 +30,7 @@ export interface LayoutDraftSaveDeps {
 
 function withSavedVersions(
   removals: readonly CropRemovalItem[],
-  versions: CropVersions
+  versions: ReadonlyMap<string, number>
 ): readonly CropRemovalItem[] {
   return removals.map((item) => ({
     ...item,
@@ -37,6 +39,19 @@ function withSavedVersions(
       version: versions.get(item.id) ?? item.crop.version
     }
   }));
+}
+
+function correctedLotsOf({
+  retiredCorrectionsByBed,
+  updatesByBed
+}: SavePayload): ReadonlyMap<string, string> {
+  const updates = [
+    ...retiredCorrectionsByBed.values(),
+    ...updatesByBed.values()
+  ].flat();
+  return new Map(
+    updates.flatMap(({ id, seedLotId }) => (seedLotId ? [[id, seedLotId]] : []))
+  );
 }
 
 function addIdsTo(ids: Set<string>) {
@@ -54,13 +69,15 @@ export async function runLayoutDraftSave(
   const resolvedIds = new Set<string>();
   const markResolved = addIdsTo(resolvedIds);
   const savedVersions = new Map<string, number>();
+  const updateCrops = async (items: readonly BatchCropUpdateInput[]) => {
+    const updated = await batchUpdateCrops(items);
+    for (const { id, version } of updated) savedVersions.set(id, version);
+    deps.storeUpdatedCrops(updated);
+  };
   try {
     await persistPerBed(
       payload.retiredCorrectionsByBed,
-      async (items) => {
-        const versions = await batchUpdateCrops(items);
-        for (const [id, version] of versions) savedVersions.set(id, version);
-      },
+      updateCrops,
       addIdsTo(correctedIds)
     );
     await persistPerBed(
@@ -68,7 +85,7 @@ export async function runLayoutDraftSave(
       (items) => batchRemoveCrops(withSavedVersions(items, savedVersions)),
       markResolved
     );
-    await persistPerBed(payload.updatesByBed, batchUpdateCrops, markResolved);
+    await persistPerBed(payload.updatesByBed, updateCrops, markResolved);
     await persistPerBed(
       payload.creationsByBed,
       (items, bedId) => batchCreateCrops(bedId, items),
@@ -85,7 +102,8 @@ export async function runLayoutDraftSave(
       error,
       deps.effectiveCropsByBed,
       payload.removalsByBed,
-      deps.findCropName
+      deps.findCropName,
+      correctedLotsOf(payload)
     );
   }
 }

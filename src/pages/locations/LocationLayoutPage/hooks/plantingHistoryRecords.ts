@@ -7,6 +7,7 @@ import type {
 import {
   fieldsOf,
   onlyFields,
+  type CorrectedField,
   type CorrectedValues,
   type CropCorrectionTransition
 } from './layoutPlantingDraftCorrections';
@@ -58,14 +59,16 @@ export interface CropToCorrect extends Omit<
   'from' | 'to'
 > {
   readonly values: Required<CorrectedValues>;
+  readonly changedElsewhere: readonly CorrectedField[];
 }
 
 function correctionTransition(
-  { values, ...crop }: CropToCorrect,
+  { values, changedElsewhere, ...crop }: CropToCorrect,
   changes: CorrectedValues
 ): CropCorrectionTransition | null {
   const fields = fieldsOf(changes).filter(
-    (field) => values[field] !== changes[field]
+    (field) =>
+      values[field] !== changes[field] && !changedElsewhere.includes(field)
   );
   if (fields.length === 0) return null;
   return {

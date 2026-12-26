@@ -7,10 +7,18 @@ import CropDetailsCard, {
 } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import { CROP_DETAILS_STATUSES } from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import UnappliedDetailsDialog from '../../src/pages/locations/LocationLayoutPage/components/UnappliedDetailsDialog';
+import { buildSeedLot, SEED_LOT_ID } from '../fixtures/seedLots/buildSeedLot';
 import { expectNoAxeViolations } from '../test-utils/axe';
+import {
+  buildCropDetailsCardProps,
+  buildFieldControl,
+  buildSeedLotControl
+} from '../test-utils/cropDetailsCardProps';
 
 const THEMES = ['light', 'dark'] as const;
 const DAY_LABEL = 'Día de siembra';
+const LOT_LABEL = 'Lote de semillas';
+const LOT_BLOCK = 'Un plantón de vivero no lleva lote de semillas';
 
 function renderCard(overrides: Partial<CropDetailsCardProps> = {}): void {
   render(
@@ -18,21 +26,7 @@ function renderCard(overrides: Partial<CropDetailsCardProps> = {}): void {
       <main>
         <h1>Plano</h1>
         <CropDetailsCard
-          cropCount={2}
-          status={CROP_DETAILS_STATUSES.ready}
-          error={null}
-          onRetry={vi.fn()}
-          sowingDay={{
-            value: '2026-12-04',
-            isMixed: false,
-            error: undefined,
-            onChange: vi.fn()
-          }}
-          today="2026-12-25"
-          isSaving={false}
-          canApply
-          onApply={vi.fn()}
-          onClose={vi.fn()}
+          {...buildCropDetailsCardProps({ onClose: vi.fn() })}
           {...overrides}
         />
       </main>
@@ -72,15 +66,85 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
 
   it('has no violations with an error in the field', async () => {
     renderCard({
-      sowingDay: {
-        value: '',
-        isMixed: false,
-        error: { message: 'Elige el día de siembra' },
-        onChange: vi.fn()
-      }
+      sowingDay: buildFieldControl({
+        error: { message: 'Elige el día de siembra', takesFocus: true }
+      })
     });
 
     expect(screen.getByLabelText(DAY_LABEL)).toBeInvalid();
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it('has no violations with the seed lot, the variety and the notes', async () => {
+    renderCard({
+      seedLot: buildSeedLotControl({
+        value: SEED_LOT_ID,
+        lots: [buildSeedLot()]
+      }),
+      variety: buildFieldControl({ value: 'Raf' }),
+      notes: buildFieldControl({ isMixed: true })
+    });
+
+    expect(screen.getByRole('combobox', { name: LOT_LABEL })).toHaveValue(
+      SEED_LOT_ID
+    );
+    expect(screen.getByRole('textbox', { name: 'Variedad' })).toBeEnabled();
+    expect(
+      screen.getByRole('textbox', { name: 'Notas' })
+    ).toHaveAccessibleDescription('Varios valores');
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it.each([
+    ['blocked', { blockReason: LOT_BLOCK, lots: undefined }, LOT_BLOCK],
+    [
+      'without its options after a failure',
+      { lots: undefined, hasLotsError: true },
+      'Error al cargar lotes'
+    ]
+  ])('has no violations with the seed lot %s', async (_, lot, reason) => {
+    renderCard({ seedLot: buildSeedLotControl(lot) });
+
+    const field = screen.getByRole('combobox', { name: LOT_LABEL });
+    expect(field).toBeDisabled();
+    expect(field).toHaveAccessibleDescription(reason);
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it('has no violations with a text that will be erased in every crop', async () => {
+    renderCard({
+      variety: buildFieldControl({
+        isMixed: true,
+        eraseAll: { isPending: false, onToggle: vi.fn() }
+      }),
+      notes: buildFieldControl({
+        eraseAll: { isPending: true, onToggle: vi.fn() }
+      })
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Borrar en todos: Variedad' })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole('button', {
+        name: 'Cancelar el borrado en todos: Notas'
+      })
+    ).toBeEnabled();
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it('has no violations with a text that is too long', async () => {
+    renderCard({
+      variety: buildFieldControl({
+        value: 'v'.repeat(101),
+        error: {
+          message: 'La variedad admite 100 caracteres como máximo',
+          takesFocus: true
+        }
+      })
+    });
+
+    expect(screen.getByRole('textbox', { name: 'Variedad' })).toBeInvalid();
     await expectNoAxeViolations(document.body, { theme });
   });
 

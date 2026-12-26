@@ -9,9 +9,10 @@ import type {
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 
-import type {
-  CropCorrection,
-  CropCorrections
+import {
+  cropValuesOf,
+  type CropCorrection,
+  type CropCorrections
 } from './layoutPlantingDraftCorrections';
 
 export type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
@@ -41,6 +42,7 @@ function overlayCorrection<T extends UnplacedCrop>(
   const sownAt = changes.sownAt ?? dates.sownAt;
   return {
     ...crop,
+    ...cropValuesOf(changes),
     sownAt,
     enteredAt: cropEnteredAt({
       sownAt,

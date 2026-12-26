@@ -7,9 +7,15 @@ import {
   loadedCardDay,
   openGardenWithCrops,
   queryQuestion,
+  SAVED_TOMATO,
   selectCrops,
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
+import {
+  cardField,
+  FIELD_LABELS,
+  loadedCardField
+} from '../../../test-utils/cropTextsPage';
 import {
   MODE_NAMES,
   namedButton,
@@ -86,6 +92,24 @@ describe('LocationLayoutPage - keyboard inside the crop details', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(queryQuestion()).not.toBeInTheDocument();
   });
+
+  it.each([FIELD_LABELS.variety, FIELD_LABELS.notes])(
+    'writes the letters of the shortcuts in the field: %s',
+    async (label) => {
+      const page = await openGardenWithCrops([SAVED_TOMATO]);
+      await selectCrops(page, TOMATO_NAME);
+      await page.user.clear(await loadedCardField(label));
+
+      await page.user.type(cardField(label), `${SHORTCUT_KEYS}x{Backspace}`);
+
+      expect(cardField(label)).toHaveValue(SHORTCUT_KEYS);
+      expect(cardField(label)).toHaveFocus();
+      expect(cropNode(TOMATO_NAME)).toBeInTheDocument();
+      expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
+      expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    }
+  );
 
   it('runs the same shortcut from the crop', async () => {
     const page = await openGardenWithCrops();

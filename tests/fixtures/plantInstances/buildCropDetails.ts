@@ -10,6 +10,9 @@ export function buildCropDetails(
     plantedAt: null,
     germinatedAt: null,
     version: 1,
+    seedLotId: null,
+    variety: null,
+    notes: null,
     ...overrides
   };
 }

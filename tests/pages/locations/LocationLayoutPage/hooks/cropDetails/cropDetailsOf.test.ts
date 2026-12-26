@@ -5,6 +5,7 @@ import {
   serverCropDetails
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/cropDetailsOf';
 import type { NewCrop } from '../../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { omitKeys } from '../../../../../fixtures/omitKeys';
 import {
   buildCropCorrection,
   CORRECTED_SOWING_DAY
@@ -36,7 +37,7 @@ describe('serverCropDetails', () => {
           version: 6
         })
       )
-    ).toEqual({
+    ).toMatchObject({
       sownAt: '2026-10-01',
       firstTransplantAt: '2026-11-01',
       lastTransplantAt: '2026-12-01',
@@ -58,7 +59,31 @@ describe('serverCropDetails', () => {
   it('has no limits for a crop that was only sown', () => {
     expect(
       serverCropDetails(buildPlantInstance({ sownAt: '2026-10-01' }))
-    ).toEqual(buildCropDetails({ sownAt: '2026-10-01' }));
+    ).toMatchObject({
+      sownAt: '2026-10-01',
+      firstTransplantAt: null,
+      lastTransplantAt: null,
+      plantedAt: null,
+      germinatedAt: null
+    });
+  });
+
+  it('reads the seed lot, the variety and the notes', () => {
+    const texts = {
+      seedLotId: 'lot-1',
+      variety: 'Rosa de Barbastro',
+      notes: 'Junto al muro'
+    };
+
+    expect(serverCropDetails(buildPlantInstance(texts))).toMatchObject(texts);
+  });
+
+  it('has no seed lot, variety nor notes when the server sends none', () => {
+    expect(
+      serverCropDetails(
+        omitKeys(buildPlantInstance(), ['seedLotId', 'variety', 'notes'])
+      )
+    ).toMatchObject({ seedLotId: null, variety: null, notes: null });
   });
 });
 
@@ -76,9 +101,48 @@ describe('detailedCropsOf', () => {
     ).toEqual([
       {
         crop,
-        details: buildCropDetails({ version: 4, sownAt: CORRECTED_SOWING_DAY })
+        details: buildCropDetails({ version: 4, sownAt: CORRECTED_SOWING_DAY }),
+        saved: buildCropDetails({ version: 4 })
       }
     ]);
+  });
+
+  it('puts the corrected texts and an erased one on the loaded data', () => {
+    const correction = buildCropCorrection({
+      base: { seedLotId: 'lot-1', variety: null, notes: 'Vieja' },
+      changes: { seedLotId: 'lot-2', variety: 'Raf', notes: null }
+    });
+    const loaded = buildCropDetails({ seedLotId: 'lot-1', notes: 'Vieja' });
+
+    const [{ details }] = detailedCropsOf(
+      [buildCropPlacementItem({ id: 'crop-1' })],
+      NO_NEW_CROPS,
+      new Map([['crop-1', loaded]]),
+      new Map([['crop-1', correction]])
+    );
+
+    expect(details).toEqual({
+      ...loaded,
+      seedLotId: 'lot-2',
+      variety: 'Raf',
+      notes: null
+    });
+  });
+
+  it('takes the seed lot and the texts of a new crop from the draft', () => {
+    const texts = { seedLotId: 'lot-1', variety: 'Raf', notes: 'Nota' };
+    const full = buildNewCrop({ id: 'full', ...texts });
+    const bare = buildNewCrop({ id: 'bare' });
+    const crops = [full, bare];
+
+    const detailed = detailedCropsOf(crops, crops, new Map(), new Map());
+
+    expect(detailed[0].details).toMatchObject(texts);
+    expect(detailed[1].details).toMatchObject({
+      seedLotId: null,
+      variety: null,
+      notes: null
+    });
   });
 
   it('takes the data of a new crop from the draft', () => {

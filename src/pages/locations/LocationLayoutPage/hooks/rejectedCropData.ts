@@ -2,15 +2,22 @@ import type { CorrectedField } from './layoutPlantingDraftCorrections';
 
 export type FindCropName = (id: string) => string | undefined;
 
+const REJECTED_FIELDS = [
+  'sownAt',
+  'variety',
+  'notes'
+] as const satisfies readonly CorrectedField[];
+
+export type RejectedField = (typeof REJECTED_FIELDS)[number];
+
 interface RejectedCropData {
   readonly cropName: string;
-  readonly field: CorrectedField;
+  readonly field: RejectedField;
 }
 
 type FieldErrors = Readonly<Record<string, string>> | undefined;
 
 const REJECTED_ITEM_KEY = /^items\.(\d+)\.(\w+)$/;
-const CORRECTED_FIELDS: readonly CorrectedField[] = ['sownAt'];
 
 export function itemIdAt(
   itemIds: readonly string[],
@@ -37,7 +44,7 @@ export function findRejectedCropData(
   itemIds: readonly string[],
   findCropName: FindCropName
 ): RejectedCropData | null {
-  for (const field of CORRECTED_FIELDS) {
+  for (const field of REJECTED_FIELDS) {
     for (const id of rejectedItemIds(errors, itemIds, field)) {
       const cropName = findCropName(id);
       if (cropName !== undefined) return { cropName, field };

@@ -1,6 +1,8 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAllPlantInstancesByBeds } from '../../../../src/services/plantInstances.service';
+import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
   chooseSelectTool,
@@ -12,6 +14,10 @@ import {
   SAVED_BASIL,
   SAVED_TOMATO
 } from '../../../test-utils/cropDetailsPage';
+import {
+  FIELD_LABELS,
+  loadedCardField
+} from '../../../test-utils/cropTextsPage';
 import { flushBatchedReads } from '../../../test-utils/flushBatchedReads';
 import {
   moveTo,
@@ -97,5 +103,23 @@ describe('LocationLayoutPage - requests of the crop details', () => {
     await flushBatchedReads();
 
     expect(mockedGetCrops).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the lots of the plant once for all its selected crops', async () => {
+    const page = await openGardenWithCrops([TOMATOES[0], TOMATOES[1]]);
+    await chooseSelectTool(page);
+    const [first, second] = screen.getAllByRole('button', { name: /^Tomate/ });
+    fireEvent.click(first);
+    fireEvent.click(second, { shiftKey: true });
+    expect(await loadedCardField(FIELD_LABELS.lot)).toHaveDisplayValue(
+      'Sin lote'
+    );
+    fireEvent.click(second);
+    await loadedCardField(FIELD_LABELS.lot);
+    await flushBatchedReads();
+
+    expect(
+      vi.mocked(getAllSeedLotsByPlant).mock.calls.map(([plantId]) => plantId)
+    ).toEqual(['plant-1']);
   });
 });

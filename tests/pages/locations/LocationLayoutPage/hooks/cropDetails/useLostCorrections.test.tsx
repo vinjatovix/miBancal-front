@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { CropDetails } from '../../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { useLostCorrections } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useLostCorrections';
 import type { CropCorrections } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import { useCropCorrectionState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useCropCorrectionState';
@@ -29,33 +30,45 @@ const PLAN = new Map(
 interface Props {
   readonly isSettled: boolean;
   readonly days?: Readonly<Record<string, string>>;
+  readonly details?: Readonly<Record<string, CropDetails>>;
   readonly plan?: typeof PLAN;
   readonly removals?: ReadonlyMap<string, CropRemoval>;
 }
 
 const NO_REMOVALS: ReadonlyMap<string, CropRemoval> = new Map();
 
-function renderCorrections(initialProps: Props) {
+function detailsOf({
+  days = {},
+  details = {}
+}: Props): ReadonlyMap<string, CropDetails> {
+  return new Map([
+    ...Object.entries(days).map(
+      ([id, sownAt]) => [id, buildCropDetails({ sownAt })] as const
+    ),
+    ...Object.entries(details)
+  ]);
+}
+
+function renderCorrections(
+  initialProps: Props,
+  corrections: CropCorrections = CORRECTIONS
+) {
   const view = renderHook(
-    ({ isSettled, days = {}, plan = PLAN, removals = NO_REMOVALS }: Props) => {
+    (props: Props) => {
+      const { isSettled, plan = PLAN, removals = NO_REMOVALS } = props;
       const correctionState = useCropCorrectionState();
       useLostCorrections({
         isSettled,
         correctionState,
         removals,
-        detailsById: new Map(
-          Object.entries(days).map(([id, sownAt]) => [
-            id,
-            buildCropDetails({ sownAt })
-          ])
-        ),
+        detailsById: detailsOf(props),
         serverById: plan
       });
       return correctionState;
     },
     { initialProps }
   );
-  act(() => view.result.current.setCorrections(CORRECTIONS));
+  act(() => view.result.current.setCorrections(corrections));
   return view;
 }
 
@@ -84,6 +97,31 @@ describe('useLostCorrections', () => {
       }
     ]);
     expect([...result.current.corrections.keys()]).toEqual(['lettuce']);
+  });
+
+  it.each([
+    [{ variety: 'Raf' }, { variety: 'Rosa' }, 'Variedad'],
+    [{ notes: 'Junto al muro' }, { notes: null }, 'Notas'],
+    [{ seedLotId: 'lot-1' }, { seedLotId: 'lot-2' }, 'Lote de semillas']
+  ])('names the lost data of %o', (changes, server, label) => {
+    const { result } = renderCorrections(
+      { isSettled: true, details: { tomato: buildCropDetails(server) } },
+      new Map([
+        [
+          'tomato',
+          buildCropCorrection({
+            cropName: 'Tomate',
+            changes,
+            base: { variety: null, notes: 'Antes', seedLotId: null }
+          })
+        ]
+      ])
+    );
+
+    expect(messages().map(({ message }) => message)).toEqual([
+      expect.stringMatching(new RegExp(`Tomate: ${label}$`))
+    ]);
+    expect(result.current.corrections.size).toBe(0);
   });
 
   it('joins several losses in one notice', () => {

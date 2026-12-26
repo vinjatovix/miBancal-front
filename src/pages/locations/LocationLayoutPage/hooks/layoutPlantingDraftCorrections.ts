@@ -6,7 +6,9 @@ import type {
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isRemovedByMistake } from './layoutPlantingDraftRemovals';
 
-export type CorrectedValues = Partial<Pick<CropDetails, 'sownAt'>>;
+export type CorrectedValues = Partial<
+  Pick<CropDetails, 'sownAt' | 'seedLotId' | 'variety' | 'notes'>
+>;
 
 export type CorrectedField = keyof CorrectedValues;
 
@@ -58,6 +60,14 @@ export function onlyFields(
   return Object.fromEntries(fields.map((field) => [field, values[field]]));
 }
 
+export function cropValuesOf(
+  values: CorrectedValues
+): Partial<Pick<NewCrop, CorrectedField>> {
+  return Object.fromEntries(
+    fieldsOf(values).map((field) => [field, values[field] ?? undefined])
+  );
+}
+
 function withFields(
   correction: CropCorrection,
   fields: readonly CorrectedField[]
@@ -71,25 +81,30 @@ function withFields(
   };
 }
 
-function correctedBy(
-  current: CropCorrection | undefined,
-  transition: CropCorrectionTransition,
-  side: CorrectionSide
+function withoutUnchangedFields(
+  correction: CropCorrection
 ): CropCorrection | null {
-  const origin = side === CORRECTION_SIDES.to ? transition.from : transition.to;
-  const correction = {
-    cropName: transition.cropName,
-    dates: current?.dates ?? transition.dates,
-    version: current?.version ?? transition.version,
-    base: { ...origin, ...current?.base },
-    changes: { ...current?.changes, ...transition[side] }
-  };
   return withFields(
     correction,
     fieldsOf(correction.changes).filter(
       (field) => correction.changes[field] !== correction.base[field]
     )
   );
+}
+
+function correctedBy(
+  current: CropCorrection | undefined,
+  transition: CropCorrectionTransition,
+  side: CorrectionSide
+): CropCorrection | null {
+  const origin = side === CORRECTION_SIDES.to ? transition.from : transition.to;
+  return withoutUnchangedFields({
+    cropName: transition.cropName,
+    dates: current?.dates ?? transition.dates,
+    version: current?.version ?? transition.version,
+    base: { ...origin, ...current?.base },
+    changes: { ...current?.changes, ...transition[side] }
+  });
 }
 
 export function applyCorrections(
@@ -114,7 +129,10 @@ export function applyCreatedCorrections(
   side: CorrectionSide
 ): readonly NewCrop[] {
   const valuesById = new Map(
-    transitions.map((transition) => [transition.cropId, transition[side]])
+    transitions.map((transition) => [
+      transition.cropId,
+      cropValuesOf(transition[side])
+    ])
   );
   if (!created.some((crop) => valuesById.has(crop.id))) return created;
   return created.map((crop) => ({ ...crop, ...valuesById.get(crop.id) }));
@@ -128,6 +146,22 @@ export function withoutCorrections(
   let changed = false;
   for (const id of ids) changed = next.delete(id) || changed;
   return changed ? next : corrections;
+}
+
+export function replaceCorrectedSeedLot(
+  corrections: CropCorrections,
+  oldId: string,
+  newId: string | null
+): CropCorrections {
+  const affected = [...corrections].filter(
+    ([, { changes }]) => changes.seedLotId === oldId
+  );
+  if (affected.length === 0) return corrections;
+  const replaced = affected.map(([id, correction]) => {
+    const changes = { ...correction.changes, seedLotId: newId };
+    return [id, { ...correction, changes }] as const;
+  });
+  return new Map([...corrections, ...replaced]);
 }
 
 function currentDetails(
@@ -168,7 +202,8 @@ export function deriveEffectiveCorrections(
     if (isRemovedByMistake(removals, id)) continue;
     const details = currentDetails(detailsById.get(id), serverById.get(id));
     const current = details ? updatedWith(correction, details) : correction;
-    if (current) effective.set(id, current);
+    const changed = current && withoutUnchangedFields(current);
+    if (changed) effective.set(id, changed);
   }
   return effective;
 }
@@ -198,7 +233,9 @@ export function reconcileCorrections(
     const intact = fields.filter((field) => details?.[field] === base[field]);
     const lostFields = fields.filter(
       (field) =>
-        details?.[field] !== base[field] && details?.[field] !== changes[field]
+        changes[field] !== base[field] &&
+        details?.[field] !== base[field] &&
+        details?.[field] !== changes[field]
     );
     const remaining = withFields(correction, intact);
     if (remaining) kept.set(id, remaining);

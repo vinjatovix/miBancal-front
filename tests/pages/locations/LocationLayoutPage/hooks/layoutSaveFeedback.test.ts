@@ -49,17 +49,27 @@ describe('notifyLayoutSaveResult', () => {
     expect(showErrorToast).not.toHaveBeenCalled();
   });
 
-  it('names the crop and the sowing day that the server rejects', () => {
+  it.each([
+    [
+      'sownAt',
+      'El servidor no acepta el día de siembra de Tomate. Corrígelo y vuelve a guardar.'
+    ],
+    [
+      'variety',
+      'El servidor no acepta la variedad de Tomate. Corrígela y vuelve a guardar.'
+    ],
+    [
+      'notes',
+      'El servidor no acepta las notas de Tomate. Corrígelas y vuelve a guardar.'
+    ]
+  ] as const)('names the crop and its rejected %s', (field, message) => {
     notify({
       kind: LAYOUT_SAVE_RESULTS.cropDataRejected,
       cropName: 'Tomate',
-      field: 'sownAt'
+      field
     });
 
-    expect(showErrorToast).toHaveBeenCalledWith(
-      null,
-      'El servidor no acepta el día de siembra de Tomate. Corrígelo y vuelve a guardar.'
-    );
+    expect(showErrorToast).toHaveBeenCalledWith(null, message);
     expect(clearHistory).not.toHaveBeenCalled();
   });
 

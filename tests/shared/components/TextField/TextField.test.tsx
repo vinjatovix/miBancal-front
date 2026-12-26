@@ -39,6 +39,25 @@ describe('TextField', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(value);
   });
 
+  it('shows a labelled text input that does not cut the text', () => {
+    const onChange = vi.fn();
+    const longText = 'a'.repeat(101);
+    render(
+      <TextField
+        label={LABEL}
+        type="text"
+        value={longText}
+        onChange={onChange}
+      />
+    );
+    const input = screen.getByRole('textbox', { name: LABEL });
+
+    expect(input).toHaveValue(longText);
+    fireEvent.change(input, { target: { value: `${longText}b` } });
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(`${longText}b`);
+  });
+
   it('has no description nor invalid mark without hint and error', () => {
     const { input } = renderField();
 

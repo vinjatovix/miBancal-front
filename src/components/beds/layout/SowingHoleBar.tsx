@@ -12,9 +12,8 @@ import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';
 import {
-  isSeedLotExpired,
   orderSeedLotsForSowing,
-  seedLotLabel
+  seedLotOptionLabel
 } from '../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
@@ -66,13 +65,10 @@ export default function SowingHoleBar({
   const lotOptions = useMemo<readonly SelectOption[]>(() => {
     if (!seedLots) return [];
     const ordered = orderSeedLotsForSowing(seedLots, today);
-    const lotItems = ordered.map((lot) => {
-      const expired = isSeedLotExpired(lot, today);
-      const label = expired
-        ? `${seedLotLabel(lot)} (${t('seeds.sowing.lot_expired_tag')})`
-        : seedLotLabel(lot);
-      return { value: lot.id, label };
-    });
+    const lotItems = ordered.map((lot) => ({
+      value: lot.id,
+      label: seedLotOptionLabel(lot, today)
+    }));
     return [{ value: '', label: t('seeds.sowing.lot_none') }, ...lotItems];
   }, [seedLots, today]);
 

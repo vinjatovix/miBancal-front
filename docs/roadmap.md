@@ -2123,12 +2123,12 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 > **Estado a 2026-12-25**: iteración 1 en curso. El back lo tiene todo publicado desde la 2.1.0.
 
-| It. | Título                     | Estado    | Evidencia / estado actual                                                                                    |
-| --- | -------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
-| 1   | Fechas y datos del cultivo | En curso  | Al sembrar se elige el día y después se corrige (`CropDetailsCard`). Faltan lote, variedad, notas y plantón. |
-| 2   | Germinación                | Pendiente | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                   |
-| 3   | Progreso por temperatura   | Pendiente | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.                |
-| 4   | Historial de trasplantes   | Pendiente | `transplants` está en el tipo, pero no se muestra.                                                           |
+| It. | Título                     | Estado    | Evidencia / estado actual                                                                                   |
+| --- | -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | Fechas y datos del cultivo | En curso  | Se elige el día al sembrar y se corrigen día, lote, variedad y notas (`CropDetailsCard`). Falta el plantón. |
+| 2   | Germinación                | Pendiente | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                  |
+| 3   | Progreso por temperatura   | Pendiente | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.               |
+| 4   | Historial de trasplantes   | Pendiente | `transplants` está en el tipo, pero no se muestra.                                                          |
 
 ## Objetivo final
 
@@ -2142,7 +2142,7 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 ## Iteración 1: Fechas y datos del cultivo
 
 - **Estado (2026-12-25)**: en curso (feature 090). Hecho: elegir el día al sembrar y
-  corregirlo en uno o varios cultivos ya colocados.
+  corregir el día, el lote, la variedad y las notas de uno o varios cultivos ya colocados.
 - **Valor entregado**: quien sembró hace tres semanas puede decirlo, y anotar la variedad o una nota.
 - **Situación de partida**: todo lo que se colocaba en el plano se guardaba como sembrado hoy y no se
   podía corregir. El tipo `UpdatePlantInstance` del front no tiene `sownAt`, `boughtSeedling` ni

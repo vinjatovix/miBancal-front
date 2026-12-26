@@ -25,6 +25,16 @@ describe('findRejectedCropData', () => {
     ).toEqual({ cropName: 'Lechuga', field: 'sownAt' });
   });
 
+  it.each(['variety', 'notes'] as const)('names the rejected %s', (field) => {
+    expect(
+      findRejectedCropData(
+        { [`items.0.${field}`]: 'is too long' },
+        ['a'],
+        nameOf
+      )
+    ).toEqual({ cropName: 'Tomate', field });
+  });
+
   it.each([
     ['another field', { 'items.0.endedAt': 'invalid' }],
     ['an index outside the batch', { 'items.7.sownAt': 'invalid' }],

@@ -3,6 +3,7 @@ import { t } from '../../../../../i18n/core/t';
 import { transplantBlockReason } from '../transplantBlockReason';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LayoutTransplant } from '../useLayoutTransplant';
+import { duplicateBlockReason } from './duplicateBlockReason';
 import type { PlanCommands } from './planActions';
 
 type Placement = ReturnType<typeof useLayoutPlantPlacement>;
@@ -56,7 +57,11 @@ export function buildPlanCommands({
       );
       if (seed) retirement.openThinning(seed, keepIds);
     },
-    duplicate: placement.duplicateSelectedCrops,
+    duplicate: () => {
+      const reason = duplicateBlockReason(placement.cropDetails.status);
+      if (reason) notify(reason);
+      else placement.duplicateSelectedCrops();
+    },
     delete: (seedId, keepIds) => {
       if (seedId && keepIds) placement.removeSeed(seedId, keepIds);
       else placement.deleteSelectedCrops();

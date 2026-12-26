@@ -40,13 +40,23 @@ export function buildCorrectionTransition(
   };
 }
 
-export function buildCropToCorrect(
-  overrides: Partial<CropToCorrect> = {}
-): CropToCorrect {
+export function buildCropToCorrect({
+  values,
+  ...overrides
+}: Partial<Omit<CropToCorrect, 'values'>> & {
+  readonly values?: Partial<CropToCorrect['values']>;
+} = {}): CropToCorrect {
   return {
     cropId: 'crop-1',
     cropName: 'Tomate',
-    values: { sownAt: SAVED_SOWING_DAY },
+    values: {
+      sownAt: SAVED_SOWING_DAY,
+      seedLotId: null,
+      variety: null,
+      notes: null,
+      ...values
+    },
+    changedElsewhere: [],
     dates: SAVED_DATES,
     version: 1,
     ...overrides

@@ -509,26 +509,6 @@ describe('sowing column', () => {
         screen.queryByRole('region', { name: HOLE_CARD })
       ).not.toBeInTheDocument();
     });
-
-    it('shows the card in the column for a single crop with a lot outside a hole', async () => {
-      const user = await openPlanting([
-        groundBed([
-          buildLayoutCrop({
-            id: 'crop-a',
-            plantId: 'plant-1',
-            seedLotId: 'lot-1',
-            position: { x: 20, y: 20 }
-          })
-        ])
-      ]);
-      await pickSelectTool(user);
-
-      await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
-
-      expect(
-        await within(catalogColumn()).findByRole('region', { name: HOLE_CARD })
-      ).toBeInTheDocument();
-    });
   });
 
   describe('hole card on mobile', () => {

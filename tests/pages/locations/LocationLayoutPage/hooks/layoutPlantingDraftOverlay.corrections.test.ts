@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { CorrectedValues } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import {
   buildEffectiveCropsByBed,
   buildEffectiveUnplacedByBed,
@@ -58,6 +59,25 @@ describe('corrected crops on the plan', () => {
     const crops = buildEffectiveCropsByBed(CROPS, SERVER, overlayOf());
 
     expect(crops.get(BED_ID)).toEqual([{ ...placed, ...CORRECTED }]);
+  });
+
+  it('shows the corrected seed lot and variety and removes an erased lot', () => {
+    const withLot = { ...placed, seedLotId: 'lot-1' };
+    const cropsWith = (changes: CorrectedValues) =>
+      buildEffectiveCropsByBed(
+        new Map([[BED_ID, [withLot]]]),
+        SERVER,
+        overlayOf({
+          corrections: new Map([[placed.id, buildCropCorrection({ changes })]])
+        })
+      ).get(BED_ID)?.[0];
+
+    expect(cropsWith({ seedLotId: 'lot-2' })?.seedLotId).toBe('lot-2');
+    expect(cropsWith({ seedLotId: null })?.seedLotId).toBeUndefined();
+    expect(cropsWith({ variety: 'Raf' })).toMatchObject({
+      seedLotId: 'lot-1',
+      variety: 'Raf'
+    });
   });
 
   it('corrects a crop without a place', () => {

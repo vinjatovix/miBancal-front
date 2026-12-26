@@ -19,6 +19,7 @@ import './layoutSelectionActionBar.css';
 export interface LayoutSelectionActionBarProps {
   readonly count: number;
   readonly onDuplicate: () => void;
+  readonly duplicateBlockedReason?: string;
   readonly onDelete: () => void;
   readonly onClear: () => void;
   readonly disabled?: boolean;
@@ -75,6 +76,7 @@ function SelectionCount({
 export default function LayoutSelectionActionBar({
   count,
   onDuplicate,
+  duplicateBlockedReason,
   onDelete,
   onClear,
   disabled = false,
@@ -174,6 +176,7 @@ export default function LayoutSelectionActionBar({
             <BlockableActionButton
               icon="content_copy"
               label={t('bed.layout.duplicate_selection')}
+              blockedReason={duplicateBlockedReason}
               disabled={disabled}
               onClick={onDuplicate}
               shortcut={LAYOUT_SHORTCUT_IDS.duplicateCrops}

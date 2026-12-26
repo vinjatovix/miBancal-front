@@ -1,18 +1,16 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 
-import type {
-  CorrectedField,
-  CorrectedValues
-} from '../layoutPlantingDraftCorrections';
+import type { CorrectedField } from '../layoutPlantingDraftCorrections';
+import type { CropsAtFirstTouch } from './changedElsewhere';
+import type { CropFieldErrors } from './cropDetailsErrors';
 
-export interface CropFieldError {
-  readonly message: string;
-}
+export type TouchedFields = Partial<Record<CorrectedField, string>>;
 
 interface CropDetailsFormValues {
   readonly targetIds: ReadonlySet<string>;
-  readonly touched: CorrectedValues;
-  readonly errors: Partial<Record<CorrectedField, CropFieldError>>;
+  readonly touched: TouchedFields;
+  readonly cropsAtFirstTouch: CropsAtFirstTouch;
+  readonly errors: CropFieldErrors;
 }
 
 export interface CropDetailsFormState {
@@ -23,10 +21,13 @@ export interface CropDetailsFormState {
 export const EMPTY_FORM: CropDetailsFormValues = {
   targetIds: new Set(),
   touched: {},
+  cropsAtFirstTouch: {},
   errors: {}
 };
 
-export function hasTouchedFields({ touched }: CropDetailsFormValues): boolean {
+export function hasTouchedFields({
+  touched
+}: Pick<CropDetailsFormValues, 'touched'>): boolean {
   return Object.keys(touched).length > 0;
 }
 

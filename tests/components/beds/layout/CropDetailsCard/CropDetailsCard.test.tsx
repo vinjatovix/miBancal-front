@@ -7,9 +7,12 @@ import CropDetailsCard, {
 } from '../../../../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
+import {
+  buildCropDetailsCardProps,
+  buildFieldControl
+} from '../../../../test-utils/cropDetailsCardProps';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
 
-const TODAY = '2026-12-25';
 const SPINNER_DELAY_MS = 400;
 const LOADING = 'Cargando los datos del cultivo…';
 
@@ -19,24 +22,10 @@ function renderCard({
 }: Partial<Omit<CropDetailsCardProps, 'sowingDay'>> & {
   sowingDay?: Partial<CropDetailsCardProps['sowingDay']>;
 } = {}) {
-  const props: CropDetailsCardProps = {
-    cropCount: 3,
-    status: CROP_DETAILS_STATUSES.ready,
-    error: null,
-    onRetry: vi.fn(),
-    sowingDay: {
-      value: '2026-12-04',
-      isMixed: false,
-      error: undefined,
-      onChange: vi.fn(),
-      ...sowingDay
-    },
-    today: TODAY,
-    isSaving: false,
-    canApply: true,
-    onApply: vi.fn(),
+  const props = buildCropDetailsCardProps({
+    sowingDay: buildFieldControl({ value: '2026-12-04', ...sowingDay }),
     ...overrides
-  };
+  });
   renderWithProviders(<CropDetailsCard {...props} />);
   return props;
 }
@@ -94,7 +83,9 @@ describe('CropDetailsCard', () => {
   });
 
   it('shows the error under the field and moves the focus to it', () => {
-    renderCard({ sowingDay: { error: { message: 'Elige el día' } } });
+    renderCard({
+      sowingDay: { error: { message: 'Elige el día', takesFocus: true } }
+    });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Elige el día');
     expect(dayField()).toBeInvalid();

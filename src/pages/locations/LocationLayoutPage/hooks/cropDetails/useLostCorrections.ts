@@ -1,26 +1,15 @@
 import { useEffect } from 'react';
 
-import '../../../../../i18n/messages/cropDetails';
-import { t } from '../../../../../i18n/core/t';
-import { TOAST_VARIANTS } from '../../../../../shared/toast/toastStore';
-import { useToastActions } from '../../../../../shared/toast/useToast';
 import type {
   CropRemovals,
   UnplacedCrop
 } from '../../../../../types/PlantInstance/plantPlacementTypes';
 import {
   reconcileCorrections,
-  type CorrectedField,
-  type CropDetailsById,
-  type LostCorrection
+  type CropDetailsById
 } from '../layoutPlantingDraftCorrections';
 import type { CropCorrectionState } from '../useCropCorrectionState';
-
-const FIELD_LABELS = {
-  sownAt: 'cropDetails.sowingDay.label'
-} as const satisfies Record<CorrectedField, string>;
-
-const ITEM_SEPARATOR = '; ';
+import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
 
 interface UseLostCorrectionsParams {
   readonly isSettled: boolean;
@@ -30,18 +19,6 @@ interface UseLostCorrectionsParams {
   readonly serverById: ReadonlyMap<string, UnplacedCrop>;
 }
 
-function lostMessage(lost: readonly LostCorrection[]): string {
-  const items = lost.flatMap(({ cropName, fields }) =>
-    fields.map((field) =>
-      t('cropDetails.lost.item', {
-        name: cropName,
-        field: t(FIELD_LABELS[field])
-      })
-    )
-  );
-  return t('cropDetails.lost.message', { items: items.join(ITEM_SEPARATOR) });
-}
-
 export function useLostCorrections({
   isSettled,
   correctionState: { corrections, setCorrections },
@@ -49,7 +26,7 @@ export function useLostCorrections({
   detailsById,
   serverById
 }: UseLostCorrectionsParams): void {
-  const { showToast } = useToastActions();
+  const notifyLost = useLostCorrectionsNotice();
 
   useEffect(() => {
     if (!isSettled) return;
@@ -60,8 +37,7 @@ export function useLostCorrections({
       serverById
     );
     setCorrections(kept);
-    if (lost.length === 0) return;
-    showToast({ message: lostMessage(lost), variant: TOAST_VARIANTS.warning });
+    notifyLost(lost);
   }, [
     isSettled,
     corrections,
@@ -69,6 +45,6 @@ export function useLostCorrections({
     removals,
     detailsById,
     serverById,
-    showToast
+    notifyLost
   ]);
 }

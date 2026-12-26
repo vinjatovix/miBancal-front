@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { LAYOUT_SHORTCUT_IDS as IDS } from '../../../../../src/components/beds/layout/shortcuts/shortcutVocabulary';
 import {
   ITEM_KINDS,
@@ -151,6 +152,10 @@ describe('useLayoutCommands', () => {
     expect(blocked({ canRetire: false })).toEqual([IDS.retireCrops]);
     expect(blocked({ reminderBlocked: true })).toEqual([IDS.createReminder]);
     expect(blocked({ transplantBlocked: true })).toEqual([IDS.transplantCrops]);
+    expect(blocked({ detailsStatus: CROP_DETAILS_STATUSES.loading })).toEqual([
+      IDS.duplicateCrops
+    ]);
+    expect(blocked({ detailsStatus: CROP_DETAILS_STATUSES.error })).toEqual([]);
   });
 
   it('blocks editing and deleting a greenhouse with unsaved changes', () => {

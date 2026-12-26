@@ -109,6 +109,7 @@ export interface BatchUpdatePlantInstanceItem {
   readonly sownAt?: string;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly seedLotId?: string | null;
 }
 
 export interface BatchUpdatePlantInstancesRequest {
