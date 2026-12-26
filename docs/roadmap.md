@@ -31,16 +31,16 @@ GitHub y destino de observabilidad en producción.
 
 ## Siguientes features, listas para lanzar (2026-12-26)
 
-Cada bloque de texto se pega tal cual en una sesión limpia. El contrato vigente en `develop` de
-`agro-back` es `410cc1cb…` (comprobado el 2026-12-26): ya incluye el slug obligatorio de las plantas.
+Cada bloque de texto se pega tal cual en una sesión limpia. El contrato del front es el de `develop`
+de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 
-| Orden | Feature                           | Cuándo se puede lanzar                     | Cuándo se puede publicar                                                          |
-| ----- | --------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| 1     | Textos legales al día             | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos                          |
-| 2     | Cierre de sesión y borrado        | Ya                                         | Con `agro-back` 2.3.0 en producción                                               |
-| 3     | Slug de las plantas y mapa ligero | Ya                                         | Sin condiciones                                                                   |
-| 4     | Compartir ubicaciones             | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c                        |
-| 5     | Contraseña en el entorno de dev   | Ya                                         | Sin condiciones; las variables se crean en Railway antes de fusionar en `develop` |
+| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                                          |
+| ----- | ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
+| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos                          |
+| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                               |
+| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                                               |
+| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c                        |
+| 5     | Contraseña en el entorno de dev | Ya                                         | Sin condiciones; las variables se crean en Railway antes de fusionar en `develop` |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
@@ -95,46 +95,28 @@ Cloudflare.
 
 ### 2. Cierre de sesión y borrado de cuenta
 
-```text
-/speckit-flow-frontend CERRAR LA SESIÓN DE VERDAD. Parte de develop.
+- **Estado**: hecha en la feature 092 (PR 192), en `develop`, sin publicar en producción.
+- **Antes de la release**, el propietario:
+  1. Valida con el servidor real el cierre de sesión, el cierre en todos los dispositivos, el cambio y
+     el restablecimiento de la contraseña y el borrado con cuentas de prueba.
+  2. Recorre las acciones nuevas con un lector de pantalla.
+  3. Confirma que `agro-back` 2.3.0 está en producción.
+- Los pasos exactos están en `specs/092-server-side-logout/quickstart.md`, que solo existe en local.
 
-POR QUÉ: Desde agro-back 2.3.0 las sesiones se guardan en el servidor y se pueden cerrar al momento. Hoy la app solo borra el token del navegador al salir, así que la sesión sigue abierta en el servidor. Además, los textos del borrado de cuenta dicen que las sesiones tardan hasta dos horas en cerrarse, y ya no es cierto.
+### 3. Mapa del sitio más ligero
 
-QUÉ:
-- Actualizar contracts/openapi.yaml con la copia de agro-back develop, sin editarla a mano, y añadir su fila en contracts/README.md con el commit de origen. SHA-256 esperado: bf192754fdf00a5222f84b49e2a26b9428fd8011b2e350700328cf8a46c42df2, o 410cc1cb13753c29b778d0276b2fd2549920e76c04a0111da23c807fa1307755 si ya está fusionado el cambio que hace obligatorio el slug de las plantas. En ese caso, corregir también los tipos y datos de prueba de plantas sin slug. Si no coincide ninguno, revisar qué ha cambiado antes de seguir.
-- «Cerrar sesión» llama a POST /api/v1/auth/logout con el token antes de borrarlo. 204 y 401 cuentan como sesión cerrada. Un fallo de red o del servidor no deja a la persona atrapada dentro.
-- En los ajustes, «Cerrar sesión en todos los dispositivos» llama a POST /api/v1/auth/logout/all, que cierra también la actual. Un 409 significa que no se cerró nada y se puede reintentar.
-- Las demás pestañas se siguen cerrando como ahora.
-- Al cambiar la contraseña, avisar de que se cierran las demás sesiones y la actual sigue abierta.
-- Borrado de cuenta: corregir los textos de settings.delete_account. Todas las sesiones se cierran al momento, y la cuenta y los datos se borran unas dos horas después. Tras el 202, la app sale de la sesión.
-- Antes de confirmar el borrado, ofrecer «Descargar mis datos» y avisar de que después ya no será posible.
-- Si se pierde la respuesta del borrado y la persona repite, el segundo intento recibe 401: no debe parecer que el borrado falló.
-
-FUERA DE ALCANCE: la lista de dispositivos con sesión abierta.
-
-A DECIDIR EN CLARIFY: qué se dice a la persona si el servidor no confirma el cierre, porque esa sesión puede seguir abierta hasta que caduque.
-
-DEPENDENCIA: agro-back 2.3.0 en producción antes de publicar.
-```
-
-### 3. Slug obligatorio en las plantas y mapa del sitio más ligero
-
-Si la feature 2 ya trae el contrato `410cc1cb…`, se quitan de este texto el contrato, los tipos y los
-datos de prueba, pero lo demás sigue pendiente.
+La feature 092 ya hizo obligatorio el slug de la planta completa, en los tipos y en los datos de prueba.
 
 ```text
-/speckit-flow-frontend SLUG OBLIGATORIO EN LAS PLANTAS. Parte de develop, con la feature 091 (direcciones y mapa del sitio) ya fusionada.
+/speckit-flow-frontend MAPA DEL SITIO MÁS LIGERO. Parte de develop.
 
-POR QUÉ: agro-back ya documenta slug y likesCount en fields[plants], como pidió el front, y declara slug obligatorio en la planta completa, porque todas lo tienen. El build de producción descarga hoy las plantas completas para hacer el mapa del sitio, porque el contrato no declaraba ese campo: la lectura del catálogo pesa 8,9 MB.
+POR QUÉ: El build de producción descarga las plantas completas para hacer el mapa del sitio, porque el contrato no declaraba el slug en fields[plants]. Ya lo declara. La lectura del catálogo pesa 8,9 MB.
 
-QUÉ:
-- Actualizar contracts/openapi.yaml con la copia de agro-back develop, sin editarla a mano, y añadir su fila en contracts/README.md con el commit de origen. SHA-256 esperado: 410cc1cb13753c29b778d0276b2fd2549920e76c04a0111da23c807fa1307755. Si no coincide, revisar qué más ha cambiado antes de seguir.
-- Declarar slug obligatorio en el tipo de la planta completa (src/types/Plants/Plant.ts). En las respuestas reducidas con fields[plants] sigue siendo opcional, porque solo llega si se pide.
-- Quitar las alternativas para plantas sin slug solo donde el dato lo traiga siempre. Desde la 091 los enlaces usan plantPath (src/shared/seo/recordPaths.ts), que recurre al identificador si falta el slug; quedan además PlantDetail y plantPdfFilename. Comprobar antes qué campos pide cada pantalla.
-- Añadir slug a los datos de prueba de plantas completas que no lo tengan.
-- En scripts/sitemap, pedir solo el slug de las plantas (fields[plants]=slug) y quitar la excepción a la constitución por leerlas sin fields. El mapa resultante no cambia.
+QUÉ: En scripts/sitemap, pedir solo el slug de las plantas (fields[plants]=slug) y quitar la excepción a la constitución por leerlas sin fields. El mapa resultante no cambia.
 
 FUERA DE ALCANCE: el slug de las familias y cualquier cambio visible para la persona usuaria.
+
+DEPENDENCIA: agro-back 2.3.0 en producción antes de publicar.
 ```
 
 ### 4. Compartir ubicaciones
