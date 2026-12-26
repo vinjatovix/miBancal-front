@@ -1,23 +1,12 @@
-import { ApiError } from '../../../shared/errors/ApiError';
-import { classifyFailure } from '../../../shared/errors/classifyFailure';
-import {
-  reportUnexpectedError,
-  shouldReportFailure,
-  toUnexpectedErrorReport
-} from '../../../shared/observability/reportUnexpectedError';
-
-const UNAUTHORIZED_STATUS = 401;
+import { isUnauthorizedError } from '../../../shared/errors/isUnauthorizedError';
+import { reportFailure } from '../../../shared/observability/reportFailure';
 
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-function isUnauthorized(error: unknown): boolean {
-  return error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
-}
-
 function isHandledElsewhere(error: unknown): boolean {
-  return isUnauthorized(error) || isAbortError(error);
+  return isUnauthorizedError(error) || isAbortError(error);
 }
 
 export function shouldShowExportError(error: unknown): boolean {
@@ -25,9 +14,5 @@ export function shouldShowExportError(error: unknown): boolean {
 }
 
 export function reportExportFailure(error: unknown): void {
-  if (isHandledElsewhere(error)) return;
-  const kind = classifyFailure(error);
-  if (shouldReportFailure(kind)) {
-    reportUnexpectedError(toUnexpectedErrorReport(error, { kind }), error);
-  }
+  if (!isHandledElsewhere(error)) reportFailure(error);
 }

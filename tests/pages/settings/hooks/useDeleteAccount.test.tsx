@@ -8,6 +8,8 @@ import { t } from '../../../../src/i18n/core/t';
 import '../../../../src/i18n/messages/settings';
 import { useDeleteAccount } from '../../../../src/pages/settings/hooks/useDeleteAccount';
 import * as authServiceModule from '../../../../src/services/auth.service';
+import { DELETION_FAILURES } from '../../../../src/pages/settings/utils/deletionFailure';
+import { forgetUnconfirmedDeletion } from '../../../../src/pages/settings/utils/unconfirmedDeletion';
 import { requestAccountDeletion } from '../../../../src/services/users.service';
 import { AuthProvider } from '../../../../src/shared/auth/AuthContext';
 import {
@@ -75,6 +77,7 @@ describe('useDeleteAccount', () => {
   });
 
   afterEach(() => {
+    forgetUnconfirmedDeletion();
     clearStoredToken();
     vi.restoreAllMocks();
   });
@@ -151,6 +154,20 @@ describe('useDeleteAccount', () => {
     expect(toastStore.getSnapshot()).toEqual([]);
   });
 
+  it('leaves alone a session that is opened while leaving the page', async () => {
+    mockNavigate.mockImplementationOnce(() =>
+      setStoredToken(OTHER_SESSION_TEST_TOKEN)
+    );
+    const { result } = renderDeleteAccountHook();
+
+    act(() => result.current.deleteAccount());
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledOnce());
+    await waitFor(() => expect(result.current.isDeleting).toBe(false));
+    expect(getStoredToken()).toBe(OTHER_SESSION_TEST_TOKEN);
+    expect(toastStore.getSnapshot()).toEqual([]);
+  });
+
   it('ignores duplicate calls while in flight', async () => {
     holdAccountDeletion(mockedRequestAccountDeletion);
     const { result } = renderDeleteAccountHook();
@@ -177,7 +194,7 @@ describe('useDeleteAccount', () => {
 
       await requestAndFail(result, error);
 
-      expect(result.current.showError).toBe(true);
+      expect(result.current.failure).toBe(DELETION_FAILURES.unconfirmed);
       expect(getStoredToken()).not.toBeNull();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
@@ -187,7 +204,7 @@ describe('useDeleteAccount', () => {
 
       await requestAndFail(result, new ApiError('Unauthorized', 401));
 
-      expect(result.current.showError).toBe(false);
+      expect(result.current.failure).toBeNull();
     });
 
     it('hides the error when resetError is invoked', async () => {
@@ -196,12 +213,13 @@ describe('useDeleteAccount', () => {
 
       act(() => result.current.resetError());
 
-      await waitFor(() => expect(result.current.showError).toBe(false));
+      await waitFor(() => expect(result.current.failure).toBeNull());
     });
 
     it.each([
       ['a server error', new ApiError('Internal Server Error', 500), 1],
       ['a network failure', new NetworkError(new TypeError('offline')), 0],
+      ['a 409', new ApiError('Conflict', 409), 0],
       ['a 401', new ApiError('Unauthorized', 401), 0]
     ])('reports %s only when unexpected', async (_, error, reports) => {
       const consoleError = silenceConsoleError();

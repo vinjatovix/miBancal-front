@@ -29,7 +29,7 @@ export const toastActions: ToastActions = {
     }),
   showErrorToast,
   dismissToast: toastStore.dismissToast,
-  dismissAll: toastStore.clearToasts
+  dismissAll: toastStore.dismissUnpinnedToasts
 };
 
 export function useToastActions(): ToastActions {

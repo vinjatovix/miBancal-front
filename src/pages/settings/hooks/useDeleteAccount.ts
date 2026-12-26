@@ -1,5 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
-import { useCallback, useRef } from 'react';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { requestAccountDeletion } from '../../../services/users.service';
@@ -8,28 +12,31 @@ import {
   isOtherSessionStored
 } from '../../../shared/auth/session';
 import { useAuth } from '../../../shared/auth/useAuth';
-import { ApiError } from '../../../shared/errors/ApiError';
-import { classifyFailure } from '../../../shared/errors/classifyFailure';
-import {
-  reportUnexpectedError,
-  shouldReportFailure,
-  toUnexpectedErrorReport
-} from '../../../shared/observability/reportUnexpectedError';
+import { reportFailure } from '../../../shared/observability/reportFailure';
 import { useSettledNavigate } from '../../../shared/observability/useReportedNavigate';
 import { TOAST_VARIANTS } from '../../../shared/toast/toastStore';
 import { useToast } from '../../../shared/toast/useToast';
+import {
+  DELETION_FAILURES,
+  mayHaveRegisteredDeletion,
+  resolveDeletionFailure
+} from '../utils/deletionFailure';
+import {
+  forgetUnconfirmedDeletion,
+  rememberUnconfirmedDeletion
+} from '../utils/unconfirmedDeletion';
 
-const UNAUTHORIZED_STATUS = 401;
+const ACCOUNT_DELETION_KEY = ['account-deletion'] as const;
 
-function isUnauthorized(error: unknown): boolean {
-  return error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
-}
-
-function reportDeletionFailure(error: unknown): void {
-  if (isUnauthorized(error)) return;
-  const kind = classifyFailure(error);
-  if (shouldReportFailure(kind)) {
-    reportUnexpectedError(toUnexpectedErrorReport(error, { kind }), error);
+function handleDeletionFailure(
+  error: unknown,
+  sessionToken: string | null
+): void {
+  const failure = resolveDeletionFailure(error);
+  if (failure === DELETION_FAILURES.notRegistered) forgetUnconfirmedDeletion();
+  if (failure === DELETION_FAILURES.unconfirmed) reportFailure(error);
+  if (mayHaveRegisteredDeletion(error)) {
+    rememberUnconfirmedDeletion(sessionToken);
   }
 }
 
@@ -37,43 +44,41 @@ export function useDeleteAccount() {
   const { clearSession } = useAuth();
   const navigate = useSettledNavigate('settings-delete-account');
   const { showToast } = useToast();
-  const isRunningRef = useRef(false);
+  const queryClient = useQueryClient();
+  const isDeleting = useIsMutating({ mutationKey: ACCOUNT_DELETION_KEY }) > 0;
 
   const mutation = useMutation({
+    mutationKey: ACCOUNT_DELETION_KEY,
     mutationFn: requestAccountDeletion,
     gcTime: 0,
     retry: false,
     onMutate: getStoredToken,
     onSuccess: async (_response, _variables, deletedToken) => {
+      forgetUnconfirmedDeletion();
       if (isOtherSessionStored(deletedToken)) return;
-      await navigate('/', { replace: true });
+      await clearSession(() => navigate('/', { replace: true }));
       if (isOtherSessionStored(deletedToken)) return;
-      clearSession();
       showToast({
         message: t('settings.delete_account.success_toast'),
         variant: TOAST_VARIANTS.success,
         duration: 0
       });
     },
-    onError: reportDeletionFailure,
-    onSettled: () => {
-      isRunningRef.current = false;
-    }
+    onError: (error, _variables, sessionToken) =>
+      handleDeletionFailure(error, sessionToken ?? null)
   });
 
   const { mutate, reset } = mutation;
   const deleteAccount = useCallback(() => {
-    if (isRunningRef.current) return;
-    isRunningRef.current = true;
-    mutate();
-  }, [mutate]);
-
-  const showError = mutation.isError && !isUnauthorized(mutation.error);
+    const isRunning =
+      queryClient.isMutating({ mutationKey: ACCOUNT_DELETION_KEY }) > 0;
+    if (!isRunning) mutate();
+  }, [mutate, queryClient]);
 
   return {
-    isDeleting: mutation.isPending,
+    isDeleting,
     deleteAccount,
-    showError,
+    failure: mutation.isError ? resolveDeletionFailure(mutation.error) : null,
     resetError: reset
   };
 }

@@ -37,11 +37,11 @@ export const settingsMessages = {
       description:
         'Pide que borremos tu cuenta y todos tus datos: huertos, bancales, cultivos, recordatorios y favoritos. No se puede deshacer.',
       session_notice:
-        'Tus sesiones activas dejarán de funcionar en un máximo de dos horas. A partir de ese momento, no podrás volver a entrar.',
+        'Todas tus sesiones se cierran al momento y no podrás volver a entrar. La cuenta y los datos se borran unas dos horas después.',
       action: 'Borrar mi cuenta',
       modal_title: '¿Confirmas que deseas borrar tu cuenta?',
       modal_warning:
-        'Borraremos tu cuenta y todos tus datos. No podrás recuperarlos ni volver a entrar.',
+        'Se cerrarán todas tus sesiones al momento. Tu cuenta y tus datos se borrarán unas dos horas después. No se puede deshacer.',
       export_notice:
         'Si quieres una copia de tus datos, descárgala ahora. Después de borrar la cuenta ya no podrás.',
       confirm_instruction:
@@ -51,10 +51,16 @@ export const settingsMessages = {
       confirm_button: 'Borrar cuenta definitivamente',
       confirm_loading: 'Borrando cuenta…',
       cancel_button: 'Cancelar',
-      error_message:
-        'No se ha podido procesar la solicitud de borrado. Por favor, inténtalo de nuevo.',
+      unconfirmed:
+        'No sabemos si tu petición ha llegado. Revisa tu conexión y prueba otra vez.',
+      not_registered:
+        'El borrado no se ha registrado. Tu cuenta sigue abierta. Inténtalo de nuevo.',
+      probably_registered:
+        'Tu sesión se ha cerrado. Lo más probable es que ya tengamos tu petición de borrar la cuenta. Para saberlo, prueba a entrar: si no puedes, la tenemos.',
+      maybe_registered:
+        'Pediste borrar tu cuenta y no sabemos si la petición nos llegó. Para saberlo, prueba a entrar: si no puedes, la tenemos.',
       success_toast:
-        'Tu solicitud de borrado ha sido registrada. Las sesiones activas expirarán en un máximo de dos horas y tus datos se eliminarán de forma permanente.'
+        'Hemos recibido tu petición y hemos cerrado todas tus sesiones. Tu cuenta y tus datos se borrarán en unas dos horas.'
     }
   }
 } as const;

@@ -1,17 +1,27 @@
 import { useCallback, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import * as authService from '../../services/auth.service';
 import { reportRejection } from '../observability/reportRejection';
-import { getStoredToken, isOtherSessionStored } from './session';
+import { isUnauthorizedError } from '../errors/isUnauthorizedError';
+import {
+  getStoredToken,
+  isOtherSessionStored,
+  SESSION_ENDINGS,
+  type SessionEnding
+} from './session';
 
 type LeavePage = () => Promise<void>;
 
-async function requestLogout(token: string | null): Promise<void> {
-  if (token === null) return;
+async function requestLogout(): Promise<SessionEnding> {
+  if (getStoredToken() === null) return SESSION_ENDINGS.closed;
   try {
     await authService.logout();
-  } catch {
-    return;
+    return SESSION_ENDINGS.closed;
+  } catch (error) {
+    return isUnauthorizedError(error)
+      ? SESSION_ENDINGS.rejected
+      : SESSION_ENDINGS.closed;
   }
 }
 
@@ -23,32 +33,48 @@ async function leaveBeforeClosing(leavePage?: LeavePage): Promise<void> {
   }
 }
 
-export function useLogout(endSession: () => void) {
+export function useLogout(endSession: (ending: SessionEnding) => void) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isLoggingOutRef = useRef(false);
 
-  const logout = useCallback(
-    async (leavePage?: LeavePage): Promise<void> => {
+  const closeCurrentSession = useCallback(
+    async (
+      askServer: () => Promise<SessionEnding>,
+      leavePage?: LeavePage
+    ): Promise<void> => {
       if (isLoggingOutRef.current) return;
       isLoggingOutRef.current = true;
-      setIsLoggingOut(true);
+      flushSync(() => setIsLoggingOut(true));
       const closingToken = getStoredToken();
       const isStillClosing = () =>
         isLoggingOutRef.current && !isOtherSessionStored(closingToken);
-      const finish = () => {
-        if (isStillClosing()) endSession();
+      const finish = (ending: SessionEnding) => {
+        if (isStillClosing()) endSession(ending);
         isLoggingOutRef.current = false;
       };
 
-      window.addEventListener('pagehide', finish);
-      await requestLogout(closingToken);
+      const finishOnExit = () => finish(SESSION_ENDINGS.closed);
+
+      window.addEventListener('pagehide', finishOnExit);
+      const ending = await askServer();
       if (isStillClosing()) await leaveBeforeClosing(leavePage);
-      window.removeEventListener('pagehide', finish);
-      finish();
+      window.removeEventListener('pagehide', finishOnExit);
+      finish(ending);
       setIsLoggingOut(false);
     },
     [endSession]
   );
 
-  return { logout, isLoggingOut, isLoggingOutRef };
+  const logout = useCallback(
+    (leavePage?: LeavePage) => closeCurrentSession(requestLogout, leavePage),
+    [closeCurrentSession]
+  );
+
+  const clearSession = useCallback(
+    (leavePage?: LeavePage) =>
+      closeCurrentSession(async () => SESSION_ENDINGS.closed, leavePage),
+    [closeCurrentSession]
+  );
+
+  return { logout, clearSession, isLoggingOut, isLoggingOutRef };
 }

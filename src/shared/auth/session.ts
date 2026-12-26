@@ -8,6 +8,18 @@ export const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
 type PurgeListener = () => void;
 const purgeListeners = new Set<PurgeListener>();
 
+export const SESSION_ENDINGS = {
+  closed: 'closed',
+  closedInOtherTab: 'closedInOtherTab',
+  rejected: 'rejected'
+} as const;
+
+export type SessionEnding =
+  (typeof SESSION_ENDINGS)[keyof typeof SESSION_ENDINGS];
+
+type SessionEndListener = (ending: SessionEnding) => void;
+const sessionEndListeners = new Set<SessionEndListener>();
+
 export function clearStoredToken(): void {
   try {
     localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
@@ -85,6 +97,21 @@ export function getInitialSession(): AuthSession | null {
   purgeLegacySessionTransferEntries();
   const storedToken = getStoredToken();
   return storedToken ? buildSessionFromToken(storedToken) : null;
+}
+
+export function subscribeToSessionEnd(
+  listener: SessionEndListener
+): () => void {
+  sessionEndListeners.add(listener);
+  return () => {
+    sessionEndListeners.delete(listener);
+  };
+}
+
+export function notifySessionEnded(ending: SessionEnding): void {
+  for (const listener of sessionEndListeners) {
+    listener(ending);
+  }
 }
 
 export function subscribeToSessionPurge(listener: PurgeListener): () => void {
