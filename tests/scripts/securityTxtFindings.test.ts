@@ -73,7 +73,7 @@ describe('findSecurityTxtFindings', () => {
       );
       expect(messages).toContainEqual(
         expect.stringContaining(
-          'actualiza Expires en public/.well-known/security.txt a una fecha ≤ 1 año'
+          'set Expires in public/.well-known/security.txt to a date within one year'
         )
       );
     }

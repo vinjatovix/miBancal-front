@@ -30,7 +30,7 @@ function missingGlossaryFindings(
 ): Finding[] {
   return findGlossaryGaps(text, terms, glossaryKeys).map((gap) => ({
     file: key,
-    message: `[missing-glossary] término "${gap.term}" sin entrada de glosario`
+    message: `[missing-glossary] term "${gap.term}" has no glossary entry`
   }));
 }
 

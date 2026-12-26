@@ -33,7 +33,7 @@ export async function generateOgImage(
 
 if (process.argv[1]?.endsWith('generateOgImage.ts')) {
   generateOgImage().catch((error: unknown) => {
-    console.error('No se pudo generar la imagen social:', error);
+    console.error('Failed to generate the social image:', error);
     process.exit(1);
   });
 }
