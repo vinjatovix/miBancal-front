@@ -40,10 +40,10 @@ const missing = missingViteKeys(used, declared);
 
 if (missing.length > 0) {
   const lines = missing.map(
-    (key) => `${key} usada en src/ pero no declarada en .env.example`
+    (key) => `${key} used in src/ but not declared in .env.example`
   );
   process.stderr.write(
-    `${lines.join('\n')}\n${missing.length} variable(s) VITE_ sin declarar\n`
+    `${lines.join('\n')}\n${missing.length} undeclared VITE_ variable(s)\n`
   );
   process.exitCode = 1;
 }

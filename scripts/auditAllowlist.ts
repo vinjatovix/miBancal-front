@@ -42,7 +42,7 @@ export function auditFailure(auditJson: unknown): string | undefined {
   const reason = reasons.find(
     (text) => typeof text === 'string' && text.length > 0
   );
-  return typeof reason === 'string' ? reason : 'respuesta de npm no reconocida';
+  return typeof reason === 'string' ? reason : 'unrecognized npm response';
 }
 
 export function highSeverityAdvisories(auditJson: unknown): Advisory[] {

@@ -185,6 +185,6 @@ for (const expectation of [...sharedExpectations, ...indexingExpectations]) {
 }
 
 if (failures.length > 0) {
-  console.error(`${failures.length} comprobación(es) de entrega fallida(s)`);
+  console.error(`${failures.length} delivery check(s) failed`);
   process.exitCode = 1;
 }

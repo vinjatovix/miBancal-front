@@ -81,7 +81,7 @@ describe('auditFailure', () => {
   it.each([{}, null, [], { vulnerabilities: null }])(
     'reports a failure when %j is not an audit report',
     (output) => {
-      expect(auditFailure(output)).toBe('respuesta de npm no reconocida');
+      expect(auditFailure(output)).toBe('unrecognized npm response');
     }
   );
 

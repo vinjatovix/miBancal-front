@@ -44,7 +44,7 @@ for (const [key, text] of strings) {
 if (findings.length > 0) {
   const lines = findings.map(formatFinding).join('\n');
   process.stderr.write(
-    `${lines}\n${findings.length} hallazgo(s) de legibilidad/glosario en el diccionario\n`
+    `${lines}\n${findings.length} readability/glossary finding(s) in the dictionary\n`
   );
   process.exitCode = 1;
 }
