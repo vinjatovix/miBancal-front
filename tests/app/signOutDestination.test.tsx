@@ -6,6 +6,11 @@ import { getStoredToken, setStoredToken } from '../../src/shared/auth/session';
 import { toastStore } from '../../src/shared/toast/toastStore';
 import { USER_ROLES } from '../../src/types/auth';
 import { createTestJwt, SESSION_ID } from '../fixtures/auth/authFixtures';
+import {
+  SIGN_OUT_EVERYWHERE_ACTION,
+  SIGN_OUT_EVERYWHERE_REJECTED,
+  SIGN_OUT_EVERYWHERE_SUCCESS
+} from '../fixtures/auth/signOutEverywhere';
 import { requestDeletion } from '../fixtures/users/deleteAccountDialog';
 import { renderAppRoute } from '../test-utils/renderAppRoute';
 import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
@@ -20,8 +25,15 @@ const EMPTY_PAGE = {
   pagination: { page: 1, limit: 25, totalPages: 0, totalItems: 0 }
 };
 
-function serveEmptyApp() {
+function serveEmptyApp(signOutEverywhereStatus = 204) {
   return stubFetchByRequest((url) => {
+    if (url.endsWith('/auth/logout/all')) {
+      return {
+        ok: signOutEverywhereStatus === 204,
+        status: signOutEverywhereStatus,
+        body: { message: 'Unauthorized' }
+      };
+    }
     if (url.endsWith('/auth/logout')) {
       return { ...okResponse(undefined), status: 204 };
     }
@@ -43,6 +55,12 @@ async function openPage(path: string, heading: string) {
   await screen.findByRole('heading', { level: 1, name: heading });
   visitedPaths.length = 0;
   return { router, visitedPaths, user: userEvent.setup() };
+}
+
+async function pressSignOutEverywhere(user: UserEvent) {
+  await user.click(
+    screen.getByRole('button', { name: SIGN_OUT_EVERYWHERE_ACTION })
+  );
 }
 
 async function pressSignOut(user: UserEvent) {
@@ -111,7 +129,30 @@ describe('destination after signing out', () => {
     expect(toastStore.getSnapshot()).toHaveLength(1);
   });
 
-  it.each([['an account deletion', 202, requestDeletion]])(
+  it.each([
+    [204, '/', SIGN_OUT_EVERYWHERE_SUCCESS],
+    [401, '/login', SIGN_OUT_EVERYWHERE_REJECTED]
+  ])(
+    'goes from a sign-out everywhere that receives a %i to %s',
+    async (status, destination, message) => {
+      serveEmptyApp(status);
+      const { visitedPaths, user } = await openPage(
+        '/settings',
+        'Configuración de la cuenta'
+      );
+
+      await pressSignOutEverywhere(user);
+
+      await waitFor(() => expect(getStoredToken()).toBeNull());
+      await waitFor(() => expect(visitedPaths).toEqual([destination]));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ['an account deletion', 202, requestDeletion],
+    ['a sign-out everywhere', 204, pressSignOutEverywhere]
+  ])(
     'leaves a form opened before the answer to %s',
     async (_case, status, sendRequest) => {
       const { releaseAll } = stubFetchHeld(() => ({

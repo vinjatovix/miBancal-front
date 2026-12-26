@@ -10,6 +10,7 @@ import PasswordField from '../auth/components/PasswordField';
 import PasswordStrengthBar from '../auth/components/PasswordStrengthBar';
 import PersonalDataExportSection from './components/PersonalDataExportSection/PersonalDataExportSection';
 import DeleteAccountSection from './components/DeleteAccountSection/DeleteAccountSection';
+import SignOutEverywhere from './components/SignOutEverywhere/SignOutEverywhere';
 import {
   handlePasswordUpdateError,
   resolveError
@@ -188,6 +189,8 @@ export default function AccountSettings() {
               {t('settings.change_password_submit')}
             </button>
           </form>
+
+          <SignOutEverywhere />
         </section>
 
         <PersonalDataExportSection />

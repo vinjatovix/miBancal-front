@@ -12,22 +12,24 @@ describe('OpenAPI auth contract', () => {
     '/api/v1/auth/github',
     '/api/v1/auth/refresh',
     '/api/v1/auth/logout',
+    '/api/v1/auth/logout/all',
     '/api/v1/auth/update'
   ])('validates contract route for POST %s', (path) => {
     expect(validateRequest('post', path)).toEqual([]);
   });
 
-  it.each(['/api/v1/auth/refresh', '/api/v1/auth/logout'])(
-    'accepts POST %s without request body',
-    async (path) => {
-      const assertion = assertContractRequest({
-        path,
-        method: 'POST'
-      });
+  it.each([
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+    '/api/v1/auth/logout/all'
+  ])('accepts POST %s without request body', async (path) => {
+    const assertion = assertContractRequest({
+      path,
+      method: 'POST'
+    });
 
-      await expect(assertion).resolves.toBeUndefined();
-    }
-  );
+    await expect(assertion).resolves.toBeUndefined();
+  });
 
   describe('RegisterUserRequest', () => {
     it('accepts a valid registration payload', async () => {

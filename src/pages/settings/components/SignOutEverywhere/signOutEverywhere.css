@@ -1,0 +1,28 @@
+.sign-out-everywhere {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.sign-out-everywhere__action {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .sign-out-everywhere__action {
+    align-self: stretch;
+  }
+}
+
+.sign-out-everywhere__error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  font: var(--type-body-sm);
+}
