@@ -1,4 +1,10 @@
-export type UserRole = 'admin' | 'user' | 'collaborator';
+export const USER_ROLES = {
+  admin: 'admin',
+  user: 'user',
+  collaborator: 'collaborator'
+} as const;
+
+export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 
 export interface AuthUser {
   readonly id: string;

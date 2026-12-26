@@ -11,9 +11,11 @@ import {
   notifySessionPurged,
   setStoredToken
 } from '../../../src/shared/auth/session';
+import { SESSION_SYNC_MESSAGES } from '../../../src/shared/auth/sessionSync';
 import { useAuth } from '../../../src/shared/auth/useAuth';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
+import { TOAST_VARIANTS } from '../../../src/shared/toast/toastStore';
 import { toastActions } from '../../../src/shared/toast/useToast';
 import { t } from '../../../src/i18n/core/t';
 import {
@@ -219,7 +221,7 @@ describe('useAuth & AuthProvider', () => {
     });
     expect(cancelSpy).toHaveBeenCalled();
     const message = received[0] as Record<string, unknown>;
-    expect(message.type).toBe('SESSION_LOGOUT');
+    expect(message.type).toBe(SESSION_SYNC_MESSAGES.logout);
     channel.close();
   });
 
@@ -319,7 +321,7 @@ describe('useAuth & AuthProvider', () => {
           email: 'hortelano@example.com',
           password: 'Password1!'
         })
-      ).rejects.toThrow('Token de sesión no válido');
+      ).rejects.toThrow('Invalid session token');
     });
 
     expect(result.current.isAuthenticated).toBe(false);
@@ -568,7 +570,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGOUT',
+        type: SESSION_SYNC_MESSAGES.logout,
         eventId: '00000000-0000-4000-8000-000000000101',
         timestamp: Date.now()
       });
@@ -584,7 +586,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     expect(clearSpy).toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith({
       message: t('auth.session_closed_in_other_tab'),
-      variant: 'warning'
+      variant: TOAST_VARIANTS.warning
     });
   });
 
@@ -598,7 +600,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGOUT',
+        type: SESSION_SYNC_MESSAGES.logout,
         eventId: '00000000-0000-4000-8000-000000000102',
         timestamp: Date.now()
       });
@@ -627,7 +629,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGIN',
+        type: SESSION_SYNC_MESSAGES.login,
         eventId: '00000000-0000-4000-8000-000000000103',
         timestamp: Date.now(),
         token: VALID_TEST_TOKEN
@@ -662,7 +664,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_REFRESH',
+        type: SESSION_SYNC_MESSAGES.refresh,
         eventId: '00000000-0000-4000-8000-000000000104',
         timestamp: Date.now(),
         token: ADMIN_TEST_TOKEN

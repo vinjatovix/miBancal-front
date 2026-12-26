@@ -1,4 +1,8 @@
-import type { JwtPayload, UserRole } from '../../types/auth';
+import { USER_ROLES, type JwtPayload, type UserRole } from '../../types/auth';
+
+const USER_ROLE_VALUES: ReadonlySet<unknown> = new Set(
+  Object.values(USER_ROLES)
+);
 
 function decodeBase64Url(base64Url: string): string {
   let base64 = base64Url.replaceAll('-', '+').replaceAll('_', '/');
@@ -13,7 +17,7 @@ function decodeBase64Url(base64Url: string): string {
 }
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === 'admin' || value === 'user' || value === 'collaborator';
+  return USER_ROLE_VALUES.has(value);
 }
 
 function isValidJwtPayload(data: unknown): data is JwtPayload {
