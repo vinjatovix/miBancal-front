@@ -15,6 +15,19 @@ export const settingsMessages = {
     invalid_current_password: 'La contraseña actual no es válida',
     password_must_be_different:
       'La nueva contraseña debe ser diferente de la anterior',
+    sign_out_all: {
+      description:
+        'Cierra todas tus sesiones a la vez, también la de este dispositivo. Úsalo si pierdes un móvil o si olvidaste salir en otro equipo.',
+      action: 'Cerrar sesión en todos los dispositivos',
+      loading: 'Cerrando sesiones…',
+      success: 'Hemos cerrado todas tus sesiones.',
+      nothing_closed:
+        'No se ha cerrado ninguna sesión. Tu cuenta se estaba actualizando a la vez. Inténtalo de nuevo.',
+      unconfirmed:
+        'No sabemos si tus sesiones se han cerrado. Revisa tu conexión y prueba otra vez.',
+      rejected:
+        'Tu sesión ya no valía y la hemos cerrado aquí. Las demás pueden seguir abiertas. Para cerrarlas, vuelve a entrar y repite la acción.'
+    },
     locations_section: 'Ubicaciones',
     locations_description: 'Gestiona los lugares geográficos de tu huerto.',
     locations_link: 'Gestionar mis ubicaciones',

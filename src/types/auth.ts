@@ -118,6 +118,7 @@ export interface AuthServiceContract {
   ): Promise<AuthTokenResponse>;
   refreshToken(): Promise<AuthTokenResponse>;
   logout(): Promise<void>;
+  logoutAll(): Promise<void>;
   forgotPassword(dto: ForgotPasswordData): Promise<void>;
   resetPassword(dto: ResetPasswordData): Promise<void>;
   updatePassword(dto: UpdatePasswordData): Promise<UpdatePasswordResponse>;

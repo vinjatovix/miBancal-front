@@ -68,6 +68,12 @@ export async function logout(): Promise<void> {
   });
 }
 
+export async function logoutAll(): Promise<void> {
+  return apiFetch<void>('/api/v1/auth/logout/all', {
+    method: 'POST'
+  });
+}
+
 export async function forgotPassword(dto: ForgotPasswordData): Promise<void> {
   return apiFetch<void>('/api/v1/auth/password/forgot', {
     method: 'POST',
@@ -99,6 +105,7 @@ export const authService: AuthServiceContract = {
   authenticateWithGithub,
   refreshToken,
   logout,
+  logoutAll,
   forgotPassword,
   resetPassword,
   updatePassword
