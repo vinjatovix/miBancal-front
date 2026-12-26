@@ -11,7 +11,12 @@ export const settingsMessages = {
     new_password: 'Nueva contraseña',
     repeat_new_password: 'Confirmar nueva contraseña',
     change_password_submit: 'Cambiar contraseña',
-    success_message: 'Contraseña actualizada correctamente',
+    change_password_notice:
+      'Al cambiarla se cierran tus demás sesiones. La de este dispositivo sigue abierta.',
+    change_password_loading: 'Cambiando contraseña…',
+    success_message: 'Contraseña cambiada. Hemos cerrado tus demás sesiones.',
+    password_not_changed:
+      'Tu contraseña no ha cambiado. Tu cuenta se estaba actualizando a la vez. Inténtalo de nuevo.',
     invalid_current_password: 'La contraseña actual no es válida',
     password_must_be_different:
       'La nueva contraseña debe ser diferente de la anterior',

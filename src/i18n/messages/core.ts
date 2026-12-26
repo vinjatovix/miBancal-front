@@ -118,6 +118,8 @@ export const coreMessages = {
     reset_password: 'Nueva contraseña',
     reset_repeat_password: 'Repetir nueva contraseña',
     reset_submit: 'Confirmar contraseña',
+    reset_not_changed:
+      'Tu contraseña no ha cambiado. Tu cuenta se estaba actualizando a la vez. Inténtalo de nuevo.',
     reset_success: 'Contraseña restablecida',
     reset_success_text:
       'Tu contraseña se ha restablecido con éxito. Ya puedes iniciar sesión.',

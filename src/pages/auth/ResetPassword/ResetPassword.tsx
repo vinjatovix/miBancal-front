@@ -6,6 +6,7 @@ import { extractAndSanitizeToken } from '../../../shared/auth/tokenUrl';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { validateResetPasswordForm } from '../../../shared/auth/validation';
 import { ApiError } from '../../../shared/errors/ApiError';
+import { isConflictError } from '../../../shared/errors/isConflictError';
 import { useToast } from '../../../shared/toast/useToast';
 import PasswordField from '../components/PasswordField';
 import PasswordStrengthBar from '../components/PasswordStrengthBar';
@@ -14,18 +15,36 @@ import { resolveAuthErrorText } from '../utils/authErrorText';
 
 type FormField = 'password' | 'repeatPassword';
 
+const RESET_FAILURES = {
+  fields: 'fields',
+  tokenError: 'tokenError',
+  toastError: 'toastError'
+} as const;
+
 type SubmitFailure =
-  | { readonly kind: 'fields'; readonly errors: Record<string, string> }
-  | { readonly kind: 'tokenError' }
-  | { readonly kind: 'toastError'; readonly error: unknown };
+  | {
+      readonly kind: typeof RESET_FAILURES.fields;
+      readonly errors: Record<string, string>;
+    }
+  | { readonly kind: typeof RESET_FAILURES.tokenError }
+  | {
+      readonly kind: typeof RESET_FAILURES.toastError;
+      readonly error: unknown;
+    };
 
 function classifyResetError(error: unknown): SubmitFailure {
   if (error instanceof ApiError && error.status === 400) {
     return error.errors
-      ? { kind: 'fields', errors: error.errors }
-      : { kind: 'tokenError' };
+      ? { kind: RESET_FAILURES.fields, errors: error.errors }
+      : { kind: RESET_FAILURES.tokenError };
   }
-  return { kind: 'toastError', error };
+  if (isConflictError(error)) {
+    return {
+      kind: RESET_FAILURES.toastError,
+      error: t('auth.reset_not_changed')
+    };
+  }
+  return { kind: RESET_FAILURES.toastError, error };
 }
 
 function InvalidLink() {
@@ -95,9 +114,9 @@ export default function ResetPassword() {
       setIsSuccess(true);
     } catch (error) {
       const failure = classifyResetError(error);
-      if (failure.kind === 'fields') {
+      if (failure.kind === RESET_FAILURES.fields) {
         setFieldErrors(failure.errors);
-      } else if (failure.kind === 'tokenError') {
+      } else if (failure.kind === RESET_FAILURES.tokenError) {
         setTokenError(true);
       } else {
         showErrorToast(failure.error);
