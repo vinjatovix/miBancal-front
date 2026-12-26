@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../src/i18n/core/t';
+import '../../src/i18n/messages/settings';
 import DeleteAccountSection from '../../src/pages/settings/components/DeleteAccountSection/DeleteAccountSection';
 import { requestAccountDeletion } from '../../src/services/users.service';
 import { ApiError } from '../../src/shared/errors/ApiError';

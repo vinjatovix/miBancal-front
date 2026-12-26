@@ -153,7 +153,7 @@ export default function AccountDropdown({
             className="account-dropdown__item"
           >
             <Icon name="settings" decorative />
-            <span>{t('settings.nav_link')}</span>
+            <span>{t('auth.account_settings')}</span>
           </Link>
 
           {isAdmin && (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { t } from '../../src/i18n/core/t';
+import '../../src/i18n/messages/settings';
 
 describe('legal and consent dictionary keys', () => {
   it.each([

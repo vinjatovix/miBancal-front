@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../src/i18n/core/t';
+import '../../../src/i18n/messages/settings';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import AccountSettings from '../../../src/pages/settings/AccountSettings';
 import * as authServiceModule from '../../../src/services/auth.service';

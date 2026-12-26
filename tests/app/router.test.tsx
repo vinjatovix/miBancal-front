@@ -197,7 +197,7 @@ describe('router', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: t('settings.title')
+        name: 'Configuración de la cuenta'
       })
     ).toBeInTheDocument();
   });

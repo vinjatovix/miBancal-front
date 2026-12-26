@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { t } from '../../../src/i18n/core/t';
+import '../../../src/i18n/messages/settings';
 
 describe('auth and admin dictionary keys', () => {
   it.each([
@@ -15,6 +16,7 @@ describe('auth and admin dictionary keys', () => {
     ['auth.hide_password', 'Ocultar contraseña'],
     ['auth.register', 'Crear cuenta'],
     ['auth.logout', 'Cerrar sesión'],
+    ['auth.account_settings', 'Configuración de la cuenta'],
     [
       'auth.rate_limit_notice',
       'Demasiados intentos. Por favor, inténtalo más tarde.'
@@ -161,7 +163,6 @@ describe('clear_range dictionary key with interpolation', () => {
 
 describe('settings dictionary keys', () => {
   it.each([
-    ['settings.nav_link', 'Configuración de la cuenta'],
     ['settings.title', 'Configuración de la cuenta'],
     ['settings.profile_section', 'Perfil'],
     ['settings.profile_username', 'Nombre de usuario'],
