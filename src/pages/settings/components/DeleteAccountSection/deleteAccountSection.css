@@ -37,6 +37,21 @@
   line-height: 1.4;
 }
 
+.delete-account-modal__export {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.delete-account-modal__exported {
+  font: var(--type-body-sm);
+  color: var(--color-fg);
+}
+
+.delete-account-modal__exported:empty {
+  display: none;
+}
+
 .delete-account-modal__field {
   display: flex;
   flex-direction: column;

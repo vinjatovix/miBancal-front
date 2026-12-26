@@ -42,6 +42,8 @@ export const settingsMessages = {
       modal_title: '¿Confirmas que deseas borrar tu cuenta?',
       modal_warning:
         'Borraremos tu cuenta y todos tus datos. No podrás recuperarlos ni volver a entrar.',
+      export_notice:
+        'Si quieres una copia de tus datos, descárgala ahora. Después de borrar la cuenta ya no podrás.',
       confirm_instruction:
         'Para confirmar, escribe la palabra ELIMINAR a continuación:',
       confirm_input_label: 'Escribe ELIMINAR para confirmar',

@@ -5,14 +5,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../src/i18n/core/t';
 import '../../src/i18n/messages/settings';
 import DeleteAccountSection from '../../src/pages/settings/components/DeleteAccountSection/DeleteAccountSection';
-import { requestAccountDeletion } from '../../src/services/users.service';
+import {
+  exportPersonalData,
+  requestAccountDeletion
+} from '../../src/services/users.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import { holdAccountDeletion } from '../fixtures/users/accountDeletion';
+import { openDeletionDialog } from '../fixtures/users/deleteAccountDialog';
+import {
+  holdPersonalDataExport,
+  PERSONAL_DATA_EXPORT_FILE
+} from '../fixtures/users/personalDataExport';
 import { expectNoAxeViolations } from '../test-utils/axe';
 import { renderWithProviders } from '../test-utils/renderWithProviders';
+import { stubBlobDownload } from '../test-utils/stubBlobDownload';
 import { silenceConsoleError } from '../test-utils/unexpectedErrorReports';
 
 vi.mock('../../src/services/users.service', () => ({
+  exportPersonalData: vi.fn(),
   requestAccountDeletion: vi.fn()
 }));
 
@@ -93,6 +103,28 @@ describe('delete account section a11y', () => {
       await expectNoAxeViolations(container, { theme });
 
       await act(async () => pending.resolve());
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no axe violations while the copy is being prepared (%s)',
+    async (theme) => {
+      const download = stubBlobDownload();
+      const pending = holdPersonalDataExport(vi.mocked(exportPersonalData));
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(<DeleteAccountSection />);
+      await openDeletionDialog(user);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Descargar mis datos' })
+      );
+
+      expect(
+        screen.getByRole('button', { name: 'Preparando tu copia…' })
+      ).toBeInTheDocument();
+      await expectNoAxeViolations(container, { theme });
+      await act(async () => pending.resolve(PERSONAL_DATA_EXPORT_FILE));
+      download.restore();
     }
   );
 

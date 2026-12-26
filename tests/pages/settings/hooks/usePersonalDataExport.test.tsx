@@ -107,6 +107,20 @@ describe('usePersonalDataExport', () => {
     expect(mockedExportPersonalData).toHaveBeenCalledOnce();
   });
 
+  it('shares the progress with every place that offers the copy', async () => {
+    const pending = holdPersonalDataExport(mockedExportPersonalData);
+    const { result, queryClient } = renderExportHook();
+    const { result: other } = renderExportHook(queryClient);
+    act(() => result.current.requestExport());
+    await waitFor(() => expect(other.current.isPreparing).toBe(true));
+
+    act(() => other.current.requestExport());
+
+    expect(mockedExportPersonalData).toHaveBeenCalledOnce();
+    await act(async () => pending.resolve(PERSONAL_DATA_EXPORT_FILE));
+    await waitFor(() => expect(other.current.isPreparing).toBe(false));
+  });
+
   it('sends a new request when asked again after finishing', async () => {
     const { result } = renderExportHook();
     act(() => result.current.requestExport());

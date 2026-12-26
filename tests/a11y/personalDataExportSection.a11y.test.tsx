@@ -85,13 +85,10 @@ describe('personal data export section a11y', () => {
         screen.getByRole('button', { name: t('settings.data_export.action') })
       );
 
-      expect(await screen.findByRole('alert')).toHaveAttribute(
-        'id',
-        'data-export-error'
-      );
+      const alert = await screen.findByRole('alert');
       expect(
         screen.getByRole('button', { name: t('settings.data_export.action') })
-      ).toHaveAttribute('aria-describedby', 'data-export-error');
+      ).toHaveAttribute('aria-describedby', alert.id);
       await expectNoAxeViolations(container, { theme });
     }
   );
