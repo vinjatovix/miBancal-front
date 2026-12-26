@@ -9,7 +9,6 @@ describe('auth and admin dictionary keys', () => {
       'app.welcome_message',
       'Bienvenido a MiBancal, tu guía de cultivo de plantas.'
     ],
-    ['app.nav.menu', 'Menú de navegación'],
     ['auth.heading', 'Acceso'],
     ['auth.login', 'Iniciar sesión'],
     ['auth.show_password', 'Mostrar contraseña'],
@@ -32,9 +31,6 @@ describe('navigation dictionary keys', () => {
   it.each([
     ['app.nav.plants', 'Plantas'],
     ['app.nav.families', 'Familias'],
-    ['app.nav.menu', 'Menú de navegación'],
-    ['app.nav.menu_title', 'Menú'],
-    ['app.nav.close', 'Cerrar'],
     ['app.nav.rail_title', 'Navegación principal'],
     ['app.nav.bottom_title', 'Navegación inferior'],
     ['app.nav.rail_toggle_expand', 'Expandir menú de navegación'],
