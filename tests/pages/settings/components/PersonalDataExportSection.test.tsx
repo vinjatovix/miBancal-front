@@ -177,10 +177,9 @@ describe('PersonalDataExportSection', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(t('settings.data_export.error'));
-    expect(alert).toHaveAttribute('id', 'data-export-error');
     const button = getDownloadButton();
     expect(button).not.toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAttribute('aria-describedby', 'data-export-error');
+    expect(button).toHaveAttribute('aria-describedby', alert.id);
     expect(download.createObjectURL).not.toHaveBeenCalled();
   });
 

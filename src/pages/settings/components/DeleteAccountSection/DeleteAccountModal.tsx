@@ -4,6 +4,8 @@ import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Modal from '../../../../shared/components/Modal/Modal';
 import { Spinner } from '../../../../shared/components/Spinner/Spinner';
+import { useIsExportInProgress } from '../../hooks/usePersonalDataExport';
+import DeleteAccountExport from './DeleteAccountExport';
 import { isDeleteAccountConfirmationValid } from './deleteAccountConstants';
 
 export interface DeleteAccountModalProps {
@@ -30,6 +32,7 @@ export default function DeleteAccountModal({
   const instructionId = useId();
   const inputId = useId();
 
+  const isExportInProgress = useIsExportInProgress();
   const isConfirmationValid =
     isDeleteAccountConfirmationValid(confirmationText);
 
@@ -64,7 +67,7 @@ export default function DeleteAccountModal({
           <Button
             variant="danger"
             onClick={onConfirm}
-            disabled={!isConfirmationValid || isDeleting}
+            disabled={!isConfirmationValid || isDeleting || isExportInProgress}
             aria-busy={isDeleting || undefined}
           >
             {isDeleting ? (
@@ -85,6 +88,8 @@ export default function DeleteAccountModal({
         <p id={warningId} className="delete-account-modal__warning">
           {t('settings.delete_account.modal_warning')}
         </p>
+
+        <DeleteAccountExport isDisabled={isDeleting} />
 
         {showError && (
           <p role="alert" className="delete-account-modal__error">
