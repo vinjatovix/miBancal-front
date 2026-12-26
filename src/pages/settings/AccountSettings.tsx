@@ -142,7 +142,19 @@ export default function AccountSettings() {
             </output>
           )}
 
-          <form className="settings-form" noValidate onSubmit={handleSubmit}>
+          <p
+            id="change-password-notice"
+            className="settings-section-description"
+          >
+            {t('settings.change_password_notice')}
+          </p>
+
+          <form
+            className="settings-form"
+            aria-describedby="change-password-notice"
+            noValidate
+            onSubmit={handleSubmit}
+          >
             <PasswordField
               id="settings-old-password"
               name="oldPassword"
@@ -186,8 +198,15 @@ export default function AccountSettings() {
               className="settings-submit-button"
               disabled={isSubmitting}
             >
-              {t('settings.change_password_submit')}
+              {t(
+                isSubmitting
+                  ? 'settings.change_password_loading'
+                  : 'settings.change_password_submit'
+              )}
             </button>
+            <output className="sr-only">
+              {isSubmitting ? t('settings.change_password_loading') : null}
+            </output>
           </form>
 
           <SignOutEverywhere />

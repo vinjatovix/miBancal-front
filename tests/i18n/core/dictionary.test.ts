@@ -172,7 +172,10 @@ describe('settings dictionary keys', () => {
     ['settings.new_password', 'Nueva contraseña'],
     ['settings.repeat_new_password', 'Confirmar nueva contraseña'],
     ['settings.change_password_submit', 'Cambiar contraseña'],
-    ['settings.success_message', 'Contraseña actualizada correctamente'],
+    [
+      'settings.success_message',
+      'Contraseña cambiada. Hemos cerrado tus demás sesiones.'
+    ],
     ['settings.invalid_current_password', 'La contraseña actual no es válida'],
     [
       'settings.password_must_be_different',
