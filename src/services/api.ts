@@ -2,6 +2,7 @@ import { API_URL } from '../config/env';
 import {
   clearStoredToken,
   getStoredToken,
+  isOtherSessionStored,
   notifySessionPurged
 } from '../shared/auth/session';
 import { ApiError } from '../shared/errors/ApiError';
@@ -152,13 +153,15 @@ async function handleResponseError(
   url: string,
   path: string,
   options: ApiFetchOptions | undefined,
-  hadToken: boolean
+  sentToken: string | null
 ): Promise<Response> {
   if (response.status === 401) {
-    clearStoredToken();
-    notifySessionPurged();
+    if (!isOtherSessionStored(sentToken)) {
+      clearStoredToken();
+      notifySessionPurged();
+    }
 
-    if (hadToken && isPublicGetEndpoint(path, options?.method)) {
+    if (sentToken !== null && isPublicGetEndpoint(path, options?.method)) {
       const retryHeaders = mergeHeaders(options?.headers, null);
       delete retryHeaders['Authorization'];
       delete retryHeaders['authorization'];
@@ -186,7 +189,6 @@ export async function apiFetchResponse(
   options?: ApiFetchOptions
 ): Promise<Response> {
   const token = getStoredToken();
-  const hadToken = token !== null;
   const headers = mergeHeaders(options?.headers, token);
   const url = `${API_URL}${path}`;
 
@@ -201,7 +203,7 @@ export async function apiFetchResponse(
 
   const finalResponse = response.ok
     ? response
-    : await handleResponseError(response, url, path, options, hadToken);
+    : await handleResponseError(response, url, path, options, token);
 
   if (!finalResponse.ok) {
     throw await toApiError(finalResponse);

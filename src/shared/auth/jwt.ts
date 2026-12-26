@@ -20,6 +20,10 @@ function isUserRole(value: unknown): value is UserRole {
   return USER_ROLE_VALUES.has(value);
 }
 
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
 function isValidJwtPayload(data: unknown): data is JwtPayload {
   if (typeof data !== 'object' || data === null) {
     return false;
@@ -38,7 +42,12 @@ function isValidJwtPayload(data: unknown): data is JwtPayload {
   const hasValidRoles =
     Array.isArray(record.roles) && record.roles.every(isUserRole);
 
-  return hasValidStrings && hasValidNumbers && hasValidRoles;
+  return (
+    hasValidStrings &&
+    hasValidNumbers &&
+    hasValidRoles &&
+    isOptionalString(record.sid)
+  );
 }
 
 export function parseJwtPayload(token: string): JwtPayload | null {
