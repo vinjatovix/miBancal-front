@@ -8,7 +8,7 @@ import { ThemeProvider } from '../../src/shared/theme';
 import { ToastProvider } from '../../src/shared/toast/ToastContext';
 import { createTestQueryClient } from './createTestQueryClient';
 
-export function renderAppRoute(path: string): void {
+export function renderAppRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={createTestQueryClient()}>
@@ -21,4 +21,5 @@ export function renderAppRoute(path: string): void {
       </AuthProvider>
     </QueryClientProvider>
   );
+  return router;
 }

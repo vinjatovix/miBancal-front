@@ -49,6 +49,7 @@ export const coreMessages = {
     login: 'Iniciar sesión',
     register: 'Crear cuenta',
     logout: 'Cerrar sesión',
+    logging_out: 'Cerrando sesión…',
     account_settings: 'Configuración de la cuenta',
     email: 'Correo electrónico',
     password: 'Contraseña',

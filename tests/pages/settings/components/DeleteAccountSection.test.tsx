@@ -205,7 +205,10 @@ describe('DeleteAccountSection', () => {
     await openAndConfirm(user);
 
     await waitFor(() => expect(getStoredToken()).toBeNull());
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/',
+      expect.objectContaining({ replace: true })
+    );
     expect(toastStore.getSnapshot()).toEqual([
       expect.objectContaining({
         message: t('settings.delete_account.success_toast'),

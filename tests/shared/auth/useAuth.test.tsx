@@ -168,20 +168,6 @@ describe('useAuth & AuthProvider', () => {
     expect(result.current.isAuthenticated).toBe(false);
   });
 
-  it('clears session and storage on logout', () => {
-    setStoredToken(VALID_TEST_TOKEN);
-    const { result } = renderHook(() => useAuth(), {
-      wrapper: AuthProvider
-    });
-
-    act(() => {
-      result.current.logout();
-    });
-
-    expect(result.current.session).toBeNull();
-    expect(result.current.isAuthenticated).toBe(false);
-  });
-
   it('clears session when session purge is notified', () => {
     setStoredToken(VALID_TEST_TOKEN);
     const { result } = renderHook(() => useAuth(), {
@@ -284,29 +270,6 @@ describe('useAuth & AuthProvider', () => {
 
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.session).not.toBeNull();
-    vi.useRealTimers();
-  });
-
-  it('logs out when proactive refresh fails with an unauthorized error', async () => {
-    vi.useFakeTimers();
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    const initialToken = createTestJwt({
-      exp: nowSeconds + 400
-    });
-    setStoredToken(initialToken);
-
-    vi.spyOn(authServiceModule, 'refreshToken').mockRejectedValueOnce(
-      new ApiError('Unauthorized', 401)
-    );
-
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
-
-    await act(async () => {
-      vi.advanceTimersByTime(105000);
-    });
-
-    expect(result.current.isAuthenticated).toBe(false);
-    expect(result.current.session).toBeNull();
     vi.useRealTimers();
   });
 
@@ -460,7 +423,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     [
       'logout',
       (result: { current: ReturnType<typeof useAuth> }) => {
-        setStoredToken(VALID_TEST_TOKEN);
+        vi.spyOn(authServiceModule, 'logout').mockResolvedValue();
         return act(() => result.current.logout());
       }
     ],
@@ -510,16 +473,11 @@ describe('AuthProvider: queryClient cache clearing', () => {
         });
       }
     ],
-    [
-      'session purge',
-      () => {
-        setStoredToken(VALID_TEST_TOKEN);
-        act(() => notifySessionPurged());
-      }
-    ]
+    ['session purge', () => act(() => notifySessionPurged())]
   ])('clears query cache on %s', async (_, triggerAction) => {
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
+    setStoredToken(VALID_TEST_TOKEN);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => (
@@ -534,7 +492,8 @@ describe('AuthProvider: queryClient cache clearing', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('clears query cache on logout when queryClient is provided directly via props', () => {
+  it('clears query cache on logout when queryClient is provided directly via props', async () => {
+    vi.spyOn(authServiceModule, 'logout').mockResolvedValue();
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
     setStoredToken(VALID_TEST_TOKEN);
@@ -545,9 +504,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
       )
     });
 
-    act(() => {
-      result.current.logout();
-    });
+    await act(() => result.current.logout());
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });

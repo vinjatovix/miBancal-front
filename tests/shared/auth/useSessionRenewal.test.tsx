@@ -2,12 +2,15 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as authServiceModule from '../../../src/services/auth.service';
+import { AuthProvider } from '../../../src/shared/auth/AuthContext';
 import {
   buildSessionFromToken,
   clearStoredToken,
   getStoredToken,
   setStoredToken
 } from '../../../src/shared/auth/session';
+import { SESSION_SYNC_MESSAGES } from '../../../src/shared/auth/sessionSync';
+import { useAuth } from '../../../src/shared/auth/useAuth';
 import { useSessionRenewal } from '../../../src/shared/auth/useSessionRenewal';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import type { AuthTokenResponse } from '../../../src/types/auth';
@@ -18,6 +21,7 @@ import {
   SESSION_TEST_TOKEN
 } from '../../fixtures/auth/authFixtures';
 import { createDeferred } from '../../test-utils/createDeferred';
+import { recordMessagesToOtherTabs } from '../../test-utils/otherTab';
 
 const SECONDS_TO_RENEWAL = 100;
 const RENEWAL_MARGIN_SECONDS = 300;
@@ -38,8 +42,8 @@ function holdRenewal() {
     answer.promise
   );
   return {
-    succeed: () =>
-      act(async () => answer.resolve({ token: SESSION_TEST_TOKEN })),
+    succeed: (token = SESSION_TEST_TOKEN) =>
+      act(async () => answer.resolve({ token })),
     reject: () =>
       act(async () => answer.reject(new ApiError('Unauthorized', 401)))
   };
@@ -50,12 +54,13 @@ async function renderHeldRenewal() {
   setStoredToken(token);
   const session = buildSessionFromToken(token);
   const renewal = holdRenewal();
+  const messages = recordMessagesToOtherTabs();
   const onRenewed = vi.fn();
   const onRejected = vi.fn();
   renderHook(() => useSessionRenewal(session, onRenewed, onRejected));
   await act(async () => vi.advanceTimersByTime(SECONDS_TO_RENEWAL * 1000));
   expect(authServiceModule.refreshToken).toHaveBeenCalledOnce();
-  return { renewal, onRenewed, onRejected };
+  return { renewal, messages, onRenewed, onRejected };
 }
 
 describe('useSessionRenewal', () => {
@@ -68,8 +73,8 @@ describe('useSessionRenewal', () => {
     vi.restoreAllMocks();
   });
 
-  it('stores the answer of the session that is still open', async () => {
-    const { renewal, onRenewed } = await renderHeldRenewal();
+  it('shares the answer of the session that is still open', async () => {
+    const { renewal, messages, onRenewed } = await renderHeldRenewal();
 
     await renewal.succeed();
 
@@ -77,16 +82,34 @@ describe('useSessionRenewal', () => {
     expect(onRenewed).toHaveBeenCalledExactlyOnceWith(
       buildSessionFromToken(SESSION_TEST_TOKEN)
     );
+    expect(messages).toEqual([
+      expect.objectContaining({
+        type: SESSION_SYNC_MESSAGES.refresh,
+        token: SESSION_TEST_TOKEN
+      })
+    ]);
+  });
+
+  it('closes the session when the answer is unreadable', async () => {
+    const { renewal, messages, onRenewed, onRejected } =
+      await renderHeldRenewal();
+
+    await renewal.succeed('unreadable');
+
+    expect(onRejected).toHaveBeenCalledOnce();
+    expect(onRenewed).not.toHaveBeenCalled();
+    expect(messages).toEqual([]);
   });
 
   it('discards the answer when the session was closed meanwhile', async () => {
-    const { renewal, onRenewed } = await renderHeldRenewal();
+    const { renewal, messages, onRenewed } = await renderHeldRenewal();
     clearStoredToken();
 
     await renewal.succeed();
 
     expect(getStoredToken()).toBeNull();
     expect(onRenewed).not.toHaveBeenCalled();
+    expect(messages).toEqual([]);
   });
 
   it('discards the answer when another session is stored', async () => {
@@ -99,12 +122,17 @@ describe('useSessionRenewal', () => {
     expect(onRenewed).not.toHaveBeenCalled();
   });
 
-  it('closes the stored session on a 401', async () => {
-    const { renewal, onRejected } = await renderHeldRenewal();
+  it('ends the session on a 401 without asking the server', async () => {
+    setStoredToken(createTokenAboutToRenew());
+    const logout = vi.spyOn(authServiceModule, 'logout');
+    const renewal = holdRenewal();
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => vi.advanceTimersByTime(SECONDS_TO_RENEWAL * 1000));
 
     await renewal.reject();
 
-    expect(onRejected).toHaveBeenCalledOnce();
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it('ignores a 401 when another session is stored', async () => {

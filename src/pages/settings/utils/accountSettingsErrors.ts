@@ -61,7 +61,6 @@ export function handlePasswordUpdateError(
   actions: {
     setFieldErrors: (errors: Record<string, string>) => void;
     showErrorToast: (msg: unknown) => void;
-    logout: () => void;
   }
 ): void {
   if (error instanceof ApiError) {
@@ -73,10 +72,7 @@ export function handlePasswordUpdateError(
       );
       return;
     }
-    if (error.status === 401) {
-      actions.logout();
-      return;
-    }
+    if (error.status === 401) return;
   }
   actions.showErrorToast(error);
 }

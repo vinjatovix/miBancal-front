@@ -13,6 +13,8 @@ import type {
 } from '../types/auth';
 import { apiFetch } from './api';
 
+const LOGOUT_TIMEOUT_MS = 4_800;
+
 export async function register(dto: RegisterData): Promise<void> {
   return apiFetch<void>('/api/v1/auth/register', {
     method: 'POST',
@@ -58,6 +60,14 @@ export async function refreshToken(): Promise<AuthTokenResponse> {
   });
 }
 
+export async function logout(): Promise<void> {
+  return apiFetch<void>('/api/v1/auth/logout', {
+    method: 'POST',
+    keepalive: true,
+    timeout: LOGOUT_TIMEOUT_MS
+  });
+}
+
 export async function forgotPassword(dto: ForgotPasswordData): Promise<void> {
   return apiFetch<void>('/api/v1/auth/password/forgot', {
     method: 'POST',
@@ -88,6 +98,7 @@ export const authService: AuthServiceContract = {
   authenticateWithGoogle,
   authenticateWithGithub,
   refreshToken,
+  logout,
   forgotPassword,
   resetPassword,
   updatePassword

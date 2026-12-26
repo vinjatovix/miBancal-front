@@ -22,6 +22,7 @@ const editorAuth: AuthContextValue = {
   isAdmin: true,
   isEditor: true,
   isLoading: false,
+  isLoggingOut: false,
   login: vi.fn(),
   register: vi.fn(),
   activate: vi.fn(),
@@ -30,7 +31,8 @@ const editorAuth: AuthContextValue = {
   forgotPassword: vi.fn(),
   resetPassword: vi.fn(),
   updatePassword: vi.fn(),
-  logout: vi.fn()
+  logout: vi.fn(),
+  clearSession: vi.fn()
 };
 
 describe('AnomalyHero', () => {

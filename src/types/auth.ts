@@ -117,6 +117,7 @@ export interface AuthServiceContract {
     dto: AuthenticateWithGithubData
   ): Promise<AuthTokenResponse>;
   refreshToken(): Promise<AuthTokenResponse>;
+  logout(): Promise<void>;
   forgotPassword(dto: ForgotPasswordData): Promise<void>;
   resetPassword(dto: ResetPasswordData): Promise<void>;
   updatePassword(dto: UpdatePasswordData): Promise<UpdatePasswordResponse>;
