@@ -1,4 +1,6 @@
 import { normalizeSearchText } from '../../../../shared/utils/normalizeSearchText';
+import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { SharedLocation } from './sharedLocation';
 import type { Bed, BedType } from '../../../../types/Bed/Bed';
 
 export const DESTINATION_PLACEMENTS = {
@@ -25,13 +27,21 @@ export interface TransplantDestinationGroup {
   readonly beds: readonly TransplantDestination[];
 }
 
+export type DestinationBed = Pick<
+  Bed,
+  'id' | 'name' | 'bedType' | 'locationId' | 'position'
+> & {
+  readonly deleted?: boolean;
+  readonly location?: { readonly name: string } | null;
+};
+
 interface DestinationFilter {
   readonly selectionBedIds: ReadonlySet<string>;
   readonly removedIds: ReadonlySet<string>;
   readonly query: string;
 }
 
-function isOffered(bed: Bed, filter: DestinationFilter): boolean {
+function isOffered(bed: DestinationBed, filter: DestinationFilter): boolean {
   return (
     !bed.deleted &&
     bed.locationId !== null &&
@@ -50,7 +60,7 @@ function matchesQuery(destination: TransplantDestination, query: string) {
 }
 
 function toDestination(
-  bed: Bed,
+  bed: DestinationBed,
   locationId: string,
   currentLocationId: string
 ): TransplantDestination {
@@ -87,7 +97,7 @@ function compareGroups(
 }
 
 function collectDestinations(
-  beds: readonly Bed[],
+  beds: readonly DestinationBed[],
   currentLocationId: string,
   filter: DestinationFilter
 ): readonly TransplantDestination[] {
@@ -98,8 +108,22 @@ function collectDestinations(
   });
 }
 
+export function bedsOfSharedLocation(
+  beds: readonly ResolvedBed[],
+  { id: locationId, name }: SharedLocation
+): readonly DestinationBed[] {
+  return beds.map((bed) => ({
+    id: bed.id,
+    name: bed.name,
+    bedType: bed.bedType,
+    position: bed.position,
+    locationId,
+    location: { name }
+  }));
+}
+
 export function buildDestinationGroups(
-  beds: readonly Bed[],
+  beds: readonly DestinationBed[],
   currentLocationId: string,
   selectionBedIds: ReadonlySet<string>,
   query: string,

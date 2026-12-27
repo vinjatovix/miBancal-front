@@ -2,8 +2,9 @@ import type { LocationListRequest } from '../../services/locationListQuery';
 
 export const locationKeys = {
   all: (userId: string) => ['locations', userId] as const,
+  lists: (userId: string) => [...locationKeys.all(userId), 'list'] as const,
   list: (userId: string, request: LocationListRequest) =>
-    [...locationKeys.all(userId), 'list', request] as const,
+    [...locationKeys.lists(userId), request] as const,
   detail: (userId: string, id?: string) =>
     [...locationKeys.all(userId), 'detail', id] as const,
   anomalyOutlook: (userId: string, id: string) =>

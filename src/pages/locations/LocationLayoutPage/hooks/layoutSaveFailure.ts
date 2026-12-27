@@ -3,6 +3,7 @@ import { BatchRequestError } from '../../../../shared/errors/BatchRequestError';
 import { PreconditionFailedError } from '../../../../shared/errors/PreconditionFailedError';
 import {
   parseSpatialConflict,
+  SPATIAL_CONFLICT_CAUSES,
   type SpatialConflict
 } from '../../../../shared/errors/spatialConflict';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
@@ -30,6 +31,7 @@ export const LAYOUT_SAVE_RESULTS = {
   concurrentModification: 'concurrentModification',
   preconditionFailed: 'preconditionFailed',
   payloadTooLarge: 'payloadTooLarge',
+  differentOwner: 'differentOwner',
   generalConflict: 'generalConflict',
   seedLotRejected: 'seedLotRejected',
   removalReasonRejected: 'removalReasonRejected',
@@ -48,6 +50,7 @@ export type LayoutSaveResult =
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.concurrentModification }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.preconditionFailed }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.payloadTooLarge }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.differentOwner }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.generalConflict }
   | {
       readonly kind: typeof LAYOUT_SAVE_RESULTS.seedLotRejected;
@@ -166,10 +169,10 @@ function collidingCropId(
   conflict: SpatialConflict,
   itemIds: readonly string[]
 ): string | undefined {
-  if (conflict.cause === 'internal') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.internal) {
     return itemIdAt(itemIds, conflict.collidingWithIndex);
   }
-  return conflict.cause === 'existing'
+  return conflict.cause === SPATIAL_CONFLICT_CAUSES.existing
     ? conflict.collidingWithCropId
     : undefined;
 }
@@ -197,10 +200,13 @@ function classifyConflict(
   cropsByBed: CropsByBed
 ): LayoutSaveFailure {
   const conflict = parseSpatialConflict(apiError.errors);
-  if (conflict.cause === 'concurrentModification') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.concurrentModification) {
     return { kind: LAYOUT_SAVE_RESULTS.concurrentModification };
   }
-  if (conflict.cause === 'general') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.differentOwner) {
+    return { kind: LAYOUT_SAVE_RESULTS.differentOwner };
+  }
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.general) {
     return { kind: LAYOUT_SAVE_RESULTS.generalConflict };
   }
   return {

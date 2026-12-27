@@ -88,6 +88,8 @@ export const transplantMessages = {
       collides_internal: 'Dos cultivos del trasplante chocan entre sí.',
       not_living:
         'Un cultivo ya está cosechado o muerto. Quítalo de la selección.',
+      different_owner:
+        'El bancal de destino es de otra persona. Elige otro destino.',
       destination_gone:
         'Un cultivo o el bancal de destino ya no existe. Elige otro destino.',
       too_many: 'Solo puedes trasplantar 1000 cultivos de una vez.',

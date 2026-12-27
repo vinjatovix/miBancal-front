@@ -31,7 +31,7 @@ describe('useBedOutlookShortcut', () => {
   it('opens the pest outlook of the bed with my crops scope, keeping the rest of the address', () => {
     const { result, currentUrl } = renderShortcut('bed-7');
 
-    act(() => result.current());
+    act(() => result.current?.());
 
     expect(currentUrl()).toMatchObject({
       pathname: '/locations/loc-1/layout',
@@ -42,7 +42,7 @@ describe('useBedOutlookShortcut', () => {
   it('stays on the layout without a selected bed', () => {
     const { result, currentUrl } = renderShortcut(null);
 
-    act(() => result.current());
+    act(() => result.current?.());
 
     expect(currentUrl()).toMatchObject({
       pathname: '/locations/loc-1/layout',

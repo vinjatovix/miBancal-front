@@ -42,15 +42,18 @@ export function useSeedLotPage(
 }
 
 export function usePlantSeedLots(
-  plantId?: string
+  plantId?: string,
+  sharedLocationId?: string
 ): UseQueryResult<readonly SeedLot[]> {
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
   return useQuery({
-    queryKey: seedLotKeys.list(userId, { plantId: plantId ?? '', all: true }),
+    queryKey: seedLotKeys.allOfPlant(userId, plantId ?? '', sharedLocationId),
     queryFn:
-      userId && plantId ? () => getAllSeedLotsByPlant(plantId) : skipToken,
+      userId && plantId
+        ? () => getAllSeedLotsByPlant(plantId, sharedLocationId)
+        : skipToken,
     enabled: Boolean(userId && plantId),
     ...QUERY_DEFAULTS
   });

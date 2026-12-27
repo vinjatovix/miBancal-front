@@ -293,6 +293,16 @@ describe('classifyLayoutSaveError', () => {
         });
       });
 
+      it('classifies a change between owners as differentOwner', () => {
+        const error = inBatch(
+          conflict({ conflictType: 'differentOwner' }, message)
+        );
+
+        expect(classify(error)).toEqual({
+          kind: LAYOUT_SAVE_RESULTS.differentOwner
+        });
+      });
+
       it.each([
         ['without conflictType', { itemIndex: '0' }],
         ['with an unknown conflictType', { conflictType: 'foo' }],

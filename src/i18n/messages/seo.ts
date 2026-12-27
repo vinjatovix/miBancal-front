@@ -120,6 +120,14 @@ export const seoMessages = {
         description:
           'Plano de una localización con sus bancales y lo que tienes plantado en ellos.'
       },
+      locationSharing: {
+        title: 'Invitar a una ubicación · MiBancal',
+        description: 'Personas que pueden editar una de tus ubicaciones.'
+      },
+      invitations: {
+        title: 'Invitaciones · MiBancal',
+        description: 'Ubicaciones que otras personas comparten contigo.'
+      },
       journal: {
         title: 'Diario · MiBancal',
         description: 'Lo que haces en tu huerto y lo que tienes pendiente.'

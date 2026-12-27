@@ -5,6 +5,7 @@ export const SPATIAL_CONFLICT_CAUSES = {
   internal: 'internal',
   existing: 'existing',
   concurrentModification: 'concurrentModification',
+  differentOwner: 'differentOwner',
   general: 'general'
 } as const;
 
@@ -33,7 +34,8 @@ const KNOWN_CAUSES: readonly SpatialConflictCause[] = [
   SPATIAL_CONFLICT_CAUSES.bounds,
   SPATIAL_CONFLICT_CAUSES.internal,
   SPATIAL_CONFLICT_CAUSES.existing,
-  SPATIAL_CONFLICT_CAUSES.concurrentModification
+  SPATIAL_CONFLICT_CAUSES.concurrentModification,
+  SPATIAL_CONFLICT_CAUSES.differentOwner
 ];
 
 const INDEX_PATTERN = /^\d+$/;

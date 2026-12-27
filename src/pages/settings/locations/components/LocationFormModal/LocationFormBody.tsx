@@ -7,7 +7,10 @@ import { useToast } from '../../../../../shared/toast/useToast';
 import type { Location } from '../../../../../types/Location/Location';
 import { useLocationMutations } from '../../hooks/useLocationMutations';
 import { buildLocationPatch } from '../../utils/buildLocationPatch';
-import { mapLocationError } from '../../utils/mapLocationError';
+import {
+  isMissingLocation,
+  mapLocationError
+} from '../../utils/mapLocationError';
 import {
   type LocationFormErrors,
   type LocationFormValues,
@@ -23,6 +26,7 @@ export interface LocationFormBodyProps {
   readonly onClose: () => void;
   readonly onSaved?: (locationId?: string) => void;
   readonly onConflict: () => void;
+  readonly onGone: () => void;
 }
 
 const EMPTY_VALUES: LocationFormValues = {
@@ -51,7 +55,8 @@ export function LocationFormBody({
   locationIdToEdit,
   onClose,
   onSaved,
-  onConflict
+  onConflict,
+  onGone
 }: LocationFormBodyProps) {
   const { showSuccessToast, showErrorToast } = useToast();
   const { create, update } = useLocationMutations();
@@ -90,6 +95,10 @@ export function LocationFormBody({
   }
 
   function handleApiError(err: unknown) {
+    if (isEditMode && isMissingLocation(err)) {
+      onGone();
+      return;
+    }
     const mapped = mapLocationError(err);
     if (mapped.isConflict) {
       onConflict();

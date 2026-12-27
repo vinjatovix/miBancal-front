@@ -59,7 +59,7 @@ describe('ROUTE_CATALOG', () => {
   const patterns = ROUTE_CATALOG.map((entry) => entry.pattern);
 
   it('classifies exactly the routes declared by the router', () => {
-    const routerPaths = collectPaths(createRoutes(true));
+    const routerPaths = collectPaths(createRoutes(true, true));
 
     expect(sorted(patterns)).toEqual(sorted([...new Set(routerPaths)]));
   });

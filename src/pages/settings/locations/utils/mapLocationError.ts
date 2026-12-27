@@ -6,6 +6,7 @@ import type {
 
 const CONFLICT_STATUS = 409;
 const VALIDATION_STATUS = 400;
+const NOT_FOUND_STATUS = 404;
 const PRECONDITION_STATUSES = new Set([412, 428]);
 
 const FIELD_KEYS: readonly (keyof LocationFormValues)[] = [
@@ -22,6 +23,10 @@ export interface MappedLocationError {
 
 export function isPreconditionConflict(error: unknown): boolean {
   return error instanceof ApiError && PRECONDITION_STATUSES.has(error.status);
+}
+
+export function isMissingLocation(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NOT_FOUND_STATUS;
 }
 
 function pickFieldErrors(errors: Record<string, string>): LocationFormErrors {

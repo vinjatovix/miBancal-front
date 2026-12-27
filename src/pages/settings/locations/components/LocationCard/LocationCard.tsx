@@ -7,6 +7,10 @@ import {
 } from '../../../../../shared/components/ActionButtons';
 import Icon from '../../../../../shared/components/Icon/Icon';
 import type { Location } from '../../../../../types/Location/Location';
+import { IS_LOCATION_SHARING_ENABLED } from '../../../../../config/features';
+import '../../../../../i18n/messages/locationSharing';
+import Button from '../../../../../shared/components/Button/Button';
+import { isSharedWithMe } from '../../../../../shared/utils/locationAccess';
 
 import './locationCard.css';
 
@@ -14,14 +18,23 @@ export interface LocationCardProps {
   readonly location: Location;
   readonly onEdit: (location: Location) => void;
   readonly onDelete: (location: Location) => void;
+  readonly onLeave: (location: Location) => void;
+}
+
+function sharedByText({ ownerUsername }: Location): string {
+  return ownerUsername
+    ? t('location.card.shared_by', { name: ownerUsername })
+    : t('location.card.shared');
 }
 
 export default function LocationCard({
   location,
   onEdit,
-  onDelete
+  onDelete,
+  onLeave
 }: LocationCardProps) {
-  const { latitude, longitude } = location;
+  const { latitude, longitude, name } = location;
+  const isShared = isSharedWithMe(location);
   const hasCoordinates =
     typeof latitude === 'number' && typeof longitude === 'number';
 
@@ -29,6 +42,9 @@ export default function LocationCard({
     <article className="location-card" aria-label={location.name}>
       <header className="location-card__header">
         <h2 className="location-card__name">{location.name}</h2>
+        {isShared && (
+          <p className="location-card__owner">{sharedByText(location)}</p>
+        )}
       </header>
 
       <div className="location-card__details">
@@ -51,14 +67,36 @@ export default function LocationCard({
           <span>{t('location.card.view_layout')}</span>
         </Link>
         <div className="location-card__secondary-actions">
+          {IS_LOCATION_SHARING_ENABLED && !isShared && (
+            <Button
+              to={`/locations/${location.id}/sharing`}
+              variant="secondary"
+              size="sm"
+              aria-label={t('location.open_sharing', { name })}
+            >
+              {t('location.card.share')}
+            </Button>
+          )}
           <EditButton
             ariaLabel={t('location.open_edit', { name: location.name })}
             onClick={() => onEdit(location)}
           />
-          <DeleteButton
-            ariaLabel={t('location.open_delete', { name: location.name })}
-            onClick={() => onDelete(location)}
-          />
+          {IS_LOCATION_SHARING_ENABLED && isShared && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={t('locationSharing.leave.action_label', { name })}
+              onClick={() => onLeave(location)}
+            >
+              {t('locationSharing.leave.action')}
+            </Button>
+          )}
+          {!isShared && (
+            <DeleteButton
+              ariaLabel={t('location.open_delete', { name })}
+              onClick={() => onDelete(location)}
+            />
+          )}
         </div>
       </footer>
     </article>

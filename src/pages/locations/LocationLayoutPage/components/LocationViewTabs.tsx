@@ -4,7 +4,11 @@ import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import Icon from '../../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../../shared/components/Icon/iconPaths';
-import type { LocationViewTab } from '../hooks/locationTabNavigation';
+import {
+  LOCATION_VIEW_TABS,
+  type LocationViewTab
+} from '../hooks/locationTabNavigation';
+import { useSharedLocationId } from '../hooks/sharedLocation';
 
 import './locationViewTabs.css';
 
@@ -21,15 +25,27 @@ interface TabDefinition {
 }
 
 const TABS: readonly TabDefinition[] = [
-  { key: 'plano', labelKey: 'weather.tabs.plano', icon: 'layers' },
-  { key: 'clima', labelKey: 'weather.tabs.clima', icon: 'sunny' },
   {
-    key: 'plagas',
+    key: LOCATION_VIEW_TABS.plan,
+    labelKey: 'weather.tabs.plano',
+    icon: 'layers'
+  },
+  {
+    key: LOCATION_VIEW_TABS.weather,
+    labelKey: 'weather.tabs.clima',
+    icon: 'sunny'
+  },
+  {
+    key: LOCATION_VIEW_TABS.outlook,
     labelKey: 'weather.tabs.plagas',
     shortLabelKey: 'weather.tabs.plagasShort',
     icon: 'crisis_alert'
   }
 ];
+
+const SHARED_TABS = TABS.filter(
+  ({ key }) => key !== LOCATION_VIEW_TABS.outlook
+);
 
 function TabLabel({ tab }: { readonly tab: TabDefinition }): JSX.Element {
   if (tab.shortLabelKey === undefined) {
@@ -49,6 +65,7 @@ export default function LocationViewTabs({
   activeTab,
   onChange
 }: LocationViewTabsProps): JSX.Element {
+  const tabs = useSharedLocationId() === undefined ? TABS : SHARED_TABS;
   const refs = useRef<Map<LocationViewTab, HTMLButtonElement>>(new Map());
 
   const handleKeyDown = (
@@ -57,14 +74,14 @@ export default function LocationViewTabs({
   ): void => {
     let nextIndex: number;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % TABS.length;
+      nextIndex = (index + 1) % tabs.length;
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + TABS.length) % TABS.length;
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
     } else {
       return;
     }
     event.preventDefault();
-    const next = TABS[nextIndex].key;
+    const next = tabs[nextIndex].key;
     onChange(next);
     refs.current.get(next)?.focus();
   };
@@ -75,7 +92,7 @@ export default function LocationViewTabs({
       role="tablist"
       aria-label={t('weather.tabs.group')}
     >
-      {TABS.map((tab, index) => {
+      {tabs.map((tab, index) => {
         const isActive = tab.key === activeTab;
         return (
           <button

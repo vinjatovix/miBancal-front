@@ -7,9 +7,12 @@ import {
 } from '../../../../services/weatherQuery';
 import type { WeatherHistoryRange } from '../../../../types/Weather/Weather';
 import {
+  LOCATION_VIEW_TABS,
   resolveLocationViewTab,
   type LocationViewTab
 } from './locationTabNavigation';
+import { useSharedLocationId } from './sharedLocation';
+
 export type WeatherSubview = 'forecast' | 'history';
 export type WeatherDisplayMode = 'table' | 'chart';
 
@@ -36,7 +39,11 @@ function buildDefaultHistoryRange(): WeatherHistoryRange {
 
 export function useWeatherViewState(): UseWeatherViewStateReturn {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveLocationViewTab(searchParams.get('tab'));
+  const offersOutlook = useSharedLocationId() === undefined;
+  const activeTab = resolveLocationViewTab(
+    searchParams.get('tab'),
+    offersOutlook
+  );
 
   const [subview, setSubview] = useState<WeatherSubview>('forecast');
   const [forecastDays, setForecastDays] = useState(DEFAULT_FORECAST_DAYS);
@@ -49,7 +56,7 @@ export function useWeatherViewState(): UseWeatherViewStateReturn {
     (tab: LocationViewTab) => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (tab === 'plano') {
+        if (tab === LOCATION_VIEW_TABS.plan) {
           next.delete('tab');
         } else {
           next.set('tab', tab);

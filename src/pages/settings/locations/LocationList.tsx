@@ -39,6 +39,7 @@ export interface LocationListProps {
   readonly onCreateNew: () => void;
   readonly onEdit: (location: Location) => void;
   readonly onDelete: (location: Location) => void;
+  readonly onLeave: (location: Location) => void;
 }
 
 export default function LocationList({
@@ -56,7 +57,8 @@ export default function LocationList({
   onSortChange,
   onCreateNew,
   onEdit,
-  onDelete
+  onDelete,
+  onLeave
 }: LocationListProps) {
   const sortOptions = useMemo(
     () => [
@@ -131,6 +133,7 @@ export default function LocationList({
             location={loc}
             onEdit={onEdit}
             onDelete={onDelete}
+            onLeave={onLeave}
           />
         ))}
       </div>

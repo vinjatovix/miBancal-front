@@ -1,18 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
+import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { getBedList } from '../../../../services/beds.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { useDebounce } from '../../../../shared/hooks/usePlantSearch';
 import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
 import type { Bed } from '../../../../types/Bed/Bed';
-import { buildDestinationGroups } from './transplantDestinations';
+import { useSharedLocation } from './sharedLocation';
+import {
+  bedsOfSharedLocation,
+  buildDestinationGroups
+} from './transplantDestinations';
 
 export const DESTINATION_SEARCH_DELAY_MS = 300;
 
 export interface UseTransplantDestinationsParams {
   readonly enabled: boolean;
   readonly currentLocationId: string;
+  readonly layoutBeds: readonly ResolvedBed[];
   readonly selectionBedIds: ReadonlySet<string>;
 }
 
@@ -21,8 +27,10 @@ const NO_BEDS: readonly Bed[] = [];
 export function useTransplantDestinations({
   enabled,
   currentLocationId,
+  layoutBeds,
   selectionBedIds
 }: UseTransplantDestinationsParams) {
+  const sharedLocation = useSharedLocation();
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const [search, setSearch] = useState('');
@@ -34,9 +42,16 @@ export function useTransplantDestinations({
   const query = useQuery({
     queryKey: bedKeys.withLocation(userId),
     queryFn: () => getBedList({ include: 'location' }),
-    enabled: enabled && Boolean(userId)
+    enabled: enabled && Boolean(userId) && sharedLocation === null
   });
-  const beds = query.data ?? NO_BEDS;
+  const ownBeds = query.data ?? NO_BEDS;
+  const beds = useMemo(
+    () =>
+      sharedLocation
+        ? bedsOfSharedLocation(layoutBeds, sharedLocation)
+        : ownBeds,
+    [sharedLocation, layoutBeds, ownBeds]
+  );
 
   const groups = useMemo(
     () =>
@@ -54,5 +69,7 @@ export function useTransplantDestinations({
     setRemovedIds((current) => new Set([...current, bedId]));
   }, []);
 
-  return { query, groups, search, setSearch, removeDestination };
+  const isLoading = sharedLocation === null && query.isPending;
+
+  return { query, isLoading, groups, search, setSearch, removeDestination };
 }

@@ -13,11 +13,22 @@ import {
   shortcutsByGroup,
   type ShortcutSection
 } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import {
+  LAYOUT_SHORTCUT_IDS,
+  type LayoutShortcutId
+} from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Icon from '../../../../shared/components/Icon/Icon';
+import { useSharedLocationId } from '../hooks/sharedLocation';
 
 import './layoutKeyboardHelp.css';
+
+const OWNER_ONLY_SHORTCUTS: ReadonlySet<LayoutShortcutId> = new Set([
+  LAYOUT_SHORTCUT_IDS.createReminder,
+  LAYOUT_SHORTCUT_IDS.bedAnomalies,
+  LAYOUT_SHORTCUT_IDS.readAnomalies
+]);
 
 function ShortcutGroupList({
   labelKey,
@@ -48,6 +59,8 @@ function ShortcutGroupList({
 }
 
 export default function LayoutKeyboardHelp(): JSX.Element {
+  const hiddenShortcuts =
+    useSharedLocationId() === undefined ? undefined : OWNER_ONLY_SHORTCUTS;
   const [isOpen, setIsOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -111,7 +124,7 @@ export default function LayoutKeyboardHelp(): JSX.Element {
             </div>
 
             <div className="layout-keyboard-help__groups">
-              {shortcutsByGroup().map((section) => (
+              {shortcutsByGroup(hiddenShortcuts).map((section) => (
                 <ShortcutGroupList key={section.group} {...section} />
               ))}
             </div>

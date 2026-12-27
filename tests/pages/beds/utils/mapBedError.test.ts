@@ -45,6 +45,18 @@ describe('mapBedError', () => {
     });
   });
 
+  it('blames the location when it belongs to somebody else', () => {
+    const error = new ApiError('Conflict', 409, {
+      conflictType: 'differentOwner'
+    });
+
+    expect(mapBedError(error, { changesLocation: true })).toEqual({
+      fieldErrors: { locationId: 'bed.form.errors.location_different_owner' },
+      isConflict: false,
+      isHandled: true
+    });
+  });
+
   it('blames the location when the bed type cannot be relocated', () => {
     const error = new ApiError('Conflict', 409, {
       conflictType: 'immovableBedType'

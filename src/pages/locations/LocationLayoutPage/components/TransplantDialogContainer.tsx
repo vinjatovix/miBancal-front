@@ -35,7 +35,7 @@ export default function TransplantDialogContainer({
       destinationPlacement={session.destination?.placement ?? null}
       destinationList={{
         groups: destinations.groups,
-        isLoading: destinations.query.isPending,
+        isLoading: destinations.isLoading,
         error: destinations.query.error,
         onRetry: () => void destinations.query.refetch(),
         search: destinations.search,

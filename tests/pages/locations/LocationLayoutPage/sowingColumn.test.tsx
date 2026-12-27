@@ -581,7 +581,10 @@ describe('sowing column', () => {
       await chooseTomato(user);
 
       await waitFor(() => {
-        expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith('plant-1');
+        expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith(
+          'plant-1',
+          undefined
+        );
       });
     });
 

@@ -13,6 +13,7 @@ export const TRANSPLANT_FAILURES = {
   collidesWithExisting: 'collidesWithExisting',
   collidesInternally: 'collidesInternally',
   bedChanged: 'bedChanged',
+  differentOwner: 'differentOwner',
   notLiving: 'notLiving',
   cropChanged: 'cropChanged',
   invalidDay: 'invalidDay',
@@ -39,6 +40,7 @@ const CONFLICT_KINDS: Readonly<
   existing: TRANSPLANT_FAILURES.collidesWithExisting,
   internal: TRANSPLANT_FAILURES.collidesInternally,
   concurrentModification: TRANSPLANT_FAILURES.bedChanged,
+  differentOwner: TRANSPLANT_FAILURES.differentOwner,
   general: TRANSPLANT_FAILURES.notLiving
 };
 

@@ -1,6 +1,9 @@
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
-import type { SpatialConflict } from '../../../../shared/errors/spatialConflict';
+import {
+  SPATIAL_CONFLICT_CAUSES,
+  type SpatialConflict
+} from '../../../../shared/errors/spatialConflict';
 import { formatDecimal } from '../../../../shared/utils/formatDecimal';
 import {
   LAYOUT_SAVE_RESULTS,
@@ -47,12 +50,15 @@ function existingMessage(conflict: SpatialConflict): string {
 }
 
 function spatialConflictMessage(conflict: SpatialConflict): string {
-  if (conflict.cause === 'bounds') return boundsMessage(conflict);
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.bounds)
+    return boundsMessage(conflict);
   if (conflict.samePosition) {
     return t('bed.placement.save_failure.same_position');
   }
-  if (conflict.cause === 'internal') return internalMessage(conflict);
-  if (conflict.cause === 'existing') return existingMessage(conflict);
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.internal)
+    return internalMessage(conflict);
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.existing)
+    return existingMessage(conflict);
   return t('bed.placement.save_failure.general_conflict');
 }
 
@@ -74,6 +80,11 @@ export function notifyLayoutSaveResult(
     case LAYOUT_SAVE_RESULTS.spatialConflict:
       actions.showErrorToast(
         conflictToast(spatialConflictMessage(result.conflict))
+      );
+      return;
+    case LAYOUT_SAVE_RESULTS.differentOwner:
+      actions.showErrorToast(
+        conflictToast(t('bed.placement.save_failure.different_owner'))
       );
       return;
     case LAYOUT_SAVE_RESULTS.generalConflict:

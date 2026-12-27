@@ -2,6 +2,7 @@ const PRIVATE_PREFIXES = [
   '/admin',
   '/settings',
   '/locations',
+  '/invitations',
   '/journal',
   '/reminders',
   '/cultivation-log',
