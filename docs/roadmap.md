@@ -38,7 +38,7 @@ de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 | ----- | ------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
 | 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos         |
 | 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                              |
-| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                              |
+| 3     | Mapa del sitio más ligero       | Hecha: feature 094                         | Ya: `agro-back` 2.3 está en producción                           |
 | 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c       |
 | 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop` |
 
@@ -105,19 +105,11 @@ Cloudflare.
 
 ### 3. Mapa del sitio más ligero
 
-La feature 092 ya hizo obligatorio el slug de la planta completa, en los tipos y en los datos de prueba.
-
-```text
-/speckit-flow-frontend MAPA DEL SITIO MÁS LIGERO. Parte de develop.
-
-POR QUÉ: El build de producción descarga las plantas completas para hacer el mapa del sitio, porque el contrato no declaraba el slug en fields[plants]. Ya lo declara. La lectura del catálogo pesa 8,9 MB.
-
-QUÉ: En scripts/sitemap, pedir solo el slug de las plantas (fields[plants]=slug) y quitar la excepción a la constitución por leerlas sin fields. El mapa resultante no cambia.
-
-FUERA DE ALCANCE: el slug de las familias y cualquier cambio visible para la persona usuaria.
-
-DEPENDENCIA: agro-back 2.3.0 en producción antes de publicar.
-```
+- **Estado**: implementada en la feature 094, sin publicar en producción.
+- El build pide solo el slug de las plantas. El mapa no cambia. Si una planta no tiene slug, el build
+  falla, como con los otros tres tipos.
+- **Después de la release**, el propietario comprueba que el total del registro del build coincide con el
+  mapa publicado (`docs/context.md` 8.5).
 
 ### 4. Compartir ubicaciones
 

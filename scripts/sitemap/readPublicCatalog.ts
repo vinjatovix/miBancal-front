@@ -36,12 +36,12 @@ export type ListingResult =
       readonly slugs: readonly string[];
     };
 
-function isServable(key: string): boolean {
+function isServable(slug: string): boolean {
   return (
-    key !== '.' &&
-    !key.includes('/') &&
-    !/\.[\s\S]/.test(key) &&
-    key.toLowerCase() !== CREATION_SEGMENT
+    slug !== '.' &&
+    !slug.includes('/') &&
+    !/\.[\s\S]/.test(slug) &&
+    slug.toLowerCase() !== CREATION_SEGMENT
   );
 }
 
@@ -88,20 +88,17 @@ function toListingResult(
   listing: CatalogListing,
   records: readonly ListedRecord[]
 ): ListingResult {
-  const slugs = records
-    .map((record) => record.slug || record.id)
-    .filter((key) => !isServable(key));
-  if (slugs.length > 0) {
-    return { outcome: LISTING_OUTCOMES.unservable, type, slugs };
+  const slugs = records.flatMap(({ slug }) => (slug ? [slug] : []));
+  const unservable = slugs.filter((slug) => !isServable(slug));
+  if (unservable.length > 0) {
+    return { outcome: LISTING_OUTCOMES.unservable, type, slugs: unservable };
   }
   const withoutSlug = records.filter((record) => !record.slug);
-  if (listing.requiresSlug && withoutSlug.length > 0) {
+  if (withoutSlug.length > 0) {
     const ids = withoutSlug.map((record) => record.id).join(', ');
     throw new ListingReadError(`records without a slug: ${ids}`);
   }
-  const paths = records.map((record) =>
-    listing.addressOf(record.slug || record.id)
-  );
+  const paths = slugs.map((slug) => listing.addressOf(slug));
   return {
     outcome: LISTING_OUTCOMES.complete,
     type,

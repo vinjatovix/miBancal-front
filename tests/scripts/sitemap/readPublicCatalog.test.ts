@@ -15,17 +15,16 @@ describe('readPublicCatalog', () => {
     const pages = [
       [
         { id: 'plant-3', slug: 'tomate' },
-        { id: 'plant-1', slug: null }
+        { id: 'plant-1', slug: 'zanahoria' }
       ],
       [
         { id: 'plant-2', slug: 'Ajo negro' },
-        { id: 'plant-4', slug: 'tomate' },
-        { id: 'plant-5', slug: '' }
+        { id: 'plant-4', slug: 'tomate' }
       ]
     ];
     const source = stubCatalogSource({
       '/api/v1/plants': (page) =>
-        catalogPage(pages[page - 1], { totalPages: 2, totalItems: 5 })
+        catalogPage(pages[page - 1], { totalPages: 2, totalItems: 4 })
     });
 
     const results = await readPublicCatalog(source);
@@ -34,12 +33,7 @@ describe('readPublicCatalog', () => {
       {
         outcome: LISTING_OUTCOMES.complete,
         type: RECORD_TYPES.plant,
-        paths: [
-          '/plants/Ajo%20negro',
-          '/plants/plant-1',
-          '/plants/plant-5',
-          '/plants/tomate'
-        ]
+        paths: ['/plants/Ajo%20negro', '/plants/tomate', '/plants/zanahoria']
       },
       {
         outcome: LISTING_OUTCOMES.complete,
