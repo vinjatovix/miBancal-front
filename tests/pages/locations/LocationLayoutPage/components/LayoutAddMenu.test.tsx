@@ -37,6 +37,11 @@ describe('LayoutAddMenu', () => {
     toastStore.clearToasts();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('renders a collapsed trigger that announces a menu popup', () => {
     render(<LayoutAddMenuHarness />);
 
@@ -255,6 +260,23 @@ describe('LayoutAddMenu', () => {
       expect(dropdown?.style.getPropertyValue('--add-menu-right')).toBe(right);
     }
   );
+
+  it('keeps the whole menu on the screen when the trigger is near the left edge', async () => {
+    vi.stubGlobal('innerWidth', 360);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(230);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(150, 100, 34, 40)
+    );
+    const user = userEvent.setup();
+    const { container } = render(<LayoutAddMenuHarness />);
+
+    await user.click(screen.getByRole('button', { name: 'Añadir' }));
+
+    const dropdown = container.querySelector<HTMLElement>(
+      '.layout-add-menu__dropdown'
+    );
+    expect(dropdown?.style.getPropertyValue('--add-menu-right')).toBe('122px');
+  });
 
   it('calls onSelect and closes menu when selecting an enabled option', async () => {
     const user = userEvent.setup();
