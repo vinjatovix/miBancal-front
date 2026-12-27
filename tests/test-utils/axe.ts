@@ -1,4 +1,25 @@
-import axe from 'axe-core';
+import { act } from '@testing-library/react';
+import axe, { type RunOptions } from 'axe-core';
+
+import { flushBatchedReads } from './flushBatchedReads';
+
+const AXE_OPTIONS: RunOptions = {
+  runOnly: {
+    type: 'tag',
+    values: [
+      'wcag2a',
+      'wcag2aa',
+      'wcag21a',
+      'wcag21aa',
+      'wcag22aa',
+      'best-practice'
+    ]
+  },
+  rules: {
+    'color-contrast': { enabled: false },
+    'color-contrast-enhanced': { enabled: false }
+  }
+};
 
 export interface AxeOptions {
   theme?: 'light' | 'dark';
@@ -13,23 +34,8 @@ export async function expectNoAxeViolations(
   document.documentElement.setAttribute('data-theme', theme);
 
   try {
-    const results = await axe.run(container, {
-      runOnly: {
-        type: 'tag',
-        values: [
-          'wcag2a',
-          'wcag2aa',
-          'wcag21a',
-          'wcag21aa',
-          'wcag22aa',
-          'best-practice'
-        ]
-      },
-      rules: {
-        'color-contrast': { enabled: false },
-        'color-contrast-enhanced': { enabled: false }
-      }
-    });
+    await flushBatchedReads();
+    const results = await act(() => axe.run(container, AXE_OPTIONS));
 
     if (results.violations.length > 0) {
       const errorMessages = results.violations.map(

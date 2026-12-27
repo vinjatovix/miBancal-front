@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -133,7 +133,7 @@ describe('JournalRedirect', () => {
     const router = renderAt(['/other', '/reminders']);
     await waitFor(() => expect(currentUrl(router)).toBe('/journal?tab=agenda'));
 
-    await router.navigate(-1);
+    await act(() => router.navigate(-1));
 
     await waitFor(() => expect(currentUrl(router)).toBe('/other'));
   });

@@ -1,4 +1,10 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor
+} from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -204,7 +210,7 @@ describe('useAuth & AuthProvider', () => {
       notifySessionPurged();
     });
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(received).toHaveLength(1);
     });
     expect(cancelSpy).toHaveBeenCalled();
@@ -536,7 +542,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
       channel.close();
     });
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(result.current.isAuthenticated).toBe(false);
     });
 
@@ -596,7 +602,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
       channel.close();
     });
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(result.current.isAuthenticated).toBe(true);
     });
 
@@ -629,7 +635,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
       channel.close();
     });
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(result.current.user?.username).toBe('renovado');
     });
 

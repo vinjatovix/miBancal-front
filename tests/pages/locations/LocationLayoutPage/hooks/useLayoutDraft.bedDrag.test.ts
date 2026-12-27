@@ -134,7 +134,7 @@ describe('useLayoutEditor bed drag long-press', () => {
   });
 
   afterEach(() => {
-    vi.runOnlyPendingTimers();
+    act(() => vi.runOnlyPendingTimers());
     vi.useRealTimers();
   });
 

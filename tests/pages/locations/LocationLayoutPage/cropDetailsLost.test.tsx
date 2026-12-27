@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
@@ -118,7 +118,7 @@ describe('LocationLayoutPage - correction of data that changed elsewhere', () =>
   it('keeps the correction with the new version when another data changed', async () => {
     const page = await saveWithChangeElsewhere(SAVED_TOMATO.sownAt);
 
-    await vi.waitFor(() => expect(savePlantingButton()).toBeEnabled());
+    await waitFor(() => expect(savePlantingButton()).toBeEnabled());
     vi.mocked(batchUpdatePlantInstances).mockClear();
     await saveSuccessfully(page);
 

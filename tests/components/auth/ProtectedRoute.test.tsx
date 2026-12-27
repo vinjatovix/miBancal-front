@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -107,7 +107,7 @@ describe('ProtectedRoute', () => {
       channel.close();
     });
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(screen.getByText('Pantalla de login')).toBeInTheDocument();
       expect(screen.getByTestId('from-path')).toHaveTextContent('/protected');
     });

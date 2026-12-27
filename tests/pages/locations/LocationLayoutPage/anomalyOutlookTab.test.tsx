@@ -14,6 +14,7 @@ import { getWeatherForecast } from '../../../../src/services/weather.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import type { RemedyPurpose } from '../../../../src/types/Anomaly/Anomaly';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import { buildBed } from '../../../fixtures/beds/buildBed';
 import {
   buildAnomalyOutlook,
   buildEmergenceFlight,
@@ -52,7 +53,10 @@ vi.mock('../../../../src/services/locations.service', () => ({
 vi.mock('../../../../src/services/beds.service', () => ({
   createBed: vi.fn(),
   deleteBed: vi.fn(),
-  getBedForEdit: vi.fn(),
+  getBedForEdit: vi.fn(async (id: string) => ({
+    bed: buildBed({ id }),
+    etag: '"1"'
+  })),
   getBedList: vi.fn().mockResolvedValue([]),
   updateBed: vi.fn()
 }));

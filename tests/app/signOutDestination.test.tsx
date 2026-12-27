@@ -155,10 +155,11 @@ describe('destination after signing out', () => {
   ])(
     'leaves a form opened before the answer to %s',
     async (_case, status, sendRequest) => {
-      const { releaseAll } = stubFetchHeld(() => ({
-        ...okResponse(undefined),
-        status
-      }));
+      const { releaseAll } = stubFetchHeld((url) =>
+        /\/(users\/me|auth\/logout\/all)$/.test(url)
+          ? { ...okResponse(undefined), status }
+          : okResponse(EMPTY_PAGE)
+      );
       const { router, visitedPaths, user } = await openPage(
         '/settings',
         'Configuración de la cuenta'

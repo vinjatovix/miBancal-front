@@ -125,7 +125,7 @@ describe('useLayoutCommands', () => {
     const command = commandsFor(state, options).current.commands[id];
 
     expect(command.isBlocked).toBe(false);
-    command.run();
+    act(() => command.run());
     expect(calls[call]).toHaveBeenCalledExactlyOnceWith(...args);
   });
 
