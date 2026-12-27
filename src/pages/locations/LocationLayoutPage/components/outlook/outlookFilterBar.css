@@ -35,7 +35,7 @@
     color var(--motion-fade) ease-in-out;
 }
 
-.outlook-filter-bar__btn:hover {
+.outlook-filter-bar__btn:not([aria-pressed='true']):hover {
   color: var(--color-fg);
 }
 
