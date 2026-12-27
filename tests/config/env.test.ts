@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseBooleanEnv,
+  parseCalendarDateEnv,
   parseOptionalEnv,
   parseRequiredEnv
 } from '../../src/config/env';
@@ -82,4 +83,17 @@ describe('parseBooleanEnv', () => {
 
     expect(result).toBe(false);
   });
+});
+
+describe('parseCalendarDateEnv', () => {
+  it('returns the trimmed date', () => {
+    expect(parseCalendarDateEnv(' 2027-02-12 ')).toBe('2027-02-12');
+  });
+
+  it.each([undefined, '', '12/02/2027', '2027-2-12', '2027-13-01', 'soon'])(
+    'returns undefined when the value is not a date: %j',
+    (value) => {
+      expect(parseCalendarDateEnv(value)).toBeUndefined();
+    }
+  );
 });
