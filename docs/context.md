@@ -280,16 +280,16 @@ El listado de familias envía `fields[families]=slug,name,scientificName` (featu
 
 ## 7. Dependencias externas
 
-| Dependencia                    | Uso                                                                                                | Configuración                                                                                                                   |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`)                                                                            |
-| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"`                                                                            |
-| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                                                                                                |
-| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                                                                                               |
-| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                                                                                            |
-| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                                                                                               |
-| **Railway**                    | Hosting y deploy del front (Railpack + Caddy con el `Caddyfile` del repo, ver 8.5)                 | `VITE_API_URL`, `SITE_ENV`, `SITE_ORIGIN`, `NO_CACHE` y, solo como excepción, `SITEMAP_KEEP_PUBLISHED_FOR`, por entorno, a mano |
-| **Cloudflare**                 | Solo resuelve los nombres: los registros van sin proxy, directos a Railway (ver 8.5)               | Panel de Cloudflare, a mano                                                                                                     |
+| Dependencia                    | Uso                                                                                                | Configuración                                                                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MiBancal API** (`agro-back`) | Única fuente de datos                                                                              | `VITE_API_URL` (prefijo concatenado a `/api/v1/...`)                                                                                                             |
+| **YouTube**                    | `<iframe>` embebido (`https://www.youtube.com/embed/{id}`) desde `knowledge.resources[type=video]` | Sin atributos `sandbox`, `allow` ni `loading="lazy"`                                                                                                             |
+| **URLs externas de imágenes**  | `<img src>` = primer `resources[type=image].url`                                                   | Sin `loading="lazy"` ni fallback                                                                                                                                 |
+| **Artículos externos**         | `<a target="_blank" rel="noopener noreferrer">`                                                    | —                                                                                                                                                                |
+| **SonarCloud**                 | Análisis estático y cobertura (`vinjatovix_agro-front`)                                            | Secret `SONAR_TOKEN`                                                                                                                                             |
+| **GitHub Actions**             | CI (ver 8.3)                                                                                       | —                                                                                                                                                                |
+| **Railway**                    | Hosting y deploy del front (Railpack + Caddy con el `Caddyfile` del repo, ver 8.5)                 | `VITE_API_URL`, `SITE_ENV`, `SITE_ORIGIN`, `NO_CACHE`, `DEV_USER`, `DEV_PASSWORD_HASH` y, solo como excepción, `SITEMAP_KEEP_PUBLISHED_FOR`, por entorno, a mano |
+| **Cloudflare**                 | Solo resuelve los nombres: los registros van sin proxy, directos a Railway (ver 8.5)               | Panel de Cloudflare, a mano                                                                                                                                      |
 
 No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las fuentes se sirven desde el propio origen (Fontsource).
 
@@ -361,7 +361,8 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 `/app/dist`, así que el archivo es autocontenido: sin `import` de otros archivos, sin comentarios y
 sin `{{`. Variables leídas al arrancar: `SITE_ENV` (solo `production` exacto es producción; ausente,
 `Production` o `prod` caen en no producción), `SITE_ORIGIN` (destino de la redirección del dominio
-técnico) y `VITE_API_URL` (origen del API en `connect-src`).
+técnico), `VITE_API_URL` (origen del API en `connect-src`) y, para la contraseña, `DEV_USER`,
+`DEV_PASSWORD_HASH` y `RAILWAY_ENVIRONMENT_NAME` (la pone Railway).
 
 Cabeceras en toda respuesta (snippet `(security_headers)` y `handle_errors`): `Referrer-Policy`,
 `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `nosniff`,
@@ -371,7 +372,8 @@ se emite como `Content-Security-Policy-Report-Only` fuera de producción y como
 `index.html`. Fuera de producción, `X-Robots-Tag: noindex, nofollow` en todo; en producción,
 `X-Robots-Tag: noindex` solo en las rutas `private` y `devOnly` del catálogo (`@noindexRoute`).
 
-Orden de evaluación (`route`): `/health` (200, `no-store`) → solo en producción y con
+Orden de evaluación (`route`): `/health` (200, `no-store`) → contraseña fuera de producción (401,
+`no-store`) → solo en producción y con
 `Host: mibancal.app`, `/sw.js` (service worker de retirada) y el resto (301 a
 `https://www.mibancal.app` + ruta y query) → `*.up.railway.app` (301 a `SITE_ORIGIN` + ruta y
 query) → barra final (301 sin barra, conserva la query) → `/robots.txt` por
@@ -380,6 +382,21 @@ archivo existente → dirección con extensión que no existe (404 texto, `no-st
 (`index.html` con 200) → resto (`index.html` con 404). Caché: `/assets/*` y `/workbox-*.js` un año
 `immutable`; HTML, `sw.js`, manifiesto, `robots.txt`, `sitemap.xml` y `security.txt` `no-cache`;
 iconos, favicon y `og-image.png` un día.
+
+**Contraseña fuera de producción** (`basic_auth @protected`): actúa si `SITE_ENV` no es `production` y
+existe alguna de estas variables: `RAILWAY_ENVIRONMENT_NAME`, `DEV_USER` o `DEV_PASSWORD_HASH`. En
+local y en CI no existen, así que no se pide. La API no se protege.
+
+- **Sin contraseña**: `/health`, que usa Railway; `/manifest.webmanifest`, que el navegador pide sin
+  credenciales; y `/icons/*`, que se usa al instalar la aplicación.
+- **Si faltan variables en Railway**: el build falla (`scripts/devSitePasswordPlugin.ts`) y sigue activa
+  la versión anterior. Si aun así se despliega sin las dos, todo responde 401 y nadie puede entrar. Con
+  una sola, Caddy no arranca, tampoco en producción: allí no se define ninguna.
+- **Crear el hash**: `docker run --rm -it caddy:2 caddy hash-password` pide la contraseña sin mostrarla.
+  Se copia entero, con sus `$`, y sin comillas en Railway.
+- **Limitación**: quien ya tenga la aplicación guardada en el navegador la abre sin contraseña y puede
+  quedarse en una versión antigua. Para actualizarla, abrir `https://dev.mibancal.app/robots.txt`,
+  escribir la contraseña y volver a la aplicación.
 
 **Catálogo de rutas** (`src/shared/seo/routeCatalog.ts`): única fuente de la clasificación
 (`public`, `private`, `devOnly`), del mapa del sitio y de los textos de título y descripción
@@ -456,6 +473,8 @@ con el catálogo y no tiene comentarios ni `{{`). En local, el smoke se reproduc
 | `SITE_ORIGIN`                | `https://dev.mibancal.app` | `https://www.mibancal.app`          | `curl -sI https://<servicio>.up.railway.app/plants?x=1` → 301 a `SITE_ORIGIN/plants?x=1`                                                                    |
 | `VITE_API_URL`               | origen del API, sin ruta   | origen del API, sin ruta            | Lo leen Caddy y el build. `curl -sI https://<dominio>/ \| grep -i content-security` contiene el origen en `connect-src`                                     |
 | `NO_CACHE`                   | ausente                    | `1`                                 | Evita que Railway reutilice un build anterior con un mapa antiguo. El registro de cada build muestra «sitemap.xml with N addresses»                         |
+| `DEV_USER`                   | usuario elegido            | ausente                             | Lo leen Caddy y el build. `curl -sI https://dev.mibancal.app/` → 401 con `WWW-Authenticate: Basic`                                                          |
+| `DEV_PASSWORD_HASH`          | hash bcrypt                | ausente                             | Lo leen Caddy y el build. `curl -sI -u <usuario> https://dev.mibancal.app/` pide la contraseña → 200                                                        |
 | `SITEMAP_KEEP_PUBLISHED_FOR` | ausente                    | ausente, salvo durante la excepción | El registro del build avisa de que «sitemap.xml is not new»                                                                                                 |
 
 Producción necesita además el dominio propio `www.mibancal.app` en el servicio de Railway

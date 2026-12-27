@@ -53,20 +53,23 @@ jobs:
       - name: Smoke script
         run: |
           cat > "$RUNNER_TEMP/smoke.sh" <<'SMOKE'
+          container_env=()
           run_smoke() {
             local smoke_env=$1 site_origin=$2 site_env=$3
+            shift 3
             local env_args=(-e PORT=8080 -e VITE_API_URL -e "SITE_ORIGIN=$site_origin")
             if [ -n "$site_env" ]; then
               env_args+=(-e "SITE_ENV=$site_env")
             fi
-            echo "::group::SITE_ENV=${site_env:-<ausente>} --env=$smoke_env"
+            env_args+=("${container_env[@]}")
+            echo "::group::SITE_ENV=${site_env:-<ausente>} --env=$smoke_env $*"
             docker run -d --name caddy -p 8080:8080 "${env_args[@]}" \
               -v "$PWD/Caddyfile:/Caddyfile:ro" -v "$PWD/dist:/app/dist:ro" \
               "$CADDY_IMAGE" caddy run --config /Caddyfile --adapter caddyfile
             curl --silent --fail --retry 20 --retry-all-errors --retry-delay 1 \
               http://localhost:8080/health > /dev/null
             BASE=http://localhost:8080 SITE_ORIGIN="$site_origin" \
-              npm run smoke:delivery -- --env="$smoke_env"
+              npm run smoke:delivery -- --env="$smoke_env" "$@"
             docker rm -f caddy > /dev/null
             echo "::endgroup::"
           }
@@ -80,6 +83,20 @@ jobs:
           run_smoke non-production https://dev.mibancal.app ''
           run_smoke non-production https://dev.mibancal.app Production
 
+      - name: Password smokes
+        env:
+          VITE_API_URL: https://api.example.test
+        run: |
+          . "$RUNNER_TEMP/smoke.sh"
+          container_env=(-e RAILWAY_ENVIRONMENT_NAME=dev)
+          run_smoke non-production https://dev.mibancal.app '' --closed
+          password=$(openssl rand -hex 16)
+          password_hash=$(docker run --rm "$CADDY_IMAGE" \
+            caddy hash-password --plaintext "$password")
+          container_env+=(-e DEV_USER=smoke -e "DEV_PASSWORD_HASH=$password_hash")
+          SMOKE_CREDENTIALS="smoke:$password" \
+            run_smoke non-production https://dev.mibancal.app ''
+
       - name: Build with the catalog stub
         run: |
           set -a
@@ -92,4 +109,10 @@ jobs:
           VITE_API_URL: https://api.example.test
         run: |
           . "$RUNNER_TEMP/smoke.sh"
+          run_smoke production https://www.mibancal.app production
+          container_env=(
+            -e RAILWAY_ENVIRONMENT_NAME=production
+            -e DEV_USER=smoke
+            -e 'DEV_PASSWORD_HASH=$2a$unused'
+          )
           run_smoke production https://www.mibancal.app production

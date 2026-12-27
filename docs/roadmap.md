@@ -34,13 +34,13 @@ GitHub y destino de observabilidad en producción.
 Cada bloque de texto se pega tal cual en una sesión limpia. El contrato del front es el de `develop`
 de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 
-| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                                          |
-| ----- | ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos                          |
-| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                               |
-| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                                               |
-| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c                        |
-| 5     | Contraseña en el entorno de dev | Ya                                         | Sin condiciones; las variables se crean en Railway antes de fusionar en `develop` |
+| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                         |
+| ----- | ------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos         |
+| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                              |
+| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                              |
+| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c       |
+| 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop` |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
@@ -143,42 +143,12 @@ SI NO CABE EN UNA SPEC: proponer dos, primero recibir y aceptar invitaciones, y 
 
 ### 5. Contraseña en el entorno de desarrollo
 
-Hoy cualquiera que tenga la dirección de dev puede entrar en el front.
-
-```text
-Protege con usuario y contraseña el front de los entornos que no son producción, con `basic_auth` en el `Caddyfile`. Parte de `develop` en una rama nueva. No hagas push ni abras la PR.
-
-## Contexto
-- El front se sirve con Caddy en Railway. `SITE_ENV=production` solo en producción; el `Caddyfile` ya tiene los matchers `@production` y `@nonProduction`.
-- Hoy cualquiera que tenga la URL de dev puede entrar. Ya se envía `X-Robots-Tag: noindex`, pero eso no impide el acceso.
-- Solo se protege el front. La API no se toca: usar Basic en ella podría chocar con su cabecera `Authorization`.
-
-## Comportamiento
-1. Con `SITE_ENV` distinto de `production` y las variables `DEV_USER` y `DEV_PASSWORD_HASH` definidas, toda petición sin credenciales correctas responde 401 con `WWW-Authenticate: Basic`.
-2. En producción nunca se pide contraseña, aunque esas variables existan, y Caddy arranca aunque falten.
-3. En local y en CI, sin esas variables, todo funciona como ahora.
-4. En un entorno desplegado que no es producción, si falta una de las dos variables, no debe quedar abierto sin avisar. Propón cómo distinguirlo de local y CI, y pregúntame antes de implementarlo.
-5. Quedan sin contraseña solo las rutas que lo necesiten: `/health` (comprobación de Railway) y, si hace falta para la PWA, `/manifest.webmanifest`, `/sw.js` y `/icons/*`. Justifica cada excepción.
-
-## Ten en cuenta
-- Un hash vacío puede impedir que Caddy arranque: compruébalo con las variables ausentes, vacías y correctas.
-- El hash bcrypt contiene `$`: comprueba que llega intacto a través de la variable de entorno.
-- Coloca `basic_auth` de forma que se ejecute antes que las redirecciones, los rewrites y `file_server`. El `Caddyfile` usa un bloque `route`, donde manda el orden escrito.
-- El 401 debe conservar las cabeceras de seguridad y no guardarse en caché.
-- El service worker: comprueba que instalar y actualizar la PWA sigue funcionando tras iniciar sesión. Quien ya tenga la app en caché podrá abrirla sin contraseña; documéntalo como limitación.
-- El login con Google y con GitHub, incluida la vuelta a `/auth/github/callback`, debe seguir funcionando.
-- Revisa si algún test, script o workflow llama a la URL de dev, porque empezaría a recibir 401.
-- No escribas en el repositorio ninguna contraseña ni hash reales.
-
-## Pruebas
-Sigue el patrón de los tests que ya existan para el `Caddyfile`. Cubre: producción sin contraseña, dev sin credenciales (401), con credenciales malas (401) y buenas (200), `/health` sin contraseña, y arranque sin las variables. Valida también la configuración con `caddy validate`.
-
-## Al terminar
-Ejecuta los checks del repositorio, actualiza la documentación y dame:
-- los pasos exactos para generar el hash con `caddy hash-password` y crear las dos variables en el entorno dev de Railway;
-- cómo comprobar en dev y en producción que ha quedado bien;
-- el comando para subir la rama.
-```
+- **Estado**: implementada, sin publicar.
+- **Antes de fusionar en `develop`**, el propietario crea `DEV_USER` y `DEV_PASSWORD_HASH` en el entorno
+  dev de Railway. Sin ellas, el build falla y sigue activa la versión anterior, sin contraseña.
+- **Después**, comprueba en el navegador los accesos con Google y GitHub y la instalación y
+  actualización de la aplicación.
+- Los pasos están en `docs/context.md` 8.5.
 
 ## Lo que ofrece el back y la app no usa (2026-12-25)
 

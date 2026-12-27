@@ -37,6 +37,12 @@
 	import content_policy Content-Security-Policy @production
 	header @nonProduction X-Robots-Tag "noindex, nofollow"
 
+	@protected {
+		not expression `"{$SITE_ENV}" == "production"`
+		expression `{env.RAILWAY_ENVIRONMENT_NAME} + {env.DEV_USER} + {env.DEV_PASSWORD_HASH} != ""`
+		not path /manifest.webmanifest /icons/*
+	}
+
 	@noindexRoute {
 		expression `"{$SITE_ENV}" == "production"`
 		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/journal|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
@@ -73,6 +79,9 @@
 		handle /health {
 			header Cache-Control no-store
 			respond 200
+		}
+		basic_auth @protected {
+			{$DEV_USER} {$DEV_PASSWORD_HASH}
 		}
 		handle @bareDomainServiceWorker {
 			rewrite * /bareDomainServiceWorker.js
