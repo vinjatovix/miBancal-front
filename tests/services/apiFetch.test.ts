@@ -100,8 +100,13 @@ describe('apiFetch', () => {
       undefined
     ],
     [
-      'returns undefined for 202 Accepted without attempting json parse',
-      { ok: true, status: 202, contentType: 'application/json; charset=utf-8' },
+      'returns data for 202 with json body',
+      { ok: true, status: 202, json: () => Promise.resolve({ id: '123' }) },
+      { id: '123' }
+    ],
+    [
+      'returns undefined for 202 without body',
+      { ok: true, status: 202, contentType: null },
       undefined
     ]
   ])('%s', async (_, mockConfig, expected) => {

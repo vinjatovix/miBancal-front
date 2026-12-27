@@ -87,7 +87,10 @@ describe('locationSharing.service', () => {
 
   it('sends the invited email in the body', async () => {
     const accepted = buildInvitationRequestAccepted();
-    const fetchMock = stubFetchOk(accepted);
+    const fetchMock = stubFetchSequence({
+      ...okResponse(accepted),
+      status: 202
+    });
 
     await expect(
       inviteToLocation('loc-1', { email: 'amiga@example.com' })

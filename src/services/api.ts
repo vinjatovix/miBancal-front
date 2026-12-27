@@ -135,7 +135,7 @@ function isPublicGetEndpoint(path: string, method?: string): boolean {
 }
 
 async function parseResponseBody<T>(response: Response): Promise<T> {
-  if (response.status === 204 || response.status === 202) {
+  if (response.status === 204) {
     return undefined as T;
   }
   if (response.headers.get('content-length') === '0') {
