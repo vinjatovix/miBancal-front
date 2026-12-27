@@ -2,6 +2,16 @@ import { registerMessages } from '../core/registry';
 
 export const seoMessages = {
   seo: {
+    record: {
+      title: '{name} · MiBancal',
+      plant: {
+        sowing: 'Siembra: {months}.',
+        harvest: 'Cosecha: {months}.',
+        calendar:
+          'Meses del hemisferio norte, con cuidados, plagas y asociaciones.',
+        care: 'Cuidados, plagas y asociaciones en el huerto.'
+      }
+    },
     routes: {
       home: {
         title: 'MiBancal',

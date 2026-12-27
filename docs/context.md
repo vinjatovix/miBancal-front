@@ -413,7 +413,8 @@ local y en CI no existen, así que no se pide. La API no se protege.
 (`seo.routes.*`). Un test lo compara con `createRoutes(true)`: una ruta nueva sin catalogar rompe
 CI. `npm run caddy:routes` reescribe las líneas `@appRoute` y `path_regexp noindexRoute` del
 `Caddyfile` a partir del catálogo; hay que ejecutarlo tras tocar el catálogo. `usePageMetadata` (montado en
-`MainLayout`) actualiza título y descripción; `NotFound` añade
+`MainLayout`) actualiza título y descripción según la ruta. En las fichas, `RecordMetadata` los cambia por
+los del registro cargado y declara su dirección principal. `NotFound` añade
 `<meta name="robots" content="noindex">`.
 
 **Dirección principal de las fichas** (`src/shared/seo/recordPaths.ts`): `plantPath`, `familyPath`,

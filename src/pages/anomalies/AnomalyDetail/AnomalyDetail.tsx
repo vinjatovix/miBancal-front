@@ -9,9 +9,10 @@ import { AuthContext } from '../../../shared/auth/authContextDef';
 import { anomalyKeys } from '../../../shared/reactQuery/anomalyKeys';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
 import { useAnomalyRoleScope } from '../../../shared/reactQuery/useAnomalyRoleScope';
-import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { RecordMetadata } from '../../../shared/seo/RecordMetadata';
 import { anomalyPath } from '../../../shared/seo/recordPaths';
 import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
+import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
 import { useAnomaly } from '../hooks/useAnomaly';
 import { useAnomalyForEdit } from '../hooks/useAnomalyForEdit';
 
@@ -84,13 +85,19 @@ export default function AnomalyDetail() {
     );
   }
 
-  const canonicalLink = <CanonicalLink path={anomalyPath(anomaly.slug)} />;
+  const metadata = (
+    <RecordMetadata
+      path={anomalyPath(anomaly.slug)}
+      name={capitalizeFirstLetter(anomaly.name)}
+      description={anomaly.description}
+    />
+  );
 
   if (isEditing) {
     if (!forEditQuery.data) {
       return (
         <>
-          {canonicalLink}
+          {metadata}
           {forEditQuery.isError ? (
             <ErrorResponse
               error={forEditQuery.error}
@@ -105,7 +112,7 @@ export default function AnomalyDetail() {
 
     return (
       <div className="anomaly-detail">
-        {canonicalLink}
+        {metadata}
         <SectionErrorBoundary section="anomaly.hero">
           <AnomalyDetailStickyHeader anomaly={anomaly} isEditing={true} />
         </SectionErrorBoundary>
@@ -126,7 +133,7 @@ export default function AnomalyDetail() {
 
   return (
     <div className="anomaly-detail">
-      {canonicalLink}
+      {metadata}
       <SectionErrorBoundary section="anomaly.hero">
         <AnomalyHero
           anomaly={anomaly}

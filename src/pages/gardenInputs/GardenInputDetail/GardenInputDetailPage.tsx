@@ -12,9 +12,10 @@ import { useReportedNavigate } from '../../../shared/observability/useReportedNa
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
 import { gardenInputKeys } from '../../../shared/reactQuery/gardenInputKeys';
 import { useGardenInputRoleScope } from '../../../shared/reactQuery/useGardenInputRoleScope';
-import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { RecordMetadata } from '../../../shared/seo/RecordMetadata';
 import { gardenInputPath } from '../../../shared/seo/recordPaths';
 import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
+import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
 import { useGardenInput } from '../hooks/useGardenInput';
 import { useGardenInputForEdit } from '../hooks/useGardenInputForEdit';
 import GardenInputDeleteDialog from './components/GardenInputDeleteDialog';
@@ -87,14 +88,18 @@ export default function GardenInputDetailPage() {
     return <Loader labelKey="gardenInput.detail.loading" />;
   }
 
-  const canonicalLink = (
-    <CanonicalLink path={gardenInputPath(gardenInput.slug)} />
+  const metadata = (
+    <RecordMetadata
+      path={gardenInputPath(gardenInput.slug)}
+      name={capitalizeFirstLetter(gardenInput.name)}
+      description={gardenInput.description}
+    />
   );
 
   if (isEditing) {
     return (
       <>
-        {canonicalLink}
+        {metadata}
         <GardenInputDetailEditView
           fallbackGardenInput={gardenInput}
           forEditQuery={forEditQuery}
@@ -119,7 +124,7 @@ export default function GardenInputDetailPage() {
 
   return (
     <article className="garden-input-detail">
-      {canonicalLink}
+      {metadata}
       <SectionErrorBoundary section="gardenInput.hero">
         <GardenInputHero
           gardenInput={gardenInput}

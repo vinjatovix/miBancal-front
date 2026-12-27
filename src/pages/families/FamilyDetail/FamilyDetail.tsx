@@ -8,9 +8,10 @@ import { NotFound } from '../../../shared/components/NotFound/NotFound';
 import { SectionErrorBoundary } from '../../../shared/components/SectionErrorBoundary/SectionErrorBoundary';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
 import { familyKeys } from '../../../shared/reactQuery/familyKeys';
-import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { RecordMetadata } from '../../../shared/seo/RecordMetadata';
 import { familyPath } from '../../../shared/seo/recordPaths';
 import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
+import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
 
 import { useFamily } from '../hooks/useFamily';
 import { useFamilyForEdit } from '../hooks/useFamilyForEdit';
@@ -77,13 +78,19 @@ export default function FamilyDetail() {
     );
   }
 
-  const canonicalLink = <CanonicalLink path={familyPath(family.slug)} />;
+  const metadata = (
+    <RecordMetadata
+      path={familyPath(family.slug)}
+      name={capitalizeFirstLetter(family.name)}
+      description={family.shortDescription}
+    />
+  );
 
   if (isEditing) {
     if (!familyForEditQuery.data) {
       return (
         <>
-          {canonicalLink}
+          {metadata}
           {familyForEditQuery.isError ? (
             <ErrorResponse
               error={familyForEditQuery.error}
@@ -98,7 +105,7 @@ export default function FamilyDetail() {
 
     return (
       <div className="family-detail">
-        {canonicalLink}
+        {metadata}
         <SectionErrorBoundary section="family.hero">
           <FamilyHero family={family} isEditing={true} />
         </SectionErrorBoundary>
@@ -130,7 +137,7 @@ export default function FamilyDetail() {
 
   return (
     <div className="family-detail">
-      {canonicalLink}
+      {metadata}
       <SectionErrorBoundary section="family.hero">
         <FamilyHero
           family={family}

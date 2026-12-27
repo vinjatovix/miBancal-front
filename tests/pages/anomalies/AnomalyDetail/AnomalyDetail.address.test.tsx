@@ -40,6 +40,8 @@ describe('AnomalyDetail address', () => {
     idPath: `/anomalies/${anomaly.id}`,
     primaryPath: '/anomalies/ara%C3%B1a%20roja',
     recordName: anomaly.name,
+    recordTitle: 'Pulgón verde · MiBancal',
+    recordDescription: 'Insecto chupador que debilita la planta.',
     notFoundTitle: 'Anomalía no encontrada',
     readRecord: vi.mocked(getAnomalyBySlug),
     readForEdit: vi.mocked(getAnomalyForEdit),
