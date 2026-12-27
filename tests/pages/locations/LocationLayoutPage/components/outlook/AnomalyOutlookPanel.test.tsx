@@ -34,7 +34,7 @@ function queryResult(state: Partial<OutlookQuery> = {}): OutlookQuery {
 
 function renderPanel(
   query: OutlookQuery,
-  initialRoute = '/locations/loc-1/layout?tab=plagas',
+  initialRoute = '/locations/loc-1/layout?tab=plagas&scope=all',
   panelProps: Partial<AnomalyOutlookPanelProps> = {}
 ) {
   return render(
@@ -369,9 +369,19 @@ describe('AnomalyOutlookPanel - my crops scope (US1)', () => {
     expect(queryCard(name) !== null).toBe(listed);
   });
 
+  it('starts with the threats to my crops', () => {
+    renderOutlook(THREATS_BY_BED, '');
+
+    expect(
+      screen.getByRole('button', { name: 'Mis cultivos' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(queryCard('Pulgón verde')).toBeInTheDocument();
+    expect(queryCard('Trips')).not.toBeInTheDocument();
+  });
+
   it('hides the threats to no crop after choosing my crops', async () => {
     const user = userEvent.setup();
-    renderOutlook(THREATS_BY_BED, '');
+    renderOutlook(THREATS_BY_BED, '&scope=all');
 
     await user.click(screen.getByRole('button', { name: 'Mis cultivos' }));
 
@@ -421,7 +431,7 @@ describe('AnomalyOutlookPanel - bed filter (US3)', () => {
   });
 
   it('keeps the regional threat but says it spares the chosen bed rather than every crop', () => {
-    renderOutlook(THREATS_BY_BED, `&bed=${SOUTH_BED.id}`);
+    renderOutlook(THREATS_BY_BED, `&scope=all&bed=${SOUTH_BED.id}`);
 
     expect(
       within(screen.getByRole('article', { name: 'Pulgón verde' })).getByText(
