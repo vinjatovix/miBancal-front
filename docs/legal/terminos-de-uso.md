@@ -1,6 +1,8 @@
 # Términos de Uso
 
-**Última actualización:** 18 de noviembre de 2026
+**Última actualización:** 28 de diciembre de 2026
+
+Vigentes desde el 28 de diciembre de 2026. Si ya tenías cuenta, se te aplican desde el 12 de enero de 2027.
 
 ## 1. Aceptación
 
@@ -27,8 +29,11 @@ enfermedades) y relaciones ecológicas entre especies (compañerismo de cultivo)
 - Debes facilitar un email real y mantener actualizados los datos de tu cuenta.
 - Eres responsable de la confidencialidad de tus credenciales (tu contraseña o el acceso a
   tu cuenta de Google o GitHub) y de toda actividad realizada desde tu cuenta.
-- Puedes solicitar la eliminación de tu cuenta en cualquier momento escribiendo a
-  [hola@mibancal.app](mailto:hola@mibancal.app).
+- Puedes borrar tu cuenta cuando quieras. Abre los ajustes, en «Configuración de la cuenta» del menú,
+  y pulsa «Borrar mi cuenta».
+- Si quieres una copia de tus datos, pulsa antes «Descargar mis datos», en la misma página.
+  Después de pedir el borrado ya no podrás descargarla.
+- Si no puedes entrar en tu cuenta, escríbenos a [hola@mibancal.app](mailto:hola@mibancal.app).
 
 ## 4. Uso aceptable
 
@@ -42,9 +47,12 @@ Al usar mibancal te comprometes a no:
 
 ## 5. Contenido y propiedad intelectual
 
-- El contenido generado por el usuario (por ejemplo, anotaciones sobre su jardín) sigue
-  siendo propiedad del usuario; al introducirlo, concede al titular una licencia no
-  exclusiva para almacenarlo y mostrárselo únicamente a él dentro del servicio.
+- Lo que escribes y registras en mibancal (por ejemplo, las notas sobre tu huerto) sigue siendo
+  tuyo.
+- Al guardarlo, nos das permiso solo para almacenarlo y mostrártelo dentro del servicio. Ese permiso no
+  es exclusivo: puedes usar tu contenido donde quieras.
+- Si compartes una ubicación, el permiso incluye mostrar su contenido a las personas con las que la
+  compartes. Ellas ven esa ubicación, lo que hay en ella y tus lotes de semillas.
 - Las imágenes de referencia de plantas proceden de bancos externos y se usan según su
   licencia, conforme se detalla en el [Aviso Legal](./aviso-legal.md).
 

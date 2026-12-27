@@ -74,7 +74,7 @@ describe('PrivacyNotice', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Proveedores que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas; no se ceden datos a terceros salvo obligación legal.'
+        'Proveedores que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas. Los mensajes que nos envías llegan a Gmail, y Google los trata por su cuenta. Puede hacerlo fuera de la UE. No cedemos datos a nadie más, salvo que una ley nos obligue.'
       )
     ).toBeInTheDocument();
   });

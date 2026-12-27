@@ -59,7 +59,7 @@ describe('legal and consent dictionary keys', () => {
     ['consent.privacy_notice.recipients_label', 'Destinatarios'],
     [
       'consent.privacy_notice.recipients_value',
-      'Proveedores que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas; no se ceden datos a terceros salvo obligación legal.'
+      'Proveedores que alojan el servicio en la UE y envían los emails desde EE. UU., con garantías adecuadas. Los mensajes que nos envías llegan a Gmail, y Google los trata por su cuenta. Puede hacerlo fuera de la UE. No cedemos datos a nadie más, salvo que una ley nos obligue.'
     ],
     ['consent.privacy_notice.rights_label', 'Derechos'],
     [
