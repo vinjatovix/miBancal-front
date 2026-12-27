@@ -12,13 +12,17 @@ import { PreconditionFailedError } from '../../../shared/errors/PreconditionFail
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
-import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { RecordMetadata } from '../../../shared/seo/RecordMetadata';
 import { plantPath } from '../../../shared/seo/recordPaths';
 import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
 
 import { useDeletePlant } from '../hooks/useDeletePlant';
 import { usePlant } from '../hooks/usePlant';
 import { usePlantForEdit } from '../hooks/usePlantForEdit';
+import {
+  plantMetadataDescription,
+  plantMetadataName
+} from '../utils/plantMetadata';
 import { readPlantSafety } from '../utils/plantSafety';
 import { useToast } from '../../../shared/toast/useToast';
 import { PlantDeleteConfirmModal } from '../components/PlantDeleteConfirmModal/PlantDeleteConfirmModal';
@@ -152,13 +156,19 @@ export default function PlantDetail() {
     );
   }
 
-  const canonicalLink = <CanonicalLink path={plantPath(plant)} />;
+  const metadata = (
+    <RecordMetadata
+      path={plantPath(plant)}
+      name={plantMetadataName(plant)}
+      description={plantMetadataDescription(plant)}
+    />
+  );
 
   if (isEditing) {
     if (!plantForEditQuery.data) {
       return (
         <>
-          {canonicalLink}
+          {metadata}
           {plantForEditQuery.isError ? (
             <ErrorResponse
               error={plantForEditQuery.error}
@@ -173,7 +183,7 @@ export default function PlantDetail() {
 
     return (
       <div className="plant-detail">
-        {canonicalLink}
+        {metadata}
         <SectionErrorBoundary section="plant.hero">
           <PlantDetailStickyHeader plant={plant} isEditing={true} />
         </SectionErrorBoundary>
@@ -202,7 +212,7 @@ export default function PlantDetail() {
 
   return (
     <div className="plant-detail">
-      {canonicalLink}
+      {metadata}
       <SectionErrorBoundary section="plant.hero">
         <PlantDetailStickyHeader
           plant={plant}

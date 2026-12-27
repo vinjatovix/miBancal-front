@@ -52,6 +52,9 @@ describe('PlantDetail address', () => {
     idPath: `/plants/${plant.id}`,
     primaryPath: '/plants/menta%20%C3%B1',
     recordName: plant.identity.name.primary,
+    recordTitle: 'Perejil (Petroselinum crispum) · MiBancal',
+    recordDescription:
+      'Perejil (Petroselinum crispum). Siembra: enero-septiembre. Cosecha: marzo-noviembre. Meses del hemisferio norte, con cuidados, plagas y asociaciones.',
     notFoundTitle: 'Planta no encontrada',
     readRecord: vi.mocked(getPlantById),
     readForEdit: vi.mocked(getPlantForEdit),
