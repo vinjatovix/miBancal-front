@@ -428,12 +428,14 @@ cambia el slug, la página navega a la dirección nueva con `replace`.
 
 **Mapa del sitio** (`scripts/sitemap/`): `sitemapPlugin` solo actúa si `SITE_ENV` es exactamente
 `production` durante el build. Lee sin sesión los cuatro listados públicos y emite `dist/sitemap.xml`
-con las 9 páginas fijas y la dirección principal de cada ficha. Sin ese valor no hace peticiones ni
-crea el archivo, y `/sitemap.xml` responde 404. Cada página se intenta 3 veces (red, `429` y `5xx`),
-con 30 s de espera máxima. El build falla, e indica el tipo y el motivo, en estos casos:
+con las 9 páginas fijas y la dirección principal de cada ficha. De cada ficha pide solo el slug. Las
+plantas se leen sin `sort`, porque el contrato no admite ordenarlas por slug y ya garantiza el orden por
+identificador. Sin ese valor no hace peticiones ni crea el archivo, y `/sitemap.xml` responde 404. Cada
+página se intenta 3 veces (red, `429` y `5xx`), con 30 s de espera máxima. El build falla, e indica el
+tipo y el motivo, en estos casos:
 
 - Un listado no se puede leer, no tiene fichas o su total no cuadra tras 3 lecturas.
-- Falta el slug de una familia, una anomalía o un insumo.
+- Falta el slug de una ficha de cualquiera de los cuatro tipos.
 - Un slug no se puede servir: contiene `/`, contiene un punto seguido de otro carácter, es `.` o es
   `new`. Hay que corregirlo en su ficha y publicar de nuevo.
 - Falta `VITE_API_URL`.

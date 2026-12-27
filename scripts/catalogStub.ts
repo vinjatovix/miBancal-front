@@ -9,20 +9,7 @@ function stubPlant(position: number) {
   const number = `${position}`.padStart(3, '0');
   return {
     id: `stub-plant-id-${number}`,
-    slug: `stub-plant-${number}`,
-    likesCount: 0,
-    identity: {
-      name: { primary: `Stub plant ${number}` },
-      scientificName: `Planta stub ${number}`,
-      family: 'Stub family'
-    },
-    traits: {
-      lifecycle: 'annual',
-      size: { height: { min: 10, max: 20 }, spread: { min: 10, max: 20 } },
-      spacingCm: { min: 10, max: 20 }
-    },
-    phenology: { flowering: { months: [5] }, harvest: { months: [7] } },
-    image: { url: 'https://example.test/plant.png' }
+    slug: `stub-plant-${number}`
   };
 }
 

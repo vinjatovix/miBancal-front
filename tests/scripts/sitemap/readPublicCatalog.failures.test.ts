@@ -154,7 +154,7 @@ describe('readPublicCatalog with records that cannot be listed', () => {
     });
   });
 
-  it.each([FAMILIES, ANOMALIES, GARDEN_INPUTS])(
+  it.each([PLANTS, FAMILIES, ANOMALIES, GARDEN_INPUTS])(
     'fails when a record of %s has no slug',
     async (path) => {
       const { result } = await readListing(path, () =>
@@ -167,6 +167,22 @@ describe('readPublicCatalog with records that cannot be listed', () => {
       });
     }
   );
+
+  it('names every record whose slug is missing, null or empty', async () => {
+    const { result } = await readListing(PLANTS, () =>
+      catalogPage([
+        { id: 'plant-7' },
+        { id: 'plant-8', slug: null },
+        { id: 'plant-9', slug: '' },
+        ...PLANT_PAGE
+      ])
+    );
+
+    expect(result).toMatchObject({
+      outcome: LISTING_OUTCOMES.failed,
+      reason: 'records without a slug: plant-7, plant-8, plant-9'
+    });
+  });
 
   it('names the slug that cannot be opened when another record has no slug', async () => {
     const { result } = await readListing(FAMILIES, () =>
