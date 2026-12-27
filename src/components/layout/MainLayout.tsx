@@ -6,6 +6,7 @@ import { t } from '../../i18n/core/t';
 import Icon from '../../shared/components/Icon/Icon';
 import { RouteCanonicalLink } from '../../shared/seo/RouteCanonicalLink';
 import { usePageMetadata } from '../../shared/seo/usePageMetadata';
+import { LegalChangeNoticeLoader } from '../legal/LegalChangeNotice/LegalChangeNoticeLoader';
 import AccountDropdown from './AccountDropdown/AccountDropdown';
 import AppBottomNav from './AppBottomNav/AppBottomNav';
 import AppNavRail from './AppNavRail/AppNavRail';
@@ -67,6 +68,8 @@ export default function MainLayout() {
           triggerRef={toggleButtonRef}
         />
       </header>
+
+      <LegalChangeNoticeLoader />
 
       <div className="app-body">
         <AppNavRail isExpanded={isRailExpanded} onToggle={toggleRail} />

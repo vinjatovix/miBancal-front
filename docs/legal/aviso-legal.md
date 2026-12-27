@@ -1,6 +1,6 @@
 # Aviso Legal
 
-**Última actualización:** 21 de diciembre de 2026
+**Última actualización:** 28 de diciembre de 2026
 
 mibancal es gratuito y no tiene ninguna actividad económica: no cobra a sus usuarios ni
 muestra publicidad. Aun así, por transparencia, se facilita la siguiente información sobre
@@ -19,15 +19,16 @@ sociedad mercantil; el titular responde a título personal como persona física.
 ## 2. Objeto
 
 mibancal es una aplicación web para la gestión de jardines y huertos, identificación de
-plantas y sus posibles anomalías, y gestión de relaciones ecológicas entre especies. El
-acceso y uso del servicio implica la aceptación de este Aviso Legal, de la [Política de
-Privacidad](./politica-privacidad.md) y de los [Términos de Uso](./terminos-de-uso.md).
+plantas y sus posibles anomalías, y gestión de relaciones ecológicas entre especies.
+
+Al crear tu cuenta aceptas los [Términos de Uso](./terminos-de-uso.md) y este Aviso Legal, y
+declaras haber leído la [Política de Privacidad](./politica-privacidad.md).
 
 ## 3. Condiciones de acceso y uso
 
-El acceso a mibancal es gratuito, salvo en lo relativo al coste de conexión a internet del
-usuario. El uso del servicio requiere el registro de una cuenta y la aceptación de los
-términos legales vigentes en cada momento.
+El acceso a mibancal es gratuito, salvo el coste de tu conexión a internet. Puedes consultar el
+catálogo sin cuenta. Para guardar tus huertos y usar las demás funciones, debes crear una cuenta y
+aceptar los Términos de Uso.
 
 ## 4. Propiedad intelectual
 

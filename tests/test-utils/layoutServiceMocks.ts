@@ -20,7 +20,7 @@ export function buildBedsServiceMock() {
     createBed: vi.fn(),
     deleteBed: vi.fn(),
     getBedForEdit: vi.fn(),
-    getBedList: vi.fn(),
+    getBedList: vi.fn().mockResolvedValue([]),
     updateBed: vi.fn()
   };
 }

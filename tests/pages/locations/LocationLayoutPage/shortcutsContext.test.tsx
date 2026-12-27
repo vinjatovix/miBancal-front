@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAnomalyOutlook } from '../../../../src/services/locations.service';
+import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import {
   MODE_NAMES,
   namedButton,
@@ -23,7 +24,10 @@ vi.mock('../../../../src/services/locations.service', async () => {
   return {
     ...mocks.buildLocationsServiceMock(),
     getAnomalyOutlook: vi.fn(),
-    getLocationForEdit: vi.fn()
+    getLocationForEdit: vi.fn(async (id: string) => ({
+      location: buildLocation({ id }),
+      etag: '"1"'
+    }))
   };
 });
 

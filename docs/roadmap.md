@@ -29,6 +29,157 @@ GitHub y destino de observabilidad en producción.
 - 12 → 10 · 13 → 10 · 14 → 4, 10 · 15 → 6, 10
 - Se recomienda cerrar 1 y 2 antes que las demás, para que ya se verifiquen con los gates.
 
+## Siguientes features, listas para lanzar (2026-12-26)
+
+Cada bloque de texto se pega tal cual en una sesión limpia. El contrato del front es el de `develop`
+de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
+
+| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                                          |
+| ----- | ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
+| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos                          |
+| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                               |
+| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                                               |
+| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c                        |
+| 5     | Contraseña en el entorno de dev | Ya                                         | Sin condiciones; las variables se crean en Railway antes de fusionar en `develop` |
+
+### Pendiente de la feature 091 (direcciones y mapa del sitio)
+
+- **Estado**: en `develop` (PR 190), sin publicar en producción.
+- **Antes de la release**, el propietario:
+  1. Abre en el navegador 10 fichas de cada tipo por su identificador, sin sesión y con sesión de
+     editor. La dirección cambia a la legible y no se pierde una edición abierta.
+  2. En el Railway de desarrollo pone un momento `SITE_ENV=production` con un catálogo inaccesible.
+     El build debe fallar y la web anterior debe seguir activa. Después restaura las variables. Si no
+     se cumple, la release espera.
+  3. Añade `NO_CACHE=1` al servicio de producción en Railway.
+- **Después de la release**, el propietario:
+  1. Comprueba la redirección de `mibancal.app`, `/health` y `/sw.js`.
+  2. Compara el mapa publicado con el catálogo y abre 10 direcciones de cada tipo.
+  3. Envía el mapa en Search Console.
+  4. Mira si «Redeploy» en Railway vuelve a leer el catálogo y lo anota en `docs/context.md`.
+- **Primera publicación**: `SITEMAP_KEEP_PUBLISHED_FOR` no sirve, porque el mapa publicado aún no tiene
+  fichas. El catálogo tiene que responder.
+- Los pasos exactos están en `docs/context.md` 8.5 y en `specs/091-seo-canonical-sitemap/quickstart.md`,
+  que solo existe en local.
+
+### 1. Textos legales al día
+
+Incluye la iteración 23 de este documento.
+
+```text
+/speckit-flow-frontend TEXTOS LEGALES AL DÍA. Incluye la «Iteración 23: Textos legales al día con los ajustes de la cuenta» de docs/roadmap.md, cuya Definition of Done se mantiene. Parte de develop.
+
+POR QUÉ: La política de privacidad es del 18 de noviembre de 2026 y no menciona tratamientos que ya están en producción.
+
+QUÉ, en docs/legal/politica-privacidad.md:
+- Grafana Labs como encargado: registros, métricas y trazas en la UE durante 14 días. Incluyen la IP completa y el identificador de usuario; el email, el nombre de usuario, las coordenadas y los tokens se ocultan.
+- Cloudflare R2 como encargado: copia diaria cifrada de la base de datos, en la UE, que se borra a los 30 días aproximadamente. Usar este texto: «Después de borrar tu cuenta, tus datos pueden permanecer en nuestras copias de seguridad cifradas durante unos 30 días como máximo. Solo las usamos para recuperar el servicio tras un fallo grave y después se borran automáticamente.»
+- Emails invitados a una ubicación, también de personas sin cuenta: se guardan 7 días desde la última invitación o hasta que se retire, y hasta unos 30 días más en las copias cifradas.
+- Kafka: algunos eventos internos contienen el nombre de usuario. Se conservan unos 14 días.
+- Previsión del tiempo: ya está activa, y el texto dice «cuando esté disponible». Explicar qué datos de ubicación envía el servidor a Open-Meteo.
+- Plazos concretos en el apartado 6, en lugar de «el tiempo necesario».
+- Datos que faltan en la tabla del apartado 2: cuaderno de cultivo, recordatorios, lotes de semillas y accesos compartidos.
+- Actualizar la fecha de los documentos que cambien.
+
+COMPROBAR, NO SUPONER: contrastar cada dato con ../agro-back (docs/spec/modules/auth.md, observability-pipeline.md, event-bus.md, location-sharing.md, weather y docs/adr/0009). Lo que no se pueda comprobar se pregunta. Las garantías de transferencia de cada proveedor las confirma el titular.
+
+CLOUDFLARE Y EL SITIO PÚBLICO: el 2026-12-26 el panel DNS mostraba www, mibancal.app, api, dev y dev-api en «DNS only», así que el tráfico web va directo a Railway y Cloudflare no trata esas IP. Volver a comprobarlo antes de publicar. El correo entrante del dominio sí pasa por Cloudflare (registros MX de Email Routing): valorar si hay que citarlo por los mensajes a hola@mibancal.app.
+
+A DECIDIR EN CLARIFY:
+- Cómo se avisa a los usuarios actuales, porque el apartado 10 promete avisar de los cambios relevantes.
+- Si el cambio de los Términos obliga a aceptarlos de nuevo. La versión vigente es TERMS_VERSION en agro-back (2026-12-01 en su .env_example) y tiene que coincidir con la del front.
+```
+
+**Antes de publicar**, el titular revisa el texto y confirma los acuerdos de datos con Grafana Labs y
+Cloudflare.
+
+### 2. Cierre de sesión y borrado de cuenta
+
+- **Estado**: hecha en la feature 092 (PR 192), en `develop`, sin publicar en producción.
+- **Antes de la release**, el propietario:
+  1. Valida con el servidor real el cierre de sesión, el cierre en todos los dispositivos, el cambio y
+     el restablecimiento de la contraseña y el borrado con cuentas de prueba.
+  2. Recorre las acciones nuevas con un lector de pantalla.
+  3. Confirma que `agro-back` 2.3.0 está en producción.
+- Los pasos exactos están en `specs/092-server-side-logout/quickstart.md`, que solo existe en local.
+
+### 3. Mapa del sitio más ligero
+
+La feature 092 ya hizo obligatorio el slug de la planta completa, en los tipos y en los datos de prueba.
+
+```text
+/speckit-flow-frontend MAPA DEL SITIO MÁS LIGERO. Parte de develop.
+
+POR QUÉ: El build de producción descarga las plantas completas para hacer el mapa del sitio, porque el contrato no declaraba el slug en fields[plants]. Ya lo declara. La lectura del catálogo pesa 8,9 MB.
+
+QUÉ: En scripts/sitemap, pedir solo el slug de las plantas (fields[plants]=slug) y quitar la excepción a la constitución por leerlas sin fields. El mapa resultante no cambia.
+
+FUERA DE ALCANCE: el slug de las familias y cualquier cambio visible para la persona usuaria.
+
+DEPENDENCIA: agro-back 2.3.0 en producción antes de publicar.
+```
+
+### 4. Compartir ubicaciones
+
+La Definition of Done está en «Roadmap del objetivo: Compartir ubicaciones», al final de este documento.
+
+```text
+/speckit-flow-frontend COMPARTIR UBICACIONES. Es el apartado «Roadmap del objetivo: Compartir ubicaciones» de docs/roadmap.md; su Definition of Done manda. Parte de develop.
+
+CONTEXTO: El back lo publicó en la 2.2.0. El correo de invitación enlaza a /invitations, que hoy da «página no encontrada».
+
+PRECISIONES DEL CONTRATO:
+- Aceptar o rechazar una invitación caducada, retirada, ya respondida o dirigida a otra cuenta da 404.
+- Aceptar puede dar 409: editorLimitReached (la invitación sigue pendiente) o concurrentModification (se puede repetir).
+- Rechazar no avisa a la persona dueña y su lista no cambia. La interfaz tampoco debe insinuarle que se rechazó.
+- Al retirar el acceso, la siguiente petición de quien editaba recibe 404: explicarlo y sacarlo de esa ubicación.
+- Quien edita no ve aún los avisos de plagas, los recordatorios ni el cuaderno de la ubicación compartida. No ofrecerlos ni mostrarlos como vacíos.
+- /invitations sin sesión lleva al acceso y después vuelve a la página.
+
+A DECIDIR EN CLARIFY: el back pide no anunciarlo hasta sus iteraciones 94b y 94c. Decidir si la opción de invitar queda visible, oculta o se publica solo la página /invitations.
+
+SI NO CABE EN UNA SPEC: proponer dos, primero recibir y aceptar invitaciones, y después gestionar editores.
+```
+
+### 5. Contraseña en el entorno de desarrollo
+
+Hoy cualquiera que tenga la dirección de dev puede entrar en el front.
+
+```text
+Protege con usuario y contraseña el front de los entornos que no son producción, con `basic_auth` en el `Caddyfile`. Parte de `develop` en una rama nueva. No hagas push ni abras la PR.
+
+## Contexto
+- El front se sirve con Caddy en Railway. `SITE_ENV=production` solo en producción; el `Caddyfile` ya tiene los matchers `@production` y `@nonProduction`.
+- Hoy cualquiera que tenga la URL de dev puede entrar. Ya se envía `X-Robots-Tag: noindex`, pero eso no impide el acceso.
+- Solo se protege el front. La API no se toca: usar Basic en ella podría chocar con su cabecera `Authorization`.
+
+## Comportamiento
+1. Con `SITE_ENV` distinto de `production` y las variables `DEV_USER` y `DEV_PASSWORD_HASH` definidas, toda petición sin credenciales correctas responde 401 con `WWW-Authenticate: Basic`.
+2. En producción nunca se pide contraseña, aunque esas variables existan, y Caddy arranca aunque falten.
+3. En local y en CI, sin esas variables, todo funciona como ahora.
+4. En un entorno desplegado que no es producción, si falta una de las dos variables, no debe quedar abierto sin avisar. Propón cómo distinguirlo de local y CI, y pregúntame antes de implementarlo.
+5. Quedan sin contraseña solo las rutas que lo necesiten: `/health` (comprobación de Railway) y, si hace falta para la PWA, `/manifest.webmanifest`, `/sw.js` y `/icons/*`. Justifica cada excepción.
+
+## Ten en cuenta
+- Un hash vacío puede impedir que Caddy arranque: compruébalo con las variables ausentes, vacías y correctas.
+- El hash bcrypt contiene `$`: comprueba que llega intacto a través de la variable de entorno.
+- Coloca `basic_auth` de forma que se ejecute antes que las redirecciones, los rewrites y `file_server`. El `Caddyfile` usa un bloque `route`, donde manda el orden escrito.
+- El 401 debe conservar las cabeceras de seguridad y no guardarse en caché.
+- El service worker: comprueba que instalar y actualizar la PWA sigue funcionando tras iniciar sesión. Quien ya tenga la app en caché podrá abrirla sin contraseña; documéntalo como limitación.
+- El login con Google y con GitHub, incluida la vuelta a `/auth/github/callback`, debe seguir funcionando.
+- Revisa si algún test, script o workflow llama a la URL de dev, porque empezaría a recibir 401.
+- No escribas en el repositorio ninguna contraseña ni hash reales.
+
+## Pruebas
+Sigue el patrón de los tests que ya existan para el `Caddyfile`. Cubre: producción sin contraseña, dev sin credenciales (401), con credenciales malas (401) y buenas (200), `/health` sin contraseña, y arranque sin las variables. Valida también la configuración con `caddy validate`.
+
+## Al terminar
+Ejecuta los checks del repositorio, actualiza la documentación y dame:
+- los pasos exactos para generar el hash con `caddy hash-password` y crear las dos variables en el entorno dev de Railway;
+- cómo comprobar en dev y en producción que ha quedado bien;
+- el comando para subir la rama.
+```
+
 ## Lo que ofrece el back y la app no usa (2026-12-25)
 
 Comparación entre el contrato de `agro-back` (`develop`, `5f6e6958`) y lo que `src/` usa de verdad.
@@ -44,7 +195,7 @@ feature; el detalle está en cada iteración.
 | 5     | Tratamientos, avisos y plantas afectadas | Publicado en la 2.1.0          | Avisos de plagas, iteraciones 5, 7 y 8                 |
 | 6     | Rotación                                 | Publicado en la 2.1.0          | Diseñador de bancales, 6b y 6c                         |
 | 7     | Historial de trasplantes de un cultivo   | Publicado en la 2.1.0          | Vida de cada cultivo, iteración 4                      |
-| 8     | Compartir ubicaciones                    | En `develop`, sale en la 2.2.0 | Compartir ubicaciones                                  |
+| 8     | Compartir ubicaciones                    | Publicado en la 2.2.0          | Compartir ubicaciones                                  |
 
 El orden es una propuesta, pendiente de decidir.
 
@@ -131,6 +282,14 @@ deslizadores no tienen componente: hay que crearlo antes. `pages/dev/` queda fue
   un test antes de arreglarlo.
 - **Contador de «me gusta» (sin reproducir)**: el servidor lo actualiza unos segundos después, pero
   `useTogglePlantLike` lo vuelve a pedir enseguida. Podría verse 12, 13 y otra vez 12.
+- **Diálogo de borrar o exportar una planta (sin reproducir, desde la feature 091)**: si se abre
+  mientras se actualiza una ficha abierta por identificador, el cambio de dirección lo cierra. No se
+  pierde nada escrito. Visto leyendo el código.
+- **Slug sin codificar al llamar al API**: los servicios de plantas, anomalías e insumos ponen el slug
+  en la ruta sin `encodeURIComponent`. Una ficha con `?`, `#` o `%` en el slug no abriría. Hoy no hay
+  ninguna. La feature 091 lo corrige solo en las familias.
+- **Mensaje en castellano dentro del código**: `AuthContext.tsx` lanza «Token de sesión no válido». Los
+  mensajes de error van en inglés; si ese texto llega a la pantalla, debe pasar por el diccionario.
 
 ## Estado a 2026-11-17
 
@@ -160,7 +319,7 @@ Revisado contra el código real, los tests de contrato y las 55 especificaciones
 | 20  | Fotografías adaptadas al tema oscuro       | Pendiente | Descartada de la spec 039. Sin atenuación de fotos en oscuro.                                                                                                                                                                          |
 | 21  | Estructura de títulos y regiones de página | Parcial   | `h1` único por página y landmarks declarados auditados en spec 039; pendiente test global estricto de jerarquía.                                                                                                                       |
 | 22  | Cumplimiento legal y acceso a documentos   | Pendiente | Borradores en `docs/legal/`; pendiente aceptación de términos, primera capa informativa, cláusula SSO y rutas públicas `/legal`, `/privacidad`, `/terminos`.                                                                           |
-| 23  | Textos legales al día con los ajustes      | Pendiente | Los Términos (§3) y la Privacidad (§7) piden escribir un correo para borrar la cuenta u obtener los datos; ya hay botones en `/settings`.                                                                                              |
+| 23  | Textos legales al día con los ajustes      | Hecha     | Implementada y pendiente de publicar. Pasos en `docs/context.md` 8.6.                                                                                                                                                                  |
 
 Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, calidad estática, accesibilidad, autenticación, administración, insumos, anomalías, PWA, ubicaciones y el diseñador interactivo de bancales.
 
@@ -840,6 +999,7 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
 
 ## Iteración 23: Textos legales al día con los ajustes de la cuenta
 
+- **Cómo se lanza**: con el texto «Textos legales al día» de «Siguientes features, listas para lanzar».
 - **Origen**: los Términos de Uso (apartado 3) dicen «Puedes solicitar la eliminación de tu cuenta
   en cualquier momento escribiendo a hola@mibancal.app». Ya no hace falta escribir: los ajustes de
   la cuenta (`/settings`) tienen los botones «Borrar mi cuenta» y «Descargar mis datos».
@@ -854,6 +1014,12 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   - Los nombres de los botones coinciden con los que muestra la app.
   - Se actualiza la fecha de «Última actualización» de los documentos modificados.
 - **Dependencias**: ninguna.
+- **Resultado**: implementada y pendiente de publicar. Además de lo anterior, la política describe todos
+  los datos, proveedores y plazos actuales, y un aviso en la aplicación informa del cambio.
+- **Tarea futura, retirar el aviso**: cuando las cuentas anteriores al cambio lo hayan cerrado, quitar
+  `src/components/legal/LegalChangeNotice/`, `src/i18n/messages/legalChange.ts`, sus tests y su montaje
+  en `MainLayout`, y sacar ese texto de `check:readability`. Un aviso posterior
+  debe usar otra clave de `localStorage`: con la misma, no lo vería quien cerró este.
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
@@ -2283,8 +2449,8 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 # Roadmap del objetivo: Compartir ubicaciones
 
-> **Estado a 2026-12-25**: nada hecho. El back lo tiene en `develop` (iteración 94) y sale en la
-> 2.2.0. Será una spec propia.
+> **Estado a 2026-12-26**: nada hecho. El back lo publicó en la 2.2.0 (iteración 94). El texto para
+> lanzarla está en «Siguientes features, listas para lanzar».
 
 - **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
 - **Definition of Done**:

@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, vi } from 'vitest';
 
 import '../src/i18n/messages/consent';
 import '../src/i18n/messages/features';
+import { assertNoConsoleNoise, guardConsole } from './test-utils/consoleGuard';
 import {
   assertNoBlockedRequests,
   blockNetwork
@@ -12,11 +13,18 @@ import {
 configure({ asyncUtilTimeout: 5_000 });
 
 blockNetwork();
+guardConsole();
 
 afterEach(() => {
   cleanup();
-  assertNoBlockedRequests();
+  try {
+    assertNoBlockedRequests();
+  } finally {
+    assertNoConsoleNoise();
+  }
 });
+
+afterAll(assertNoConsoleNoise);
 
 if (typeof window !== 'undefined') {
   window.scrollTo = vi.fn();

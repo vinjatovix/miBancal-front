@@ -52,7 +52,7 @@ describe('useLayoutTouchGestures', () => {
   });
 
   afterEach(() => {
-    vi.runOnlyPendingTimers();
+    act(() => vi.runOnlyPendingTimers());
     vi.useRealTimers();
   });
 

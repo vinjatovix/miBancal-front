@@ -77,7 +77,7 @@ describe('usePlantSearch', () => {
     });
     expect(mockedSearchPlants).toHaveBeenCalledExactlyOnceWith('toma', 5);
 
-    await vi.runAllTimersAsync();
+    await act(() => vi.runAllTimersAsync());
 
     expect(result.current.data).toEqual(listPlantsResponse);
   });

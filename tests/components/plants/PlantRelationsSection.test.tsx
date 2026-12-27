@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PlantRelationsSection from '../../../src/components/plants/PlantRelationsSection/PlantRelationsSection';
 import { usePlantRelations } from '../../../src/pages/plants/hooks/usePlantRelations';
 import { clearStoredToken } from '../../../src/shared/auth/session';
@@ -10,6 +10,10 @@ import {
 } from '../../fixtures/plantRelations/buildPlantRelation';
 import { createTestJwt } from '../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
+import {
+  getUnexpectedErrorReports,
+  silenceConsoleError
+} from '../../test-utils/unexpectedErrorReports';
 
 vi.mock('../../../src/pages/plants/hooks/usePlantRelations', () => ({
   usePlantRelations: vi.fn()
@@ -25,6 +29,10 @@ describe('PlantRelationsSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearStoredToken();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('renders loading indicator while query is pending', () => {
@@ -119,6 +127,7 @@ describe('PlantRelationsSection', () => {
   });
 
   it('isolates rendering failures hermetically inside SectionErrorBoundary', () => {
+    const errorSpy = silenceConsoleError();
     mockedUsePlantRelations.mockImplementation(() => {
       throw new Error('Explosion');
     });
@@ -132,6 +141,9 @@ describe('PlantRelationsSection', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'No se ha podido mostrar esta sección.'
     );
+    expect(getUnexpectedErrorReports(errorSpy)).toEqual([
+      expect.objectContaining({ kind: 'render', section: 'plant.relations' })
+    ]);
   });
 
   it('renders add relation button and card actions when user is admin', () => {

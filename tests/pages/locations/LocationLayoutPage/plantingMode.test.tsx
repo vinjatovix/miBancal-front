@@ -13,6 +13,7 @@ import { getPlantsByIds } from '../../../../src/services/plants.service';
 import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import type { CropGrowthStatus } from '../../../../src/types/PlantInstance/PlantInstance';
+import { buildBed } from '../../../fixtures/beds/buildBed';
 import {
   buildLayoutCrop,
   buildLocationLayout,
@@ -38,7 +39,10 @@ vi.mock('../../../../src/services/locations.service', () => ({
 vi.mock('../../../../src/services/beds.service', () => ({
   createBed: vi.fn(),
   deleteBed: vi.fn(),
-  getBedForEdit: vi.fn(),
+  getBedForEdit: vi.fn(async (id: string) => ({
+    bed: buildBed({ id }),
+    etag: '"1"'
+  })),
   getBedList: vi.fn(),
   updateBed: vi.fn()
 }));

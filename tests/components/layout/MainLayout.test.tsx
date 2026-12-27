@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MainLayout from '../../../src/components/layout/MainLayout';
 import { t } from '../../../src/i18n/core/t';
 import { AuthProvider } from '../../../src/shared/auth/AuthContext';
+import { setStoredToken } from '../../../src/shared/auth/session';
 import { ThemeProvider } from '../../../src/shared/theme';
+import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 
 const mockScrollRestoration = vi.fn();
 
@@ -56,6 +58,7 @@ function renderMainLayout(initialPath = '/') {
 
 describe('MainLayout', () => {
   beforeEach(() => {
+    localStorage.clear();
     mockScrollRestoration.mockClear();
   });
 
@@ -169,6 +172,17 @@ describe('MainLayout', () => {
     });
     expect(themeToggle).toBeInTheDocument();
     expect(themeToggle).toHaveClass('theme-toggle');
+  });
+
+  it('shows the legal change notice to a person with a session', async () => {
+    setStoredToken(VALID_TEST_TOKEN);
+    renderMainLayout();
+
+    expect(
+      await screen.findByRole('complementary', {
+        name: 'Cambios en los textos legales'
+      })
+    ).toBeInTheDocument();
   });
 
   it('applies the title of the mounted route', () => {

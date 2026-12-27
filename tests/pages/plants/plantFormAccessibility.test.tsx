@@ -28,7 +28,7 @@ vi.mock('../../../src/services/families.service', () => ({
 }));
 
 vi.mock('../../../src/services/anomalies.service', () => ({
-  getAnomalyCatalogSummaries: vi.fn(),
+  getAnomalyCatalogSummaries: vi.fn().mockResolvedValue([]),
   getAnomalySummariesBySlugs: vi.fn()
 }));
 

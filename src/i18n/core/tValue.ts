@@ -13,6 +13,7 @@ export type ValueGroup =
   | 'gardenInput.dosageMethodValues'
   | 'gardenInput.statusValues'
   | 'plant.calendar.seasonValues'
+  | 'plant.quick_facts.wateringFrequencyValues'
   | 'plant.safety.flagValues'
   | 'plant.statusValues'
   | 'plant.filters.booleanValues'

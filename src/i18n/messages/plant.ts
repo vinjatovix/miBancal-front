@@ -357,6 +357,14 @@ export const plantMessages = {
       light_hours: 'Horas de luz',
       light_hours_value: '{hours} h o más al día',
       watering: 'Riego',
+      wateringFrequencyValues: {
+        daily: 'Diario',
+        weekly: 'Semanal',
+        biweekly: 'Cada dos semanas',
+        monthly: 'Mensual',
+        regular: 'Regular',
+        none: 'No necesita'
+      },
       watering_conditions: 'Condiciones de riego',
       height: 'Altura',
       spread: 'Ancho',
