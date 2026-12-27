@@ -84,7 +84,9 @@
   cursor: pointer;
 }
 
-.plant-placement-palette__source-option:hover {
+.plant-placement-palette__source-option:not(
+    .plant-placement-palette__source-option--active
+  ):hover {
   color: var(--color-fg);
 }
 
