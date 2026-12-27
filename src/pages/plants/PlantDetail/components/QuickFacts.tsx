@@ -9,6 +9,8 @@ interface Props {
 }
 
 export default function QuickFacts({ plant }: Props) {
+  const wateringFrequency = plant.knowledge.watering?.frequency;
+
   return (
     <BodySection title={t('plant.quick_facts.title')} icon="bolt">
       <InfoRow
@@ -37,7 +39,10 @@ export default function QuickFacts({ plant }: Props) {
       <InfoRow
         icon="water_drop"
         label={t('plant.quick_facts.watering')}
-        value={plant.knowledge.watering?.frequency}
+        value={
+          wateringFrequency &&
+          tValue('plant.quick_facts.wateringFrequencyValues', wateringFrequency)
+        }
       />
 
       <InfoRow
