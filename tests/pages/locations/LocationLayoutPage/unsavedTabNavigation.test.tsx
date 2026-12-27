@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -24,6 +25,7 @@ import { ThemeProvider } from '../../../../src/shared/theme';
 import { ToastProvider } from '../../../../src/shared/toast/ToastContext';
 import { toastStore } from '../../../../src/shared/toast/toastStore';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildAnomalyOutlook } from '../../../fixtures/locations/buildAnomalyOutlook';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import {
@@ -53,7 +55,10 @@ vi.mock('../../../../src/services/locations.service', () => ({
 vi.mock('../../../../src/services/beds.service', () => ({
   createBed: vi.fn(),
   deleteBed: vi.fn(),
-  getBedForEdit: vi.fn(),
+  getBedForEdit: vi.fn(async (id: string) => ({
+    bed: buildBed({ id }),
+    etag: '"1"'
+  })),
   getBedList: vi.fn().mockResolvedValue([]),
   updateBed: vi.fn()
 }));
@@ -348,11 +353,11 @@ describe('Location layout - unsaved changes on tab navigation', () => {
     const { router, user } = renderLocationRouter();
     const savedTransform = await rotateBedInPositionMode(user);
 
-    await router.navigate('/plants');
+    await act(() => router.navigate('/plants'));
     await confirmDiscard(user);
     expect(await screen.findByText('PLANTS')).toBeInTheDocument();
 
-    await router.navigate(ROUTE);
+    await act(() => router.navigate(ROUTE));
 
     await screen.findByRole('button', { name: BED_NAME });
     expect(bedShapeTransform()).toBe(savedTransform);
@@ -415,7 +420,9 @@ describe('Location layout - unsaved changes on tab navigation', () => {
     const { router, user } = renderLocationRouter(['/plants', ROUTE]);
     await rotateBedInPositionMode(user);
 
-    void router.navigate(-1);
+    await act(async () => {
+      void router.navigate(-1);
+    });
 
     expect(await findDiscardButton()).toBeInTheDocument();
     expect(discardDialogs()).toHaveLength(1);
@@ -425,11 +432,13 @@ describe('Location layout - unsaved changes on tab navigation', () => {
     const { router, user } = renderLocationRouter(['/plants', ROUTE]);
     const savedTransform = await rotateBedInPositionMode(user);
 
-    void router.navigate(-1);
+    await act(async () => {
+      void router.navigate(-1);
+    });
     await confirmDiscard(user);
     expect(await screen.findByText('PLANTS')).toBeInTheDocument();
 
-    await router.navigate(ROUTE);
+    await act(() => router.navigate(ROUTE));
 
     await screen.findByRole('button', { name: BED_NAME });
     expect(bedShapeTransform()).toBe(savedTransform);

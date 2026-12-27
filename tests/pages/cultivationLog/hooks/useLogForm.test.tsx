@@ -303,7 +303,7 @@ describe('useLogForm', () => {
     const written = result.current.values;
 
     await act(() => result.current.submit());
-    toastStore.clearToasts();
+    act(() => toastStore.clearToasts());
     await act(() => result.current.submit());
 
     const [first, second] = sentIds();

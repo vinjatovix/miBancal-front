@@ -1,5 +1,5 @@
 import { QueryClient, type InfiniteData } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useReminderMutations } from '../../../../src/pages/reminders/hooks/useReminderMutations';
@@ -142,7 +142,7 @@ describe('useReminderMutations update', () => {
         })
       )
     ).rejects.toThrow('conflict');
-    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));
+    expect(mockedUpdate).toHaveBeenCalledTimes(1);
   });
 
   it.each([

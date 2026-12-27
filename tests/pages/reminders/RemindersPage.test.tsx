@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../../src/shared/errors/ApiError';
@@ -558,7 +558,7 @@ describe('RemindersPage', () => {
     expect(group).toHaveAttribute('aria-busy', 'true');
     expect(completeButton).toBeDisabled();
 
-    resolveMutation();
+    await act(async () => resolveMutation());
   });
 
   it('shows friendly error toast on 409 conflict', async () => {

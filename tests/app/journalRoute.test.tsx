@@ -21,8 +21,7 @@ import { createTestQueryClient } from '../test-utils/createTestQueryClient';
 import {
   errorResponse,
   okResponse,
-  stubFetchByRequest,
-  stubFetchOk
+  stubFetchByRequest
 } from '../test-utils/stubFetch';
 import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
@@ -30,6 +29,12 @@ const EMPTY_PAGE = {
   data: [],
   pagination: { page: 1, limit: 50, totalPages: 0, totalItems: 0 }
 };
+
+function serveEmptyGarden() {
+  stubFetchByRequest((url) =>
+    okResponse(url.includes('/api/v1/beds') ? [] : EMPTY_PAGE)
+  );
+}
 
 function serveGardenAndExpireOnSave() {
   stubFetchByRequest((url, init) => {
@@ -65,7 +70,7 @@ function locationFrom(state: unknown) {
 beforeEach(() => {
   sessionStorage.clear();
   clearStoredToken();
-  stubFetchOk(EMPTY_PAGE);
+  serveEmptyGarden();
 });
 
 afterEach(() => {
