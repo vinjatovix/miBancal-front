@@ -319,7 +319,7 @@ Revisado contra el código real, los tests de contrato y las 55 especificaciones
 | 20  | Fotografías adaptadas al tema oscuro       | Pendiente | Descartada de la spec 039. Sin atenuación de fotos en oscuro.                                                                                                                                                                          |
 | 21  | Estructura de títulos y regiones de página | Parcial   | `h1` único por página y landmarks declarados auditados en spec 039; pendiente test global estricto de jerarquía.                                                                                                                       |
 | 22  | Cumplimiento legal y acceso a documentos   | Pendiente | Borradores en `docs/legal/`; pendiente aceptación de términos, primera capa informativa, cláusula SSO y rutas públicas `/legal`, `/privacidad`, `/terminos`.                                                                           |
-| 23  | Textos legales al día con los ajustes      | Pendiente | Los Términos (§3) y la Privacidad (§7) piden escribir un correo para borrar la cuenta u obtener los datos; ya hay botones en `/settings`.                                                                                              |
+| 23  | Textos legales al día con los ajustes      | Hecha     | Implementada y pendiente de publicar. Pasos en `docs/context.md` 8.6.                                                                                                                                                                  |
 
 Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, calidad estática, accesibilidad, autenticación, administración, insumos, anomalías, PWA, ubicaciones y el diseñador interactivo de bancales.
 
@@ -1014,6 +1014,12 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   - Los nombres de los botones coinciden con los que muestra la app.
   - Se actualiza la fecha de «Última actualización» de los documentos modificados.
 - **Dependencias**: ninguna.
+- **Resultado**: implementada y pendiente de publicar. Además de lo anterior, la política describe todos
+  los datos, proveedores y plazos actuales, y un aviso en la aplicación informa del cambio.
+- **Tarea futura, retirar el aviso**: cuando las cuentas anteriores al cambio lo hayan cerrado, quitar
+  `src/components/legal/LegalChangeNotice/`, `src/i18n/messages/legalChange.ts`, sus tests y su montaje
+  en `MainLayout`, y sacar ese texto de `check:readability`. Un aviso posterior
+  debe usar otra clave de `localStorage`: con la misma, no lo vería quien cerró este.
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
