@@ -54,14 +54,29 @@ describe('QuickFacts', () => {
     }
   );
 
-  it.each(['weekly', 'cada 3 días'])(
-    'shows the watering frequency "%s" as received',
-    (frequency) => {
-      render(<QuickFacts plant={buildPlantWithWatering({ frequency })} />);
+  it.each([
+    ['daily', 'Diario'],
+    ['weekly', 'Semanal'],
+    ['biweekly', 'Cada dos semanas'],
+    ['monthly', 'Mensual'],
+    ['regular', 'Regular'],
+    ['none', 'No necesita']
+  ])('labels the %s watering frequency as "%s"', (frequency, label) => {
+    render(<QuickFacts plant={buildPlantWithWatering({ frequency })} />);
 
-      expect(screen.getByText(frequency)).toBeInTheDocument();
-    }
-  );
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(reportMissingTranslation).not.toHaveBeenCalled();
+  });
+
+  it('shows an unlisted watering frequency as received', () => {
+    render(
+      <QuickFacts
+        plant={buildPlantWithWatering({ frequency: 'cada 3 días' })}
+      />
+    );
+
+    expect(screen.getByText('cada 3 días')).toBeInTheDocument();
+  });
 
   it('shows and reports an unknown light type', () => {
     render(<QuickFacts plant={buildPlantWithLight({ type: 'full_shade' })} />);
