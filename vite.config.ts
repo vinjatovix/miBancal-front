@@ -115,7 +115,8 @@ export default defineVitestConfig(({ mode }) => {
       setupFiles: './tests/setup.ts',
       testTimeout: 20_000,
       env: {
-        VITE_API_URL: 'http://api.test'
+        VITE_API_URL: 'http://api.test',
+        VITE_LEGAL_NOTICE_UNTIL: '9999-12-31'
       },
       coverage: {
         provider: 'v8',

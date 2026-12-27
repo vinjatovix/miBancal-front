@@ -984,12 +984,13 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   - Los nombres de los botones coinciden con los que muestra la app.
   - Se actualiza la fecha de «Última actualización» de los documentos modificados.
 - **Dependencias**: ninguna.
-- **Resultado**: implementada y pendiente de publicar. Además de lo anterior, la política describe todos
+- **Resultado**: publicada en la 1.4.0. Además de lo anterior, la política describe todos
   los datos, proveedores y plazos actuales, y un aviso en la aplicación informa del cambio.
-- **Tarea futura, retirar el aviso**: cuando las cuentas anteriores al cambio lo hayan cerrado, quitar
-  `src/components/legal/LegalChangeNotice/`, `src/i18n/messages/legalChange.ts`, sus tests y su montaje
-  en `MainLayout`, y sacar ese texto de `check:readability`. Un aviso posterior
-  debe usar otra clave de `localStorage`: con la misma, no lo vería quien cerró este.
+- **Aviso con fecha de fin**: implementado, pendiente de publicar. `VITE_LEGAL_NOTICE_UNTIL` guarda el
+  último día del aviso, y el cierre se recuerda por versión de los términos. Vale para cualquier cambio
+  futuro; los pasos están en `docs/context.md` 8.6. Este aviso acaba el 12 de febrero de 2027.
+- **Tarea futura, no avisar a las cuentas nuevas**: hoy también ven el aviso. La sesión no trae la fecha
+  de alta, así que haría falta que `agro-back` la añadiera.
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 

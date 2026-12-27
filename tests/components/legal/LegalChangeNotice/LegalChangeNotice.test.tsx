@@ -58,6 +58,17 @@ describe('LegalChangeNotice', () => {
     expect(screen.getByRole('complementary', NOTICE)).toBeInTheDocument();
   });
 
+  it('appears again when the terms have a newer version', async () => {
+    localStorage.setItem(
+      `agro_legal_change_notice_2026-12-01_${FIRST_ACCOUNT}`,
+      'closed'
+    );
+
+    renderNotice();
+
+    expect(screen.getByRole('complementary', NOTICE)).toBeInTheDocument();
+  });
+
   it('moves the focus to the main content when it is closed', async () => {
     render(
       <MemoryRouter>
