@@ -3,7 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 
 import type { BedEnvironment } from '../../../../types/Bed/Bed';
 
-export type OutlookScope = 'all' | 'crops';
+export const OUTLOOK_SCOPES = {
+  all: 'all',
+  crops: 'crops'
+} as const;
+
+export type OutlookScope = (typeof OUTLOOK_SCOPES)[keyof typeof OUTLOOK_SCOPES];
 
 export interface OutlookFilterOption {
   readonly id: string;
@@ -36,7 +41,9 @@ export function useOutlookFilters(
   const [searchParams, setSearchParams] = useSearchParams();
 
   const scope: OutlookScope =
-    searchParams.get('scope') === 'crops' ? 'crops' : 'all';
+    searchParams.get('scope') === OUTLOOK_SCOPES.all
+      ? OUTLOOK_SCOPES.all
+      : OUTLOOK_SCOPES.crops;
 
   const rawBedId = searchParams.get('bed')?.trim() || null;
   const matchedBed = rawBedId
@@ -58,8 +65,8 @@ export function useOutlookFilters(
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (newScope === 'crops') {
-            next.set('scope', 'crops');
+          if (newScope === OUTLOOK_SCOPES.all) {
+            next.set('scope', OUTLOOK_SCOPES.all);
           } else {
             next.delete('scope');
           }

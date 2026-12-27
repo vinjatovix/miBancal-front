@@ -48,7 +48,7 @@ function expectExpanded(toggle: HTMLElement) {
 
 function renderPanel(
   data: AnomalyOutlook,
-  initialRoute = '/locations/loc-1/layout?tab=plagas',
+  initialRoute = '/locations/loc-1/layout?tab=plagas&scope=all',
   panelProps: Partial<AnomalyOutlookPanelProps> = {}
 ) {
   return render(
