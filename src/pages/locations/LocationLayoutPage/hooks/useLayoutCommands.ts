@@ -63,7 +63,7 @@ export interface UseLayoutCommandsParams {
   readonly viewSurfaces: LayoutViewSurfaces;
   readonly workspaceActions: WorkspaceActionProps;
   readonly isMobile: boolean;
-  readonly onViewAnomalies: () => void;
+  readonly onViewAnomalies?: () => void;
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onFitToView: () => void;
   readonly cancelPendingPresses: () => void;

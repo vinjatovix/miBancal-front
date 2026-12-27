@@ -8,6 +8,7 @@ import {
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import SowingDayField from './SowingDayField';
+import { useSharedLocationId } from '../hooks/sharedLocation';
 
 export interface SowingHoleBarContainerProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
@@ -19,7 +20,10 @@ export default function SowingHoleBarContainer({
   variant
 }: SowingHoleBarContainerProps): JSX.Element {
   const { holeSowing } = placement;
-  const seedLotsQuery = usePlantSeedLots(placement.activePlant?.id);
+  const seedLotsQuery = usePlantSeedLots(
+    placement.activePlant?.id,
+    useSharedLocationId()
+  );
   return (
     <SowingHoleBar
       variant={variant}

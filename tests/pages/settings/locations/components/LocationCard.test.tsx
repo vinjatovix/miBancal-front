@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import LocationCard from '../../../../../src/pages/settings/locations/components/LocationCard/LocationCard';
+import { LOCATION_PERMISSIONS } from '../../../../../src/types/Location/Location';
 import { buildLocation } from '../../../../fixtures/locations/buildLocation';
 
 function renderCard(ui: ReactNode) {
@@ -12,6 +13,29 @@ function renderCard(ui: ReactNode) {
 }
 
 describe('LocationCard', () => {
+  it.each([LOCATION_PERMISSIONS.owner, LOCATION_PERMISSIONS.editor])(
+    'offers neither sharing nor leaving to an %s while the feature is off',
+    (permission) => {
+      const location = buildLocation({ name: 'Mi Huerto', permission });
+
+      renderCard(
+        <LocationCard
+          location={location}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onLeave={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.queryByRole('link', { name: 'Invitar a Mi Huerto' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Salir de Mi Huerto' })
+      ).not.toBeInTheDocument();
+    }
+  );
+
   it('renderiza el nombre y las coordenadas de la ubicación', () => {
     const location = buildLocation({
       name: 'Mi Huerto',
@@ -20,7 +44,12 @@ describe('LocationCard', () => {
     });
 
     renderCard(
-      <LocationCard location={location} onEdit={vi.fn()} onDelete={vi.fn()} />
+      <LocationCard
+        location={location}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onLeave={vi.fn()}
+      />
     );
 
     expect(
@@ -33,7 +62,12 @@ describe('LocationCard', () => {
     const location = buildLocation({ id: 'loc-1', name: 'Mi Huerto' });
 
     renderCard(
-      <LocationCard location={location} onEdit={vi.fn()} onDelete={vi.fn()} />
+      <LocationCard
+        location={location}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onLeave={vi.fn()}
+      />
     );
 
     expect(
@@ -51,6 +85,7 @@ describe('LocationCard', () => {
         location={location}
         onEdit={handleEdit}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -72,6 +107,7 @@ describe('LocationCard', () => {
         location={location}
         onEdit={vi.fn()}
         onDelete={handleDelete}
+        onLeave={vi.fn()}
       />
     );
 

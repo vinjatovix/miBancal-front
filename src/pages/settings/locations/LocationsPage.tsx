@@ -5,10 +5,12 @@ import { getLocationForEdit } from '../../../services/locations.service';
 import { useToast } from '../../../shared/toast/useToast';
 import type { Location } from '../../../types/Location/Location';
 import DeleteLocationModal from './components/DeleteLocationModal/DeleteLocationModal';
+import LeaveLocationModal from './components/LeaveLocationModal/LeaveLocationModal';
 import LocationFormModal from './components/LocationFormModal/LocationFormModal';
 import { useLocationMutations } from './hooks/useLocationMutations';
 import { useLocations } from './hooks/useLocations';
 import LocationList from './LocationList';
+import { deletionRefusalKey } from './utils/deletionRefusal';
 import { isPreconditionConflict } from './utils/mapLocationError';
 
 import './locations.css';
@@ -25,6 +27,7 @@ export default function LocationsPage() {
   const [deletingLocation, setDeletingLocation] = useState<Location | null>(
     null
   );
+  const [leavingLocation, setLeavingLocation] = useState<Location | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function handleConfirmDelete(loc: Location) {
@@ -42,9 +45,16 @@ export default function LocationsPage() {
           variant: 'warning'
         });
         void query.refetch();
-      } else {
-        showErrorToast(err, t('location.delete.error'));
+        return;
       }
+      const refusal = deletionRefusalKey(err);
+      if (!refusal) {
+        showErrorToast(err, t('location.delete.error'));
+        return;
+      }
+      showErrorToast(null, t(refusal));
+      setDeletingLocation(null);
+      void query.refetch();
     } finally {
       setIsDeleting(false);
     }
@@ -88,6 +98,7 @@ export default function LocationsPage() {
           onCreateNew={() => setIsCreateOpen(true)}
           onEdit={(loc) => setEditingLocationId(loc.id)}
           onDelete={(loc) => setDeletingLocation(loc)}
+          onLeave={setLeavingLocation}
         />
 
         <LocationFormModal
@@ -100,6 +111,13 @@ export default function LocationsPage() {
           locationIdToEdit={editingLocationId}
           onClose={() => setEditingLocationId(null)}
         />
+
+        {leavingLocation && (
+          <LeaveLocationModal
+            location={leavingLocation}
+            onClose={() => setLeavingLocation(null)}
+          />
+        )}
 
         <DeleteLocationModal
           isOpen={Boolean(deletingLocation)}

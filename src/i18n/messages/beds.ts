@@ -90,6 +90,8 @@ export const bedsMessages = {
         location_required: 'Debes seleccionar una ubicación para el bancal.',
         location_immovable_bed:
           'Solo las macetas y los semilleros pueden cambiar de ubicación.',
+        location_different_owner:
+          'Esa ubicación es de otra persona. Elige una del mismo dueño.',
         location_overlaps_bed:
           'En la nueva ubicación se solaparía con otro bancal. Deja libre su sitio en ese plano o elige otra ubicación.',
         location_crosses_greenhouse:
@@ -220,7 +222,7 @@ export const bedsMessages = {
       },
       not_found_title: 'Localización no encontrada',
       not_found_description:
-        'La localización que buscas no existe o ha sido eliminada.',
+        'Puede que ya no exista o que hayas perdido el acceso. Mira en tu lista de ubicaciones.',
       back_to_locations: 'Volver a mis ubicaciones',
       canvas_label: 'Plano a escala de la disposición de bancales de {name}',
       canvas_hint:
@@ -548,6 +550,8 @@ export const bedsMessages = {
           'No se ha podido guardar: el cambio es demasiado grande para enviarlo.',
         removal_reason_rejected:
           'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.',
+        different_owner:
+          'No se pueden mezclar cultivos de personas distintas. Revisa los cambios pendientes.',
         general_conflict:
           'El servidor ha rechazado el guardado por un conflicto. Revisa los cambios pendientes y vuelve a intentarlo.'
       },

@@ -19,6 +19,7 @@ import {
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { ToastProvider } from '../../../../src/shared/toast/ToastContext';
 import { toastStore } from '../../../../src/shared/toast/toastStore';
+import { LOCATION_PERMISSIONS } from '../../../../src/types/Location/Location';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildUnknownShape } from '../../../fixtures/beds/buildBedShape';
@@ -120,6 +121,41 @@ describe('BedEditDrawer location', () => {
     ).toBeInTheDocument();
     expect(mockedUpdateBed).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['without location', null, 'Huerto Norte', 'Huerto de Lucía'],
+    ['of an own location', 'loc-1', 'Huerto Norte', 'Huerto de Lucía'],
+    ['of a shared location', 'loc-2', 'Huerto de Lucía', 'Huerto Norte']
+  ])(
+    'offers a bed %s only the locations of its owner',
+    async (_label, locationId, offered, hidden) => {
+      const locations = [
+        buildLocation({ id: 'loc-1', name: 'Huerto Norte' }),
+        buildLocation({
+          id: 'loc-2',
+          name: 'Huerto de Lucía',
+          permission: LOCATION_PERMISSIONS.editor,
+          ownerUsername: 'lucia'
+        })
+      ];
+      mockedGetLocationList.mockResolvedValue({
+        data: locations,
+        pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 2 }
+      });
+      mockedGetBedForEdit.mockResolvedValue({
+        bed: buildBed({ id: 'bed-1', locationId }),
+        etag: '"e1"'
+      });
+      renderDrawer();
+
+      expect(
+        await screen.findByRole('option', { name: offered })
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('option', { name: hidden })
+      ).not.toBeInTheDocument();
+    }
+  );
 
   it('preselects the current location of a placed bed', async () => {
     mockedGetBedForEdit.mockResolvedValue({

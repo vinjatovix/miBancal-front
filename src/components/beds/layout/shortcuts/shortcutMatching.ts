@@ -121,10 +121,16 @@ export function ariaKeyShortcuts(id: LayoutShortcutId): string {
   return presentedCombos(id).flatMap(announcedCombos).join(' ');
 }
 
-export function shortcutsByGroup(): readonly ShortcutSection[] {
+const NOTHING_HIDDEN: ReadonlySet<LayoutShortcutId> = new Set();
+
+export function shortcutsByGroup(
+  hiddenIds = NOTHING_HIDDEN
+): readonly ShortcutSection[] {
   return Object.values(SHORTCUT_GROUPS).map((group) => ({
     group,
     labelKey: `layout_shortcuts.groups.${group}`,
-    shortcuts: LAYOUT_SHORTCUTS.filter((shortcut) => shortcut.group === group)
+    shortcuts: LAYOUT_SHORTCUTS.filter(
+      ({ id, group: ownGroup }) => ownGroup === group && !hiddenIds.has(id)
+    )
   }));
 }

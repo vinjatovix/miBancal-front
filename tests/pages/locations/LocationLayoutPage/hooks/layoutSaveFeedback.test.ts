@@ -158,6 +158,10 @@ describe('notifyLayoutSaveResult', () => {
       'bed.placement.save_failure.general_conflict'
     ],
     [
+      { kind: LAYOUT_SAVE_RESULTS.differentOwner },
+      'bed.placement.save_failure.different_owner'
+    ],
+    [
       { kind: LAYOUT_SAVE_RESULTS.concurrentModification },
       'bed.placement.save_failure.concurrent_modification'
     ],

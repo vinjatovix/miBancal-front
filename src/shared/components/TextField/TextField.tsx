@@ -4,7 +4,7 @@ import FieldFrame from '../FieldFrame/FieldFrame';
 
 interface TextFieldProps {
   readonly label: string;
-  readonly type: 'date' | 'text';
+  readonly type: 'date' | 'email' | 'text';
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly hint?: string;

@@ -19,6 +19,11 @@ export const LOCATION_QUERY_DEFAULTS = {
   gcTime: QUERY_CACHE_TIMES.SEVEN_DAYS
 } as const;
 
+export const LOCATION_SHARING_QUERY_DEFAULTS = {
+  staleTime: 0,
+  gcTime: QUERY_CACHE_TIMES.ONE_HOUR
+} as const;
+
 export const WEATHER_QUERY_DEFAULTS = {
   staleTime: QUERY_CACHE_TIMES.TEN_MINUTES * 3,
   gcTime: QUERY_CACHE_TIMES.ONE_HOUR

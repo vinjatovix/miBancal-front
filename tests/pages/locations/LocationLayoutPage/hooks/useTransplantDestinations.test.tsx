@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SharedLocationContext } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
 import { useTransplantDestinations } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useTransplantDestinations';
 import { getBedList } from '../../../../../src/services/beds.service';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
@@ -40,6 +41,7 @@ function setup(
       useTransplantDestinations({
         enabled: isEnabled,
         currentLocationId: 'loc-1',
+        layoutBeds: [],
         selectionBedIds
       }),
     {
@@ -147,5 +149,43 @@ describe('useTransplantDestinations', () => {
     const { result } = setup();
 
     await waitFor(() => expect(result.current.query.isError).toBe(true));
+  });
+
+  it('offers only the beds of the plan in a shared location', () => {
+    const queryClient = createTestQueryClient();
+    const Providers = createProvidersWrapper(queryClient);
+    const { result } = renderHook(
+      () =>
+        useTransplantDestinations({
+          enabled: true,
+          currentLocationId: 'loc-1',
+          layoutBeds: [
+            {
+              id: 'bed-9',
+              name: 'Pimientos',
+              width: 100,
+              height: 100,
+              shape: { kind: 'rectangle' },
+              bedType: 'raised_bed',
+              position: { x: 0, y: 0 },
+              rotation: 0
+            }
+          ],
+          selectionBedIds: new Set<string>()
+        }),
+      {
+        wrapper: ({ children }) => (
+          <Providers>
+            <SharedLocationContext value={{ id: 'loc-1', name: 'Huerto' }}>
+              {children}
+            </SharedLocationContext>
+          </Providers>
+        )
+      }
+    );
+
+    expect(bedNames(result.current.groups)).toEqual(['Pimientos']);
+    expect(result.current.isLoading).toBe(false);
+    expect(mockedGetBedList).not.toHaveBeenCalled();
   });
 });

@@ -51,13 +51,14 @@ npm install
 
 Copy `.env.example` to `.env` and fill in the variables:
 
-| Variable                  | Purpose                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`            | Origin of the miBancal API (`http://localhost:3000` for a local API)                          |
-| `VITE_GOOGLE_CLIENT_ID`   | Google OAuth client id; must match the API's `GOOGLE_CLIENT_ID`                               |
-| `VITE_GITHUB_CLIENT_ID`   | GitHub OAuth client id                                                                        |
-| `VITE_SHOW_DEV_BANNER`    | `true` shows the banner that marks a non-production build                                     |
-| `VITE_LEGAL_NOTICE_UNTIL` | Last day (`YYYY-MM-DD`) that the notice about new legal texts is shown; without it, no notice |
+| Variable                        | Purpose                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`                  | Origin of the miBancal API (`http://localhost:3000` for a local API)                          |
+| `VITE_GOOGLE_CLIENT_ID`         | Google OAuth client id; must match the API's `GOOGLE_CLIENT_ID`                               |
+| `VITE_GITHUB_CLIENT_ID`         | GitHub OAuth client id                                                                        |
+| `VITE_SHOW_DEV_BANNER`          | `true` shows the banner that marks a non-production build                                     |
+| `VITE_LEGAL_NOTICE_UNTIL`       | Last day (`YYYY-MM-DD`) that the notice about new legal texts is shown; without it, no notice |
+| `VITE_FEATURE_LOCATION_SHARING` | `true` turns on sharing a location with other people; off otherwise                           |
 
 Vite embeds these values when it builds, so changing one needs a new build. `npm run check:env` fails when `.env.example` misses a variable the code reads.
 

@@ -62,7 +62,8 @@ describe('buildSeedLotListQuery', () => {
   it('declares the contract keys', () => {
     expect(SEED_LOT_LIST_QUERY_KEYS).toEqual({
       plantId: 'filter[plantId][eq]',
-      plantIdIn: 'filter[plantId][in]'
+      plantIdIn: 'filter[plantId][in]',
+      locationId: 'filter[locationId][eq]'
     });
   });
 });

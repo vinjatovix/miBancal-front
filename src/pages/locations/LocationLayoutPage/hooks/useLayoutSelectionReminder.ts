@@ -8,12 +8,15 @@ import {
   type SelectionReminderPlan
 } from './selectionReminderPlan';
 
+import { useSharedLocationId } from './sharedLocation';
+
 export interface UseLayoutSelectionReminderParams {
   readonly selectedCrops: readonly UnplacedCrop[];
   readonly beds: readonly ResolvedBed[];
 }
 
 export interface LayoutSelectionReminder {
+  readonly isOffered: boolean;
   readonly plan: SelectionReminderPlan;
   readonly selection: ReminderSelectionTarget | null;
   readonly open: () => void;
@@ -24,6 +27,7 @@ export function useLayoutSelectionReminder({
   selectedCrops,
   beds
 }: UseLayoutSelectionReminderParams): LayoutSelectionReminder {
+  const isOffered = useSharedLocationId() === undefined;
   const [selection, setSelection] = useState<ReminderSelectionTarget | null>(
     null
   );
@@ -42,5 +46,5 @@ export function useLayoutSelectionReminder({
 
   const close = useCallback(() => setSelection(null), []);
 
-  return { plan, selection, open, close };
+  return { isOffered, plan, selection, open, close };
 }

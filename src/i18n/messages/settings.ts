@@ -42,6 +42,8 @@ export const settingsMessages = {
       section: 'Tus datos',
       description:
         'Descarga una copia de tus datos: tu cuenta, tus huertos, bancales, invernaderos, cultivos, lotes de semilla, recordatorios y cuaderno de cultivo, y las plantas que guardas o te gustan. Incluye también los huertos, bancales, invernaderos y lotes que borraste, y los cultivos que retiraste.',
+      sharing:
+        'También lleva tus invitaciones y la lista de personas que pueden editar tus ubicaciones.',
       excluded:
         'La copia no incluye tu contraseña ni tu identificador de Google o GitHub. Tampoco tus sesiones, cuándo hiciste tus últimas invitaciones, los registros técnicos ni los avisos internos. Es un archivo JSON que puedes abrir o llevar a otro servicio.',
       action: 'Descargar mis datos',

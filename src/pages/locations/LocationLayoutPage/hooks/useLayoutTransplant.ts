@@ -72,6 +72,7 @@ export function useLayoutTransplant({
   const destinations = useTransplantDestinations({
     enabled: phase === TRANSPLANT_PHASES.choosing,
     currentLocationId: locationId,
+    layoutBeds: beds,
     selectionBedIds: session?.plan.selectionBedIds ?? NO_IDS
   });
   const mutation = useTransplantMutation();

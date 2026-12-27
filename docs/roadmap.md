@@ -113,6 +113,9 @@ Cloudflare.
 
 ### 4. Compartir ubicaciones
 
+- **Estado**: implementada en la rama `feat/location-sharing`, sin fusionar y apagada con
+  `VITE_FEATURE_LOCATION_SHARING`. No hace falta lanzar el texto de abajo.
+
 La Definition of Done está en «Roadmap del objetivo: Compartir ubicaciones», al final de este documento.
 
 ```text
@@ -2412,8 +2415,9 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 # Roadmap del objetivo: Compartir ubicaciones
 
-> **Estado a 2026-12-26**: nada hecho. El back lo publicó en la 2.2.0 (iteración 94). El texto para
-> lanzarla está en «Siguientes features, listas para lanzar».
+> **Estado a 2026-12-27**: implementada en la rama `feat/location-sharing`, sin fusionar y apagada con
+> `VITE_FEATURE_LOCATION_SHARING`. El back lo publicó en la 2.2.0 (iteración 94). Falta lo que dice
+> «Antes de abrirlo al público».
 
 - **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
 - **Definition of Done**:

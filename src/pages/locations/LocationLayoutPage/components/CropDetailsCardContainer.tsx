@@ -8,6 +8,7 @@ import {
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { SelectedCropDetails } from '../hooks/cropDetails/selectedCropDetails';
 import type { CropDetailsForm } from '../hooks/cropDetails/useCropDetailsForm';
+import { useSharedLocationId } from '../hooks/sharedLocation';
 
 interface CropDetailsCardContainerProps {
   readonly details: SelectedCropDetails;
@@ -29,7 +30,8 @@ export default function CropDetailsCardContainer({
   const hasLotToName = !seedLotBlockReason(crops, hasSeedlings && !removesLot);
   const hasEveryCrop = crops.length === cropIds.size;
   const lotsQuery = usePlantSeedLots(
-    hasEveryCrop && hasLotToName ? crops[0]?.crop.plantId : undefined
+    hasEveryCrop && hasLotToName ? crops[0]?.crop.plantId : undefined,
+    useSharedLocationId()
   );
   return (
     <CropDetailsCard

@@ -6,6 +6,7 @@ import '../src/i18n/messages/cultivationLog.ts';
 import '../src/i18n/messages/features.ts';
 import '../src/i18n/messages/journal.ts';
 import '../src/i18n/messages/legalChange.ts';
+import '../src/i18n/messages/locationSharing.ts';
 import '../src/i18n/messages/plant.ts';
 import '../src/i18n/messages/reminders.ts';
 import '../src/i18n/messages/seeds.ts';

@@ -1,8 +1,10 @@
 import { useLocationForEdit } from '../../../settings/locations/hooks/useLocationForEdit';
+import { isSharedWithMe } from '../../../../shared/utils/locationAccess';
 import type { WeatherCoordinates } from '../../../../types/Weather/Weather';
 
 export interface UseLocationCoordinatesReturn {
   readonly coordinates: WeatherCoordinates | null;
+  readonly isShared: boolean;
   readonly isLoading: boolean;
   readonly isError: boolean;
 }
@@ -19,5 +21,7 @@ export function useLocationCoordinates(
       ? { latitude, longitude }
       : null;
 
-  return { coordinates, isLoading, isError };
+  const isShared = location !== undefined && isSharedWithMe(location);
+
+  return { coordinates, isShared, isLoading, isError };
 }
