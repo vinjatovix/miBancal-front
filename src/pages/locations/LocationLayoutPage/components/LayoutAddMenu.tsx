@@ -44,6 +44,15 @@ interface AddMenuPositionStyle extends CSSProperties {
 const MENU_GAP_PX = 4;
 const MIN_VIEWPORT_MARGIN_PX = 8;
 
+function rightInsideViewport(triggerRight: number, menuWidth: number): number {
+  const alignedWithTrigger = window.innerWidth - triggerRight;
+  const largestRight = window.innerWidth - menuWidth - MIN_VIEWPORT_MARGIN_PX;
+  return Math.max(
+    MIN_VIEWPORT_MARGIN_PX,
+    Math.min(alignedWithTrigger, largestRight)
+  );
+}
+
 export default function LayoutAddMenu({
   triggerRef,
   blockedReasonKey,
@@ -56,6 +65,7 @@ export default function LayoutAddMenu({
   const toast = useToastActions();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const menuId = useId();
   const reasonId = `${menuId}-reason`;
@@ -87,11 +97,11 @@ export default function LayoutAddMenu({
   }, [triggerRef]);
 
   useLayoutEffect(() => {
-    if (!isOpen || !triggerRef.current) return;
+    if (!isOpen || !triggerRef.current || !dropdownRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     setMenuStyle({
       '--add-menu-top': `${rect.bottom + MENU_GAP_PX}px`,
-      '--add-menu-right': `${Math.max(MIN_VIEWPORT_MARGIN_PX, window.innerWidth - rect.right)}px`
+      '--add-menu-right': `${rightInsideViewport(rect.right, dropdownRef.current.offsetWidth)}px`
     });
   }, [isOpen, triggerRef]);
 
@@ -131,7 +141,11 @@ export default function LayoutAddMenu({
       </Button>
 
       {isOpen ? (
-        <div className="layout-add-menu__dropdown" style={menuStyle}>
+        <div
+          ref={dropdownRef}
+          className="layout-add-menu__dropdown"
+          style={menuStyle}
+        >
           {blockedReasonKey && (
             <p id={reasonId} className="layout-add-menu__reason">
               {t(blockedReasonKey)}
