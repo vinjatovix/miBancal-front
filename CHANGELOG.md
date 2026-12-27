@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/vinjatovix/miBancal-front/compare/v1.3.0...v1.4.0) (2026-12-27)
+
+
+### Features
+
+* **legal:** tell people that the legal texts have changed ([9fe773a](https://github.com/vinjatovix/miBancal-front/commit/9fe773a2da842eb9059515d0a405e898f426d5bb))
+
+
+### Bug Fixes
+
+* **plants:** translate the watering frequency in quick facts ([c76b904](https://github.com/vinjatovix/miBancal-front/commit/c76b904e68d10d6689f9b7838c8651d2ed5cd491))
+
 ## [1.3.0](https://github.com/vinjatovix/miBancal-front/compare/v1.2.0...v1.3.0) (2026-12-26)
 
 
