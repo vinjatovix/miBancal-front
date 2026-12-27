@@ -1,0 +1,13 @@
+import { registerMessages } from '../core/registry';
+
+export const legalChangeMessages = {
+  legal_change: {
+    label: 'Cambios en los textos legales',
+    changed: 'Hemos cambiado la {privacy} y los {terms}.',
+    dates:
+      'Los términos nuevos están vigentes desde el 28 de diciembre de 2026. Si ya tenías cuenta, se te aplican desde el 12 de enero de 2027.',
+    close: 'Cerrar aviso'
+  }
+} as const;
+
+registerMessages(legalChangeMessages);

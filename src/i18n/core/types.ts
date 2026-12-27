@@ -11,6 +11,7 @@ import type { gardenInputMessages } from '../messages/gardenInput';
 import type { glossaryMessages } from '../messages/glossary';
 import type { journalMessages } from '../messages/journal';
 import type { layoutShortcutsMessages } from '../messages/layoutShortcuts';
+import type { legalChangeMessages } from '../messages/legalChange';
 import type { locationsMessages } from '../messages/locations';
 import type { plantMessages } from '../messages/plant';
 import type { plantRelationsMessages } from '../messages/plantRelations';
@@ -45,6 +46,7 @@ export type Dictionary = typeof coreMessages &
   typeof journalMessages &
   typeof transplantMessages &
   typeof layoutShortcutsMessages &
+  typeof legalChangeMessages &
   typeof seoMessages &
   typeof settingsMessages;
 
