@@ -1,6 +1,6 @@
 import type { I18nKey } from '../../i18n/core/types';
 
-export const TERMS_OF_USE_VERSION = '2026-11-18';
+export const TERMS_OF_USE_VERSION = '2026-12-28';
 
 export type LegalDocumentId = 'legalNotice' | 'privacyPolicy' | 'termsOfUse';
 

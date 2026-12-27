@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { LEGAL_DOCUMENTS } from '../../../src/shared/legal/legalDocuments';
+import { settingsMessages } from '../../../src/i18n/messages/settings';
+import {
+  LEGAL_DOCUMENTS,
+  TERMS_OF_USE_VERSION,
+  type LegalDocumentId
+} from '../../../src/shared/legal/legalDocuments';
 import { LEGAL_OWNER_NAME } from '../../../src/shared/legal/legalIdentity';
 import { resolveLegalHref } from '../../../src/shared/legal/resolveLegalHref';
 import { parseMarkdownBlocks } from '../../../src/shared/utils/markdown/parseMarkdownBlocks';
@@ -31,6 +36,15 @@ function traverseInlines(
       traverseInlines(inline.children, visitor);
     }
   }
+}
+
+async function loadLegalText(id: LegalDocumentId): Promise<string> {
+  const document = LEGAL_DOCUMENTS.find((doc) => doc.id === id);
+  if (!document) {
+    throw new Error(`Legal document not found: ${id}`);
+  }
+  const source = await document.loadSource();
+  return source.replaceAll(/\s+/g, ' ');
 }
 
 describe('actual legal documents content validation', () => {
@@ -135,5 +149,43 @@ describe('actual legal documents content validation', () => {
       text.includes(LEGAL_OWNER_NAME)
     );
     expect(hasOwnerName).toBe(true);
+  });
+
+  it('applies the terms from the date of their version and leaves no pending mark', async () => {
+    const effectiveDate = new Intl.DateTimeFormat('es-ES', {
+      dateStyle: 'long',
+      timeZone: 'UTC'
+    }).format(new Date(TERMS_OF_USE_VERSION));
+    const texts = await Promise.all(
+      LEGAL_DOCUMENTS.map(({ id }) => loadLegalText(id))
+    );
+
+    expect(await loadLegalText('termsOfUse')).toContain(
+      `Vigentes desde el ${effectiveDate}.`
+    );
+    expect(texts.join(' ')).not.toContain('[PENDIENTE');
+  });
+
+  describe.each(['privacyPolicy', 'termsOfUse'] as const)('%s', (id) => {
+    it.each(['cuando esté disponible', 'el tiempo necesario'])(
+      'does not say "%s"',
+      async (outdatedPhrase) => {
+        expect(await loadLegalText(id)).not.toContain(outdatedPhrase);
+      }
+    );
+
+    it.each([
+      settingsMessages.settings.delete_account.action,
+      settingsMessages.settings.data_export.action
+    ])('names the settings button "%s"', async (action) => {
+      expect(await loadLegalText(id)).toContain(`«${action}»`);
+    });
+  });
+
+  it.each([
+    'Después de borrar tu cuenta, tus datos pueden permanecer en nuestras copias de seguridad cifradas durante unos 30 días como máximo. Solo las usamos para recuperar el servicio tras un fallo grave y después se borran automáticamente.',
+    'Si has editado fichas del catálogo, tu nombre de usuario sigue en ellas como autor'
+  ])('privacyPolicy says what stays after erasure: %s', async (statement) => {
+    expect(await loadLegalText('privacyPolicy')).toContain(statement);
   });
 });
