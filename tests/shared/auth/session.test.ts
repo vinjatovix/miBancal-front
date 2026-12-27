@@ -6,6 +6,7 @@ import {
   clearStoredToken,
   getInitialSession,
   getStoredToken,
+  isSameSession,
   notifySessionPurged,
   setStoredToken,
   subscribeToSessionPurge,
@@ -14,6 +15,10 @@ import {
 import {
   createTestJwt,
   EXPIRED_TEST_TOKEN,
+  OTHER_SESSION_TEST_TOKEN,
+  RENEWED_SESSION_TEST_TOKEN,
+  SESSION_ID,
+  SESSION_TEST_TOKEN,
   VALID_TEST_TOKEN
 } from '../../fixtures/auth/authFixtures';
 
@@ -178,5 +183,38 @@ describe('session storage manager', () => {
     notifySessionPurged();
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('isSameSession', () => {
+  const OTHER_USER_ID = '00000000-0000-4000-8000-000000000002';
+  const RENEWED_WITHOUT_SID = createTestJwt({ username: 'renovado' });
+
+  it.each([
+    ['the same token', SESSION_TEST_TOKEN, SESSION_TEST_TOKEN, true],
+    ['its renewed token', SESSION_TEST_TOKEN, RENEWED_SESSION_TEST_TOKEN, true],
+    [
+      'the same session id of another user',
+      SESSION_TEST_TOKEN,
+      createTestJwt({ sid: SESSION_ID, id: OTHER_USER_ID }),
+      false
+    ],
+    ['another session', SESSION_TEST_TOKEN, OTHER_SESSION_TEST_TOKEN, false],
+    [
+      'two tokens of a user without session id',
+      VALID_TEST_TOKEN,
+      RENEWED_WITHOUT_SID,
+      true
+    ],
+    [
+      'a single token without session id',
+      SESSION_TEST_TOKEN,
+      VALID_TEST_TOKEN,
+      false
+    ],
+    ['an unreadable token', SESSION_TEST_TOKEN, 'unreadable', false],
+    ['two unreadable tokens', 'unreadable', 'also-unreadable', false]
+  ])('compares %s', (_case, token, otherToken, expected) => {
+    expect(isSameSession(token, otherToken)).toBe(expected);
   });
 });

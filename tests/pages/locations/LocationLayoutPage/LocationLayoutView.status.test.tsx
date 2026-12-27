@@ -147,11 +147,7 @@ describe('LocationLayoutView - data status', () => {
     renderLayout();
 
     expect(
-      await screen.findByText(
-        'Cargando cultivos y asociaciones...',
-        {},
-        { timeout: 2000 }
-      )
+      await screen.findByText('Cargando cultivos y asociaciones...')
     ).toBeInTheDocument();
   });
 

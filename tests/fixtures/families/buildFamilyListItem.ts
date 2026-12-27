@@ -4,6 +4,6 @@ import { buildFamily } from './buildFamily';
 export function buildFamilyListItem(
   overrides: Partial<FamilyListItem> = {}
 ): FamilyListItem {
-  const { id, name, scientificName } = buildFamily();
-  return { id, name, scientificName, ...overrides };
+  const { id, slug, name, scientificName } = buildFamily();
+  return { id, slug, name, scientificName, ...overrides };
 }

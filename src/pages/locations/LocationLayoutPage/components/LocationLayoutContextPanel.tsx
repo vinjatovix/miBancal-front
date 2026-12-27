@@ -2,20 +2,28 @@ import { useState, type JSX } from 'react';
 
 import { greenhouseWriteBlockedReason } from '../../../../components/beds/layout/greenhouseActionItems';
 import UnplacedBedsTray from '../../../../components/beds/layout/UnplacedBedsTray';
-import PlantPlacementPalette from '../../../../components/beds/visualizer/PlantPlacementPalette';
 import Button from '../../../../shared/components/Button/Button';
 import Icon from '../../../../shared/components/Icon/Icon';
 import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  isCatalogLocked,
+  isGestureInProgress
+} from '../hooks/interaction/interactionView';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import type { GreenhouseDialogOpeners } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
-import LayoutContextPanel, {
+import {
+  CONTEXT_PANEL_VARIANTS,
   type ContextPanelVariant
-} from './LayoutContextPanel';
-import SowingColumnSurfaces from './SowingColumnSurfaces';
+} from './contextPanelVariants';
+import type { CropDetailsView } from '../hooks/cropDetails/cropDetailsView';
+import CropDetailsCardContainer from './CropDetailsCardContainer';
+import LayoutContextPanel from './LayoutContextPanel';
+import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
+import PlantingPanelContent from './PlantingPanelContent';
 
 export interface LocationLayoutContextPanelProps {
   readonly isPlanting: boolean;
@@ -26,6 +34,8 @@ export interface LocationLayoutContextPanelProps {
   readonly isMobile?: boolean;
   readonly onPlaceGreenhouse?: (id: string) => void;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
+  readonly viewSurfaces?: LayoutViewSurfaces;
+  readonly cropDetails?: CropDetailsView;
 }
 
 export default function LocationLayoutContextPanel({
@@ -36,43 +46,48 @@ export default function LocationLayoutContextPanel({
   placement,
   isMobile = false,
   onPlaceGreenhouse,
-  greenhouseDialogs
+  greenhouseDialogs,
+  viewSurfaces,
+  cropDetails
 }: LocationLayoutContextPanelProps): JSX.Element {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
   const [catalogDismissed, setCatalogDismissed] = useState(false);
+  const catalogLocked = isCatalogLocked(placement.interaction?.state);
+  const isGestureActive = isGestureInProgress(placement.interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
 
-  let panelVariant: ContextPanelVariant = 'none';
+  let panelVariant: ContextPanelVariant = CONTEXT_PANEL_VARIANTS.none;
   let panelContent: JSX.Element | null = null;
 
-  if (isPlanting) {
-    panelVariant = 'palette';
+  const detailsPanel = cropDetails?.panel;
+  if (isPlanting && cropDetails && detailsPanel?.isOpen) {
+    panelVariant = CONTEXT_PANEL_VARIANTS.cropDetails;
     panelContent = (
-      <>
-        {!isMobile && (
-          <SowingColumnSurfaces surfaces={surfaces} placement={placement} />
-        )}
-        <PlantPlacementPalette
-          isOpen
-          onClose={isMobile ? () => setCatalogDismissed(true) : undefined}
-          onSelectPlant={(plant) => {
-            placement.selectPalettePlant(plant);
-            if (isMobile) {
-              setCatalogDismissed(true);
-            }
-          }}
-          onDragPlant={placement.dragPalettePlant}
-          activePlacingPlantId={placement.activePlantId}
-          onCancelPlacing={placement.cancelPalettePlant}
-        />
-      </>
+      <CropDetailsCardContainer
+        details={placement.cropDetails}
+        form={cropDetails.form}
+        isSaving={placement.isSaving}
+        onClose={detailsPanel.close}
+      />
+    );
+  } else if (isPlanting) {
+    panelVariant = CONTEXT_PANEL_VARIANTS.palette;
+    panelContent = (
+      <PlantingPanelContent
+        surfaces={surfaces}
+        placement={placement}
+        viewSurfaces={viewSurfaces}
+        cropDetails={cropDetails}
+        isMobile={isMobile}
+        onDismiss={() => setCatalogDismissed(true)}
+      />
     );
   } else if (
     editor.unplacedBeds.length > 0 ||
     editor.unplacedGreenhouses.length > 0
   ) {
-    panelVariant = 'tray';
+    panelVariant = CONTEXT_PANEL_VARIANTS.tray;
     panelContent = (
       <UnplacedBedsTray
         beds={editor.unplacedBeds}
@@ -91,10 +106,16 @@ export default function LocationLayoutContextPanel({
     );
   }
 
-  const suppressOnMobile = isMobile && panelVariant === 'tray';
-  const catalogCollapsed = isMobile && isPlanting && catalogDismissed;
+  const suppressOnMobile =
+    isMobile && panelVariant === CONTEXT_PANEL_VARIANTS.tray;
+  const catalogCollapsed =
+    isMobile &&
+    panelVariant === CONTEXT_PANEL_VARIANTS.palette &&
+    catalogDismissed;
   const panelOpen =
-    panelVariant !== 'none' && !suppressOnMobile && !catalogCollapsed;
+    panelVariant !== CONTEXT_PANEL_VARIANTS.none &&
+    !suppressOnMobile &&
+    !catalogCollapsed;
 
   return (
     <>
@@ -102,8 +123,13 @@ export default function LocationLayoutContextPanel({
         open={panelOpen}
         variant={panelVariant}
         isMobileSheet={isMobileSheet}
+        closesOnEscape={
+          isMobile && !isGestureActive && !cropDetails?.question.isAsking
+        }
         onRequestClose={() => {
-          if (isPlanting) {
+          if (detailsPanel?.isOpen) {
+            detailsPanel.close();
+          } else if (isPlanting) {
             if (isMobile) {
               setCatalogDismissed(true);
               return;
@@ -126,6 +152,7 @@ export default function LocationLayoutContextPanel({
               <button
                 type="button"
                 className="layout-catalog-reopen__cancel"
+                disabled={catalogLocked}
                 onClick={placement.cancelPalettePlant}
                 aria-label={t('bed.placement.placing_cancel')}
               >

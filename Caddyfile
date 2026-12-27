@@ -39,7 +39,7 @@
 
 	@noindexRoute {
 		expression `"{$SITE_ENV}" == "production"`
-		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+		path_regexp noindexRoute (?i)^(?:/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/journal|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
 	}
 	header @noindexRoute X-Robots-Tag noindex
 
@@ -50,6 +50,15 @@
 	header @revalidated Cache-Control no-cache
 	header @shortLived Cache-Control "public, max-age=86400"
 
+	@bareDomain {
+		expression `"{$SITE_ENV}" == "production"`
+		host mibancal.app
+	}
+	@bareDomainServiceWorker {
+		expression `"{$SITE_ENV}" == "production"`
+		host mibancal.app
+		path /sw.js
+	}
 	@technicalDomain host *.up.railway.app
 	@trailingSlashWithQuery {
 		path_regexp trailingSlash ^(.*[^/])/+$
@@ -58,12 +67,19 @@
 	@trailingSlash path_regexp trailingSlash ^(.*[^/])/+$
 	@existingFile file
 	@missingFile path_regexp missingFile \.[^/]+$
-	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/reminders|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
+	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/journal|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
 
 	route {
 		handle /health {
 			header Cache-Control no-store
 			respond 200
+		}
+		handle @bareDomainServiceWorker {
+			rewrite * /bareDomainServiceWorker.js
+			file_server
+		}
+		handle @bareDomain {
+			redir https://www.mibancal.app{uri} 301
 		}
 		handle @technicalDomain {
 			redir {$SITE_ORIGIN}{uri} 301

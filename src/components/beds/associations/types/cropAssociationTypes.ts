@@ -3,7 +3,14 @@ import type { PlantRelation } from '../../../../types/Plants/PlantRelation';
 
 export type AssociationScope = 'intra_bed' | 'cross_bed';
 export type AssociationVisualPolarity = 'beneficial' | 'detrimental';
-export type AssociationFilterMode = 'all' | 'detrimental_only';
+
+export const ASSOCIATION_FILTER_MODES = {
+  all: 'all',
+  detrimentalOnly: 'detrimental_only'
+} as const;
+
+export type AssociationFilterMode =
+  (typeof ASSOCIATION_FILTER_MODES)[keyof typeof ASSOCIATION_FILTER_MODES];
 
 export interface AssociationCropPoint {
   readonly id: string;
@@ -68,6 +75,7 @@ export interface LocationAssociationsLayerProps {
   readonly links: readonly ActiveAssociationLink[];
   readonly filterMode?: AssociationFilterMode;
   readonly highlightCropId?: string | null;
+  readonly isPointerTransparent?: boolean;
   readonly onSelectLink?: (link: ActiveAssociationLink) => void;
 }
 

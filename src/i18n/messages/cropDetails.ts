@@ -1,0 +1,96 @@
+import { registerMessages } from '../core/registry';
+
+export const cropDetailsMessages = {
+  cropDetails: {
+    title: 'Datos del cultivo',
+    count_one: '1 cultivo',
+    count: '{count} cultivos',
+    open_hint: 'Ver y corregir sus datos',
+    mixed: 'Varios valores',
+    loading: 'Cargando los datos del cultivo…',
+    saving: 'Espera a que se guarde el plano',
+    error: 'No se han podido cargar los datos del cultivo.',
+    apply: 'Aplicar',
+    unapplied: {
+      title: '¿Aplicar los datos del cultivo?',
+      message: 'Has cambiado datos que aún no están en el plano.',
+      apply: 'Aplicar',
+      discard: 'Descartar'
+    },
+    limit: {
+      sown_transplant:
+        '{name}: la siembra no puede ser posterior al primer trasplante, del {day}',
+      sown_planted:
+        '{name}: la siembra no puede ser posterior al día en que se plantó, el {day}',
+      sown_germinated:
+        '{name}: la siembra no puede ser posterior al día en que brotó, el {day}',
+      planted_transplant:
+        '{name}: el día en que se plantó no puede ser posterior al primer trasplante, del {day}',
+      planted_sown:
+        '{name}: el día en que se plantó no puede ser anterior a la siembra, el {day}'
+    },
+    sowingDay: {
+      label: 'Día de siembra',
+      planned: 'Siembra prevista para el {day}',
+      required: 'Elige el día de siembra'
+    },
+    seedling: {
+      label: 'Plantón de vivero',
+      estimated: 'La fecha de siembra es estimada',
+      blocked_hole: 'Una semilla de un golpe no puede ser un plantón de vivero',
+      removes_lot: 'Al aplicar se quitará el lote de semillas'
+    },
+    plantedDay: {
+      label: 'Día en que se plantó',
+      planned: 'Plantación prevista para el {day}',
+      required: 'Elige el día en que se plantó'
+    },
+    variety: {
+      label: 'Variedad',
+      too_long: 'La variedad admite 100 caracteres como máximo'
+    },
+    notes: {
+      label: 'Notas',
+      too_long: 'Las notas admiten 1000 caracteres como máximo'
+    },
+    eraseAll: {
+      action: 'Borrar en todos',
+      label: 'Borrar en todos: {field}',
+      cancel: 'Cancelar',
+      cancel_label: 'Cancelar el borrado en todos: {field}',
+      pending: 'Se borrará en todos al aplicar',
+      announced: '{field}: se borrará en todos al aplicar',
+      cancelled: '{field}: varios valores'
+    },
+    lot: {
+      label: 'Lote de semillas',
+      none: 'Sin lote',
+      blocked_plants: 'Elige cultivos de la misma planta para cambiar el lote',
+      blocked_seedling: 'Un plantón de vivero no lleva lote de semillas'
+    },
+    duplicate: {
+      loading: 'Espera a que carguen los datos del cultivo',
+      without_variety:
+        'Las copias no llevan variedad: no se han podido cargar los datos del cultivo.'
+    },
+    lost: {
+      message:
+        'Se ha descartado tu corrección porque el dato cambió en otro sitio. {items}',
+      item: '{name}: {field}'
+    },
+    rejected: {
+      sownAt:
+        'El servidor no acepta el día de siembra de {name}. Corrígelo y vuelve a guardar.',
+      plantedAt:
+        'El servidor no acepta el día en que se plantó {name}. Corrígelo y vuelve a guardar.',
+      seedling:
+        'El servidor no acepta la marca de plantón de {name}. Corrígela y vuelve a guardar.',
+      variety:
+        'El servidor no acepta la variedad de {name}. Corrígela y vuelve a guardar.',
+      notes:
+        'El servidor no acepta las notas de {name}. Corrígelas y vuelve a guardar.'
+    }
+  }
+} as const;
+
+registerMessages(cropDetailsMessages);

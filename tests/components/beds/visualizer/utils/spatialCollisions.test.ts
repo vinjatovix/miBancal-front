@@ -56,14 +56,21 @@ describe('evaluateCollision', () => {
     expect(result).toBe(true);
   });
 
-  it('reports no collision when the distance equals the sum of radii', () => {
-    const result = evaluateCollision(
-      { x: 0, y: 0, vitalRadius: 20 },
-      { x: 40, y: 0, vitalRadius: 20 }
-    );
+  it.each([
+    ['equals', 40, true],
+    ['falls a rounding error short of', 40 - 1e-9, true],
+    ['exceeds', 40.01, false]
+  ])(
+    'reports a collision when the distance %s the sum of radii: %s',
+    (_label, x, expected) => {
+      const result = evaluateCollision(
+        { x: 0, y: 0, vitalRadius: 20 },
+        { x, y: 0, vitalRadius: 20 }
+      );
 
-    expect(result).toBe(false);
-  });
+      expect(result).toBe(expected);
+    }
+  );
 });
 
 describe('evaluatePlacementCollision', () => {
@@ -100,6 +107,17 @@ describe('findCollisions', () => {
 
     expect(result).toEqual([
       { cropIdA: 'a', cropIdB: 'b', distance: 15, requiredDistance: 40 }
+    ]);
+  });
+
+  it('returns a pair of tangent crops', () => {
+    const crops: readonly SpatialCrop[] = [
+      { id: 'a', x: 0, y: 0, vitalRadius: 20 },
+      { id: 'b', x: 40, y: 0, vitalRadius: 20 }
+    ];
+
+    expect(findCollisions(crops)).toEqual([
+      { cropIdA: 'a', cropIdB: 'b', distance: 40, requiredDistance: 40 }
     ]);
   });
 

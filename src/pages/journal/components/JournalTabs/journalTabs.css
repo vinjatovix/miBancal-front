@@ -1,0 +1,44 @@
+.journal-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  background-color: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-full);
+}
+
+.journal-tabs__tab {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: var(--space-xs) var(--space-md);
+  font: var(--type-label-lg);
+  color: var(--color-fg-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease,
+    color var(--motion-fade) ease;
+}
+
+.journal-tabs__tab:hover {
+  color: var(--color-fg);
+}
+
+.journal-tabs__tab.is-selected {
+  color: var(--color-primary);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--elevation-1);
+}
+
+.journal-tabs__tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

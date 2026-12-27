@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { t } from '../../../../../i18n/core/t';
 import ScientificName from '../../../../../shared/components/ScientificName/ScientificName';
+import { anomalyPath } from '../../../../../shared/seo/recordPaths';
 import { formatCalendarDay } from '../../../../../shared/utils/calendarDay';
 import { formatDecimal } from '../../../../../shared/utils/formatDecimal';
 import type { EmergenceWindowView } from './emergenceOutlookView';
@@ -61,10 +62,7 @@ export default function EmergenceWindowCard({
       <article className="outlook-card__article" aria-labelledby={titleId}>
         <header className="outlook-card__header">
           <h4 id={titleId} className="outlook-card__title">
-            <Link
-              to={`/anomalies/${window.slug}`}
-              className="outlook-card__link"
-            >
+            <Link to={anomalyPath(window.slug)} className="outlook-card__link">
               {window.name}
             </Link>
           </h4>

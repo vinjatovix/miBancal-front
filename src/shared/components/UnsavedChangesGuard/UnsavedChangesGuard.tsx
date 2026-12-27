@@ -1,10 +1,11 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import {
   UNSAFE_DataRouterContext,
   useBlocker,
   type Location
 } from 'react-router-dom';
 
+import { AuthContext } from '../../auth/authContextDef';
 import { CancelConfirmModal } from '../Modal/CancelConfirmModal';
 
 export interface NavigationTransition {
@@ -12,11 +13,17 @@ export interface NavigationTransition {
   readonly nextLocation: Pick<Location, 'pathname' | 'search'>;
 }
 
+export interface BlockedNavigation {
+  readonly proceed: () => void;
+  readonly reset: () => void;
+}
+
 interface Props {
   readonly when: boolean;
   readonly prompt: string;
   readonly onConfirm?: () => void;
   readonly shouldBlock?: (transition: NavigationTransition) => boolean;
+  readonly renderPrompt?: (navigation: BlockedNavigation) => ReactNode;
 }
 
 function useBeforeUnloadGuard(when: boolean): void {
@@ -30,12 +37,21 @@ function useBeforeUnloadGuard(when: boolean): void {
   }, [when]);
 }
 
-function NavigationBlocker({ when, prompt, onConfirm, shouldBlock }: Props) {
+function NavigationBlocker({
+  when,
+  prompt,
+  onConfirm,
+  shouldBlock,
+  renderPrompt
+}: Props) {
   const blocker = useBlocker(
     shouldBlock
       ? (transition: NavigationTransition) => when && shouldBlock(transition)
       : when
   );
+
+  if (renderPrompt && blocker.state === 'blocked')
+    return <>{renderPrompt(blocker)}</>;
 
   return (
     <CancelConfirmModal
@@ -54,17 +70,21 @@ export function UnsavedChangesGuard({
   when,
   prompt,
   onConfirm,
-  shouldBlock
+  shouldBlock,
+  renderPrompt
 }: Props) {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
-  useBeforeUnloadGuard(when);
+  const isLoggingOut = useContext(AuthContext)?.isLoggingOut ?? false;
+  const isGuarding = when && !isLoggingOut;
+  useBeforeUnloadGuard(isGuarding);
 
   return hasDataRouter ? (
     <NavigationBlocker
-      when={when}
+      when={isGuarding}
       prompt={prompt}
       onConfirm={onConfirm}
       shouldBlock={shouldBlock}
+      renderPrompt={renderPrompt}
     />
   ) : null;
 }

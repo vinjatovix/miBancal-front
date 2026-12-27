@@ -46,8 +46,12 @@ export async function getFamilyList(): Promise<FamilyListItem[]> {
   return [firstPage, ...otherPages].flatMap((page) => page.data);
 }
 
+function familyUrl(idOrSlug: string): string {
+  return `/api/v1/families/${encodeURIComponent(idOrSlug)}`;
+}
+
 export async function getFamilyById(idOrSlug: string) {
-  return apiFetch<Family>(`/api/v1/families/${idOrSlug}`);
+  return apiFetch<Family>(familyUrl(idOrSlug));
 }
 
 export interface FamilyWithMeta {
@@ -72,9 +76,7 @@ export async function createFamily(
 export async function getFamilyForEdit(
   idOrSlug: string
 ): Promise<FamilyWithMeta> {
-  const { data, etag } = await apiFetchWithMeta<Family>(
-    `/api/v1/families/${idOrSlug}`
-  );
+  const { data, etag } = await apiFetchWithMeta<Family>(familyUrl(idOrSlug));
   return { family: data, etag: etag ?? '' };
 }
 
@@ -84,7 +86,7 @@ export async function updateFamily(
   etag: string
 ): Promise<FamilyWithMeta> {
   const { data, etag: nextEtag } = await apiFetchWithMeta<Family>(
-    `/api/v1/families/${idOrSlug}`,
+    familyUrl(idOrSlug),
     {
       method: 'PATCH',
       headers: {

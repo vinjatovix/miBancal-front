@@ -246,4 +246,16 @@ describe('AnomalyList', () => {
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
+
+  it('encodes the slug in the link to the anomaly', async () => {
+    mockedGetAnomalyList.mockResolvedValue(
+      pageOf([buildAnomalyListItem({ slug: 'araña roja' })])
+    );
+
+    renderList();
+
+    expect(
+      await screen.findByRole('link', { name: /Ver ficha de/ })
+    ).toHaveAttribute('href', '/anomalies/ara%C3%B1a%20roja');
+  });
 });

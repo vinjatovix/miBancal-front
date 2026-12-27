@@ -16,6 +16,7 @@ export default function BedEditLocationField({
   onChange
 }: BedEditLocationFieldProps): ReactElement {
   const locations = useLocationOptions();
+  const errorId = 'bed-edit-location-error';
 
   return (
     <div className="bed-create-drawer__field">
@@ -27,6 +28,8 @@ export default function BedEditLocationField({
         className={`bed-create-drawer__select ${
           error ? 'bed-create-drawer__select--error' : ''
         }`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -38,7 +41,11 @@ export default function BedEditLocationField({
         ))}
       </select>
       {error && (
-        <span className="bed-create-drawer__error-text">
+        <span
+          id={errorId}
+          className="bed-create-drawer__error-text"
+          role="alert"
+        >
           {t(error as I18nKey)}
         </span>
       )}

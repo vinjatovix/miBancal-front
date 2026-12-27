@@ -34,7 +34,7 @@ function replaceUniqueLine(
   );
   if (indexes.length !== 1) {
     throw new Error(
-      `El Caddyfile debe tener exactamente una línea «${prefix.trim()}» y tiene ${indexes.length}`
+      `The Caddyfile must have exactly one "${prefix.trim()}" line and has ${indexes.length}`
     );
   }
   return lines.map((line, index) =>
@@ -65,13 +65,13 @@ function lineFindings(line: string, index: number): Finding[] {
   if (line.trimStart().startsWith('#')) {
     findings.push({
       line: index + 1,
-      message: 'Comentario («#») no permitido en el Caddyfile'
+      message: 'Comment ("#") not allowed in the Caddyfile'
     });
   }
   if (line.includes('{{')) {
     findings.push({
       line: index + 1,
-      message: '«{{» no permitido: Railpack podría interpretarlo como plantilla'
+      message: '"{{" not allowed: Railpack could read it as a template'
     });
   }
   return findings;

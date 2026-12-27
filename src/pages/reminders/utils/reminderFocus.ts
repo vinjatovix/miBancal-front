@@ -1,3 +1,5 @@
+export const AGENDA_TITLE_ID = 'reminders-page-title';
+
 export function reminderCardId(reminderId: string): string {
   return `reminder-${reminderId}`;
 }

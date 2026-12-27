@@ -1,28 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { computeViewBox } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type {
-  DraftPlacement,
-  GreenhouseMeta,
-  LayoutMode,
-  ResolvedBed,
-  ResolvedGreenhouse
+import {
+  LAYOUT_MODES,
+  type DraftPlacement,
+  type GreenhouseMeta,
+  type LayoutMode,
+  type ResolvedBed,
+  type ResolvedGreenhouse
 } from '../../../../components/beds/layout/utils/layoutTypes';
-import {
-  applySnap,
-  GRID_SPACING_CM,
-  snapThresholdFor
-} from '../../../../components/beds/layout/utils/snapConfig';
-import {
-  pointerKind,
-  type PointerKind
-} from '../../../../components/beds/layout/utils/pointerThreshold';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import type {
-  BedPosition,
   LocationLayoutResponse,
   UnplacedBedSummary
 } from '../../../../types/Location/LocationLayout';
+import { useBedDrag } from './useBedDrag';
+import { useInteractionMode } from './interaction/useInteractionMode';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
 import { buildMetas } from './layoutBedMetas';
 import { buildSaveRequest } from './layoutDraftOverlaps';
 import { useLayoutGreenhouses } from './layoutGreenhouseMetas';
@@ -31,14 +28,23 @@ import {
   type GreenhouseEditing
 } from './useGreenhouseEditing';
 import { revertPlacementAction } from './layoutPlacementRevert';
-import { serverPlacementLookup, useLayoutDraft } from './useLayoutDraft';
-import { useLayoutEditHistory, type EditAction } from './useLayoutEditHistory';
+import {
+  serverPlacementLookup,
+  useLayoutDraft,
+  type PlacementEntry
+} from './useLayoutDraft';
+import {
+  EDIT_ACTIONS,
+  useLayoutEditHistory,
+  type EditAction
+} from './useLayoutEditHistory';
 import { useLayoutConflicts } from './useLayoutConflicts';
-import { useLayoutSaveMutation } from './useLayoutSaveMutation';
+import {
+  LAYOUT_SAVE_OUTCOMES,
+  useLayoutSaveMutation
+} from './useLayoutSaveMutation';
 import { useLayoutSelection } from './useLayoutSelection';
 import { useLayoutSnapToggles } from './useLayoutSnapToggles';
-
-const BED_LONG_PRESS_MS = 300;
 
 export interface LayoutEditor {
   readonly mode: LayoutMode;
@@ -77,10 +83,12 @@ export interface LayoutEditor {
   readonly beginBedDrag: (id: string, pointerType?: string) => void;
   readonly moveBedDrag: (dx: number, dy: number) => void;
   readonly endBedDrag: () => void;
+  readonly cancelBedPress: () => void;
   readonly draggingBedId: string | null;
   readonly rotateBedBy: (id: string, delta: number) => void;
   readonly setSelectedRotation: (value: number) => void;
   readonly placeBed: (id: string) => void;
+  readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly unplaceSelected: () => void;
   readonly renameBedInline: (id: string, newName: string) => void;
   readonly canUndo: boolean;
@@ -93,31 +101,16 @@ export interface LayoutEditor {
 export function useLayoutEditor(
   id: string,
   etag: string,
-  layout: LocationLayoutResponse
+  layout: LocationLayoutResponse,
+  sharedInteraction?: LayoutInteraction
 ): LayoutEditor {
-  const [mode, setMode] = useState<LayoutMode>('read');
+  const interaction = useSharedInteraction(sharedInteraction);
+  const { mode, setMode } = useInteractionMode(interaction);
   const snap = useLayoutSnapToggles();
   const { gridSnapEnabled, neighborSnapEnabled } = snap;
-  const { selectedId, setSelectedId, ...selection } = useLayoutSelection();
+  const { selectedId, setSelectedId, ...selection } =
+    useLayoutSelection(interaction);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const rawDragPositions = useRef<Map<string, BedPosition>>(new Map());
-  const bedDragRef = useRef<{ id: string; from: DraftPlacement } | null>(null);
-  const bedArmedRef = useRef(false);
-  const bedDragPointerRef = useRef<PointerKind>('mouse');
-  const bedLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [draggingBedId, setDraggingBedId] = useState<string | null>(null);
-
-  const resetDragPositions = useCallback(() => {
-    rawDragPositions.current.clear();
-  }, []);
-
-  const clearBedLongPress = useCallback(() => {
-    if (bedLongPressRef.current !== null) {
-      clearTimeout(bedLongPressRef.current);
-      bedLongPressRef.current = null;
-    }
-  }, []);
-
   const metas = useMemo(() => buildMetas(layout), [layout]);
   const [inlineRenames, setInlineRenames] = useState<Map<string, string>>(
     () => new Map()
@@ -168,27 +161,6 @@ export function useLayoutEditor(
   );
 
   const history = useLayoutEditHistory({ onRevert });
-  const onConcurrent = useCallback(() => {
-    draft.discard();
-    history.reset();
-  }, [draft, history]);
-  const saver = useLayoutSaveMutation({
-    locationId: id,
-    etag,
-    layout,
-    nameOf,
-    onConcurrent
-  });
-  const {
-    clearServerMarks,
-    save: saveLayout,
-    showConflict,
-    dismissConflict
-  } = saver;
-  useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
-
-  useEffect(() => clearBedLongPress, [clearBedLongPress]);
-
   const placedBeds = useMemo<readonly ResolvedBed[]>(() => {
     return [...metas.values()].flatMap((meta) => {
       const effective =
@@ -223,6 +195,45 @@ export function useLayoutEditor(
     });
   }, [metas, draft.placements, getServerPlacement, inlineRenames]);
 
+  const bedDrag = useBedDrag({
+    interaction,
+    placedBeds,
+    gridSnapEnabled,
+    neighborSnapEnabled,
+    currentPlacement,
+    placeBed: draft.placeBed,
+    pushHistory: history.push
+  });
+  const { resetDragPositions } = bedDrag;
+
+  const placeMany = useCallback(
+    (entries: readonly PlacementEntry[]) => {
+      resetDragPositions();
+      draft.placeMany(entries);
+    },
+    [resetDragPositions, draft]
+  );
+
+  const onConcurrent = useCallback(() => {
+    resetDragPositions();
+    draft.discard();
+    history.reset();
+  }, [draft, resetDragPositions, history]);
+  const saver = useLayoutSaveMutation({
+    locationId: id,
+    etag,
+    layout,
+    nameOf,
+    onConcurrent
+  });
+  const {
+    clearServerMarks,
+    save: saveLayout,
+    showConflict,
+    dismissConflict
+  } = saver;
+  useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
+
   const conflicts = useLayoutConflicts({
     placedBeds,
     placedGreenhouses,
@@ -255,83 +266,19 @@ export function useLayoutEditor(
     selectedGreenhouseId: selection.selectedGreenhouseId,
     selectGreenhouse: selection.selectGreenhouse,
     currentPlacement,
-    placeMany: draft.placeMany,
-    pushHistory: history.push
+    placeMany,
+    pushHistory: history.push,
+    interaction
   });
 
-  const moveBed = useCallback(
-    (bedId: string, dx: number, dy: number) => {
-      const bed = placedBeds.find((item) => item.id === bedId);
-      if (!bed) return;
-      const rawBase = rawDragPositions.current.get(bedId) ?? bed.position;
-      const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
-      rawDragPositions.current.set(bedId, rawNext);
-      const neighbors = placedBeds.filter((item) => item.id !== bedId);
-      const snapped = applySnap({ ...bed, position: rawNext }, neighbors, {
-        enabled: neighborSnapEnabled,
-        threshold: snapThresholdFor(bedDragPointerRef.current),
-        gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
-      });
-      draft.placeBed(bedId, {
-        position: snapped.position,
-        rotation: snapped.rotation
-      });
-    },
-    [placedBeds, neighborSnapEnabled, gridSnapEnabled, draft]
-  );
-
-  const beginBedDrag = useCallback(
-    (bedId: string, pointerType = 'mouse') => {
-      resetDragPositions();
-      clearBedLongPress();
-      bedDragRef.current = { id: bedId, from: currentPlacement(bedId) };
-      bedDragPointerRef.current = pointerKind(pointerType);
-      if (pointerKind(pointerType) === 'mouse') {
-        bedArmedRef.current = true;
-        setDraggingBedId(bedId);
-        return;
-      }
-      bedArmedRef.current = false;
-      bedLongPressRef.current = setTimeout(() => {
-        bedLongPressRef.current = null;
-        bedArmedRef.current = true;
-        setDraggingBedId(bedId);
-      }, BED_LONG_PRESS_MS);
-    },
-    [resetDragPositions, clearBedLongPress, currentPlacement]
-  );
-
-  const moveBedDrag = useCallback(
-    (dx: number, dy: number) => {
-      const drag = bedDragRef.current;
-      if (!drag || !bedArmedRef.current) return;
-      moveBed(drag.id, dx, dy);
-    },
-    [moveBed]
-  );
-
-  const endBedDrag = useCallback(() => {
-    const drag = bedDragRef.current;
-    const wasArmed = bedArmedRef.current;
-    clearBedLongPress();
-    bedArmedRef.current = false;
-    bedDragRef.current = null;
-    setDraggingBedId(null);
-    if (!drag || !wasArmed) return;
-    const { from } = drag;
-    const to = currentPlacement(drag.id);
-    const positionChanged =
-      from.position?.x !== to.position?.x ||
-      from.position?.y !== to.position?.y;
-    const moved =
-      from.position === null ||
-      to.position === null ||
-      positionChanged ||
-      from.rotation !== to.rotation;
-    if (moved) {
-      history.push({ type: 'move-bed', bedId: drag.id, from, to });
-    }
-  }, [clearBedLongPress, currentPlacement, history]);
+  const undo = useCallback(() => {
+    resetDragPositions();
+    history.undo();
+  }, [resetDragPositions, history]);
+  const redo = useCallback(() => {
+    resetDragPositions();
+    history.redo();
+  }, [resetDragPositions, history]);
 
   const rotateBedBy = useCallback(
     (bedId: string, delta: number) => {
@@ -355,18 +302,10 @@ export function useLayoutEditor(
       resetDragPositions();
       draft.placeBed(bedId, { position: { x: 0, y: 0 }, rotation: 0 });
       setSelectedId(bedId);
-      history.push({ type: 'place-bed', bedId, from });
+      history.push({ type: EDIT_ACTIONS.placeBed, bedId, from });
     },
     [draft, resetDragPositions, currentPlacement, history, setSelectedId]
   );
-
-  const unplaceSelected = useCallback(() => {
-    if (selectedId) {
-      resetDragPositions();
-      draft.unplaceBed(selectedId);
-      setSelectedId(null);
-    }
-  }, [selectedId, draft, resetDragPositions, setSelectedId]);
 
   const save = useCallback(() => {
     const request = buildSaveRequest(
@@ -381,7 +320,7 @@ export function useLayoutEditor(
       return;
     }
     void saveLayout(request).then((outcome) => {
-      if (outcome.kind !== 'saved') return;
+      if (outcome.kind !== LAYOUT_SAVE_OUTCOMES.saved) return;
       draft.markSaved();
       history.clear();
     });
@@ -398,42 +337,29 @@ export function useLayoutEditor(
   ]);
 
   const toggleMode = useCallback(() => {
-    if (mode !== 'position') {
-      setMode('position');
+    if (mode !== LAYOUT_MODES.position) {
+      setMode(LAYOUT_MODES.position);
       return;
     }
     if (draft.dirty) {
       setDiscardOpen(true);
       return;
     }
-    setMode('read');
+    setMode(LAYOUT_MODES.read);
     setSelectedId(null);
-  }, [mode, draft.dirty, setSelectedId]);
+  }, [mode, setMode, draft.dirty, setSelectedId]);
 
   const startPlanting = useCallback(
     (bedId?: string) => {
-      setMode('plants');
+      setMode(LAYOUT_MODES.plants);
       if (bedId) setSelectedId(bedId);
     },
-    [setSelectedId]
+    [setMode, setSelectedId]
   );
 
-  const stopPlanting = useCallback(() => {
-    setMode('read');
-  }, []);
+  const stopPlanting = useCallback(() => setMode(LAYOUT_MODES.read), [setMode]);
 
-  const promptDiscard = useCallback(() => {
-    setDiscardOpen(true);
-  }, []);
-
-  const confirmDiscard = useCallback(() => {
-    resetDragPositions();
-    draft.discard();
-    history.reset();
-    setDiscardOpen(false);
-    setMode('read');
-    setSelectedId(null);
-  }, [draft, resetDragPositions, history, setSelectedId]);
+  const promptDiscard = useCallback(() => setDiscardOpen(true), []);
 
   const discard = useCallback(() => {
     resetDragPositions();
@@ -441,6 +367,12 @@ export function useLayoutEditor(
     history.reset();
     setSelectedId(null);
   }, [draft, resetDragPositions, history, setSelectedId]);
+
+  const confirmDiscard = useCallback(() => {
+    discard();
+    setDiscardOpen(false);
+    setMode(LAYOUT_MODES.read);
+  }, [discard, setMode]);
 
   const cancelDiscard = useCallback(() => setDiscardOpen(false), []);
   const selectBed = useCallback(
@@ -454,6 +386,12 @@ export function useLayoutEditor(
     resetDragPositions();
     setSelectedId(null);
   }, [resetDragPositions, setSelectedId]);
+
+  const unplaceSelected = useCallback(() => {
+    if (!selectedId) return;
+    draft.unplaceBed(selectedId);
+    deselectBed();
+  }, [selectedId, draft, deselectBed]);
 
   const selectedRotation =
     placedBeds.find((bed) => bed.id === selectedId)?.rotation ?? 0;
@@ -487,20 +425,22 @@ export function useLayoutEditor(
     cancelDiscard,
     selectBed,
     deselectBed,
-    moveBed,
-    beginBedDrag,
-    moveBedDrag,
-    endBedDrag,
-    draggingBedId,
+    moveBed: bedDrag.moveBed,
+    beginBedDrag: bedDrag.beginBedDrag,
+    moveBedDrag: bedDrag.moveBedDrag,
+    endBedDrag: bedDrag.endBedDrag,
+    cancelBedPress: bedDrag.cancelBedPress,
+    draggingBedId: bedDrag.draggingBedId,
     rotateBedBy,
     setSelectedRotation,
     placeBed,
+    placeMany,
     unplaceSelected,
     renameBedInline,
     canUndo: history.canUndo,
-    undo: history.undo,
+    undo,
     canRedo: history.canRedo,
-    redo: history.redo,
+    redo,
     save
   };
 }

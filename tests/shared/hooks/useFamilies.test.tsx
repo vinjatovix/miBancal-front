@@ -103,7 +103,7 @@ describe('caché compartida', () => {
       await screen.findByRole('link', {
         name: new RegExp(firstFamily.scientificName)
       })
-    ).toHaveAttribute('href', `/families/${firstFamily.id}`);
+    ).toHaveAttribute('href', `/families/${firstFamily.slug}`);
   }
 
   it('el selector y el listado montados a la vez hacen una sola petición', async () => {

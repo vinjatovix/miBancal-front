@@ -198,6 +198,30 @@ describe('selectionGeometry', () => {
       expect(result.isValid).toBe(true);
     });
 
+    it('flags collision when a moved crop ends tangent to a fixed crop', () => {
+      const crops = [
+        buildCropPlacementItem({
+          id: 's1',
+          position: { x: 30, y: 30 },
+          vitalRadius: 10
+        }),
+        buildCropPlacementItem({
+          id: 'fixed-1',
+          position: { x: 60, y: 30 },
+          vitalRadius: 10
+        })
+      ];
+
+      const result = evaluateGroupMovement({
+        crops,
+        selectedCropIds: new Set(['s1']),
+        displacementCm: { x: 10, y: 0 },
+        bedDimensions
+      });
+
+      expect(result.hasCollision).toBe(true);
+    });
+
     it('flags collision when a moved crop overlaps with a fixed crop', () => {
       const crops = [
         buildCropPlacementItem({

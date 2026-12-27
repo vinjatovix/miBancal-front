@@ -3,10 +3,13 @@ import type {
   CreateGardenInputRequest,
   GardenInput,
   GardenInputListItem,
+  GardenInputSummary,
   UpdateGardenInputRequest
 } from '../types/GardenInput/GardenInput';
 import { apiFetch, apiFetchWithMeta } from './api';
+import { readAllPages } from './batchRead';
 import {
+  buildGardenInputCatalogQuery,
   buildGardenInputQuery,
   type GardenInputListRequest
 } from './gardenInputListQuery';
@@ -23,6 +26,20 @@ export function getGardenInputList(
 ): Promise<PaginatedResponse<GardenInputListItem>> {
   const query = buildGardenInputQuery(request);
   return apiFetch(`${GARDEN_INPUTS_PATH}?${query}`);
+}
+
+function getGardenInputCatalogPage(
+  page: number
+): Promise<PaginatedResponse<GardenInputSummary>> {
+  return apiFetch(
+    `${GARDEN_INPUTS_PATH}?${buildGardenInputCatalogQuery(page)}`
+  );
+}
+
+export function getGardenInputCatalog(): Promise<
+  readonly GardenInputSummary[]
+> {
+  return readAllPages(getGardenInputCatalogPage);
 }
 
 export function getGardenInput(idOrSlug: string): Promise<GardenInput> {

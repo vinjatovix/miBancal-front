@@ -33,6 +33,13 @@ function buildBed(overrides: Partial<ResolvedBed> = {}): ResolvedBed {
 
 const bedA = buildBed();
 const bedB = buildBed({ id: 'bed-b', position: { x: 200, y: 0 } });
+const seedbedA = buildBed({ bedType: 'seedbed' });
+
+function bedsByIdOf(
+  beds: readonly ResolvedBed[]
+): ReadonlyMap<string, ResolvedBed> {
+  return new Map(beds.map((bed) => [bed.id, bed]));
+}
 
 const cropA1 = buildCropPlacementItem({
   id: 'crop-a1',
@@ -74,7 +81,10 @@ function setup(
     ...overrides
   };
   const utils = renderHook((props) => useLayoutMarqueeSelection(props), {
-    initialProps: params
+    initialProps: {
+      ...params,
+      bedsById: params.bedsById ?? bedsByIdOf(params.beds)
+    }
   });
   return { ...utils, addCrops, moveCrops, removeCrops, onAnnounceError };
 }
@@ -99,6 +109,22 @@ describe('useLayoutMarqueeSelection', () => {
     expect(result.current.selectedCropIds.has('crop-a1')).toBe(true);
     act(() => result.current.toggleCropSelection('crop-a1'));
     expect(result.current.selectedCropIds.has('crop-a1')).toBe(false);
+  });
+
+  it('toggles a crop missing from the plan on its own next to a hole', () => {
+    const seedA = buildCropPlacementItem({
+      id: 'seed-a',
+      bedId: 'bed-a',
+      holeId: 'hole-1'
+    });
+    const { result } = setup({
+      beds: [seedbedA],
+      cropsByBed: buildCropsByBed([seedA])
+    });
+
+    act(() => result.current.toggleCropSelection('unplaced-seed'));
+
+    expect([...result.current.selectedCropIds]).toEqual(['unplaced-seed']);
   });
 
   it('selects an explicit set of ids and a single crop', () => {
@@ -139,6 +165,7 @@ describe('useLayoutMarqueeSelection', () => {
     rerender({
       isEnabled: false,
       beds: [bedA, bedB],
+      bedsById: bedsByIdOf([bedA, bedB]),
       cropsByBed: buildCropsByBed(),
       activeBedId: null,
       addCrops: vi.fn(() => []),
@@ -254,6 +281,7 @@ describe('useLayoutMarqueeSelection', () => {
       position: { x: 21, y: 20 }
     });
     const { result } = setup({
+      beds: [seedbedA],
       cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
     });
 
@@ -276,6 +304,7 @@ describe('useLayoutMarqueeSelection', () => {
       position: { x: 21, y: 20 }
     });
     const { result } = setup({
+      beds: [seedbedA],
       cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
     });
 
@@ -311,6 +340,7 @@ describe('useLayoutMarqueeSelection', () => {
       position: { x: 21, y: 20 }
     });
     const { result } = setup({
+      beds: [seedbedA],
       cropsByBed: new Map([['bed-a', [cropH1, cropH2]]])
     });
 

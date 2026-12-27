@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { AssociationCropPoint } from '../../../../src/components/beds/associations/types/cropAssociationTypes';
 import { buildBotanicalRelationIndex } from '../../../../src/components/beds/associations/utils/botanicalRelationIndex';
@@ -34,6 +34,7 @@ import {
   restorePointerCapture,
   stubPointerCapture
 } from '../../../test-utils/pointerCapture';
+import { unmountAndRestoreGlobals } from '../../../test-utils/restoreGlobals';
 
 const PATH = '/locations/:id/layout';
 const MAX_IDS_PER_REQUEST = 100;
@@ -196,7 +197,7 @@ describe('Location layout request budget', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    unmountAndRestoreGlobals();
     restorePointerCapture();
   });
 

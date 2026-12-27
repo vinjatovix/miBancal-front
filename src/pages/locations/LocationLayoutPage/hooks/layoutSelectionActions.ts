@@ -5,11 +5,7 @@ import type {
   GroupBoundingBox,
   GroupMovePreview
 } from '../../../../types/PlantInstance/brushSelectionTypes';
-import type {
-  CropPlacementItem,
-  LayoutCreateInput,
-  PlantingBed
-} from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   findBedAtPoint,
@@ -17,51 +13,35 @@ import {
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import {
   buildGroupMoves,
-  computeMarqueeBox,
-  evaluateGroupMovement,
-  findCropsInMarquee
+  evaluateGroupMovement
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
-import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import { planHoleMove } from './holeGroupMove';
-import { computeHoleDuplicates } from './holeDuplicatePlacements';
-import { computeDuplicatePlacements } from './layoutDuplicatePlacements';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
 import type { CropMoveInput } from './useLayoutPlantingHistory';
 
 export function computeDragDisplacement(
-  drag: GroupDragState,
+  bed: ResolvedBed,
+  startLocal: Coordinates,
   global: Point
 ): Coordinates {
-  const local = globalToBedLocal(drag.bed, global);
-  return {
-    x: local.x - drag.startLocal.x,
-    y: local.y - drag.startLocal.y
-  };
+  const local = globalToBedLocal(bed, global);
+  return { x: local.x - startLocal.x, y: local.y - startLocal.y };
 }
 
-export function computeMarqueeSelectedIds({
-  startPoint,
-  currentPoint,
-  marqueeBed,
-  cropsByBed,
-  prevSelectedIds,
-  shiftKey
-}: {
-  readonly startPoint: Point;
-  readonly currentPoint: Point;
-  readonly marqueeBed: ResolvedBed;
-  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
-  readonly prevSelectedIds: ReadonlySet<string>;
-  readonly shiftKey: boolean;
-}): Set<string> {
-  const box = computeMarqueeBox(startPoint, currentPoint);
-  const bedCrops = cropsByBed.get(marqueeBed.id) ?? [];
-  const foundIds = findCropsInMarquee(bedCrops, box);
-  const expandedIds = expandToHoles(foundIds, bedCrops);
-  const next = shiftKey ? new Set(prevSelectedIds) : new Set<string>();
-  for (const id of expandedIds) next.add(id);
-  return next;
-}
+export const PRESS_TARGETS = {
+  drag: 'drag',
+  marquee: 'marquee',
+  clear: 'clear'
+} as const;
+
+export type PressTarget =
+  | {
+      readonly kind: typeof PRESS_TARGETS.drag | typeof PRESS_TARGETS.marquee;
+      readonly bed: ResolvedBed;
+      readonly local: Point;
+    }
+  | { readonly kind: typeof PRESS_TARGETS.clear };
 
 export function resolveSelectionBed(
   beds: readonly ResolvedBed[],
@@ -102,28 +82,20 @@ export function evaluatePointerDownTarget({
   readonly beds: readonly ResolvedBed[];
   readonly activeBedId: string | null;
   readonly global: Point;
-}):
-  | { readonly kind: 'drag'; readonly drag: GroupDragState }
-  | {
-      readonly kind: 'marquee';
-      readonly bed: ResolvedBed;
-      readonly local: Point;
-    }
-  | { readonly kind: 'clear' }
-  | null {
+}): PressTarget | null {
   if (!isEnabled) return null;
   if (!shiftKey && baseBoundingBox && selectionBed) {
     const local = globalToBedLocal(selectionBed, global);
     if (isPointInsideBoundingBox(local, baseBoundingBox)) {
-      return { kind: 'drag', drag: { bed: selectionBed, startLocal: local } };
+      return { kind: PRESS_TARGETS.drag, bed: selectionBed, local };
     }
   }
   const targetBed = resolveTargetBed(beds, activeBedId, global);
   if (!targetBed) {
-    return shiftKey ? null : { kind: 'clear' };
+    return shiftKey ? null : { kind: PRESS_TARGETS.clear };
   }
   const local = globalToBedLocal(targetBed, global);
-  return { kind: 'marquee', bed: targetBed, local };
+  return { kind: PRESS_TARGETS.marquee, bed: targetBed, local };
 }
 
 export function isPointInsideBoundingBox(
@@ -198,15 +170,9 @@ export function buildGroupMovePreview({
   return { bedId: selectionBed.id, items };
 }
 
-export interface GroupDragState {
-  readonly bed: ResolvedBed;
-  readonly startLocal: Coordinates;
-  readonly cropIds?: ReadonlySet<string>;
-}
-
 export interface CommitGroupDragOptions {
-  readonly drag: GroupDragState | null;
-  readonly displacement: Coordinates | null;
+  readonly bed: ResolvedBed;
+  readonly displacement: Coordinates;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly selectedCropIds: ReadonlySet<string>;
   readonly moveCrops: (moves: readonly CropMoveInput[]) => void;
@@ -215,7 +181,7 @@ export interface CommitGroupDragOptions {
 }
 
 export function commitGroupDrag({
-  drag,
+  bed,
   displacement,
   cropsByBed,
   selectedCropIds,
@@ -223,18 +189,12 @@ export function commitGroupDrag({
   moveHole,
   onAnnounceError
 }: CommitGroupDragOptions): void {
-  if (!drag) return;
-  if (!displacement || (displacement.x === 0 && displacement.y === 0)) return;
+  if (displacement.x === 0 && displacement.y === 0) return;
 
-  const bedCrops = cropsByBed.get(drag.bed.id) ?? [];
+  const bedCrops = cropsByBed.get(bed.id) ?? [];
 
-  if (drag.bed.bedType === 'seedbed') {
-    const plan = planHoleMove(
-      drag.bed,
-      bedCrops,
-      selectedCropIds,
-      displacement
-    );
+  if (groupsByHole(bed)) {
+    const plan = planHoleMove(bed, bedCrops, selectedCropIds, displacement);
     if (!plan.isValid) {
       onAnnounceError(t('bed.placement.group_move_conflict'));
       return;
@@ -252,7 +212,7 @@ export function commitGroupDrag({
     crops: bedCrops,
     selectedCropIds,
     displacementCm: displacement,
-    bedDimensions: { width: drag.bed.width, height: drag.bed.height }
+    bedDimensions: { width: bed.width, height: bed.height }
   });
   if (!evaluation.isValid) {
     onAnnounceError(t('bed.placement.group_move_conflict'));
@@ -277,64 +237,4 @@ export function deleteSelectedCropsAction({
   if (targetCrops.length === 0) return;
   removeCrops(targetCrops.map((c) => c.id));
   clearSelection();
-}
-
-export interface DuplicateSelectedCropsOptions {
-  readonly selectedCropIds: ReadonlySet<string>;
-  readonly activeCrops: readonly CropPlacementItem[];
-  readonly beds: readonly PlantingBed[];
-  readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
-  readonly addCrops: (
-    placements: readonly LayoutCreateInput[]
-  ) => readonly string[];
-  readonly deletedLotIds?: ReadonlySet<string>;
-}
-
-export function duplicateSelectedCropsAction({
-  selectedCropIds,
-  activeCrops,
-  beds,
-  cropsByBed,
-  addCrops,
-  deletedLotIds
-}: DuplicateSelectedCropsOptions): readonly string[] {
-  if (selectedCropIds.size === 0) return [];
-  const targetCrops = activeCrops.filter((c) => selectedCropIds.has(c.id));
-  if (targetCrops.length === 0) return [];
-  const affectedBeds = new Set(targetCrops.map((c) => c.bedId));
-  const newIds: string[] = [];
-  for (const bedId of affectedBeds) {
-    const bed = beds.find((b) => b.id === bedId);
-    if (!bed) continue;
-    const bedTargets = targetCrops.filter((c) => c.bedId === bedId);
-    const existing = cropsByBed.get(bedId) ?? [];
-    const placements: LayoutCreateInput[] = [];
-
-    if (bed.bedType === 'seedbed') {
-      const holeTargets = bedTargets.filter((c) => Boolean(c.holeId));
-      const looseTargets = bedTargets.filter((c) => !c.holeId);
-      if (holeTargets.length > 0) {
-        placements.push(
-          ...computeHoleDuplicates(holeTargets, bed, existing, deletedLotIds)
-        );
-      }
-      if (looseTargets.length > 0) {
-        placements.push(
-          ...computeDuplicatePlacements(
-            looseTargets,
-            bed,
-            existing,
-            deletedLotIds
-          )
-        );
-      }
-    } else {
-      placements.push(
-        ...computeDuplicatePlacements(bedTargets, bed, existing, deletedLotIds)
-      );
-    }
-
-    newIds.push(...addCrops(placements));
-  }
-  return newIds;
 }

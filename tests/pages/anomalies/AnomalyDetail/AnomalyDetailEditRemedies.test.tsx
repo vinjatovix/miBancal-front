@@ -70,7 +70,7 @@ describe('AnomalyDetail inline edit remedies integration', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar' }));
     await screen.findByRole('group', { name: 'Editar anomalía' });
 
-    expect(mockedGetAnomalyForEdit).toHaveBeenCalledWith('pulgon-verde');
+    expect(mockedGetAnomalyForEdit).toHaveBeenCalledWith(buildAnomaly().id);
     expect(mockedGetAnomalyForEdit).not.toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ include: 'remedies' })

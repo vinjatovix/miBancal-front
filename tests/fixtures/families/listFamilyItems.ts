@@ -3,7 +3,7 @@ import type { FamilyListItem } from '../../../src/types/Family';
 import { listFamiliesResponse } from './listFamilies';
 
 export const listFamilyItems: FamilyListItem[] = listFamiliesResponse.data.map(
-  ({ id, name, scientificName }) => ({ id, name, scientificName })
+  ({ id, slug, name, scientificName }) => ({ id, slug, name, scientificName })
 );
 
 export const listFamilyItemsResponse: PaginatedResponse<FamilyListItem> = {

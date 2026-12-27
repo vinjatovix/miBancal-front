@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAVIGATION_ITEMS } from '../../../src/components/layout/navigationItems';
 
 describe('navigationItems', () => {
-  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations, reminders and seeds in order', () => {
+  it('contains plants, families, anomalies, gardenInputs, plantRelations, locations, journal and seeds in order', () => {
     const ids = NAVIGATION_ITEMS.map((item) => item.id);
 
     expect(ids).toEqual([
@@ -13,22 +13,19 @@ describe('navigationItems', () => {
       'gardenInputs',
       'plantRelations',
       'locations',
-      'reminders',
+      'journal',
       'seeds'
     ]);
   });
 
-  it('requires a session for the reminders entry', () => {
-    const item = NAVIGATION_ITEMS.find((entry) => entry.id === 'reminders');
+  it.each(['locations', 'journal', 'seeds'])(
+    'requires a session for the %s entry',
+    (id) => {
+      const item = NAVIGATION_ITEMS.find((entry) => entry.id === id);
 
-    expect(item?.requiresAuth).toBe(true);
-  });
-
-  it('requires a session for the seeds entry', () => {
-    const item = NAVIGATION_ITEMS.find((entry) => entry.id === 'seeds');
-
-    expect(item?.requiresAuth).toBe(true);
-  });
+      expect(item?.requiresAuth).toBe(true);
+    }
+  );
 
   it.each([
     ['plants', 'app.nav.plants', '/plants', 'eco'],
@@ -47,7 +44,7 @@ describe('navigationItems', () => {
       'plant_relations'
     ],
     ['locations', 'app.nav.locations', '/locations', 'yard'],
-    ['reminders', 'app.nav.reminders', '/reminders', 'calendar_today'],
+    ['journal', 'app.nav.journal', '/journal', 'menu_book'],
     ['seeds', 'app.nav.seeds', '/seeds', 'grain']
   ] as const)(
     'configures %s with correct labelKey, path, and icon',
@@ -207,20 +204,21 @@ describe('navigationItems', () => {
     );
 
     it.each([
-      ['/reminders', true],
-      ['/reminders/', true],
-      ['/reminders/x', true],
+      ['/journal', true],
+      ['/journal/', true],
+      ['/journal/x', true],
       ['/', false],
-      ['/locations', false],
-      ['/remindersx', false]
+      ['/reminders', false],
+      ['/cultivation-log', false],
+      ['/journalx', false]
     ] as const)(
-      'evaluates reminders.isMatch(%s) to %s',
+      'evaluates journal.isMatch(%s) to %s',
       (pathname, expectedResult) => {
-        const remindersItem = NAVIGATION_ITEMS.find(
-          (item) => item.id === 'reminders'
+        const journalItem = NAVIGATION_ITEMS.find(
+          (item) => item.id === 'journal'
         );
 
-        expect(remindersItem?.isMatch(pathname)).toBe(expectedResult);
+        expect(journalItem?.isMatch(pathname)).toBe(expectedResult);
       }
     );
 

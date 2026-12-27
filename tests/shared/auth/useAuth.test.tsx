@@ -11,14 +11,18 @@ import {
   notifySessionPurged,
   setStoredToken
 } from '../../../src/shared/auth/session';
+import { SESSION_SYNC_MESSAGES } from '../../../src/shared/auth/sessionSync';
 import { useAuth } from '../../../src/shared/auth/useAuth';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
+import { TOAST_VARIANTS } from '../../../src/shared/toast/toastStore';
 import { toastActions } from '../../../src/shared/toast/useToast';
 import { t } from '../../../src/i18n/core/t';
 import {
   ADMIN_TEST_TOKEN,
   createTestJwt,
+  RENEWED_SESSION_TEST_TOKEN,
+  SESSION_TEST_TOKEN,
   VALID_TEST_TOKEN
 } from '../../fixtures/auth/authFixtures';
 import { createTestQueryClient } from '../../test-utils/createTestQueryClient';
@@ -164,20 +168,6 @@ describe('useAuth & AuthProvider', () => {
     expect(result.current.isAuthenticated).toBe(false);
   });
 
-  it('clears session and storage on logout', () => {
-    setStoredToken(VALID_TEST_TOKEN);
-    const { result } = renderHook(() => useAuth(), {
-      wrapper: AuthProvider
-    });
-
-    act(() => {
-      result.current.logout();
-    });
-
-    expect(result.current.session).toBeNull();
-    expect(result.current.isAuthenticated).toBe(false);
-  });
-
   it('clears session when session purge is notified', () => {
     setStoredToken(VALID_TEST_TOKEN);
     const { result } = renderHook(() => useAuth(), {
@@ -219,7 +209,7 @@ describe('useAuth & AuthProvider', () => {
     });
     expect(cancelSpy).toHaveBeenCalled();
     const message = received[0] as Record<string, unknown>;
-    expect(message.type).toBe('SESSION_LOGOUT');
+    expect(message.type).toBe(SESSION_SYNC_MESSAGES.logout);
     channel.close();
   });
 
@@ -283,29 +273,6 @@ describe('useAuth & AuthProvider', () => {
     vi.useRealTimers();
   });
 
-  it('logs out when proactive refresh fails with an unauthorized error', async () => {
-    vi.useFakeTimers();
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    const initialToken = createTestJwt({
-      exp: nowSeconds + 400
-    });
-    setStoredToken(initialToken);
-
-    vi.spyOn(authServiceModule, 'refreshToken').mockRejectedValueOnce(
-      new ApiError('Unauthorized', 401)
-    );
-
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
-
-    await act(async () => {
-      vi.advanceTimersByTime(105000);
-    });
-
-    expect(result.current.isAuthenticated).toBe(false);
-    expect(result.current.session).toBeNull();
-    vi.useRealTimers();
-  });
-
   it('throws an error and leaves storage empty when login returns an invalid token', async () => {
     vi.spyOn(authServiceModule, 'login').mockResolvedValueOnce({
       token: 'corrupted.jwt.payload'
@@ -319,7 +286,7 @@ describe('useAuth & AuthProvider', () => {
           email: 'hortelano@example.com',
           password: 'Password1!'
         })
-      ).rejects.toThrow('Token de sesión no válido');
+      ).rejects.toThrow('Invalid session token');
     });
 
     expect(result.current.isAuthenticated).toBe(false);
@@ -456,7 +423,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     [
       'logout',
       (result: { current: ReturnType<typeof useAuth> }) => {
-        setStoredToken(VALID_TEST_TOKEN);
+        vi.spyOn(authServiceModule, 'logout').mockResolvedValue();
         return act(() => result.current.logout());
       }
     ],
@@ -506,16 +473,11 @@ describe('AuthProvider: queryClient cache clearing', () => {
         });
       }
     ],
-    [
-      'session purge',
-      () => {
-        setStoredToken(VALID_TEST_TOKEN);
-        act(() => notifySessionPurged());
-      }
-    ]
+    ['session purge', () => act(() => notifySessionPurged())]
   ])('clears query cache on %s', async (_, triggerAction) => {
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
+    setStoredToken(VALID_TEST_TOKEN);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => (
@@ -530,7 +492,8 @@ describe('AuthProvider: queryClient cache clearing', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('clears query cache on logout when queryClient is provided directly via props', () => {
+  it('clears query cache on logout when queryClient is provided directly via props', async () => {
+    vi.spyOn(authServiceModule, 'logout').mockResolvedValue();
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
     setStoredToken(VALID_TEST_TOKEN);
@@ -541,9 +504,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
       )
     });
 
-    act(() => {
-      result.current.logout();
-    });
+    await act(() => result.current.logout());
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });
@@ -568,7 +529,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGOUT',
+        type: SESSION_SYNC_MESSAGES.logout,
         eventId: '00000000-0000-4000-8000-000000000101',
         timestamp: Date.now()
       });
@@ -584,7 +545,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     expect(clearSpy).toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith({
       message: t('auth.session_closed_in_other_tab'),
-      variant: 'warning'
+      variant: TOAST_VARIANTS.warning
     });
   });
 
@@ -598,7 +559,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGOUT',
+        type: SESSION_SYNC_MESSAGES.logout,
         eventId: '00000000-0000-4000-8000-000000000102',
         timestamp: Date.now()
       });
@@ -627,7 +588,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_LOGIN',
+        type: SESSION_SYNC_MESSAGES.login,
         eventId: '00000000-0000-4000-8000-000000000103',
         timestamp: Date.now(),
         token: VALID_TEST_TOKEN
@@ -647,7 +608,7 @@ describe('AuthProvider: queryClient cache clearing', () => {
   it('synchronizes session, stores token, and preserves query cache on remote SESSION_REFRESH', async () => {
     const queryClient = createTestQueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
-    setStoredToken(VALID_TEST_TOKEN);
+    setStoredToken(SESSION_TEST_TOKEN);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => (
@@ -657,25 +618,22 @@ describe('AuthProvider: queryClient cache clearing', () => {
       )
     });
 
-    expect(result.current.isAuthenticated).toBe(true);
-
     act(() => {
       const channel = new BroadcastChannel('agro_session_sync');
       channel.postMessage({
-        type: 'SESSION_REFRESH',
+        type: SESSION_SYNC_MESSAGES.refresh,
         eventId: '00000000-0000-4000-8000-000000000104',
         timestamp: Date.now(),
-        token: ADMIN_TEST_TOKEN
+        token: RENEWED_SESSION_TEST_TOKEN
       });
       channel.close();
     });
 
     await vi.waitFor(() => {
-      expect(result.current.user?.username).toBe('admin');
+      expect(result.current.user?.username).toBe('renovado');
     });
 
-    expect(result.current.isAdmin).toBe(true);
-    expect(localStorage.getItem('auth_token')).toBe(ADMIN_TEST_TOKEN);
+    expect(localStorage.getItem('auth_token')).toBe(RENEWED_SESSION_TEST_TOKEN);
     expect(clearSpy).not.toHaveBeenCalled();
   });
 });

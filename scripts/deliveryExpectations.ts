@@ -62,7 +62,7 @@ function send(
     );
     outgoing.setTimeout(REQUEST_TIMEOUT_MS, () => {
       outgoing.destroy(
-        new Error(`sin respuesta en ${REQUEST_TIMEOUT_MS / 1000} s`)
+        new Error(`no response in ${REQUEST_TIMEOUT_MS / 1000} s`)
       );
     });
     outgoing.on('error', reject);
@@ -76,17 +76,17 @@ function headerProblems(
   expected: HeaderExpectation
 ): string[] {
   if (actual === undefined) {
-    return [`falta la cabecera ${name}`];
+    return [`missing header ${name}`];
   }
   if (typeof expected === 'string') {
     return actual === expected
       ? []
-      : [`${name} es «${actual}» y se esperaba «${expected}»`];
+      : [`${name} is "${actual}", expected "${expected}"`];
   }
   if (expected instanceof RegExp) {
     return expected.test(actual)
       ? []
-      : [`${name} es «${actual}» y no cumple ${expected}`];
+      : [`${name} is "${actual}" and does not match ${expected}`];
   }
   const missing = (expected.includes ?? []).filter(
     (part) => !actual.includes(part)
@@ -95,8 +95,8 @@ function headerProblems(
     actual.includes(part)
   );
   return [
-    ...missing.map((part) => `${name} no contiene «${part}»`),
-    ...forbidden.map((part) => `${name} contiene «${part}»`)
+    ...missing.map((part) => `${name} does not contain "${part}"`),
+    ...forbidden.map((part) => `${name} contains "${part}"`)
   ];
 }
 
@@ -106,13 +106,14 @@ function bodyProblems(
 ): string[] {
   const problems: string[] = [];
   if (expectation.body !== undefined && body !== expectation.body) {
-    problems.push(`cuerpo ${JSON.stringify(body)} distinto del esperado`);
+    problems.push(`unexpected body ${JSON.stringify(body)}`);
   }
   for (const part of expectation.bodyIncludes ?? []) {
-    if (!body.includes(part)) problems.push(`el cuerpo no contiene «${part}»`);
+    if (!body.includes(part))
+      problems.push(`the body does not contain "${part}"`);
   }
   for (const part of expectation.bodyExcludes ?? []) {
-    if (body.includes(part)) problems.push(`el cuerpo contiene «${part}»`);
+    if (body.includes(part)) problems.push(`the body contains "${part}"`);
   }
   return problems;
 }
@@ -126,9 +127,7 @@ function responseProblems(
     expectation.status !== undefined &&
     response.status !== expectation.status
   ) {
-    problems.push(
-      `estado ${response.status}, se esperaba ${expectation.status}`
-    );
+    problems.push(`status ${response.status}, expected ${expectation.status}`);
   }
   if (expectation.location !== undefined) {
     problems.push(
@@ -145,7 +144,7 @@ function responseProblems(
   }
   for (const name of expectation.absentHeaders ?? []) {
     if (response.headers[name.toLowerCase()] !== undefined) {
-      problems.push(`sobra la cabecera ${name}`);
+      problems.push(`unexpected header ${name}`);
     }
   }
   return [...problems, ...bodyProblems(expectation, response.body)];
@@ -174,12 +173,12 @@ export function createDeliveryChecker(base: string) {
         return;
       }
       for (const problem of problems) {
-        const line = `FALLO ${method} ${target}: ${problem}`;
+        const line = `FAIL ${method} ${target}: ${problem}`;
         failures.push(line);
         console.error(line);
       }
     } catch (error) {
-      const line = `FALLO ${method} ${target}: ${String(error)}`;
+      const line = `FAIL ${method} ${target}: ${String(error)}`;
       failures.push(line);
       console.error(line);
     }

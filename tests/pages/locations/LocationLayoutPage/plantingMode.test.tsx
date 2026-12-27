@@ -88,6 +88,7 @@ vi.mock(
       typeof import('../../../../src/services/plantInstances.service')
     >()),
     batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] }),
     batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
     batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
   })
@@ -390,11 +391,15 @@ describe('LocationLayoutPage - Planting Mode requests', () => {
 
   it('does not read anything when selecting crops, dragging and zooming', async () => {
     const user = await openPlantingWithLoadedLayout();
+    stubPointerCapture();
     const before = serviceCallCounts();
     const crop = screen.getByRole('button', {
       name: /Tomate en 30, 30 centímetros/i
     });
 
+    await user.click(
+      screen.getByRole('button', { name: /^Seleccionar y mover en grupo/ })
+    );
     await user.click(crop);
     const pointer = { pointerId: 2, pointerType: 'mouse' };
     fireEvent.pointerDown(crop, { ...pointer, clientX: 120, clientY: 230 });
@@ -404,6 +409,7 @@ describe('LocationLayoutPage - Planting Mode requests', () => {
     await flushBatchedReads();
 
     expect(serviceCallCounts()).toEqual(before);
+    restorePointerCapture();
   });
 });
 

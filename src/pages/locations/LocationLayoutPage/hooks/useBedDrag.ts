@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useRef } from 'react';
+
+import {
+  ITEM_KINDS,
+  type DraftPlacement,
+  type ResolvedBed
+} from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  POINTER_KINDS,
+  pointerKind,
+  type PointerKind
+} from '../../../../components/beds/layout/utils/pointerThreshold';
+import {
+  applySnap,
+  GRID_SPACING_CM,
+  snapThresholdFor
+} from '../../../../components/beds/layout/utils/snapConfig';
+import type { BedPosition } from '../../../../types/Location/LocationLayout';
+import { ITEM_GESTURES } from './interaction/gestureTypes';
+import { itemDragOf } from './interaction/interactionView';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { samePlacement } from './placementEquality';
+import { EDIT_ACTIONS, type EditAction } from './useLayoutEditHistory';
+
+const BED_LONG_PRESS_MS = 300;
+
+export interface UseBedDragParams {
+  readonly interaction: LayoutInteraction;
+  readonly placedBeds: readonly ResolvedBed[];
+  readonly gridSnapEnabled: boolean;
+  readonly neighborSnapEnabled: boolean;
+  readonly currentPlacement: (id: string) => DraftPlacement;
+  readonly placeBed: (id: string, placement: DraftPlacement) => void;
+  readonly pushHistory: (action: EditAction) => void;
+}
+
+export function useBedDrag({
+  interaction,
+  placedBeds,
+  gridSnapEnabled,
+  neighborSnapEnabled,
+  currentPlacement,
+  placeBed,
+  pushHistory
+}: UseBedDragParams) {
+  const { state, getState, dispatch } = interaction;
+  const rawPositions = useRef<Map<string, BedPosition>>(new Map());
+  const pointerRef = useRef<PointerKind>(POINTER_KINDS.mouse);
+  const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const resetDragPositions = useCallback(() => {
+    rawPositions.current.clear();
+  }, []);
+
+  const cancelBedPress = useCallback(() => {
+    if (longPressRef.current === null) return;
+    clearTimeout(longPressRef.current);
+    longPressRef.current = null;
+  }, []);
+
+  useEffect(() => cancelBedPress, [cancelBedPress]);
+
+  const moveBed = useCallback(
+    (bedId: string, dx: number, dy: number) => {
+      const bed = placedBeds.find((item) => item.id === bedId);
+      if (!bed) return;
+      const rawBase = rawPositions.current.get(bedId) ?? bed.position;
+      const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
+      rawPositions.current.set(bedId, rawNext);
+      const neighbors = placedBeds.filter((item) => item.id !== bedId);
+      const { position, rotation } = applySnap(
+        { ...bed, position: rawNext },
+        neighbors,
+        {
+          enabled: neighborSnapEnabled,
+          threshold: snapThresholdFor(pointerRef.current),
+          gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
+        }
+      );
+      placeBed(bedId, { position, rotation });
+    },
+    [placedBeds, neighborSnapEnabled, gridSnapEnabled, placeBed]
+  );
+
+  const beginBedDrag = useCallback(
+    (bedId: string, pointerType: string = POINTER_KINDS.mouse) => {
+      resetDragPositions();
+      cancelBedPress();
+      const from = [{ id: bedId, placement: currentPlacement(bedId) }];
+      const startDrag = () =>
+        dispatch({
+          type: INTERACTION_EVENTS.itemGestureStarted,
+          item: { kind: ITEM_KINDS.bed, id: bedId },
+          gesture: { kind: ITEM_GESTURES.itemDrag, from }
+        });
+      pointerRef.current = pointerKind(pointerType);
+      if (pointerRef.current === POINTER_KINDS.mouse) {
+        startDrag();
+        return;
+      }
+      longPressRef.current = setTimeout(() => {
+        longPressRef.current = null;
+        startDrag();
+      }, BED_LONG_PRESS_MS);
+    },
+    [resetDragPositions, cancelBedPress, currentPlacement, dispatch]
+  );
+
+  const moveBedDrag = useCallback(
+    (dx: number, dy: number) => {
+      const drag = itemDragOf(getState(), ITEM_KINDS.bed);
+      if (drag) moveBed(drag.id, dx, dy);
+    },
+    [getState, moveBed]
+  );
+
+  const endBedDrag = useCallback(() => {
+    cancelBedPress();
+    const drag = itemDragOf(getState(), ITEM_KINDS.bed);
+    if (!drag) return;
+    dispatch({ type: INTERACTION_EVENTS.itemGestureEnded });
+    const from = drag.from[0].placement;
+    const to = currentPlacement(drag.id);
+    if (samePlacement(from, to)) return;
+    pushHistory({ type: EDIT_ACTIONS.moveBed, bedId: drag.id, from, to });
+  }, [cancelBedPress, getState, dispatch, currentPlacement, pushHistory]);
+
+  return {
+    resetDragPositions,
+    cancelBedPress,
+    moveBed,
+    beginBedDrag,
+    moveBedDrag,
+    endBedDrag,
+    draggingBedId: itemDragOf(state, ITEM_KINDS.bed)?.id ?? null
+  };
+}

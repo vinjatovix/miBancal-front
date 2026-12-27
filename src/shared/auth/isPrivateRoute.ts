@@ -1,4 +1,12 @@
-const PRIVATE_PREFIXES = ['/admin', '/settings'] as const;
+const PRIVATE_PREFIXES = [
+  '/admin',
+  '/settings',
+  '/locations',
+  '/journal',
+  '/reminders',
+  '/cultivation-log',
+  '/seeds'
+] as const;
 
 const PRIVATE_EXACT_PATHS = [
   '/plants/new',

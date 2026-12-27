@@ -4,7 +4,8 @@ import { rotatedRectVertices } from '../../../../../src/components/beds/layout/u
 import {
   findBedAtPoint,
   globalToBedLocal,
-  isLocalPointInsideBed
+  isLocalPointInsideBed,
+  localPointInBed
 } from '../../../../../src/components/beds/layout/utils/plantPlacementGeometry';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
@@ -120,5 +121,25 @@ describe('shape-aware hit testing', () => {
 
     expect(isLocalPointInsideBed(unknown, { x: 2, y: 2 })).toBe(true);
     expect(findBedAtPoint([unknown], { x: 2, y: 2 })).toBe(unknown);
+  });
+});
+
+describe('localPointInBed', () => {
+  const bed = buildBed({ rotation: 90 });
+  const other = buildBed({ id: 'bed-2', position: { x: 900, y: 50 } });
+
+  it('returns the local point inside the given bed', () => {
+    const local = localPointInBed([bed, other], bed.id, { x: 80, y: 60 });
+
+    expect(local?.x).toBeCloseTo(10);
+    expect(local?.y).toBeCloseTo(20);
+  });
+
+  it.each([
+    ['outside every bed', bed.id, { x: 0, y: 0 }],
+    ['in another bed', bed.id, { x: 910, y: 60 }],
+    ['without a bed', null, { x: 80, y: 60 }]
+  ])('returns null for a point %s', (_place, bedId, global) => {
+    expect(localPointInBed([bed, other], bedId, global)).toBeNull();
   });
 });

@@ -203,16 +203,23 @@ describe('CropRetirementDialog', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('cancels with the cancel button and with Escape', async () => {
-    const user = userEvent.setup();
-    const props = renderDialog();
+  it.each([
+    ['retiring crops', planCropRetirement([tomato], TODAY)],
+    ['thinning a seed', planSeedThinning(lettuce)]
+  ])(
+    'cancels %s with the cancel button and with Escape',
+    async (_label, plan) => {
+      const user = userEvent.setup();
+      const props = renderDialog([], { plan });
 
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(props.onCancel).toHaveBeenCalledTimes(1);
+      await user.keyboard('{Escape}');
 
-    expect(props.onCancel).toHaveBeenCalledTimes(2);
-    expect(props.onConfirm).not.toHaveBeenCalled();
-  });
+      expect(props.onCancel).toHaveBeenCalledTimes(2);
+      expect(props.onConfirm).not.toHaveBeenCalled();
+    }
+  );
 
   it('renders nothing while closed', () => {
     renderDialog([tomato], { isOpen: false });
@@ -230,35 +237,64 @@ describe('CropRetirementDialog', () => {
 
 describe('CropRetirementDialog when thinning a seed', () => {
   function renderThinning() {
-    return renderDialog([], { plan: planSeedThinning(lettuce, TODAY) });
+    return renderDialog([], { plan: planSeedThinning(lettuce) });
   }
 
-  it('names the action and the plant without asking for a reason', () => {
+  function thinButton() {
+    return screen.getByRole('button', { name: 'Aclarar' });
+  }
+
+  it('asks what happened to the seed, with nothing chosen and no day', () => {
     renderThinning();
 
     expect(
       screen.getByRole('dialog', { name: 'Aclarar una semilla de Lechuga' })
     ).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Queda en el historial como muerta el día que elijas.')
+      screen.getByRole('radiogroup', { name: 'Qué ha pasado con la semilla' })
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Día del aclareo')).toHaveValue(TODAY);
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    for (const option of screen.getAllByRole('radio')) {
+      expect(option).not.toBeChecked();
+    }
+    expect(screen.queryByLabelText(/^Día/)).not.toBeInTheDocument();
   });
 
-  it('confirms the thinning as dead on the chosen day', async () => {
+  it.each([
+    ['Germinó, pero sobraba', 'thinned'],
+    ['No germinó', 'not_germinated']
+  ])('confirms «%s» as %s without an end day', async (label, reason) => {
     const user = userEvent.setup();
     const props = renderThinning();
-    const day = screen.getByLabelText('Día del aclareo');
 
-    await user.clear(day);
-    await user.type(day, '2026-11-30');
-    await user.click(screen.getByRole('button', { name: 'Aclarar' }));
+    await user.click(screen.getByRole('radio', { name: label }));
+    await user.click(thinButton());
 
-    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
-      reason: 'dead',
-      endedAt: '2026-11-30'
-    });
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({ reason });
+  });
+
+  it('asks for a reason and focuses the first one instead of confirming', async () => {
+    const user = userEvent.setup();
+    const props = renderThinning();
+
+    await user.click(thinButton());
+
+    expect(props.onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige un motivo');
+    expect(
+      screen.getByRole('radio', { name: 'Germinó, pero sobraba' })
+    ).toHaveFocus();
+  });
+
+  it('clears the missing reason error once a reason is chosen', async () => {
+    const user = userEvent.setup();
+    renderThinning();
+    await user.click(thinButton());
+    const error = screen.getByRole('alert');
+
+    await user.click(screen.getByRole('radio', { name: 'No germinó' }));
+
+    expect(error).not.toBeInTheDocument();
   });
 
   it('warns that the thinning is final once saved', () => {
@@ -267,7 +303,7 @@ describe('CropRetirementDialog when thinning a seed', () => {
     expect(
       screen.getByRole('dialog', { name: 'Aclarar una semilla de Lechuga' })
     ).toHaveAccessibleDescription(
-      'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el día está mal, tendrás que volver a sembrar la semilla como nueva.'
+      'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.'
     );
   });
 });

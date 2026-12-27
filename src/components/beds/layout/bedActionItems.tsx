@@ -3,6 +3,10 @@ import type { ReactNode } from 'react';
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import LayoutGlyph from './LayoutGlyph';
+import {
+  LAYOUT_SHORTCUT_IDS,
+  type LayoutShortcutId
+} from './shortcuts/shortcutVocabulary';
 
 export interface BedActionHandlers {
   readonly onRotate?: () => void;
@@ -19,7 +23,7 @@ export interface BedAction {
   readonly label: string;
   readonly icon: ReactNode;
   readonly onSelect?: () => void;
-  readonly shortcut?: string;
+  readonly shortcut?: LayoutShortcutId;
   readonly disabledReason?: string;
   readonly danger?: boolean;
 }
@@ -31,39 +35,43 @@ export function bedActions(props: BedActionHandlers): readonly BedAction[] {
       label: t('bed.layout.rotate_action'),
       icon: <LayoutGlyph name="rotate" />,
       onSelect: props.onRotate,
-      shortcut: t('bed.layout.key_r')
+      shortcut: LAYOUT_SHORTCUT_IDS.rotateBed
     },
     {
       key: 'unplace',
       label: t('bed.layout.unplace_bed'),
       icon: <LayoutGlyph name="unplace" />,
       onSelect: props.onUnplace,
-      shortcut: t('bed.layout.key_u')
+      shortcut: LAYOUT_SHORTCUT_IDS.unplaceBed
     },
     {
       key: 'edit',
       label: t('bed.layout.edit_bed_action'),
       icon: <LayoutGlyph name="edit" />,
-      onSelect: props.onEdit
+      onSelect: props.onEdit,
+      shortcut: LAYOUT_SHORTCUT_IDS.editBed
     },
     {
       key: 'duplicate',
       label: t('bed.duplicate.action'),
       icon: <Icon name="content_copy" decorative />,
       onSelect: props.onDuplicateBed,
+      shortcut: LAYOUT_SHORTCUT_IDS.duplicateBed,
       disabledReason: props.duplicateBedDisabledReason
     },
     {
       key: 'anomalies',
       label: t('bed.layout.view_bed_anomalies'),
       icon: <Icon name="crisis_alert" decorative />,
-      onSelect: props.onViewAnomalies
+      onSelect: props.onViewAnomalies,
+      shortcut: LAYOUT_SHORTCUT_IDS.bedAnomalies
     },
     {
       key: 'delete',
       label: t('bed.layout.delete_bed_action'),
       icon: <LayoutGlyph name="trash" />,
       onSelect: props.onDelete,
+      shortcut: LAYOUT_SHORTCUT_IDS.deleteBed,
       danger: true
     }
   ];

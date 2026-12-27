@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import LayoutBrushPatternBar from '../../../../src/components/beds/layout/LayoutBrushPatternBar';
+import { BRUSH_PATTERNS } from '../../../../src/types/PlantInstance/brushSelectionTypes';
 
 describe('LayoutBrushPatternBar', () => {
   it('offers the four brush patterns inside the brush toolbar', () => {
     render(
       <LayoutBrushPatternBar
-        activePattern="double-row"
+        activePattern={BRUSH_PATTERNS.doubleRow}
         onSelectPattern={vi.fn()}
       />
     );
@@ -29,7 +30,7 @@ describe('LayoutBrushPatternBar', () => {
   it('marks the active pattern with aria-pressed true', () => {
     render(
       <LayoutBrushPatternBar
-        activePattern="double-row"
+        activePattern={BRUSH_PATTERNS.doubleRow}
         onSelectPattern={vi.fn()}
       />
     );
@@ -48,20 +49,20 @@ describe('LayoutBrushPatternBar', () => {
 
     render(
       <LayoutBrushPatternBar
-        activePattern="single-row"
+        activePattern={BRUSH_PATTERNS.singleRow}
         onSelectPattern={onSelectPattern}
       />
     );
 
     await user.click(screen.getByRole('button', { name: 'Doble hilera' }));
 
-    expect(onSelectPattern).toHaveBeenCalledWith('double-row');
+    expect(onSelectPattern).toHaveBeenCalledWith(BRUSH_PATTERNS.doubleRow);
   });
 
   it('disables all options when disabled prop is true', () => {
     render(
       <LayoutBrushPatternBar
-        activePattern="single-row"
+        activePattern={BRUSH_PATTERNS.singleRow}
         onSelectPattern={vi.fn()}
         disabled={true}
       />
@@ -75,7 +76,7 @@ describe('LayoutBrushPatternBar', () => {
   it('hides header label and wraps option labels in sr-only when isMobile is true', () => {
     const { container } = render(
       <LayoutBrushPatternBar
-        activePattern="single-row"
+        activePattern={BRUSH_PATTERNS.singleRow}
         onSelectPattern={vi.fn()}
         isMobile
       />
@@ -101,7 +102,7 @@ describe('LayoutBrushPatternBar', () => {
   it('renders visible header label and standard option labels when isMobile is false or omitted', () => {
     const { container } = render(
       <LayoutBrushPatternBar
-        activePattern="single-row"
+        activePattern={BRUSH_PATTERNS.singleRow}
         onSelectPattern={vi.fn()}
       />
     );
@@ -116,5 +117,20 @@ describe('LayoutBrushPatternBar', () => {
     for (const span of optionLabels) {
       expect(span).not.toHaveClass('sr-only');
     }
+  });
+
+  it('shows the day field in the same toolbar as the patterns', () => {
+    render(
+      <LayoutBrushPatternBar
+        activePattern={BRUSH_PATTERNS.singleRow}
+        onSelectPattern={vi.fn()}
+        isMobile
+        dayField={<input aria-label="Día de siembra" />}
+      />
+    );
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Brochas de siembra' });
+    expect(within(toolbar).getByLabelText('Día de siembra')).toBeVisible();
+    expect(within(toolbar).getAllByRole('button')).toHaveLength(4);
   });
 });

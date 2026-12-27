@@ -2,6 +2,7 @@ import { t } from '../../../i18n/core/t';
 import { tValue } from '../../../i18n/core/tValue';
 import type { I18nKey } from '../../../i18n/core/types';
 import type { IconName } from '../../../shared/components/Icon/iconPaths';
+import { familyPath, plantPath } from '../../../shared/seo/recordPaths';
 import {
   DEFAULT_PLANT_SORT,
   type PlantSort,
@@ -115,19 +116,9 @@ export function extractCompanionInfo(
 
 export function getCompanionLink(companion: PlantCompanionInfo): string | null {
   if (!companion.isAvailable) return null;
-  if (companion.scope === 'plant') {
-    return `/plants/${
-      companion.slug && companion.slug.length > 0
-        ? companion.slug
-        : companion.id
-    }`;
-  }
-  if (
-    companion.scope === 'family' &&
-    companion.slug &&
-    companion.slug.length > 0
-  ) {
-    return `/families/${encodeURIComponent(companion.slug)}`;
+  if (companion.scope === 'plant') return plantPath(companion);
+  if (companion.scope === 'family' && companion.slug) {
+    return familyPath(companion.slug);
   }
   if (companion.scope === 'genus' && companion.id) {
     return `/plants?genus=${encodeURIComponent(companion.id)}`;

@@ -1,4 +1,11 @@
-export type ToastVariant = 'error' | 'success' | 'warning' | 'info';
+export const TOAST_VARIANTS = {
+  error: 'error',
+  success: 'success',
+  warning: 'warning',
+  info: 'info'
+} as const;
+
+export type ToastVariant = (typeof TOAST_VARIANTS)[keyof typeof TOAST_VARIANTS];
 
 export interface ToastItem {
   readonly id: string;
@@ -6,6 +13,7 @@ export interface ToastItem {
   readonly message: string;
   readonly variant: ToastVariant;
   readonly duration: number;
+  readonly isPinned?: boolean;
   readonly createdAt: number;
 }
 
@@ -15,11 +23,13 @@ export interface ToastInput {
   readonly message: string;
   readonly variant?: ToastVariant;
   readonly duration?: number;
+  readonly isPinned?: boolean;
 }
 
 export interface ToastStore {
   addToast(input: ToastInput): string;
   dismissToast(id: string): void;
+  dismissUnpinnedToasts(): void;
   clearToasts(): void;
   subscribe(listener: () => void): () => void;
   getSnapshot(): readonly ToastItem[];
@@ -45,9 +55,9 @@ class ReactiveToastStore implements ToastStore {
 
   public addToast = (input: ToastInput): string => {
     const id = input.id ?? crypto.randomUUID();
-    const variant = input.variant ?? 'error';
+    const variant = input.variant ?? TOAST_VARIANTS.error;
     const defaultDuration =
-      variant === 'success' ? DEFAULT_SUCCESS_TOAST_DURATION : 0;
+      variant === TOAST_VARIANTS.success ? DEFAULT_SUCCESS_TOAST_DURATION : 0;
     const duration = input.duration ?? defaultDuration;
     const createdAt = Date.now();
 
@@ -57,33 +67,41 @@ class ReactiveToastStore implements ToastStore {
       message: input.message,
       variant,
       duration,
+      isPinned: input.isPinned,
       createdAt
     };
 
-    const nextQueue =
-      this.toasts.length >= MAX_VISIBLE_TOASTS
-        ? [...this.toasts.slice(1), newToast]
-        : [...this.toasts, newToast];
-
-    this.toasts = nextQueue;
+    this.toasts = [...this.makeRoom(), newToast];
     this.notify();
     return id;
   };
 
   public dismissToast = (id: string): void => {
-    const nextQueue = this.toasts.filter((item) => item.id !== id);
+    this.keepToasts((item) => item.id !== id);
+  };
+
+  public dismissUnpinnedToasts = (): void => {
+    this.keepToasts((item) => item.isPinned === true);
+  };
+
+  public clearToasts = (): void => {
+    this.keepToasts(() => false);
+  };
+
+  private makeRoom(): readonly ToastItem[] {
+    if (this.toasts.length < MAX_VISIBLE_TOASTS) return this.toasts;
+    const evicted =
+      this.toasts.find((item) => !item.isPinned) ?? this.toasts[0];
+    return this.toasts.filter((item) => item !== evicted);
+  }
+
+  private keepToasts(shouldKeep: (item: ToastItem) => boolean): void {
+    const nextQueue = this.toasts.filter(shouldKeep);
     if (nextQueue.length !== this.toasts.length) {
       this.toasts = nextQueue;
       this.notify();
     }
-  };
-
-  public clearToasts = (): void => {
-    if (this.toasts.length > 0) {
-      this.toasts = [];
-      this.notify();
-    }
-  };
+  }
 
   private notify(): void {
     this.listeners.forEach((listener) => {

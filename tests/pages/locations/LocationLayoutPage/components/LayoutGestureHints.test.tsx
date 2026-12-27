@@ -2,14 +2,16 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { LAYOUT_MODES } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import LayoutGestureHints from '../../../../../src/pages/locations/LocationLayoutPage/components/LayoutGestureHints';
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 
 describe('LayoutGestureHints', () => {
   it('shows the read-mode hint when inspecting the plan', () => {
     render(
       <LayoutGestureHints
-        mode="read"
-        toolMode="plant-single"
+        mode={LAYOUT_MODES.read}
+        toolMode={PLANTING_TOOLS.brush}
         onOpenHelp={vi.fn()}
       />
     );
@@ -21,8 +23,8 @@ describe('LayoutGestureHints', () => {
   it('shows the position-mode hint when arranging beds', () => {
     render(
       <LayoutGestureHints
-        mode="position"
-        toolMode="plant-single"
+        mode={LAYOUT_MODES.position}
+        toolMode={PLANTING_TOOLS.brush}
         onOpenHelp={vi.fn()}
       />
     );
@@ -33,24 +35,13 @@ describe('LayoutGestureHints', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the planting single-tool hint while placing plants', () => {
-    render(
-      <LayoutGestureHints
-        mode="plants"
-        toolMode="plant-single"
-        onOpenHelp={vi.fn()}
-      />
-    );
-    expect(
-      screen.getByText(
-        'Toca para seleccionar • Mantén y arrastra para mover una planta'
-      )
-    ).toBeInTheDocument();
-  });
-
   it('shows the brush hint while painting plants along a stroke', () => {
     render(
-      <LayoutGestureHints mode="plants" toolMode="brush" onOpenHelp={vi.fn()} />
+      <LayoutGestureHints
+        mode={LAYOUT_MODES.plants}
+        toolMode={PLANTING_TOOLS.brush}
+        onOpenHelp={vi.fn()}
+      />
     );
     expect(
       screen.getByText('Arrastra para sembrar siguiendo el trazo')
@@ -60,8 +51,8 @@ describe('LayoutGestureHints', () => {
   it('shows the marquee hint while selecting groups', () => {
     render(
       <LayoutGestureHints
-        mode="plants"
-        toolMode="select"
+        mode={LAYOUT_MODES.plants}
+        toolMode={PLANTING_TOOLS.select}
         onOpenHelp={vi.fn()}
       />
     );
@@ -77,8 +68,8 @@ describe('LayoutGestureHints', () => {
     const onOpenHelp = vi.fn();
     render(
       <LayoutGestureHints
-        mode="plants"
-        toolMode="plant-single"
+        mode={LAYOUT_MODES.plants}
+        toolMode={PLANTING_TOOLS.brush}
         onOpenHelp={onOpenHelp}
       />
     );

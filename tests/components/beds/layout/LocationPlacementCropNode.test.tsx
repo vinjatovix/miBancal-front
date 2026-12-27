@@ -33,8 +33,6 @@ function renderNode(
         isGroupMember={false}
         onSelectCrop={onSelectCrop}
         onCropPointerDown={vi.fn()}
-        onCropPointerMove={vi.fn()}
-        onCropPointerUp={vi.fn()}
       />
     </svg>
   );

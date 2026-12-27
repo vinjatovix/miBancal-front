@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, type JSX } from 'react';
 
 import ReminderFormDialog from '../../../reminders/components/ReminderFormDialog/ReminderFormDialog';
-import { useLocalToday } from '../../../reminders/hooks/useLocalToday';
+import { useLocalToday } from '../../../../shared/hooks/useLocalToday';
 import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
 import { t } from '../../../../i18n/core/t';
 import { useAuth } from '../../../../shared/auth/useAuth';

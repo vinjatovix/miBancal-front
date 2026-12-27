@@ -1,4 +1,5 @@
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/transplant';
 import {
   effectiveRotation,
   geometryForShape
@@ -30,8 +31,19 @@ export function layoutBedTransform(
   return `translate(${bed.position.x} ${bed.position.y}) rotate(${effectiveRotation(bed)})`;
 }
 
-export function layoutBedLabel(bed: LabelledBed): string {
-  return BED_LABELS[geometryForShape(bed.shape).sizeDescription](bed);
+export function withUnplacedCount(label: string, count: number): string {
+  if (count <= 0) return label;
+  const suffix = t('transplant.unplaced.count_suffix', { count });
+  return `${label} · ${suffix}`;
+}
+
+export function layoutBedLabel(
+  bed: LabelledBed & { readonly id?: string },
+  unplacedCountByBed?: ReadonlyMap<string, number>
+): string {
+  const label = BED_LABELS[geometryForShape(bed.shape).sizeDescription](bed);
+  const count = bed.id ? (unplacedCountByBed?.get(bed.id) ?? 0) : 0;
+  return withUnplacedCount(label, count);
 }
 
 export function canRotateBed<T extends Pick<ResolvedBed, 'shape'>>(

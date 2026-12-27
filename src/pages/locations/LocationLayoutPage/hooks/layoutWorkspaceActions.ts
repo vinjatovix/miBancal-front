@@ -1,4 +1,5 @@
 import type { BedDuplicationDialogProps } from '../../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
+import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
 import type { I18nKey } from '../../../../i18n/core/types';
 import { addMenuBlockedKey } from './addMenuBlock';
@@ -22,22 +23,24 @@ export interface WorkspaceActionProps {
 export function resolveWorkspaceActions(params: {
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
+  readonly hasPendingWork: boolean;
+  readonly onSavePlanting: () => void;
   readonly onDiscardPlanting: () => void;
 }): WorkspaceActionProps {
-  const { editor, placement, onDiscardPlanting } = params;
-  if (editor.mode === 'plants') {
+  const { editor, placement } = params;
+  if (editor.mode === LAYOUT_MODES.plants) {
     return {
-      dirty: placement.hasChanges,
+      dirty: params.hasPendingWork,
       saving: placement.isSaving,
-      onSave: () => void placement.save(),
-      onDiscard: onDiscardPlanting,
+      onSave: params.onSavePlanting,
+      onDiscard: params.onDiscardPlanting,
       canUndo: placement.canUndo,
       onUndo: placement.undo,
       canRedo: placement.canRedo,
       onRedo: placement.redo
     };
   }
-  const isPosition = editor.mode === 'position';
+  const isPosition = editor.mode === LAYOUT_MODES.position;
   return {
     dirty: editor.dirty,
     saving: editor.saving,

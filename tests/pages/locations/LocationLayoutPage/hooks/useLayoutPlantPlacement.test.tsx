@@ -7,14 +7,22 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import type { Coordinates } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { batchPlacePlantInstances } from '../../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchRemovePlantInstances,
+  batchUpdatePlantInstances
+} from '../../../../../src/services/plantInstances.service';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
 import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
@@ -27,6 +35,15 @@ vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn(),
   batchRemovePlantInstances: vi.fn(),
   batchUpdatePlantInstances: vi.fn()
+}));
+
+vi.mock('../../../../../src/services/plants.service', async () => {
+  const mocks = await import('../../../../test-utils/layoutServiceMocks');
+  return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../../../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn(() => Promise.resolve([]))
 }));
 
 const bed: ResolvedBed = {
@@ -70,6 +87,14 @@ function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   );
 }
 
+function sowAt(
+  placement: () => ReturnType<typeof useLayoutPlantPlacement>,
+  point: Coordinates
+): void {
+  act(() => placement().brush.handlePointerDown(point));
+  act(() => placement().brush.handlePointerUp());
+}
+
 describe('useLayoutPlantPlacement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -77,7 +102,7 @@ describe('useLayoutPlantPlacement', () => {
 
   it('exposes placement defaults', () => {
     const { result } = renderPlantPlacement();
-    expect(result.current.toolMode).toBe('brush');
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
     expect(result.current.activePlantId).toBeNull();
     expect(result.current.selectedCropId).toBeNull();
     expect(result.current.hasChanges).toBe(false);
@@ -86,30 +111,27 @@ describe('useLayoutPlantPlacement', () => {
 
   it('switches the tool mode', () => {
     const { result } = renderPlantPlacement();
-    act(() => result.current.setToolMode('select'));
-    expect(result.current.toolMode).toBe('select');
-    act(() => result.current.setToolMode('brush'));
-    expect(result.current.toolMode).toBe('brush');
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.select);
+    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+    expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
   });
 
-  it('selects a palette plant and tap-places it', () => {
+  it('selects a palette plant and sows it with the brush', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
     expect(result.current.activePlantId).toBe('plant-1');
-    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    sowAt(() => result.current, { x: 20, y: 20 });
     expect(result.current.hasChanges).toBe(true);
     expect(result.current.pendingCount).toBeGreaterThan(0);
   });
 
-  it('selects, toggles, and clears crop selection', () => {
+  it('selects and clears crops', () => {
     const { result } = renderPlantPlacement();
-    act(() => result.current.setToolMode('select'));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectCrop('crop-a1'));
     expect(result.current.selectedCropId).toBe('crop-a1');
     expect(result.current.selectedCrop?.id).toBe('crop-a1');
-    act(() => result.current.toggleCropSelection('crop-a1'));
-    expect(result.current.selectedCropCount).toBe(0);
-    act(() => result.current.selectCrop('crop-a1'));
     act(() => result.current.clearSelection());
     expect(result.current.selectedCropId).toBeNull();
   });
@@ -138,7 +160,7 @@ describe('useLayoutPlantPlacement', () => {
   it('discards staged changes', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.tapPlace({ x: 20, y: 20 }));
+    sowAt(() => result.current, { x: 20, y: 20 });
     expect(result.current.hasChanges).toBe(true);
     act(() => result.current.discardChanges());
     expect(result.current.hasChanges).toBe(false);
@@ -151,20 +173,53 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderPlantPlacement([terminal]);
       act(() => result.current.selectPalettePlant(plant));
 
-      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      sowAt(() => result.current, { x: 50, y: 50 });
       expect(result.current.hasChanges).toBe(false);
 
-      act(() => result.current.setToolMode('select'));
+      act(() => result.current.setToolMode(PLANTING_TOOLS.select));
       act(() => result.current.selectCrop(terminal.id));
       act(() => result.current.deleteSelectedCrops());
-      act(() => result.current.setToolMode('brush'));
-      act(() => result.current.tapPlace({ x: 50, y: 50 }));
+      act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+      sowAt(() => result.current, { x: 50, y: 50 });
 
       const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
       expect(crops.map((item) => item.id)).not.toContain(terminal.id);
       expect(crops.filter((item) => item.isNew)).toHaveLength(1);
     }
   );
+
+  it('deletes only the placed crops of the selection, and undoes it', () => {
+    const unplaced = omitKeys({ ...crop, id: 'crop-unplaced' }, ['position']);
+    const queryClient = createTestQueryClient();
+    const { result } = renderHook(
+      () =>
+        useLayoutPlantPlacement({
+          beds: [bed],
+          cropsByBed: new Map([['bed-a', [crop]]]),
+          unplacedByBed: new Map([['bed-a', [unplaced]]]),
+          activeBedId: 'bed-a'
+        }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>
+            <ToastProvider>{children}</ToastProvider>
+          </QueryClientProvider>
+        )
+      }
+    );
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
+    act(() => result.current.selectCropIds(new Set([crop.id, unplaced.id])));
+    act(() => result.current.deleteSelectedCrops());
+
+    expect(result.current.effectiveCropsByBed.get('bed-a')).toEqual([]);
+    expect(result.current.effectiveUnplacedByBed.get('bed-a')).toHaveLength(1);
+    expect(result.current.selectedCropCount).toBe(0);
+
+    act(() => result.current.undo());
+
+    expect(result.current.effectiveCropsByBed.get('bed-a')).toHaveLength(1);
+    expect(result.current.canUndo).toBe(false);
+  });
 
   describe('cache invalidation after saving', () => {
     const bedB: ResolvedBed = {
@@ -218,8 +273,8 @@ describe('useLayoutPlantPlacement', () => {
         }
       );
       act(() => result.current.selectPalettePlant(plant));
-      act(() => result.current.tapPlace({ x: 20, y: 20 }));
-      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+      sowAt(() => result.current, { x: 20, y: 20 });
+      sowAt(() => result.current, { x: 220, y: 20 });
 
       await act(async () => {
         await result.current.save();
@@ -287,8 +342,8 @@ describe('useLayoutPlantPlacement', () => {
         }
       );
       act(() => result.current.selectPalettePlant(plant));
-      act(() => result.current.tapPlace({ x: 20, y: 20 }));
-      act(() => result.current.tapPlace({ x: 220, y: 20 }));
+      sowAt(() => result.current, { x: 20, y: 20 });
+      sowAt(() => result.current, { x: 220, y: 20 });
 
       await act(async () => {
         await result.current.save();
@@ -336,7 +391,7 @@ describe('useLayoutPlantPlacement', () => {
       );
       await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
       act(() => result.current.placement.selectPalettePlant(plant));
-      act(() => result.current.placement.tapPlace({ x: 20, y: 20 }));
+      sowAt(() => result.current.placement, { x: 20, y: 20 });
 
       let saving: Promise<unknown> = Promise.resolve();
       act(() => {
@@ -359,7 +414,7 @@ describe('useLayoutPlantPlacement', () => {
         width: 100,
         height: 100,
         shape: { kind: 'rectangle' },
-        bedType: 'seedbed',
+        bedType: SEEDBED_TYPE,
         position: { x: 0, y: 0 },
         rotation: 0
       };
@@ -384,7 +439,7 @@ describe('useLayoutPlantPlacement', () => {
       );
 
       act(() => {
-        result.current.setToolMode('plant-single');
+        result.current.setToolMode(PLANTING_TOOLS.brush);
         result.current.holeSowing.setSeedsText('3');
       });
 
@@ -419,5 +474,69 @@ describe('useLayoutPlantPlacement', () => {
         3
       );
     });
+  });
+});
+
+describe('useLayoutPlantPlacement cursor preview', () => {
+  const FREE_HOVER = { global: { x: 20, y: 20 } };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('previews the active plant over the active bed', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+
+    expect(result.current.cursor.preview?.bedId).toBe('bed-a');
+    expect(result.current.cursor.preview?.items).toHaveLength(1);
+  });
+
+  it('clears the cursor preview on reset', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+    expect(result.current.cursor.preview).not.toBeNull();
+
+    act(() => result.current.reset());
+    act(() => result.current.selectPalettePlant(plant));
+
+    expect(result.current.cursor.preview).toBeNull();
+  });
+
+  it('moves the preview without touching the draft, the history or the save requests', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    for (let step = 0; step < 50; step += 1) {
+      act(() =>
+        result.current.cursor.hoverAt({
+          global: { x: 10 + step, y: 20 }
+        })
+      );
+    }
+
+    expect(result.current.cursor.preview).not.toBeNull();
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.canUndo).toBe(false);
+    expect(batchPlacePlantInstances).not.toHaveBeenCalled();
+    expect(batchRemovePlantInstances).not.toHaveBeenCalled();
+    expect(batchUpdatePlantInstances).not.toHaveBeenCalled();
+  });
+
+  it('adds the free preview entries to the association crops', () => {
+    const { result } = renderPlantPlacement();
+    act(() => result.current.selectPalettePlant(plant));
+
+    act(() => result.current.cursor.hoverAt(FREE_HOVER));
+
+    expect(
+      result.current.associationCropsByBed
+        .get('bed-a')
+        ?.some((item) => item.id.startsWith('cursor-preview-'))
+    ).toBe(true);
   });
 });

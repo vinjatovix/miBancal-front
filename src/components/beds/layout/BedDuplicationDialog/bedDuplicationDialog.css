@@ -47,9 +47,3 @@
   font: var(--type-body-sm);
   color: var(--color-error-text);
 }
-
-.bed-duplication-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-}

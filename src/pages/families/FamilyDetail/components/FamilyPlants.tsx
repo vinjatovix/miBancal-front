@@ -8,6 +8,7 @@ import { ErrorResponse } from '../../../../shared/components/ErrorResponse/Error
 import Icon from '../../../../shared/components/Icon/Icon';
 import { Loader } from '../../../../shared/components/Loader/Loader';
 import { getQueryViewState } from '../../../../shared/reactQuery/queryViewState';
+import { plantPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Family } from '../../../../types/Family';
 import type { FamilyPlantItem } from '../../../../types/Plants/Plant';
@@ -69,7 +70,7 @@ function FamilyPlantsContent({ family, plants, total }: ContentProps) {
         {plants.map((plant) => (
           <Link
             key={plant.id}
-            to={`/plants/${plant.slug ?? plant.id}`}
+            to={plantPath(plant)}
             className="family-plants__grid-item"
             data-testid="family-plants-link"
           >

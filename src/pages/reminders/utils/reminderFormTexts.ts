@@ -39,10 +39,3 @@ export function typeLockText(view: ReminderView): string | undefined {
   if (view.anomalySlug) return t('reminder.form.typeLockedAnomaly');
   return undefined;
 }
-
-export function describedBy(
-  ...ids: readonly (string | false | undefined)[]
-): string | undefined {
-  const joined = ids.filter(Boolean).join(' ');
-  return joined || undefined;
-}

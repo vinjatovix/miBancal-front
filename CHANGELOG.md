@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.3.0](https://github.com/vinjatovix/miBancal-front/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+
+### Features
+
+* **auth:** close the session on the server when signing out ([addcfb9](https://github.com/vinjatovix/miBancal-front/commit/addcfb9235e4863dfa1e43d1246e6810f22066f4))
+* **cultivation-log:** keep the bed names of old entries after a delete or rename ([60cb638](https://github.com/vinjatovix/miBancal-front/commit/60cb6380a2f5af70a5171f6f84a78b98c5f6db9c))
+* **cultivation-log:** record and review the work done in the garden ([66de2af](https://github.com/vinjatovix/miBancal-front/commit/66de2afc483a5394f0346a64e10a53225e3808da))
+* **journal:** show the cultivation log and the agenda side by side ([bb2a267](https://github.com/vinjatovix/miBancal-front/commit/bb2a2676da284d6ea1c46943fa7de4698f97f516))
+* **layout-transplant:** transplant selected crops from the location layout ([2d4b625](https://github.com/vinjatovix/miBancal-front/commit/2d4b625f402c16bb9198ba1aa40503d0ee2c3192))
+* **location-layout:** choose the sowing day when placing plants on the plan ([0b5900f](https://github.com/vinjatovix/miBancal-front/commit/0b5900fd0a72d02d7226775d8c075f45b5dc4e8c))
+* **location-layout:** correct the seed batch, variety and notes of crops on the plan ([3c587c9](https://github.com/vinjatovix/miBancal-front/commit/3c587c96cfc507cf121da4eefaa1e855d1ba29dc))
+* **location-layout:** correct the sowing day of crops already on the plan ([4bcbf89](https://github.com/vinjatovix/miBancal-front/commit/4bcbf89b17fdba52b9c6e2d318505358ed4bd84e))
+* **location-layout:** give every plan action one key and one Escape step ([7344407](https://github.com/vinjatovix/miBancal-front/commit/7344407c3e33972ce127c7860bb39beab975671f))
+* **location-layout:** mark crops on the plan as nursery seedlings ([15e7480](https://github.com/vinjatovix/miBancal-front/commit/15e74801503be355e4df543d57a9c0377c12f831))
+* **location-layout:** place several unplaced crops with one brush stroke ([2b39490](https://github.com/vinjatovix/miBancal-front/commit/2b39490b4d34446faf58aea0675eeca91a9353a1))
+* **location-layout:** show on each plan button the key that runs it ([892ce72](https://github.com/vinjatovix/miBancal-front/commit/892ce72cdc49b8a528587ed0023ba9232c1150da))
+* **planting-preview:** show the plant and its vital radius under the pointer ([365aba4](https://github.com/vinjatovix/miBancal-front/commit/365aba4dc41d09ee0e21b7a819459687c7faaba1))
+* **seo:** give each record one address and list them all in the sitemap ([5cebf03](https://github.com/vinjatovix/miBancal-front/commit/5cebf03aee66404df2f60b701730fd8c0a41841a))
+* **settings:** offer the data copy before deleting the account ([0fbc6c9](https://github.com/vinjatovix/miBancal-front/commit/0fbc6c913d010ecb4eb802093b119aaf02bed2b4))
+* **settings:** sign out of all devices ([b152026](https://github.com/vinjatovix/miBancal-front/commit/b15202658120f69793fae64ed7d7895671714594))
+* **settings:** tell which sessions a password change closes ([5d352dc](https://github.com/vinjatovix/miBancal-front/commit/5d352dcee6a8529079ad6c9b5030dd86fa586b20))
+
+
+### Bug Fixes
+
+* **audit:** fail the dependency check when npm cannot reach the registry ([35632c4](https://github.com/vinjatovix/miBancal-front/commit/35632c42a0f230ddaef07cd417139fcff7efc639))
+* **auth:** keep late answers from closing or reopening a session ([ea541cd](https://github.com/vinjatovix/miBancal-front/commit/ea541cd9d09223d3105956612cc7dfec2c580623))
+* **beds:** explain on the location why a bed cannot be moved there ([ed9246a](https://github.com/vinjatovix/miBancal-front/commit/ed9246a4baa468ae708447acb3f4f079a381eb2c))
+* **location-layout:** stop plan gestures and tasks from interfering ([f6166bb](https://github.com/vinjatovix/miBancal-front/commit/f6166bb9f99c0d0124743359b16d978c11cf1cec))
+* **locations:** explain a rejected not germinated thinning ([29cb815](https://github.com/vinjatovix/miBancal-front/commit/29cb8155d0444338c300968927e63827d72857a2))
+* **locations:** record why a seed is thinned ([551b5c7](https://github.com/vinjatovix/miBancal-front/commit/551b5c7ec9d4b1796721cc35073469201a34414e))
+* **modal:** keep the title and the buttons of a dialog always in view ([d663326](https://github.com/vinjatovix/miBancal-front/commit/d663326c3c0317be577fd9162bee39c5332f7328))
+* **planting-preview:** let clicks pass through association lines while sowing ([66afb35](https://github.com/vinjatovix/miBancal-front/commit/66afb35a771b806c6cd42b1387990cf4a282eeaa))
+* **settings:** tell what happens when an account is deleted ([8ca2b5f](https://github.com/vinjatovix/miBancal-front/commit/8ca2b5f8164e73cfb94beb04afb9c4e7cf450fda))
+* **unplaced-crops:** keep the place button pressed while its crop is being placed ([045b932](https://github.com/vinjatovix/miBancal-front/commit/045b9325854a9ea2c770e545a5aa96873af3f940))
+
+
+### Performance Improvements
+
+* **settings:** load the settings texts with their page ([02ee4c3](https://github.com/vinjatovix/miBancal-front/commit/02ee4c3c1f3451a925b92956cb5c7c49e83394f3))
+
 ## [1.2.0](https://github.com/vinjatovix/miBancal-front/compare/v1.1.0...v1.2.0) (2026-12-19)
 
 

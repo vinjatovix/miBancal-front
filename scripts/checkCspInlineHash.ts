@@ -21,11 +21,11 @@ const { missing, stale } = compareHashes(
 const findings = [
   ...missing.map(
     (hash) =>
-      `Caddyfile - falta el hash ${hash} de un script inline de index.html en script-src`
+      `Caddyfile - script-src lacks the hash ${hash} of an inline script in index.html`
   ),
   ...stale.map(
     (hash) =>
-      `Caddyfile - el hash ${hash} no corresponde a ningún script inline de index.html`
+      `Caddyfile - the hash ${hash} does not match any inline script in index.html`
   )
 ];
 

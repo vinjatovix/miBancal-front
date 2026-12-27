@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { toCanonicalUrl } from '../../../src/shared/seo/canonicalUrl';
+import {
+  toAbsoluteUrl,
+  toCanonicalUrl
+} from '../../../src/shared/seo/canonicalUrl';
 
 describe('canonicalUrl', () => {
+  it('prepends the primary origin and keeps the case and the encoding', () => {
+    expect(toAbsoluteUrl('/families/Lili%C3%A1ceas')).toBe(
+      'https://www.mibancal.app/families/Lili%C3%A1ceas'
+    );
+  });
+
   it('keeps the trailing slash only for the home page', () => {
     const url = toCanonicalUrl('/');
 

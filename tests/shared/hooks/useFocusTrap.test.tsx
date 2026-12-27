@@ -17,6 +17,25 @@ function TrapContainer({ isOpen }: { readonly isOpen: boolean }) {
   );
 }
 
+function ChangingTrap({
+  lastIsDisabled
+}: {
+  readonly lastIsDisabled: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, ref);
+
+  return (
+    <div ref={ref}>
+      <button type="button">First</button>
+      <input type="text" />
+      <button type="button" disabled={lastIsDisabled}>
+        Last
+      </button>
+    </div>
+  );
+}
+
 describe('useFocusTrap', () => {
   it('focuses the first focusable element when opened', () => {
     render(<TrapContainer isOpen={true} />);
@@ -54,5 +73,27 @@ describe('useFocusTrap', () => {
     const firstButton = screen.getByRole('button', { name: 'First' });
 
     expect(document.activeElement).not.toBe(firstButton);
+  });
+
+  it('cycles from the last enabled element when the last button is disabled', () => {
+    render(<ChangingTrap lastIsDisabled={true} />);
+    const first = screen.getByRole('button', { name: 'First' });
+    const middle = screen.getByRole('textbox');
+    middle.focus();
+
+    fireEvent.keyDown(middle, { key: 'Tab' });
+
+    expect(first).toHaveFocus();
+  });
+
+  it('includes the elements that become available after opening', () => {
+    const { rerender } = render(<ChangingTrap lastIsDisabled={true} />);
+    rerender(<ChangingTrap lastIsDisabled={false} />);
+    const first = screen.getByRole('button', { name: 'First' });
+    first.focus();
+
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus();
   });
 });

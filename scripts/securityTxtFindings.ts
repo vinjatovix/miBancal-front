@@ -13,7 +13,7 @@ const ISO_DATE_WITH_ZONE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const MINIMUM_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 const RENEWAL_HINT =
-  'actualiza Expires en public/.well-known/security.txt a una fecha ≤ 1 año';
+  'set Expires in public/.well-known/security.txt to a date within one year';
 
 function fieldValues(content: string, field: string): string[] {
   const prefix = `${field}:`;
@@ -33,7 +33,7 @@ function contactFindings(content: string): Finding[] {
     ? []
     : [
         {
-          message: `Contact debe ser, en este orden: ${EXPECTED_CONTACTS.join(', ')}`
+          message: `Contact must be, in this order: ${EXPECTED_CONTACTS.join(', ')}`
         }
       ];
 }
@@ -47,23 +47,27 @@ function oneYearAfter(now: Date): Date {
 function expiryFindings(content: string, now: Date): Finding[] {
   const [expires] = fieldValues(content, 'Expires');
   if (expires === undefined) {
-    return [{ message: 'Falta el campo Expires' }];
+    return [{ message: 'Missing Expires field' }];
   }
   const expiry = new Date(expires);
   if (!ISO_DATE_WITH_ZONE.test(expires) || Number.isNaN(expiry.getTime())) {
     return [
-      { message: `Expires «${expires}» no es ISO 8601 con zona horaria` }
+      { message: `Expires "${expires}" is not ISO 8601 with a time zone` }
     ];
   }
   if (expiry.getTime() - now.getTime() <= MINIMUM_VALIDITY_MS) {
     return [
       {
-        message: `Expires ${expires} ya ha pasado o caduca en menos de 30 días: ${RENEWAL_HINT}`
+        message: `Expires ${expires} has passed or expires in less than 30 days: ${RENEWAL_HINT}`
       }
     ];
   }
   if (expiry > oneYearAfter(now)) {
-    return [{ message: `Expires ${expires} supera un año: ${RENEWAL_HINT}` }];
+    return [
+      {
+        message: `Expires ${expires} is more than one year away: ${RENEWAL_HINT}`
+      }
+    ];
   }
   return [];
 }
@@ -72,13 +76,13 @@ function languageFindings(content: string): Finding[] {
   const [languages] = fieldValues(content, 'Preferred-Languages');
   return languages === EXPECTED_LANGUAGES
     ? []
-    : [{ message: `Preferred-Languages debe ser «${EXPECTED_LANGUAGES}»` }];
+    : [{ message: `Preferred-Languages must be "${EXPECTED_LANGUAGES}"` }];
 }
 
 function canonicalFindings(content: string): Finding[] {
   const canonicals = fieldValues(content, 'Canonical');
   return EXPECTED_CANONICALS.filter((url) => !canonicals.includes(url)).map(
-    (url) => ({ message: `Falta Canonical: ${url}` })
+    (url) => ({ message: `Missing Canonical: ${url}` })
   );
 }
 

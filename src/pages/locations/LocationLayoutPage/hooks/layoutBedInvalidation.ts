@@ -1,7 +1,11 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { notifyManager, type QueryClient } from '@tanstack/react-query';
 
 import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
 import { invalidateBedCrops } from '../../../../shared/reactQuery/plantInstanceKeys';
+
+function refreshedDataReachesComponents(): Promise<void> {
+  return new Promise((resolve) => notifyManager.schedule(resolve));
+}
 
 export async function invalidateSavedBeds(
   queryClient: QueryClient,
@@ -14,4 +18,5 @@ export async function invalidateSavedBeds(
       queryClient.invalidateQueries({ queryKey: bedKeys.detail(userId, bedId) })
     )
   ]);
+  await refreshedDataReachesComponents();
 }

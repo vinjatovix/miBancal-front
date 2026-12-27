@@ -4,6 +4,7 @@ import { Link, Outlet, ScrollRestoration } from 'react-router-dom';
 import { IS_DEV } from '../../config/env';
 import { t } from '../../i18n/core/t';
 import Icon from '../../shared/components/Icon/Icon';
+import { RouteCanonicalLink } from '../../shared/seo/RouteCanonicalLink';
 import { usePageMetadata } from '../../shared/seo/usePageMetadata';
 import AccountDropdown from './AccountDropdown/AccountDropdown';
 import AppBottomNav from './AppBottomNav/AppBottomNav';
@@ -26,6 +27,7 @@ export default function MainLayout() {
 
   return (
     <div className={shellClassName}>
+      <RouteCanonicalLink />
       <ScrollRestoration />
       <header className="app-header">
         <div className="app-brand">

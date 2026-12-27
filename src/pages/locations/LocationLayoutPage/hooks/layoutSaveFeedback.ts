@@ -1,7 +1,11 @@
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/cropDetails';
 import type { SpatialConflict } from '../../../../shared/errors/spatialConflict';
 import { formatDecimal } from '../../../../shared/utils/formatDecimal';
-import type { LayoutSaveResult } from './layoutSaveFailure';
+import {
+  LAYOUT_SAVE_RESULTS,
+  type LayoutSaveResult
+} from './layoutSaveFailure';
 
 export interface LayoutSaveFeedbackActions {
   readonly showErrorToast: (error: unknown, fallbackMessage?: string) => void;
@@ -61,41 +65,53 @@ export function notifyLayoutSaveResult(
   actions: LayoutSaveFeedbackActions
 ): void {
   switch (result.kind) {
-    case 'ok':
+    case LAYOUT_SAVE_RESULTS.ok:
       actions.clearHistory();
       actions.showSuccessToast(t('bed.placement.save_success'));
       return;
-    case 'noop':
+    case LAYOUT_SAVE_RESULTS.noop:
       return;
-    case 'spatialConflict':
+    case LAYOUT_SAVE_RESULTS.spatialConflict:
       actions.showErrorToast(
         conflictToast(spatialConflictMessage(result.conflict))
       );
       return;
-    case 'generalConflict':
+    case LAYOUT_SAVE_RESULTS.generalConflict:
       actions.showErrorToast(
         conflictToast(t('bed.placement.save_failure.general_conflict'))
       );
       return;
-    case 'concurrentModification':
+    case LAYOUT_SAVE_RESULTS.concurrentModification:
       actions.showErrorToast(
         conflictToast(t('bed.placement.save_failure.concurrent_modification'))
       );
       return;
-    case 'preconditionFailed':
+    case LAYOUT_SAVE_RESULTS.preconditionFailed:
       actions.showErrorToast(
         conflictToast(t('bed.placement.save_failure.precondition_failed'))
       );
       return;
-    case 'payloadTooLarge':
+    case LAYOUT_SAVE_RESULTS.payloadTooLarge:
       actions.showErrorToast(
         null,
         t('bed.placement.save_failure.payload_too_large')
       );
       return;
-    case 'seedLotRejected':
+    case LAYOUT_SAVE_RESULTS.removalReasonRejected:
+      actions.showErrorToast(
+        null,
+        t('bed.placement.save_failure.removal_reason_rejected')
+      );
       return;
-    case 'error':
+    case LAYOUT_SAVE_RESULTS.cropDataRejected:
+      actions.showErrorToast(
+        null,
+        t(`cropDetails.rejected.${result.field}`, { name: result.cropName })
+      );
+      return;
+    case LAYOUT_SAVE_RESULTS.seedLotRejected:
+      return;
+    case LAYOUT_SAVE_RESULTS.error:
       actions.showErrorToast(null, t('bed.placement.save_error'));
       return;
     default: {

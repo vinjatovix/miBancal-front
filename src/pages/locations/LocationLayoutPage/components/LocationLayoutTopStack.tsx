@@ -1,15 +1,20 @@
 import type { JSX, RefObject } from 'react';
 
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
+import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
-import { bedActions as buildBedActions } from '../../../../components/beds/layout/bedActionItems';
 import LayoutSelectedBedActionBar from '../../../../components/beds/layout/LayoutSelectedBedActionBar';
-import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
-import LayoutSelectionActionBar from '../../../../components/beds/layout/LayoutSelectionActionBar';
-import type * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTypes';
-import { t } from '../../../../i18n/core/t';
+import * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTypes';
 import type { I18nKey } from '../../../../i18n/core/types';
-import type { SelectionReminderBlock } from '../hooks/selectionReminderPlan';
+import {
+  areModesLocked,
+  areToolsLocked,
+  isPatternLocked
+} from '../hooks/interaction/interactionView';
+import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
+import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
+import { selectedBedActions } from '../hooks/selectedBedActions';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import {
   useGreenhouseCanvasProps,
@@ -17,30 +22,28 @@ import {
 } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
-import { useLayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
+import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import type { AddOption } from './layoutAddOptions';
-import LayoutSelectionReminderDialog from './LayoutSelectionReminderDialog';
+import LayoutSelectionSurface from './LayoutSelectionSurface';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
 import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
+import SowingDayField from './SowingDayField';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
-
-type ReminderBlock = Exclude<SelectionReminderBlock, 'empty'>;
-const REMINDER_BLOCK_KEYS: Record<ReminderBlock, I18nKey> = {
-  severalBeds: 'bed.layout.reminder_blocked.severalBeds',
-  unsaved: 'bed.layout.reminder_blocked.unsaved',
-  notLiving: 'bed.layout.reminder_blocked.notLiving'
-};
+import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
+import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
+import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 
 export interface LocationLayoutTopStackProps {
+  readonly interaction?: LayoutInteraction;
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
   readonly selectedBed: LayoutTypes.ResolvedBed | undefined;
   readonly isMobile: boolean;
   readonly onModeChange: (mode: LayoutTypes.LayoutMode) => void;
-  readonly onDiscardPlanting: () => void;
+  readonly workspaceActions: WorkspaceActionProps;
   readonly onExportPdf: () => void;
   readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly addBlockedReasonKey: I18nKey | null;
@@ -50,16 +53,20 @@ export interface LocationLayoutTopStackProps {
   readonly duplicateDisabledReason?: string;
   readonly duplicating?: boolean;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
+  readonly viewSurfaces?: LayoutViewSurfaces;
+  readonly selectionReminder: LayoutSelectionReminder;
+  readonly detailsPanel?: CropDetailsPanel;
 }
 
 export default function LocationLayoutTopStack({
+  interaction,
   editor,
   placement,
   bedActions,
   selectedBed,
   isMobile,
   onModeChange,
-  onDiscardPlanting,
+  workspaceActions,
   onExportPdf,
   addTriggerRef,
   addBlockedReasonKey,
@@ -68,24 +75,22 @@ export default function LocationLayoutTopStack({
   onDuplicateBed,
   duplicateDisabledReason,
   duplicating = false,
-  greenhouseDialogs
+  greenhouseDialogs,
+  viewSurfaces,
+  selectionReminder,
+  detailsPanel
 }: LocationLayoutTopStackProps): JSX.Element {
-  const isPosition = editor.mode === 'position';
-  const isPlanting = editor.mode === 'plants';
+  const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
+  const isPlanting = editor.mode === LayoutTypes.LAYOUT_MODES.plants;
   const showSelectedBedBar =
     isMobile &&
-    (isPosition || (editor.mode === 'read' && Boolean(onViewAnomalies)));
-  const selectionReminder = useLayoutSelectionReminder({
-    selectedCrops: placement.selectedCrops,
-    beds: editor.placedBeds
-  });
-  const { plan: reminderPlan } = selectionReminder;
-  const reminderBlockedReason =
-    reminderPlan.ok || reminderPlan.reason === 'empty'
-      ? undefined
-      : t(REMINDER_BLOCK_KEYS[reminderPlan.reason]);
+    (isPosition ||
+      (editor.mode === LayoutTypes.LAYOUT_MODES.read &&
+        Boolean(onViewAnomalies)));
 
+  const toolsLocked = areToolsLocked(interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
+  const isTransplantPlacing = viewSurfaces?.transplant.isPlacing ?? false;
   const { greenhouseActions } = useGreenhouseCanvasProps(
     editor,
     greenhouseDialogs
@@ -104,10 +109,10 @@ export default function LocationLayoutTopStack({
         toolMode={placement.toolMode}
         onSelectToolMode={placement.setToolMode}
         isSavingPlacement={placement.isSaving}
-        hasPlantingChanges={placement.hasChanges}
+        hasPlantingChanges={workspaceActions.dirty}
         pendingPlantingCount={placement.pendingCount}
-        onSavePlanting={() => void placement.save()}
-        onDiscardPlanting={onDiscardPlanting}
+        onSavePlanting={workspaceActions.onSave}
+        onDiscardPlanting={workspaceActions.onDiscard}
         hasPositionChanges={editor.dirty}
         isSavingPosition={editor.saving}
         onSavePosition={editor.save}
@@ -122,25 +127,21 @@ export default function LocationLayoutTopStack({
         addBlockedReasonKey={addBlockedReasonKey}
         onSelectAddOption={onSelectAddOption}
         isMobile={isMobile}
+        isTransplantPlacing={isTransplantPlacing}
+        modesLocked={areModesLocked(interaction?.state)}
+        toolsLocked={toolsLocked}
       />
 
       {showSelectedBedBar && selectedBed && (
         <LayoutSelectedBedActionBar
           itemName={selectedBed.name}
-          actions={buildBedActions({
-            ...(isPosition
-              ? {
-                  onRotate: canRotateBed(selectedBed)
-                    ? () => editor.rotateBedBy(selectedBed.id, 90)
-                    : undefined,
-                  onUnplace: editor.unplaceSelected,
-                  onEdit: () => bedActions.setIsEditOpen(true),
-                  onDelete: () => bedActions.setIsDeleteOpen(true),
-                  onDuplicateBed,
-                  duplicateBedDisabledReason: duplicateDisabledReason
-                }
-              : {}),
-            onViewAnomalies
+          actions={selectedBedActions({
+            editor,
+            bedActions,
+            selectedBed,
+            onViewAnomalies,
+            onDuplicateBed,
+            duplicateDisabledReason
           })}
           onDeselect={bedActions.handleDeselectBed}
           disabled={editor.saving || duplicating}
@@ -150,48 +151,44 @@ export default function LocationLayoutTopStack({
       {isMobile && isPosition && selectedGreenhouse && greenhouseActions && (
         <LayoutSelectedBedActionBar
           itemName={selectedGreenhouse.name}
-          kind="greenhouse"
+          kind={ITEM_KINDS.greenhouse}
           actions={greenhouseActions}
           onDeselect={editor.deselectBed}
           disabled={editor.saving}
         />
       )}
 
-      {surfaces.selectionBar && (
-        <LayoutSelectionActionBar
-          count={placement.selectedCropCount}
-          onDuplicate={() => placement.duplicateSelectedCrops()}
-          onDelete={() => placement.deleteSelectedCrops()}
-          onClear={placement.clearSelection}
-          disabled={placement.isSaving}
-          selectedCrops={placement.selectedCrops.map((crop) => ({
-            name: crop.commonName,
-            status: crop.growthStatus
-          }))}
-          onChangeCropStatus={placement.changeSelectedCropsStatus}
-          onRetire={placement.retirement.open}
-          canRetire={placement.retirement.canRetire}
-          onCreateReminder={selectionReminder.open}
-          reminderBlockedReason={reminderBlockedReason}
+      <LayoutSelectionSurface
+        placement={placement}
+        selectionReminder={selectionReminder}
+        showBar={surfaces.selectionBar}
+        locked={toolsLocked}
+        transplant={viewSurfaces?.transplant}
+        detailsPanel={isMobile ? detailsPanel : undefined}
+      />
+
+      {surfaces.holeCard && isMobile && (
+        <SowingHolePanelContainer
+          placement={placement}
+          transplant={viewSurfaces?.transplant}
         />
       )}
 
-      {surfaces.holeCard && isMobile && (
-        <SowingHolePanelContainer placement={placement} />
+      {isPlanting && isMobile && viewSurfaces && (
+        <UnplacedCropsPanelContainer
+          {...{ placement, surfaces: viewSurfaces }}
+        />
       )}
 
-      {surfaces.sowingControls && isMobile && (
-        <SowingHoleBarContainer placement={placement} variant="bar" />
+      {surfaces.sowingControls && isMobile && !isTransplantPlacing && (
+        <SowingHoleBarContainer
+          placement={placement}
+          variant={SOWING_HOLE_BAR_VARIANTS.bar}
+        />
       )}
 
       {isPlanting && (
         <>
-          {selectionReminder.selection && (
-            <LayoutSelectionReminderDialog
-              selection={selectionReminder.selection}
-              onClose={selectionReminder.close}
-            />
-          )}
           <CropRetirementDialog
             isOpen={placement.retirement.isOpen}
             plan={placement.retirement.plan}
@@ -207,12 +204,16 @@ export default function LocationLayoutTopStack({
         </>
       )}
 
-      {surfaces.patternBar && (
+      {surfaces.patternBar && !isTransplantPlacing && (
         <LayoutBrushPatternBar
           activePattern={placement.brushPattern}
           onSelectPattern={placement.setBrushPattern}
-          disabled={placement.isSaving}
+          disabled={placement.isSaving || isPatternLocked(interaction?.state)}
           isMobile={isMobile}
+          dayField={
+            isMobile &&
+            surfaces.sowingDay && <SowingDayField day={placement.sowingDay} />
+          }
         />
       )}
     </div>

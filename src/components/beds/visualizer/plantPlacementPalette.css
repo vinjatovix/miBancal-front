@@ -154,6 +154,13 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
+.plant-placement-palette__card:disabled {
+  cursor: not-allowed;
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  color: var(--color-on-disabled);
+}
+
 .plant-placement-palette__card-icon {
   display: inline-flex;
   color: var(--color-primary);
@@ -176,6 +183,14 @@
   font-family: var(--font-ui);
   font-size: 0.75rem;
   color: var(--color-fg-muted);
+}
+
+.plant-placement-palette__card:disabled
+  :is(
+    .plant-placement-palette__card-icon,
+    .plant-placement-palette__card-meta
+  ) {
+  color: inherit;
 }
 
 .plant-placement-palette__empty-state {

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildBrushPreviewCrops } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushPreview';
-import type { BrushCandidatePosition } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import {
+  buildBrushPreviewCrops,
+  buildCursorPreviewCrops
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushPreview';
+import type {
+  BrushCandidatePosition,
+  CursorPreview,
+  GroupMovePreviewItem
+} from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildPlant } from '../../../../fixtures/plants/buildPlant';
 
 const BED_ID = 'bed-1';
@@ -94,5 +101,67 @@ describe('buildBrushPreviewCrops', () => {
     });
 
     expect(preview?.crops[0].familyId).toBe('family-1');
+  });
+});
+
+function cursorItem(
+  index: number,
+  overrides: Partial<GroupMovePreviewItem> = {}
+): GroupMovePreviewItem {
+  return {
+    id: `cursor-preview-${index}`,
+    local: { x: 10 * (index + 1), y: 20 },
+    vitalRadius: 12,
+    commonName: 'Tomate',
+    hasCollision: false,
+    isOutOfBounds: false,
+    ...overrides
+  };
+}
+
+function cursorPreview(items: readonly GroupMovePreviewItem[]): CursorPreview {
+  return { bedId: BED_ID, items };
+}
+
+describe('buildCursorPreviewCrops', () => {
+  it('returns null without a preview', () => {
+    expect(buildCursorPreviewCrops(null, buildPlant())).toBeNull();
+  });
+
+  it('returns null without an active plant', () => {
+    expect(
+      buildCursorPreviewCrops(cursorPreview([cursorItem(0)]), null)
+    ).toBeNull();
+  });
+
+  it('returns null when no entry is free', () => {
+    const preview = cursorPreview([
+      cursorItem(0, { hasCollision: true }),
+      cursorItem(1, { isOutOfBounds: true })
+    ]);
+
+    expect(buildCursorPreviewCrops(preview, buildPlant())).toBeNull();
+  });
+
+  it('turns only the free entries into provisional crops', () => {
+    const plant = buildPlant();
+    const preview = cursorPreview([
+      cursorItem(0, { hasCollision: true }),
+      cursorItem(1)
+    ]);
+
+    const crops = buildCursorPreviewCrops(preview, plant);
+
+    expect(crops?.bedId).toBe(BED_ID);
+    expect(crops?.crops).toHaveLength(1);
+    expect(crops?.crops[0]).toMatchObject({
+      id: `cursor-preview-${BED_ID}-1`,
+      bedId: BED_ID,
+      plantId: plant.id,
+      position: { x: 20, y: 20 },
+      vitalRadius: 12,
+      growthStatus: 'planted',
+      isNew: true
+    });
   });
 });

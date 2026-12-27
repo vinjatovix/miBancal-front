@@ -104,11 +104,13 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 600px) and (min-height: 481px) {
   .confirm-modal-actions {
     flex-direction: column-reverse;
   }
+}
 
+@media (max-width: 600px) {
   .modal-btn {
     width: 100%;
     min-height: 44px;

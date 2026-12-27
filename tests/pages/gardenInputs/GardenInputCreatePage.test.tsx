@@ -141,4 +141,30 @@ describe('GardenInputCreatePage', () => {
       )
     ).toBeInTheDocument();
   });
+
+  it('opens the created garden input by its slug', async () => {
+    const user = userEvent.setup();
+    mockedCreateGardenInput.mockResolvedValue({
+      gardenInput: buildGardenInput({ slug: 'jabón potásico' }),
+      etag: '"v1"'
+    });
+    const { router } = renderWithProviders(<GardenInputCreatePage />, {
+      route: '/garden-inputs/new',
+      path: '/garden-inputs/new',
+      exits: [{ path: '/garden-inputs/:slug', element: null }]
+    });
+    await user.type(screen.getByLabelText(/Nombre \*/i), 'Jabón potásico');
+    await user.type(
+      screen.getByLabelText(/Identificador \(slug\) \*/i),
+      'jabon-potasico'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Crear insumo' }));
+
+    await waitFor(() =>
+      expect(router?.state.location.pathname).toBe(
+        '/garden-inputs/jab%C3%B3n%20pot%C3%A1sico'
+      )
+    );
+  });
 });

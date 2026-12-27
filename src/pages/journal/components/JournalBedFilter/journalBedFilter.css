@@ -1,0 +1,11 @@
+.journal-bed-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: min(100%, 16rem);
+}
+
+.journal-bed-filter__label {
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}

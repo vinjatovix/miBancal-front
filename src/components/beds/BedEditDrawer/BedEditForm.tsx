@@ -96,6 +96,7 @@ export default function BedEditForm({
   const handleSaveError = (error: unknown, patch: UpdateBedRequest) => {
     const mapped = mapBedError(error, {
       changesFootprint: changesFootprint(patch),
+      changesLocation: patch.locationId !== undefined,
       shapeKind: values.shapeKind
     });
     if (mapped.isConflict) {

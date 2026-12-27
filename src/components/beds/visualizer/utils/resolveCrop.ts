@@ -1,6 +1,9 @@
 import type { PlantFamilyRef } from '../../../../types/FamilySummary';
 import type { LayoutCrop } from '../../../../types/Location/LocationLayout';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  UnplacedCrop
+} from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantLayoutInfo } from '../../../../types/Plants/PlantLayoutInfo';
 import { toCropGrowthStatusView } from '../../../../shared/utils/cropGrowthStatus';
 import { calculateVitalRadius } from './spatialCollisions';
@@ -21,11 +24,11 @@ function resolveFamilyName(
   return family.name;
 }
 
-export function resolveCrop(
-  instance: CropSource,
+export function resolveUnplacedCrop(
+  instance: Omit<CropSource, 'position'>,
   plant: PlantLayoutInfo | null | undefined,
   etag?: string
-): CropPlacementItem {
+): UnplacedCrop {
   const spacingMin = plant?.traits.spacingCm?.min;
   return {
     id: instance.id,
@@ -36,7 +39,6 @@ export function resolveCrop(
     familyId: resolveFamilyId(plant?.identity.family),
     familyName: resolveFamilyName(plant?.identity.family),
     genus: plant?.identity.genus,
-    position: instance.position ?? { x: 0, y: 0 },
     vitalRadius: calculateVitalRadius(spacingMin),
     growthStatus: toCropGrowthStatusView(instance.growthStatus),
     etag,
@@ -45,4 +47,14 @@ export function resolveCrop(
     holeId: instance.holeId,
     seedLotId: instance.seedLotId
   };
+}
+
+export function resolveCrop(
+  instance: CropSource,
+  plant: PlantLayoutInfo | null | undefined,
+  etag?: string
+): CropPlacementItem | null {
+  const { position } = instance;
+  if (!position) return null;
+  return { ...resolveUnplacedCrop(instance, plant, etag), position };
 }

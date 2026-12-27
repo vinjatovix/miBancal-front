@@ -3,6 +3,9 @@ import { useId, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../../../i18n/core/t';
 import { greenhouseFootprint } from '../../../shared/utils/greenhouse/greenhousePlacement';
 import { useGreenhousePointer } from './hooks/useGreenhousePointer';
+import { matchesShortcut } from './shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
+import { focusedTurnDirection } from './utils/focusedItemKeys';
 import type { ResolvedGreenhouse } from './utils/layoutTypes';
 
 import './layoutGreenhouseLayer.css';
@@ -28,12 +31,13 @@ export type GreenhouseLayerHandlers = Pick<
   'onSelect' | 'onRotate' | 'onDragStart' | 'onDragMove' | 'onDragEnd'
 >;
 
-const KEY_ROTATIONS: Readonly<Partial<Record<string, number>>> = {
-  r: 90,
-  R: 90,
-  '[': -1,
-  ']': 1
-};
+const QUARTER_TURN_DEGREES = 90;
+
+function rotationFor(event: KeyboardEvent): number {
+  return matchesShortcut(event, LAYOUT_SHORTCUT_IDS.rotateFocusedGreenhouse)
+    ? QUARTER_TURN_DEGREES
+    : focusedTurnDirection(event);
+}
 
 function outlinePoints(greenhouse: ResolvedGreenhouse): string {
   return greenhouseFootprint(greenhouse)
@@ -85,8 +89,8 @@ export default function LayoutGreenhouseLayer({
       onSelect?.(id);
       return;
     }
-    const delta = KEY_ROTATIONS[event.key];
-    if (delta === undefined) return;
+    const delta = rotationFor(event);
+    if (delta === 0) return;
     event.preventDefault();
     event.stopPropagation();
     onRotate?.(id, delta);

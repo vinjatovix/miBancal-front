@@ -1,0 +1,261 @@
+import { act } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { toastStore } from '../../../../../../src/shared/toast/toastStore';
+import {
+  apply,
+  correctCrops,
+  DAY,
+  ESTIMATED,
+  estimate,
+  LATER,
+  mark,
+  notices,
+  plant,
+  PLANTED,
+  renderForm,
+  savedCrop,
+  type Form
+} from '../../../../../test-utils/seedlingForm';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  toastStore.clearToasts();
+});
+
+describe('useCropDetailsForm marking a bought seedling', () => {
+  it('starts with an empty day and asks for it', () => {
+    const { form } = renderForm(savedCrop('a'));
+    mark(form, true);
+    expect(form.current.seedling.plantedDay).toMatchObject({
+      value: '',
+      isMixed: false
+    });
+
+    expect(apply(form)).toBe('rejected');
+
+    expect(form.current.seedling.plantedDay.error).toEqual({
+      message: 'Elige el día en que se plantó',
+      takesFocus: true
+    });
+    expect(correctCrops).not.toHaveBeenCalled();
+    plant(form, DAY);
+    expect(form.current.seedling.plantedDay.error).toBeUndefined();
+    expect(apply(form)).toEqual({ a: PLANTED });
+  });
+
+  it('removes the lot only from the crops that have one', () => {
+    const { form } = renderForm(
+      savedCrop('a', { seedLotId: 'lot-1' }),
+      savedCrop('b')
+    );
+    expect(form.current.seedling.removesLot).toBe(false);
+    mark(form, true);
+    plant(form, DAY);
+    expect(form.current.seedling.removesLot).toBe(true);
+
+    expect(apply(form)).toEqual({
+      a: { ...PLANTED, seedLotId: null },
+      b: PLANTED
+    });
+    expect(notices()).toEqual([]);
+  });
+
+  it('does not announce a removed lot when no crop has one', () => {
+    const { form } = renderForm(savedCrop('a'));
+    mark(form, true);
+
+    expect(form.current.seedling.removesLot).toBe(false);
+  });
+
+  it('ignores the lot that was chosen before the mark', () => {
+    const { form } = renderForm(savedCrop('a'));
+    act(() => form.current.seedLot.onChange('lot-2'));
+    mark(form, true);
+    expect(form.current.seedLot.value).toBe('');
+    plant(form, DAY);
+
+    expect(apply(form)).toEqual({ a: PLANTED });
+  });
+
+  it('forgets the day and the date when the new mark is removed', () => {
+    const { form } = renderForm(savedCrop('a'));
+    mark(form, true);
+    plant(form, DAY);
+    estimate(form, true);
+    mark(form, false);
+
+    expect(form.current.hasUnapplied).toBe(false);
+    mark(form, true);
+    expect(form.current.seedling.plantedDay.value).toBe('');
+    expect(form.current.seedling.estimated.isChecked).toBe(false);
+  });
+
+  it('removes the mark and keeps the sowing day', () => {
+    const { form } = renderForm(savedCrop('a', ESTIMATED));
+    plant(form, '');
+    mark(form, false);
+
+    expect(apply(form)).toEqual({ a: { boughtSeedling: null } });
+  });
+
+  it('allows a lot in the correction that removes the mark', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED));
+    mark(form, false);
+    act(() => form.current.seedLot.onChange('lot-2'));
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: null, seedLotId: 'lot-2' }
+    });
+  });
+
+  it('allows another lot when the mark is still in the draft', () => {
+    const { form } = renderForm(
+      savedCrop('a', { seedLotId: 'lot-1' }, { ...PLANTED, seedLotId: null })
+    );
+    mark(form, false);
+    act(() => form.current.seedLot.onChange('lot-2'));
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: null, seedLotId: 'lot-2' }
+    });
+  });
+
+  it('corrects a mark that removed the lot and is still in the draft', () => {
+    const { form } = renderForm(
+      savedCrop('a', { seedLotId: 'lot-1' }, { ...PLANTED, seedLotId: null })
+    );
+    estimate(form, true);
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: DAY, sownAtEstimated: true } }
+    });
+    expect(notices()).toEqual([]);
+  });
+
+  it('has nothing to apply when the data goes back to the saved one', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED));
+    plant(form, LATER);
+    estimate(form, true);
+    expect(form.current.hasUnapplied).toBe(true);
+    plant(form, DAY);
+    estimate(form, false);
+    expect(form.current.hasUnapplied).toBe(false);
+
+    mark(form, false);
+    mark(form, true);
+    expect(form.current.hasUnapplied).toBe(false);
+  });
+
+  it('asks for the day of a seedling when it is erased', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED));
+    plant(form, '');
+
+    expect(apply(form)).toBe('rejected');
+  });
+});
+
+describe('useCropDetailsForm with several seedlings', () => {
+  it('changes the day of each seedling and keeps its estimated date', () => {
+    const { form } = renderForm(
+      savedCrop('a', PLANTED),
+      savedCrop('b', ESTIMATED)
+    );
+    expect(form.current.seedling).toMatchObject({
+      mark: { isChecked: true, isMixed: false },
+      plantedDay: { value: '', isMixed: true },
+      estimated: { isChecked: false, isMixed: true }
+    });
+    plant(form, '2026-12-20');
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: '2026-12-20' } },
+      b: { boughtSeedling: { plantedAt: '2026-12-20', sownAtEstimated: true } }
+    });
+  });
+
+  it('changes the estimated date and keeps the day of each seedling', () => {
+    const { form } = renderForm(
+      savedCrop('a', PLANTED),
+      savedCrop('b', ESTIMATED)
+    );
+    estimate(form, true);
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: DAY, sownAtEstimated: true } }
+    });
+  });
+
+  it('asks for the day of the crops that were not seedlings', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
+    expect(form.current.seedling.mark).toMatchObject({
+      isChecked: false,
+      isMixed: true
+    });
+    mark(form, true);
+
+    expect(apply(form)).toBe('rejected');
+    plant(form, LATER);
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: LATER } },
+      b: { boughtSeedling: { plantedAt: LATER } }
+    });
+  });
+
+  it.each<[string, (form: Form) => void]>([
+    ['day', (form) => plant(form, LATER)],
+    ['estimated date', (form) => estimate(form, true)]
+  ])(
+    'shows the %s that was changed while only some crops are still seedlings',
+    (_, change) => {
+      const { form, reload } = renderForm(
+        savedCrop('a', PLANTED),
+        savedCrop('b', {}, PLANTED)
+      );
+      change(form);
+      reload(savedCrop('a', PLANTED), savedCrop('b'));
+      expect(form.current.seedling.mark.isMixed).toBe(true);
+
+      expect(form.current.seedling.showsData).toBe(true);
+    }
+  );
+
+  it('hides the data of the seedling until every crop is marked', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
+    expect(form.current.seedling.showsData).toBe(false);
+    mark(form, true);
+    expect(form.current.seedling.showsData).toBe(true);
+  });
+
+  it('hides the changed day when no crop is a seedling any more', () => {
+    const { form, reload } = renderForm(savedCrop('a', {}, PLANTED));
+    plant(form, LATER);
+    reload(savedCrop('a'));
+
+    expect(form.current.seedling.showsData).toBe(false);
+  });
+
+  it('goes from several values to all, to none and back', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
+
+    mark(form, true);
+    expect(form.current.seedling.mark.isChecked).toBe(true);
+    mark(form, false);
+    expect(form.current.seedling.mark).toMatchObject({
+      isChecked: false,
+      isMixed: false
+    });
+    mark(form, true);
+
+    expect(form.current.seedling.mark.isMixed).toBe(true);
+    expect(form.current.hasUnapplied).toBe(false);
+  });
+
+  it('removes the mark only from the seedlings', () => {
+    const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
+    mark(form, true);
+    mark(form, false);
+
+    expect(apply(form)).toEqual({ a: { boughtSeedling: null } });
+  });
+});

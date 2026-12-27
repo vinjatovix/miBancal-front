@@ -1,10 +1,5 @@
-.modal-card.location-form-modal {
-  overflow: hidden;
-}
-
 .modal-card.location-form-modal .modal-body {
-  flex: 1 1 auto;
-  min-height: 0;
+  overflow: hidden;
   padding-top: var(--space-md);
   padding-bottom: 0;
 }

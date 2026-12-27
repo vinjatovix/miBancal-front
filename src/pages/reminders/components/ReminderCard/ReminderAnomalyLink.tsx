@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { t } from '../../../../i18n/core/t';
+import { anomalyPath } from '../../../../shared/seo/recordPaths';
 import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 
 export interface ReminderAnomalyLinkProps {
@@ -21,7 +22,7 @@ export default function ReminderAnomalyLink({
   }
 
   return (
-    <Link to={`/anomalies/${slug}`} className="reminder-card__link">
+    <Link to={anomalyPath(slug)} className="reminder-card__link">
       {anomaly.name || slug}
     </Link>
   );

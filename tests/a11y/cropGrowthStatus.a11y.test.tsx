@@ -83,8 +83,6 @@ describe('crop growth status a11y', () => {
             preview={null}
             onSelectCrop={vi.fn()}
             onCropPointerDown={vi.fn()}
-            onCropPointerMove={vi.fn()}
-            onCropPointerUp={vi.fn()}
           />
         </svg>
       );

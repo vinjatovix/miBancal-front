@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { t } from '../../../src/i18n/core/t';
+import '../../../src/i18n/messages/settings';
 
 describe('auth and admin dictionary keys', () => {
   it.each([
@@ -9,13 +10,13 @@ describe('auth and admin dictionary keys', () => {
       'app.welcome_message',
       'Bienvenido a MiBancal, tu guía de cultivo de plantas.'
     ],
-    ['app.nav.menu', 'Menú de navegación'],
     ['auth.heading', 'Acceso'],
     ['auth.login', 'Iniciar sesión'],
     ['auth.show_password', 'Mostrar contraseña'],
     ['auth.hide_password', 'Ocultar contraseña'],
     ['auth.register', 'Crear cuenta'],
     ['auth.logout', 'Cerrar sesión'],
+    ['auth.account_settings', 'Configuración de la cuenta'],
     [
       'auth.rate_limit_notice',
       'Demasiados intentos. Por favor, inténtalo más tarde.'
@@ -32,9 +33,6 @@ describe('navigation dictionary keys', () => {
   it.each([
     ['app.nav.plants', 'Plantas'],
     ['app.nav.families', 'Familias'],
-    ['app.nav.menu', 'Menú de navegación'],
-    ['app.nav.menu_title', 'Menú'],
-    ['app.nav.close', 'Cerrar'],
     ['app.nav.rail_title', 'Navegación principal'],
     ['app.nav.bottom_title', 'Navegación inferior'],
     ['app.nav.rail_toggle_expand', 'Expandir menú de navegación'],
@@ -165,7 +163,6 @@ describe('clear_range dictionary key with interpolation', () => {
 
 describe('settings dictionary keys', () => {
   it.each([
-    ['settings.nav_link', 'Configuración de la cuenta'],
     ['settings.title', 'Configuración de la cuenta'],
     ['settings.profile_section', 'Perfil'],
     ['settings.profile_username', 'Nombre de usuario'],
@@ -175,7 +172,10 @@ describe('settings dictionary keys', () => {
     ['settings.new_password', 'Nueva contraseña'],
     ['settings.repeat_new_password', 'Confirmar nueva contraseña'],
     ['settings.change_password_submit', 'Cambiar contraseña'],
-    ['settings.success_message', 'Contraseña actualizada correctamente'],
+    [
+      'settings.success_message',
+      'Contraseña cambiada. Hemos cerrado tus demás sesiones.'
+    ],
     ['settings.invalid_current_password', 'La contraseña actual no es válida'],
     [
       'settings.password_must_be_different',

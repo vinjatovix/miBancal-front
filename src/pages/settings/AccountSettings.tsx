@@ -10,6 +10,7 @@ import PasswordField from '../auth/components/PasswordField';
 import PasswordStrengthBar from '../auth/components/PasswordStrengthBar';
 import PersonalDataExportSection from './components/PersonalDataExportSection/PersonalDataExportSection';
 import DeleteAccountSection from './components/DeleteAccountSection/DeleteAccountSection';
+import SignOutEverywhere from './components/SignOutEverywhere/SignOutEverywhere';
 import {
   handlePasswordUpdateError,
   resolveError
@@ -29,7 +30,7 @@ const INITIAL_VALUES: FormValues = {
 };
 
 export default function AccountSettings() {
-  const { user, updatePassword, logout } = useAuth();
+  const { user, updatePassword } = useAuth();
   const { dismissAll, showErrorToast } = useToast();
 
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
@@ -75,14 +76,13 @@ export default function AccountSettings() {
       } catch (error) {
         handlePasswordUpdateError(error, {
           setFieldErrors,
-          showErrorToast,
-          logout
+          showErrorToast
         });
       } finally {
         setIsSubmitting(false);
       }
     },
-    [values, updatePassword, logout, dismissAll, showErrorToast]
+    [values, updatePassword, dismissAll, showErrorToast]
   );
 
   return (
@@ -142,7 +142,19 @@ export default function AccountSettings() {
             </output>
           )}
 
-          <form className="settings-form" noValidate onSubmit={handleSubmit}>
+          <p
+            id="change-password-notice"
+            className="settings-section-description"
+          >
+            {t('settings.change_password_notice')}
+          </p>
+
+          <form
+            className="settings-form"
+            aria-describedby="change-password-notice"
+            noValidate
+            onSubmit={handleSubmit}
+          >
             <PasswordField
               id="settings-old-password"
               name="oldPassword"
@@ -186,9 +198,18 @@ export default function AccountSettings() {
               className="settings-submit-button"
               disabled={isSubmitting}
             >
-              {t('settings.change_password_submit')}
+              {t(
+                isSubmitting
+                  ? 'settings.change_password_loading'
+                  : 'settings.change_password_submit'
+              )}
             </button>
+            <output className="sr-only">
+              {isSubmitting ? t('settings.change_password_loading') : null}
+            </output>
           </form>
+
+          <SignOutEverywhere />
         </section>
 
         <PersonalDataExportSection />

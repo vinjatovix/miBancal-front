@@ -1,16 +1,25 @@
-import { useId, type JSX } from 'react';
+import { useId, type JSX, type Ref } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import '../../../i18n/messages/transplant';
+import Button from '../../../shared/components/Button/Button';
 import Icon from '../../../shared/components/Icon/Icon';
 import type { CropGrowthStatus } from '../../../types/PlantInstance/PlantInstance';
+import { selectedCropCountText } from '../visualizer/utils/selectedCropCountText';
+import BlockableActionButton from './BlockableActionButton';
+import { cropCountText } from './CropDetailsCard/cropCountText';
 import CropGrowthStatusControl from './CropGrowthStatusControl';
 import type { SelectedCropStatus } from './cropGrowthStatusSelection';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 
 import './layoutSelectionActionBar.css';
 
 export interface LayoutSelectionActionBarProps {
   readonly count: number;
   readonly onDuplicate: () => void;
+  readonly duplicateBlockedReason?: string;
   readonly onDelete: () => void;
   readonly onClear: () => void;
   readonly disabled?: boolean;
@@ -20,48 +29,54 @@ export interface LayoutSelectionActionBarProps {
   readonly canRetire?: boolean;
   readonly onCreateReminder?: () => void;
   readonly reminderBlockedReason?: string;
+  readonly onTransplant?: () => void;
+  readonly transplantBlockedReason?: string;
+  readonly transplantButtonRef?: Ref<HTMLButtonElement>;
+  readonly barRef?: Ref<HTMLDivElement>;
+  readonly detailsToggle?: DetailsToggle;
+  readonly countButtonRef?: Ref<HTMLButtonElement>;
 }
 
-interface ReminderButtonProps {
-  readonly descriptionId: string;
-  readonly blockedReason?: string;
-  readonly disabled: boolean;
-  readonly onClick: () => void;
+interface DetailsToggle {
+  readonly isExpanded: boolean;
+  readonly opensDialog: boolean;
+  readonly onToggle: () => void;
 }
 
-function ReminderButton({
-  descriptionId,
-  blockedReason,
-  disabled,
-  onClick
-}: ReminderButtonProps): JSX.Element {
-  const isBlocked = blockedReason !== undefined;
+function SelectionCount({
+  count,
+  detailsToggle,
+  countButtonRef
+}: Pick<
+  LayoutSelectionActionBarProps,
+  'count' | 'detailsToggle' | 'countButtonRef'
+>): JSX.Element {
+  if (!detailsToggle) {
+    return (
+      <span className="layout-selection-action-bar__count">
+        {selectedCropCountText(count)}
+      </span>
+    );
+  }
   return (
-    <>
-      <button
-        type="button"
-        className="layout-selection-action-bar__button"
-        disabled={disabled}
-        aria-disabled={isBlocked || undefined}
-        aria-describedby={isBlocked ? descriptionId : undefined}
-        title={blockedReason}
-        onClick={isBlocked ? undefined : onClick}
-      >
-        <Icon name="calendar_today" decorative />
-        <span>{t('bed.layout.create_reminder')}</span>
-      </button>
-      {isBlocked && (
-        <span id={descriptionId} className="sr-only">
-          {blockedReason}
-        </span>
-      )}
-    </>
+    <Button
+      ref={countButtonRef}
+      size="sm"
+      className="layout-selection-action-bar__details"
+      aria-expanded={detailsToggle.isExpanded}
+      aria-haspopup={detailsToggle.opensDialog ? 'dialog' : undefined}
+      onClick={detailsToggle.onToggle}
+    >
+      {cropCountText(count)}{' '}
+      <span className="sr-only">{t('cropDetails.open_hint')}</span>
+    </Button>
   );
 }
 
 export default function LayoutSelectionActionBar({
   count,
   onDuplicate,
+  duplicateBlockedReason,
   onDelete,
   onClear,
   disabled = false,
@@ -70,10 +85,15 @@ export default function LayoutSelectionActionBar({
   onRetire,
   canRetire = false,
   onCreateReminder,
-  reminderBlockedReason
+  reminderBlockedReason,
+  onTransplant,
+  transplantBlockedReason,
+  transplantButtonRef,
+  barRef,
+  detailsToggle,
+  countButtonRef
 }: LayoutSelectionActionBarProps): JSX.Element {
   const deleteDescriptionId = useId();
-  const reminderDescriptionId = useId();
   const hasSelection = count > 0;
   const retire = hasSelection && canRetire ? onRetire : undefined;
   const statusTarget =
@@ -83,105 +103,118 @@ export default function LayoutSelectionActionBar({
 
   return (
     <div
+      ref={barRef}
+      tabIndex={-1}
       className="layout-selection-action-bar"
       role="toolbar"
       aria-label={t('bed.layout.floating_actions_label')}
     >
-      {hasSelection ? (
-        <span className="layout-selection-action-bar__count">
-          {t('bed.placement.group_selected_count', { count: String(count) })}
-        </span>
-      ) : (
-        <span className="layout-selection-action-bar__hint">
-          {t('bed.placement.group_selection_hint')}
-        </span>
-      )}
+      <div className="layout-selection-action-bar__summary">
+        {hasSelection ? (
+          <SelectionCount
+            count={count}
+            detailsToggle={detailsToggle}
+            countButtonRef={countButtonRef}
+          />
+        ) : (
+          <span className="layout-selection-action-bar__hint">
+            {t('bed.placement.group_selection_hint')}
+          </span>
+        )}
 
-      {statusTarget && (
-        <CropGrowthStatusControl
-          crops={statusTarget.crops}
-          onChange={statusTarget.onChange}
-          disabled={disabled}
-        />
-      )}
+        {statusTarget && (
+          <CropGrowthStatusControl
+            crops={statusTarget.crops}
+            onChange={statusTarget.onChange}
+            disabled={disabled}
+          />
+        )}
+      </div>
 
-      {hasSelection && (
-        <div className="layout-selection-action-bar__actions">
-          {onCreateReminder && (
-            <ReminderButton
-              descriptionId={reminderDescriptionId}
-              blockedReason={reminderBlockedReason}
+      <div className="layout-selection-action-bar__actions">
+        {hasSelection && (
+          <>
+            {onCreateReminder && (
+              <BlockableActionButton
+                icon="calendar_today"
+                label={t('bed.layout.create_reminder')}
+                blockedReason={reminderBlockedReason}
+                disabled={disabled}
+                onClick={onCreateReminder}
+                shortcut={LAYOUT_SHORTCUT_IDS.createReminder}
+              />
+            )}
+
+            {onTransplant && (
+              <BlockableActionButton
+                icon="potted_plant"
+                label={t('transplant.action.label')}
+                blockedReason={transplantBlockedReason}
+                disabled={disabled}
+                onClick={onTransplant}
+                shortcut={LAYOUT_SHORTCUT_IDS.transplantCrops}
+                buttonRef={transplantButtonRef}
+              />
+            )}
+
+            {retire && (
+              <button
+                type="button"
+                className="layout-selection-action-bar__button"
+                disabled={disabled}
+                onClick={retire}
+                aria-keyshortcuts={ariaKeyShortcuts(
+                  LAYOUT_SHORTCUT_IDS.retireCrops
+                )}
+              >
+                <Icon name="sheaf_of_rice" decorative />
+                <span>{t('bed.layout.retire_selection')}</span>
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.retireCrops} />
+              </button>
+            )}
+
+            <BlockableActionButton
+              icon="content_copy"
+              label={t('bed.layout.duplicate_selection')}
+              blockedReason={duplicateBlockedReason}
               disabled={disabled}
-              onClick={onCreateReminder}
+              onClick={onDuplicate}
+              shortcut={LAYOUT_SHORTCUT_IDS.duplicateCrops}
             />
-          )}
 
-          {retire && (
+            <button
+              type="button"
+              className="layout-selection-action-bar__button layout-selection-action-bar__button--danger"
+              disabled={disabled}
+              onClick={onDelete}
+              aria-keyshortcuts={ariaKeyShortcuts(
+                LAYOUT_SHORTCUT_IDS.deleteCrops
+              )}
+              title={t('bed.layout.delete_selection_description')}
+              aria-describedby={deleteDescriptionId}
+            >
+              <Icon name="delete" decorative />
+              <span>{t('bed.layout.delete_selection')}</span>
+              <ShortcutKey id={LAYOUT_SHORTCUT_IDS.deleteCrops} />
+            </button>
+            <span id={deleteDescriptionId} className="sr-only">
+              {t('bed.layout.delete_selection_description')}
+            </span>
+
             <button
               type="button"
               className="layout-selection-action-bar__button"
               disabled={disabled}
-              onClick={retire}
+              onClick={onClear}
+              aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.escape)}
             >
-              <Icon name="sheaf_of_rice" decorative />
-              <span>{t('bed.layout.retire_selection')}</span>
+              <Icon name="close" decorative />
+              <span>{t('bed.layout.clear_selection')}</span>
+              <ShortcutKey id={LAYOUT_SHORTCUT_IDS.escape} />
             </button>
-          )}
-
-          <button
-            type="button"
-            className="layout-selection-action-bar__button"
-            disabled={disabled}
-            onClick={onDuplicate}
-          >
-            <Icon name="content_copy" decorative />
-            <span>{t('bed.layout.duplicate_selection')}</span>
-            <kbd
-              className="layout-selection-action-bar__kbd"
-              aria-hidden="true"
-            >
-              {t('bed.layout.key_d')}
-            </kbd>
-          </button>
-
-          <button
-            type="button"
-            className="layout-selection-action-bar__button layout-selection-action-bar__button--danger"
-            disabled={disabled}
-            onClick={onDelete}
-            title={t('bed.layout.delete_selection_description')}
-            aria-describedby={deleteDescriptionId}
-          >
-            <Icon name="delete" decorative />
-            <span>{t('bed.layout.delete_selection')}</span>
-            <kbd
-              className="layout-selection-action-bar__kbd"
-              aria-hidden="true"
-            >
-              {t('bed.layout.key_delete')}
-            </kbd>
-          </button>
-          <span id={deleteDescriptionId} className="sr-only">
-            {t('bed.layout.delete_selection_description')}
-          </span>
-
-          <button
-            type="button"
-            className="layout-selection-action-bar__button"
-            disabled={disabled}
-            onClick={onClear}
-          >
-            <Icon name="close" decorative />
-            <span>{t('bed.layout.clear_selection')}</span>
-            <kbd
-              className="layout-selection-action-bar__kbd"
-              aria-hidden="true"
-            >
-              {t('bed.layout.key_esc')}
-            </kbd>
-          </button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

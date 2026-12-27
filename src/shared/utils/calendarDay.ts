@@ -1,4 +1,5 @@
 const MILLISECONDS_PER_DAY = 86_400_000;
+const EARLIEST_ZONE_OFFSET_MS = 14 * 60 * 60 * 1000;
 const SUNDAY_UTC_DAY = 0;
 const ISO_SUNDAY = 7;
 
@@ -99,4 +100,11 @@ export function calendarIsoWeekday(date: string): number {
   if (Number.isNaN(time)) return Number.NaN;
   const weekday = new Date(time).getUTCDay();
   return weekday === SUNDAY_UTC_DAY ? ISO_SUNDAY : weekday;
+}
+
+export function latestDayOnEarth(instant: string): string | undefined {
+  const time = new Date(instant).getTime() + EARLIEST_ZONE_OFFSET_MS;
+  return Number.isNaN(time)
+    ? undefined
+    : new Date(time).toISOString().slice(0, 10);
 }

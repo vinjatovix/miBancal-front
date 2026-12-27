@@ -23,8 +23,12 @@ const ROUND_SIZE_KEYS: ReadonlySet<ServerFieldKey> = new Set([
   'height'
 ]);
 
-export interface MapBedErrorOptions {
-  readonly changesFootprint?: boolean;
+interface BedChanges {
+  readonly changesFootprint: boolean;
+  readonly changesLocation: boolean;
+}
+
+export interface MapBedErrorOptions extends Partial<BedChanges> {
   readonly shapeKind?: BedFormShapeKind;
 }
 
@@ -66,11 +70,30 @@ function isConcurrentModification(error: unknown): boolean {
   );
 }
 
+function relocationFieldErrors(
+  conflictType: string | undefined
+): BedFormErrors | null {
+  if (conflictType === 'structureBoundary') {
+    return { locationId: 'bed.form.errors.location_crosses_greenhouse' };
+  }
+  if (conflictType === 'bedOverlap') {
+    return { locationId: 'bed.form.errors.location_overlaps_bed' };
+  }
+  return null;
+}
+
 function conflictFieldErrors(
   error: ApiError,
-  changesFootprint: boolean
+  { changesFootprint, changesLocation }: BedChanges
 ): BedFormErrors | null {
   const conflictType = error.errors?.conflictType;
+  if (conflictType === 'immovableBedType') {
+    return { locationId: 'bed.form.errors.location_immovable_bed' };
+  }
+  const relocationErrors = changesLocation
+    ? relocationFieldErrors(conflictType)
+    : null;
+  if (relocationErrors) return relocationErrors;
   if (conflictType === 'greenhouseEnvironment') {
     return { environment: 'bed.form.errors.environment_in_greenhouse' };
   }
@@ -97,13 +120,20 @@ const UNHANDLED: MappedBedError = {
 
 export function mapBedError(
   error: unknown,
-  { changesFootprint = false, shapeKind = 'rectangle' }: MapBedErrorOptions = {}
+  {
+    changesFootprint = false,
+    changesLocation = false,
+    shapeKind = 'rectangle'
+  }: MapBedErrorOptions = {}
 ): MappedBedError {
   if (isPreconditionConflict(error) || isConcurrentModification(error)) {
     return { fieldErrors: {}, isConflict: true, isHandled: true };
   }
   if (error instanceof ApiError && error.status === CONFLICT_STATUS) {
-    const fieldErrors = conflictFieldErrors(error, changesFootprint);
+    const fieldErrors = conflictFieldErrors(error, {
+      changesFootprint,
+      changesLocation
+    });
     return fieldErrors
       ? { fieldErrors, isConflict: false, isHandled: true }
       : UNHANDLED;

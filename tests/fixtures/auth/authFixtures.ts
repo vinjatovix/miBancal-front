@@ -76,6 +76,17 @@ export const VALID_TEST_TOKEN = createTestJwt();
 export const EXPIRED_TEST_TOKEN = createTestJwt({
   exp: 1000000000
 });
+export const SESSION_ID = '4f7c1a52-9d3e-4b8a-8c61-2e5f0a7b9d13';
+
+export const SESSION_TEST_TOKEN = createTestJwt({ sid: SESSION_ID });
+export const RENEWED_SESSION_TEST_TOKEN = createTestJwt({
+  sid: SESSION_ID,
+  username: 'renovado'
+});
+export const OTHER_SESSION_TEST_TOKEN = createTestJwt({
+  sid: 'a90b6e14-52c7-4d0f-b3a8-7c1d9e2f4b56'
+});
+
 export const ADMIN_TEST_TOKEN = createTestJwt({
   roles: ['admin', 'user'],
   username: 'admin'

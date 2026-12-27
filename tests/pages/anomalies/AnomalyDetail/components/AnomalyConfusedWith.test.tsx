@@ -51,4 +51,17 @@ describe('AnomalyConfusedWith', () => {
 
     expect(link).toBeInTheDocument();
   });
+
+  it('encodes the slug in the link to the similar anomaly', () => {
+    render(
+      <MemoryRouter>
+        <AnomalyConfusedWith slugs={['araña roja']} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/anomalies/ara%C3%B1a%20roja'
+    );
+  });
 });

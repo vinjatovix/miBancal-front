@@ -1,19 +1,22 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../src/i18n/core/t';
+import '../../../src/i18n/messages/settings';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import AccountSettings from '../../../src/pages/settings/AccountSettings';
 import * as authServiceModule from '../../../src/services/auth.service';
 import {
   clearStoredToken,
+  getStoredToken,
   setStoredToken
 } from '../../../src/shared/auth/session';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
+import { errorResponse, stubFetchByRequest } from '../../test-utils/stubFetch';
 
 function TestSettingsApp() {
   return (
@@ -37,6 +40,10 @@ describe('AccountSettings Page', () => {
     clearStoredToken();
     setStoredToken(VALID_TEST_TOKEN);
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('renders title, three password fields, visibility toggle buttons, and submit button', () => {
@@ -338,8 +345,8 @@ describe('AccountSettings Page', () => {
 
   it('purges session and triggers redirect when updatePassword returns 401', async () => {
     const user = userEvent.setup();
-    vi.spyOn(authServiceModule, 'updatePassword').mockRejectedValueOnce(
-      new ApiError('Unauthorized', 401)
+    const fetchMock = stubFetchByRequest(() =>
+      errorResponse(401, { message: 'Unauthorized' })
     );
     renderWithProviders(<TestSettingsApp />, { route: '/settings' });
 
@@ -362,7 +369,9 @@ describe('AccountSettings Page', () => {
     );
 
     expect(await screen.findByText('Página de login')).toBeInTheDocument();
-    expect(sessionStorage.getItem('auth_token')).toBeNull();
+    expect(getStoredToken()).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it('renders read-only profile section with active user username and email', () => {

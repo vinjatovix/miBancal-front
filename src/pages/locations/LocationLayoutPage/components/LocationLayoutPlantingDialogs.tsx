@@ -6,15 +6,19 @@ import { t } from '../../../../i18n/core/t';
 import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelConfirmModal';
 import type { useCropAssociationInspection } from '../hooks/useCropAssociationInspection';
 import type { useLayoutModeTransitions } from '../hooks/useLayoutModeTransitions';
+import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
+import TransplantDialogContainer from './TransplantDialogContainer';
 
 export interface LocationLayoutPlantingDialogsProps {
   readonly transitions: ReturnType<typeof useLayoutModeTransitions>;
   readonly associations: ReturnType<typeof useCropAssociationInspection>;
+  readonly transplant?: LayoutTransplant;
 }
 
 export default function LocationLayoutPlantingDialogs({
   transitions,
-  associations
+  associations,
+  transplant
 }: LocationLayoutPlantingDialogsProps): JSX.Element {
   return (
     <>
@@ -51,6 +55,8 @@ export default function LocationLayoutPlantingDialogs({
         links={associations.inspectedCropLinks}
         onClose={() => associations.setInspectedCropId(null)}
       />
+
+      {transplant && <TransplantDialogContainer transplant={transplant} />}
     </>
   );
 }

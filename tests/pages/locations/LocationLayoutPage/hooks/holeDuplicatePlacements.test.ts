@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeHoleDuplicates } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/holeDuplicatePlacements';
 import type { PlantingBed } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
@@ -17,6 +17,31 @@ const HOLE_ID = '00000000-0000-4000-8000-000000000001';
 const SEED_LOT_ID = '0b7f1c2e-5d4a-4c1b-9f3e-2a6d8e1f4b70';
 
 describe('computeHoleDuplicates', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sows every seed of the copy today, whatever the day of the original', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 30));
+    const seeds = [50, 50.2].map((x, index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        sownAt: '2026-12-04',
+        position: { x, y: 50 }
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(placements.map((placement) => placement.sownAt)).toEqual([
+      '2026-12-25',
+      '2026-12-25'
+    ]);
+  });
+
   it('duplicates a hole with a fresh holeId, the remaining seed count, and the same seedLotId', () => {
     const seed1 = buildCropPlacementItem({
       id: 's1',
@@ -52,6 +77,34 @@ describe('computeHoleDuplicates', () => {
     expect(placements[0].seedLotId).toBe(SEED_LOT_ID);
     expect(placements[1].seedLotId).toBe(SEED_LOT_ID);
     expect(placements[0].position).not.toEqual(seed1.position);
+  });
+
+  it('copies the lot and the variety of each seed but not the notes', () => {
+    const texts = [
+      { variety: 'Raf', seedLotId: SEED_LOT_ID, notes: 'Primera' },
+      { variety: 'Rosa', seedLotId: 'lot-2', notes: 'Segunda' },
+      {}
+    ];
+    const seeds = texts.map((seed, index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        position: { x: 50 + index * 0.2, y: 50 },
+        ...seed
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(
+      placements.map(({ variety, seedLotId }) => [variety, seedLotId])
+    ).toEqual([
+      ['Raf', SEED_LOT_ID],
+      ['Rosa', 'lot-2'],
+      [undefined, undefined]
+    ]);
+    expect(placements.some((placement) => 'notes' in placement)).toBe(false);
   });
 
   it('creates no placements when there is no room inside the bed', () => {

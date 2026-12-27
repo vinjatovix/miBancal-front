@@ -8,6 +8,11 @@ export type ReportedNavigate = {
   (delta: number): void;
 };
 
+export type SettledNavigate = (
+  to: To,
+  options?: NavigateOptions
+) => Promise<void>;
+
 export function useReportedNavigate(section: string): ReportedNavigate {
   const navigate = useNavigate();
 
@@ -16,6 +21,21 @@ export function useReportedNavigate(section: string): ReportedNavigate {
       const navigation =
         typeof to === 'number' ? navigate(to) : navigate(to, options);
       Promise.resolve(navigation).catch(reportRejection(section));
+    },
+    [navigate, section]
+  );
+}
+
+export function useSettledNavigate(section: string): SettledNavigate {
+  const navigate = useNavigate();
+
+  return useCallback<SettledNavigate>(
+    async (to, options) => {
+      try {
+        await navigate(to, { ...options, flushSync: true });
+      } catch (error) {
+        reportRejection(section)(error);
+      }
     },
     [navigate, section]
   );

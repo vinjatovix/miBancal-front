@@ -1,17 +1,25 @@
 import { useCallback, useMemo } from 'react';
 
+import { resolveHoleSelection } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { CropGrowthStatus } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
-  PlantingBed
+  PlantingBed,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { useLayoutCropRetirement } from './useLayoutCropRetirement';
+
+const NO_UNPLACED: ReadonlyMap<string, readonly UnplacedCrop[]> = new Map();
 
 export interface UseLayoutSelectedCropsStateParams {
   readonly selectedCropIds: ReadonlySet<string>;
   readonly effectiveCropsByBed: ReadonlyMap<
     string,
     readonly CropPlacementItem[]
+  >;
+  readonly effectiveUnplacedByBed?: ReadonlyMap<
+    string,
+    readonly UnplacedCrop[]
   >;
   readonly changeCropsStatus: (
     ids: readonly string[],
@@ -25,6 +33,7 @@ export interface UseLayoutSelectedCropsStateParams {
 export function useLayoutSelectedCropsState({
   selectedCropIds,
   effectiveCropsByBed,
+  effectiveUnplacedByBed = NO_UNPLACED,
   changeCropsStatus,
   removeCrops,
   selectCropIds,
@@ -38,6 +47,19 @@ export function useLayoutSelectedCropsState({
   const selectedCrops = useMemo(
     () => allCrops.filter((crop) => selectedCropIds.has(crop.id)),
     [selectedCropIds, allCrops]
+  );
+
+  const selectedUnplacedCrops = useMemo(
+    () =>
+      [...effectiveUnplacedByBed.values()]
+        .flat()
+        .filter((crop) => selectedCropIds.has(crop.id)),
+    [selectedCropIds, effectiveUnplacedByBed]
+  );
+
+  const holeSelection = useMemo(
+    () => resolveHoleSelection(selectedCrops, bedsById),
+    [selectedCrops, bedsById]
   );
 
   const selectedCrop =
@@ -67,8 +89,10 @@ export function useLayoutSelectedCropsState({
   return {
     allCrops,
     selectedCrops,
+    selectedUnplacedCrops,
     selectedCrop,
     selectedCropId,
+    holeSelection,
     changeSelectedCropsStatus,
     retirement
   };

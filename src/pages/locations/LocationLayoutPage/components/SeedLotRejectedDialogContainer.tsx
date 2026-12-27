@@ -4,14 +4,12 @@ import { useQueries } from '@tanstack/react-query';
 import SeedLotRejectedDialog, {
   type RejectedLotDialogItem
 } from '../../../../components/beds/layout/SeedLotRejectedDialog';
-import { t } from '../../../../i18n/core/t';
 import { getAllSeedLotsByPlant } from '../../../../services/seedLots.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { seedLotKeys } from '../../../../shared/reactQuery/seedLotKeys';
 import {
-  isSeedLotExpired,
   orderSeedLotsForSowing,
-  seedLotLabel
+  seedLotOptionLabel
 } from '../../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { RejectedLotItem } from '../hooks/useSeedLotCorrection';
@@ -51,9 +49,7 @@ export default function SeedLotRejectedDialogContainer({
       const ordered = orderSeedLotsForSowing(validLots, today);
       const availableLots = ordered.map((lot) => ({
         id: lot.id,
-        label: isSeedLotExpired(lot, today)
-          ? `${seedLotLabel(lot)} (${t('seeds.sowing.lot_expired_tag')})`
-          : seedLotLabel(lot)
+        label: seedLotOptionLabel(lot, today)
       }));
 
       return {

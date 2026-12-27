@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutModeController } from './useLayoutModeController';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
@@ -10,27 +13,36 @@ export interface UseLayoutModeTransitionsParams {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly modeController: ReturnType<typeof useLayoutModeController>;
   readonly selectedBedId: string | null;
+  readonly cancelGesture?: () => void;
+  readonly discardUnappliedDetails?: () => void;
 }
 
 export function useLayoutModeTransitions({
   editor,
   placement,
   modeController,
-  selectedBedId
+  selectedBedId,
+  cancelGesture,
+  discardUnappliedDetails
 }: UseLayoutModeTransitionsParams) {
   const [pendingLeaveMode, setPendingLeaveMode] = useState<LayoutMode | null>(
     null
   );
   const [isDiscardPlantingOpen, setIsDiscardPlantingOpen] = useState(false);
 
+  const discardPlantingChanges = useCallback(() => {
+    placement.discardChanges();
+    discardUnappliedDetails?.();
+  }, [placement, discardUnappliedDetails]);
+
   const performModeChange = useCallback(
     (nextMode: LayoutMode) => {
-      if (nextMode === 'plants') {
+      if (nextMode === LAYOUT_MODES.plants) {
         placement.reset();
         modeController.enterPlanting(selectedBedId);
         return;
       }
-      if (editor.mode === 'plants') {
+      if (editor.mode === LAYOUT_MODES.plants) {
         placement.clearSelection();
         placement.reset();
       }
@@ -42,14 +54,16 @@ export function useLayoutModeTransitions({
   const handleModeChange = useCallback(
     (nextMode: LayoutMode) => {
       if (nextMode === editor.mode) return;
+      cancelGesture?.();
       const isLeavingPlanting =
-        editor.mode === 'plants' && nextMode !== 'plants';
+        editor.mode === LAYOUT_MODES.plants && nextMode !== LAYOUT_MODES.plants;
       if (isLeavingPlanting && placement.hasChanges) {
         setPendingLeaveMode(nextMode);
         return;
       }
       const isLeavingPosition =
-        editor.mode === 'position' && nextMode !== 'position';
+        editor.mode === LAYOUT_MODES.position &&
+        nextMode !== LAYOUT_MODES.position;
       if (isLeavingPosition && editor.dirty) {
         setPendingLeaveMode(nextMode);
         editor.promptDiscard();
@@ -57,21 +71,21 @@ export function useLayoutModeTransitions({
       }
       performModeChange(nextMode);
     },
-    [editor, placement.hasChanges, performModeChange]
+    [editor, placement.hasChanges, performModeChange, cancelGesture]
   );
 
   const confirmLeavePlanting = useCallback(() => {
     const nextMode = pendingLeaveMode;
     setPendingLeaveMode(null);
     if (!nextMode) return;
-    placement.discardChanges();
+    discardPlantingChanges();
     performModeChange(nextMode);
-  }, [pendingLeaveMode, placement, performModeChange]);
+  }, [pendingLeaveMode, discardPlantingChanges, performModeChange]);
 
   const cancelLeavePlanting = useCallback(() => setPendingLeaveMode(null), []);
 
   const confirmDiscardPosition = useCallback(() => {
-    const nextMode = pendingLeaveMode ?? 'read';
+    const nextMode = pendingLeaveMode ?? LAYOUT_MODES.read;
     setPendingLeaveMode(null);
     editor.discard();
     editor.cancelDiscard();
@@ -86,9 +100,9 @@ export function useLayoutModeTransitions({
   const discardPendingChanges = useCallback(() => {
     editor.discard();
     editor.cancelDiscard();
-    placement.discardChanges();
+    discardPlantingChanges();
     setPendingLeaveMode(null);
-  }, [editor, placement]);
+  }, [editor, discardPlantingChanges]);
 
   const openDiscardPlanting = useCallback(
     () => setIsDiscardPlantingOpen(true),
@@ -97,8 +111,8 @@ export function useLayoutModeTransitions({
 
   const confirmDiscardPlanting = useCallback(() => {
     setIsDiscardPlantingOpen(false);
-    placement.discardChanges();
-  }, [placement]);
+    discardPlantingChanges();
+  }, [discardPlantingChanges]);
 
   const cancelDiscardPlanting = useCallback(
     () => setIsDiscardPlantingOpen(false),
@@ -107,7 +121,8 @@ export function useLayoutModeTransitions({
 
   return {
     handleModeChange,
-    isLeavePlantingOpen: pendingLeaveMode !== null && editor.mode === 'plants',
+    isLeavePlantingOpen:
+      pendingLeaveMode !== null && editor.mode === LAYOUT_MODES.plants,
     confirmLeavePlanting,
     cancelLeavePlanting,
     confirmDiscardPosition,

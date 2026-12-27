@@ -38,11 +38,11 @@ export const remindersMessages = {
     },
     filters: {
       title: 'Filtros',
+      region: 'Filtros de la agenda',
       toggle: 'Filtros ({count})',
       status: 'Estado',
       type: 'Tipo de tarea',
       typeGroup: 'Tipo',
-      bed: 'Bancal',
       dates: 'Fechas',
       from: 'Desde',
       to: 'Hasta',
@@ -167,6 +167,9 @@ export const remindersMessages = {
       },
       filtered: {
         title: 'No hay recordatorios con estos filtros.'
+      },
+      bed: {
+        title: 'No hay recordatorios en este bancal.'
       }
     },
     system: {

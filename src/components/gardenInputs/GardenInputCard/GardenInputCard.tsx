@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../../i18n/core/t';
 import { tValue } from '../../../i18n/core/tValue';
 import Badge from '../../../shared/components/Badge/Badge';
+import { gardenInputPath } from '../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
 import type { GardenInputListItem } from '../../../types/GardenInput/GardenInput';
 import GardenInputStatusBadge from '../GardenInputStatusBadge/GardenInputStatusBadge';
@@ -16,7 +17,7 @@ export interface GardenInputCardProps {
 export default function GardenInputCard({ gardenInput }: GardenInputCardProps) {
   return (
     <Link
-      to={`/garden-inputs/${gardenInput.slug}`}
+      to={gardenInputPath(gardenInput.slug)}
       className="garden-input-card"
       aria-label={t('gardenInput.open_detail', { name: gardenInput.name })}
     >

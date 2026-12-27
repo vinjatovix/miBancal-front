@@ -1,4 +1,10 @@
-export type UserRole = 'admin' | 'user' | 'collaborator';
+export const USER_ROLES = {
+  admin: 'admin',
+  user: 'user',
+  collaborator: 'collaborator'
+} as const;
+
+export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 
 export interface AuthUser {
   readonly id: string;
@@ -8,6 +14,7 @@ export interface AuthUser {
 }
 
 export interface JwtPayload {
+  readonly sid?: string;
   readonly id: string;
   readonly email: string;
   readonly username: string;
@@ -110,6 +117,8 @@ export interface AuthServiceContract {
     dto: AuthenticateWithGithubData
   ): Promise<AuthTokenResponse>;
   refreshToken(): Promise<AuthTokenResponse>;
+  logout(): Promise<void>;
+  logoutAll(): Promise<void>;
   forgotPassword(dto: ForgotPasswordData): Promise<void>;
   resetPassword(dto: ResetPasswordData): Promise<void>;
   updatePassword(dto: UpdatePasswordData): Promise<UpdatePasswordResponse>;

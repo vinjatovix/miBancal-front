@@ -70,4 +70,19 @@ describe('bedKeys', () => {
       }
     );
   });
+
+  describe('withLocation', () => {
+    it('lists the beds with their location only', () => {
+      expect(bedKeys.withLocation(USER_ID)).toEqual([
+        ...bedKeys.lists(USER_ID),
+        { include: 'location' }
+      ]);
+    });
+
+    it('differs from the bed list with crops', () => {
+      expect(bedKeys.withLocation(USER_ID)).not.toEqual(
+        bedKeys.withCrops(USER_ID)
+      );
+    });
+  });
 });

@@ -9,6 +9,7 @@ import { Loader } from '../../shared/components/Loader/Loader';
 import ScientificName from '../../shared/components/ScientificName/ScientificName';
 import { useFamilies } from '../../shared/hooks/useFamilies';
 import { getQueryViewState } from '../../shared/reactQuery/queryViewState';
+import { familyPath } from '../../shared/seo/recordPaths';
 import type { FamilyListItem } from '../../types/Family';
 
 import './familyList.css';
@@ -21,7 +22,7 @@ function FamilyCards({ families }: { readonly families: FamilyListItem[] }) {
       {families.map((family) => (
         <Link
           key={family.id}
-          to={`/families/${family.id}`}
+          to={familyPath(family.slug)}
           className="family-card"
         >
           <h3>

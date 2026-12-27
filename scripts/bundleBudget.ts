@@ -49,7 +49,7 @@ function overBudget(type: string, size: number, budget: number): Finding[] {
   if (size <= budget) return [];
   return [
     {
-      message: `${type} eager ${size} bytes gzip supera el budget de ${budget} bytes`
+      message: `${type} eager ${size} bytes gzip exceeds the budget of ${budget} bytes`
     }
   ];
 }
@@ -69,7 +69,7 @@ export function catalogMarkerFindings(
     if (file.content.includes(CATALOG_MARKER)) {
       findings.push({
         file: file.path,
-        message: `El catálogo de diseño (${CATALOG_MARKER}) no debe incluirse en producción: ${file.path}`
+        message: `The design catalog (${CATALOG_MARKER}) must not be included in production: ${file.path}`
       });
     }
   }

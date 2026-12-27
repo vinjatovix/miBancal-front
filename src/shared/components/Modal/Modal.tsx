@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useScrollRegion } from '../../hooks/useScrollRegion';
 import Icon from '../Icon/Icon';
 import type { IconName } from '../Icon/iconPaths';
 
@@ -49,6 +50,7 @@ export default function Modal({
   ariaDescribedBy
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const defaultTitleId = useId();
   const titleId = ariaLabelledBy ?? (title ? defaultTitleId : undefined);
 
@@ -65,6 +67,7 @@ export default function Modal({
   }, [isOpen]);
 
   useFocusTrap(isOpen, dialogRef);
+  const { hasMoreBelow, needsTabStop } = useScrollRegion(bodyRef, isOpen);
 
   useEffect(() => {
     if (!isOpen || preventClose) return;
@@ -153,7 +156,15 @@ export default function Modal({
           </header>
         )}
 
-        <div className="modal-body">{children}</div>
+        <section
+          ref={bodyRef}
+          className="modal-body"
+          aria-labelledby={needsTabStop ? titleId : undefined}
+          tabIndex={needsTabStop ? 0 : undefined}
+        >
+          {children}
+        </section>
+        {hasMoreBelow && <div className="modal-scroll-edge" />}
 
         {footer && <footer className="modal-footer">{footer}</footer>}
       </div>

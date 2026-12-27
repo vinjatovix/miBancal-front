@@ -1,16 +1,23 @@
 import type {
+  BoughtSeedling,
+  BoughtSeedlingChange,
   Coordinates,
   CropGrowthStatus
 } from '../../../../types/PlantInstance/PlantInstance';
 import type {
-  CropPlacementItem,
-  CropRemovals
+  CropRemovals,
+  NewCrop,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { isKnownGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import type {
   BatchCreateCropItem,
   BatchCropUpdateInput
 } from './layoutPlantingOperations';
+import type {
+  CropCorrection,
+  CropCorrections
+} from './layoutPlantingDraftCorrections';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 
 export interface CropStatusChange {
@@ -21,6 +28,10 @@ export interface CropStatusChange {
 export interface SavePayload {
   readonly affectedBedIds: ReadonlySet<string>;
   readonly creationsByBed: ReadonlyMap<string, readonly BatchCreateCropItem[]>;
+  readonly retiredCorrectionsByBed: ReadonlyMap<
+    string,
+    readonly BatchCropUpdateInput[]
+  >;
   readonly updatesByBed: ReadonlyMap<string, readonly BatchCropUpdateInput[]>;
   readonly removalsByBed: ReadonlyMap<string, readonly CropRemovalItem[]>;
 }
@@ -39,7 +50,7 @@ function appendToBed<T>(
 
 function isStatusChangeStillPending(
   change: CropStatusChange,
-  server: CropPlacementItem | undefined
+  server: UnplacedCrop | undefined
 ): boolean {
   return server?.growthStatus === change.from && change.to !== change.from;
 }
@@ -47,7 +58,7 @@ function isStatusChangeStillPending(
 export function deriveEffectiveStatusChanges(
   statusChanges: ReadonlyMap<string, CropStatusChange>,
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): ReadonlyMap<string, CropGrowthStatus> {
   const effective = new Map<string, CropGrowthStatus>();
   for (const [id, change] of statusChanges) {
@@ -59,8 +70,15 @@ export function deriveEffectiveStatusChanges(
   return effective;
 }
 
+function holeAndLotOf({
+  holeId,
+  seedLotId
+}: NewCrop): Pick<BatchCreateCropItem, 'holeId' | 'seedLotId'> {
+  return { ...(holeId && { holeId }), ...(seedLotId && { seedLotId }) };
+}
+
 function groupCreations(
-  created: readonly CropPlacementItem[]
+  created: readonly NewCrop[]
 ): Map<string, BatchCreateCropItem[]> {
   const creationsByBed = new Map<string, BatchCreateCropItem[]>();
   for (const crop of created) {
@@ -71,29 +89,88 @@ function groupCreations(
       growthStatus: isKnownGrowthStatus(crop.growthStatus)
         ? crop.growthStatus
         : DEFAULT_CREATION_STATUS,
-      ...(crop.holeId && { holeId: crop.holeId }),
-      ...(crop.seedLotId && { seedLotId: crop.seedLotId })
+      sownAt: crop.sownAt,
+      ...(crop.boughtSeedling
+        ? { boughtSeedling: crop.boughtSeedling }
+        : holeAndLotOf(crop)),
+      ...(crop.variety && { variety: crop.variety }),
+      ...(crop.notes && { notes: crop.notes })
     });
   }
   return creationsByBed;
 }
 
+function seedlingChange(
+  base: BoughtSeedling | null | undefined,
+  next: BoughtSeedling | null
+): BoughtSeedlingChange | null {
+  if (!next || !base) return next;
+  const isEstimated = Boolean(next.sownAtEstimated);
+  return {
+    ...(next.plantedAt !== base.plantedAt && { plantedAt: next.plantedAt }),
+    ...(isEstimated !== Boolean(base.sownAtEstimated) && {
+      sownAtEstimated: isEstimated
+    })
+  };
+}
+
+function correctionUpdate(
+  crop: UnplacedCrop,
+  correction: CropCorrection | undefined
+): BatchCropUpdateInput {
+  if (!correction) return { id: crop.id, version: crop.version };
+  const { boughtSeedling, ...changes } = correction.changes;
+  return {
+    id: crop.id,
+    version: Math.min(crop.version, correction.version),
+    ...changes,
+    ...(boughtSeedling !== undefined && {
+      boughtSeedling: seedlingChange(
+        correction.base.boughtSeedling,
+        boughtSeedling
+      )
+    })
+  };
+}
+
+function groupRetiredCorrections(
+  corrections: CropCorrections,
+  removals: CropRemovals,
+  serverById: ReadonlyMap<string, UnplacedCrop>
+): Map<string, BatchCropUpdateInput[]> {
+  const correctionsByBed = new Map<string, BatchCropUpdateInput[]>();
+  for (const [id, correction] of corrections) {
+    const crop = serverById.get(id);
+    if (!crop || !removals.has(id)) continue;
+    appendToBed(
+      correctionsByBed,
+      crop.bedId,
+      correctionUpdate(crop, correction)
+    );
+  }
+  return correctionsByBed;
+}
+
 function groupUpdates(
   moved: ReadonlyMap<string, Coordinates>,
   statusChanges: ReadonlyMap<string, CropGrowthStatus>,
+  corrections: CropCorrections,
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): Map<string, BatchCropUpdateInput[]> {
   const updatesByBed = new Map<string, BatchCropUpdateInput[]>();
-  const updatedIds = new Set([...moved.keys(), ...statusChanges.keys()]);
+  const updatedIds = new Set([
+    ...moved.keys(),
+    ...statusChanges.keys(),
+    ...corrections.keys()
+  ]);
   for (const id of updatedIds) {
     const crop = serverById.get(id);
     if (!crop || removals.has(id)) continue;
     const position = moved.get(id);
     const growthStatus = statusChanges.get(id);
     appendToBed(updatesByBed, crop.bedId, {
-      id,
-      version: crop.version,
+      ...correctionUpdate(crop, corrections.get(id)),
       ...(position && { position }),
       ...(growthStatus && { growthStatus })
     });
@@ -103,7 +180,7 @@ function groupUpdates(
 
 function groupRemovals(
   removals: CropRemovals,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): Map<string, CropRemovalItem[]> {
   const removalsByBed = new Map<string, CropRemovalItem[]>();
   for (const [id, removal] of removals) {
@@ -114,16 +191,23 @@ function groupRemovals(
 }
 
 export function buildSavePayload(
-  created: readonly CropPlacementItem[],
+  created: readonly NewCrop[],
   moved: ReadonlyMap<string, Coordinates>,
   removals: CropRemovals,
   effectiveStatusChanges: ReadonlyMap<string, CropGrowthStatus>,
-  serverById: ReadonlyMap<string, CropPlacementItem>
+  effectiveCorrections: CropCorrections,
+  serverById: ReadonlyMap<string, UnplacedCrop>
 ): SavePayload {
   const creationsByBed = groupCreations(created);
   const updatesByBed = groupUpdates(
     moved,
     effectiveStatusChanges,
+    effectiveCorrections,
+    removals,
+    serverById
+  );
+  const retiredCorrectionsByBed = groupRetiredCorrections(
+    effectiveCorrections,
     removals,
     serverById
   );
@@ -134,5 +218,11 @@ export function buildSavePayload(
     ...removalsByBed.keys()
   ]);
 
-  return { affectedBedIds, creationsByBed, updatesByBed, removalsByBed };
+  return {
+    affectedBedIds,
+    creationsByBed,
+    retiredCorrectionsByBed,
+    updatesByBed,
+    removalsByBed
+  };
 }

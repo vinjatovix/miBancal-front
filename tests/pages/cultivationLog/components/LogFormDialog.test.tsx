@@ -1,0 +1,246 @@
+import { waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  FORM_TODAY,
+  formMocks,
+  optionsOf,
+  renderLogForm,
+  setUpLogForm
+} from './logFormDialogHarness';
+
+vi.mock('../../../../src/services/cultivationLog.service', () => ({
+  recordCultivationLogEntry: vi.fn(),
+  deleteCultivationLogEntry: vi.fn(),
+  getCultivationLogEntry: vi.fn()
+}));
+vi.mock('../../../../src/services/gardenInputs.service', () => ({
+  getGardenInputCatalog: vi.fn()
+}));
+vi.mock('../../../../src/services/anomalies.service', () => ({
+  getAnomalyCatalogSummaries: vi.fn()
+}));
+vi.mock('../../../../src/services/plants.service', () => ({
+  searchPlants: vi.fn()
+}));
+
+const DETAIL_LABELS = {
+  watering: ['Litros (opcional)'],
+  fertilization: [
+    'Producto del catálogo',
+    'Otro producto',
+    'Cantidad (opcional)',
+    'Concentración (opcional)',
+    'Método'
+  ],
+  pruning: ['Clase (opcional)', 'Intensidad (opcional)'],
+  harvest: ['Gramos (opcional)'],
+  treatment: [
+    'Objetivo',
+    'Producto del catálogo',
+    'Otro producto',
+    'Cantidad (opcional)',
+    'Concentración (opcional)',
+    'Anomalía (opcional)'
+  ],
+  recovery: ['Anomalía superada']
+};
+
+function labelsIn(group: HTMLElement): string[] {
+  return Array.from(
+    group.querySelectorAll('label:not(.sr-only)'),
+    (label) => label.textContent ?? ''
+  );
+}
+
+beforeEach(() => {
+  setUpLogForm();
+});
+
+describe('LogFormDialog', () => {
+  it('proposes today and the six types that can be recorded', () => {
+    const { dialog, field } = renderLogForm();
+
+    expect(within(dialog).getByLabelText('Día')).toHaveValue(FORM_TODAY);
+    expect(within(dialog).getByLabelText('Día')).toHaveAttribute(
+      'max',
+      FORM_TODAY
+    );
+    expect(optionsOf(field('Labor'))).toEqual([
+      'Elige una opción',
+      'Riego',
+      'Abonado',
+      'Poda',
+      'Cosecha',
+      'Tratamiento',
+      'Recuperación'
+    ]);
+  });
+
+  it.each(Object.entries(DETAIL_LABELS))(
+    'shows the details of a %s',
+    async (type, labels) => {
+      const typeName = {
+        watering: 'Riego',
+        fertilization: 'Abonado',
+        pruning: 'Poda',
+        harvest: 'Cosecha',
+        treatment: 'Tratamiento',
+        recovery: 'Recuperación'
+      }[type];
+      const { choose, dialog } = renderLogForm();
+
+      await choose('Labor', typeName ?? '');
+
+      const group = within(dialog).getByRole('group', {
+        name: `Detalles de ${typeName?.toLocaleLowerCase('es')}`
+      });
+      expect(labelsIn(group)).toEqual(labels);
+    }
+  );
+
+  it('asks for the species only in the harvest of a bed', async () => {
+    const { choose, dialog, user } = renderLogForm();
+
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await choose('Labor', 'Cosecha');
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Especie' })
+    ).toBeVisible();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Especie' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers exactly the values of the contract', async () => {
+    const { choose, field } = renderLogForm();
+
+    await choose('Labor', 'Abonado');
+    expect(optionsOf(field('Método'))).toEqual([
+      'Elige una opción',
+      'Al suelo',
+      'Foliar',
+      'Con el riego'
+    ]);
+    expect(optionsOf(field('Unidad de la cantidad'))).toEqual([
+      'g',
+      'kg',
+      'ml',
+      'l'
+    ]);
+    expect(optionsOf(field('Unidad de la concentración'))).toEqual([
+      'ml/l',
+      'g/l'
+    ]);
+
+    await choose('Labor', 'Poda');
+    expect(optionsOf(field('Clase (opcional)'))).toEqual([
+      'Sin indicar',
+      'De formación',
+      'De mantenimiento',
+      'De rejuvenecimiento'
+    ]);
+    expect(optionsOf(field('Intensidad (opcional)'))).toEqual([
+      'Sin indicar',
+      'Baja',
+      'Moderada',
+      'Alta'
+    ]);
+
+    await choose('Labor', 'Tratamiento');
+    expect(optionsOf(field('Objetivo'))).toEqual([
+      'Elige una opción',
+      'Plaga',
+      'Hongo',
+      'Enfermedad'
+    ]);
+  });
+
+  it('offers every kind of anomaly in a recovery', async () => {
+    const { choose, field } = renderLogForm();
+
+    await choose('Labor', 'Recuperación');
+
+    await waitFor(() =>
+      expect(optionsOf(field('Anomalía superada'))).toEqual([
+        'Elige una opción',
+        'Golpe de sol',
+        'Mildiu',
+        'Pulgón'
+      ])
+    );
+  });
+
+  it('offers only the anomalies that fit the target', async () => {
+    const { choose, field } = renderLogForm();
+    await choose('Labor', 'Tratamiento');
+    await choose('Objetivo', 'Plaga');
+
+    await waitFor(() =>
+      expect(optionsOf(field('Anomalía (opcional)'))).toEqual([
+        'Elige una opción',
+        'Golpe de sol',
+        'Pulgón'
+      ])
+    );
+    await choose('Anomalía (opcional)', 'Pulgón');
+    await choose('Objetivo', 'Hongo');
+
+    expect(field('Anomalía (opcional)')).toHaveValue('');
+    expect(optionsOf(field('Anomalía (opcional)'))).toEqual([
+      'Elige una opción',
+      'Golpe de sol',
+      'Mildiu'
+    ]);
+  });
+
+  it('shows the errors next to their fields', async () => {
+    const { choose, dialog, save, user } = renderLogForm();
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await choose('Labor', 'Cosecha');
+    const day = within(dialog).getByLabelText('Día');
+    await user.clear(day);
+    await user.type(day, '2026-12-10');
+
+    await save();
+
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Especie' })
+    ).toHaveAccessibleDescription('Elige la especie que cosechaste.');
+    expect(day).toHaveAccessibleDescription('El día no puede ser futuro.');
+    expect(formMocks.record).not.toHaveBeenCalled();
+
+    await choose('Labor', 'Abonado');
+    await save();
+
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Método' })
+    ).toHaveAccessibleDescription('Elige un método.');
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Otro producto' })
+    ).toHaveAccessibleDescription(
+      'Elige un producto o escribe su nombre. Elige un producto del catálogo o escribe otro.'
+    );
+  });
+
+  it('replaces the catalog product with a free name', async () => {
+    const { choose, dialog, field, user } = renderLogForm();
+    await choose('Labor', 'Abonado');
+    await waitFor(() =>
+      expect(optionsOf(field('Producto del catálogo'))).toContain(
+        'Purín de ortiga'
+      )
+    );
+    await choose('Producto del catálogo', 'Purín de ortiga');
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Otro producto' }),
+      'Humus'
+    );
+
+    expect(field('Producto del catálogo')).toHaveValue('');
+  });
+});

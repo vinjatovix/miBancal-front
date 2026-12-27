@@ -17,7 +17,7 @@ import {
   type BedOption,
   type CropGroup,
   type CropOption
-} from './gardenLookup';
+} from '../../../shared/utils/gardenLookup';
 import type { ReminderTargetChoice } from './reminderForm';
 import type {
   CauseView,

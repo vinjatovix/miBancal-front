@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../../../src/i18n/core/t';
 import { PlantInlineEditForm } from '../../../../../src/pages/plants/PlantDetail/components/PlantInlineEditForm';
@@ -15,7 +15,9 @@ import {
   buildAnomalySummary,
   buildRetiredAnomalySummary
 } from '../../../../fixtures/anomalies/buildAnomalySummary';
+import { listFamilyItemsResponse } from '../../../../fixtures/families/listFamilyItems';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
+import { unmountAndRestoreGlobals } from '../../../../test-utils/restoreGlobals';
 import {
   errorResponse,
   okResponse,
@@ -24,6 +26,18 @@ import {
   stubFetchError,
   stubFetchOk
 } from '../../../../test-utils/stubFetch';
+
+beforeEach(() => {
+  stubFetchByRequest((url) =>
+    okResponse(
+      url.includes('/api/v1/families')
+        ? listFamilyItemsResponse
+        : anomalySummaryPage([])
+    )
+  );
+});
+
+afterEach(unmountAndRestoreGlobals);
 
 describe('PlantInlineEditForm', () => {
   it('renders all sections and cancel/submit buttons', () => {

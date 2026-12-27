@@ -11,14 +11,20 @@ describe('OpenAPI auth contract', () => {
     '/api/v1/auth/google',
     '/api/v1/auth/github',
     '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+    '/api/v1/auth/logout/all',
     '/api/v1/auth/update'
   ])('validates contract route for POST %s', (path) => {
     expect(validateRequest('post', path)).toEqual([]);
   });
 
-  it('accepts POST /api/v1/auth/refresh without request body', async () => {
+  it.each([
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+    '/api/v1/auth/logout/all'
+  ])('accepts POST %s without request body', async (path) => {
     const assertion = assertContractRequest({
-      path: '/api/v1/auth/refresh',
+      path,
       method: 'POST'
     });
 

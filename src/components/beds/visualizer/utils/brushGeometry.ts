@@ -173,6 +173,7 @@ export interface PermissiveBrushEvaluationParams {
   readonly existingCrops: readonly SpatialCrop[];
   readonly bedDimensions: ShapedBedSize;
   readonly enforcesSpacing?: boolean;
+  readonly isTaken?: (position: Coordinates) => boolean;
 }
 
 export interface PermissiveBrushEvaluationResult {
@@ -214,9 +215,9 @@ export function evaluatePermissiveBrushPlacement(
       continue;
     }
 
-    const collidesWithFixed = existingCrops.some((crop) =>
-      collides(candidatePoint, crop)
-    );
+    const collidesWithFixed =
+      params.isTaken?.(position) ||
+      existingCrops.some((crop) => collides(candidatePoint, crop));
     if (collidesWithFixed) {
       candidates.push({
         position,

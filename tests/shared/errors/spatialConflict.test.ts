@@ -103,6 +103,14 @@ describe('parseSpatialConflict', () => {
         coordinates: '(50, 50)',
         extra: 'value'
       })
-    ).toEqual({ cause: 'bounds', samePosition: false });
+    ).toEqual({ cause: 'bounds', cropId: 'crop-1', samePosition: false });
+  });
+
+  it('reads the offending crop id', () => {
+    expect(parseSpatialConflict({ cropId: 'crop-7' }).cropId).toBe('crop-7');
+  });
+
+  it('ignores an empty crop id', () => {
+    expect(parseSpatialConflict({ cropId: '' }).cropId).toBeUndefined();
   });
 });

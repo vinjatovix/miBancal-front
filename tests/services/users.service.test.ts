@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as api from '../../src/services/api';
 import {
+  DEFAULT_TIMEOUT_MS,
+  MUTATION_TIMEOUT_MS
+} from '../../src/services/requestSignal';
+import {
   changeUserRoles,
   exportPersonalData,
   lookupUser,
@@ -284,11 +288,9 @@ describe('exportPersonalData', () => {
       .finally(() => {
         settled = true;
       });
-    await vi.advanceTimersByTimeAsync(api.DEFAULT_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS);
     expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(
-      api.MUTATION_TIMEOUT_MS - api.DEFAULT_TIMEOUT_MS
-    );
+    await vi.advanceTimersByTimeAsync(MUTATION_TIMEOUT_MS - DEFAULT_TIMEOUT_MS);
 
     await expect(pending).resolves.toBeInstanceOf(NetworkError);
   });

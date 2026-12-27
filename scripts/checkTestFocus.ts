@@ -31,7 +31,7 @@ const findings = testFiles.flatMap(findingsOf);
 
 if (findings.length > 0) {
   process.stderr.write(
-    `${findings.join('\n')}\n${findings.length} uso(s) de .only/.skip sin incidencia\n`
+    `${findings.join('\n')}\n${findings.length} .only/.skip use(s) without an issue\n`
   );
   process.exitCode = 1;
 }

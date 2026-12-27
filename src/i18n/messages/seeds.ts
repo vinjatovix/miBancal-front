@@ -80,7 +80,7 @@ export const seedsMessages = {
         'Para una semilla sembrada por error. Se borra sin dejar rastro y no cuenta para la rotación.',
       thin: 'Aclarar…',
       thin_description:
-        'Para una plántula sobrante o una semilla que no germinó. Queda en el historial como muerta.',
+        'Para una plántula sobrante o una semilla que no germinó. No cuenta para la rotación.',
       lot_label: 'Lote de semilla',
       lot_none: 'Ninguno',
       lots_loading: 'Cargando lotes…',

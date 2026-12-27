@@ -14,7 +14,7 @@ interface OutlineElementProps {
   readonly className: string;
 }
 
-function OutlineElement({
+export function OutlineElement({
   outline,
   className
 }: OutlineElementProps): JSX.Element {

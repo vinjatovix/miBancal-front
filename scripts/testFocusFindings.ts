@@ -15,11 +15,11 @@ export function findFocusFindings(source: string): Finding[] {
   const findings: Finding[] = [];
   lines.forEach((line, index) => {
     if (ONLY_PATTERN.test(line)) {
-      findings.push({ line: index + 1, message: 'Uso prohibido de .only' });
+      findings.push({ line: index + 1, message: '.only is forbidden' });
     } else if (SKIP_PATTERN.test(line) && !hasIssueReference(lines, index)) {
       findings.push({
         line: index + 1,
-        message: '.skip sin referencia a incidencia (URL o #<número>)'
+        message: '.skip without an issue reference (URL or #<number>)'
       });
     }
   });

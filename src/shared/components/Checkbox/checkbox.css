@@ -1,0 +1,42 @@
+.app-checkbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  min-width: 0;
+}
+
+.app-checkbox__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--target-min);
+  font: var(--type-label-lg);
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.app-checkbox__label:has(.app-checkbox__input:disabled) {
+  color: var(--color-fg-muted);
+  cursor: not-allowed;
+}
+
+.app-checkbox__input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: inherit;
+}
+
+.app-checkbox__input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.app-checkbox__hint {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}

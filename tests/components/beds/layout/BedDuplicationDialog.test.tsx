@@ -37,6 +37,35 @@ describe('BedDuplicationDialog', () => {
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled();
   });
 
+  it('keeps the buttons outside the content that scrolls', () => {
+    render(<BedDuplicationDialog {...buildProps()} />);
+
+    const footer = screen
+      .getByRole('dialog')
+      .querySelector<HTMLElement>('.modal-footer');
+
+    expect(footer).toContainElement(
+      screen.getByRole('button', { name: 'Cancelar' })
+    );
+    expect(footer).toContainElement(
+      screen.getByRole('button', { name: 'Confirmar' })
+    );
+  });
+
+  it('starts again with one copy after closing', async () => {
+    const user = userEvent.setup();
+    const props = buildProps();
+    const { rerender } = render(<BedDuplicationDialog {...props} />);
+    const field = screen.getByLabelText('Número de copias');
+    await user.clear(field);
+    await user.type(field, '7');
+
+    rerender(<BedDuplicationDialog {...props} phase="idle" />);
+    rerender(<BedDuplicationDialog {...props} />);
+
+    expect(screen.getByLabelText('Número de copias')).toHaveValue('1');
+  });
+
   it.each(['0', '21', '1.5', '1,5', '', 'abc'])(
     'disables confirming and explains the reason for %j copies',
     async (value) => {

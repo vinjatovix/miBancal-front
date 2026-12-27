@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 
-import { t } from '../../../i18n/core/t';
 import type { GroupBoundingBox } from '../../../types/PlantInstance/brushSelectionTypes';
+import { selectedCropCountText } from './utils/selectedCropCountText';
 import './bedSelectionBoundingBox.css';
 
 export interface BedSelectionBoundingBoxProps {
@@ -28,9 +28,7 @@ export function BedSelectionBoundingBox({
     return null;
   }
 
-  const label = t('bed.placement.group_selected_count', {
-    count: String(boundingBox.count)
-  });
+  const label = selectedCropCountText(boundingBox.count);
 
   const statusClass = resolveStatusClass(hasConflict, isDraggingGroup);
 

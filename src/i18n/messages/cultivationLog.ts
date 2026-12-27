@@ -1,0 +1,240 @@
+import { registerMessages } from '../core/registry';
+
+export const cultivationLogMessages = {
+  cultivationLog: {
+    page: {
+      title: 'Cuaderno de cultivo',
+      intro: 'Apunta lo que haces en tu huerto y consúltalo después.',
+      record: 'Anotar labor'
+    },
+    type: {
+      watering: 'Riego',
+      fertilization: 'Abonado',
+      pruning: 'Poda',
+      harvest: 'Cosecha',
+      treatment: 'Tratamiento',
+      transplant: 'Trasplante',
+      recovery: 'Recuperación',
+      unknown: 'Labor no disponible'
+    },
+    method: {
+      soil: 'Al suelo',
+      foliar: 'Foliar',
+      fertigation: 'Con el riego'
+    },
+    kind: {
+      formation: 'De formación',
+      maintenance: 'De mantenimiento',
+      rejuvenation: 'De rejuvenecimiento'
+    },
+    intensity: {
+      low: 'Baja',
+      moderate: 'Moderada',
+      high: 'Alta'
+    },
+    target: {
+      pest: 'Plaga',
+      fungus: 'Hongo',
+      disease: 'Enfermedad'
+    },
+    day: {
+      today: 'Hoy',
+      yesterday: 'Ayer'
+    },
+    entry: {
+      name: '{type}, {place}',
+      retired: 'retirado',
+      sownAt: 'sembrado el {date}',
+      bedDeleted: 'borrado',
+      bedRenamed: '{recorded} (ahora «{current}»)',
+      bedUnavailable: 'bancal no disponible',
+      cropUnavailable: 'cultivo no disponible',
+      plantUnavailable: 'planta no disponible',
+      loading: 'Cargando…',
+      unavailable: 'no disponible',
+      noAmount: 'sin cantidad',
+      notInCatalog: '{slug} (ya no está en el catálogo)',
+      liters: '{value} l',
+      grams: '{value} g',
+      quantity: '{value} {unit}',
+      bedInLocation: '{bed} · {location}',
+      labels: {
+        amount: 'Cantidad',
+        product: 'Producto',
+        method: 'Método',
+        concentration: 'Concentración',
+        kind: 'Clase',
+        intensity: 'Intensidad',
+        target: 'Objetivo',
+        anomaly: 'Anomalía',
+        recovered: 'Anomalía superada',
+        fromBed: 'Desde',
+        toBed: 'Hasta'
+      },
+      delete: 'Borrar',
+      deleteOnCrop: 'Borrar {type} de {subject} del {date} en {bed}',
+      deleteOnBed: 'Borrar {type} del {date} en {bed}'
+    },
+    filters: {
+      title: 'Filtros',
+      region: 'Filtros del cuaderno',
+      toggle: 'Filtros ({count})',
+      type: 'Tipo de labor',
+      allTypes: 'Todas',
+      all: 'Todos',
+      clear: 'Quitar filtros',
+      cropUnavailable: 'Cultivo no disponible',
+      plantHint: 'Elige una planta para aplicar el filtro.'
+    },
+    picker: {
+      bed: 'Bancal',
+      crop: 'Cultivo',
+      plant: 'Planta',
+      active: 'Activos',
+      retired: 'Retirados',
+      choose: 'Elige una opción',
+      plantOption: 'Planta {number} · sembrada el {date}',
+      plantCount: '{count} plantas'
+    },
+    form: {
+      title: 'Anotar labor',
+      scope: '¿Dónde?',
+      scopeBed: 'Todo el bancal',
+      scopeInstance: 'Un cultivo',
+      type: 'Labor',
+      day: 'Día',
+      species: 'Especie',
+      speciesOptional: 'Especie (opcional)',
+      otherSpecies: 'Otra planta del catálogo',
+      speciesSearch: 'Buscar otra planta',
+      details: 'Detalles de {type}',
+      liters: 'Litros (opcional)',
+      grams: 'Gramos (opcional)',
+      catalogProduct: 'Producto del catálogo',
+      otherProduct: 'Otro producto',
+      productHint: 'Elige un producto o escribe su nombre.',
+      method: 'Método',
+      amount: 'Cantidad (opcional)',
+      amountUnit: 'Unidad de la cantidad',
+      concentration: 'Concentración (opcional)',
+      concentrationUnit: 'Unidad de la concentración',
+      kind: 'Clase (opcional)',
+      intensity: 'Intensidad (opcional)',
+      target: 'Objetivo',
+      anomaly: 'Anomalía (opcional)',
+      recoveredAnomaly: 'Anomalía superada',
+      notes: 'Notas (opcional)',
+      none: 'Sin indicar',
+      noCrops: 'Este bancal no tiene cultivos para elegir.',
+      recordForBed: 'Anotar en todo el bancal',
+      cancel: 'Cancelar',
+      save: 'Guardar',
+      errors: {
+        bedId: 'Elige un bancal.',
+        plantInstanceId: 'Elige un cultivo.',
+        plantInstanceGroup: 'Elige una planta.',
+        type: 'Elige una labor.',
+        date: 'Elige un día.',
+        plantId: 'Elige la especie que cosechaste.',
+        product: 'Elige un producto del catálogo o escribe otro.',
+        method: 'Elige un método.',
+        target: 'Elige un objetivo.',
+        anomalySlug: 'Elige la anomalía que se ha superado.',
+        invalidDate: 'El día debe tener formato AAAA-MM-DD.',
+        futureDate: 'El día no puede ser futuro.',
+        cropGone:
+          'Ese día el cultivo ya no estaba en el bancal. Su último día fue el {date}.',
+        invalidQuantity: 'Escribe un número mayor que 0 o deja el campo vacío.',
+        thousandsSeparator:
+          'Escribe el número sin puntos de millar. Por ejemplo, 1000.',
+        productNameTooLong: 'Escribe 120 caracteres como máximo.',
+        notesTooLong: 'Escribe 1000 caracteres como máximo.'
+      },
+      serverErrors: {
+        bedId: 'Revisa el bancal elegido.',
+        plantInstanceId: 'Revisa el cultivo elegido.',
+        plantId: 'Revisa la especie: puede que ya no esté en el catálogo.',
+        type: 'Revisa la labor elegida.',
+        date: 'Revisa el día: no puede ser futuro.',
+        cropDate:
+          'Revisa el día: puede que el cultivo no estuviera en un bancal.',
+        notes: 'Revisa las notas: caben 1000 caracteres como máximo.',
+        quantity: 'Revisa el número: tiene que ser mayor que 0.',
+        product: 'Revisa el producto: puede que ya no esté en el catálogo.',
+        method: 'Revisa el método elegido.',
+        kind: 'Revisa la clase de poda elegida.',
+        intensity: 'Revisa la intensidad elegida.',
+        target: 'Revisa el objetivo: puede que no encaje con la anomalía.',
+        anomalySlug: 'Revisa la anomalía: puede que ya no esté en el catálogo.'
+      },
+      fieldNames: {
+        bedId: 'bancal',
+        plantInstanceId: 'cultivo',
+        plantId: 'especie',
+        type: 'labor',
+        date: 'día',
+        notes: 'notas',
+        liters: 'litros',
+        grams: 'gramos',
+        product: 'producto',
+        method: 'método',
+        amount: 'cantidad',
+        concentration: 'concentración',
+        kind: 'clase',
+        intensity: 'intensidad',
+        target: 'objetivo',
+        anomalySlug: 'anomalía'
+      }
+    },
+    loadErrors: {
+      names: 'No hemos podido cargar todos los nombres.',
+      beds: 'No hemos podido cargar tus bancales.',
+      history: 'No hemos podido cargar los cultivos retirados.',
+      plants: 'No hemos podido cargar las plantas del bancal.',
+      gardenInputs: 'No hemos podido cargar los productos.',
+      anomalies: 'No hemos podido cargar las anomalías.',
+      nextPage: 'No hemos podido cargar más labores.',
+      retry: 'Reintentar'
+    },
+    toast: {
+      recorded: 'Labor anotada.',
+      deleted: 'Labor borrada.',
+      alreadyDeleted: 'Esa labor ya no existe.',
+      recordError: 'No hemos podido guardar la labor.',
+      deleteError: 'No hemos podido borrar la labor.',
+      reviewFields: 'Revisa estos datos: {fields}.',
+      reviewData: 'Revisa los datos de la labor.',
+      bedMissing: 'Ese bancal ya no existe. Elige otro.',
+      cropMissing: 'Ese cultivo ya no existe. Elige otro.',
+      recordedWithOtherData:
+        'La labor ya se anotó con los datos de antes. Para cambiarla, bórrala y anótala otra vez.',
+      idTaken: 'No hemos podido guardar la labor. Vuelve a guardar.',
+      unconfirmed:
+        'No sabemos si la labor se ha guardado. Vuelve a guardar: no se duplicará.'
+    },
+    empty: {
+      general: 'Aún no has anotado ninguna labor.',
+      record: 'Anotar la primera labor',
+      noBeds: 'Para anotar labores necesitas un bancal.',
+      goToLocations: 'Ir a mis ubicaciones',
+      filtered: 'Ninguna labor cumple estos filtros.',
+      bed: 'Ninguna labor en este bancal.'
+    },
+    loadMore: {
+      action: 'Cargar más',
+      added: '{count} labores más',
+      addedOne: '1 labor más'
+    },
+    deletion: {
+      title: '¿Borrar esta labor?',
+      warning: 'El borrado es definitivo.',
+      summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
+      summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
+      deleting: 'Borrando…',
+      cancel: 'Cancelar',
+      confirm: 'Borrar'
+    }
+  }
+} as const;
+
+registerMessages(cultivationLogMessages);

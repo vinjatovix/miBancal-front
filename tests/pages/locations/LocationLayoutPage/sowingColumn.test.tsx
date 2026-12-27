@@ -5,11 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getLocationLayout } from '../../../../src/services/locations.service';
-import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchRemovePlantInstances
+} from '../../../../src/services/plantInstances.service';
 import {
   getAllSeedLotsByPlant,
   getSeedLot
 } from '../../../../src/services/seedLots.service';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
 import type {
   LayoutCrop,
   PlacedBedSummary
@@ -86,6 +90,7 @@ vi.mock(
       typeof import('../../../../src/services/plantInstances.service')
     >()),
     batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] }),
     batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
     batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
   })
@@ -97,6 +102,7 @@ vi.mock('../../../../src/services/plantRelations.service', () => ({
 
 const mockedGetLocationLayout = vi.mocked(getLocationLayout);
 const mockedBatchPlace = vi.mocked(batchPlacePlantInstances);
+const mockedBatchRemove = vi.mocked(batchRemovePlantInstances);
 const mockedGetAllSeedLotsByPlant = vi.mocked(getAllSeedLotsByPlant);
 const mockedGetSeedLot = vi.mocked(getSeedLot);
 
@@ -107,6 +113,10 @@ const HOLE_CARD = /Golpe de semillas/;
 const SOWING_CONTROLS = 'Sembrando: Tomate';
 const SEEDS_PER_HOLE = 'Semillas por golpe';
 const PATTERNS = 'Brochas de siembra';
+const NOT_GERMINATED = 'No germinó';
+const SURPLUS = 'Germinó, pero sobraba';
+const THINNING_REJECTED =
+  'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.';
 
 const lot = buildSeedLot({
   id: 'lot-1',
@@ -259,6 +269,31 @@ async function selectSavedHole(user: User): Promise<void> {
   await screen.findAllByText('20 plantas seleccionadas');
 }
 
+async function thinSecondSeedAs(user: User, reason: string): Promise<void> {
+  const card = within(catalogColumn()).getByRole('region', {
+    name: HOLE_CARD
+  });
+  await user.click(
+    within(card).getAllByRole('button', { name: 'Aclarar…' })[1]
+  );
+  const dialog = screen.getByRole('dialog', {
+    name: 'Aclarar una semilla de Tomate'
+  });
+  await user.click(within(dialog).getByRole('radio', { name: reason }));
+  await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
+  await screen.findAllByText('19 plantas seleccionadas');
+}
+
+async function saveThinningRejectedByGermination(user: User): Promise<void> {
+  mockedBatchRemove.mockRejectedValueOnce(
+    new ApiError('Validation failed', 400, {
+      'items.0.reason': 'The crop has already germinated'
+    })
+  );
+  await user.click(screen.getByRole('button', { name: 'Guardar cambios (1)' }));
+  await screen.findByText(THINNING_REJECTED);
+}
+
 describe('sowing column', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -327,6 +362,106 @@ describe('sowing column', () => {
       expect(within(remaining).getAllByRole('listitem')).toHaveLength(2);
     });
 
+    it('keeps the rest of the hole selected after thinning one saved seed', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+
+      expect(
+        within(
+          within(catalogColumn()).getByRole('region', { name: HOLE_CARD })
+        ).getAllByRole('listitem')
+      ).toHaveLength(19);
+    });
+
+    it('saves the reason of a thinned seed', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+      serveBeds([seedbed(crops.filter(({ id }) => id !== 'seed-2'))]);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      );
+
+      await waitFor(() =>
+        expect(mockedBatchRemove).toHaveBeenCalledExactlyOnceWith({
+          items: [{ id: 'seed-2', version: 4, reason: 'not_germinated' }]
+        })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Guardar cambios' })
+        ).toBeDisabled()
+      );
+    });
+
+    it('explains a thinning rejected by germination and keeps it pending', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+
+      await saveThinningRejectedByGermination(user);
+
+      expect(
+        within(
+          screen.getByRole('region', { name: 'Notificaciones del sistema' })
+        ).getByText(THINNING_REJECTED)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Golpe de 19 semillas' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      ).toBeEnabled();
+    });
+
+    it('recovers the seed when a rejected thinning is undone', async () => {
+      const user = await openPlanting([seedbed(savedHole())]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+      await saveThinningRejectedByGermination(user);
+
+      await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+
+      expect(
+        await screen.findByRole('button', { name: 'Golpe de 20 semillas' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Guardar cambios' })
+      ).toBeDisabled();
+    });
+
+    it('saves the seed as surplus after undoing a rejected thinning', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, NOT_GERMINATED);
+      await saveThinningRejectedByGermination(user);
+      await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, SURPLUS);
+      serveBeds([seedbed(crops.filter(({ id }) => id !== 'seed-2'))]);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Guardar cambios (1)' })
+      );
+
+      await waitFor(() =>
+        expect(mockedBatchRemove).toHaveBeenLastCalledWith({
+          items: [{ id: 'seed-2', version: 4, reason: 'thinned' }]
+        })
+      );
+      expect(mockedBatchRemove).toHaveBeenCalledTimes(2);
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Guardar cambios' })
+        ).toBeDisabled()
+      );
+    });
+
     it('hides the card when the selection is cleared', async () => {
       const user = await openPlanting([seedbed(savedHole())]);
       await selectSavedHole(user);
@@ -374,26 +509,6 @@ describe('sowing column', () => {
         screen.queryByRole('region', { name: HOLE_CARD })
       ).not.toBeInTheDocument();
     });
-
-    it('shows the card in the column for a single crop with a lot outside a hole', async () => {
-      const user = await openPlanting([
-        groundBed([
-          buildLayoutCrop({
-            id: 'crop-a',
-            plantId: 'plant-1',
-            seedLotId: 'lot-1',
-            position: { x: 20, y: 20 }
-          })
-        ])
-      ]);
-      await pickSelectTool(user);
-
-      await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
-
-      expect(
-        await within(catalogColumn()).findByRole('region', { name: HOLE_CARD })
-      ).toBeInTheDocument();
-    });
   });
 
   describe('hole card on mobile', () => {
@@ -410,19 +525,17 @@ describe('sowing column', () => {
   });
 
   describe('sowing controls on desktop', () => {
-    it('shows the controls once, above the catalog, with a seedbed, the brush and a plant', async () => {
+    it('shows one block with the day and the seeds in the column of a seedbed', async () => {
       const user = await openPlanting([seedbed()]);
 
       await chooseTomato(user);
 
+      const block = await screen.findByRole('group', { name: SOWING_CONTROLS });
+      expect(catalogColumn()).toContainElement(block);
       expect(
-        await within(catalogColumn()).findByRole('group', {
-          name: SOWING_CONTROLS
-        })
+        within(block).getByLabelText('Día de siembra')
       ).toBeInTheDocument();
-      expect(
-        screen.getAllByRole('group', { name: SOWING_CONTROLS })
-      ).toHaveLength(1);
+      expect(within(block).getByLabelText(SEEDS_PER_HOLE)).toBeInTheDocument();
     });
 
     it('hides the controls with the select tool', async () => {
@@ -452,11 +565,13 @@ describe('sowing column', () => {
       });
     });
 
-    it('shows no controls in a bed in the ground', async () => {
+    it('shows the block with the day but no seeds in a bed in the ground', async () => {
       const user = await openPlanting([groundBed()]);
 
       await chooseTomato(user);
 
+      const block = await screen.findByRole('group', { name: SOWING_CONTROLS });
+      expect(within(block).getByLabelText('Día de siembra')).toBeVisible();
       expect(screen.queryByLabelText(SEEDS_PER_HOLE)).not.toBeInTheDocument();
     });
 

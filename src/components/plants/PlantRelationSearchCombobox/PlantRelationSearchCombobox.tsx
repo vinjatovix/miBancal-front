@@ -11,12 +11,20 @@ export interface PlantRelationSearchComboboxProps {
   readonly selectedPlant: PlantListItem | null;
   readonly onSelectPlant: (plant: PlantListItem | null) => void;
   readonly excludePlantId?: string;
+  readonly inputId?: string;
+  readonly isInvalid?: boolean;
+  readonly describedBy?: string;
+  readonly onlyActive?: boolean;
 }
 
 export default function PlantRelationSearchCombobox({
   selectedPlant,
   onSelectPlant,
-  excludePlantId
+  excludePlantId,
+  inputId,
+  isInvalid,
+  describedBy,
+  onlyActive = false
 }: PlantRelationSearchComboboxProps) {
   const [prevSelectedPlant, setPrevSelectedPlant] =
     useState<PlantListItem | null>(selectedPlant);
@@ -34,9 +42,10 @@ export default function PlantRelationSearchCombobox({
 
   const { data, isLoading } = usePlantSearch(query, isOpen);
   const rawResults = data?.data ?? [];
-  const results = excludePlantId
-    ? rawResults.filter((plant) => plant.id !== excludePlantId)
-    : rawResults;
+  const results = rawResults.filter(
+    (plant) =>
+      plant.id !== excludePlantId && (!onlyActive || plant.status === 'ACTIVE')
+  );
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -118,7 +127,10 @@ export default function PlantRelationSearchCombobox({
               ? `plant-combobox-opt-${results[highlightedIndex].id}`
               : undefined
           }
-          aria-label={t('plantRelations.searchAriaLabel')}
+          id={inputId}
+          aria-label={inputId ? undefined : t('plantRelations.searchAriaLabel')}
+          aria-invalid={isInvalid || undefined}
+          aria-describedby={describedBy}
           placeholder={t('plantRelations.searchPlaceholder')}
           value={query}
           onChange={(e) => handleInputChange(e.target.value)}

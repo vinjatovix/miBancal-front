@@ -74,13 +74,15 @@ describe('FamilyList', () => {
     );
   });
 
-  it('creates links to family detail', async () => {
+  it('creates links to family detail with the encoded slug', async () => {
+    resolveFamilies([{ ...firstFamily, slug: 'liliáceas' }, secondFamily]);
+
     renderWithProviders(<FamilyList />);
 
     const links = await findFamilyLinks();
 
-    expect(links[0]).toHaveAttribute('href', `/families/${firstFamily.id}`);
-    expect(links[1]).toHaveAttribute('href', `/families/${secondFamily.id}`);
+    expect(links[0]).toHaveAttribute('href', '/families/lili%C3%A1ceas');
+    expect(links[1]).toHaveAttribute('href', `/families/${secondFamily.slug}`);
   });
 
   it.each([

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../../../i18n/core/t';
 import Badge from '../../../../shared/components/Badge/Badge';
 import BodySection from '../../../../shared/components/BodySection/BodySection';
+import { anomalyPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 
 import './anomalyConfusedWith.css';
@@ -26,7 +27,7 @@ export function AnomalyConfusedWith({ slugs }: Props) {
         {slugs.map((slug) => (
           <Link
             key={slug}
-            to={`/anomalies/${slug}`}
+            to={anomalyPath(slug)}
             className="anomaly-confused-with__link"
           >
             <Badge variant="family">{slugToLabel(slug)}</Badge>

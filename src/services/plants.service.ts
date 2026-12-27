@@ -2,6 +2,7 @@ import { QueryBuilder } from '../shared/api/QueryBuilder';
 import type { PaginatedResponse } from '../types/api';
 import type { PaginationParams } from '../types/Pagination';
 import type { PlantLayoutInfo } from '../types/Plants/PlantLayoutInfo';
+import type { PlantSummary } from '../types/Plants/PlantSummary';
 import type {
   FamilyPlantItem,
   Plant,
@@ -22,6 +23,8 @@ import {
   PLANT_ID_IN_QUERY_KEY,
   PLANT_LAYOUT_FIELDS,
   PLANT_LIST_FIELDS,
+  PLANT_SEARCH_FIELDS,
+  PLANT_SUMMARY_FIELDS,
   sortQueryKey,
   type PlantField,
   type PlantFilterParams,
@@ -134,6 +137,26 @@ export async function getPlantsByIds(
   return new Map(plants.map((plant) => [plant.id, plant]));
 }
 
+function getPlantSummaryPage(
+  plantIds: BatchGroup,
+  page: number
+): Promise<PaginatedResponse<PlantSummary>> {
+  const query = QueryBuilder.create()
+    .add(PLANT_ID_IN_QUERY_KEY, plantIds.join(','))
+    .add(PLANT_FIELDS_QUERY_KEY, PLANT_SUMMARY_FIELDS.join(','))
+    .add(PAGINATION_QUERY_KEYS.page, page)
+    .add(PAGINATION_QUERY_KEYS.limit, PAGINATION_LIMIT_MAX)
+    .build();
+  return apiFetch(`/api/v1/plants?${query}`);
+}
+
+export async function getPlantSummariesByIds(
+  plantIds: readonly string[]
+): Promise<ReadonlyMap<string, PlantSummary>> {
+  const plants = await readAllInBatches(plantIds, getPlantSummaryPage);
+  return new Map(plants.map((plant) => [plant.id, plant]));
+}
+
 export interface PlantWithMeta {
   readonly plant: Plant;
   readonly etag: string;
@@ -192,7 +215,7 @@ export async function searchPlants(
   const boundedLimit = Math.min(Math.max(1, limit), 5);
   const query = QueryBuilder.create()
     .add('filter[identity][contains]', searchQuery.trim())
-    .add(PLANT_FIELDS_QUERY_KEY, 'identity,image')
+    .add(PLANT_FIELDS_QUERY_KEY, PLANT_SEARCH_FIELDS.join(','))
     .add(PAGINATION_QUERY_KEYS.limit, boundedLimit)
     .build();
 

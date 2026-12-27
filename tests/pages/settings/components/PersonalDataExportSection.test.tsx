@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../../src/i18n/core/t';
+import '../../../../src/i18n/messages/settings';
 import PersonalDataExportSection from '../../../../src/pages/settings/components/PersonalDataExportSection/PersonalDataExportSection';
 import { exportPersonalData } from '../../../../src/services/users.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
@@ -66,6 +67,17 @@ describe('PersonalDataExportSection', () => {
     ).toBeInTheDocument();
     expect(getDownloadButton()).toBeEnabled();
   });
+
+  it.each(['cuaderno de cultivo', 'lotes de semilla', 'invernaderos'])(
+    'names the %s among what the copy holds',
+    (data) => {
+      renderWithProviders(<PersonalDataExportSection />);
+
+      expect(
+        screen.getByText(t('settings.data_export.description'))
+      ).toHaveTextContent(data);
+    }
+  );
 
   it('shows the preparing state immediately', async () => {
     const pending = holdPersonalDataExport(mockedExportPersonalData);
@@ -165,10 +177,9 @@ describe('PersonalDataExportSection', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(t('settings.data_export.error'));
-    expect(alert).toHaveAttribute('id', 'data-export-error');
     const button = getDownloadButton();
     expect(button).not.toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAttribute('aria-describedby', 'data-export-error');
+    expect(button).toHaveAttribute('aria-describedby', alert.id);
     expect(download.createObjectURL).not.toHaveBeenCalled();
   });
 

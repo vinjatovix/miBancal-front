@@ -35,11 +35,8 @@ export const coreMessages = {
       plantRelations: 'Relaciones',
       beds: 'Bancales',
       locations: 'Localizaciones',
-      reminders: 'Agenda',
+      journal: 'Diario',
       seeds: 'Semillas',
-      menu: 'Menú de navegación',
-      menu_title: 'Menú',
-      close: 'Cerrar',
       rail_title: 'Navegación principal',
       bottom_title: 'Navegación inferior',
       rail_toggle_expand: 'Expandir menú de navegación',
@@ -52,6 +49,8 @@ export const coreMessages = {
     login: 'Iniciar sesión',
     register: 'Crear cuenta',
     logout: 'Cerrar sesión',
+    logging_out: 'Cerrando sesión…',
+    account_settings: 'Configuración de la cuenta',
     email: 'Correo electrónico',
     password: 'Contraseña',
     show_password: 'Mostrar contraseña',
@@ -119,6 +118,8 @@ export const coreMessages = {
     reset_password: 'Nueva contraseña',
     reset_repeat_password: 'Repetir nueva contraseña',
     reset_submit: 'Confirmar contraseña',
+    reset_not_changed:
+      'Tu contraseña no ha cambiado. Tu cuenta se estaba actualizando a la vez. Inténtalo de nuevo.',
     reset_success: 'Contraseña restablecida',
     reset_success_text:
       'Tu contraseña se ha restablecido con éxito. Ya puedes iniciar sesión.',
@@ -241,61 +242,6 @@ export const coreMessages = {
     confirm_button: 'Confirmar cambios',
     confirm_loading: 'Guardando...',
     cancel_button: 'Cancelar'
-  },
-  settings: {
-    nav_link: 'Configuración de la cuenta',
-    title: 'Configuración de la cuenta',
-    profile_section: 'Perfil',
-    profile_username: 'Nombre de usuario',
-    profile_email: 'Correo electrónico',
-    security_section: 'Seguridad',
-    old_password: 'Contraseña actual',
-    new_password: 'Nueva contraseña',
-    repeat_new_password: 'Confirmar nueva contraseña',
-    change_password_submit: 'Cambiar contraseña',
-    success_message: 'Contraseña actualizada correctamente',
-    invalid_current_password: 'La contraseña actual no es válida',
-    password_must_be_different:
-      'La nueva contraseña debe ser diferente de la anterior',
-    locations_section: 'Ubicaciones',
-    locations_description: 'Gestiona los lugares geográficos de tu huerto.',
-    locations_link: 'Gestionar mis ubicaciones',
-    legal_section: 'Información legal',
-    legal_description: 'Condiciones del servicio y tratamiento de tus datos.',
-    data_export: {
-      section: 'Tus datos',
-      description:
-        'Descarga una copia de todo lo que guardamos sobre ti: tu cuenta, tus huertos, bancales, cultivos y recordatorios, y las plantas que guardas o te gustan. Incluye lo que borraste o terminaste.',
-      excluded:
-        'La copia no incluye tu contraseña ni otros datos secretos. Es un archivo JSON que puedes abrir o llevar a otro servicio.',
-      action: 'Descargar mis datos',
-      preparing: 'Preparando tu copia…',
-      preparing_status: 'Preparando la copia de tus datos…',
-      success: 'Tu copia se está descargando.',
-      error: 'No hemos podido preparar tu copia. Inténtalo de nuevo.'
-    },
-    delete_account: {
-      section: 'Borrar cuenta',
-      description:
-        'Solicita el borrado permanente de tu cuenta y de toda tu información: huertos, bancales, cultivos, recordatorios y favoritos. Esta acción es definitiva y no se puede deshacer.',
-      session_notice:
-        'Tus sesiones activas dejarán de funcionar en un máximo de dos horas. A partir de ese momento, no podrás volver a entrar.',
-      action: 'Borrar mi cuenta',
-      modal_title: '¿Confirmas que deseas borrar tu cuenta?',
-      modal_warning:
-        'Esta acción eliminará de forma irreversible tu cuenta y todos tus datos asociados una vez expiren las sesiones actuales. No podrás recuperar tu información ni volver a iniciar sesión.',
-      confirm_instruction:
-        'Para confirmar, escribe la palabra ELIMINAR a continuación:',
-      confirm_input_label: 'Escribe ELIMINAR para confirmar',
-      confirm_input_placeholder: 'ELIMINAR',
-      confirm_button: 'Borrar cuenta definitivamente',
-      confirm_loading: 'Borrando cuenta…',
-      cancel_button: 'Cancelar',
-      error_message:
-        'No se ha podido procesar la solicitud de borrado. Por favor, inténtalo de nuevo.',
-      success_toast:
-        'Tu solicitud de borrado ha sido registrada. Las sesiones activas expirarán en un máximo de dos horas y tus datos se eliminarán de forma permanente.'
-    }
   },
   legal: {
     nav: {

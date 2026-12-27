@@ -29,6 +29,7 @@ import {
   stubFetchSequence,
   type FetchMock
 } from '../../test-utils/stubFetch';
+import { unmountAndRestoreGlobals } from '../../test-utils/restoreGlobals';
 
 const LIST_FIELDS =
   'fields[plants]=slug,identity,traits,image,status,likesCount';
@@ -57,7 +58,7 @@ function lastUrl(fetchMock: FetchMock): string {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  unmountAndRestoreGlobals();
   localStorage.clear();
   sessionStorage.clear();
 });

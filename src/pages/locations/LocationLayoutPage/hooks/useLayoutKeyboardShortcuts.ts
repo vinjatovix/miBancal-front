@@ -1,12 +1,37 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
-import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
+import {
+  isReservedKey,
+  resolveShortcut
+} from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import {
+  LAYOUT_SHORTCUT_IDS as IDS,
+  SHORTCUT_SCOPES,
+  type LayoutShortcutId,
+  type ShortcutScope
+} from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../components/beds/layout/utils/layoutTypes';
+import { isRepeatedEscape } from '../../../../shared/utils/isRepeatedEscape';
+import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../../types/PlantInstance/brushSelectionTypes';
+import { GENERAL_SCOPES, TRANSPLANT_PLACING_SCOPES } from './shortcutScopes';
+import type { LayoutCommand } from './layoutCommandGroups';
+
+type ShortcutCommands = Readonly<
+  Partial<Record<LayoutShortcutId, LayoutCommand>>
+>;
 
 export interface UseLayoutKeyboardShortcutsConfig {
   readonly mode: LayoutMode;
   readonly setMode: (m: LayoutMode) => void;
   readonly setTool?: (t: PlantingToolMode) => void;
+  readonly onSelectIndividualBrush?: () => void;
   readonly onRotateSelected?: () => void;
   readonly onUnplaceSelected?: () => void;
   readonly onDeleteSelected?: () => void;
@@ -15,48 +40,21 @@ export interface UseLayoutKeyboardShortcutsConfig {
   readonly onFitToView?: () => void;
   readonly onSave?: () => void;
   readonly canSave?: boolean;
+  readonly isTransplantPlacing?: boolean;
+  readonly onTransplantEscape?: () => void;
+  readonly scopes?: readonly ShortcutScope[];
+  readonly commands?: ShortcutCommands;
 }
 
-type ShortcutAction =
-  | 'save'
-  | 'duplicate'
-  | 'delete'
-  | 'clear'
-  | 'mode-read'
-  | 'mode-position'
-  | 'mode-plants'
-  | 'fit'
-  | 'rotate'
-  | 'unplace'
-  | 'tool-select'
-  | 'tool-plant-single'
-  | 'tool-brush';
-
-const MODIFIER_ACTIONS: Record<string, ShortcutAction> = {
-  s: 'save',
-  d: 'duplicate'
-};
-
-const GLOBAL_ACTIONS: Record<string, ShortcutAction> = {
-  delete: 'delete',
-  backspace: 'delete',
-  escape: 'clear',
-  '1': 'mode-read',
-  '2': 'mode-position',
-  '3': 'mode-plants',
-  f: 'fit',
-  '0': 'fit'
-};
-
-const POSITION_ACTIONS: Record<string, ShortcutAction> = {
-  r: 'rotate',
-  u: 'unplace'
-};
-
-const PLANTS_ACTIONS: Record<string, ShortcutAction> = {
-  v: 'tool-select',
-  p: 'tool-plant-single',
-  b: 'tool-brush'
+const MODE_SCOPES: Readonly<Record<LayoutMode, readonly ShortcutScope[]>> = {
+  [LAYOUT_MODES.read]: GENERAL_SCOPES,
+  [LAYOUT_MODES.position]: [...GENERAL_SCOPES, SHORTCUT_SCOPES.positionBed],
+  [LAYOUT_MODES.plants]: [
+    ...GENERAL_SCOPES,
+    SHORTCUT_SCOPES.tools,
+    SHORTCUT_SCOPES.select,
+    SHORTCUT_SCOPES.selectedCrops
+  ]
 };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -70,123 +68,76 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
-function isModalDialogOpen(): boolean {
-  return document.querySelector('[aria-modal="true"]') !== null;
+function scopesOf({
+  scopes,
+  mode,
+  isTransplantPlacing
+}: UseLayoutKeyboardShortcutsConfig): readonly ShortcutScope[] {
+  if (scopes) return scopes;
+  return isTransplantPlacing ? TRANSPLANT_PLACING_SCOPES : MODE_SCOPES[mode];
 }
 
-function resolveShortcutAction(
-  e: KeyboardEvent,
-  mode: LayoutMode
-): ShortcutAction | null {
-  const key = e.key.toLowerCase();
-  if ((e.ctrlKey || e.metaKey) && MODIFIER_ACTIONS[key]) {
-    return MODIFIER_ACTIONS[key];
-  }
-  const global = GLOBAL_ACTIONS[key];
-  if (global) return global;
-  if (mode === 'position') return POSITION_ACTIONS[key] ?? null;
-  if (mode === 'plants') return PLANTS_ACTIONS[key] ?? null;
-  return null;
+function command(run: (() => void) | undefined): LayoutCommand {
+  return { run: () => run?.(), isBlocked: false };
 }
 
-function runShortcut(
-  action: ShortcutAction,
+function commandsOf(
   config: UseLayoutKeyboardShortcutsConfig
-): void {
-  switch (action) {
-    case 'save':
-      if (config.canSave) config.onSave?.();
-      return;
-    case 'duplicate':
-      config.onDuplicateSelected?.();
-      return;
-    case 'delete':
-      config.onDeleteSelected?.();
-      return;
-    case 'clear':
-      config.onClearSelection?.();
-      return;
-    case 'mode-read':
-      config.setMode('read');
-      return;
-    case 'mode-position':
-      config.setMode('position');
-      return;
-    case 'mode-plants':
-      config.setMode('plants');
-      return;
-    case 'fit':
-      config.onFitToView?.();
-      return;
-    case 'rotate':
-      config.onRotateSelected?.();
-      return;
-    case 'unplace':
-      config.onUnplaceSelected?.();
-      return;
-    case 'tool-select':
-      config.setTool?.('select');
-      return;
-    case 'tool-plant-single':
-      config.setTool?.('plant-single');
-      return;
-    case 'tool-brush':
-      config.setTool?.('brush');
-      return;
-  }
+): ShortcutCommands {
+  if (config.commands) return config.commands;
+  const { setMode, setTool, canSave = false } = config;
+  return {
+    [IDS.readMode]: command(() => setMode(LAYOUT_MODES.read)),
+    [IDS.positionMode]: command(() => setMode(LAYOUT_MODES.position)),
+    [IDS.plantsMode]: command(() => setMode(LAYOUT_MODES.plants)),
+    [IDS.fitToView]: command(config.onFitToView),
+    [IDS.save]: { ...command(config.onSave), isBlocked: !canSave },
+    [IDS.escape]: command(
+      config.isTransplantPlacing
+        ? config.onTransplantEscape
+        : config.onClearSelection
+    ),
+    [IDS.rotateBed]: command(config.onRotateSelected),
+    [IDS.unplaceBed]: command(config.onUnplaceSelected),
+    [IDS.deleteBed]: command(config.onDeleteSelected),
+    [IDS.selectTool]: command(() => setTool?.(PLANTING_TOOLS.select)),
+    [IDS.brushTool]: command(() => setTool?.(PLANTING_TOOLS.brush)),
+    [IDS.individualBrush]: command(config.onSelectIndividualBrush),
+    [IDS.duplicateCrops]: command(config.onDuplicateSelected),
+    [IDS.deleteCrops]: command(config.onDeleteSelected)
+  };
 }
 
 export function useLayoutKeyboardShortcuts(
   config: UseLayoutKeyboardShortcutsConfig
 ): void {
-  const {
-    mode,
-    setMode,
-    setTool,
-    onRotateSelected,
-    onUnplaceSelected,
-    onDeleteSelected,
-    onDuplicateSelected,
-    onClearSelection,
-    onFitToView,
-    onSave,
-    canSave = false
-  } = config;
+  const configRef = useRef(config);
+  const isBehindDialogRef = useRef(false);
+
+  useLayoutEffect(() => {
+    configRef.current = config;
+  });
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if (isEditableElement(e.target) || isModalDialogOpen()) return;
-      const action = resolveShortcutAction(e, mode);
-      if (!action) return;
-      e.preventDefault();
-      runShortcut(action, {
-        mode,
-        setMode,
-        setTool,
-        onRotateSelected,
-        onUnplaceSelected,
-        onDeleteSelected,
-        onDuplicateSelected,
-        onClearSelection,
-        onFitToView,
-        onSave,
-        canSave
-      });
+    const handleCapture = (): void => {
+      isBehindDialogRef.current = isModalDialogOpen();
+    };
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (isBehindDialogRef.current || isEditableElement(event.target)) return;
+      const scopes = scopesOf(configRef.current);
+      if (isReservedKey(event, scopes)) event.preventDefault();
+      const shortcut = resolveShortcut(event, scopes);
+      const active = shortcut && commandsOf(configRef.current)[shortcut.id];
+      if (!active) return;
+      event.preventDefault();
+      if (!active.isBlocked && !isRepeatedEscape(event)) active.run();
     };
 
+    window.addEventListener('keydown', handleCapture, { capture: true });
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    mode,
-    setMode,
-    setTool,
-    onRotateSelected,
-    onUnplaceSelected,
-    onDeleteSelected,
-    onDuplicateSelected,
-    onClearSelection,
-    onFitToView,
-    onSave,
-    canSave
-  ]);
+    return () => {
+      window.removeEventListener('keydown', handleCapture, { capture: true });
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 }

@@ -731,6 +731,7 @@
   background: var(--color-surface-container-lowest);
   width: 100%;
   max-width: 520px;
+  max-height: calc(100dvh - 2 * var(--space-md));
   border-radius: var(--radius-xl);
   box-shadow: var(--elevation-2);
   border: 1px solid var(--color-outline-variant);
@@ -758,6 +759,7 @@
 }
 
 .admin-modal-accent {
+  flex-shrink: 0;
   height: 6px;
   background: linear-gradient(
     90deg,
@@ -767,6 +769,7 @@
 }
 
 .admin-modal-header {
+  flex-shrink: 0;
   padding: var(--space-lg);
   background: var(--color-surface-container-low);
   display: flex;
@@ -827,6 +830,8 @@
 }
 
 .admin-modal-body {
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--space-xl);
   display: flex;
   flex-direction: column;
@@ -993,6 +998,7 @@
 }
 
 .admin-modal-actions {
+  flex-shrink: 0;
   padding: var(--space-lg);
   background: var(--color-surface-container-low);
   display: flex;

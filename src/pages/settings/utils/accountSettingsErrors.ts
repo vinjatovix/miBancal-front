@@ -1,5 +1,7 @@
 import { t } from '../../../i18n/core/t';
 import { ApiError } from '../../../shared/errors/ApiError';
+import { isConflictError } from '../../../shared/errors/isConflictError';
+import { isUnauthorizedError } from '../../../shared/errors/isUnauthorizedError';
 import { resolveAuthErrorText } from '../../auth/utils/authErrorText';
 
 const SAME_PASSWORD_ERROR_PATTERN =
@@ -61,22 +63,18 @@ export function handlePasswordUpdateError(
   actions: {
     setFieldErrors: (errors: Record<string, string>) => void;
     showErrorToast: (msg: unknown) => void;
-    logout: () => void;
   }
 ): void {
-  if (error instanceof ApiError) {
-    if (error.status === 400) {
-      handlePasswordBadRequest(
-        error,
-        actions.setFieldErrors,
-        actions.showErrorToast
-      );
-      return;
-    }
-    if (error.status === 401) {
-      actions.logout();
-      return;
-    }
+  if (isUnauthorizedError(error)) return;
+  if (error instanceof ApiError && error.status === 400) {
+    handlePasswordBadRequest(
+      error,
+      actions.setFieldErrors,
+      actions.showErrorToast
+    );
+    return;
   }
-  actions.showErrorToast(error);
+  actions.showErrorToast(
+    isConflictError(error) ? t('settings.password_not_changed') : error
+  );
 }

@@ -5,6 +5,7 @@ import {
   batchUpdateCrops
 } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
 import { MISTAKE_REMOVAL } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
+import { getCropHistory } from '../../src/services/cropHistory.service';
 import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
 import {
   buildBatchPlacePlantInstancesRequest,
@@ -15,6 +16,10 @@ import {
   buildPlantInstance,
   buildUpdatePlantInstance
 } from '../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropHistoryEntry,
+  buildCropHistoryPage
+} from '../fixtures/plantInstances/buildCropHistoryEntry';
 import {
   lastRequest,
   requestBodyOf,
@@ -326,6 +331,7 @@ describe('planting draft batch removals with a reason', () => {
   const HARVESTED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
   const DEAD_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa7';
   const MISTAKE_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa8';
+  const SEED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa9';
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -369,6 +375,23 @@ describe('planting draft batch removals with a reason', () => {
       []
     );
   });
+
+  it.each(['thinned', 'not_germinated'] as const)(
+    'sends a seed removed as %s without end day in a valid batch',
+    async (reason) => {
+      const fetchMock = stubFetchOk(undefined);
+
+      await batchRemoveCrops([
+        { ...removalItem(SEED_ID, 4), removal: { reason } }
+      ]);
+
+      const body = requestBodyOf(fetchMock, 'DELETE');
+      expect(body).toEqual({ items: [{ id: SEED_ID, version: 4, reason }] });
+      expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
+        []
+      );
+    }
+  );
 
   it('rejects an end day that is not a calendar date', () => {
     const body = {
@@ -439,7 +462,7 @@ describe('planting draft batch payloads with growth status', () => {
   ])(
     'sends a %s update that validates against BatchUpdatePlantInstancesRequest',
     async (_label, change) => {
-      const fetchMock = stubFetchOk({ data: [] });
+      const fetchMock = stubFetchOk([]);
 
       await batchUpdateCrops([{ id: CROP_ID, version: 3, ...change }]);
 
@@ -455,17 +478,42 @@ describe('planting draft batch payloads with growth status', () => {
   it('sends a dead creation that validates against BatchPlacePlantInstancesRequest', async () => {
     const fetchMock = stubFetchOk({ data: [] });
 
+    const crop = { id: CROP_ID, plantId: PLANT_ID, sownAt: '2026-12-04' };
     await batchCreateCrops(BED_ID, [
-      {
-        id: CROP_ID,
-        plantId: PLANT_ID,
-        position: { x: 10, y: 10 },
-        growthStatus: 'dead'
-      }
+      { ...crop, position: { x: 10, y: 10 }, growthStatus: 'dead' }
     ]);
 
     const body = requestBodyOf(fetchMock, 'POST');
     expect(body).toMatchObject({ items: [{ growthStatus: 'dead' }] });
     expect(validateSchema('BatchPlacePlantInstancesRequest', body)).toEqual([]);
   });
+});
+
+describe('crop history contract', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('accepts a page of ended stays', () => {
+    const page = buildCropHistoryPage([buildCropHistoryEntry()]);
+
+    expect(page.data).toHaveLength(1);
+    expect(validateSchema('PaginatedCropHistory', page)).toEqual([]);
+  });
+
+  it.each(['kept', 'discarded'] as const)(
+    'reads the %s crops with declared parameters only',
+    async (kind) => {
+      const fetchMock = stubFetchOk(buildCropHistoryPage([]));
+
+      await getCropHistory(['d3b07384-d113-48e0-bb12-f0183f05b0c8'], kind);
+
+      const { url } = lastRequest(fetchMock);
+      expect(url).toContain('/api/v1/plant-instances/history?');
+      expect(validateRequest('get', url)).toEqual([]);
+      await expect(
+        assertContractRequest({ url, method: 'GET', strictParameters: true })
+      ).resolves.toBeUndefined();
+    }
+  );
 });

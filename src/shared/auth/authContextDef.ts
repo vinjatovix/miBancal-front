@@ -20,6 +20,7 @@ export interface AuthContextValue {
   readonly isAdmin: boolean;
   readonly isEditor: boolean;
   readonly isLoading: boolean;
+  readonly isLoggingOut: boolean;
   login(credentials: LoginCredentials): Promise<void>;
   register(data: RegisterData): Promise<void>;
   activate(data: ActivateAccountData): Promise<void>;
@@ -28,7 +29,8 @@ export interface AuthContextValue {
   forgotPassword(data: ForgotPasswordData): Promise<void>;
   resetPassword(data: ResetPasswordData): Promise<void>;
   updatePassword(data: UpdatePasswordData): Promise<void>;
-  logout(): void;
+  logout(leavePage?: () => Promise<void>): Promise<void>;
+  clearSession(leavePage?: () => Promise<void>): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

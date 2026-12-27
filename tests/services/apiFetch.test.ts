@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  DEFAULT_TIMEOUT_MS,
-  MUTATION_TIMEOUT_MS,
   apiFetch,
   apiFetchResponse,
-  defaultTimeoutFor,
   readResponseBlob
 } from '../../src/services/api';
+import {
+  DEFAULT_TIMEOUT_MS,
+  MUTATION_TIMEOUT_MS,
+  defaultTimeoutFor
+} from '../../src/services/requestSignal';
 import {
   AUTH_TOKEN_STORAGE_KEY,
   clearStoredToken,
@@ -549,7 +551,7 @@ describe('apiFetch', () => {
     await apiFetch('/test', { timeout: 0 });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:3000/test',
+      `${API_URL}/test`,
       expect.objectContaining({ signal: undefined })
     );
   });

@@ -15,6 +15,7 @@ type FamilyField =
   | 'version';
 
 export const FAMILY_LIST_FIELDS: readonly FamilyField[] = [
+  'slug',
   'name',
   'scientificName'
 ];

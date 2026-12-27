@@ -29,6 +29,7 @@ export interface Greenhouse {
   readonly rotation: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly version: number;
 }
 
 export interface CreateGreenhouseRequest {

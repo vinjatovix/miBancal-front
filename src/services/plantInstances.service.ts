@@ -6,7 +6,8 @@ import type {
   CropGrowthStatus,
   Coordinates,
   PaginatedPlantInstances,
-  PlantInstanceResponse
+  PlantInstanceResponse,
+  TransplantPlantInstancesRequest
 } from '../types/PlantInstance/PlantInstance';
 import { apiFetch, apiFetchWithMeta } from './api';
 import { readAllInBatches } from './batchRead';
@@ -15,6 +16,7 @@ import { buildPlantInstanceListQuery } from './plantInstanceListQuery';
 
 const PLANT_INSTANCES_PATH = '/api/v1/plant-instances';
 const PLANT_INSTANCES_BATCH_PATH = '/api/v1/plant-instances/batch';
+const PLANT_INSTANCES_TRANSPLANT_PATH = '/api/v1/plant-instances/transplant';
 
 export interface CreatePlantInstancePayload {
   readonly id: string;
@@ -126,6 +128,15 @@ export async function batchPlacePlantInstances(
     }
   );
   return { data, etag: etag ?? undefined };
+}
+
+export async function transplantPlantInstances(
+  request: TransplantPlantInstancesRequest
+): Promise<readonly PlantInstanceResponse[]> {
+  return apiFetch<PlantInstanceResponse[]>(PLANT_INSTANCES_TRANSPLANT_PATH, {
+    method: 'POST',
+    body: JSON.stringify(request)
+  });
 }
 
 export async function batchUpdatePlantInstances(

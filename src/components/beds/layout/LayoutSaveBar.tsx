@@ -2,6 +2,9 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 
 import './layoutControls.css';
 
@@ -45,9 +48,11 @@ export default function LayoutSaveBar({
         variant="primary"
         icon="save"
         onClick={onSave}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
         disabled={!dirty || saving}
       >
         {saving ? t('bed.layout.saving') : t('bed.layout.save_short')}
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
       </Button>
     </div>
   );

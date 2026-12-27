@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../../../src/i18n/core/t';
+import '../../../../src/i18n/messages/settings';
 import DeleteAccountSection from '../../../../src/pages/settings/components/DeleteAccountSection/DeleteAccountSection';
+import { forgetUnconfirmedDeletion } from '../../../../src/pages/settings/utils/unconfirmedDeletion';
 import { requestAccountDeletion } from '../../../../src/services/users.service';
 import {
   clearStoredToken,
@@ -13,7 +15,11 @@ import {
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { toastStore } from '../../../../src/shared/toast/toastStore';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
-import { holdAccountDeletion } from '../../../fixtures/users/accountDeletion';
+import {
+  DELETION_NOT_REGISTERED,
+  DELETION_UNCONFIRMED,
+  holdAccountDeletion
+} from '../../../fixtures/users/accountDeletion';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 import { silenceConsoleError } from '../../../test-utils/unexpectedErrorReports';
 
@@ -63,6 +69,7 @@ describe('DeleteAccountSection', () => {
   });
 
   afterEach(() => {
+    forgetUnconfirmedDeletion();
     clearStoredToken();
     vi.restoreAllMocks();
   });
@@ -204,7 +211,10 @@ describe('DeleteAccountSection', () => {
     await openAndConfirm(user);
 
     await waitFor(() => expect(getStoredToken()).toBeNull());
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/',
+      expect.objectContaining({ replace: true })
+    );
     expect(toastStore.getSnapshot()).toEqual([
       expect.objectContaining({
         message: t('settings.delete_account.success_toast'),
@@ -234,21 +244,29 @@ describe('DeleteAccountSection', () => {
       );
     });
 
-    it('keeps the modal open with an alert and the session alive', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<DeleteAccountSection />, {
-        initialToken: VALID_TEST_TOKEN
-      });
+    it.each([
+      [500, DELETION_UNCONFIRMED],
+      [429, DELETION_UNCONFIRMED],
+      [409, DELETION_NOT_REGISTERED]
+    ])(
+      'keeps the modal open and the session alive on a %i',
+      async (status, message) => {
+        mockedRequestAccountDeletion
+          .mockReset()
+          .mockRejectedValueOnce(new ApiError('Failed', status));
+        const user = userEvent.setup();
+        renderWithProviders(<DeleteAccountSection />, {
+          initialToken: VALID_TEST_TOKEN
+        });
 
-      await openAndConfirm(user);
+        await openAndConfirm(user);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        t('settings.delete_account.error_message')
-      );
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(confirmButton()).toBeEnabled();
-      expect(getStoredToken()).not.toBeNull();
-    });
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(confirmButton()).toBeEnabled();
+        expect(getStoredToken()).not.toBeNull();
+      }
+    );
 
     it('lets the user retry from the same modal', async () => {
       const user = userEvent.setup();

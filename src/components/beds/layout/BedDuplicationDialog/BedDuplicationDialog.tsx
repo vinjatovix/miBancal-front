@@ -1,11 +1,7 @@
 import type { JSX } from 'react';
 
-import { t } from '../../../../i18n/core/t';
-import Modal from '../../../../shared/components/Modal/Modal';
 import type { DuplicationRequest } from '../../../../shared/utils/bedDuplication/bedDuplicationTypes';
 import BedDuplicationForm from './BedDuplicationForm';
-
-import './bedDuplicationDialog.css';
 
 export type BedDuplicationDialogPhase = 'idle' | 'form' | 'running';
 
@@ -25,28 +21,17 @@ export default function BedDuplicationDialog({
   errorMessage,
   onConfirm,
   onClose
-}: BedDuplicationDialogProps): JSX.Element {
-  const isRunning = phase === 'running';
+}: BedDuplicationDialogProps): JSX.Element | null {
+  if (phase === 'idle') return null;
 
   return (
-    <Modal
-      isOpen={phase !== 'idle'}
+    <BedDuplicationForm
+      bedName={bedName}
+      isRunning={phase === 'running'}
+      hasLiveCrops={hasLiveCrops}
+      errorMessage={errorMessage}
+      onConfirm={onConfirm}
       onClose={onClose}
-      title={t('bed.duplicate.title', { name: bedName })}
-      icon="content_copy"
-      preventClose={isRunning}
-      maxWidth="28rem"
-      className="bed-duplication-dialog"
-    >
-      {phase !== 'idle' && (
-        <BedDuplicationForm
-          isRunning={isRunning}
-          hasLiveCrops={hasLiveCrops}
-          errorMessage={errorMessage}
-          onConfirm={onConfirm}
-          onCancel={onClose}
-        />
-      )}
-    </Modal>
+    />
   );
 }

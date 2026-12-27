@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  auditFailure,
   highSeverityAdvisories,
   unallowedAdvisories,
   type AllowlistEntry
@@ -33,15 +34,26 @@ function readAllowlist(): AllowlistEntry[] {
   return Array.isArray(parsed) ? (parsed as AllowlistEntry[]) : [];
 }
 
-const advisories = highSeverityAdvisories(runAudit());
-const unallowed = unallowedAdvisories(advisories, readAllowlist());
+function reportUnallowedAdvisories(auditJson: unknown): void {
+  const advisories = highSeverityAdvisories(auditJson);
+  const unallowed = unallowedAdvisories(advisories, readAllowlist());
+  if (unallowed.length === 0) return;
 
-if (unallowed.length > 0) {
   const lines = unallowed.map(
     (advisory) => `${advisory.name} [${advisory.severity}] ${advisory.url}`
   );
   process.stderr.write(
-    `${lines.join('\n')}\n${unallowed.length} aviso(s) high/critical no permitido(s)\n`
+    `${lines.join('\n')}\n${unallowed.length} high/critical advisories not allowed\n`
   );
+  process.exitCode = 1;
+}
+
+const auditJson = runAudit();
+const failure = auditFailure(auditJson);
+
+if (failure === undefined) {
+  reportUnallowedAdvisories(auditJson);
+} else {
+  process.stderr.write(`Could not check the dependencies: ${failure}\n`);
   process.exitCode = 1;
 }

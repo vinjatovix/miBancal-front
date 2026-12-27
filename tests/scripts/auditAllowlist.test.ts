@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  auditFailure,
   highSeverityAdvisories,
   unallowedAdvisories
 } from '../../scripts/auditAllowlist';
@@ -54,6 +55,44 @@ const auditJson = {
     }
   }
 };
+
+describe('auditFailure', () => {
+  it('returns the npm message when the registry cannot be reached', () => {
+    const unreachable = {
+      message: 'request to https://registry.npmjs.org failed',
+      error: { summary: '', detail: '' }
+    };
+
+    expect(auditFailure(unreachable)).toBe(
+      'request to https://registry.npmjs.org failed'
+    );
+  });
+
+  it('returns the error summary when npm gives no message', () => {
+    const withoutLockfile = {
+      error: { code: 'ENOLOCK', summary: 'This command requires a lockfile.' }
+    };
+
+    expect(auditFailure(withoutLockfile)).toBe(
+      'This command requires a lockfile.'
+    );
+  });
+
+  it.each([{}, null, [], { vulnerabilities: null }])(
+    'reports a failure when %j is not an audit report',
+    (output) => {
+      expect(auditFailure(output)).toBe('unrecognized npm response');
+    }
+  );
+
+  it('accepts a report with advisories', () => {
+    expect(auditFailure(auditJson)).toBeUndefined();
+  });
+
+  it('accepts a report without vulnerabilities', () => {
+    expect(auditFailure({ vulnerabilities: {} })).toBeUndefined();
+  });
+});
 
 describe('highSeverityAdvisories', () => {
   it('returns only high and critical advisory objects', () => {

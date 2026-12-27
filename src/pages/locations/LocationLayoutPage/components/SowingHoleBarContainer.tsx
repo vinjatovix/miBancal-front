@@ -1,12 +1,17 @@
 import type { JSX } from 'react';
 
 import SowingHoleBar from '../../../../components/beds/layout/SowingHoleBar';
+import {
+  SOWING_HOLE_BAR_VARIANTS,
+  type SowingHoleBarVariant
+} from '../../../../components/beds/layout/sowingHoleBarVariants';
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
+import SowingDayField from './SowingDayField';
 
 export interface SowingHoleBarContainerProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
-  readonly variant: 'bar' | 'column';
+  readonly variant: SowingHoleBarVariant;
 }
 
 export default function SowingHoleBarContainer({
@@ -18,7 +23,11 @@ export default function SowingHoleBarContainer({
   return (
     <SowingHoleBar
       variant={variant}
-      plantName={placement.activePlantName ?? undefined}
+      dayField={
+        variant === SOWING_HOLE_BAR_VARIANTS.bar && (
+          <SowingDayField day={placement.sowingDay} />
+        )
+      }
       seedsText={holeSowing.seedsText}
       onSeedsTextChange={holeSowing.setSeedsText}
       isValid={holeSowing.isValid}

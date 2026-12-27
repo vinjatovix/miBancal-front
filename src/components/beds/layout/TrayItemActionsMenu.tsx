@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import Button from '../../../shared/components/Button/Button';
+import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
 import type { BedAction } from './bedActionItems';
 import BedActionsMenuItem from './BedActionsMenuItem';
 import {
@@ -47,6 +48,11 @@ export default function TrayItemActionsMenu({
         ?.focus();
     }
   };
+
+  useEscapeLayer(isOpen, () => {
+    close(true);
+    return true;
+  });
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.key !== 'ArrowDown') return;

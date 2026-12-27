@@ -173,7 +173,7 @@ describe('FamilyPlants', () => {
 
     const plantLinks = screen.getAllByTestId('family-plants-link');
 
-    expect(plantLinks[0]).toHaveAttribute('href', `/plants/${plants[0].id}`);
+    expect(plantLinks[0]).toHaveAttribute('href', `/plants/${plants[0].slug}`);
   });
 
   it('renders plant links with capitalized primary names', () => {
@@ -222,5 +222,17 @@ describe('FamilyPlants', () => {
     expect(screen.getByTestId('family-plants-count')).toHaveTextContent(
       'Mostrando 2 de 10 plantas'
     );
+  });
+
+  it('links to a plant by its slug', () => {
+    const plant = buildFamilyPlantItem({ slug: 'menta ñ' });
+
+    renderFamilyPlants({ plants: [plant] });
+
+    expect(
+      screen.getByRole('link', {
+        name: new RegExp(plant.identity.name.primary, 'i')
+      })
+    ).toHaveAttribute('href', '/plants/menta%20%C3%B1');
   });
 });

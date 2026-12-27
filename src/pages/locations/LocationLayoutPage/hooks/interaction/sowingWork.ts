@@ -1,0 +1,59 @@
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../../../types/PlantInstance/brushSelectionTypes';
+import type { PlantListItem } from '../../../../../types/Plants/Plant';
+import { type SowingGesture } from './gestureTypes';
+import {
+  SOWING_TASKS,
+  type SowingWork,
+  type ToolWork
+} from './layoutInteractionTypes';
+
+export const NO_SELECTED_CROPS: ReadonlySet<string> = new Set();
+
+export function restingWork(
+  tool: PlantingToolMode,
+  plant: PlantListItem | null
+): ToolWork {
+  switch (tool) {
+    case PLANTING_TOOLS.select:
+      return { kind: PLANTING_TOOLS.select, plant, gesture: null };
+    case PLANTING_TOOLS.brush:
+      return { kind: PLANTING_TOOLS.brush, plant, gesture: null };
+  }
+}
+
+export function isToolWork(work: SowingWork): work is ToolWork {
+  return (
+    work.kind === PLANTING_TOOLS.select || work.kind === PLANTING_TOOLS.brush
+  );
+}
+
+export function toolOf(work: SowingWork): PlantingToolMode {
+  switch (work.kind) {
+    case PLANTING_TOOLS.select:
+    case PLANTING_TOOLS.brush:
+      return work.kind;
+    case SOWING_TASKS.catalogDrag:
+      return work.tool;
+    case SOWING_TASKS.transplant:
+      return PLANTING_TOOLS.select;
+  }
+}
+
+export function plantOf(work: SowingWork): PlantListItem | null {
+  return work.plant;
+}
+
+export function gestureOf(work: SowingWork): SowingGesture | null {
+  return isToolWork(work) ? work.gesture : null;
+}
+
+export function withoutIds(
+  ids: ReadonlySet<string>,
+  removed: ReadonlySet<string>
+): ReadonlySet<string> {
+  const kept = [...ids].filter((id) => !removed.has(id));
+  return kept.length === ids.size ? ids : new Set(kept);
+}

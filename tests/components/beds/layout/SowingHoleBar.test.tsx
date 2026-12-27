@@ -1,12 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import SowingHoleBar from '../../../../src/components/beds/layout/SowingHoleBar';
+import { SOWING_HOLE_BAR_VARIANTS } from '../../../../src/components/beds/layout/sowingHoleBarVariants';
 import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
-const VARIANTS = ['bar', 'column'] as const;
+const VARIANTS = Object.values(SOWING_HOLE_BAR_VARIANTS);
 
 describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
   it('renders input with current value and calls onSeedsTextChange', () => {
@@ -15,7 +16,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="4"
         onSeedsTextChange={onSeedsTextChange}
         isValid={true}
@@ -34,7 +34,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText=""
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -51,7 +50,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="0"
         onSeedsTextChange={vi.fn()}
         isValid={false}
@@ -75,7 +73,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -105,7 +102,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -123,7 +119,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -139,7 +134,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -157,7 +151,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     render(
       <SowingHoleBar
         variant={variant}
-        plantName="Tomate"
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -177,36 +170,30 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
   });
 });
 
-describe('SowingHoleBar column variant', () => {
-  it('groups the controls under a heading with the plant name', () => {
+describe('SowingHoleBar around its fields', () => {
+  it.each(VARIANTS)(
+    'has no group nor heading of its own as a %s',
+    (variant) => {
+      render(
+        <SowingHoleBar
+          variant={variant}
+          seedsText="3"
+          onSeedsTextChange={vi.fn()}
+          isValid={true}
+          isLoading={false}
+        />
+      );
+
+      expect(screen.queryByRole('group')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    }
+  );
+
+  it('shows the day field before the seeds per hole as a bar', () => {
     render(
       <SowingHoleBar
-        variant="column"
-        plantName="Tomate"
-        seedsText="3"
-        onSeedsTextChange={vi.fn()}
-        isValid={true}
-        isLoading={false}
-        seedLots={[buildSeedLot({ id: 'lot-1', variety: 'Cherry' })]}
-      />
-    );
-
-    const group = screen.getByRole('group', { name: 'Sembrando: Tomate' });
-    expect(
-      within(group).getByRole('heading', { name: 'Sembrando: Tomate' })
-    ).toBeInTheDocument();
-    expect(
-      within(group).getByRole('spinbutton', { name: 'Semillas por golpe' })
-    ).toBeInTheDocument();
-    expect(
-      within(group).getByRole('combobox', { name: 'Lote de semilla' })
-    ).toBeInTheDocument();
-  });
-
-  it('shows no group nor heading as a bar', () => {
-    render(
-      <SowingHoleBar
-        plantName="Tomate"
+        variant={SOWING_HOLE_BAR_VARIANTS.bar}
+        dayField={<input type="number" aria-label="Día de siembra" />}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -214,7 +201,8 @@ describe('SowingHoleBar column variant', () => {
       />
     );
 
-    expect(screen.queryByRole('group')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    const [day, seeds] = screen.getAllByRole('spinbutton');
+    expect(day).toHaveAccessibleName('Día de siembra');
+    expect(seeds).toHaveAccessibleName('Semillas por golpe');
   });
 });

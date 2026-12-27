@@ -1,6 +1,9 @@
 import { t } from '../../../../i18n/core/t';
 import Icon from '../../../../shared/components/Icon/Icon';
-import type { BedOption, CropOption } from '../../utils/gardenLookup';
+import type {
+  BedOption,
+  CropOption
+} from '../../../../shared/utils/gardenLookup';
 import { reminderCropsText } from '../../utils/reminderTexts';
 import type { ReminderView } from '../../utils/reminderView';
 

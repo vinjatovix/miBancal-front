@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../src/i18n/core/t';
+import '../../src/i18n/messages/settings';
 import PersonalDataExportSection from '../../src/pages/settings/components/PersonalDataExportSection/PersonalDataExportSection';
 import { exportPersonalData } from '../../src/services/users.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
@@ -84,13 +85,10 @@ describe('personal data export section a11y', () => {
         screen.getByRole('button', { name: t('settings.data_export.action') })
       );
 
-      expect(await screen.findByRole('alert')).toHaveAttribute(
-        'id',
-        'data-export-error'
-      );
+      const alert = await screen.findByRole('alert');
       expect(
         screen.getByRole('button', { name: t('settings.data_export.action') })
-      ).toHaveAttribute('aria-describedby', 'data-export-error');
+      ).toHaveAttribute('aria-describedby', alert.id);
       await expectNoAxeViolations(container, { theme });
     }
   );

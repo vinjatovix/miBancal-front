@@ -57,6 +57,7 @@ export default function SeedLotFormDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
+  const formId = useId();
   const plantId = useId();
   const originId = useId();
   const varietyId = useId();
@@ -138,8 +139,31 @@ export default function SeedLotFormDialog({
   const plantDisplayName = initialPlantName ?? lot?.plantId ?? '';
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="560px">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      maxWidth="560px"
+      footer={
+        <>
+          <Button variant="neutral" onClick={onClose} disabled={isSubmitting}>
+            {t('seeds.form.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            {isEdit
+              ? t('seeds.form.submit_edit')
+              : t('seeds.form.submit_create')}
+          </Button>
+        </>
+      }
+    >
       <form
+        id={formId}
         ref={formRef}
         onSubmit={handleSubmit}
         noValidate
@@ -338,22 +362,6 @@ export default function SeedLotFormDialog({
               {resolveErrorText(errors.notes)}
             </span>
           )}
-        </div>
-
-        <div className="seed-lot-form__actions">
-          <Button
-            type="button"
-            variant="neutral"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            {t('seeds.form.cancel')}
-          </Button>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
-            {isEdit
-              ? t('seeds.form.submit_edit')
-              : t('seeds.form.submit_create')}
-          </Button>
         </div>
       </form>
     </Modal>

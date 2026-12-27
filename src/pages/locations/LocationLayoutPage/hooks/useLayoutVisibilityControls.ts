@@ -9,6 +9,14 @@ import {
   calculateNetAzimuth,
   normalizeAngle
 } from '../../../../components/beds/layout/utils/cardinalGeometry';
+import { ITEM_GESTURES } from './interaction/gestureTypes';
+import { itemGestureOf } from './interaction/interactionView';
+import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import {
+  ITEM_KINDS,
+  type ResolvedBed
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import { useNorthAngleMutation } from './useNorthAngleMutation';
 
 export interface UseLayoutVisibilityControlsParams {
@@ -18,6 +26,8 @@ export interface UseLayoutVisibilityControlsParams {
   readonly selectedRotation: number;
   readonly hasSelectedBed: boolean;
   readonly onRotationChange: (rotation: number) => void;
+  readonly selectedBed?: ResolvedBed;
+  readonly interaction?: LayoutInteraction;
 }
 
 export function useLayoutVisibilityControls({
@@ -26,7 +36,9 @@ export function useLayoutVisibilityControls({
   locationNorthAngle,
   selectedRotation,
   hasSelectedBed,
-  onRotationChange
+  onRotationChange,
+  selectedBed,
+  interaction
 }: UseLayoutVisibilityControlsParams) {
   const northAngleMutation = useNorthAngleMutation({ locationId, etag });
   const [activeGridLayers, setActiveGridLayers] = useState<ActiveGridLayers>(
@@ -50,6 +62,22 @@ export function useLayoutVisibilityControls({
     },
     [onRotationChange, effectiveNorthAngle]
   );
+
+  const handleBedRotationStart = (): void => {
+    if (!selectedBed) return;
+    const { id, position, rotation } = selectedBed;
+    interaction?.dispatch({
+      type: INTERACTION_EVENTS.itemGestureStarted,
+      item: { kind: ITEM_KINDS.bed, id },
+      gesture: {
+        kind: ITEM_GESTURES.bedRotation,
+        from: { id, placement: { position, rotation } }
+      }
+    });
+  };
+
+  const handleBedRotationEnd = (): void =>
+    interaction?.dispatch({ type: INTERACTION_EVENTS.itemGestureEnded });
 
   const handleToggleGridLayer = (key: BedGridLayerKey): void => {
     setActiveGridLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -97,6 +125,11 @@ export function useLayoutVisibilityControls({
       setShowCardinalOrientation((prev) => !prev),
     handleToggleShowPlants: () => setShowPlants((prev) => !prev),
     handleBedRotationChange,
+    handleBedRotationStart,
+    handleBedRotationEnd,
+    isBedRotating:
+      interaction &&
+      itemGestureOf(interaction.state)?.kind === ITEM_GESTURES.bedRotation,
     setCalibratedNorth,
     handleSaveNorth,
     toolbarProps: {

@@ -1,8 +1,22 @@
 import '@testing-library/jest-dom/vitest';
-import { beforeEach, vi } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 import '../src/i18n/messages/consent';
 import '../src/i18n/messages/features';
+import {
+  assertNoBlockedRequests,
+  blockNetwork
+} from './test-utils/networkGuard';
+
+configure({ asyncUtilTimeout: 5_000 });
+
+blockNetwork();
+
+afterEach(() => {
+  cleanup();
+  assertNoBlockedRequests();
+});
 
 if (typeof window !== 'undefined') {
   window.scrollTo = vi.fn();

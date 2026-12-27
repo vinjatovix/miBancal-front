@@ -3,7 +3,16 @@ import { useCallback, useRef, type JSX, type KeyboardEvent } from 'react';
 import LayoutGlyph, {
   type LayoutGlyphName
 } from '../../../../components/beds/layout/LayoutGlyph';
-import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
+import ShortcutKey from '../../../../components/beds/layout/shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import {
+  LAYOUT_SHORTCUT_IDS,
+  type LayoutShortcutId
+} from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
+import {
+  LAYOUT_MODES,
+  type LayoutMode
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 
@@ -19,16 +28,28 @@ interface ModeOption {
   readonly key: LayoutMode;
   readonly labelKey: I18nKey;
   readonly glyph: LayoutGlyphName;
+  readonly shortcut: LayoutShortcutId;
 }
 
 const MODES: readonly ModeOption[] = [
-  { key: 'read', labelKey: 'bed.layout.mode_view', glyph: 'eye' },
   {
-    key: 'position',
-    labelKey: 'bed.layout.mode_position_short',
-    glyph: 'move'
+    key: LAYOUT_MODES.read,
+    labelKey: 'bed.layout.mode_view',
+    glyph: 'eye',
+    shortcut: LAYOUT_SHORTCUT_IDS.readMode
   },
-  { key: 'plants', labelKey: 'bed.layout.mode_plants', glyph: 'seed' }
+  {
+    key: LAYOUT_MODES.position,
+    labelKey: 'bed.layout.mode_position_short',
+    glyph: 'move',
+    shortcut: LAYOUT_SHORTCUT_IDS.positionMode
+  },
+  {
+    key: LAYOUT_MODES.plants,
+    labelKey: 'bed.layout.mode_plants',
+    glyph: 'seed',
+    shortcut: LAYOUT_SHORTCUT_IDS.plantsMode
+  }
 ];
 
 export default function LayoutModeSegmentedControl({
@@ -75,6 +96,7 @@ export default function LayoutModeSegmentedControl({
             type="button"
             role="radio"
             aria-checked={isChecked}
+            aria-keyshortcuts={ariaKeyShortcuts(item.shortcut)}
             tabIndex={isChecked ? 0 : -1}
             disabled={disabled}
             className={`layout-mode-segmented-control__item ${
@@ -85,6 +107,7 @@ export default function LayoutModeSegmentedControl({
           >
             <LayoutGlyph name={item.glyph} />
             <span>{t(item.labelKey)}</span>
+            <ShortcutKey id={item.shortcut} />
           </button>
         );
       })}

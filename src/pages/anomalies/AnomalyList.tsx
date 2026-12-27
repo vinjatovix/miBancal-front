@@ -14,6 +14,7 @@ import Pagination from '../../shared/components/Pagination/Pagination';
 import PlantSortSelect from '../../shared/components/PlantSortSelect/PlantSortSelect';
 import ScientificName from '../../shared/components/ScientificName/ScientificName';
 import { getQueryViewState } from '../../shared/reactQuery/queryViewState';
+import { anomalyPath } from '../../shared/seo/recordPaths';
 import { buildPaginationPages } from '../../shared/utils/pagination';
 import { capitalizeFirstLetter } from '../../shared/utils/capitalizeFirstLetter';
 import type { AnomalyListItem } from '../../types/Anomaly/Anomaly';
@@ -31,7 +32,7 @@ function AnomalyCard({ anomaly }: { readonly anomaly: AnomalyListItem }) {
 
   return (
     <Link
-      to={`/anomalies/${anomaly.slug}`}
+      to={anomalyPath(anomaly.slug)}
       className="anomaly-card"
       aria-label={t('anomaly.open_detail', { name: anomaly.name })}
     >

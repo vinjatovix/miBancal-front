@@ -41,3 +41,13 @@ export function findBedAtPoint(
   }
   return null;
 }
+
+export function localPointInBed(
+  beds: readonly ResolvedBed[],
+  bedId: string | null,
+  global: Point
+): Point | null {
+  if (bedId === null) return null;
+  const bed = findBedAtPoint(beds, global);
+  return bed?.id === bedId ? globalToBedLocal(bed, global) : null;
+}

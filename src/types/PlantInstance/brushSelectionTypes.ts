@@ -1,9 +1,22 @@
 import type { Coordinates } from './PlantInstance';
 
-export type PlantingToolMode = 'select' | 'plant-single' | 'brush';
+export const PLANTING_TOOLS = {
+  select: 'select',
+  brush: 'brush'
+} as const;
+
+export type PlantingToolMode =
+  (typeof PLANTING_TOOLS)[keyof typeof PLANTING_TOOLS];
+
+export const BRUSH_PATTERNS = {
+  individual: 'individual',
+  singleRow: 'single-row',
+  doubleRow: 'double-row',
+  staggeredTriangle: 'staggered-triangle'
+} as const;
 
 export type BrushPatternType =
-  'individual' | 'single-row' | 'double-row' | 'staggered-triangle';
+  (typeof BRUSH_PATTERNS)[keyof typeof BRUSH_PATTERNS];
 
 export interface ActiveToolState {
   readonly mode: PlantingToolMode;
@@ -76,6 +89,12 @@ export interface GroupMovePreviewItem {
 export interface GroupMovePreview {
   readonly bedId: string;
   readonly items: readonly GroupMovePreviewItem[];
+}
+
+export type CursorPreview = GroupMovePreview;
+
+export interface PointerHover {
+  readonly global: Coordinates;
 }
 
 export interface GroupDragState {

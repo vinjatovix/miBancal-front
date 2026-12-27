@@ -11,7 +11,10 @@ import {
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropPlacementItem,
+  buildLayoutCreateInput
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildSpatialConflictError } from '../../../../fixtures/plantInstances/buildSpatialConflictError';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
@@ -60,13 +63,13 @@ function addNewCrops(
   let ids: readonly string[] = [];
   act(() => {
     ids = result.current.addCrops(
-      Array.from({ length: count }, (_, index) => ({
-        bedId: BED_A,
-        plantId: 'plant-1',
-        commonName: 'Lechuga',
-        vitalRadius: 1,
-        position: { x: index % 100, y: Math.floor(index / 100) }
-      }))
+      Array.from({ length: count }, (_, index) =>
+        buildLayoutCreateInput({
+          bedId: BED_A,
+          plantId: 'plant-1',
+          position: { x: index % 100, y: Math.floor(index / 100) }
+        })
+      )
     );
   });
   return ids;
@@ -86,9 +89,9 @@ function expectSingleInvalidation(
   bedIds: readonly string[]
 ): void {
   expect(invalidateBeds).toHaveBeenCalledTimes(1);
-  expect([...invalidateBeds.mock.calls[0][0]].sort()).toEqual(
-    [...bedIds].sort()
-  );
+  const invalidated = invalidateBeds.mock.calls[0][0];
+  expect(invalidated).toHaveLength(bedIds.length);
+  expect(new Set(invalidated)).toEqual(new Set(bedIds));
 }
 
 async function save(
@@ -128,13 +131,13 @@ describe('useLayoutPlantingDraft save results', () => {
     let ids: readonly string[] = [];
     act(() => {
       ids = result.current.addCrops(
-        [10, 60].map((x) => ({
-          bedId: BED_A,
-          plantId: 'plant-1',
-          commonName: 'Lechuga',
-          vitalRadius: 10,
-          position: { x, y: 10 }
-        }))
+        [10, 60].map((x) =>
+          buildLayoutCreateInput({
+            bedId: BED_A,
+            plantId: 'plant-1',
+            position: { x, y: 10 }
+          })
+        )
       );
     });
 
@@ -314,6 +317,24 @@ describe('useLayoutPlantingDraft save results', () => {
       expect(result.current.pendingCount).toBe(1);
     });
 
+    it('reports a rejected not_germinated reason and keeps the removal pending', async () => {
+      mockedBatchRemove.mockRejectedValueOnce(
+        new ApiError('Validation failed', 400, {
+          'items.0.reason': 'The crop has already germinated'
+        })
+      );
+      const { result, invalidateBeds } = renderDraft();
+      act(() =>
+        result.current.removeCrops(['srv-a'], { reason: 'not_germinated' })
+      );
+
+      expect(await save(result)).toEqual({ kind: 'removalReasonRejected' });
+
+      expectSingleInvalidation(invalidateBeds, [BED_A]);
+      expect(result.current.pendingCount).toBe(1);
+      expect(result.current.effectiveCropsByBed.get(BED_A)).toEqual([]);
+    });
+
     it('sends holeId and seedLotId for crops sown in a hole and omits them for solitary crops', async () => {
       const HOLE_ID = '00000000-0000-4000-8000-000000000001';
       const SEED_LOT_ID = '00000000-0000-4000-8000-000000000002';
@@ -321,40 +342,32 @@ describe('useLayoutPlantingDraft save results', () => {
 
       act(() => {
         result.current.addCrops([
-          {
+          buildLayoutCreateInput({
             bedId: BED_A,
             plantId: 'plant-1',
-            commonName: 'Tomate',
-            vitalRadius: 10,
             position: { x: 10, y: 10 },
             holeId: HOLE_ID,
             seedLotId: SEED_LOT_ID
-          },
-          {
+          }),
+          buildLayoutCreateInput({
             bedId: BED_A,
             plantId: 'plant-1',
-            commonName: 'Tomate',
-            vitalRadius: 10,
             position: { x: 10, y: 11 },
             holeId: HOLE_ID,
             seedLotId: SEED_LOT_ID
-          },
-          {
+          }),
+          buildLayoutCreateInput({
             bedId: BED_A,
             plantId: 'plant-1',
-            commonName: 'Tomate',
-            vitalRadius: 10,
             position: { x: 11, y: 10 },
             holeId: HOLE_ID,
             seedLotId: SEED_LOT_ID
-          },
-          {
+          }),
+          buildLayoutCreateInput({
             bedId: BED_A,
             plantId: 'plant-2',
-            commonName: 'Lechuga',
-            vitalRadius: 15,
             position: { x: 50, y: 50 }
-          }
+          })
         ]);
       });
 

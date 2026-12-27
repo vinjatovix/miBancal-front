@@ -92,6 +92,7 @@ vi.mock(
       typeof import('../../../../src/services/plantInstances.service')
     >()),
     batchPlacePlantInstances: vi.fn().mockResolvedValue({ data: [] }),
+    getAllPlantInstancesByBeds: vi.fn().mockResolvedValue({ data: [] }),
     batchRemovePlantInstances: vi.fn().mockResolvedValue(undefined),
     batchUpdatePlantInstances: vi.fn().mockResolvedValue({ data: [] })
   })
@@ -131,17 +132,6 @@ function tapCanvasAt(
   const pointer = { pointerId: 1, pointerType: 'mouse', clientX, clientY };
   fireEvent.pointerDown(canvas, pointer);
   fireEvent.pointerUp(canvas, pointer);
-}
-
-function hitAreaReach(canvas: HTMLElement): number {
-  const points = (
-    canvas
-      .querySelector('polygon.hole-mark-node__hit')
-      ?.getAttribute('points') ?? ''
-  )
-    .split(' ')
-    .map((pair) => pair.split(',').map(Number));
-  return Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
 }
 
 function seedbedLayout() {
@@ -295,39 +285,6 @@ describe('holeSowing integration', () => {
     await waitFor(() => {
       expect(newMark).toHaveAccessibleName('Golpe de 2 semillas');
     });
-  });
-
-  it('narrows hole hit areas to the mark while sowing and widens them to select', async () => {
-    const user = userEvent.setup();
-    mockedGetLocationLayout.mockResolvedValue({
-      layout: seedbedLayout(),
-      etag: '"1"'
-    });
-    renderWithProviders(<LocationLayoutPage />, {
-      path: PATH,
-      route: '/locations/loc-1/layout?bed=seedbed-1',
-      initialToken: VALID_TEST_TOKEN
-    });
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
-    await user.type(
-      screen.getByPlaceholderText('Busca por nombre o especie'),
-      'Tomate'
-    );
-    await user.click(
-      await screen.findByRole('button', { name: 'Sembrar Tomate' })
-    );
-    const canvas = screen.getByRole('graphics-document', {
-      name: /Plano a escala/
-    });
-    tapCanvasAt(canvas, 20, 20);
-
-    expect(hitAreaReach(canvas)).toBeLessThan(1.6);
-
-    await user.click(
-      screen.getByRole('button', { name: /^Seleccionar y mover/ })
-    );
-
-    expect(hitAreaReach(canvas)).toBeGreaterThan(1.6);
   });
 
   it('does not display Semillas por golpe in a bed that is not a seedbed', async () => {

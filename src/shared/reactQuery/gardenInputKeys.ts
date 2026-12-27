@@ -9,6 +9,7 @@ export const gardenInputKeys = {
     scope !== undefined
       ? ([...gardenInputKeys.all, 'list', request, scope] as const)
       : ([...gardenInputKeys.all, 'list', request] as const),
+  catalog: () => [...gardenInputKeys.all, 'catalog'] as const,
   details: () => [...gardenInputKeys.all, 'detail'] as const,
   detail: (idOrSlug?: string, scope?: GardenInputRoleScope) =>
     scope !== undefined

@@ -22,6 +22,7 @@ import {
   buildPlacedBed
 } from '../../../../fixtures/locations/buildLocationLayout';
 import { buildPlantInstance } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildPlantLayoutInfo } from '../../../../fixtures/plants/buildPlantLayoutInfo';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 import { flushBatchedReads } from '../../../../test-utils/flushBatchedReads';
@@ -559,5 +560,57 @@ describe('useLocationBedCrops with beds placed only in the draft', () => {
     expect(result.current.cropsByBed.get('bed-a')?.[0].commonName).toBe(
       'Name plant-1'
     );
+  });
+});
+
+describe('useLocationBedCrops with crops without a position', () => {
+  it('sends a layout crop without position to the unplaced crops', async () => {
+    const unplaced = omitKeys(layoutCrop('c-unplaced', 'plant-1'), [
+      'position'
+    ]);
+    const { result } = renderBedCrops(
+      [bed('bed-a')],
+      [serverBed('bed-a', [unplaced, layoutCrop('c-placed', 'plant-1')])]
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(cropIds(result.current.unplacedByBed, 'bed-a')).toEqual([
+      'c-unplaced'
+    ]);
+    expect(cropIds(result.current.cropsByBed, 'bed-a')).toEqual(['c-placed']);
+  });
+
+  it('sends an instance without position of a draft-only bed to the unplaced crops', async () => {
+    mockedGetCrops.mockResolvedValue({
+      data: [
+        buildPlantInstance({
+          id: 'c-draft',
+          bedId: 'bed-new',
+          plantId: 'plant-1',
+          position: undefined
+        })
+      ]
+    });
+
+    const { result } = renderBedCrops([bed('bed-new')]);
+
+    await waitFor(() =>
+      expect(cropIds(result.current.unplacedByBed, 'bed-new')).toEqual([
+        'c-draft'
+      ])
+    );
+    expect(cropIds(result.current.cropsByBed, 'bed-new')).toEqual([]);
+  });
+
+  it('gives every bed an entry in both maps', async () => {
+    const { result } = renderBedCrops(
+      [bed('bed-a'), bed('bed-b')],
+      [serverBed('bed-a'), serverBed('bed-b')]
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(cropIds(result.current.cropsByBed, 'bed-b')).toEqual([]);
+    expect(cropIds(result.current.unplacedByBed, 'bed-a')).toEqual([]);
+    expect(cropIds(result.current.unplacedByBed, 'bed-b')).toEqual([]);
   });
 });

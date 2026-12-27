@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../../../i18n/core/t';
 import { tValue } from '../../../../i18n/core/tValue';
 import Badge from '../../../../shared/components/Badge/Badge';
+import { anomalyPath } from '../../../../shared/seo/recordPaths';
 import { useAnomaliesForGardenInput } from '../../hooks/useAnomaliesForGardenInput';
 
 import './gardenInputIndicatedAnomalies.css';
@@ -29,7 +30,7 @@ export function GardenInputIndicatedAnomalies({
         {data.data.map((anomaly) => (
           <Link
             key={anomaly.id}
-            to={`/anomalies/${anomaly.slug}`}
+            to={anomalyPath(anomaly.slug)}
             className="garden-input-indicated-anomalies__chip"
           >
             <span className="garden-input-indicated-anomalies__chip-name">

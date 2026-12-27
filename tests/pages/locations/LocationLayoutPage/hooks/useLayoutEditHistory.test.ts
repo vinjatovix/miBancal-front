@@ -231,4 +231,23 @@ describe('useLayoutEditHistory move-group', () => {
       }
     ]);
   });
+
+  it('stacks the placement of an unplaced crop, undoes and redoes it', () => {
+    const reapply = vi.fn();
+    const onRevert = vi.fn(() => reapply);
+    const { result } = renderHook(() => useLayoutEditHistory({ onRevert }));
+    const placeUnplaced: EditAction = {
+      type: 'place-unplaced',
+      placements: [{ cropId: 'crop-9', position: { x: 4, y: 5 } }]
+    };
+
+    act(() => result.current.push(placeUnplaced));
+    expect(result.current.entries).toEqual([placeUnplaced]);
+
+    act(() => result.current.undo());
+    expect(onRevert).toHaveBeenCalledWith(placeUnplaced);
+
+    act(() => result.current.redo());
+    expect(reapply).toHaveBeenCalledTimes(1);
+  });
 });

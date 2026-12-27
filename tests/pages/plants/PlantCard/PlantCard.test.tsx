@@ -100,7 +100,7 @@ describe('PlantCard', () => {
 
     expect(screen.getByRole('link')).toHaveAttribute(
       'href',
-      `/plants/${defaultPlant.id}`
+      `/plants/${defaultPlant.slug}`
     );
   });
 

@@ -1,3 +1,11 @@
+export const LOCATION_PERMISSIONS = {
+  owner: 'owner',
+  editor: 'editor'
+} as const;
+
+export type LocationPermission =
+  (typeof LOCATION_PERMISSIONS)[keyof typeof LOCATION_PERMISSIONS];
+
 export interface Location {
   readonly id: string;
   readonly name: string;
@@ -9,6 +17,8 @@ export interface Location {
   readonly updatedAt: string;
   readonly updatedBy: string;
   readonly version: number;
+  readonly permission?: LocationPermission;
+  readonly ownerUsername?: string;
 }
 
 export interface CreateLocationRequest {

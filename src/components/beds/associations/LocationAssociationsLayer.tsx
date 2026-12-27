@@ -7,6 +7,7 @@ export default function LocationAssociationsLayer({
   links,
   filterMode = 'all',
   highlightCropId = null,
+  isPointerTransparent = false,
   onSelectLink
 }: LocationAssociationsLayerProps) {
   const filteredLinks = filterAssociationLinks(links, filterMode);
@@ -29,6 +30,7 @@ export default function LocationAssociationsLayer({
           key={link.id}
           link={link}
           onSelect={onSelectLink}
+          isPointerTransparent={isPointerTransparent}
         />
       ))}
     </g>

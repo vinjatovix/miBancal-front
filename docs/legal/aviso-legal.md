@@ -1,6 +1,6 @@
 # Aviso Legal
 
-**Última actualización:** 18 de noviembre de 2026
+**Última actualización:** 21 de diciembre de 2026
 
 mibancal es gratuito y no tiene ninguna actividad económica: no cobra a sus usuarios ni
 muestra publicidad. Aun así, por transparencia, se facilita la siguiente información sobre
@@ -36,7 +36,29 @@ términos legales vigentes en cada momento.
 El código fuente, diseño, marca "mibancal" y los textos propios de la aplicación son
 titularidad del responsable indicado en el punto 1, salvo que se indique lo contrario.
 
-### 4.2 Contenido de terceros (imágenes de plantas)
+### 4.2 Catálogo de plantas, familias, anomalías e insumos
+
+Las fichas de plantas, familias, anomalías e insumos de jardín y las relaciones entre
+especies, así como su selección y organización en una base de datos, se publican bajo la
+licencia [Creative Commons Reconocimiento-NoComercial 4.0 Internacional (CC BY-NC
+4.0)](https://creativecommons.org/licenses/by-nc/4.0/deed.es). La licencia cubre también
+el derecho sui generis sobre la base de datos.
+
+Puedes copiar, redistribuir y adaptar ese contenido siempre que:
+
+- Indiques mibancal como fuente, enlaces a la ficha o a mibancal.app y a la licencia, e
+  indiques si has hecho cambios.
+- No lo uses con fines comerciales. Entrenar modelos de inteligencia artificial con fines
+  comerciales también es un uso comercial.
+
+Los hechos agronómicos en sí no son propiedad de nadie: la licencia cubre su redacción,
+su selección y organización, y la base de datos. La información de terceros citada en
+las fichas conserva la titularidad y la licencia de su fuente. La licencia no autoriza un
+acceso automatizado que perjudique la disponibilidad del servicio, conforme a los
+[Términos de Uso](./terminos-de-uso.md). Para cualquier uso que la licencia no cubra,
+escribe a [hola@mibancal.app](mailto:hola@mibancal.app).
+
+### 4.3 Contenido de terceros (imágenes de plantas)
 
 Las fotografías de plantas mostradas en las fichas de especies proceden de bancos de
 imágenes externos (Wikimedia Commons, iNaturalist, GBIF y fuentes equivalentes) y se

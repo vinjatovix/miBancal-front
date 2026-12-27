@@ -44,8 +44,6 @@ function renderLayer(
         preview={null}
         onSelectCrop={vi.fn()}
         onCropPointerDown={vi.fn()}
-        onCropPointerMove={vi.fn()}
-        onCropPointerUp={vi.fn()}
         {...props}
       />
     </svg>
@@ -453,7 +451,7 @@ describe('LocationPlacementLayer', () => {
     }
   });
 
-  describe('hole hit area while sowing', () => {
+  describe('hole hit area', () => {
     const seedbed: ResolvedBed = {
       ...bed,
       id: 'seedbed-1',
@@ -468,12 +466,11 @@ describe('LocationPlacementLayer', () => {
       position: { x: 20, y: 20 }
     };
 
-    function hitReach(isSowing: boolean): number {
+    function hitReach(): number {
       const { container } = renderLayer({
         beds: [seedbed],
         cropsByBed: new Map([['seedbed-1', [holeCrop]]]),
-        pxPerCm: 1,
-        isSowing
+        pxPerCm: 1
       });
       const points = (
         container
@@ -485,12 +482,8 @@ describe('LocationPlacementLayer', () => {
       return Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
     }
 
-    it('shrinks the hit area to the drawn mark while a plant is being sown', () => {
-      expect(hitReach(true)).toBeLessThan(1.6);
-    });
-
-    it('keeps the 24 px hit area when no plant is being sown', () => {
-      expect(hitReach(false)).toBeGreaterThan(11);
+    it('covers 24 px on the screen', () => {
+      expect(hitReach()).toBeGreaterThan(11);
     });
   });
 });

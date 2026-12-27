@@ -5,6 +5,9 @@ import LayersPopoverButton, {
   type LayersPopoverButtonProps
 } from '../visualizer/LayersPopoverButton';
 import LayoutGlyph from './LayoutGlyph';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 
 import './layoutFloatingToolDock.css';
 
@@ -67,10 +70,12 @@ export default function LayoutFloatingToolDock({
         type="button"
         className="layout-floating-tool-dock__button"
         aria-label={t('bed.layout.reset_view')}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.fitToView)}
         title={t('bed.layout.reset_view')}
         onClick={onFitToScreen}
       >
         <LayoutGlyph name="fit" />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.fitToView} />
       </button>
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />
@@ -79,21 +84,25 @@ export default function LayoutFloatingToolDock({
         type="button"
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.undo')}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.undo)}
         title={t('location.layout.touch.undo')}
         onClick={onUndo}
         disabled={!canUndo}
       >
         <LayoutGlyph name="undo" />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.undo} />
       </button>
       <button
         type="button"
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.redo')}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.redo)}
         title={t('location.layout.touch.redo')}
         onClick={onRedo}
         disabled={!canRedo}
       >
         <LayoutGlyph name="redo" />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.redo} />
       </button>
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />

@@ -23,6 +23,12 @@ import {
   tearDownRemindersPage
 } from './remindersPageHarness';
 
+vi.mock('../../../src/services/cultivationLog.service', () => ({
+  getCultivationLogPage: vi.fn(),
+  getCultivationLogEntry: vi.fn(),
+  recordCultivationLogEntry: vi.fn(),
+  deleteCultivationLogEntry: vi.fn()
+}));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
   getReminder: vi.fn(),
@@ -31,10 +37,19 @@ vi.mock('../../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../../src/services/cropHistory.service', () => ({
+  getCropHistory: vi.fn()
+}));
 vi.mock('../../../src/services/plants.service', () => ({
-  getPlantsByIds: vi.fn()
+  getPlantSummariesByIds: vi.fn(),
+  getPlantsByIds: vi.fn(),
+  searchPlants: vi.fn()
+}));
+vi.mock('../../../src/services/gardenInputs.service', () => ({
+  getGardenInputCatalog: vi.fn()
 }));
 vi.mock('../../../src/services/anomalies.service', () => ({
+  getAnomalyCatalogSummaries: vi.fn(),
   getAnomalySummariesBySlugs: vi.fn()
 }));
 
@@ -43,7 +58,7 @@ afterEach(tearDownRemindersPage);
 
 function groupTitles(): string[] {
   return screen
-    .getAllByRole('heading', { level: 2 })
+    .getAllByRole('heading', { level: 3 })
     .map((heading) => heading.textContent ?? '')
     .filter(
       (title) =>
@@ -62,7 +77,7 @@ describe('RemindersPage', () => {
     renderRemindersPage();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Agenda' })
+      screen.getByRole('heading', { level: 2, name: 'Agenda' })
     ).toBeInTheDocument();
     expect(await screen.findByRole('status')).toHaveTextContent('Cargando');
   });
@@ -122,7 +137,9 @@ describe('RemindersPage', () => {
   it('shows the filtered empty state and clears the filters', async () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
 
-    const { user, probe } = renderRemindersPage('/reminders?type=watering');
+    const { user, probe } = renderRemindersPage(
+      '/journal?tab=agenda&agendaType=watering'
+    );
 
     const empty = await screen.findByText(
       'No hay recordatorios con estos filtros.'
@@ -133,7 +150,7 @@ describe('RemindersPage', () => {
       })
     );
 
-    await waitFor(() => expect(probe.search).toBe(''));
+    await waitFor(() => expect(probe.search).toBe('?tab=agenda'));
     await waitFor(() =>
       expect(pageMocks.getReminderPage).toHaveBeenLastCalledWith({
         status: 'pending',
@@ -167,7 +184,7 @@ describe('RemindersPage', () => {
       buildReminderPage([buildCompletedReminder()])
     );
 
-    renderRemindersPage('/reminders?status=completed');
+    renderRemindersPage('/journal?tab=agenda&agendaStatus=completed');
 
     expect(
       await screen.findByText(/^Completado el 9 dic 2026$/)
@@ -333,7 +350,9 @@ describe('RemindersPage', () => {
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([]));
     pageMocks.createReminder.mockResolvedValue(createdReminder);
 
-    const { user, probe } = renderRemindersPage('/reminders?type=pruning');
+    const { user, probe } = renderRemindersPage(
+      '/journal?tab=agenda&agendaType=pruning'
+    );
 
     await screen.findByText('No hay recordatorios con estos filtros.');
 
@@ -356,7 +375,7 @@ describe('RemindersPage', () => {
     );
 
     expect(await screen.findByText('Recordatorio creado.')).toBeInTheDocument();
-    expect(probe.search).toBe('?type=pruning');
+    expect(probe.search).toBe('?tab=agenda&agendaType=pruning');
     expect(
       screen.getByText('No hay recordatorios con estos filtros.')
     ).toBeInTheDocument();
@@ -411,7 +430,9 @@ describe('RemindersPage', () => {
     );
     pageMocks.updateReminder.mockResolvedValueOnce(pending);
 
-    const { user } = renderRemindersPage('/reminders?status=completed');
+    const { user } = renderRemindersPage(
+      '/journal?tab=agenda&agendaStatus=completed'
+    );
 
     await user.click(
       await screen.findByRole('button', {
@@ -507,7 +528,7 @@ describe('RemindersPage', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Agenda' })
+      screen.getByRole('heading', { level: 2, name: 'Agenda' })
     ).toHaveFocus();
   });
 

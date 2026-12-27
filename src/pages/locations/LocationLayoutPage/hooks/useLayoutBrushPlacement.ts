@@ -1,38 +1,51 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import '../../../../i18n/messages/cropDetails';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import {
+  LAYOUT_MODES,
+  type ResolvedBed
+} from '../../../../components/beds/layout/utils/layoutTypes';
 import {
   findBedAtPoint,
   globalToBedLocal
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
-import {
-  calculateDirectrix,
-  evaluatePermissiveBrushPlacement,
-  generateDoubleRowPositions,
-  generateSingleRowPositions,
-  generateStaggeredTrianglePositions,
-  resolveBrushStepSpacing
-} from '../../../../components/beds/visualizer/utils/brushGeometry';
-import {
-  calculateVitalRadius,
-  type SpatialCrop
-} from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import { calculateDirectrix } from '../../../../components/beds/visualizer/utils/brushGeometry';
+import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
+import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
-import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type {
-  BrushCandidatePosition,
-  BrushPatternType
+import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
+import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
+import {
+  BRUSH_PATTERNS,
+  type BrushCandidatePosition,
+  type BrushPatternType
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { restingState } from './interaction/layoutInteractionReducer';
+import {
+  SOWING_GESTURES,
+  type StrokeGesture
+} from './interaction/gestureTypes';
+import { sowingGestureOf } from './interaction/interactionView';
+import {
+  INTERACTION_EVENTS,
+  type LayoutInteractionState
+} from './interaction/layoutInteractionTypes';
+import {
+  useSharedInteraction,
+  type LayoutInteraction
+} from './interaction/useLayoutInteraction';
+import { announceStrokeResult } from './brushStrokeFeedback';
+import { evaluateStroke, strokeCreations } from './layoutBrushStroke';
 import { resolveActiveBed } from './sowingSurfaces';
-import type { PlacingPlant } from './useLayoutPalettePlacement';
+import { applySeedbedStroke } from './seedbedBrushStroke';
+import type { PlaceHole } from './useLayoutPalettePlacement';
 
 export interface UseLayoutBrushPlacementParams {
   readonly isEnabled: boolean;
@@ -45,72 +58,21 @@ export interface UseLayoutBrushPlacementParams {
   readonly onAnnounceWarning: (message: string) => void;
   readonly onAnnounceError: (message: string) => void;
   readonly addCrops: (inputs: readonly LayoutCreateInput[]) => void;
-  readonly placeHole?: (
-    center: Coordinates,
-    bed: ResolvedBed,
-    plant: PlacingPlant
-  ) => readonly string[] | null;
+  readonly placeHole?: PlaceHole;
+  readonly interaction?: LayoutInteraction;
+  readonly sowingDay: string | null;
 }
 
-function toObstacles(
-  crops: readonly CropPlacementItem[]
-): readonly SpatialCrop[] {
-  return spaceOccupyingCrops(crops).map((crop) => ({
-    id: crop.id,
-    x: crop.position.x,
-    y: crop.position.y,
-    vitalRadius: crop.vitalRadius
-  }));
+function strokeOf(state: LayoutInteractionState): StrokeGesture | null {
+  const gesture = sowingGestureOf(state);
+  return gesture?.kind === SOWING_GESTURES.stroke ? gesture : null;
 }
 
-function evaluateStroke(
-  bed: ResolvedBed,
-  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  rawPositions: readonly Coordinates[],
-  vitalRadius: number
-) {
-  return evaluatePermissiveBrushPlacement({
-    rawPositions,
-    vitalRadius,
-    existingCrops: toObstacles(cropsByBed.get(bed.id) ?? []),
-    bedDimensions: bed,
-    enforcesSpacing: plantingRulesFor(bed.bedType).enforcesSpacing
-  });
-}
-
-function placedMessage(planted: number): string {
-  return planted === 1
-    ? t('bed.placement.brush_result_one')
-    : t('bed.placement.brush_result_all', { planted: String(planted) });
-}
-
-function applySeedbedStroke(
-  positions: readonly Coordinates[],
-  bed: ResolvedBed,
-  plant: PlantListItem,
-  placeHole: (
-    center: Coordinates,
-    bed: ResolvedBed,
-    plant: PlacingPlant
-  ) => readonly string[] | null,
-  onSuccess: (message: string) => void,
-  onWarning: (message: string) => void
-): void {
-  const placing = {
-    plantId: plant.id,
-    commonName: plant.identity.name.primary,
-    vitalRadius: calculateVitalRadius(plant.traits.spacingCm?.min)
-  };
-  let plantedCount = 0;
-  for (const pos of positions) {
-    const placed = placeHole(pos, bed, placing);
-    plantedCount += placed?.length ?? 0;
-  }
-  if (plantedCount === 0) {
-    onWarning(t('bed.placement.brush_result_none'));
-  } else {
-    onSuccess(placedMessage(plantedCount));
-  }
+function resolveStrokeBed(
+  beds: readonly ResolvedBed[],
+  stroke: StrokeGesture | null
+): ResolvedBed | null {
+  return beds.find((bed) => bed.id === stroke?.bedId) ?? null;
 }
 
 export function useLayoutBrushPlacement({
@@ -119,35 +81,33 @@ export function useLayoutBrushPlacement({
   cropsByBed,
   activePlant,
   activeBedId,
-  initialPattern = 'single-row',
+  initialPattern = BRUSH_PATTERNS.singleRow,
   onAnnounceSuccess,
   onAnnounceWarning,
   onAnnounceError,
   addCrops,
-  placeHole
+  placeHole,
+  interaction,
+  sowingDay
 }: UseLayoutBrushPlacementParams) {
-  const [brushPattern, setBrushPattern] =
-    useState<BrushPatternType>(initialPattern);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [strokeBed, setStrokeBed] = useState<ResolvedBed | null>(null);
-  const [startPoint, setStartPoint] = useState<Coordinates | null>(null);
-  const [currentPoint, setCurrentPoint] = useState<Coordinates | null>(null);
+  const { state, getState, dispatch } = useSharedInteraction(
+    interaction,
+    restingState(LAYOUT_MODES.plants, { brushPattern: initialPattern })
+  );
+  const stroke = strokeOf(state);
+  const isDrawing = stroke !== null;
+  const strokeBed = resolveStrokeBed(beds, stroke);
+
+  const setBrushPattern = useCallback(
+    (pattern: BrushPatternType) =>
+      dispatch({ type: INTERACTION_EVENTS.patternChosen, pattern }),
+    [dispatch]
+  );
 
   const cancelStroke = useCallback(() => {
-    setIsDrawing(false);
-    setStrokeBed(null);
-    setStartPoint(null);
-    setCurrentPoint(null);
-  }, []);
-
-  useEffect(() => {
-    if (!isDrawing) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cancelStroke();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDrawing, cancelStroke]);
+    if (!strokeOf(getState())) return;
+    dispatch({ type: INTERACTION_EVENTS.gestureCancelled });
+  }, [getState, dispatch]);
 
   const activeBed = useMemo(
     () => resolveActiveBed(beds, activeBedId),
@@ -157,27 +117,21 @@ export function useLayoutBrushPlacement({
   const effectivePattern: BrushPatternType = plantingRulesFor(
     patternBed?.bedType
   ).allowsBrushPatterns
-    ? brushPattern
-    : 'individual';
+    ? state.brushPattern
+    : BRUSH_PATTERNS.individual;
 
-  const directrix = useMemo(() => {
-    if (!startPoint || !currentPoint) return null;
-    return calculateDirectrix(startPoint, currentPoint);
-  }, [startPoint, currentPoint]);
+  const directrix = useMemo(
+    () => (stroke ? calculateDirectrix(stroke.start, stroke.current) : null),
+    [stroke]
+  );
 
   const rawPositions = useMemo(() => {
     if (!directrix || !activePlant) return [];
-    if (effectivePattern === 'individual') {
-      return [{ x: directrix.end.x, y: directrix.end.y }];
-    }
-    const spacing = resolveBrushStepSpacing(activePlant.traits.spacingCm?.min);
-    if (effectivePattern === 'double-row') {
-      return generateDoubleRowPositions(directrix, spacing);
-    }
-    if (effectivePattern === 'staggered-triangle') {
-      return generateStaggeredTrianglePositions(directrix, spacing);
-    }
-    return generateSingleRowPositions(directrix, spacing);
+    return brushPatternPositions(
+      effectivePattern,
+      directrix,
+      activePlant.traits.spacingCm?.min
+    );
   }, [directrix, activePlant, effectivePattern]);
 
   const candidates = useMemo((): readonly BrushCandidatePosition[] => {
@@ -197,50 +151,67 @@ export function useLayoutBrushPlacement({
         onAnnounceError(t('bed.placement.brush_requires_plant'));
         return;
       }
-      const targetBed = hitBed;
-      const local = globalToBedLocal(targetBed, global);
-      setStrokeBed(targetBed);
-      setStartPoint(local);
-      setCurrentPoint(local);
-      setIsDrawing(true);
+      if (sowingDay === null) {
+        onAnnounceError(t('cropDetails.sowingDay.required'));
+        return;
+      }
+      const local = globalToBedLocal(hitBed, global);
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureStarted,
+        gesture: {
+          kind: SOWING_GESTURES.stroke,
+          bedId: hitBed.id,
+          start: local,
+          current: local
+        },
+        plant: activePlant
+      });
     },
-    [isEnabled, activePlant, activeBedId, beds, onAnnounceError]
+    [
+      isEnabled,
+      activePlant,
+      activeBedId,
+      beds,
+      sowingDay,
+      onAnnounceError,
+      dispatch
+    ]
   );
 
   const handlePointerMove = useCallback(
     (global: Point) => {
-      if (!isDrawing || !strokeBed) return;
-      const local = globalToBedLocal(strokeBed, global);
-      setCurrentPoint(local);
+      const bed = resolveStrokeBed(beds, strokeOf(getState()));
+      if (!bed) return;
+      dispatch({
+        type: INTERACTION_EVENTS.sowingGestureMoved,
+        kind: SOWING_GESTURES.stroke,
+        current: globalToBedLocal(bed, global)
+      });
     },
-    [isDrawing, strokeBed]
+    [beds, getState, dispatch]
   );
 
   const handlePointerUp = useCallback(() => {
-    if (
-      !isDrawing ||
-      !strokeBed ||
-      !startPoint ||
-      !currentPoint ||
-      !activePlant ||
-      !directrix
-    ) {
-      cancelStroke();
+    if (!strokeOf(getState())) return;
+    dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
+    if (!strokeBed || !activePlant) return;
+    if (sowingDay === null) {
+      onAnnounceError(t('cropDetails.sowingDay.required'));
       return;
     }
 
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
 
-    if (strokeBed.bedType === 'seedbed' && placeHole) {
+    if (groupsByHole(strokeBed) && placeHole) {
+      const crops = cropsByBed.get(strokeBed.id) ?? [];
       applySeedbedStroke(
-        rawPositions,
+        rawPositions.filter((position) => !isOnCropMark(position, crops)),
         strokeBed,
         activePlant,
         placeHole,
         onAnnounceSuccess,
         onAnnounceWarning
       );
-      cancelStroke();
       return;
     }
 
@@ -253,45 +224,32 @@ export function useLayoutBrushPlacement({
 
     if (result.accepted.length > 0) {
       addCrops(
-        result.accepted.map((pos) => ({
+        strokeCreations(result.accepted, {
           bedId: strokeBed.id,
-          plantId: activePlant.id,
-          commonName: activePlant.identity.name.primary,
+          plant: activePlant,
           vitalRadius,
-          position: pos
-        }))
-      );
-    }
-
-    if (result.plantedCount === 0) {
-      onAnnounceWarning(t('bed.placement.brush_result_none'));
-    } else if (result.omittedCount > 0) {
-      onAnnounceWarning(
-        t('bed.placement.brush_result_summary', {
-          planted: String(result.plantedCount),
-          total: String(rawPositions.length),
-          omitted: String(result.omittedCount)
+          sownAt: sowingDay
         })
       );
-    } else {
-      onAnnounceSuccess(placedMessage(result.plantedCount));
     }
 
-    cancelStroke();
+    announceStrokeResult(result, rawPositions.length, {
+      onAnnounceSuccess,
+      onAnnounceWarning
+    });
   }, [
-    isDrawing,
+    getState,
+    dispatch,
     strokeBed,
-    startPoint,
-    currentPoint,
     activePlant,
-    directrix,
     cropsByBed,
     rawPositions,
     addCrops,
     placeHole,
+    sowingDay,
     onAnnounceSuccess,
     onAnnounceWarning,
-    cancelStroke
+    onAnnounceError
   ]);
 
   return {

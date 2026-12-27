@@ -23,6 +23,10 @@ import {
 import { expectNoAxeViolations } from '../../test-utils/axe';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
 
+vi.mock('../../../src/services/families.service', () => ({
+  getFamilyList: vi.fn(() => Promise.resolve([]))
+}));
+
 vi.mock('../../../src/services/anomalies.service', () => ({
   getAnomalyCatalogSummaries: vi.fn(),
   getAnomalySummariesBySlugs: vi.fn()

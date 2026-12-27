@@ -72,4 +72,30 @@ describe('AgendaEmptyState', () => {
 
     expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
+
+  it('tells that the chosen bed has no reminders and invites to create one', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn();
+    render(<AgendaEmptyState variant="bed" onCreate={onCreate} />);
+
+    expect(
+      screen.getByText('No hay recordatorios en este bancal.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Usa la agenda para apuntar cuándo regar, abonar o podar.'
+      )
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Nuevo recordatorio' })
+    );
+
+    expect(onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no action for the chosen bed without a handler', () => {
+    render(<AgendaEmptyState variant="bed" />);
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });

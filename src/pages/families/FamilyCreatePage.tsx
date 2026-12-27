@@ -4,6 +4,7 @@ import { useReportedNavigate } from '../../shared/observability/useReportedNavig
 import { t } from '../../i18n/core/t';
 import Button from '../../shared/components/Button/Button';
 import { CancelConfirmModal } from '../../shared/components/Modal/CancelConfirmModal';
+import { familyPath } from '../../shared/seo/recordPaths';
 import { useToast } from '../../shared/toast/useToast';
 import { FamilyFormFields } from './components/FamilyForm/FamilyFormFields';
 import { useFamilyFormState } from './components/FamilyForm/hooks/useFamilyFormState';
@@ -57,7 +58,7 @@ export default function FamilyCreatePage() {
     try {
       const request = formStateToCreateFamilyRequest(values);
       const result = await createMutation.mutateAsync(request);
-      navigate(`/families/${result.family.slug || result.family.id}`);
+      navigate(familyPath(result.family.slug));
     } catch (err: unknown) {
       handleFamilySubmitError(err, { setErrors, showErrorToast });
     }

@@ -1,5 +1,8 @@
 import type { JSX, RefObject } from 'react';
 
+import ShortcutKey from '../../../../components/beds/layout/shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
 import SnapToggle from '../../../../components/beds/layout/SnapToggle';
 import PlantingToolSelector from '../../../../components/beds/visualizer/PlantingToolSelector';
 import type { LayoutMode } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -39,15 +42,17 @@ export interface LocationLayoutTopBarProps {
   readonly addBlockedReasonKey: I18nKey | null;
   readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
+  readonly isTransplantPlacing?: boolean;
+  readonly modesLocked?: boolean;
+  readonly toolsLocked?: boolean;
 }
 
 function resolveSavePlantingLabel(
   isSaving: boolean,
-  hasChanges: boolean,
   pendingCount: number
 ): string {
   if (isSaving) return t('bed.placement.saving');
-  if (!hasChanges) return t('bed.placement.save_changes');
+  if (pendingCount === 0) return t('bed.placement.save_changes');
   return t('bed.placement.save_changes_count', {
     count: String(pendingCount)
   });
@@ -78,19 +83,27 @@ export default function LocationLayoutTopBar({
   addTriggerRef,
   addBlockedReasonKey,
   onSelectAddOption,
-  isMobile = false
+  isMobile = false,
+  isTransplantPlacing = false,
+  modesLocked = false,
+  toolsLocked = false
 }: LocationLayoutTopBarProps): JSX.Element {
+  const isPlantingLocked = isSavingPlacement || isTransplantPlacing;
   return (
     <LayoutTopBar
       leftZone={
-        <LayoutModeSegmentedControl mode={mode} onChange={onModeChange} />
+        <LayoutModeSegmentedControl
+          mode={mode}
+          onChange={onModeChange}
+          disabled={isTransplantPlacing || modesLocked}
+        />
       }
       centerZone={
         isPlanting ? (
           <PlantingToolSelector
             activeMode={toolMode}
             onSelectMode={onSelectToolMode}
-            disabled={isSavingPlacement}
+            disabled={isPlantingLocked || toolsLocked}
           />
         ) : null
       }
@@ -102,7 +115,7 @@ export default function LocationLayoutTopBar({
                 variant="secondary"
                 size="sm"
                 onClick={onDiscardPlanting}
-                disabled={!hasPlantingChanges || isSavingPlacement}
+                disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {t('bed.placement.discard_changes')}
               </Button>
@@ -111,13 +124,14 @@ export default function LocationLayoutTopBar({
                 size="sm"
                 icon="save"
                 onClick={onSavePlanting}
-                disabled={!hasPlantingChanges || isSavingPlacement}
+                aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
+                disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {resolveSavePlantingLabel(
                   isSavingPlacement,
-                  hasPlantingChanges,
                   pendingPlantingCount
                 )}
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
               </Button>
             </div>
           )}
@@ -136,11 +150,13 @@ export default function LocationLayoutTopBar({
                 size="sm"
                 icon="save"
                 onClick={onSavePosition}
+                aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
                 disabled={!hasPositionChanges || isSavingPosition}
               >
                 {isSavingPosition
                   ? t('bed.layout.saving')
                   : t('bed.layout.save')}
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
               </Button>
             </div>
           )}

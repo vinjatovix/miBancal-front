@@ -253,4 +253,84 @@ describe('PlantRelationSearchCombobox', () => {
       })
     ).not.toBeInTheDocument();
   });
+
+  describe('as a form field', () => {
+    function withResults(plants = mockPlants) {
+      mockedUsePlantSearch.mockReturnValue({
+        data: {
+          data: plants,
+          pagination: {
+            page: 1,
+            limit: 5,
+            totalPages: 1,
+            totalItems: plants.length
+          }
+        },
+        isLoading: false
+      } as unknown as ReturnType<typeof usePlantSearch>);
+    }
+
+    it('keeps its own name, ids and plants without the new props', async () => {
+      const [active, retired] = mockPlants;
+      withResults([active, { ...retired, status: 'DELETED' }]);
+      render(
+        <PlantRelationSearchCombobox
+          selectedPlant={null}
+          onSelectPlant={vi.fn()}
+        />
+      );
+
+      const combobox = screen.getByRole('combobox', {
+        name: 'Buscar planta en el catálogo'
+      });
+      await userEvent.type(combobox, 'tom');
+
+      expect(combobox).toHaveAttribute(
+        'aria-controls',
+        'plant-combobox-listbox'
+      );
+      expect(combobox).not.toHaveAttribute('aria-invalid');
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+    });
+
+    it('takes its name from an outer label and links its error', () => {
+      render(
+        <>
+          <label htmlFor="species-search">Especie</label>
+          <PlantRelationSearchCombobox
+            selectedPlant={null}
+            onSelectPlant={vi.fn()}
+            inputId="species-search"
+            isInvalid
+            describedBy="species-error"
+          />
+          <p id="species-error">Elige la especie que cosechaste.</p>
+        </>
+      );
+
+      const combobox = screen.getByRole('combobox', { name: 'Especie' });
+      expect(combobox).toHaveAttribute('aria-invalid', 'true');
+      expect(combobox).toHaveAccessibleDescription(
+        'Elige la especie que cosechaste.'
+      );
+    });
+
+    it('leaves out the plants that are not active', async () => {
+      const [active, retired] = mockPlants;
+      withResults([active, { ...retired, status: 'DELETED' }]);
+      render(
+        <PlantRelationSearchCombobox
+          selectedPlant={null}
+          onSelectPlant={vi.fn()}
+          onlyActive
+        />
+      );
+
+      await userEvent.type(screen.getByRole('combobox'), 'tom');
+
+      expect(screen.getAllByRole('option').map((option) => option.id)).toEqual([
+        `plant-combobox-opt-${active.id}`
+      ]);
+    });
+  });
 });

@@ -4,7 +4,8 @@ import type { PaginationResult } from '../Pagination';
 export type CropGrowthStatus =
   'seeded' | 'planted' | 'growing' | 'harvested' | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
-export type CropEndReason = 'harvested' | 'dead' | 'mistake';
+export type CropEndReason =
+  'harvested' | 'dead' | 'mistake' | 'not_germinated' | 'thinned';
 
 export interface Coordinates {
   readonly x: number;
@@ -36,6 +37,13 @@ export interface BoughtSeedling {
   readonly sownAtEstimated?: true;
 }
 
+interface BoughtSeedlingPlacement {
+  readonly plantedAt: string;
+  readonly sownAtEstimated?: boolean;
+}
+
+export type BoughtSeedlingChange = Partial<BoughtSeedlingPlacement>;
+
 export interface PlantInstanceResponse {
   readonly id: string;
   readonly userId: string;
@@ -47,6 +55,7 @@ export interface PlantInstanceResponse {
   readonly sownAt: string;
   readonly boughtSeedling?: BoughtSeedling;
   readonly transplantedAt?: string;
+  readonly germinatedAt?: string;
   readonly removedAt?: string;
   readonly variety?: string;
   readonly notes?: string;
@@ -54,6 +63,27 @@ export interface PlantInstanceResponse {
   readonly version: number;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly transplants?: readonly TransplantRecord[];
+}
+
+export interface TransplantRecord {
+  readonly transplantedAt: string;
+  readonly fromBedId: string;
+  readonly fromLocationId?: string;
+  readonly toBedId: string;
+  readonly toLocationId?: string;
+}
+
+export interface TransplantPlantInstanceItem {
+  readonly id: string;
+  readonly version: number;
+  readonly bedId: string;
+  readonly position?: Coordinates;
+}
+
+export interface TransplantPlantInstancesRequest {
+  readonly transplantedAt: string;
+  readonly items: readonly TransplantPlantInstanceItem[];
 }
 
 export interface PaginatedPlantInstances {
@@ -71,6 +101,7 @@ export interface BatchPlacePlantInstanceItem {
   readonly notes?: string | null;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly boughtSeedling?: BoughtSeedlingPlacement;
 }
 
 export interface BatchPlacePlantInstancesRequest {
@@ -83,8 +114,11 @@ export interface BatchUpdatePlantInstanceItem {
   readonly version: number;
   readonly position?: Coordinates;
   readonly growthStatus?: CropGrowthStatus;
+  readonly sownAt?: string;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly seedLotId?: string | null;
+  readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
 export interface BatchUpdatePlantInstancesRequest {

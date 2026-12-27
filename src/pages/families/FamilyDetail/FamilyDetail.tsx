@@ -7,6 +7,10 @@ import { Loader } from '../../../shared/components/Loader/Loader';
 import { NotFound } from '../../../shared/components/NotFound/NotFound';
 import { SectionErrorBoundary } from '../../../shared/components/SectionErrorBoundary/SectionErrorBoundary';
 import { getDetailViewState } from '../../../shared/reactQuery/detailViewState';
+import { familyKeys } from '../../../shared/reactQuery/familyKeys';
+import { CanonicalLink } from '../../../shared/seo/CanonicalLink';
+import { familyPath } from '../../../shared/seo/recordPaths';
+import { usePrimaryRecordAddress } from '../../../shared/seo/usePrimaryRecordAddress';
 
 import { useFamily } from '../hooks/useFamily';
 import { useFamilyForEdit } from '../hooks/useFamilyForEdit';
@@ -38,10 +42,18 @@ export default function FamilyDetail() {
   }
 
   const familyQuery = useFamily(id);
-  const familyForEditQuery = useFamilyForEdit(id, isEditing);
-  const plantsQuery = useFamilyPlants(familyQuery.data?.id);
-  const viewState = getDetailViewState(id, familyQuery);
   const family = familyQuery.data;
+  const familyForEditQuery = useFamilyForEdit(family?.id, isEditing);
+  const plantsQuery = useFamilyPlants(family?.id);
+  const viewState = getDetailViewState(id, familyQuery);
+
+  usePrimaryRecordAddress({
+    routeKey: id,
+    primary: family && { key: family.slug, path: familyPath(family.slug) },
+    query: familyQuery,
+    toQueryKey: familyKeys.detail,
+    isEditing
+  });
 
   if (viewState === 'notFound') {
     return (
@@ -54,25 +66,41 @@ export default function FamilyDetail() {
     );
   }
 
+  if (!family) {
+    return viewState === 'error' ? (
+      <ErrorResponse
+        error={familyQuery.error}
+        onRetry={() => void familyQuery.refetch()}
+      />
+    ) : (
+      <Loader labelKey="family.detail.loading" />
+    );
+  }
+
+  const canonicalLink = <CanonicalLink path={familyPath(family.slug)} />;
+
   if (isEditing) {
     if (!familyForEditQuery.data) {
-      return familyForEditQuery.isError ? (
-        <ErrorResponse
-          error={familyForEditQuery.error}
-          onRetry={() => void familyForEditQuery.refetch()}
-        />
-      ) : (
-        <Loader labelKey="common.loading" />
+      return (
+        <>
+          {canonicalLink}
+          {familyForEditQuery.isError ? (
+            <ErrorResponse
+              error={familyForEditQuery.error}
+              onRetry={() => void familyForEditQuery.refetch()}
+            />
+          ) : (
+            <Loader labelKey="common.loading" />
+          )}
+        </>
       );
     }
 
     return (
       <div className="family-detail">
+        {canonicalLink}
         <SectionErrorBoundary section="family.hero">
-          <FamilyHero
-            family={family ?? familyForEditQuery.data.family}
-            isEditing={true}
-          />
+          <FamilyHero family={family} isEditing={true} />
         </SectionErrorBoundary>
         <Suspense fallback={<Loader labelKey="common.loading" />}>
           <FamilyInlineEditForm
@@ -81,11 +109,10 @@ export default function FamilyDetail() {
             etag={familyForEditQuery.data.etag}
             onCancel={() => setIsEditing(false)}
             onSuccess={(updated) => {
-              const nextIdOrSlug = updated.slug || updated.id;
-              if (id !== nextIdOrSlug) {
+              if (updated.slug !== family.slug) {
                 startTransition(() => {
                   setIsEditing(false);
-                  navigate(`/families/${nextIdOrSlug}`, { replace: true });
+                  navigate(familyPath(updated.slug), { replace: true });
                 });
               } else {
                 setIsEditing(false);
@@ -101,34 +128,22 @@ export default function FamilyDetail() {
     );
   }
 
-  if (family) {
-    return (
-      <div className="family-detail">
-        <SectionErrorBoundary section="family.hero">
-          <FamilyHero
-            family={family}
-            onEdit={() => setIsEditing(true)}
-            isEditing={false}
-          />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="family.info">
-          <FamilyInfo family={family} />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary section="family.plants">
-          <FamilyPlants family={family} query={plantsQuery} />
-        </SectionErrorBoundary>
-      </div>
-    );
-  }
-
-  if (viewState === 'error') {
-    return (
-      <ErrorResponse
-        error={familyQuery.error}
-        onRetry={() => void familyQuery.refetch()}
-      />
-    );
-  }
-
-  return <Loader labelKey="family.detail.loading" />;
+  return (
+    <div className="family-detail">
+      {canonicalLink}
+      <SectionErrorBoundary section="family.hero">
+        <FamilyHero
+          family={family}
+          onEdit={() => setIsEditing(true)}
+          isEditing={false}
+        />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="family.info">
+        <FamilyInfo family={family} />
+      </SectionErrorBoundary>
+      <SectionErrorBoundary section="family.plants">
+        <FamilyPlants family={family} query={plantsQuery} />
+      </SectionErrorBoundary>
+    </div>
+  );
 }

@@ -18,6 +18,7 @@ import {
 } from '../../../../src/shared/auth/session';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { ToastProvider } from '../../../../src/shared/toast/ToastContext';
+import { toastStore } from '../../../../src/shared/toast/toastStore';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildUnknownShape } from '../../../fixtures/beds/buildBedShape';
@@ -66,6 +67,7 @@ function renderDrawer() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  toastStore.clearToasts();
   setStoredToken(VALID_TEST_TOKEN);
   mockedGetBedForEdit.mockResolvedValue({ bed: unplacedBed, etag: '"e1"' });
   mockedGetLocationList.mockResolvedValue({
@@ -309,8 +311,13 @@ describe('BedEditDrawer shape conflicts', () => {
       'Hay cultivos que quedarían fuera de la nueva forma. Muévelos o retíralos antes de cambiarla.'
     ],
     [
-      'an overlap with another bed',
+      'an overlap without a declared cause',
       new ApiError('Conflict', 409),
+      'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.'
+    ],
+    [
+      'a declared overlap in the current location',
+      new ApiError('Conflict', 409, { conflictType: 'bedOverlap' }),
       'La nueva forma se solaparía con otro bancal del plano. Ajusta las medidas o mueve el bancal.'
     ]
   ])(
@@ -330,6 +337,56 @@ describe('BedEditDrawer shape conflicts', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(screen.getByLabelText('Forma')).toHaveDisplayValue('Redonda');
       expect(screen.getByLabelText('Diámetro (cm)')).toHaveValue(120);
+      expect(onClose).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('BedEditDrawer relocation conflicts', () => {
+  it.each([
+    [
+      'immovableBedType',
+      'Solo las macetas y los semilleros pueden cambiar de ubicación.'
+    ],
+    [
+      'bedOverlap',
+      'En la nueva ubicación se solaparía con otro bancal. Deja libre su sitio en ese plano o elige otra ubicación.'
+    ],
+    [
+      'structureBoundary',
+      'En la nueva ubicación cruzaría la pared de un invernadero. Deja libre su sitio en ese plano o elige otra ubicación.'
+    ]
+  ])(
+    'explains a %s on the location and keeps the chosen one',
+    async (conflictType, message) => {
+      mockedGetBedForEdit.mockResolvedValue({
+        bed: buildBed({ id: 'bed-1', locationId: 'loc-1' }),
+        etag: '"e1"'
+      });
+      mockedGetLocationList.mockResolvedValue({
+        data: [
+          buildLocation({ id: 'loc-1', name: 'Huerto Norte' }),
+          buildLocation({ id: 'loc-2', name: 'Huerto Sur' })
+        ],
+        pagination: { page: 1, limit: 100, totalPages: 1, totalItems: 2 }
+      });
+      mockedUpdateBed.mockRejectedValue(
+        new ApiError('Server text', 409, { conflictType })
+      );
+      const { user, onClose } = renderDrawer();
+      await screen.findByRole('option', { name: 'Huerto Sur' });
+      const location = screen.getByLabelText(t('bed.form.location_label'));
+
+      await user.selectOptions(location, 'loc-2');
+      await user.click(
+        screen.getByRole('button', { name: t('bed.edit.submit') })
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(location).toBeInvalid();
+      expect(location).toHaveAccessibleDescription(message);
+      expect(location).toHaveValue('loc-2');
+      expect(screen.queryByText('Server text')).not.toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     }
   );

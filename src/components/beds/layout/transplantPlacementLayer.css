@@ -1,0 +1,36 @@
+.transplant-placement-layer {
+  pointer-events: none;
+}
+
+.transplant-placement-layer__focus {
+  fill: none;
+  stroke: var(--color-focus);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.transplant-placement-layer__radius {
+  fill: var(--color-primary-container);
+  fill-opacity: 0.6;
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.transplant-placement-layer__center {
+  fill: var(--color-primary);
+}
+
+.transplant-placement-layer__crop--conflict
+  .transplant-placement-layer__radius {
+  fill: var(--color-error-container);
+  stroke: var(--color-error);
+}
+
+.transplant-placement-layer__failure {
+  fill: none;
+  stroke: var(--color-error);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}

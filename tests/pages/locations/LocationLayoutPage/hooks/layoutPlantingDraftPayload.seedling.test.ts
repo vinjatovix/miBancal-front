@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+
+import type { CorrectedValues } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
+import { buildSavePayload } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload';
+import type { NewCrop } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { buildCropCorrection } from '../../../../fixtures/plantInstances/buildCropCorrection';
+import {
+  buildCropPlacementItem,
+  buildNewCrop
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
+
+const BED_ID = 'bed-1';
+const PLANTED = { plantedAt: '2026-12-04' };
+const ESTIMATED = { ...PLANTED, sownAtEstimated: true } as const;
+
+function createdItem(crop: Partial<NewCrop>) {
+  const payload = buildSavePayload(
+    [buildNewCrop({ bedId: BED_ID, ...crop })],
+    new Map(),
+    new Map(),
+    new Map(),
+    new Map(),
+    new Map()
+  );
+  return payload.creationsByBed.get(BED_ID)?.[0];
+}
+
+function correctedItem(base: CorrectedValues, changes: CorrectedValues) {
+  const payload = buildSavePayload(
+    [],
+    new Map(),
+    new Map(),
+    new Map(),
+    new Map([['crop-1', buildCropCorrection({ base, changes })]]),
+    new Map([
+      ['crop-1', buildCropPlacementItem({ id: 'crop-1', bedId: BED_ID })]
+    ])
+  );
+  return payload.updatesByBed.get(BED_ID)?.[0];
+}
+
+describe('buildSavePayload with bought seedlings', () => {
+  it.each([PLANTED, ESTIMATED])(
+    'creates a seedling without lot nor hole: %o',
+    (boughtSeedling) => {
+      const item = createdItem({
+        boughtSeedling,
+        seedLotId: 'lot-1',
+        holeId: 'hole-1'
+      });
+
+      expect(item).toMatchObject({ boughtSeedling });
+      expect(item).not.toHaveProperty('seedLotId');
+      expect(item).not.toHaveProperty('holeId');
+    }
+  );
+
+  it('creates a sown crop with its lot and hole and without the mark', () => {
+    const item = createdItem({ seedLotId: 'lot-1', holeId: 'hole-1' });
+
+    expect(item).toMatchObject({ seedLotId: 'lot-1', holeId: 'hole-1' });
+    expect(item).not.toHaveProperty('boughtSeedling');
+  });
+
+  it.each<[string, CorrectedValues, CorrectedValues, object]>([
+    [
+      'marks and removes the lot in the same item',
+      { boughtSeedling: null, seedLotId: 'lot-1' },
+      { boughtSeedling: PLANTED, seedLotId: null },
+      { boughtSeedling: PLANTED, seedLotId: null }
+    ],
+    [
+      'marks with an estimated sowing day',
+      { boughtSeedling: null },
+      { boughtSeedling: ESTIMATED },
+      { boughtSeedling: ESTIMATED }
+    ],
+    [
+      'removes the mark without the sowing day',
+      { boughtSeedling: ESTIMATED },
+      { boughtSeedling: null },
+      { boughtSeedling: null }
+    ],
+    [
+      'changes only the day',
+      { boughtSeedling: ESTIMATED },
+      { boughtSeedling: { plantedAt: '2026-12-10', sownAtEstimated: true } },
+      { boughtSeedling: { plantedAt: '2026-12-10' } }
+    ],
+    [
+      'sends true for a day that is now estimated',
+      { boughtSeedling: PLANTED },
+      { boughtSeedling: ESTIMATED },
+      { boughtSeedling: { sownAtEstimated: true } }
+    ],
+    [
+      'sends false for a day that is no longer estimated',
+      { boughtSeedling: ESTIMATED },
+      { boughtSeedling: PLANTED },
+      { boughtSeedling: { sownAtEstimated: false } }
+    ]
+  ])('%s', (_, base, changes, sent) => {
+    expect(correctedItem(base, changes)).toEqual({
+      id: 'crop-1',
+      version: 1,
+      ...sent
+    });
+  });
+});

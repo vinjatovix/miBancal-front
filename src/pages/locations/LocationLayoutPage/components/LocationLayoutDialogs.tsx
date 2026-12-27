@@ -1,9 +1,12 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import BedEditDrawer from '../../../../components/beds/BedEditDrawer/BedEditDrawer';
 import DeleteBedModal from '../../../../components/beds/DeleteBedModal/DeleteBedModal';
 import { CancelConfirmModal } from '../../../../shared/components/Modal/CancelConfirmModal';
-import { UnsavedChangesGuard } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
+import {
+  UnsavedChangesGuard,
+  type BlockedNavigation
+} from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { t } from '../../../../i18n/core/t';
 import { isLocationViewChange } from '../hooks/locationTabNavigation';
 import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
@@ -18,6 +21,7 @@ export interface LocationLayoutDialogsProps {
   readonly discardOpen: boolean;
   readonly hasPendingChanges: boolean;
   readonly pendingPrompt: string;
+  readonly renderLeavePrompt?: (navigation: BlockedNavigation) => ReactNode;
   readonly onDiscardPendingChanges: () => void;
   readonly onCloseEdit: () => void;
   readonly onCloseDelete: () => void;
@@ -37,6 +41,7 @@ export default function LocationLayoutDialogs({
   discardOpen,
   hasPendingChanges,
   pendingPrompt,
+  renderLeavePrompt,
   onDiscardPendingChanges,
   onCloseEdit,
   onCloseDelete,
@@ -80,6 +85,7 @@ export default function LocationLayoutDialogs({
         prompt={pendingPrompt}
         onConfirm={onDiscardPendingChanges}
         shouldBlock={isLocationViewChange}
+        renderPrompt={renderLeavePrompt}
       />
     </>
   );

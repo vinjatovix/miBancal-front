@@ -1,25 +1,34 @@
 import type {
-  CropPlacementItem,
   CropRetirement,
-  PlantingBed
+  PlantingBed,
+  UnplacedCrop
 } from '../../../types/PlantInstance/plantPlacementTypes';
+import { entersAfter, latestEntry } from '../../../shared/utils/cropEntryDay';
+import { isPlacedCrop } from '../../../shared/utils/placedCrop';
+import { groupsByHole } from '../../../shared/utils/sowingHole/holeSelection';
 
 export type CropRetirementReason = CropRetirement['reason'];
 
-export type CropRetirementKind = 'endOfCycle' | 'thinning';
-
 export interface CropRetirementPlan {
-  readonly kind: CropRetirementKind;
-  readonly retirable: readonly CropPlacementItem[];
-  readonly unsaved: readonly CropPlacementItem[];
-  readonly futureEntry: readonly CropPlacementItem[];
+  readonly kind: 'endOfCycle';
+  readonly retirable: readonly UnplacedCrop[];
+  readonly unsaved: readonly UnplacedCrop[];
+  readonly futureEntry: readonly UnplacedCrop[];
   readonly canRetire: boolean;
   readonly minEndDay: string | null;
   readonly maxEndDay: string;
   readonly proposedReason: CropRetirementReason | null;
-  readonly toRemove: readonly CropPlacementItem[];
+  readonly toRemove: readonly UnplacedCrop[];
   readonly keepSelected: ReadonlySet<string>;
 }
+
+export interface SeedThinningPlan {
+  readonly kind: 'thinning';
+  readonly toRemove: readonly [UnplacedCrop];
+  readonly keepSelected: ReadonlySet<string>;
+}
+
+export type CropRemovalPlan = CropRetirementPlan | SeedThinningPlan;
 
 export interface CropRetirementInput {
   readonly reason: CropRetirementReason | null;
@@ -40,23 +49,12 @@ const RETIREMENT_REASONS: readonly CropRetirementReason[] = [
   'dead'
 ];
 
-function isRetirable(crop: CropPlacementItem, today: string): boolean {
+function isRetirable(crop: UnplacedCrop, today: string): boolean {
   return !crop.isNew && crop.enteredAt !== undefined && crop.enteredAt <= today;
 }
 
-function entersAfter(crop: CropPlacementItem, today: string): boolean {
-  return !crop.isNew && crop.enteredAt !== undefined && crop.enteredAt > today;
-}
-
-function latestEntry(crops: readonly CropPlacementItem[]): string | null {
-  return crops.reduce<string | null>((latest, { enteredAt }) => {
-    if (enteredAt === undefined) return latest;
-    return latest === null || enteredAt > latest ? enteredAt : latest;
-  }, null);
-}
-
 function sharedReason(
-  crops: readonly CropPlacementItem[]
+  crops: readonly UnplacedCrop[]
 ): CropRetirementReason | null {
   if (crops.length === 0) return null;
   return (
@@ -67,12 +65,12 @@ function sharedReason(
 }
 
 function collectCropOrHole(
-  crop: CropPlacementItem,
-  allCrops: readonly CropPlacementItem[],
+  crop: UnplacedCrop,
+  allCrops: readonly UnplacedCrop[],
   bedsById: ReadonlyMap<string, PlantingBed>
-): readonly CropPlacementItem[] {
+): readonly UnplacedCrop[] {
   const bed = bedsById.get(crop.bedId);
-  if (bed?.bedType === 'seedbed' && crop.holeId) {
+  if (isPlacedCrop(crop) && groupsByHole(bed) && crop.holeId) {
     return allCrops.filter(
       (c) => c.bedId === crop.bedId && c.holeId === crop.holeId
     );
@@ -81,13 +79,13 @@ function collectCropOrHole(
 }
 
 export function expandHolesInSeedbeds(
-  selected: readonly CropPlacementItem[],
-  allCrops?: readonly CropPlacementItem[],
+  selected: readonly UnplacedCrop[],
+  allCrops?: readonly UnplacedCrop[],
   bedsById?: ReadonlyMap<string, PlantingBed>
-): readonly CropPlacementItem[] {
+): readonly UnplacedCrop[] {
   if (!allCrops || !bedsById) return selected;
 
-  const result: CropPlacementItem[] = [];
+  const result: UnplacedCrop[] = [];
   const visitedIds = new Set<string>();
 
   for (const crop of selected) {
@@ -104,9 +102,9 @@ export function expandHolesInSeedbeds(
 }
 
 export function planCropRetirement(
-  selected: readonly CropPlacementItem[],
+  selected: readonly UnplacedCrop[],
   today: string,
-  allCrops?: readonly CropPlacementItem[],
+  allCrops?: readonly UnplacedCrop[],
   bedsById?: ReadonlyMap<string, PlantingBed>
 ): CropRetirementPlan {
   const effectiveSelected = expandHolesInSeedbeds(selected, allCrops, bedsById);
@@ -131,15 +129,8 @@ export function planCropRetirement(
   };
 }
 
-export function planSeedThinning(
-  seed: CropPlacementItem,
-  today: string
-): CropRetirementPlan {
-  return {
-    ...planCropRetirement([seed], today),
-    kind: 'thinning',
-    proposedReason: 'dead'
-  };
+export function planSeedThinning(seed: UnplacedCrop): SeedThinningPlan {
+  return { kind: 'thinning', toRemove: [seed], keepSelected: new Set() };
 }
 
 function isEndDayInRange(endedAt: string, plan: CropRetirementPlan): boolean {

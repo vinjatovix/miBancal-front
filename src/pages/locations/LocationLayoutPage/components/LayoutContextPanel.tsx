@@ -9,14 +9,20 @@ import {
 } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-
-export type ContextPanelVariant = 'palette' | 'tray' | 'properties' | 'none';
+import '../../../../i18n/messages/cropDetails';
+import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
+import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
+import {
+  CONTEXT_PANEL_VARIANTS,
+  type ContextPanelVariant
+} from './contextPanelVariants';
 
 export interface LayoutContextPanelProps {
   readonly open: boolean;
   readonly variant: ContextPanelVariant;
   readonly onRequestClose?: () => void;
   readonly isMobileSheet?: boolean;
+  readonly closesOnEscape?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -41,9 +47,14 @@ function trapTabWithin(container: HTMLElement, event: KeyboardEvent): void {
 }
 
 function getVariantTitle(variant: ContextPanelVariant): string {
-  if (variant === 'palette') return t('bed.placement.palette_title');
-  if (variant === 'tray') return t('bed.layout.tray_title');
-  if (variant === 'properties') return t('bed.layout.properties_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.palette)
+    return t('bed.placement.palette_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.cropDetails)
+    return t('cropDetails.title');
+  if (variant === CONTEXT_PANEL_VARIANTS.tray)
+    return t('bed.layout.tray_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.properties)
+    return t('bed.layout.properties_title');
   return t('bed.layout.designer_mode_group');
 }
 
@@ -52,9 +63,11 @@ export default function LayoutContextPanel({
   variant,
   onRequestClose,
   isMobileSheet = false,
+  closesOnEscape = true,
   children
 }: LayoutContextPanelProps): JSX.Element | null {
   const sheetRef = useRef<HTMLDialogElement>(null);
+  const isBehindDialogRef = useRef(false);
   const dragStartRef = useRef<number | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -63,11 +76,7 @@ export default function LayoutContextPanel({
     (event: PointerEvent<HTMLDivElement>): void => {
       dragStartRef.current = event.clientY;
       setIsDragging(true);
-      try {
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      } catch {
-        // pointer capture is best-effort
-      }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
     },
     []
   );
@@ -88,10 +97,8 @@ export default function LayoutContextPanel({
       const delta = event.clientY - start;
       dragStartRef.current = null;
       setIsDragging(false);
-      try {
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      } catch {
-        // pointer capture is best-effort
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
       }
       setDragOffset(0);
       if (delta > 96) onRequestClose?.();
@@ -102,8 +109,12 @@ export default function LayoutContextPanel({
   useEffect(() => {
     if (!open) return;
 
+    const handleCapture = (): void => {
+      isBehindDialogRef.current = isModalDialogOpen(sheetRef.current);
+    };
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (isMobileSheet && closesOnEscape && event.key === 'Escape') {
+        if (isBehindDialogRef.current) return;
         event.stopPropagation();
         onRequestClose?.();
         return;
@@ -113,11 +124,21 @@ export default function LayoutContextPanel({
       }
     };
 
+    window.addEventListener('keydown', handleCapture, { capture: true });
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onRequestClose]);
+    return () => {
+      window.removeEventListener('keydown', handleCapture, { capture: true });
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, isMobileSheet, closesOnEscape, onRequestClose]);
 
-  if (!open || variant === 'none') {
+  useEscapeLayer(open && !isMobileSheet, () => {
+    if (!closesOnEscape || isModalDialogOpen()) return false;
+    onRequestClose?.();
+    return true;
+  });
+
+  if (!open || variant === CONTEXT_PANEL_VARIANTS.none) {
     return null;
   }
 

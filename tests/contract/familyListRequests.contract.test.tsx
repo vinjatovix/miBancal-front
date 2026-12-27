@@ -12,8 +12,9 @@ import {
   validateRequest,
   validateSchema
 } from './openApiContract';
+import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 
-const EXPECTED_URL = `${API_URL}/api/v1/families?pagination[page]=1&pagination[limit]=100&sort[name]=asc&fields[families]=name,scientificName`;
+const EXPECTED_URL = `${API_URL}/api/v1/families?pagination[page]=1&pagination[limit]=100&sort[name]=asc&fields[families]=slug,name,scientificName`;
 const [firstFamily] = listFamilyItemsResponse.data;
 
 async function requestFor(
@@ -27,9 +28,7 @@ async function requestFor(
   return lastRequest(fetchMock).url;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+afterEach(unmountAndRestoreGlobals);
 
 describe('family list request conforms to contract', () => {
   it.each([

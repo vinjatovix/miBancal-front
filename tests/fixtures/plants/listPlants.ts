@@ -5,6 +5,7 @@ export const listPlantsResponse: PaginatedResponse<Plant> = {
   data: [
     {
       id: '678efda2-ac3d-4623-81cd-fc1d0ab80315',
+      slug: 'petroselinum-crispum',
       identity: {
         name: {
           primary: 'perejil',
@@ -59,7 +60,7 @@ export const listPlantsResponse: PaginatedResponse<Plant> = {
         flowering: {
           months: [4, 5, 6, 7, 8, 9],
           pollination: {
-            type: 'insect',
+            types: ['insect'],
             agents: ['abejas', 'otros insectos polinizadores']
           }
         },
@@ -170,6 +171,7 @@ export const listPlantsResponse: PaginatedResponse<Plant> = {
     },
     {
       id: 'ba109916-f032-45d0-8781-34f8482e53ac',
+      slug: 'equisetum-arvense',
       identity: {
         name: {
           primary: 'cola de caballo',
@@ -223,7 +225,7 @@ export const listPlantsResponse: PaginatedResponse<Plant> = {
         flowering: {
           months: [3, 4],
           pollination: {
-            type: 'self',
+            types: ['self'],
             agents: []
           }
         },

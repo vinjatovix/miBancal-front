@@ -1,0 +1,67 @@
+import { useMemo } from 'react';
+
+import type { LocationLayoutResponse } from '../../../../../types/Location/LocationLayout';
+import type { LayoutEditor } from '../useLayoutEditor';
+import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
+import type { LocationBedCropsResult } from '../useLocationBedCrops';
+import { useInteractionCancel } from './useInteractionCancel';
+import { useLostElements } from './useLostElements';
+import { useUnplacedMarks } from './useUnplacedMarks';
+
+export interface InteractionGuards {
+  readonly isSaving: boolean;
+  readonly cancelGesture: () => void;
+  readonly cancelPendingPresses: () => void;
+}
+
+interface Identified {
+  readonly id: string;
+}
+
+function idsOf(items: Iterable<Identified>): ReadonlySet<string> {
+  return new Set([...items].map((item) => item.id));
+}
+
+function cropIdsOf(
+  ...groups: readonly ReadonlyMap<string, readonly Identified[]>[]
+): ReadonlySet<string> {
+  return idsOf(groups.flatMap((byBed) => [...byBed.values()].flat()));
+}
+
+export function useInteractionGuards(
+  layout: LocationLayoutResponse,
+  editor: LayoutEditor,
+  { cropsByBed, unplacedByBed, isLoading }: LocationBedCropsResult,
+  placement: ReturnType<typeof useLayoutPlantPlacement>,
+  onBedLost: (bedId: string) => void
+): InteractionGuards {
+  const { interaction, effectiveUnplacedByBed } = placement;
+  const { cancelBedPress, endBedDrag, greenhouse } = editor;
+
+  const present = useMemo(
+    () => ({
+      bedIds: idsOf([...layout.placedBeds, ...layout.unplacedBeds]),
+      greenhouseIds: idsOf(layout.greenhouses),
+      cropIds: cropIdsOf(cropsByBed, unplacedByBed)
+    }),
+    [layout, cropsByBed, unplacedByBed]
+  );
+
+  const isSaving = editor.saving || placement.isSaving;
+  const isSettled = !isSaving && !isLoading;
+  useLostElements({ interaction, isSettled, present, onBedLost });
+  useUnplacedMarks({
+    interaction,
+    isSettled,
+    unplacedByBed: effectiveUnplacedByBed
+  });
+
+  const cancelGesture = useInteractionCancel({
+    interaction,
+    cancelPendingPresses: cancelBedPress,
+    endBedDrag,
+    endGreenhouseDrag: greenhouse.endDrag
+  });
+
+  return { isSaving, cancelGesture, cancelPendingPresses: cancelBedPress };
+}

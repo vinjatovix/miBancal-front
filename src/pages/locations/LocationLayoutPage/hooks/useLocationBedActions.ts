@@ -56,11 +56,17 @@ export function useLocationBedActions({
     }
   }, [onDeselectBed, searchParams, setSearchParams]);
 
-  const handleBedCreated = useCallback(
-    (newBedId: string) => {
+  const refreshLayout = useCallback(
+    () =>
       void queryClient.invalidateQueries({
         queryKey: locationKeys.layout(locationId)
-      });
+      }),
+    [locationId, queryClient]
+  );
+
+  const handleBedCreated = useCallback(
+    (newBedId: string) => {
+      refreshLayout();
       setSearchParams(
         (prev) => {
           prev.set('bed', newBedId);
@@ -69,7 +75,7 @@ export function useLocationBedActions({
         { replace: true }
       );
     },
-    [locationId, queryClient, setSearchParams]
+    [refreshLayout, setSearchParams]
   );
 
   const handleConfirmDelete = useCallback(async () => {
@@ -100,6 +106,7 @@ export function useLocationBedActions({
   ]);
 
   return {
+    refreshLayout,
     isEditOpen,
     setIsEditOpen,
     isDeleteOpen,

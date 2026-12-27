@@ -3,7 +3,19 @@ import type { JSX } from 'react';
 import LayoutGlyph, { type LayoutGlyphName } from '../layout/LayoutGlyph';
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
-import type { PlantingToolMode } from '../../../types/PlantInstance/brushSelectionTypes';
+import {
+  PLANTING_TOOLS,
+  type PlantingToolMode
+} from '../../../types/PlantInstance/brushSelectionTypes';
+import ShortcutKey from '../layout/shortcuts/ShortcutKey';
+import {
+  ariaKeyShortcuts,
+  shortcutLabel
+} from '../layout/shortcuts/shortcutMatching';
+import {
+  LAYOUT_SHORTCUT_IDS,
+  type LayoutShortcutId
+} from '../layout/shortcuts/shortcutVocabulary';
 
 import './plantingToolSelector.css';
 
@@ -18,23 +30,23 @@ interface ToolOption {
   readonly glyph: LayoutGlyphName;
   readonly labelKey: I18nKey;
   readonly fullLabelKey: I18nKey;
-  readonly shortcutKey: I18nKey;
+  readonly shortcut: LayoutShortcutId;
 }
 
 const TOOLS: readonly ToolOption[] = [
   {
-    key: 'select',
+    key: PLANTING_TOOLS.select,
     glyph: 'cursor',
     labelKey: 'bed.placement.tool_select_short',
     fullLabelKey: 'bed.placement.tool_select',
-    shortcutKey: 'bed.layout.key_v'
+    shortcut: LAYOUT_SHORTCUT_IDS.selectTool
   },
   {
-    key: 'brush',
+    key: PLANTING_TOOLS.brush,
     glyph: 'brush',
     labelKey: 'bed.placement.tool_brush_short',
     fullLabelKey: 'bed.placement.tool_brush',
-    shortcutKey: 'bed.layout.key_b'
+    shortcut: LAYOUT_SHORTCUT_IDS.brushTool
   }
 ];
 
@@ -51,7 +63,7 @@ export default function PlantingToolSelector({
     >
       {TOOLS.map((tool) => {
         const isActive = activeMode === tool.key;
-        const name = `${t(tool.fullLabelKey)} (${t(tool.shortcutKey)})`;
+        const name = `${t(tool.fullLabelKey)} (${shortcutLabel(tool.shortcut)})`;
         return (
           <button
             key={tool.key}
@@ -61,6 +73,7 @@ export default function PlantingToolSelector({
             }`}
             aria-pressed={isActive}
             aria-label={name}
+            aria-keyshortcuts={ariaKeyShortcuts(tool.shortcut)}
             title={name}
             disabled={disabled}
             onClick={() => onSelectMode(tool.key)}
@@ -69,6 +82,7 @@ export default function PlantingToolSelector({
             <span className="planting-tool-selector__label">
               {t(tool.labelKey)}
             </span>
+            <ShortcutKey id={tool.shortcut} />
           </button>
         );
       })}

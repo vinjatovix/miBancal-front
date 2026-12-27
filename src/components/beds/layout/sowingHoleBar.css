@@ -6,8 +6,10 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-decor);
   border-radius: var(--radius-md);
-  box-shadow: var(--elevation-sm);
+  box-shadow: var(--elevation-1);
   flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .sowing-hole-bar__field {
@@ -37,12 +39,12 @@
 }
 
 .sowing-hole-bar__input[aria-invalid='true'] {
-  border-color: var(--color-danger);
+  border-color: var(--color-error-border);
 }
 
 .sowing-hole-bar__error {
   font-size: 0.8125rem;
-  color: var(--color-danger);
+  color: var(--color-error-text);
   font-weight: 500;
 }
 
@@ -56,7 +58,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.8125rem;
-  color: var(--color-danger);
+  color: var(--color-error-text);
 }
 
 .sowing-hole-bar--column {
@@ -66,15 +68,15 @@
   gap: var(--space-sm);
   width: 100%;
   min-inline-size: 0;
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  box-sizing: border-box;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.sowing-hole-bar__heading {
-  margin: 0;
-  font: var(--type-headline-sm);
-  color: var(--color-fg);
+.sowing-hole-bar > .app-text-field {
+  flex: 1 1 10rem;
 }
 
 .sowing-hole-bar--column .sowing-hole-bar__field {

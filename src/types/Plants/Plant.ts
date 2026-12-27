@@ -16,7 +16,7 @@ export type PlantImage = {
 
 export interface Plant {
   id: string;
-  slug?: string;
+  slug: string;
   version?: number;
   likesCount: number;
 

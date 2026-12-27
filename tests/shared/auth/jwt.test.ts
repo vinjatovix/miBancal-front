@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isTokenExpired, parseJwtPayload } from '../../../src/shared/auth/jwt';
-import { createTestJwt } from '../../fixtures/auth/authFixtures';
+import { createTestJwt, SESSION_ID } from '../../fixtures/auth/authFixtures';
 
 describe('parseJwtPayload', () => {
   it('extracts payload from a valid JWT', () => {
@@ -20,6 +20,19 @@ describe('parseJwtPayload', () => {
       iat: 1700000000,
       exp: 2500000000
     });
+  });
+
+  it('keeps the id of the stored session', () => {
+    const payload = parseJwtPayload(createTestJwt({ sid: SESSION_ID }));
+
+    expect(payload?.sid).toBe(SESSION_ID);
+  });
+
+  it('accepts a token issued before sessions had an id', () => {
+    const payload = parseJwtPayload(createTestJwt());
+
+    expect(payload).not.toBeNull();
+    expect(payload).not.toHaveProperty('sid');
   });
 
   it('handles UTF-8 characters correctly', () => {
@@ -57,6 +70,7 @@ describe('parseJwtPayload', () => {
     ['missing username', { username: undefined }],
     ['missing roles', { roles: undefined }],
     ['invalid roles type', { roles: 'admin' }],
+    ['invalid session id type', { sid: 7 }],
     ['missing iat', { iat: undefined }],
     ['missing exp', { exp: undefined }],
     ['non-numeric exp', { exp: '1700007200' }]

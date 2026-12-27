@@ -6,6 +6,7 @@ import './cropAssociationLine.css';
 export interface CropAssociationLineProps {
   readonly link: ActiveAssociationLink;
   readonly onSelect?: (link: ActiveAssociationLink) => void;
+  readonly isPointerTransparent?: boolean;
 }
 
 function resolveLinkLabelKey(link: ActiveAssociationLink) {
@@ -20,7 +21,8 @@ function resolveLinkLabelKey(link: ActiveAssociationLink) {
 
 export default function CropAssociationLine({
   link,
-  onSelect
+  onSelect,
+  isPointerTransparent = false
 }: CropAssociationLineProps) {
   const accessibleLabel = t(resolveLinkLabelKey(link), {
     plantA: link.cropA.commonName,
@@ -46,13 +48,12 @@ export default function CropAssociationLine({
   };
 
   const isDetrimental = link.visualPolarity === 'detrimental';
+  const groupPointerProps = isPointerTransparent
+    ? { pointerEvents: 'none' }
+    : { onPointerDown: handlePointerDown, onClick: handleClick };
 
   return (
-    <g
-      className="crop-association-line"
-      onPointerDown={handlePointerDown}
-      onClick={handleClick}
-    >
+    <g className="crop-association-line" {...groupPointerProps}>
       <line
         x1={link.cropA.x}
         y1={link.cropA.y}
@@ -69,11 +70,11 @@ export default function CropAssociationLine({
         strokeWidth="24"
         stroke="transparent"
         className="crop-association-line__hit-target"
-        pointerEvents="stroke"
+        pointerEvents={isPointerTransparent ? 'none' : 'stroke'}
         role="button"
         tabIndex={0}
         aria-label={accessibleLabel}
-        onPointerDown={handlePointerDown}
+        onPointerDown={isPointerTransparent ? undefined : handlePointerDown}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
       />

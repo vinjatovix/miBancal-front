@@ -130,4 +130,18 @@ describe('plantKeys', () => {
       ]);
     }
   );
+
+  it('builds a key for plant summaries apart from the layout data', () => {
+    const ids = ['p1', 'p2'];
+
+    expect(plantKeys.summariesByIds(ids, 'public')).toEqual([
+      'plants',
+      'summariesByIds',
+      ids,
+      'public'
+    ]);
+    expect(plantKeys.summariesByIds(ids, 'public')).not.toEqual(
+      plantKeys.byIds(ids, 'public')
+    );
+  });
 });

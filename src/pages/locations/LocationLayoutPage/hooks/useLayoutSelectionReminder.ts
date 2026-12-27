@@ -2,14 +2,14 @@ import { useCallback, useMemo, useState } from 'react';
 
 import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
-import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
+import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
   planSelectionReminder,
   type SelectionReminderPlan
 } from './selectionReminderPlan';
 
 export interface UseLayoutSelectionReminderParams {
-  readonly selectedCrops: readonly CropPlacementItem[];
+  readonly selectedCrops: readonly UnplacedCrop[];
   readonly beds: readonly ResolvedBed[];
 }
 

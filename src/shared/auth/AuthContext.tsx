@@ -3,7 +3,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode
 } from 'react';
@@ -11,37 +10,40 @@ import { QueryClientContext, type QueryClient } from '@tanstack/react-query';
 
 import { t } from '../../i18n/core/t';
 import * as authService from '../../services/auth.service';
-import type {
-  ActivateAccountData,
-  AuthenticateWithGithubData,
-  AuthenticateWithGoogleData,
-  AuthSession,
-  ForgotPasswordData,
-  LoginCredentials,
-  RegisterData,
-  ResetPasswordData,
-  UpdatePasswordData
+import {
+  USER_ROLES,
+  type ActivateAccountData,
+  type AuthenticateWithGithubData,
+  type AuthenticateWithGoogleData,
+  type ForgotPasswordData,
+  type LoginCredentials,
+  type RegisterData,
+  type ResetPasswordData,
+  type UpdatePasswordData
 } from '../../types/auth';
-import { ApiError } from '../errors/ApiError';
+import { TOAST_VARIANTS } from '../toast/toastStore';
 import { toastActions } from '../toast/useToast';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import { hasCatalogEditorRole } from './roleUtils';
 import {
   buildSessionFromToken,
   clearStoredToken,
-  getInitialSession,
+  isOtherSessionStored,
+  isSameSession,
+  SESSION_ENDINGS,
   setStoredToken,
   subscribeToSessionPurge,
-  TOKEN_REFRESH_MARGIN_MS
+  type SessionEnding
 } from './session';
 import {
   broadcastSessionLogin,
   broadcastSessionLogout,
-  broadcastSessionRefresh,
+  SESSION_SYNC_MESSAGES,
   subscribeToSessionSync
 } from './sessionSync';
-
-const MAX_TIMEOUT_DELAY_MS = 2_147_483_647;
+import { useCurrentSession } from './useCurrentSession';
+import { useLogout } from './useLogout';
+import { useSessionRenewal } from './useSessionRenewal';
 
 interface AuthProviderProps {
   readonly children: ReactNode;
@@ -54,21 +56,32 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const contextClient = useContext(QueryClientContext);
   const queryClient = explicitClient ?? contextClient;
-  const [session, setSession] = useState<AuthSession | null>(getInitialSession);
+  const { session, sessionRef, openSession, closeSession } =
+    useCurrentSession();
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const sessionRef = useRef(session);
 
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
-
-  const logout = useCallback(() => {
-    clearStoredToken();
-    broadcastSessionLogout();
+  const resetQueries = useCallback(() => {
     void queryClient?.cancelQueries();
     queryClient?.clear();
-    setSession(null);
   }, [queryClient]);
+
+  const endSession = useCallback(
+    (ending: SessionEnding) => {
+      if (sessionRef.current === null) return;
+      clearStoredToken();
+      broadcastSessionLogout();
+      resetQueries();
+      closeSession(ending);
+    },
+    [closeSession, resetQueries, sessionRef]
+  );
+
+  const { logout, clearSession, isLoggingOut, isLoggingOutRef } =
+    useLogout(endSession);
+
+  const rejectSession = useCallback(() => {
+    if (!isLoggingOutRef.current) endSession(SESSION_ENDINGS.rejected);
+  }, [endSession, isLoggingOutRef]);
 
   const commitSession = useCallback(
     (token: string) => {
@@ -76,15 +89,14 @@ export function AuthProvider({
       if (!nextSession) {
         clearStoredToken();
         broadcastSessionLogout();
-        throw new Error('Token de sesión no válido');
+        throw new Error('Invalid session token');
       }
       setStoredToken(token);
       broadcastSessionLogin(token);
-      void queryClient?.cancelQueries();
-      queryClient?.clear();
-      setSession(nextSession);
+      resetQueries();
+      openSession(nextSession);
     },
-    [queryClient]
+    [openSession, resetQueries]
   );
 
   const withLoading = useCallback(
@@ -153,84 +165,54 @@ export function AuthProvider({
     [withLoading]
   );
 
-  useEffect(() => {
-    return subscribeToSessionPurge(() => {
-      clearStoredToken();
-      broadcastSessionLogout();
-      void queryClient?.cancelQueries();
-      queryClient?.clear();
-      setSession(null);
-    });
-  }, [queryClient]);
+  useEffect(() => subscribeToSessionPurge(rejectSession), [rejectSession]);
 
   useEffect(() => {
     return subscribeToSessionSync((message) => {
-      if (message.type === 'SESSION_LOGOUT') {
-        clearStoredToken();
-        void queryClient?.cancelQueries();
-        queryClient?.clear();
-        if (sessionRef.current !== null) {
+      if (message.type === SESSION_SYNC_MESSAGES.logout) {
+        if (isLoggingOutRef.current) return;
+        const closedToken = sessionRef.current?.token ?? null;
+        if (!isOtherSessionStored(closedToken)) clearStoredToken();
+        resetQueries();
+        if (closedToken !== null) {
           toastActions.showToast({
             message: t('auth.session_closed_in_other_tab'),
-            variant: 'warning'
+            variant: TOAST_VARIANTS.warning
           });
         }
-        setSession(null);
+        closeSession(SESSION_ENDINGS.closedInOtherTab);
+        return;
+      }
+      const currentToken = sessionRef.current?.token;
+      if (
+        message.type === SESSION_SYNC_MESSAGES.refresh &&
+        !(currentToken && isSameSession(currentToken, message.token))
+      ) {
         return;
       }
       const nextSession = buildSessionFromToken(message.token);
       if (nextSession) {
         setStoredToken(message.token);
-        if (message.type === 'SESSION_LOGIN') {
-          void queryClient?.cancelQueries();
-          queryClient?.clear();
-        }
-        setSession(nextSession);
+        if (message.type === SESSION_SYNC_MESSAGES.login) resetQueries();
+        openSession(nextSession);
       } else {
         clearStoredToken();
-        setSession(null);
+        closeSession(SESSION_ENDINGS.closed);
       }
     });
-  }, [queryClient]);
+  }, [closeSession, isLoggingOutRef, openSession, resetQueries, sessionRef]);
 
-  useEffect(() => {
-    if (!session) return;
-
-    const refreshTimestamp = session.expiresAt * 1000 - TOKEN_REFRESH_MARGIN_MS;
-    const rawDelay = refreshTimestamp - Date.now();
-    const delay = Math.min(Math.max(0, rawDelay), MAX_TIMEOUT_DELAY_MS);
-
-    const timer = setTimeout(async () => {
-      try {
-        const response = await authService.refreshToken();
-        const nextSession = buildSessionFromToken(response.token);
-        if (nextSession) {
-          setStoredToken(response.token);
-          broadcastSessionRefresh(response.token);
-          setSession(nextSession);
-        } else {
-          logout();
-        }
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          logout();
-        }
-      }
-    }, delay);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [session, logout]);
+  useSessionRenewal(session, openSession, rejectSession);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
       user: session?.user ?? null,
       isAuthenticated: session !== null,
-      isAdmin: session?.user.roles.includes('admin') ?? false,
+      isAdmin: session?.user.roles.includes(USER_ROLES.admin) ?? false,
       isEditor: hasCatalogEditorRole(session?.user ?? null),
       isLoading,
+      isLoggingOut,
       login,
       register,
       activate,
@@ -239,11 +221,13 @@ export function AuthProvider({
       forgotPassword,
       resetPassword,
       updatePassword,
-      logout
+      logout,
+      clearSession
     }),
     [
       session,
       isLoading,
+      isLoggingOut,
       login,
       register,
       activate,
@@ -252,7 +236,8 @@ export function AuthProvider({
       forgotPassword,
       resetPassword,
       updatePassword,
-      logout
+      logout,
+      clearSession
     ]
   );
 

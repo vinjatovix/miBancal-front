@@ -59,12 +59,12 @@ describe('AgendaDayGroup', () => {
       },
       'sábado, 12 de diciembre'
     ]
-  ])('titles the group with a level 2 heading', (group, title) => {
+  ])('titles the group with a level 3 heading', (group, title) => {
     renderGroup(group);
 
-    const heading = screen.getByRole('heading', { level: 2 });
+    const heading = screen.getByRole('heading', { level: 3 });
     expect(heading).toHaveTextContent(title);
-    expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: title })).toBeInTheDocument();
   });
 
   it('lists one item per reminder', () => {

@@ -15,7 +15,8 @@ const future = buildCropPlacementItem({
   enteredAt: '2026-12-20'
 });
 const HARVESTED = { reason: 'harvested', endedAt: '2026-12-06' } as const;
-const DEAD = { reason: 'dead', endedAt: '2026-12-06' } as const;
+const THINNED = { reason: 'thinned' } as const;
+const NOT_GERMINATED = { reason: 'not_germinated' } as const;
 
 function setup(initialCrops: readonly CropPlacementItem[]) {
   const removeCrops = vi.fn();
@@ -57,8 +58,10 @@ describe('useLayoutCropRetirement', () => {
     act(() => result.current.open());
 
     expect(result.current.isOpen).toBe(true);
-    expect(result.current.plan.maxEndDay).toBe('2026-12-06');
-    expect(result.current.plan.minEndDay).toBe('2026-03-01');
+    expect(result.current.plan).toMatchObject({
+      maxEndDay: '2026-12-06',
+      minEndDay: '2026-03-01'
+    });
   });
 
   it('keeps the plan of the opening day while the dialog stays open', () => {
@@ -68,8 +71,10 @@ describe('useLayoutCropRetirement', () => {
     vi.setSystemTime(new Date(2026, 11, 7, 0, 5));
     rerender({ selectedCrops: [saved, unsaved] });
 
-    expect(result.current.plan.maxEndDay).toBe('2026-12-06');
-    expect(result.current.plan.unsaved).toEqual([]);
+    expect(result.current.plan).toMatchObject({
+      maxEndDay: '2026-12-06',
+      unsaved: []
+    });
   });
 
   it('retires the plan crops in one call and keeps the future entries selected', () => {
@@ -186,7 +191,7 @@ describe('useLayoutCropRetirement', () => {
     expect(removeCrops).toHaveBeenCalledWith(['c1'], HARVESTED);
   });
 
-  it('openThinning removes only the given seed as dead and keeps the provided keep set selected', () => {
+  it('openThinning removes only the given seed as thinned and keeps the provided keep set selected', () => {
     const cropToRetire = buildCropPlacementItem({
       id: 'r1',
       enteredAt: '2026-03-01'
@@ -207,10 +212,9 @@ describe('useLayoutCropRetirement', () => {
 
     act(() => result.current.openThinning(cropToRetire, new Set(['k1'])));
     expect(result.current.plan.kind).toBe('thinning');
-    expect(result.current.plan.proposedReason).toBe('dead');
-    act(() => result.current.confirm(DEAD));
+    act(() => result.current.confirm(THINNED));
 
-    expect(removeCrops).toHaveBeenCalledWith(['r1'], DEAD);
+    expect(removeCrops).toHaveBeenCalledWith(['r1'], THINNED);
     expect(selectCropIds).toHaveBeenCalledWith(new Set(['k1']));
   });
 
@@ -244,8 +248,8 @@ describe('useLayoutCropRetirement', () => {
 
     act(() => result.current.openThinning(first, new Set(['s2'])));
     expect(result.current.plan.toRemove).toEqual([first]);
-    act(() => result.current.confirm(DEAD));
+    act(() => result.current.confirm(NOT_GERMINATED));
 
-    expect(removeCrops).toHaveBeenCalledExactlyOnceWith(['s1'], DEAD);
+    expect(removeCrops).toHaveBeenCalledExactlyOnceWith(['s1'], NOT_GERMINATED);
   });
 });

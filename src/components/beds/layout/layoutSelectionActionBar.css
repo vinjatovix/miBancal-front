@@ -1,9 +1,7 @@
 .layout-selection-action-bar {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-sm);
-  min-height: 2.5rem;
+  flex-direction: column;
+  gap: var(--space-2xs);
   padding: var(--space-xs) var(--space-sm);
   background-color: var(--color-bg-sunken);
   border: 1px solid var(--color-border-decor);
@@ -18,10 +16,22 @@
   color: var(--color-fg);
 }
 
+.layout-selection-action-bar__details {
+  min-height: var(--target-min);
+}
+
 .layout-selection-action-bar__hint {
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--color-fg-muted);
+}
+
+.layout-selection-action-bar__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  min-height: 2rem;
 }
 
 .layout-selection-action-bar__actions {
@@ -29,7 +39,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2xs);
-  margin-inline-start: auto;
+  min-height: 2rem;
 }
 
 .layout-selection-action-bar__button {
@@ -72,14 +82,4 @@
 .layout-selection-action-bar__button:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-.layout-selection-action-bar__kbd {
-  font-family: monospace;
-  font-size: 0.6875rem;
-  padding: 0.1em 0.35em;
-  background-color: var(--color-bg-sunken);
-  border: 1px solid var(--color-border-decor);
-  border-radius: var(--radius-sm);
-  color: var(--color-fg-muted);
 }
