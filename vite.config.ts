@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 
 import packageJson from './package.json' with { type: 'json' };
+import { devSitePasswordPlugin } from './scripts/devSitePasswordPlugin.ts';
 import { sitemapPlugin } from './scripts/sitemap/sitemapPlugin.ts';
 import {
   API_PUBLIC_PLANTS_PATTERN,
@@ -19,6 +20,12 @@ export default defineVitestConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      devSitePasswordPlugin({
+        siteEnv: env.SITE_ENV,
+        railwayEnvironment: env.RAILWAY_ENVIRONMENT_NAME,
+        user: env.DEV_USER,
+        passwordHash: env.DEV_PASSWORD_HASH
+      }),
       sitemapPlugin({
         siteEnv: env.SITE_ENV,
         apiUrl: env.VITE_API_URL,

@@ -18,6 +18,8 @@ export const CATALOG_STUB_PATHS = [
   '/garden-inputs/stub-garden-input'
 ];
 
+export const TECHNICAL_HOST = 'dev-agro-front.up.railway.app';
+
 export const BARE_DOMAIN_HOST = 'mibancal.app';
 
 export const BARE_DOMAIN_REDIRECTED_PATHS = [

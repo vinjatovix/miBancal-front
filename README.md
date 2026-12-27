@@ -131,13 +131,14 @@ The app runs on [Railway](https://railway.com), in a `dev` and a `prod` environm
 | `dev`       | `develop`, on every merge  |
 | `prod`      | `main`, after each release |
 
-Caddy reads three variables when it starts:
+Caddy reads these variables when it starts:
 
 - `SITE_ENV`: only the exact value `production` turns on the enforced CSP and lets search engines index the public pages; anything else gets a report-only CSP and `noindex`.
 - `SITE_ORIGIN`: where the technical domain redirects to.
 - `VITE_API_URL`: the API origin allowed in `connect-src`.
+- `DEV_USER` and `DEV_PASSWORD_HASH`: the user and the bcrypt hash that protect every deployed environment except production. Set them only there: without them the build fails.
 
-The `delivery.yml` workflow validates the `Caddyfile` and runs `npm run smoke:delivery` against a real Caddy container, with and without `SITE_ENV=production`.
+The `delivery.yml` workflow validates the `Caddyfile` and runs `npm run smoke:delivery` against a real Caddy container, with and without `SITE_ENV=production`, and with and without the password.
 
 ### Releases
 
