@@ -47,6 +47,7 @@ describe('ReminderCard (shared garden integration)', () => {
   it('renders a shared reminder with sharing badge and author line', () => {
     const view = buildTestView({
       sharingBadge: 'Compartido por Lucía',
+      creator: 'Lucía',
       source: buildReminder({
         origin: 'user',
         metadata: {
@@ -63,7 +64,6 @@ describe('ReminderCard (shared garden integration)', () => {
         item={{ view, isOverdue: false }}
         today={TODAY}
         bed={BED}
-        currentUserId="viewer"
         onAction={() => {}}
       />
     );

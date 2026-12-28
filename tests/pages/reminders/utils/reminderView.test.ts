@@ -102,7 +102,7 @@ describe('toReminderView', () => {
     });
   });
 
-  it('maps a shared reminder with its badge and locationId', () => {
+  it('maps a shared reminder with its badge and location name', () => {
     const reminder = buildReminder({
       permission: 'editor',
       locationId: 'loc-shared'
@@ -110,14 +110,18 @@ describe('toReminderView', () => {
     const locations = new Map([
       [
         'loc-shared',
-        buildLocation({ id: 'loc-shared', ownerUsername: 'Lucía' })
+        buildLocation({
+          id: 'loc-shared',
+          name: 'Huerto de Lucía',
+          ownerUsername: 'Lucía'
+        })
       ]
     ]);
 
     const view = toReminderView(reminder, locations);
 
     expect(view.sharingBadge).toBe('Compartido por Lucía');
-    expect(view.locationId).toBe('loc-shared');
+    expect(view.locationName).toBe('Huerto de Lucía');
   });
 
   it('maps an owned reminder without badge', () => {
@@ -129,7 +133,6 @@ describe('toReminderView', () => {
     const view = toReminderView(reminder);
 
     expect(view.sharingBadge).toBeUndefined();
-    expect(view.locationId).toBe('loc-own');
   });
 
   it('treats a reminder without permission as own without badge', () => {
