@@ -1,6 +1,9 @@
 import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
-import type { Location } from '../../../types/Location/Location';
+import {
+  LOCATION_PERMISSIONS,
+  type Location
+} from '../../../types/Location/Location';
 import {
   isLogScope,
   isLogType,
@@ -27,7 +30,6 @@ export type Known<T extends string> = T | typeof UNKNOWN_LOG_VALUE;
 export interface LogEntryContext {
   readonly locationsById?: ReadonlyMap<string, Location>;
   readonly currentUsername?: string;
-  readonly currentUserId?: string;
 }
 
 export interface LogEntryView {
@@ -41,8 +43,6 @@ export interface LogEntryView {
   readonly details: readonly LogDetailRow[];
   readonly notes?: string;
   readonly sharingBadge?: string;
-  readonly ownerUsername?: string;
-  readonly locationName?: string;
   readonly recordedBy?: string;
   readonly canDelete?: boolean;
 }
@@ -93,21 +93,19 @@ export function toLogEntryView(
   names: LogNames,
   context?: LogEntryContext
 ): LogEntryView {
-  const isShared = entry.permission === 'editor';
+  const isShared = entry.permission === LOCATION_PERMISSIONS.editor;
   const location = entry.locationId
     ? context?.locationsById?.get(entry.locationId)
     : undefined;
-  const ownerUsername = personName(location?.ownerUsername);
-  const locationName = entry.locationName ?? location?.name;
   const sharingBadge = isShared
     ? sharedBadge(location?.ownerUsername)
     : undefined;
-  const recordedBy = personName(entry.recordedBy);
-  const canDelete = canDeleteEntry(
-    entry,
-    isShared,
-    context?.currentUsername ?? context?.currentUserId
-  );
+  const currentUsername = context?.currentUsername;
+  const recordedBy =
+    entry.recordedBy && entry.recordedBy !== currentUsername
+      ? personName(entry.recordedBy)
+      : undefined;
+  const canDelete = canDeleteEntry(entry, isShared, currentUsername);
 
   return {
     id: entry.id,
@@ -119,8 +117,6 @@ export function toLogEntryView(
     details: detailRowsOf(entry, names),
     notes: entry.notes,
     sharingBadge,
-    ownerUsername,
-    locationName,
     recordedBy,
     canDelete
   };

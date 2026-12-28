@@ -92,14 +92,16 @@ export default function LogEntryCard({
           <Icon name={TYPE_ICONS[view.type]} decorative />
           {logTypeText(view.type)}
         </h4>
-        {view.sharingBadge && (
-          <span className="log-entry__badge">{view.sharingBadge}</span>
-        )}
-        {isRetired && (
-          <span className="log-entry__badge">
-            {t('cultivationLog.entry.retired')}
-          </span>
-        )}
+        <div className="log-entry__badges">
+          {view.sharingBadge && (
+            <span className="log-entry__badge">{view.sharingBadge}</span>
+          )}
+          {isRetired && (
+            <span className="log-entry__badge">
+              {t('cultivationLog.entry.retired')}
+            </span>
+          )}
+        </div>
       </header>
       <div className="log-entry__place">
         {subject && <p className="log-entry__subject">{subject}</p>}
@@ -114,7 +116,7 @@ export default function LogEntryCard({
           <p className="log-entry__author">
             <Icon name="person" decorative className="log-entry__icon" />
             <span>
-              {t('cultivationLog.entry.author', { author: view.recordedBy })}
+              {t('cultivationLog.entry.author', { name: view.recordedBy })}
             </span>
           </p>
         )}
