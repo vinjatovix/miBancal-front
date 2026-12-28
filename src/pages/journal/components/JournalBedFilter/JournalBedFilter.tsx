@@ -19,7 +19,7 @@ export default function JournalBedFilter({
   onChange
 }: JournalBedFilterProps) {
   const selectId = useId();
-  const isLoading = garden.status === 'loading';
+  const isLoading = garden.status === 'loading' || garden.isSharedLoading;
   const isUnlisted =
     bedId !== undefined && !isLoading && !garden.bedsById.has(bedId);
 

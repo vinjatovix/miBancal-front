@@ -1,4 +1,6 @@
+import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
+import type { Location } from '../../../types/Location/Location';
 import {
   isLogScope,
   isLogType,
@@ -21,6 +23,11 @@ export const UNKNOWN_LOG_VALUE = 'unknown';
 
 export type Known<T extends string> = T | typeof UNKNOWN_LOG_VALUE;
 
+export interface LogEntryContext {
+  readonly locationsById?: ReadonlyMap<string, Location>;
+  readonly currentUserId?: string;
+}
+
 export interface LogEntryView {
   readonly id: string;
   readonly date: string;
@@ -31,6 +38,11 @@ export interface LogEntryView {
   readonly species?: NameState<string>;
   readonly details: readonly LogDetailRow[];
   readonly notes?: string;
+  readonly sharingBadge?: string;
+  readonly ownerUsername?: string;
+  readonly locationName?: string;
+  readonly recordedBy?: string;
+  readonly canDelete?: boolean;
 }
 
 function speciesOf(
@@ -60,8 +72,25 @@ function subjectOf(
 
 export function toLogEntryView(
   entry: CultivationLogEntry,
-  names: LogNames
+  names: LogNames,
+  context?: LogEntryContext
 ): LogEntryView {
+  const isShared = entry.permission === 'editor';
+  const location = entry.locationId
+    ? context?.locationsById?.get(entry.locationId)
+    : undefined;
+  const ownerUsername = personName(location?.ownerUsername);
+  const locationName = entry.locationName ?? location?.name;
+  const sharingBadge = isShared
+    ? sharedBadge(location?.ownerUsername)
+    : undefined;
+  const recordedBy = personName(entry.recordedBy);
+  const canDelete = isShared
+    ? Boolean(
+        context?.currentUserId && entry.recordedBy === context.currentUserId
+      )
+    : true;
+
   return {
     id: entry.id,
     date: entry.date,
@@ -70,6 +99,11 @@ export function toLogEntryView(
     bed: bedState(entry.bedId, entry, names),
     ...subjectOf(entry, names),
     details: detailRowsOf(entry, names),
-    notes: entry.notes
+    notes: entry.notes,
+    sharingBadge,
+    ownerUsername,
+    locationName,
+    recordedBy,
+    canDelete
   };
 }

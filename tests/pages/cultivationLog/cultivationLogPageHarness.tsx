@@ -11,6 +11,7 @@ import {
   recordCultivationLogEntry
 } from '../../../src/services/cultivationLog.service';
 import { getGardenInputCatalog } from '../../../src/services/gardenInputs.service';
+import { getAllLocations } from '../../../src/services/locations.service';
 import {
   getPlantSummariesByIds,
   searchPlants
@@ -45,7 +46,8 @@ export const logPageMocks = {
   getPlantSummariesByIds: vi.mocked(getPlantSummariesByIds),
   searchPlants: vi.mocked(searchPlants),
   getGardenInputCatalog: vi.mocked(getGardenInputCatalog),
-  getAnomalyCatalogSummaries: vi.mocked(getAnomalyCatalogSummaries)
+  getAnomalyCatalogSummaries: vi.mocked(getAnomalyCatalogSummaries),
+  getAllLocations: vi.mocked(getAllLocations)
 };
 
 export function setUpCultivationLogPage(): void {
@@ -55,6 +57,7 @@ export function setUpCultivationLogPage(): void {
   clearStoredToken();
   sessionStorage.clear();
   setStoredToken(createTestJwt());
+  logPageMocks.getAllLocations.mockResolvedValue([]);
   logPageMocks.getCultivationLogPage.mockResolvedValue(
     buildCultivationLogPage([])
   );

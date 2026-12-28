@@ -41,7 +41,7 @@ export default function CultivationLogPanel({
   const [isRecording, setIsRecording] = useState(false);
   const { showSuccessToast } = useToastActions();
   const { garden } = log;
-  const hasBeds = !(garden.status === 'success' && garden.beds.length === 0);
+  const hasBeds = !garden.hasNoBeds;
 
   const openForm = useCallback(() => setIsRecording(true), []);
   const closeForm = useCallback(() => setIsRecording(false), []);

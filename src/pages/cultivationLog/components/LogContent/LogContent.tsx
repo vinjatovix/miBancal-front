@@ -42,6 +42,20 @@ function NamesError({ log }: { readonly log: UseCultivationLogReturn }) {
   );
 }
 
+function SharedError({ log }: { readonly log: UseCultivationLogReturn }) {
+  if (!log.garden.sharedError) return null;
+  return (
+    <section className="log-content__notice log-content__notice--error">
+      <p className="log-content__notice-text">
+        {t('journal.sharing.loadError')}
+      </p>
+      <Button variant="secondary" size="sm" onClick={log.garden.retryShared}>
+        {t('cultivationLog.loadErrors.retry')}
+      </Button>
+    </section>
+  );
+}
+
 function NoBedsNotice() {
   return (
     <section className="log-content__notice">
@@ -89,12 +103,13 @@ export default function LogContent({
     );
   }
 
-  const hasNoBeds = garden.status === 'success' && garden.beds.length === 0;
+  const hasNoBeds = garden.hasNoBeds;
   const hasEntries = views.length > 0;
 
   return (
     <div className="log-content">
       <NamesError log={log} />
+      <SharedError log={log} />
       {hasNoBeds && hasEntries && <NoBedsNotice />}
       {!hasEntries && (
         <LogEmptyState

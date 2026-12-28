@@ -102,9 +102,9 @@ export function useCropStays({
   const { refetch: refetchKept } = keptQuery;
   const { refetch: refetchDiscarded } = discardedQuery;
   const retryHistory = useCallback(() => {
-    void refetchKept();
+    if (hasBeds) void refetchKept();
     if (hasMissingCrops) void refetchDiscarded();
-  }, [refetchKept, refetchDiscarded, hasMissingCrops]);
+  }, [hasBeds, refetchKept, hasMissingCrops, refetchDiscarded]);
 
   const historyError = failureOf(keptQuery) ?? failureOf(discardedQuery);
 

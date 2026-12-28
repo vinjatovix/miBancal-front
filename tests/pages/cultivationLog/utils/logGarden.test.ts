@@ -118,6 +118,37 @@ describe('buildLogGardenIndex', () => {
     expect(new Set(activeGroups.map((group) => group.key)).size).toBe(2);
   });
 
+  it('includes shared beds, crops, options and species in the index', () => {
+    const ownBed = buildLogBed({ id: 'own-bed', name: 'Mi bancal' });
+    const sharedBed = buildLogBed({
+      id: 'shared-bed',
+      name: 'Bancal Ajeno',
+      permission: 'editor' as const,
+      plantInstances: [
+        buildLogCropInstance({
+          id: 'shared-crop',
+          bedId: 'shared-bed',
+          plantId: LOG_BEAN_ID
+        })
+      ]
+    });
+
+    const index = buildLogIndex({
+      beds: [ownBed, sharedBed]
+    });
+
+    expect(index.bedsById.get('shared-bed')).toMatchObject({
+      id: 'shared-bed',
+      permission: 'editor'
+    });
+    expect(index.cropsById.get('shared-crop')).toMatchObject({
+      id: 'shared-crop',
+      bedId: 'shared-bed',
+      plantId: LOG_BEAN_ID
+    });
+    expect(index.speciesByBed.get('shared-bed')).toContain(LOG_BEAN_ID);
+  });
+
   it('leaves out removed crops and crops that came as plain ids', () => {
     const { activeGroups } = buildLogIndex({
       beds: [

@@ -196,16 +196,26 @@ function treatmentRows(
 }
 
 function transplantRows(
-  { details, bedName, locationName, originBedName }: TransplantEntry,
+  {
+    details,
+    bedName,
+    locationName,
+    originBedName,
+    permission
+  }: TransplantEntry,
   names: LogNames
 ): readonly LogDetailRow[] {
   return [
     bedRow(
-      bedState(details.fromBedId, { bedName: originBedName }, names),
+      bedState(
+        details.fromBedId,
+        { bedName: originBedName, permission },
+        names
+      ),
       'cultivationLog.entry.labels.fromBed'
     ),
     bedRow(
-      bedState(details.toBedId, { bedName, locationName }, names),
+      bedState(details.toBedId, { bedName, locationName, permission }, names),
       'cultivationLog.entry.labels.toBed'
     )
   ];

@@ -10,6 +10,7 @@ import {
   type CropOption
 } from '../../../shared/utils/gardenLookup';
 import type { Bed } from '../../../types/Bed/Bed';
+import type { Location } from '../../../types/Location/Location';
 import type { CropHistoryEntry } from '../../../types/PlantInstance/CropHistory';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
 
@@ -46,6 +47,7 @@ export interface LogGardenSources {
   readonly kept: readonly CropHistoryEntry[];
   readonly discarded: readonly CropHistoryEntry[];
   readonly plants: ReadonlyMap<string, PlantSummary>;
+  readonly locationsById?: ReadonlyMap<string, Location>;
 }
 
 export interface LogGardenIndex {
@@ -164,7 +166,12 @@ function speciesOfEachBed(
 export function buildLogGardenIndex(sources: LogGardenSources): LogGardenIndex {
   const beds = sources.beds
     .filter((bed) => bed.deleted !== true)
-    .map(toBedOption)
+    .map((bed) =>
+      toBedOption(
+        bed,
+        sources.locationsById?.get(bed.locationId ?? '')?.ownerUsername
+      )
+    )
     .sort(compareBeds);
   const activeCrops = activeCropsOf(sources.beds).map((crop): LogCrop => ({
     ...toCropOption(crop, sources.plants),

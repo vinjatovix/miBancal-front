@@ -15,6 +15,12 @@ export const journalMessages = {
       all: 'Todos los bancales',
       loading: 'Cargando bancales…',
       unavailable: 'Bancal no disponible'
+    },
+    sharing: {
+      badge: 'Compartido',
+      badgeWithOwner: 'Compartido por {owner}',
+      deletedAccount: 'una cuenta borrada',
+      loadError: 'No hemos podido cargar los bancales compartidos.'
     }
   }
 } as const;

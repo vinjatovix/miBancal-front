@@ -3,7 +3,15 @@ import Button from '../../../../shared/components/Button/Button';
 
 import './logEmptyState.css';
 
-export type LogEmptyVariant = 'general' | 'noBeds' | 'filtered' | 'bed';
+const LOG_EMPTY_VARIANTS = {
+  general: 'general',
+  noBeds: 'noBeds',
+  filtered: 'filtered',
+  bed: 'bed'
+} as const;
+
+export type LogEmptyVariant =
+  (typeof LOG_EMPTY_VARIANTS)[keyof typeof LOG_EMPTY_VARIANTS];
 
 export interface LogEmptyStateProps {
   readonly variant: LogEmptyVariant;
@@ -12,10 +20,10 @@ export interface LogEmptyStateProps {
 }
 
 const TITLE_KEYS = {
-  general: 'cultivationLog.empty.general',
-  noBeds: 'cultivationLog.empty.noBeds',
-  filtered: 'cultivationLog.empty.filtered',
-  bed: 'cultivationLog.empty.bed'
+  [LOG_EMPTY_VARIANTS.general]: 'cultivationLog.empty.general',
+  [LOG_EMPTY_VARIANTS.noBeds]: 'cultivationLog.empty.noBeds',
+  [LOG_EMPTY_VARIANTS.filtered]: 'cultivationLog.empty.filtered',
+  [LOG_EMPTY_VARIANTS.bed]: 'cultivationLog.empty.bed'
 } as const;
 
 function EmptyAction({
@@ -23,7 +31,7 @@ function EmptyAction({
   onRecord,
   onClearFilters
 }: LogEmptyStateProps) {
-  if (variant === 'noBeds') {
+  if (variant === LOG_EMPTY_VARIANTS.noBeds) {
     return (
       <Button to="/locations" variant="primary" icon="yard">
         {t('cultivationLog.empty.goToLocations')}

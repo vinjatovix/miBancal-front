@@ -92,6 +92,9 @@ export default function LogEntryCard({
           <Icon name={TYPE_ICONS[view.type]} decorative />
           {logTypeText(view.type)}
         </h4>
+        {view.sharingBadge && (
+          <span className="log-entry__badge">{view.sharingBadge}</span>
+        )}
         {isRetired && (
           <span className="log-entry__badge">
             {t('cultivationLog.entry.retired')}
@@ -107,6 +110,14 @@ export default function LogEntryCard({
             {isDeletedBed(view.bed) && <DeletedBedBadge />}
           </span>
         </p>
+        {view.recordedBy && (
+          <p className="log-entry__author">
+            <Icon name="person" decorative className="log-entry__icon" />
+            <span>
+              {t('cultivationLog.entry.author', { author: view.recordedBy })}
+            </span>
+          </p>
+        )}
       </div>
       {view.details.length > 0 && (
         <dl className="log-entry__details">
@@ -122,7 +133,7 @@ export default function LogEntryCard({
         </dl>
       )}
       {view.notes && <p className="log-entry__notes">{view.notes}</p>}
-      {onDelete && (
+      {onDelete && view.canDelete !== false && (
         <div className="log-entry__actions">
           <Button
             variant="secondary"
