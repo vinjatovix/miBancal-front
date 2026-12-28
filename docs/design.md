@@ -73,7 +73,7 @@ Las variables `--palette-*` son privadas de `src/styles/tokens.css` y no se cons
 ### Foco, objetivo táctil y movimiento
 
 - **Foco global**: `--focus-ring-width: 2px`, `--focus-ring-offset: 2px`, `--focus-ring-color: var(--color-focus)`. En `:focus-visible`, outline de 2px sólido sin halos ni `box-shadow` difusos.
-- **Objetivos táctiles**: `--target-min: 24px` en escritorio fino, adaptado a `44px` en dispositivos táctiles (`pointer: coarse`) o pantallas estrechas (`max-width: 768px`). `--target-min-fine: 24px`.
+- **Objetivos táctiles**: `--target-min: 24px` con ratón, sea cual sea el ancho de la ventana, y `44px` en dispositivos táctiles (`pointer: coarse`). `--target-min-fine: 24px`.
 - **Movimiento**: `--motion-fade: 150ms`, `--motion-enter: 200ms`. Se anula o minimiza con `@media (prefers-reduced-motion: reduce)`.
 
 ## Decisiones
