@@ -22,7 +22,8 @@ import ReminderTargetFields from './ReminderTargetFields';
 export type ReminderFormLookup = Pick<
   GardenLookup,
   'beds' | 'bedsById' | 'cropsById' | 'livingCropGroupsByBed'
->;
+> &
+  Partial<Pick<GardenLookup, 'sharedError' | 'retryShared'>>;
 
 export interface ReminderTargetHandlers {
   readonly onTargetChange: (target: ReminderTargetChoice) => void;
@@ -120,6 +121,8 @@ export default function ReminderDialogTarget({
         beds={lookup.beds}
         cropGroups={cropGroups}
         today={today}
+        sharedError={lookup.sharedError}
+        onRetryShared={lookup.retryShared}
         onBedChange={handlers.onBedChange}
         onCropChange={handlers.onCropChange}
         onPlantChange={handlers.onPlantChange}

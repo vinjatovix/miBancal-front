@@ -4,37 +4,34 @@ import type { Reminder } from '../../../types/Reminder/Reminder';
 export interface ReminderAuthors {
   readonly creator?: string;
   readonly closer?: string;
-  readonly closerVerb?: 'completed' | 'dismissed';
+}
+
+function nameOfOther(
+  username: string | undefined,
+  currentUsername: string | undefined
+): string | undefined {
+  return username === currentUsername ? undefined : personName(username);
+}
+
+function wasClosedByPerson({ status, resolutionCode }: Reminder): boolean {
+  const isClosed = status === 'completed' || status === 'dismissed';
+  return isClosed && resolutionCode === undefined;
 }
 
 export function reminderAuthors(
   reminder: Reminder,
-  currentUserId?: string
+  currentUsername?: string
 ): ReminderAuthors {
-  const isUserMade = reminder.origin === 'user';
-  const rawCreator = isUserMade ? reminder.metadata.createdBy : undefined;
+  const { createdBy, updatedBy } = reminder.metadata;
   const creator =
-    rawCreator && rawCreator !== currentUserId
-      ? personName(rawCreator)
+    reminder.origin === 'user'
+      ? nameOfOther(createdBy, currentUsername)
       : undefined;
-
-  const isCompleted = reminder.status === 'completed';
-  const isDismissed = reminder.status === 'dismissed';
-  const isClosedByApp = reminder.resolutionCode !== undefined;
-
-  let closer: string | undefined;
-  let closerVerb: 'completed' | 'dismissed' | undefined;
-
-  if ((isCompleted || isDismissed) && !isClosedByApp) {
-    const rawCloser = reminder.metadata.updatedBy;
-    if (rawCloser && rawCloser !== currentUserId) {
-      closer = personName(rawCloser);
-      closerVerb = isCompleted ? 'completed' : 'dismissed';
-    }
-  }
-
+  const closer = wasClosedByPerson(reminder)
+    ? nameOfOther(updatedBy, currentUsername)
+    : undefined;
   return {
     ...(creator ? { creator } : {}),
-    ...(closer && closerVerb ? { closer, closerVerb } : {})
+    ...(closer ? { closer } : {})
   };
 }

@@ -6,6 +6,7 @@ import { useLocalToday } from '../../../../shared/hooks/useLocalToday';
 import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
 import { t } from '../../../../i18n/core/t';
 import { useAuth } from '../../../../shared/auth/useAuth';
+import { locationKeys } from '../../../../shared/reactQuery/locationKeys';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import { invalidateSavedBeds } from '../hooks/layoutBedInvalidation';
 
@@ -32,6 +33,9 @@ export default function LayoutSelectionReminderDialog({
 
   const handleGardenChanged = useCallback(() => {
     void invalidateSavedBeds(queryClient, userId, [bedId]);
+    void queryClient.invalidateQueries({
+      queryKey: locationKeys.lists(userId)
+    });
   }, [queryClient, userId, bedId]);
 
   return (

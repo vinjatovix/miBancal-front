@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useReminderGardenLookup } from '../../../../src/pages/reminders/hooks/useReminderGardenLookup';
@@ -6,6 +6,8 @@ import { getBedList } from '../../../../src/services/beds.service';
 import { getAllLocations } from '../../../../src/services/locations.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
+import { bedKeys } from '../../../../src/shared/reactQuery/bedKeys';
+import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
 import { LOCATION_PERMISSIONS } from '../../../../src/types/Location/Location';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
@@ -13,6 +15,7 @@ import { buildPlantLayoutInfo } from '../../../fixtures/plants/buildPlantLayoutI
 import { buildGardenCrop } from '../../../fixtures/reminders/buildGardenBed';
 import {
   createLogHookHarness,
+  LOG_USER_ID,
   signInLogUser
 } from '../../cultivationLog/cultivationLogHookHarness';
 
@@ -130,5 +133,30 @@ describe('useReminderGardenLookup (shared garden)', () => {
     await waitFor(() =>
       expect(result.current.cropsById.get('crop-1')?.plantName).toBe('Tomate')
     );
+  });
+
+  it('invalidates both location lists and bed crops when calling invalidateBedCrops', async () => {
+    mockedLocations.mockResolvedValue([]);
+    mockedBeds.mockResolvedValue([]);
+
+    const harness = createLogHookHarness();
+    const invalidateSpy = vi.spyOn(harness.queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useReminderGardenLookup(), {
+      wrapper: harness.wrapper
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('success'));
+
+    await act(async () => {
+      await result.current.invalidateBedCrops();
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: locationKeys.lists(LOG_USER_ID)
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: bedKeys.withCrops(LOG_USER_ID)
+    });
   });
 });

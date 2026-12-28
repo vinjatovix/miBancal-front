@@ -651,7 +651,7 @@ describe('ReminderFormDialog', () => {
 
     expect(
       await screen.findByText(
-        'El bancal o alguna de las plantas elegidas ya no existen. Hemos actualizado la lista.'
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
       )
     ).toBeInTheDocument();
   });

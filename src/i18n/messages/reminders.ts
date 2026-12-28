@@ -61,6 +61,7 @@ export const remindersMessages = {
       bedUnavailable: 'Bancal no disponible',
       cropUnavailable: 'Cultivo no disponible',
       plantUnavailable: 'Planta no disponible',
+      namesLoading: 'Cargando…',
       plantCountOne: '1 planta',
       plantCount: '{count} plantas',
       namesAndMore: '{names} y {count} más',
@@ -161,7 +162,7 @@ export const remindersMessages = {
       conflictVersion:
         'Este recordatorio cambió mientras tanto. Ya ves la versión actual: revísala y vuelve a intentarlo.',
       gardenMissing:
-        'El bancal o alguna de las plantas elegidas ya no existen. Hemos actualizado la lista.'
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
     },
     empty: {
       general: {

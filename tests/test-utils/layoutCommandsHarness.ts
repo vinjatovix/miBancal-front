@@ -148,7 +148,6 @@ function paramsFor(
       openDelete: calls.deleteHouse
     },
     selectionReminder: {
-      isOffered: true,
       plan: { ok: !options.reminderBlocked },
       open: calls.remind
     } as never,

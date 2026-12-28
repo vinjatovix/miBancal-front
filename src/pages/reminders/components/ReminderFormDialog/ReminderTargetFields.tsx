@@ -25,6 +25,8 @@ export interface ReminderTargetFieldsProps {
   readonly beds: readonly BedOption[];
   readonly cropGroups: readonly CropGroup[];
   readonly today: string;
+  readonly sharedError?: unknown;
+  readonly onRetryShared?: () => void;
   readonly onBedChange: (bedId: string) => void;
   readonly onCropChange: (cropKey: string) => void;
   readonly onPlantChange: (plantInstanceId: string) => void;
@@ -37,6 +39,8 @@ export default function ReminderTargetFields({
   beds,
   cropGroups,
   today,
+  sharedError,
+  onRetryShared,
   onBedChange,
   onCropChange,
   onPlantChange,
@@ -78,6 +82,16 @@ export default function ReminderTargetFields({
           field="bedId"
           error={errors.bedId}
         />
+        {Boolean(sharedError) && onRetryShared && (
+          <div className="reminder-form__notice">
+            <p className="reminder-form__hint">
+              {t('journal.sharing.loadError')}
+            </p>
+            <Button variant="secondary" size="sm" onClick={onRetryShared}>
+              {t('errors.actions.retry')}
+            </Button>
+          </div>
+        )}
       </div>
       {hasNoLivingCrops && (
         <div className="reminder-form__notice">

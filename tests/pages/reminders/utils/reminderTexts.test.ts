@@ -323,11 +323,7 @@ describe('reminderErrorText', () => {
       new Error('Mensaje personalizado'),
       'Mensaje personalizado'
     ],
-    [
-      'unknown non-error',
-      undefined,
-      'No hemos podido actualizar el recordatorio.'
-    ]
+    ['unknown non-error', null, 'No hemos podido actualizar el recordatorio.']
   ])('maps %s to friendly text', (_label, error, expected) => {
     expect(reminderErrorText(error)).toBe(expected);
   });
@@ -420,7 +416,7 @@ describe('reminderDeferralText', () => {
 
 describe('reminderResolutionText', () => {
   it('returns undefined when resolution code is undefined', () => {
-    expect(reminderResolutionText(undefined)).toBeUndefined();
+    expect(reminderResolutionText()).toBeUndefined();
   });
 
   it.each([

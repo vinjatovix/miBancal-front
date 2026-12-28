@@ -123,28 +123,18 @@ describe('plan of a shared location', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Clima' })).toBeVisible();
     expect(
-      within(await openHelp()).queryByText('Crear recordatorio')
-    ).not.toBeInTheDocument();
+      within(await openHelp()).getByText('Crear recordatorio')
+    ).toBeVisible();
   });
 
-  it('offers the reminder of the selected crops only to the owner', async () => {
-    serveDetail({});
-    const { user } = await openInteractionPage();
-    await selectPepper(user);
-
-    expect(namedButton(/^Crear recordatorio/)).toBeVisible();
-  });
-
-  it('gives an editor neither the reminder button nor its shortcut', async () => {
+  it('offers the reminder of the selected crops to an editor too', async () => {
     serveDetail(SHARED);
     const { user } = await openInteractionPage();
     await selectPepper(user);
 
-    expect(
-      screen.queryByRole('button', { name: /^Crear recordatorio/ })
-    ).not.toBeInTheDocument();
-    await user.keyboard('c');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(namedButton(/^Crear recordatorio/)).toBeVisible();
+    await user.click(namedButton(/^Crear recordatorio/));
+    expect(await screen.findByRole('dialog')).toBeVisible();
   });
 
   it.each([
