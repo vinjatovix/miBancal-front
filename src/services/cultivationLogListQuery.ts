@@ -3,6 +3,7 @@ import type {
   LogScope,
   LogType
 } from '../types/CultivationLog/cultivationLogValues';
+import type { LocationPermission } from '../types/Location/Location';
 import { PAGINATION_QUERY_KEYS, type SortDirection } from './listQuery';
 
 export const CULTIVATION_LOG_QUERY_KEYS = {
@@ -10,6 +11,7 @@ export const CULTIVATION_LOG_QUERY_KEYS = {
   scope: 'filter[scope][eq]',
   bedId: 'filter[bedId][eq]',
   plantInstanceId: 'filter[plantInstanceId][eq]',
+  permission: 'filter[permission][eq]',
   sort: 'sort[date]',
   cursor: 'pagination[cursor]'
 } as const;
@@ -23,6 +25,7 @@ export interface CultivationLogListRequest {
   readonly scope?: LogScope;
   readonly bedId?: string;
   readonly plantInstanceId?: string;
+  readonly permission?: LocationPermission;
   readonly sort?: SortDirection;
   readonly cursor?: string;
 }
@@ -35,6 +38,7 @@ export function buildCultivationLogListQuery(
     .add(CULTIVATION_LOG_QUERY_KEYS.scope, request.scope)
     .add(CULTIVATION_LOG_QUERY_KEYS.bedId, request.bedId)
     .add(CULTIVATION_LOG_QUERY_KEYS.plantInstanceId, request.plantInstanceId)
+    .add(CULTIVATION_LOG_QUERY_KEYS.permission, request.permission)
     .add(CULTIVATION_LOG_QUERY_KEYS.sort, request.sort ?? NEWEST_FIRST)
     .add(PAGINATION_QUERY_KEYS.limit, CULTIVATION_LOG_PAGE_LIMIT)
     .add(CULTIVATION_LOG_QUERY_KEYS.cursor, request.cursor)

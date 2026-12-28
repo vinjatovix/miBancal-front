@@ -49,6 +49,16 @@ describe('buildCultivationLogListQuery', () => {
     );
   });
 
+  it('serializes permission filter when provided and omits it when absent', () => {
+    expect(queryOf({ permission: 'editor' })).toContain(
+      'filter[permission][eq]=editor'
+    );
+    expect(queryOf({ permission: 'owner' })).toContain(
+      'filter[permission][eq]=owner'
+    );
+    expect(queryOf({})).not.toContain('filter[permission][eq]');
+  });
+
   it('never sends a page number', () => {
     const query = queryOf({ type: 'watering', cursor: 'cursor-2' });
 

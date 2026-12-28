@@ -23,19 +23,24 @@ export interface AgendaContentProps {
   readonly today: string;
   readonly hasActiveFilters: boolean;
   readonly isBedSelected: boolean;
+  readonly isGardenFiltered?: boolean;
   readonly onCreate?: () => void;
   readonly onClearFilters: () => void;
+  readonly onSeeAllGardens?: () => void;
   readonly renderCard: (item: AgendaItem) => ReactNode;
 }
 
 function emptyVariant(
   lookup: GardenLookup,
   hasActiveFilters: boolean,
-  isBedSelected: boolean
+  isBedSelected: boolean,
+  isGardenFiltered: boolean
 ): AgendaEmptyVariant {
   if (lookup.hasNoBeds) return 'noBeds';
   if (hasActiveFilters) return 'filtered';
-  return isBedSelected ? 'bed' : 'general';
+  if (isBedSelected) return 'bed';
+  if (isGardenFiltered) return 'gardenFilter';
+  return 'general';
 }
 
 function addedRemindersText(count: number): string {
@@ -62,7 +67,7 @@ function SharedLookupError({ lookup }: { readonly lookup: GardenLookup }) {
         {t('journal.sharing.loadError')}
       </p>
       <Button variant="secondary" size="sm" onClick={lookup.retryShared}>
-        {t('cultivationLog.loadErrors.retry')}
+        {t('errors.actions.retry')}
       </Button>
     </section>
   );
@@ -74,8 +79,10 @@ export default function AgendaContent({
   today,
   hasActiveFilters,
   isBedSelected,
+  isGardenFiltered,
   onCreate,
   onClearFilters,
+  onSeeAllGardens,
   renderCard
 }: AgendaContentProps) {
   const { query, views, groups } = agenda;
@@ -105,9 +112,15 @@ export default function AgendaContent({
       <SharedLookupError lookup={lookup} />
       {views.length === 0 ? (
         <AgendaEmptyState
-          variant={emptyVariant(lookup, hasActiveFilters, isBedSelected)}
+          variant={emptyVariant(
+            lookup,
+            hasActiveFilters,
+            isBedSelected,
+            Boolean(isGardenFiltered)
+          )}
           onCreate={onCreate}
           onClearFilters={onClearFilters}
+          onSeeAllGardens={onSeeAllGardens}
         />
       ) : (
         groups.map((group) => (

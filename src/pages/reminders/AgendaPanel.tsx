@@ -33,8 +33,10 @@ export interface AgendaPanelProps {
   readonly bedId?: string;
   readonly filters: AgendaPanelFilters;
   readonly activeFilterCount: number;
+  readonly isGardenFiltered?: boolean;
   readonly onFiltersChange: (filters: AgendaPanelFilters) => void;
   readonly onClearFilters: () => void;
+  readonly onSeeAllGardens?: () => void;
   readonly region: JournalRegionProps;
 }
 
@@ -43,14 +45,16 @@ export default function AgendaPanel({
   bedId,
   filters,
   activeFilterCount,
+  isGardenFiltered,
   onFiltersChange,
   onClearFilters,
+  onSeeAllGardens,
   region
 }: AgendaPanelProps) {
   const today = useLocalToday();
   const lookup = useReminderGardenLookup();
   const agenda = useReminderAgenda(query, today, lookup.locationsById);
-  const { bedsById, cropsById } = lookup;
+  const { bedsById, cropsById, areSharedNamesLoading } = lookup;
   const anomaliesBySlug = useReminderAnomalies(agenda.views);
   const { showSuccessToast } = useToastActions();
   const { dialog, open, close } = useReminderDialog(AGENDA_TITLE_ID);
@@ -87,10 +91,19 @@ export default function AgendaPanel({
             : undefined
         }
         isBusy={busyIds.has(item.view.id)}
+        areSharedNamesLoading={areSharedNamesLoading}
         onAction={handleAction}
       />
     ),
-    [today, bedsById, cropsById, anomaliesBySlug, busyIds, handleAction]
+    [
+      today,
+      bedsById,
+      cropsById,
+      anomaliesBySlug,
+      busyIds,
+      areSharedNamesLoading,
+      handleAction
+    ]
   );
 
   return (
@@ -134,8 +147,10 @@ export default function AgendaPanel({
             today={today}
             hasActiveFilters={activeFilterCount > 0}
             isBedSelected={bedId !== undefined}
+            isGardenFiltered={isGardenFiltered}
             onCreate={handleCreate}
             onClearFilters={onClearFilters}
+            onSeeAllGardens={onSeeAllGardens}
             renderCard={renderCard}
           />
         </div>

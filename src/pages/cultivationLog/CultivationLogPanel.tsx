@@ -22,9 +22,12 @@ export interface CultivationLogPanelProps {
   readonly log: UseCultivationLogReturn;
   readonly filters: LogPanelFilters;
   readonly bedId?: string;
+  readonly offeredBedIds?: ReadonlySet<string>;
   readonly activeFilterCount: number;
+  readonly isGardenFiltered?: boolean;
   readonly onFiltersChange: (filters: LogPanelFilters) => void;
   readonly onClearFilters: () => void;
+  readonly onSeeAllGardens?: () => void;
   readonly region: JournalRegionProps;
 }
 
@@ -32,9 +35,12 @@ export default function CultivationLogPanel({
   log,
   filters,
   bedId,
+  offeredBedIds,
   activeFilterCount,
+  isGardenFiltered,
   onFiltersChange,
   onClearFilters,
+  onSeeAllGardens,
   region
 }: CultivationLogPanelProps) {
   const today = useLocalToday();
@@ -95,6 +101,7 @@ export default function CultivationLogPanel({
           <LogFilters
             filters={filters}
             bedId={bedId}
+            offeredBedIds={offeredBedIds}
             garden={garden}
             today={today}
             activeFilterCount={activeFilterCount}
@@ -106,7 +113,9 @@ export default function CultivationLogPanel({
             today={today}
             hasActiveFilters={activeFilterCount > 0}
             isBedSelected={bedId !== undefined}
+            isGardenFiltered={isGardenFiltered}
             onClearFilters={onClearFilters}
+            onSeeAllGardens={onSeeAllGardens}
             onRecord={hasBeds ? openForm : undefined}
             renderEntry={renderEntry}
           />

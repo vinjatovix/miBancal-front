@@ -222,7 +222,9 @@ export const cultivationLogMessages = {
       noBeds: 'Para anotar labores necesitas un bancal.',
       goToLocations: 'Ir a mis ubicaciones',
       filtered: 'Ninguna labor cumple estos filtros.',
-      bed: 'Ninguna labor en este bancal.'
+      bed: 'Ninguna labor en este bancal.',
+      gardenFilter: 'Ninguna labor en los huertos elegidos.',
+      seeAllGardens: 'Ver todos los huertos'
     },
     loadMore: {
       action: 'Cargar más',

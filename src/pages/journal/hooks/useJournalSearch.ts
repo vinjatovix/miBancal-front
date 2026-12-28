@@ -11,6 +11,7 @@ import {
   DEFAULT_AGENDA_STATUS,
   type AgendaPanelFilters
 } from '../../reminders/utils/agendaFilters';
+import type { LocationPermission } from '../../../types/Location/Location';
 import {
   DEFAULT_JOURNAL_TAB,
   readJournalSearch,
@@ -21,15 +22,26 @@ import {
 
 export type BedOfCrop = (plantInstanceId: string) => string | undefined;
 
+export interface GardenFit {
+  readonly isBedKept: (bedId: string) => boolean;
+  readonly isCropKept: (plantInstanceId: string) => boolean;
+}
+
 export interface UseJournalSearchReturn {
   readonly tab: JournalTab;
   readonly bedId?: string;
+  readonly permission?: LocationPermission;
   readonly log: LogPanelFilters;
   readonly agenda: AgendaPanelFilters;
   readonly logActiveFilterCount: number;
   readonly agendaActiveFilterCount: number;
   readonly setTab: (tab: JournalTab) => void;
   readonly setBed: (bedId: string | undefined, bedOfCrop: BedOfCrop) => void;
+  readonly setPermission: (
+    permission: LocationPermission | undefined,
+    fit: GardenFit,
+    options?: NavigateOptions
+  ) => void;
   readonly setLogFilters: (filters: LogPanelFilters) => void;
   readonly clearLogFilters: () => void;
   readonly setAgendaFilters: (filters: AgendaPanelFilters) => void;
@@ -57,6 +69,25 @@ function withBed(
     ...search,
     bedId: next.bedId,
     log: { type: next.type, plantInstanceId: next.plantInstanceId }
+  };
+}
+
+function withPermission(
+  search: JournalSearch,
+  permission: LocationPermission | undefined,
+  { isBedKept, isCropKept }: GardenFit
+): JournalSearch {
+  if (permission === undefined) return { ...search, permission };
+  const { bedId, log } = search;
+  const crop = log.plantInstanceId;
+  return {
+    ...search,
+    permission,
+    bedId: bedId !== undefined && isBedKept(bedId) ? bedId : undefined,
+    log: {
+      ...log,
+      plantInstanceId: crop !== undefined && isCropKept(crop) ? crop : undefined
+    }
   };
 }
 
@@ -92,6 +123,14 @@ export function useJournalSearch(): UseJournalSearchReturn {
       change((current) => withBed(current, bedId, bedOfCrop)),
     [change]
   );
+  const setPermission = useCallback(
+    (
+      permission: LocationPermission | undefined,
+      fit: GardenFit,
+      options?: NavigateOptions
+    ) => change((current) => withPermission(current, permission, fit), options),
+    [change]
+  );
   const setLogFilters = useCallback(
     (log: LogPanelFilters) => change((current) => ({ ...current, log })),
     [change]
@@ -117,12 +156,14 @@ export function useJournalSearch(): UseJournalSearchReturn {
   return {
     tab: search.tab ?? DEFAULT_JOURNAL_TAB,
     bedId: search.bedId,
+    permission: search.permission,
     log: search.log,
     agenda: search.agenda,
     logActiveFilterCount: countLogFilters(search.log),
     agendaActiveFilterCount: countActiveFilters(search.agenda),
     setTab,
     setBed,
+    setPermission,
     setLogFilters,
     clearLogFilters,
     setAgendaFilters,

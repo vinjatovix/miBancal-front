@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { JournalLayout } from '../utils/journalRegion';
+import { JOURNAL_LAYOUTS, type JournalLayout } from '../utils/journalRegion';
 
 const SPLIT_VIEW_QUERY = '(min-width: 768px)';
 
@@ -11,9 +11,15 @@ function subscribe(onChange: () => void): () => void {
 }
 
 function readLayout(): JournalLayout {
-  return window.matchMedia(SPLIT_VIEW_QUERY).matches ? 'split' : 'tabs';
+  return window.matchMedia(SPLIT_VIEW_QUERY).matches
+    ? JOURNAL_LAYOUTS.split
+    : JOURNAL_LAYOUTS.tabs;
 }
 
 export function useIsSplitView(): JournalLayout {
-  return useSyncExternalStore(subscribe, readLayout, () => 'tabs');
+  return useSyncExternalStore(
+    subscribe,
+    readLayout,
+    () => JOURNAL_LAYOUTS.tabs
+  );
 }

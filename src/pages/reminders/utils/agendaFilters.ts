@@ -2,6 +2,7 @@ import {
   REMINDER_PAGE_SIZE,
   type ReminderListRequest
 } from '../../../services/reminderListQuery';
+import type { LocationPermission } from '../../../types/Location/Location';
 import type {
   ReminderStatus,
   ReminderType
@@ -14,11 +15,12 @@ export interface AgendaFilters {
   readonly status: AgendaStatusFilter;
   readonly type?: ReminderType;
   readonly bedId?: string;
+  readonly permission?: LocationPermission;
   readonly from?: string;
   readonly to?: string;
 }
 
-export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId'>;
+export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId' | 'permission'>;
 
 export type DateRangeCheck = { ok: true } | { ok: false; field: 'from' };
 
@@ -54,6 +56,7 @@ export function toReminderListRequest(
     status: filters.status === 'all' ? undefined : filters.status,
     type: filters.type,
     bedId: filters.bedId,
+    permission: filters.permission,
     scheduledFrom: filters.from,
     scheduledTo: filters.to,
     page,

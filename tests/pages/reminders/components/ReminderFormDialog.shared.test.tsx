@@ -107,7 +107,7 @@ describe('ReminderFormDialog (shared beds)', () => {
     );
 
     expect(
-      screen.getByText('No hemos podido cargar los bancales compartidos.')
+      screen.getByText('No hemos podido cargar los huertos compartidos.')
     ).toBeVisible();
 
     const retryBtn = screen.getByRole('button', { name: 'Reintentar' });

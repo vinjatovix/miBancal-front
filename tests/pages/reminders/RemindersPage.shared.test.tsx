@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../../src/shared/errors/ApiError';
+import type { Bed } from '../../../src/types/Bed/Bed';
 import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import { buildBed } from '../../fixtures/beds/buildBed';
 import { buildLocation } from '../../fixtures/locations/buildLocation';
 import { buildReminder } from '../../fixtures/reminders/buildReminder';
 import { buildReminderPage } from '../../fixtures/reminders/buildReminderPage';
+import { createDeferred } from '../../test-utils/createDeferred';
 import {
   journalMocks,
   renderJournalPage,
@@ -84,9 +86,7 @@ describe('RemindersPage (shared garden integration)', () => {
 
     const agenda = within(await screen.findByRole('tabpanel'));
     expect(
-      await agenda.findByText(
-        'No hemos podido cargar los bancales compartidos.'
-      )
+      await agenda.findByText('No hemos podido cargar los huertos compartidos.')
     ).toBeVisible();
 
     const retryBtn = agenda.getByRole('button', { name: 'Reintentar' });
@@ -96,7 +96,7 @@ describe('RemindersPage (shared garden integration)', () => {
 
     await waitFor(() =>
       expect(
-        agenda.queryByText('No hemos podido cargar los bancales compartidos.')
+        agenda.queryByText('No hemos podido cargar los huertos compartidos.')
       ).not.toBeInTheDocument()
     );
   });
@@ -247,6 +247,8 @@ describe('RemindersPage (shared garden integration)', () => {
       'watering'
     );
 
+    journalMocks.getAllLocations.mockClear();
+    journalMocks.getBedList.mockClear();
     const saveBtn = within(dialog).getByRole('button', { name: 'Guardar' });
     await user.click(saveBtn);
 
@@ -254,6 +256,41 @@ describe('RemindersPage (shared garden integration)', () => {
       await screen.findByText(
         'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
       )
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(journalMocks.getAllLocations).toHaveBeenCalledTimes(1)
+    );
+    expect(journalMocks.getBedList).toHaveBeenCalledWith(
+      expect.objectContaining({ locationId: SHARED_LOC.id })
+    );
+  });
+
+  it('says that the names are loading until the shared beds arrive', async () => {
+    const reading = createDeferred<Bed[]>();
+    journalMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    journalMocks.getBedList.mockImplementation((req) =>
+      req?.locationId === SHARED_LOC.id ? reading.promise : Promise.resolve([])
+    );
+    journalMocks.getReminderPage.mockResolvedValue(
+      buildReminderPage([
+        buildReminder({
+          bedId: SHARED_BED.id,
+          locationId: SHARED_LOC.id,
+          permission: LOCATION_PERMISSIONS.editor
+        })
+      ])
+    );
+
+    renderJournalPage('/journal?tab=agenda');
+
+    const card = await screen.findByRole('article');
+    expect(await within(card).findByText('Cargando…')).toBeVisible();
+    await waitFor(() =>
+      expect(journalMocks.getBedList).toHaveBeenCalledTimes(2)
+    );
+    reading.resolve([SHARED_BED]);
+    expect(
+      await within(card).findByText('Bancal Compartido · Huerto de Lucía')
     ).toBeVisible();
   });
 });

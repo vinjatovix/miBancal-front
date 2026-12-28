@@ -205,4 +205,27 @@ describe('useJournalSearch', () => {
     );
     expect(result.current.agenda).toEqual({ status: 'pending' });
   });
+
+  it.each([
+    [true, true, `?bed=${BED_ID}&permission=editor&logCrop=${CROP_ID}`],
+    [true, false, `?bed=${BED_ID}&permission=editor`],
+    [false, false, '?permission=editor']
+  ])(
+    'choosing gardens, keeps the bed (%s) and the crop (%s) that fit',
+    async (isBedKept, isCropKept, expected) => {
+      const { result, probe } = renderSearch(
+        `/journal?bed=${BED_ID}&logCrop=${CROP_ID}`
+      );
+
+      act(() =>
+        result.current.setPermission('editor', {
+          isBedKept: () => isBedKept,
+          isCropKept: () => isCropKept
+        })
+      );
+
+      await waitFor(() => expect(probe.search).toBe(expected));
+      expect(probe.navigationType).toBe('PUSH');
+    }
+  );
 });

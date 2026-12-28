@@ -203,6 +203,7 @@ describe('reminders service requests', () => {
     await getReminderPage({
       type: 'watering',
       bedId: REMINDER_BED_ID,
+      permission: 'editor',
       scheduledFrom: '2026-12-01',
       scheduledTo: '2026-12-31',
       page: 2,
@@ -210,6 +211,7 @@ describe('reminders service requests', () => {
     });
 
     const { url } = lastRequest(fetchMock);
+    expect(url).toContain('filter[permission][eq]=editor');
     expect(validateRequest('get', url)).toEqual([]);
     await expect(
       checkLastRequestAgainstContract(fetchMock)
