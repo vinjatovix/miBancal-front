@@ -50,8 +50,7 @@ export function invalidateBedCrops(
     }),
     queryClient.invalidateQueries({ queryKey: locationKeys.layouts() }),
     queryClient.invalidateQueries({
-      queryKey: bedKeys.withCrops(userId),
-      exact: true
+      queryKey: bedKeys.withCrops(userId)
     })
   ]).then(() => undefined);
 }

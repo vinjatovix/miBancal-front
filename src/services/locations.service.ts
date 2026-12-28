@@ -10,8 +10,11 @@ import type {
   UpdateLocationLayoutRequest
 } from '../types/Location/LocationLayout';
 import { apiFetch, apiFetchWithMeta } from './api';
+import { readAllPages } from './batchRead';
+import { PAGINATION_LIMIT_MAX } from './listQuery';
 import {
   buildLocationListQuery,
+  DEFAULT_LOCATION_SORT,
   type LocationListRequest
 } from './locationListQuery';
 
@@ -42,6 +45,15 @@ export async function getLocationList(
 ): Promise<PaginatedResponse<Location>> {
   const query = buildLocationListQuery(request);
   return apiFetch(`${LOCATIONS_PATH}?${query}`);
+}
+
+export async function getAllLocations(): Promise<readonly Location[]> {
+  return readAllPages((page) =>
+    getLocationList({
+      pagination: { page, limit: PAGINATION_LIMIT_MAX },
+      sort: DEFAULT_LOCATION_SORT
+    })
+  );
 }
 
 export async function getLocationForEdit(

@@ -12,7 +12,9 @@ import {
 import { leaveSharedLocation } from '../../../../src/services/locationSharing.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { LOCATION_SHARING_FAILURES } from '../../../../src/shared/errors/locationSharingFailure';
+import { cultivationLogKeys } from '../../../../src/shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
+import { reminderKeys } from '../../../../src/shared/reactQuery/reminderKeys';
 import {
   LOCATION_PERMISSIONS,
   type Location
@@ -94,7 +96,12 @@ describe('locations that are shared', () => {
   it('leaves after confirming and forgets the plan of that location', async () => {
     vi.mocked(leaveSharedLocation).mockResolvedValue();
     const { user, queryClient } = renderPage([SHARED]);
+    const userId = '00000000-0000-4000-8000-000000000001';
+    const logListKey = cultivationLogKeys.lists(userId);
+    const reminderListKey = reminderKeys.lists(userId);
     queryClient.setQueryData(locationKeys.layout(SHARED.id), {});
+    queryClient.setQueryData(logListKey, []);
+    queryClient.setQueryData(reminderListKey, []);
 
     await user.click(
       await screen.findByRole('button', { name: 'Salir de Huerto de Lucía' })
@@ -109,6 +116,10 @@ describe('locations that are shared', () => {
     expect(
       queryClient.getQueryData(locationKeys.layout(SHARED.id))
     ).toBeUndefined();
+    expect(queryClient.getQueryState(logListKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(reminderListKey)?.isInvalidated).toBe(
+      true
+    );
     await waitFor(() => expect(getLocationList).toHaveBeenCalledTimes(2));
   });
 

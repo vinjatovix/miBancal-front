@@ -6,8 +6,10 @@ import {
   getLocationInvitations
 } from '../../../services/locationSharing.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { locationSharingKeys } from '../../../shared/reactQuery/locationSharingKeys';
+import { reminderKeys } from '../../../shared/reactQuery/reminderKeys';
 import { LOCATION_SHARING_QUERY_DEFAULTS } from '../../../shared/reactQuery/queryDefaults';
 
 export function useLocationInvitations() {
@@ -29,7 +31,13 @@ export function useLocationInvitations() {
   const accept = useMutation({
     mutationFn: acceptLocationInvitation,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: locationKeys.all(userId) }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: locationKeys.all(userId) }),
+        queryClient.invalidateQueries({
+          queryKey: cultivationLogKeys.lists(userId)
+        }),
+        queryClient.invalidateQueries({ queryKey: reminderKeys.lists(userId) })
+      ]),
     onSettled: refreshInvitations
   });
 
