@@ -14,6 +14,7 @@ import { useAuth } from '../../../shared/auth/useAuth';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
+import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../types/CultivationLog/CultivationLogRequest';
@@ -141,6 +142,9 @@ async function deleteOrForget(entryId: string): Promise<RemoveOutcome> {
 
 function refreshGarden(queryClient: QueryClient, userId: string) {
   return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: locationKeys.lists(userId)
+    }),
     queryClient.invalidateQueries({
       queryKey: bedKeys.withCrops(userId)
     }),

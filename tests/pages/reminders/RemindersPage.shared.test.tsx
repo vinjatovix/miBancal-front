@@ -80,20 +80,21 @@ describe('RemindersPage (shared garden integration)', () => {
 
     renderJournalPage('/journal?tab=agenda');
 
+    const agenda = within(await screen.findByRole('tabpanel'));
     expect(
-      await screen.findByText(
+      await agenda.findByText(
         'No hemos podido cargar los bancales compartidos.'
       )
     ).toBeVisible();
 
-    const retryBtn = screen.getByRole('button', { name: 'Reintentar' });
+    const retryBtn = agenda.getByRole('button', { name: 'Reintentar' });
     journalMocks.getBedList.mockResolvedValueOnce([SHARED_BED]);
 
     await user.click(retryBtn);
 
     await waitFor(() =>
       expect(
-        screen.queryByText('No hemos podido cargar los bancales compartidos.')
+        agenda.queryByText('No hemos podido cargar los bancales compartidos.')
       ).not.toBeInTheDocument()
     );
   });

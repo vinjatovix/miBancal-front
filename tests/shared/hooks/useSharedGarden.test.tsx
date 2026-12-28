@@ -77,7 +77,8 @@ describe('useSharedGarden', () => {
     const activeBed = buildBed({
       id: 'b-1',
       locationId: SHARED_1.id,
-      name: 'Bancal A'
+      name: 'Bancal A',
+      permission: LOCATION_PERMISSIONS.editor
     });
     const deletedBed = buildBed({
       id: 'b-deleted',
@@ -100,7 +101,11 @@ describe('useSharedGarden', () => {
 
   it('isolates failures of one shared location and retries only the failed ones', async () => {
     mockedLocations.mockResolvedValue([SHARED_1, SHARED_2]);
-    const bed1 = buildBed({ id: 'b-1', locationId: SHARED_1.id });
+    const bed1 = buildBed({
+      id: 'b-1',
+      locationId: SHARED_1.id,
+      permission: LOCATION_PERMISSIONS.editor
+    });
     const error2 = new ApiError('Location 2 error', 500);
 
     mockedBeds.mockImplementation((req) => {
@@ -116,17 +121,51 @@ describe('useSharedGarden', () => {
     expect(result.current.error).toBe(error2);
 
     mockedBeds.mockClear();
-    const bed2 = buildBed({ id: 'b-2', locationId: SHARED_2.id });
+    mockedLocations.mockClear();
+    const bed2 = buildBed({
+      id: 'b-2',
+      locationId: SHARED_2.id,
+      permission: LOCATION_PERMISSIONS.editor
+    });
     mockedBeds.mockResolvedValueOnce([bed2]);
 
     result.current.retry();
 
     await waitFor(() => expect(result.current.error).toBeNull());
     expect(result.current.beds).toEqual([bed1, bed2]);
+    expect(mockedLocations).not.toHaveBeenCalled();
     expect(mockedBeds).toHaveBeenCalledExactlyOnceWith({
       locationId: SHARED_2.id,
       include: 'location,plantInstances'
     });
+  });
+
+  it('retries the locations when they are what failed', async () => {
+    mockedLocations.mockRejectedValueOnce(new ApiError('Locations error', 500));
+    const { wrapper } = createLogHookHarness();
+    const { result } = renderHook(() => useSharedGarden(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    mockedLocations.mockResolvedValue([OWN]);
+
+    result.current.retry();
+
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(mockedLocations).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the same garden between renders while nothing changes', async () => {
+    mockedLocations.mockResolvedValue([SHARED_1]);
+    mockedBeds.mockResolvedValue([buildBed({ locationId: SHARED_1.id })]);
+    const { wrapper } = createLogHookHarness();
+    const { result, rerender } = renderHook(() => useSharedGarden(), {
+      wrapper
+    });
+    await waitFor(() => expect(result.current.beds).toHaveLength(1));
+    const garden = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(garden);
   });
 
   it('coexists with useLocationBedsLookup in the same QueryClient without losing crops', async () => {

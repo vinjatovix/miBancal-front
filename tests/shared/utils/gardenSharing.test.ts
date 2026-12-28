@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DELETED_ACCOUNT_HOLDER,
   SYSTEM_ACCOUNT_HOLDER,
+  formatSharedBedOption,
   personName,
   sharedBadge
 } from '../../../src/shared/utils/gardenSharing';
@@ -38,6 +39,53 @@ describe('gardenSharing', () => {
       expect(sharedBadge(DELETED_ACCOUNT_HOLDER)).toBe(
         'Compartido por una cuenta borrada'
       );
+    });
+  });
+
+  describe('formatSharedBedOption', () => {
+    const BASE_BED = {
+      id: 'b-1',
+      name: 'Bancal 1',
+      locationName: 'Huerto'
+    };
+
+    it('returns base text for an owned bed', () => {
+      expect(
+        formatSharedBedOption({
+          ...BASE_BED,
+          permission: 'owner'
+        })
+      ).toBe('Bancal 1 · Huerto');
+    });
+
+    it('appends owner name for a shared bed with known owner', () => {
+      expect(
+        formatSharedBedOption({
+          ...BASE_BED,
+          permission: 'editor',
+          ownerUsername: 'ana'
+        })
+      ).toBe('Bancal 1 · Huerto (ana)');
+    });
+
+    it('appends Compartido for a shared bed without owner', () => {
+      expect(
+        formatSharedBedOption({
+          ...BASE_BED,
+          permission: 'editor',
+          ownerUsername: undefined
+        })
+      ).toBe('Bancal 1 · Huerto (Compartido)');
+    });
+
+    it('appends una cuenta borrada for a shared bed with deleted account owner', () => {
+      expect(
+        formatSharedBedOption({
+          ...BASE_BED,
+          permission: 'editor',
+          ownerUsername: DELETED_ACCOUNT_HOLDER
+        })
+      ).toBe('Bancal 1 · Huerto (una cuenta borrada)');
     });
   });
 });

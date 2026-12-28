@@ -233,9 +233,11 @@ describe('useLogForm', () => {
     await act(() => result.current.submit());
 
     expect(result.current.errors).toEqual({
-      bedId: { server: 'Ese bancal ya no existe. Elige otro.' }
+      bedId: { server: 'Ese bancal ya no está disponible. Elige otro.' }
     });
-    expect(toastMessages()).toContain('Ese bancal ya no existe. Elige otro.');
+    expect(toastMessages()).toContain(
+      'Ese bancal ya no está disponible. Elige otro.'
+    );
   });
 
   it('keeps the id of an attempt without answer and says so', async () => {
@@ -291,7 +293,7 @@ describe('useLogForm', () => {
 
     expect(onSaved).not.toHaveBeenCalled();
     expect(result.current.errors).toEqual({
-      bedId: { server: 'Ese bancal ya no existe. Elige otro.' }
+      bedId: { server: 'Ese bancal ya no está disponible. Elige otro.' }
     });
   });
 

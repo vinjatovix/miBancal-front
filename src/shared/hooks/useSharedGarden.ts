@@ -1,4 +1,8 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import {
+  useQueries,
+  useQuery,
+  type UseQueryResult
+} from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { getBedList } from '../../services/beds.service';
@@ -21,7 +25,38 @@ export interface SharedGarden {
   readonly retry: () => void;
 }
 
+interface SharedBeds {
+  readonly beds: readonly Bed[];
+  readonly isLoading: boolean;
+  readonly error: unknown;
+  readonly failedReads: readonly (() => unknown)[];
+}
+
 const NO_LOCATIONS: readonly Location[] = [];
+
+function isWaiting(query: UseQueryResult): boolean {
+  return query.isPending && query.error === null;
+}
+
+function failureOf(query: UseQueryResult): unknown {
+  return query.data === undefined ? query.error : null;
+}
+
+function combineSharedBeds(
+  results: UseQueryResult<readonly Bed[]>[]
+): SharedBeds {
+  return {
+    beds: results
+      .flatMap((result) => result.data ?? [])
+      .filter((bed) => bed.deleted !== true)
+      .map((bed) => ({ ...bed, permission: LOCATION_PERMISSIONS.editor })),
+    isLoading: results.some(isWaiting),
+    error: results.map(failureOf).find((failure) => failure !== null) ?? null,
+    failedReads: results
+      .filter((result) => result.isError)
+      .map((result) => result.refetch)
+  };
+}
 
 export function useSharedGarden(): SharedGarden {
   const { user } = useAuth();
@@ -61,44 +96,25 @@ export function useSharedGarden(): SharedGarden {
     [sharedLocations, userId]
   );
 
-  const bedResults = useQueries({ queries: bedQueriesOptions });
+  const {
+    beds,
+    isLoading: areBedsLoading,
+    error: bedsError,
+    failedReads
+  } = useQueries({ queries: bedQueriesOptions, combine: combineSharedBeds });
 
-  const beds = useMemo(
-    () =>
-      bedResults
-        .flatMap((result) => result.data ?? [])
-        .filter((bed) => bed.deleted !== true),
-    [bedResults]
-  );
+  const isLoading = isWaiting(locationsQuery) || areBedsLoading;
+  const error = failureOf(locationsQuery) ?? bedsError;
 
-  const isLoading =
-    (locationsQuery.isPending && locationsQuery.error === null) ||
-    bedResults.some((result) => result.isPending && result.error === null);
-
-  const error =
-    locationsQuery.data === undefined
-      ? locationsQuery.error
-      : (bedResults.find(
-          (result) => result.data === undefined && result.error !== null
-        )?.error ?? null);
-
+  const { isError: haveLocationsFailed, refetch: refetchLocations } =
+    locationsQuery;
   const retry = useCallback(() => {
-    void locationsQuery.refetch();
-    for (const result of bedResults) {
-      if (result.error !== null) {
-        void result.refetch();
-      }
-    }
-  }, [locationsQuery, bedResults]);
+    if (haveLocationsFailed) void refetchLocations();
+    for (const readAgain of failedReads) void readAgain();
+  }, [haveLocationsFailed, refetchLocations, failedReads]);
 
   return useMemo(
-    () => ({
-      locationsById,
-      beds,
-      isLoading,
-      error,
-      retry
-    }),
+    () => ({ locationsById, beds, isLoading, error, retry }),
     [locationsById, beds, isLoading, error, retry]
   );
 }

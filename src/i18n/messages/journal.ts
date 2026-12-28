@@ -20,7 +20,9 @@ export const journalMessages = {
       badge: 'Compartido',
       badgeWithOwner: 'Compartido por {owner}',
       deletedAccount: 'una cuenta borrada',
-      loadError: 'No hemos podido cargar los bancales compartidos.'
+      loadError: 'No hemos podido cargar los bancales compartidos.',
+      bedOptionWithOwner: '{base} ({owner})',
+      bedOptionWithoutOwner: '{base} (Compartido)'
     }
   }
 } as const;

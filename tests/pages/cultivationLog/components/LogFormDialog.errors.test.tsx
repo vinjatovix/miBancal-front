@@ -69,7 +69,7 @@ describe('LogFormDialog errors', () => {
     [
       'a missing bed',
       () => formMocks.record.mockRejectedValue(apiError(404)),
-      'Ese bancal ya no existe. Elige otro.'
+      'Ese bancal ya no está disponible. Elige otro.'
     ],
     [
       'an entry recorded with other data',
