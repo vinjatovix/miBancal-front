@@ -27,6 +27,15 @@ describe('locationKeys', () => {
     ]);
   });
 
+  it('everyPage incluye el userId y el sufijo everyPage bajo lists', () => {
+    expect(locationKeys.everyPage(USER_ID)).toEqual([
+      'locations',
+      USER_ID,
+      'list',
+      'everyPage'
+    ]);
+  });
+
   it('detail incluye el userId y el id', () => {
     expect(locationKeys.detail(USER_ID, 'loc-1')).toEqual([
       'locations',

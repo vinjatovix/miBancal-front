@@ -10,7 +10,9 @@ import {
 } from '../../../src/services/locationSharing.service';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { LOCATION_SHARING_FAILURES } from '../../../src/shared/errors/locationSharingFailure';
+import { cultivationLogKeys } from '../../../src/shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../src/shared/reactQuery/locationKeys';
+import { reminderKeys } from '../../../src/shared/reactQuery/reminderKeys';
 import { VALID_TEST_TOKEN } from '../../fixtures/auth/authFixtures';
 import {
   buildGrantedLocationAccess,
@@ -86,7 +88,11 @@ describe('InvitationsPage', () => {
     mockedAccept.mockResolvedValue(buildGrantedLocationAccess());
     const { user, queryClient } = renderPage();
     const listKey = locationKeys.lists(TEST_USER_ID);
+    const logListKey = cultivationLogKeys.lists(TEST_USER_ID);
+    const reminderListKey = reminderKeys.lists(TEST_USER_ID);
     queryClient.setQueryData(listKey, []);
+    queryClient.setQueryData(logListKey, []);
+    queryClient.setQueryData(reminderListKey, []);
     const accept = await screen.findByRole('button', { name: ACCEPT });
     mockedList.mockResolvedValue([]);
 
@@ -99,6 +105,10 @@ describe('InvitationsPage', () => {
       screen.getByRole('link', { name: 'Ver «Huerto del río»' })
     ).toHaveAttribute('href', `/locations/${SHARED_LOCATION_ID}/layout`);
     expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(logListKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(reminderListKey)?.isInvalidated).toBe(
+      true
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: ACCEPT })

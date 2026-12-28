@@ -6,15 +6,33 @@ import type { LogScope } from '../../../types/CultivationLog/cultivationLogValue
 import type { LogFormField } from './logForm';
 import type { LogFormErrors } from './validateLogForm';
 
+export const LOG_WRITE_FAILURE_KINDS = {
+  invalid: 'invalid',
+  missing: 'missing',
+  conflict: 'conflict',
+  session: 'session',
+  unconfirmed: 'unconfirmed',
+  failed: 'failed'
+} as const;
+
+export type LogWriteFailureKind =
+  (typeof LOG_WRITE_FAILURE_KINDS)[keyof typeof LOG_WRITE_FAILURE_KINDS];
+
 export type MissingLogPlace = 'bedId' | 'plantInstanceId';
 
 export type LogWriteFailure =
-  | { readonly kind: 'invalid'; readonly errors: LogFormErrors }
-  | { readonly kind: 'missing'; readonly field: MissingLogPlace }
-  | { readonly kind: 'conflict' }
-  | { readonly kind: 'session' }
-  | { readonly kind: 'unconfirmed' }
-  | { readonly kind: 'failed' };
+  | {
+      readonly kind: typeof LOG_WRITE_FAILURE_KINDS.invalid;
+      readonly errors: LogFormErrors;
+    }
+  | {
+      readonly kind: typeof LOG_WRITE_FAILURE_KINDS.missing;
+      readonly field: MissingLogPlace;
+    }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.conflict }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.session }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.unconfirmed }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.failed };
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -109,21 +127,24 @@ function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
   switch (error.status) {
     case BAD_REQUEST:
       return {
-        kind: 'invalid',
+        kind: LOG_WRITE_FAILURE_KINDS.invalid,
         errors: fieldErrorsOf(error.errors ?? {}, scope)
       };
     case UNAUTHORIZED:
-      return { kind: 'session' };
+      return { kind: LOG_WRITE_FAILURE_KINDS.session };
     case NOT_FOUND:
       return {
-        kind: 'missing',
+        kind: LOG_WRITE_FAILURE_KINDS.missing,
         field: scope === 'bed' ? 'bedId' : 'plantInstanceId'
       };
     case CONFLICT:
-      return { kind: 'conflict' };
+      return { kind: LOG_WRITE_FAILURE_KINDS.conflict };
     default:
       return {
-        kind: error.status >= FIRST_SERVER_ERROR ? 'unconfirmed' : 'failed'
+        kind:
+          error.status >= FIRST_SERVER_ERROR
+            ? LOG_WRITE_FAILURE_KINDS.unconfirmed
+            : LOG_WRITE_FAILURE_KINDS.failed
       };
   }
 }
@@ -133,8 +154,9 @@ export function mapCultivationLogWriteError(
   scope: LogScope
 ): LogWriteFailure {
   if (error instanceof ApiError) return apiFailureOf(error, scope);
-  if (error instanceof NetworkError) return { kind: 'unconfirmed' };
-  return { kind: 'failed' };
+  if (error instanceof NetworkError)
+    return { kind: LOG_WRITE_FAILURE_KINDS.unconfirmed };
+  return { kind: LOG_WRITE_FAILURE_KINDS.failed };
 }
 
 export function isNotFoundError(error: unknown): boolean {
