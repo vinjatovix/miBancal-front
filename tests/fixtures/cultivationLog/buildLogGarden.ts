@@ -98,9 +98,14 @@ export function buildLogGardenState(
     historyError: null,
     arePlantsLoading: false,
     plantsError: null,
+    hasNoBeds: false,
+    isSharedLoading: false,
+    sharedError: null,
+    locationsById: new Map(),
     retryBeds: () => undefined,
     retryHistory: () => undefined,
     retryPlants: () => undefined,
+    retryShared: () => undefined,
     ...overrides
   };
 }

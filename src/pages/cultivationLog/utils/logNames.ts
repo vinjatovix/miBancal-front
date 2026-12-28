@@ -1,6 +1,7 @@
 import type { BedOption } from '../../../shared/utils/gardenLookup';
 import type { AnomalySummary } from '../../../types/Anomaly/Anomaly';
 import type { GardenInputSummary } from '../../../types/GardenInput/GardenInput';
+import type { LocationPermission } from '../../../types/Location/Location';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
 import {
   LOG_GARDEN_STATUSES,
@@ -40,6 +41,7 @@ export interface LogBedName {
 interface RecordedBedNames {
   readonly bedName?: string;
   readonly locationName?: string;
+  readonly permission?: LocationPermission;
 }
 
 function nameState<T>(value: T | undefined, isLoading: boolean): NameState<T> {
@@ -55,14 +57,26 @@ function areBedsLoading(names: LogNames): boolean {
 
 function activeBedName(
   recorded: RecordedBedNames,
-  activeName: string
+  activeName: string,
+  bedLocationName?: string
 ): LogBedName {
   const name = recordedText(recorded.bedName);
-  if (name === undefined) return { name: activeName, isDeleted: false };
+  const isShared = recorded.permission === 'editor';
+  const locationName = isShared
+    ? (recordedText(recorded.locationName) ?? bedLocationName)
+    : undefined;
+  if (name === undefined) {
+    return {
+      name: activeName,
+      ...(locationName !== undefined ? { locationName } : {}),
+      isDeleted: false
+    };
+  }
   const currentName = activeName.trim();
   return {
     name,
     currentName: currentName === name ? undefined : currentName,
+    ...(locationName !== undefined ? { locationName } : {}),
     isDeleted: false
   };
 }
@@ -72,12 +86,14 @@ function absentBedName(
   names: LogNames
 ): LogBedName | undefined {
   const name = recordedText(recorded.bedName);
+  const isShared = recorded.permission === 'editor';
+  const locationName = recordedText(recorded.locationName);
   return name === undefined
     ? undefined
     : {
         name,
-        locationName: recordedText(recorded.locationName),
-        isDeleted: names.bedsStatus === LOG_GARDEN_STATUSES.success
+        ...(locationName !== undefined ? { locationName } : {}),
+        isDeleted: !isShared && names.bedsStatus === LOG_GARDEN_STATUSES.success
       };
 }
 
@@ -90,7 +106,7 @@ export function bedState(
   if (bed) {
     return {
       status: NAME_STATUSES.found,
-      value: activeBedName(recorded, bed.name)
+      value: activeBedName(recorded, bed.name, bed.locationName)
     };
   }
   if (areBedsLoading(names)) return { status: NAME_STATUSES.loading };

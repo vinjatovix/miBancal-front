@@ -23,6 +23,7 @@ import {
   recordCultivationLogEntry
 } from '../../../src/services/cultivationLog.service';
 import { getGardenInputCatalog } from '../../../src/services/gardenInputs.service';
+import { getAllLocations } from '../../../src/services/locations.service';
 import {
   getPlantsByIds,
   getPlantSummariesByIds,
@@ -69,7 +70,8 @@ export const journalMocks = {
   searchPlants: vi.mocked(searchPlants),
   getGardenInputCatalog: vi.mocked(getGardenInputCatalog),
   getAnomalyCatalogSummaries: vi.mocked(getAnomalyCatalogSummaries),
-  getAnomalySummariesBySlugs: vi.mocked(getAnomalySummariesBySlugs)
+  getAnomalySummariesBySlugs: vi.mocked(getAnomalySummariesBySlugs),
+  getAllLocations: vi.mocked(getAllLocations)
 };
 
 export function setUpAgendaServices(): void {
@@ -79,6 +81,7 @@ export function setUpAgendaServices(): void {
 }
 
 export function setUpLogServices(): void {
+  journalMocks.getAllLocations.mockResolvedValue([]);
   journalMocks.getCultivationLogPage.mockResolvedValue(
     buildCultivationLogPage([])
   );

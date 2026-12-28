@@ -96,4 +96,47 @@ describe('JournalBedFilter', () => {
     await user.selectOptions(field, 'Todos los bancales');
     expect(onChange).toHaveBeenLastCalledWith(undefined);
   });
+
+  it('is disabled while shared beds are loading without calling the bed unavailable', () => {
+    const { field } = renderFilter(
+      'shared-bed-id',
+      buildLogGardenState({ isSharedLoading: true })
+    );
+
+    expect(field).toBeDisabled();
+    expect(field).toHaveDisplayValue('Cargando bancales…');
+    expect(
+      within(field).queryByRole('option', { name: 'Bancal no disponible' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows and selects an available shared bed', async () => {
+    const sharedBed = {
+      id: 'shared-bed-id',
+      name: 'Bancal Compartido',
+      locationName: 'Huerto de Lucía',
+      permission: 'editor' as const
+    };
+    const garden = buildLogGardenState({
+      beds: [sharedBed],
+      bedsById: new Map([['shared-bed-id', sharedBed]])
+    });
+
+    const { field, onChange, user } = renderFilter('shared-bed-id', garden);
+
+    expect(field).toHaveDisplayValue('Bancal Compartido · Huerto de Lucía');
+    await user.selectOptions(field, 'Bancal Compartido · Huerto de Lucía');
+    expect(onChange).toHaveBeenLastCalledWith('shared-bed-id');
+  });
+
+  it('shows a shared bed that is absent after load as unavailable', () => {
+    const garden = buildLogGardenState({
+      isSharedLoading: false,
+      status: 'success'
+    });
+
+    const { field } = renderFilter('missing-shared-bed', garden);
+
+    expect(field).toHaveDisplayValue('Bancal no disponible');
+  });
 });

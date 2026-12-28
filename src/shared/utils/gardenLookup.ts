@@ -3,6 +3,7 @@ import {
   toCropGrowthStatusView
 } from './cropGrowthStatus';
 import type { Bed } from '../../types/Bed/Bed';
+import type { LocationPermission } from '../../types/Location/Location';
 import type {
   Coordinates,
   PlantInstanceResponse
@@ -16,6 +17,8 @@ export interface BedOption {
   readonly id: string;
   readonly name: string;
   readonly locationName?: string;
+  readonly permission?: LocationPermission;
+  readonly ownerUsername?: string;
 }
 
 export interface CropOption {
@@ -44,11 +47,15 @@ export interface GardenIndex {
   readonly livingCropGroupsByBed: ReadonlyMap<string, readonly CropGroup[]>;
 }
 
-export function toBedOption(bed: Bed): BedOption {
+export function toBedOption(bed: Bed, ownerUsername?: string): BedOption {
   return {
     id: bed.id,
     name: bed.name,
-    locationName: bed.location?.name ?? undefined
+    locationName: bed.location?.name ?? undefined,
+    ...(bed.permission !== undefined ? { permission: bed.permission } : {}),
+    ...(typeof ownerUsername === 'string' && ownerUsername.length > 0
+      ? { ownerUsername }
+      : {})
   };
 }
 
@@ -167,7 +174,7 @@ export function buildGardenIndex(
 ): GardenIndex {
   const bedOptions = beds
     .filter((bed) => bed.deleted !== true)
-    .map(toBedOption)
+    .map((bed) => toBedOption(bed))
     .sort(compareBeds);
   const cropOptions = crops.map((crop) => toCropOption(crop, plants));
   return {

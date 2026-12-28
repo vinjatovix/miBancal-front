@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildGardenIndex,
   cropGroupKey,
-  groupCropsByPlant
+  groupCropsByPlant,
+  toBedOption
 } from '../../../src/shared/utils/gardenLookup';
 import { buildBed } from '../../fixtures/beds/buildBed';
 import { buildPlantLayoutInfo } from '../../fixtures/plants/buildPlantLayoutInfo';
@@ -45,6 +46,23 @@ describe('buildGardenIndex', () => {
     );
 
     expect([...index.bedsById.keys()]).toEqual(['kept']);
+  });
+
+  it('carries permission and ownerUsername on BedOption', () => {
+    const bed = buildBed({
+      id: 'shared-bed',
+      name: 'Bancal Compartido',
+      permission: 'editor' as const
+    });
+
+    const option = toBedOption(bed, 'lucia');
+
+    expect(option).toMatchObject({
+      id: 'shared-bed',
+      name: 'Bancal Compartido',
+      permission: 'editor',
+      ownerUsername: 'lucia'
+    });
   });
 
   it('names each crop after its plant and groups only the living ones', () => {

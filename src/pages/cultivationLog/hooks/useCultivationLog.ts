@@ -69,6 +69,10 @@ function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
 }
 
 function namedIn(entries: readonly CultivationLogEntry[]) {
+  const ownEntries = entries.filter((entry) => entry.permission !== 'editor');
+  const sharedEntries = entries.filter(
+    (entry) => entry.permission === 'editor'
+  );
   return {
     speciesIds: uniqueOf(
       entries.flatMap((entry) => [
@@ -77,6 +81,10 @@ function namedIn(entries: readonly CultivationLogEntry[]) {
       ])
     ),
     cropIds: uniqueOf(entries.map((entry) => entry.plantInstanceId)),
+    ownCropIds: uniqueOf(ownEntries.map((entry) => entry.plantInstanceId)),
+    sharedCropIds: uniqueOf(
+      sharedEntries.map((entry) => entry.plantInstanceId)
+    ),
     namesInputs: entries.some((entry) => productSlugOf(entry) !== undefined),
     namesAnomalies: entries.some((entry) => anomalySlugOf(entry) !== undefined)
   };
@@ -123,6 +131,14 @@ export function useCultivationLog(
     [pages]
   );
   const named = useMemo(() => namedIn(entries), [entries]);
+  const ownCropIds = useMemo(
+    () => uniqueOf([...named.ownCropIds, filters?.plantInstanceId]),
+    [named.ownCropIds, filters?.plantInstanceId]
+  );
+  const sharedCropIds = useMemo(
+    () => uniqueOf([...named.sharedCropIds, filters?.plantInstanceId]),
+    [named.sharedCropIds, filters?.plantInstanceId]
+  );
   const cropIds = useMemo(
     () => uniqueOf([...named.cropIds, filters?.plantInstanceId]),
     [named.cropIds, filters?.plantInstanceId]
@@ -130,6 +146,8 @@ export function useCultivationLog(
   const garden = useLogGarden({
     speciesIds: named.speciesIds,
     cropIds,
+    ownCropIds,
+    sharedCropIds,
     isAwaitingEntries: query.isPending
   });
   const catalogs = useLogCatalogs({
@@ -143,8 +161,14 @@ export function useCultivationLog(
     [garden, gardenInputs, anomalies]
   );
   const views = useMemo(
-    () => entries.map((entry) => toLogEntryView(entry, names)),
-    [entries, names]
+    () =>
+      entries.map((entry) =>
+        toLogEntryView(entry, names, {
+          locationsById: garden.locationsById,
+          currentUserId: userId
+        })
+      ),
+    [entries, names, garden.locationsById, userId]
   );
   const groups = useMemo(() => groupEntriesByDay(views), [views]);
 

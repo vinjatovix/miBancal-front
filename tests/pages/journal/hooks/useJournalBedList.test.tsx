@@ -17,6 +17,9 @@ import {
 vi.mock('../../../../src/services/beds.service', () => ({
   getBedList: vi.fn()
 }));
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('../../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
