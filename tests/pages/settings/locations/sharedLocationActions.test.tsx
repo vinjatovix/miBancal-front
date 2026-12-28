@@ -23,10 +23,6 @@ import { buildPage } from '../../../fixtures/locationSharing/buildLocationSharin
 import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
-vi.mock('../../../../src/config/features', () => ({
-  IS_LOCATION_SHARING_ENABLED: true
-}));
-
 vi.mock('../../../../src/services/locations.service', () => ({
   createLocation: vi.fn(),
   deleteLocation: vi.fn(),

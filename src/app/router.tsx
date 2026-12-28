@@ -3,7 +3,6 @@ import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import MainLayout from '../components/layout/MainLayout';
 import { IS_DEV_TOOLS } from '../config/devTools';
-import { IS_LOCATION_SHARING_ENABLED } from '../config/features';
 import Home from '../pages/Home';
 import NotFoundPage from '../pages/NotFoundPage';
 import OfflinePage from '../pages/OfflinePage';
@@ -47,10 +46,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-export function createRoutes(
-  isDevTools = IS_DEV_TOOLS,
-  isLocationSharingEnabled = IS_LOCATION_SHARING_ENABLED
-): RouteObject[] {
+export function createRoutes(isDevTools = IS_DEV_TOOLS): RouteObject[] {
   const devChildren: RouteObject[] = isDevTools ? devRoutes : [];
   return withLazyFallbacks([
     {
@@ -64,7 +60,7 @@ export function createRoutes(
             { path: '/', element: <Home /> },
             ...catalogRoutes(),
             ...gardenRoutes(),
-            ...(isLocationSharingEnabled ? locationSharingRoutes() : []),
+            ...locationSharingRoutes(),
             ...authRoutes(),
             {
               path: '/admin',

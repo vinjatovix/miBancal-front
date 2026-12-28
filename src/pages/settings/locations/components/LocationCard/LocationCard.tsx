@@ -7,7 +7,6 @@ import {
 } from '../../../../../shared/components/ActionButtons';
 import Icon from '../../../../../shared/components/Icon/Icon';
 import type { Location } from '../../../../../types/Location/Location';
-import { IS_LOCATION_SHARING_ENABLED } from '../../../../../config/features';
 import '../../../../../i18n/messages/locationSharing';
 import Button from '../../../../../shared/components/Button/Button';
 import { isSharedWithMe } from '../../../../../shared/utils/locationAccess';
@@ -67,7 +66,7 @@ export default function LocationCard({
           <span>{t('location.card.view_layout')}</span>
         </Link>
         <div className="location-card__secondary-actions">
-          {IS_LOCATION_SHARING_ENABLED && !isShared && (
+          {!isShared && (
             <Button
               to={`/locations/${location.id}/sharing`}
               variant="secondary"
@@ -81,7 +80,7 @@ export default function LocationCard({
             ariaLabel={t('location.open_edit', { name: location.name })}
             onClick={() => onEdit(location)}
           />
-          {IS_LOCATION_SHARING_ENABLED && isShared && (
+          {isShared && (
             <Button
               variant="secondary"
               size="sm"

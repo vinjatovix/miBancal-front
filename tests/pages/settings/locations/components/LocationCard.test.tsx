@@ -13,28 +13,45 @@ function renderCard(ui: ReactNode) {
 }
 
 describe('LocationCard', () => {
-  it.each([LOCATION_PERMISSIONS.owner, LOCATION_PERMISSIONS.editor])(
-    'offers neither sharing nor leaving to an %s while the feature is off',
-    (permission) => {
-      const location = buildLocation({ name: 'Mi Huerto', permission });
+  it('offers sharing on an owned location', () => {
+    const location = buildLocation({
+      name: 'Mi Huerto',
+      permission: LOCATION_PERMISSIONS.owner
+    });
 
-      renderCard(
-        <LocationCard
-          location={location}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-          onLeave={vi.fn()}
-        />
-      );
+    renderCard(
+      <LocationCard
+        location={location}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onLeave={vi.fn()}
+      />
+    );
 
-      expect(
-        screen.queryByRole('link', { name: 'Invitar a Mi Huerto' })
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: 'Salir de Mi Huerto' })
-      ).not.toBeInTheDocument();
-    }
-  );
+    expect(
+      screen.getByRole('link', { name: 'Invitar a Mi Huerto' })
+    ).toBeInTheDocument();
+  });
+
+  it('offers leaving on a shared location', () => {
+    const location = buildLocation({
+      name: 'Mi Huerto',
+      permission: LOCATION_PERMISSIONS.editor
+    });
+
+    renderCard(
+      <LocationCard
+        location={location}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onLeave={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Salir de Mi Huerto' })
+    ).toBeInTheDocument();
+  });
 
   it('renderiza el nombre y las coordenadas de la ubicación', () => {
     const location = buildLocation({

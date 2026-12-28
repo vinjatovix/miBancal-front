@@ -34,13 +34,13 @@ GitHub y destino de observabilidad en producción.
 Cada bloque de texto se pega tal cual en una sesión limpia. El contrato del front es el de `develop`
 de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 
-| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                         |
-| ----- | ------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos         |
-| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                              |
-| 3     | Mapa del sitio más ligero       | Hecha: feature 094                         | Ya: `agro-back` 2.3 está en producción                           |
-| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c       |
-| 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop` |
+| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                            |
+| ----- | ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos            |
+| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                 |
+| 3     | Mapa del sitio más ligero       | Hecha: feature 094                         | Ya: `agro-back` 2.3 está en producción                              |
+| 4     | Compartir ubicaciones           | Puede esperar                              | [Antes de publicar en producción](#antes-de-publicar-en-producción) |
+| 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop`    |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
@@ -113,8 +113,7 @@ Cloudflare.
 
 ### 4. Compartir ubicaciones
 
-- **Estado**: implementada en la rama `feat/location-sharing`, sin fusionar y apagada con
-  `VITE_FEATURE_LOCATION_SHARING`. No hace falta lanzar el texto de abajo.
+- **Estado**: implementada en `develop`, visible y sin publicar. No hace falta lanzar el texto de abajo.
 
 La Definition of Done está en «Roadmap del objetivo: Compartir ubicaciones», al final de este documento.
 
@@ -2415,9 +2414,8 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 # Roadmap del objetivo: Compartir ubicaciones
 
-> **Estado a 2026-12-27**: implementada en la rama `feat/location-sharing`, sin fusionar y apagada con
-> `VITE_FEATURE_LOCATION_SHARING`. El back lo publicó en la 2.2.0 (iteración 94). Falta lo que dice
-> «Antes de abrirlo al público».
+> **Estado a 2026-12-27**: implementada en `develop`, visible y sin publicar. El back lo publicó en la 2.2.0 (iteración 94). Falta lo que dice
+> «Antes de publicar en producción».
 
 - **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
 - **Definition of Done**:
@@ -2439,8 +2437,15 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   - `deleted-account-holder` se traduce si se llega a mostrar quién creó o cambió algo.
   - La descripción de «Descargar mis datos» menciona las invitaciones y los accesos.
 - **Dependencias**: `agro-back` 2.2.0 publicado.
-- **Antes de abrirlo al público**:
-  - La política de privacidad debe decir que se guardan los correos invitados, también de personas sin
-    cuenta, durante 7 días o hasta que se retiren.
-  - El back pide no anunciarlo hasta sus iteraciones 94b (cuaderno, recordatorios y avisos
-    compartidos) y 94c (ceder bancales y plantas), que hoy son propuestas sin fecha.
+
+### Antes de publicar en producción
+
+`develop` pasa entero a producción en cada release. Retiene toda release de `develop`: ninguna release puede salir hasta que se cumplan todas:
+
+1. `agro-back` 2.4.0 está en producción.
+2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios.
+3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas.
+4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas.
+5. El usuario ha terminado la validación manual de esta entrega.
+
+**Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta las iteraciones 94e y 94c, las dos pendientes. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
