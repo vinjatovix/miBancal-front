@@ -1,3 +1,4 @@
+import type { LocationPermission } from '../Location/Location';
 import type {
   LOG_SCOPES,
   LOG_TYPES,
@@ -123,6 +124,8 @@ interface RecordedEntry {
   readonly locationName?: string;
   readonly originBedName?: string;
   readonly cropsSnapshot?: readonly LoggedCrop[];
+  readonly permission?: LocationPermission;
+  readonly recordedBy?: string;
 }
 
 interface TargetedEntry extends RecordedEntry {

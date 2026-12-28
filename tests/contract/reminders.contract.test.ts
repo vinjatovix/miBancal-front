@@ -119,6 +119,28 @@ describe('Reminder schema', () => {
     expect(validateSchema('Reminder', asJson(page.data[0]))).toEqual([]);
     expect(validateSchema('PaginationResponse', page.pagination)).toEqual([]);
   });
+
+  it.each([
+    [
+      'an owned reminder with locationId',
+      {
+        permission: 'owner' as const,
+        locationId: 'a0000000-0000-0000-0000-000000000001'
+      }
+    ],
+    [
+      'a shared reminder with locationId',
+      {
+        permission: 'editor' as const,
+        locationId: 'a0000000-0000-0000-0000-000000000002'
+      }
+    ],
+    ['a legacy reminder without permission nor locationId', {}]
+  ])('accepts %s in a list page', (_label, overrides) => {
+    const reminder = buildReminder(overrides);
+
+    expect(validateSchema('Reminder', asJson(reminder))).toEqual([]);
+  });
 });
 
 describe('CreateReminder schema', () => {
