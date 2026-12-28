@@ -27,7 +27,7 @@ function pending(index: number, scheduledDate: string): Reminder {
 }
 
 function views(reminders: readonly Reminder[]) {
-  return reminders.map(toReminderView);
+  return reminders.map((reminder) => toReminderView(reminder));
 }
 
 function summary(groups: readonly AgendaGroup[]) {

@@ -49,7 +49,7 @@ export default function AgendaPanel({
 }: AgendaPanelProps) {
   const today = useLocalToday();
   const lookup = useReminderGardenLookup();
-  const agenda = useReminderAgenda(query, today);
+  const agenda = useReminderAgenda(query, today, lookup.locationsById);
   const { bedsById, cropsById } = lookup;
   const anomaliesBySlug = useReminderAnomalies(agenda.views);
   const { showSuccessToast } = useToastActions();
@@ -58,7 +58,7 @@ export default function AgendaPanel({
   const { handleAction, dismissTarget, deleteTarget, isSubmitting } = actions;
   const busyIds = useBusyReminderIds();
 
-  const hasBeds = !(lookup.status === 'success' && lookup.beds.length === 0);
+  const hasBeds = !lookup.hasNoBeds;
 
   const handleSaved = useCallback(
     (reminder: Reminder, kind: 'create' | 'edit') => {

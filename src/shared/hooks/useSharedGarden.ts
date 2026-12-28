@@ -83,9 +83,7 @@ export function useSharedGarden(): SharedGarden {
         )?.error ?? null);
 
   const retry = useCallback(() => {
-    if (locationsQuery.error !== null) {
-      void locationsQuery.refetch();
-    }
+    void locationsQuery.refetch();
     for (const result of bedResults) {
       if (result.error !== null) {
         void result.refetch();

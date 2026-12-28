@@ -1,9 +1,15 @@
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  skipToken,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { getBedList } from '../../../services/beds.service';
 import { getPlantsByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { useSharedGarden } from '../../../shared/hooks/useSharedGarden';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import {
@@ -13,6 +19,7 @@ import {
 import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
 import { sortedUniqueIds } from '../../../shared/utils/sortedUniqueIds';
 import type { Bed } from '../../../types/Bed/Bed';
+import type { Location } from '../../../types/Location/Location';
 import type { PlantLayoutInfo } from '../../../types/Plants/PlantLayoutInfo';
 import {
   activeCropsOf,
@@ -22,7 +29,14 @@ import {
   type CropOption
 } from '../../../shared/utils/gardenLookup';
 
-export type GardenLookupStatus = 'loading' | 'error' | 'success';
+export const GARDEN_LOOKUP_STATUSES = {
+  loading: 'loading',
+  error: 'error',
+  success: 'success'
+} as const;
+
+export type GardenLookupStatus =
+  (typeof GARDEN_LOOKUP_STATUSES)[keyof typeof GARDEN_LOOKUP_STATUSES];
 
 export interface GardenLookup {
   readonly beds: readonly BedOption[];
@@ -31,7 +45,12 @@ export interface GardenLookup {
   readonly livingCropGroupsByBed: ReadonlyMap<string, readonly CropGroup[]>;
   readonly status: GardenLookupStatus;
   readonly error: unknown;
+  readonly hasNoBeds: boolean;
+  readonly isSharedLoading: boolean;
+  readonly sharedError: unknown;
+  readonly locationsById: ReadonlyMap<string, Location>;
   readonly retry: () => void;
+  readonly retryShared: () => void;
   readonly invalidateBedCrops: () => Promise<void>;
 }
 
@@ -42,8 +61,10 @@ function lookupStatus(
   isError: boolean,
   isLoading: boolean
 ): GardenLookupStatus {
-  if (isError) return 'error';
-  return isLoading ? 'loading' : 'success';
+  if (isError) return GARDEN_LOOKUP_STATUSES.error;
+  return isLoading
+    ? GARDEN_LOOKUP_STATUSES.loading
+    : GARDEN_LOOKUP_STATUSES.success;
 }
 
 export function useReminderGardenLookup(): GardenLookup {
@@ -59,7 +80,9 @@ export function useReminderGardenLookup(): GardenLookup {
   });
 
   const beds = bedsQuery.data ?? NO_BEDS;
-  const crops = useMemo(() => activeCropsOf(beds), [beds]);
+  const shared = useSharedGarden();
+  const allBeds = useMemo(() => [...beds, ...shared.beds], [beds, shared.beds]);
+  const crops = useMemo(() => activeCropsOf(allBeds), [allBeds]);
   const plantIds = useMemo(
     () => sortedUniqueIds(crops.map((crop) => crop.plantId)),
     [crops]
@@ -68,21 +91,23 @@ export function useReminderGardenLookup(): GardenLookup {
   const plantsQuery = useQuery({
     queryKey: plantKeys.byIds(plantIds, scope),
     queryFn: plantIds.length > 0 ? () => getPlantsByIds(plantIds) : skipToken,
+    placeholderData: keepPreviousData,
     ...QUERY_DEFAULTS
   });
 
   const plants = plantsQuery.data ?? NO_PLANTS;
   const index = useMemo(
-    () => buildGardenIndex(beds, crops, plants),
-    [beds, crops, plants]
+    () => buildGardenIndex(allBeds, crops, plants, shared.locationsById),
+    [allBeds, crops, plants, shared.locationsById]
   );
 
   const { refetch: refetchBeds } = bedsQuery;
   const { refetch: refetchPlants } = plantsQuery;
   const retry = useCallback(() => {
     void refetchBeds();
+    shared.retry();
     if (plantIds.length > 0) void refetchPlants();
-  }, [refetchBeds, refetchPlants, plantIds.length]);
+  }, [refetchBeds, shared, plantIds.length, refetchPlants]);
 
   const queryClient = useQueryClient();
   const invalidateBedCrops = useCallback(
@@ -93,6 +118,13 @@ export function useReminderGardenLookup(): GardenLookup {
     [queryClient, userId]
   );
 
+  const bedsStatus = lookupStatus(bedsQuery.isError, bedsQuery.isPending);
+  const hasNoBeds =
+    bedsStatus === GARDEN_LOOKUP_STATUSES.success &&
+    !shared.isLoading &&
+    shared.error === null &&
+    allBeds.length === 0;
+
   return {
     ...index,
     status: lookupStatus(
@@ -100,7 +132,12 @@ export function useReminderGardenLookup(): GardenLookup {
       bedsQuery.isPending || (plantIds.length > 0 && plantsQuery.isPending)
     ),
     error: bedsQuery.error ?? plantsQuery.error,
+    hasNoBeds,
+    isSharedLoading: shared.isLoading,
+    sharedError: shared.error,
+    locationsById: shared.locationsById,
     retry,
+    retryShared: shared.retry,
     invalidateBedCrops
   };
 }

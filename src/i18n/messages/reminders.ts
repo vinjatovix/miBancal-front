@@ -69,7 +69,12 @@ export const remindersMessages = {
       completedOn: 'Completado el {date}',
       dismissedOn: 'Descartado el {date}',
       reason: 'Motivo: {reason}',
-      reopenHint: 'Para cambiar el día, el tipo o las notas, primero reábrelo.'
+      reopenHint: 'Para cambiar el día, el tipo o las notas, primero reábrelo.',
+      author: {
+        created: 'Creado por {name}',
+        completed: 'Completado por {name}',
+        dismissed: 'Descartado por {name}'
+      }
     },
     actions: {
       group: 'Acciones de {type} del {date}',
@@ -148,6 +153,8 @@ export const remindersMessages = {
       actionError: 'No hemos podido actualizar el recordatorio.'
     },
     errors: {
+      deleteForbidden:
+        'Solo puede borrarlo quien lo creó o la persona dueña del huerto.',
       typeLocked:
         'No puedes cambiar el tipo: lo creó la app o está enlazado a una plaga o enfermedad.',
       notFound: 'Este recordatorio ya no existe.',

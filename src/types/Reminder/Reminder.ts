@@ -2,7 +2,13 @@ import type { PaginatedResponse } from '../api';
 import type { LocationPermission } from '../Location/Location';
 import type { Metadata } from '../Metadata';
 
-export type ReminderScope = 'bed' | 'crops';
+export const REMINDER_SCOPES = {
+  bed: 'bed',
+  crops: 'crops'
+} as const;
+
+export type ReminderScope =
+  (typeof REMINDER_SCOPES)[keyof typeof REMINDER_SCOPES];
 
 export type ReminderType =
   | 'watering'
@@ -13,9 +19,22 @@ export type ReminderType =
   | 'harvest'
   | 'transplant';
 
-export type ReminderStatus = 'pending' | 'completed' | 'dismissed';
+export const REMINDER_STATUSES = {
+  pending: 'pending',
+  completed: 'completed',
+  dismissed: 'dismissed'
+} as const;
 
-export type ReminderOrigin = 'user' | 'system';
+export type ReminderStatus =
+  (typeof REMINDER_STATUSES)[keyof typeof REMINDER_STATUSES];
+
+export const REMINDER_ORIGINS = {
+  user: 'user',
+  system: 'system'
+} as const;
+
+export type ReminderOrigin =
+  (typeof REMINDER_ORIGINS)[keyof typeof REMINDER_ORIGINS];
 
 export type ReminderOutlookEntry = 'emergenceWindow' | 'weatherRisk';
 

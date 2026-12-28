@@ -224,11 +224,6 @@
       "count": 1
     }
   },
-  "tests/pages/reminders/hooks/useReminderGardenLookup.test.tsx": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 1
-    }
-  },
   "tests/pages/reminders/utils/reminderTexts.test.ts": {
     "sonarjs/no-undefined-argument": {
       "count": 1

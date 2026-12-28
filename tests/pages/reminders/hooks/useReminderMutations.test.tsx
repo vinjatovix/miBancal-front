@@ -121,7 +121,7 @@ describe('useReminderMutations update', () => {
     expect(
       queryClient.getQueryData<InfiniteData<ReminderListPage>>(LIST_KEY)
         ?.pages[0]?.data
-    ).toEqual([saved]);
+    ).toEqual([{ ...saved, permission: 'owner' }]);
     expect(queryClient.getQueryData(OTHER_KEY)).toEqual(['bed']);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: reminderKeys.lists(REMINDER_USER_ID)
@@ -219,7 +219,7 @@ describe('useReminderMutations error handling', () => {
     expect(
       queryClient.getQueryData<InfiniteData<ReminderListPage>>(LIST_KEY)
         ?.pages[0]?.data
-    ).toEqual([freshReminder]);
+    ).toEqual([{ ...freshReminder, permission: 'owner' }]);
     expect(invalidate).not.toHaveBeenCalled();
   });
 
@@ -258,7 +258,7 @@ describe('useReminderMutations error handling', () => {
     expect(
       queryClient.getQueryData<InfiniteData<ReminderListPage>>(LIST_KEY)
         ?.pages[0]?.data
-    ).toEqual([freshReminder]);
+    ).toEqual([{ ...freshReminder, permission: 'owner' }]);
     expect(invalidate).not.toHaveBeenCalled();
   });
 

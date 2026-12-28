@@ -3,7 +3,10 @@ import {
   toCropGrowthStatusView
 } from './cropGrowthStatus';
 import type { Bed } from '../../types/Bed/Bed';
-import type { LocationPermission } from '../../types/Location/Location';
+import type {
+  Location,
+  LocationPermission
+} from '../../types/Location/Location';
 import type {
   Coordinates,
   PlantInstanceResponse
@@ -170,11 +173,14 @@ function groupLivingByBed(
 export function buildGardenIndex(
   beds: readonly Bed[],
   crops: readonly PlantInstanceResponse[],
-  plants: ReadonlyMap<string, NamedPlant>
+  plants: ReadonlyMap<string, NamedPlant>,
+  locationsById?: ReadonlyMap<string, Location>
 ): GardenIndex {
   const bedOptions = beds
     .filter((bed) => bed.deleted !== true)
-    .map((bed) => toBedOption(bed))
+    .map((bed) =>
+      toBedOption(bed, locationsById?.get(bed.locationId ?? '')?.ownerUsername)
+    )
     .sort(compareBeds);
   const cropOptions = crops.map((crop) => toCropOption(crop, plants));
   return {

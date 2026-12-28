@@ -19,6 +19,7 @@ import {
   type CropOption
 } from '../../../shared/utils/gardenLookup';
 import type { ReminderTargetChoice } from './reminderForm';
+import type { ReminderAuthors } from './reminderAuthors';
 import type {
   CauseView,
   DeferralView,
@@ -191,6 +192,7 @@ export function reminderErrorText(
     return t('reminder.errors.conflictVersion');
   }
   if (error instanceof ApiError) {
+    if (error.status === 403) return t('reminder.errors.deleteForbidden');
     if (error.status === 404) return t('reminder.errors.notFound');
     if (error.status === 409) return t('reminder.errors.typeLocked');
     if (error.message) return error.message;
@@ -199,6 +201,21 @@ export function reminderErrorText(
     return error.message;
   }
   return fallbackMessage;
+}
+
+export function authorLine(authors: ReminderAuthors): string | undefined {
+  const parts: string[] = [];
+  if (authors.creator) {
+    parts.push(t('reminder.card.author.created', { name: authors.creator }));
+  }
+  if (authors.closer && authors.closerVerb) {
+    const key =
+      authors.closerVerb === 'completed'
+        ? 'reminder.card.author.completed'
+        : 'reminder.card.author.dismissed';
+    parts.push(t(key, { name: authors.closer }));
+  }
+  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 export function pestLabel(anomalySlug?: string, anomalyName?: string): string {
