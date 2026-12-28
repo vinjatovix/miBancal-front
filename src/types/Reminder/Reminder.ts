@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from '../api';
+import type { LocationPermission } from '../Location/Location';
 import type { Metadata } from '../Metadata';
 
 export type ReminderScope = 'bed' | 'crops';
@@ -64,6 +65,8 @@ export interface Reminder {
   readonly resolutionCode?: ReminderResolutionCode;
   readonly metadata: Metadata;
   readonly version: number;
+  readonly permission?: LocationPermission;
+  readonly locationId?: string;
 }
 
 export interface CreateReminderRequest {

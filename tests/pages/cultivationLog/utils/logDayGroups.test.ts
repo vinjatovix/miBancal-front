@@ -11,9 +11,21 @@ import {
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../../../fixtures/cultivationLog/buildCultivationLogPage';
 
-const FIRST = buildWateringEntry({ id: logEntryId(1), date: '2026-12-09' });
-const SECOND = buildHarvestEntry({ id: logEntryId(2), date: '2026-12-08' });
-const THIRD = buildWateringEntry({ id: logEntryId(3), date: '2026-12-08' });
+const FIRST = buildWateringEntry({
+  id: logEntryId(1),
+  date: '2026-12-09',
+  permission: 'owner'
+});
+const SECOND = buildHarvestEntry({
+  id: logEntryId(2),
+  date: '2026-12-08',
+  permission: 'owner'
+});
+const THIRD = buildWateringEntry({
+  id: logEntryId(3),
+  date: '2026-12-08',
+  permission: 'owner'
+});
 
 describe('entriesOfPages', () => {
   it('joins the pages without repeating an entry', () => {

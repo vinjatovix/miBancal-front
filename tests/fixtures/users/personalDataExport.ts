@@ -23,6 +23,8 @@ export interface PersonalDataExportFixture {
   readonly receivedInvitations: readonly JsonRecord[];
   readonly locationEditors: readonly JsonRecord[];
   readonly invitedEmails: readonly JsonRecord[];
+  readonly sharedCultivationLogEntries: readonly JsonRecord[];
+  readonly sharedReminders: readonly JsonRecord[];
 }
 
 const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -80,6 +82,8 @@ export function buildPersonalDataExport(
     receivedInvitations: [],
     locationEditors: [],
     invitedEmails: [],
+    sharedCultivationLogEntries: [],
+    sharedReminders: [],
     ...overrides
   };
 }
@@ -225,6 +229,33 @@ export function buildPersonalDataExportWithOneOfEach(): PersonalDataExportFixtur
         email: 'amigo@example.com',
         sentAt: UPDATED_AT,
         expiresAt: INVITATION_EXPIRES_AT
+      }
+    ],
+    sharedCultivationLogEntries: [
+      {
+        id: CULTIVATION_LOG_ENTRY_ID,
+        scope: 'bed',
+        bedId: BED_ID,
+        plant: PLANT_REFERENCE,
+        type: 'harvest',
+        date: '2026-07-20',
+        details: { yieldGrams: 850 },
+        notes: 'Primera cosecha del verano',
+        recordedAt: UPDATED_AT
+      }
+    ],
+    sharedReminders: [
+      {
+        id: REMINDER_ID,
+        scope: 'crops',
+        bedId: BED_ID,
+        plantInstanceIds: [CROP_ID],
+        type: 'watering',
+        scheduledDate: '2026-06-01',
+        status: 'completed',
+        origin: 'user',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT
       }
     ]
   });
