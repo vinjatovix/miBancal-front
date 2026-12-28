@@ -39,7 +39,7 @@ de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 | 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos            |
 | 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                 |
 | 3     | Mapa del sitio más ligero       | Hecha: feature 094                         | Ya: `agro-back` 2.3 está en producción                              |
-| 4     | Compartir ubicaciones           | Puede esperar                              | [Antes de publicar en producción](#antes-de-publicar-en-producción) |
+| 4     | Compartir ubicaciones           | Hecha, en `develop`                        | [Antes de publicar en producción](#antes-de-publicar-en-producción) |
 | 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop`    |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
@@ -127,10 +127,10 @@ PRECISIONES DEL CONTRATO:
 - Aceptar puede dar 409: editorLimitReached (la invitación sigue pendiente) o concurrentModification (se puede repetir).
 - Rechazar no avisa a la persona dueña y su lista no cambia. La interfaz tampoco debe insinuarle que se rechazó.
 - Al retirar el acceso, la siguiente petición de quien editaba recibe 404: explicarlo y sacarlo de esa ubicación.
-- Quien edita no ve aún los avisos de plagas, los recordatorios ni el cuaderno de la ubicación compartida. No ofrecerlos ni mostrarlos como vacíos.
+- Quien edita ve las plagas, los recordatorios y el cuaderno de la ubicación compartida (feature 095).
 - /invitations sin sesión lleva al acceso y después vuelve a la página.
 
-A DECIDIR EN CLARIFY: el back pide no anunciarlo hasta sus iteraciones 94b y 94c. Decidir si la opción de invitar queda visible, oculta o se publica solo la página /invitations.
+A DECIDIR EN CLARIFY: el back pide no anunciarlo hasta publicar sus iteraciones 94b, 94e y 94c, que ya están en su `develop`. Decidir si la opción de invitar queda visible, oculta o se publica solo la página /invitations.
 
 SI NO CABE EN UNA SPEC: proponer dos, primero recibir y aceptar invitaciones, y después gestionar editores.
 ```
@@ -2414,8 +2414,8 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 # Roadmap del objetivo: Compartir ubicaciones
 
-> **Estado a 2026-12-27**: implementada en `develop`, visible y sin publicar. El back lo publicó en la 2.2.0 (iteración 94). Falta lo que dice
-> «Antes de publicar en producción».
+> **Estado a 2026-12-29**: implementada en `develop`, visible y sin publicar. El back lo publicó en la 2.2.0
+> (iteración 94). Falta lo que dice «Antes de publicar en producción».
 
 - **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
 - **Definition of Done**:
@@ -2436,16 +2436,22 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   - Límites explicados: 10 editores por ubicación y 10 peticiones de invitación al día (429).
   - `deleted-account-holder` se traduce si se llega a mostrar quién creó o cambió algo.
   - La descripción de «Descargar mis datos» menciona las invitaciones y los accesos.
-- **Dependencias**: `agro-back` 2.2.0 publicado.
+- **Trabajo en huertos compartidos** (feature 095, implementada): quien edita ve y anota labores, planifica
+  recordatorios y consulta las plagas de la ubicación compartida. El Diario marca lo compartido, dice quién
+  hizo cada cosa y filtra por huertos propios o compartidos.
+- **Después, como función propia**: [Avisos de atención en la app](#iteración-8-avisos-de-atención-en-la-app).
+  El aviso general de plagas no forma parte de esta entrega.
+- **Dependencias**: `agro-back` 2.2.0 publicado. El trabajo en huertos compartidos necesita su iteración 94b,
+  que ya está en su `develop` y sale con la 2.4.0.
 
 ### Antes de publicar en producción
 
 `develop` pasa entero a producción en cada release. Retiene toda release de `develop`: ninguna release puede salir hasta que se cumplan todas:
 
-1. `agro-back` 2.4.0 está en producción.
+1. `agro-back` 2.4.0 está en producción. El back se publica primero: la app necesita sus datos, y la versión de la app que está hoy en producción funciona con la 2.4.0. Mientras la app no conozca las labores de entrega, las muestra como «Labor no disponible».
 2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios.
 3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas.
 4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas.
 5. El usuario ha terminado la validación manual de esta entrega.
 
-**Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta las iteraciones 94e y 94c, las dos pendientes. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
+**Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta publicar las iteraciones 94e y 94c. Las dos están en su `develop` y salen con la 2.4.0. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
