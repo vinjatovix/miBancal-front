@@ -115,7 +115,8 @@ describe('JournalBedFilter', () => {
       id: 'shared-bed-id',
       name: 'Bancal Compartido',
       locationName: 'Huerto de Lucía',
-      permission: 'editor' as const
+      permission: 'editor' as const,
+      ownerUsername: 'Lucía'
     };
     const garden = buildLogGardenState({
       beds: [sharedBed],
@@ -124,8 +125,13 @@ describe('JournalBedFilter', () => {
 
     const { field, onChange, user } = renderFilter('shared-bed-id', garden);
 
-    expect(field).toHaveDisplayValue('Bancal Compartido · Huerto de Lucía');
-    await user.selectOptions(field, 'Bancal Compartido · Huerto de Lucía');
+    expect(field).toHaveDisplayValue(
+      'Bancal Compartido · Huerto de Lucía (Lucía)'
+    );
+    await user.selectOptions(
+      field,
+      'Bancal Compartido · Huerto de Lucía (Lucía)'
+    );
     expect(onChange).toHaveBeenLastCalledWith('shared-bed-id');
   });
 

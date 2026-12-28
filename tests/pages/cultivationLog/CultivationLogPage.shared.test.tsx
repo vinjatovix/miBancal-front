@@ -51,12 +51,14 @@ vi.mock('../../../src/services/reminders.service', () => ({
 const SHARED_LOC = buildLocation({
   id: 'loc-shared',
   name: 'Huerto Ajeno',
+  ownerUsername: 'Lucía',
   permission: LOCATION_PERMISSIONS.editor
 });
 const SHARED_BED = buildBed({
   id: 'b-shared',
   locationId: SHARED_LOC.id,
-  name: 'Bancal Compartido'
+  name: 'Bancal Compartido',
+  location: { id: SHARED_LOC.id, name: SHARED_LOC.name }
 });
 
 beforeEach(() => {
@@ -170,5 +172,82 @@ describe('CultivationLogPage (shared garden integration)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     );
+  });
+
+  it('records an entry in a shared bed without owned beds', async () => {
+    const user = userEvent.setup();
+    logPageMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    logPageMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+
+    renderCultivationLogPage();
+
+    const openBtn = await screen.findByRole('button', {
+      name: 'Anotar labor'
+    });
+    await user.click(openBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    const bedSelect = within(dialog).getByRole('combobox', { name: 'Bancal' });
+    await user.selectOptions(
+      bedSelect,
+      'Bancal Compartido · Huerto Ajeno (Lucía)'
+    );
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Labor' }),
+      'Riego'
+    );
+
+    const saveBtn = within(dialog).getByRole('button', {
+      name: 'Guardar'
+    });
+    await user.click(saveBtn);
+
+    expect(await screen.findByText('Labor anotada.')).toBeVisible();
+  });
+
+  it('shows custom 404 message when recording fails because bed is gone', async () => {
+    const user = userEvent.setup();
+    logPageMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    logPageMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+    logPageMocks.recordCultivationLogEntry.mockRejectedValue(
+      new ApiError('Bed gone', 404)
+    );
+
+    renderCultivationLogPage();
+
+    const openBtn = await screen.findByRole('button', {
+      name: 'Anotar labor'
+    });
+    await user.click(openBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    const bedSelect = within(dialog).getByRole('combobox', { name: 'Bancal' });
+    await user.selectOptions(
+      bedSelect,
+      'Bancal Compartido · Huerto Ajeno (Lucía)'
+    );
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Labor' }),
+      'Riego'
+    );
+
+    const saveBtn = within(dialog).getByRole('button', {
+      name: 'Guardar'
+    });
+    await user.click(saveBtn);
+
+    const matches = await screen.findAllByText(
+      'Ese bancal ya no está disponible. Elige otro.'
+    );
+    expect(matches.length).toBeGreaterThanOrEqual(1);
+    expect(matches[0]).toBeVisible();
   });
 });

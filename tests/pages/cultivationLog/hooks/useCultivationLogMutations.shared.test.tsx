@@ -10,6 +10,8 @@ import {
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { bedKeys } from '../../../../src/shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../../src/shared/reactQuery/cultivationLogKeys';
+import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
+import { plantInstanceKeys } from '../../../../src/shared/reactQuery/plantInstanceKeys';
 import type { CachedCultivationLog } from '../../../../src/pages/cultivationLog/utils/cultivationLogCache';
 import { buildHarvestRequest } from '../../../fixtures/cultivationLog/buildCultivationLogRequest';
 import { buildWateringEntry } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -35,18 +37,23 @@ beforeEach(() => {
 });
 
 describe('useCultivationLogMutations (shared garden invalidation)', () => {
-  it('invalidates shared location beds when recording an entry fails with 404', async () => {
+  it('invalidates locations, beds and crop history when recording an entry fails with 404', async () => {
     const error = new ApiError('Not found', 404);
     mockedRecord.mockRejectedValue(error);
 
     const harness = createLogHookHarness(
       new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })
     );
+    const locationsKey = locationKeys.lists(LOG_USER_ID);
     const sharedBedsKey = [
       ...bedKeys.withCrops(LOG_USER_ID),
       { locationId: 'loc-shared' }
     ];
+    const historyKey = plantInstanceKeys.lists(LOG_USER_ID);
+
+    harness.queryClient.setQueryData(locationsKey, []);
     harness.queryClient.setQueryData(sharedBedsKey, []);
+    harness.queryClient.setQueryData(historyKey, []);
 
     const { result } = renderHook(() => useCultivationLogMutations(), {
       wrapper: harness.wrapper
@@ -58,9 +65,15 @@ describe('useCultivationLogMutations (shared garden invalidation)', () => {
       );
     });
 
+    expect(harness.queryClient.getQueryState(locationsKey)?.isInvalidated).toBe(
+      true
+    );
     expect(
       harness.queryClient.getQueryState(sharedBedsKey)?.isInvalidated
     ).toBe(true);
+    expect(harness.queryClient.getQueryState(historyKey)?.isInvalidated).toBe(
+      true
+    );
   });
 
   it('refetches the list without removing the entry when deletion fails with 403', async () => {

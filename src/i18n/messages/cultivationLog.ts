@@ -208,8 +208,8 @@ export const cultivationLogMessages = {
       deleteError: 'No hemos podido borrar la labor.',
       reviewFields: 'Revisa estos datos: {fields}.',
       reviewData: 'Revisa los datos de la labor.',
-      bedMissing: 'Ese bancal ya no existe. Elige otro.',
-      cropMissing: 'Ese cultivo ya no existe. Elige otro.',
+      bedMissing: 'Ese bancal ya no está disponible. Elige otro.',
+      cropMissing: 'Ese cultivo ya no está disponible. Elige otro.',
       recordedWithOtherData:
         'La labor ya se anotó con los datos de antes. Para cambiarla, bórrala y anótala otra vez.',
       idTaken: 'No hemos podido guardar la labor. Vuelve a guardar.',

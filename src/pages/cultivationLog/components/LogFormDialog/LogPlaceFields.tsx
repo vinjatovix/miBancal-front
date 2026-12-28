@@ -104,6 +104,12 @@ export default function LogPlaceFields({
             onRetry={garden.retryBeds}
           />
         )}
+        {Boolean(garden.sharedError) && (
+          <LogFieldLoadError
+            text={t('journal.sharing.loadError')}
+            onRetry={garden.retryShared}
+          />
+        )}
       </div>
       {hasNoCrops && (
         <div className="log-form__notice">

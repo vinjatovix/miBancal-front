@@ -5,6 +5,7 @@ import {
   formatCalendarDay,
   formatCalendarDayLong
 } from '../../../shared/utils/calendarDay';
+import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { BedOption } from '../../../shared/utils/gardenLookup';
 import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
 import type { Known, LogEntryView } from './logEntryView';
@@ -45,11 +46,7 @@ export function cropText(state: NameState<LogCrop>, today: string): string {
 }
 
 export function logBedOptionLabel(bed: BedOption): string {
-  if (!bed.locationName) return bed.name;
-  return t('cultivationLog.entry.bedInLocation', {
-    bed: bed.name,
-    location: bed.locationName
-  });
+  return formatSharedBedOption(bed);
 }
 
 export function cropGroupText(
