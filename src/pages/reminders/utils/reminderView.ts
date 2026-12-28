@@ -1,5 +1,8 @@
-import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
-import type { Location } from '../../../types/Location/Location';
+import { sharedBadge } from '../../../shared/utils/gardenSharing';
+import {
+  LOCATION_PERMISSIONS,
+  type Location
+} from '../../../types/Location/Location';
 import type {
   Reminder,
   ReminderCause,
@@ -19,6 +22,7 @@ import {
   isReminderStatus,
   isReminderType
 } from '../../../types/Reminder/reminderValues';
+import { reminderAuthors } from './reminderAuthors';
 
 export type Known<T> = T | 'unknown';
 
@@ -55,8 +59,9 @@ export interface ReminderView {
   readonly isTypeLocked: boolean;
   readonly source: Reminder;
   readonly sharingBadge?: string;
-  readonly locationId?: string;
-  readonly ownerUsername?: string;
+  readonly locationName?: string;
+  readonly creator?: string;
+  readonly closer?: string;
   readonly canDelete?: boolean;
 }
 
@@ -98,17 +103,15 @@ export function toReminderView(
   locationsById?: ReadonlyMap<string, Location>,
   currentUsername?: string
 ): ReminderView {
-  const locationsMap = locationsById instanceof Map ? locationsById : undefined;
   const isSystemMade = reminder.origin === 'system';
-  const isShared = reminder.permission === 'editor';
+  const isShared = reminder.permission === LOCATION_PERMISSIONS.editor;
   const location = reminder.locationId
-    ? locationsMap?.get(reminder.locationId)
+    ? locationsById?.get(reminder.locationId)
     : undefined;
   const sharingBadge = isShared
     ? sharedBadge(location?.ownerUsername)
     : undefined;
-  const locationId = reminder.locationId;
-  const ownerUsername = personName(location?.ownerUsername);
+  const { creator, closer } = reminderAuthors(reminder, currentUsername);
   const canDelete = isShared
     ? Boolean(
         currentUsername &&
@@ -139,8 +142,9 @@ export function toReminderView(
     isTypeLocked: isSystemMade || reminder.anomalySlug !== undefined,
     source: reminder,
     sharingBadge,
-    locationId,
-    ownerUsername,
+    locationName: location?.name,
+    creator,
+    closer,
     canDelete
   };
 }

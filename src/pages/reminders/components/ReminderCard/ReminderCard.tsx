@@ -13,8 +13,6 @@ import type {
   CropOption
 } from '../../../../shared/utils/gardenLookup';
 import { reminderStatusKey, reminderTypeKey } from '../../utils/reminderTexts';
-import { reminderAuthors } from '../../utils/reminderAuthors';
-import { authorLine } from '../../utils/reminderTexts';
 import type { Known } from '../../utils/reminderView';
 import ReminderCardActions, {
   type ReminderActionHandler
@@ -50,13 +48,10 @@ export default function ReminderCard({
   crops,
   anomaly,
   isBusy,
-  currentUserId,
   onAction
 }: ReminderCardProps) {
   const titleId = useId();
   const { view, isOverdue } = item;
-  const authors = reminderAuthors(view.source, currentUserId);
-  const authorsText = authorLine(authors);
 
   return (
     <article
@@ -104,10 +99,12 @@ export default function ReminderCard({
         <span>{formatCalendarDayLong(view.scheduledDate, today)}</span>
       </p>
       <ReminderPlace view={view} bed={bed} crops={crops} today={today} />
-      {authorsText && (
+      {view.creator && (
         <p className="reminder-card__line reminder-card__author">
           <Icon name="person" decorative className="reminder-card__line-icon" />
-          <span>{authorsText}</span>
+          <span>
+            {t('reminder.card.author.created', { name: view.creator })}
+          </span>
         </p>
       )}
       {view.notes && <p className="reminder-card__notes">{view.notes}</p>}

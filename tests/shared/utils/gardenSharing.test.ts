@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DELETED_ACCOUNT_HOLDER,
+  SYSTEM_ACCOUNT_HOLDER,
   personName,
   sharedBadge
 } from '../../../src/shared/utils/gardenSharing';
@@ -17,7 +18,7 @@ describe('gardenSharing', () => {
     });
 
     it('returns undefined for system or empty', () => {
-      expect(personName('system')).toBeUndefined();
+      expect(personName(SYSTEM_ACCOUNT_HOLDER)).toBeUndefined();
       expect(personName()).toBeUndefined();
       expect(personName(null)).toBeUndefined();
     });
