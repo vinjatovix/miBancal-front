@@ -18,8 +18,8 @@ import {
   type CropGroup,
   type CropOption
 } from '../../../shared/utils/gardenLookup';
+import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { ReminderTargetChoice } from './reminderForm';
-import type { ReminderAuthors } from './reminderAuthors';
 import type {
   CauseView,
   DeferralView,
@@ -83,11 +83,7 @@ export function agendaGroupTitle(group: AgendaGroup, today: string): string {
 }
 
 export function bedOptionLabel(bed: BedOption): string {
-  if (!bed.locationName) return bed.name;
-  return t('reminder.filters.bedOption', {
-    bed: bed.name,
-    location: bed.locationName
-  });
+  return formatSharedBedOption(bed);
 }
 
 export function cropOptionLabel(crop: CropOption, today: string): string {
@@ -201,21 +197,6 @@ export function reminderErrorText(
     return error.message;
   }
   return fallbackMessage;
-}
-
-export function authorLine(authors: ReminderAuthors): string | undefined {
-  const parts: string[] = [];
-  if (authors.creator) {
-    parts.push(t('reminder.card.author.created', { name: authors.creator }));
-  }
-  if (authors.closer && authors.closerVerb) {
-    const key =
-      authors.closerVerb === 'completed'
-        ? 'reminder.card.author.completed'
-        : 'reminder.card.author.dismissed';
-    parts.push(t(key, { name: authors.closer }));
-  }
-  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 export function pestLabel(anomalySlug?: string, anomalyName?: string): string {

@@ -51,12 +51,14 @@ vi.mock('../../../src/services/reminders.service', () => ({
 const SHARED_LOC = buildLocation({
   id: 'loc-shared',
   name: 'Huerto de Lucía',
+  ownerUsername: 'Lucía',
   permission: LOCATION_PERMISSIONS.editor
 });
 const SHARED_BED = buildBed({
   id: 'b-shared',
   locationId: SHARED_LOC.id,
-  name: 'Bancal Compartido'
+  name: 'Bancal Compartido',
+  location: { id: SHARED_LOC.id, name: SHARED_LOC.name }
 });
 
 beforeEach(() => {
@@ -177,5 +179,81 @@ describe('RemindersPage (shared garden integration)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     );
+  });
+
+  it('creates a reminder in a shared bed without owned beds', async () => {
+    const user = userEvent.setup();
+    journalMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    journalMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+    journalMocks.createReminder.mockResolvedValue(
+      buildReminder({ id: 'rem-new' })
+    );
+
+    renderJournalPage('/journal?tab=agenda');
+
+    const openBtn = await screen.findByRole('button', {
+      name: 'Nuevo recordatorio'
+    });
+    await user.click(openBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    const bedSelect = within(dialog).getByRole('combobox', { name: 'Bancal' });
+    await user.selectOptions(
+      bedSelect,
+      'Bancal Compartido · Huerto de Lucía (Lucía)'
+    );
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Tipo de tarea' }),
+      'watering'
+    );
+
+    const saveBtn = within(dialog).getByRole('button', { name: 'Guardar' });
+    await user.click(saveBtn);
+
+    expect(await screen.findByText('Recordatorio creado.')).toBeVisible();
+  });
+
+  it('shows custom 404 message when creating a reminder in a missing place', async () => {
+    const user = userEvent.setup();
+    journalMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    journalMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+    journalMocks.createReminder.mockRejectedValue(
+      new ApiError('Place gone', 404)
+    );
+
+    renderJournalPage('/journal?tab=agenda');
+
+    const openBtn = await screen.findByRole('button', {
+      name: 'Nuevo recordatorio'
+    });
+    await user.click(openBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    const bedSelect = within(dialog).getByRole('combobox', { name: 'Bancal' });
+    await user.selectOptions(
+      bedSelect,
+      'Bancal Compartido · Huerto de Lucía (Lucía)'
+    );
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Tipo de tarea' }),
+      'watering'
+    );
+
+    const saveBtn = within(dialog).getByRole('button', { name: 'Guardar' });
+    await user.click(saveBtn);
+
+    expect(
+      await screen.findByText(
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
+      )
+    ).toBeVisible();
   });
 });

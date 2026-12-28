@@ -11,6 +11,7 @@ import { getPlantsByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { useSharedGarden } from '../../../shared/hooks/useSharedGarden';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
+import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import {
   LOCATION_QUERY_DEFAULTS,
@@ -47,6 +48,7 @@ export interface GardenLookup {
   readonly error: unknown;
   readonly hasNoBeds: boolean;
   readonly isSharedLoading: boolean;
+  readonly areSharedNamesLoading: boolean;
   readonly sharedError: unknown;
   readonly locationsById: ReadonlyMap<string, Location>;
   readonly retry: () => void;
@@ -112,9 +114,14 @@ export function useReminderGardenLookup(): GardenLookup {
   const queryClient = useQueryClient();
   const invalidateBedCrops = useCallback(
     () =>
-      queryClient.invalidateQueries({
-        queryKey: bedKeys.withCrops(userId)
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: locationKeys.lists(userId)
+        }),
+        queryClient.invalidateQueries({
+          queryKey: bedKeys.withCrops(userId)
+        })
+      ]).then(() => undefined),
     [queryClient, userId]
   );
 
@@ -134,6 +141,7 @@ export function useReminderGardenLookup(): GardenLookup {
     error: bedsQuery.error ?? plantsQuery.error,
     hasNoBeds,
     isSharedLoading: shared.isLoading,
+    areSharedNamesLoading: shared.isLoading || plantsQuery.isPlaceholderData,
     sharedError: shared.error,
     locationsById: shared.locationsById,
     retry,

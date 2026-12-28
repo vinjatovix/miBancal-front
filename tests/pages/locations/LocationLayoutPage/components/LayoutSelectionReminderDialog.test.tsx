@@ -10,6 +10,7 @@ import { createReminder } from '../../../../../src/services/reminders.service';
 import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { setStoredToken } from '../../../../../src/shared/auth/session';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
+import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
 import { createTestJwt } from '../../../../fixtures/auth/authFixtures';
@@ -21,6 +22,8 @@ vi.mock('../../../../../src/services/reminders.service', () => ({
 }));
 
 const mockedCreateReminder = vi.mocked(createReminder);
+
+const USER_ID = '00000000-0000-4000-8000-000000000001';
 
 const SELECTION: ReminderSelectionTarget = {
   bedId: 'd3b07384-d113-48e0-bb12-f0183f05b0c8',
@@ -107,5 +110,25 @@ describe('LayoutSelectionReminderDialog', () => {
       queryKey: locationKeys.layouts()
     });
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('reads the locations and their beds again when the bed is gone', async () => {
+    const user = userEvent.setup();
+    mockedCreateReminder.mockRejectedValueOnce(new ApiError('Gone', 404));
+    const { invalidate } = renderDialog();
+
+    await saveWatering(user);
+
+    expect(
+      await screen.findByText(
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
+      )
+    ).toBeVisible();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: locationKeys.lists(USER_ID)
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: bedKeys.withCrops(USER_ID)
+    });
   });
 });

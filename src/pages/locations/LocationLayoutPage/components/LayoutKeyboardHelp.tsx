@@ -25,7 +25,6 @@ import { useSharedLocationId } from '../hooks/sharedLocation';
 import './layoutKeyboardHelp.css';
 
 const OWNER_ONLY_SHORTCUTS: ReadonlySet<LayoutShortcutId> = new Set([
-  LAYOUT_SHORTCUT_IDS.createReminder,
   LAYOUT_SHORTCUT_IDS.bedAnomalies,
   LAYOUT_SHORTCUT_IDS.readAnomalies
 ]);

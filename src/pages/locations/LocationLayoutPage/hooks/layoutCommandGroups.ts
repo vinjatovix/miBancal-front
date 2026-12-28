@@ -45,7 +45,7 @@ export function selectionCommands(
   return {
     [IDS.createReminder]: command(
       selectionReminder.open,
-      isBarBlocked || !selectionReminder.isOffered || !selectionReminder.plan.ok
+      isBarBlocked || !selectionReminder.plan.ok
     ),
     [IDS.transplantCrops]: command(
       transplant.open,

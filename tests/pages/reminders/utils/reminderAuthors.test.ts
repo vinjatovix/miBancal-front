@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import '../../../../src/i18n/messages/journal';
-import '../../../../src/i18n/messages/reminders';
 import { reminderAuthors } from '../../../../src/pages/reminders/utils/reminderAuthors';
-import { authorLine } from '../../../../src/pages/reminders/utils/reminderTexts';
 import { DELETED_ACCOUNT_HOLDER } from '../../../../src/shared/utils/gardenSharing';
 import {
   buildCompletedReminder,
@@ -12,16 +10,15 @@ import {
 } from '../../../fixtures/reminders/buildReminder';
 import { buildSystemReminder } from '../../../fixtures/reminders/buildSystemReminder';
 
-const VIEWER_ID = 'user-viewer';
+const VIEWER = 'hortelano';
 
 describe('reminderAuthors', () => {
   it('identifies no creator when origin is system', () => {
     const reminder = buildSystemReminder();
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.creator).toBeUndefined();
-    expect(authorLine(authors)).toBeUndefined();
   });
 
   it('identifies user creator when different from viewer', () => {
@@ -35,10 +32,9 @@ describe('reminderAuthors', () => {
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.creator).toBe('Lucía');
-    expect(authorLine(authors)).toBe('Creado por Lucía');
   });
 
   it('translates deleted-account-holder for creator', () => {
@@ -52,10 +48,9 @@ describe('reminderAuthors', () => {
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.creator).toBe('una cuenta borrada');
-    expect(authorLine(authors)).toBe('Creado por una cuenta borrada');
   });
 
   it('omits creator when it matches viewer', () => {
@@ -63,13 +58,13 @@ describe('reminderAuthors', () => {
       origin: 'user',
       metadata: {
         createdAt: new Date(),
-        createdBy: VIEWER_ID,
+        createdBy: VIEWER,
         updatedAt: new Date(),
-        updatedBy: VIEWER_ID
+        updatedBy: VIEWER
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.creator).toBeUndefined();
   });
@@ -79,13 +74,13 @@ describe('reminderAuthors', () => {
       status: 'pending',
       metadata: {
         createdAt: new Date(),
-        createdBy: VIEWER_ID,
+        createdBy: VIEWER,
         updatedAt: new Date(),
         updatedBy: 'system'
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.closer).toBeUndefined();
   });
@@ -95,13 +90,13 @@ describe('reminderAuthors', () => {
       resolutionCode: 'actionLogged',
       metadata: {
         createdAt: new Date(),
-        createdBy: VIEWER_ID,
+        createdBy: VIEWER,
         updatedAt: new Date(),
         updatedBy: 'Carlos'
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.closer).toBeUndefined();
   });
@@ -111,17 +106,15 @@ describe('reminderAuthors', () => {
       resolutionCode: undefined,
       metadata: {
         createdAt: new Date(),
-        createdBy: VIEWER_ID,
+        createdBy: VIEWER,
         updatedAt: new Date(),
         updatedBy: 'Carlos'
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.closer).toBe('Carlos');
-    expect(authors.closerVerb).toBe('completed');
-    expect(authorLine(authors)).toBe('Completado por Carlos');
   });
 
   it('identifies closer on dismissed reminder without resolutionCode', () => {
@@ -129,20 +122,18 @@ describe('reminderAuthors', () => {
       resolutionCode: undefined,
       metadata: {
         createdAt: new Date(),
-        createdBy: VIEWER_ID,
+        createdBy: VIEWER,
         updatedAt: new Date(),
         updatedBy: 'Carlos'
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
     expect(authors.closer).toBe('Carlos');
-    expect(authors.closerVerb).toBe('dismissed');
-    expect(authorLine(authors)).toBe('Descartado por Carlos');
   });
 
-  it('combines creator and closer into authorLine', () => {
+  it('identifies the creator and the closer of the same reminder', () => {
     const reminder = buildCompletedReminder({
       origin: 'user',
       resolutionCode: undefined,
@@ -154,10 +145,8 @@ describe('reminderAuthors', () => {
       }
     });
 
-    const authors = reminderAuthors(reminder, VIEWER_ID);
+    const authors = reminderAuthors(reminder, VIEWER);
 
-    expect(authorLine(authors)).toBe(
-      'Creado por Lucía · Completado por Carlos'
-    );
+    expect(authors).toEqual({ creator: 'Lucía', closer: 'Carlos' });
   });
 });

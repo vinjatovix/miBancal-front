@@ -30,7 +30,7 @@ export interface ReminderCardProps {
   readonly crops?: readonly CropOption[];
   readonly anomaly?: AnomalySummary;
   readonly isBusy?: boolean;
-  readonly currentUserId?: string;
+  readonly areSharedNamesLoading?: boolean;
   readonly onAction?: ReminderActionHandler;
 }
 
@@ -48,6 +48,7 @@ export default function ReminderCard({
   crops,
   anomaly,
   isBusy,
+  areSharedNamesLoading,
   onAction
 }: ReminderCardProps) {
   const titleId = useId();
@@ -98,7 +99,13 @@ export default function ReminderCard({
         />
         <span>{formatCalendarDayLong(view.scheduledDate, today)}</span>
       </p>
-      <ReminderPlace view={view} bed={bed} crops={crops} today={today} />
+      <ReminderPlace
+        view={view}
+        bed={bed}
+        crops={crops}
+        areSharedNamesLoading={areSharedNamesLoading}
+        today={today}
+      />
       {view.creator && (
         <p className="reminder-card__line reminder-card__author">
           <Icon name="person" decorative className="reminder-card__line-icon" />

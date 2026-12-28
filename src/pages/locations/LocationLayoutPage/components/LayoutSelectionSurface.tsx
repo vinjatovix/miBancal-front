@@ -81,9 +81,7 @@ export default function LayoutSelectionSurface({
           onChangeCropStatus={placement.changeSelectedCropsStatus}
           onRetire={placement.retirement.open}
           canRetire={placement.retirement.canRetire}
-          onCreateReminder={
-            selectionReminder.isOffered ? selectionReminder.open : undefined
-          }
+          onCreateReminder={selectionReminder.open}
           reminderBlockedReason={reminderBlockedReason}
           onTransplant={transplant?.open}
           transplantBlockedReason={transplantBlockReason(transplant?.block)}

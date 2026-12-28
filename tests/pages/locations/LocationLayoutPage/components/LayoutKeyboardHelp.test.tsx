@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LAYOUT_SHORTCUTS } from '../../../../../src/components/beds/layout/shortcuts/layoutShortcuts';
 import LayoutKeyboardHelp from '../../../../../src/pages/locations/LocationLayoutPage/components/LayoutKeyboardHelp';
+import * as sharedLocationModule from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
 
 type HelpRow = readonly [action: string, keys: readonly string[]];
 
@@ -141,5 +142,15 @@ describe('LayoutKeyboardHelp', () => {
     );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the reminder shortcut on a shared location', async () => {
+    vi.spyOn(sharedLocationModule, 'useSharedLocationId').mockReturnValue(
+      'loc-shared'
+    );
+
+    const { dialog } = await openHelp();
+
+    expect(within(dialog).getByText('Crear recordatorio')).toBeVisible();
   });
 });

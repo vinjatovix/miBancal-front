@@ -72,6 +72,19 @@ describe('ReminderCard (shared garden integration)', () => {
     expect(screen.getByText('Creado por Lucía')).toBeVisible();
   });
 
+  it('keeps the garden name when the shared bed cannot be read', () => {
+    const view = buildTestView({
+      sharingBadge: 'Compartido por Lucía',
+      locationName: 'Huerto de Lucía'
+    });
+
+    render(<ReminderCard item={{ view, isOverdue: false }} today={TODAY} />);
+
+    expect(
+      screen.getByText('Bancal no disponible · Huerto de Lucía')
+    ).toBeVisible();
+  });
+
   it('renders unavailable crop message when plant is not found', () => {
     const view = buildTestView({
       scope: 'crops',
