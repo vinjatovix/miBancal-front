@@ -10,6 +10,7 @@ import { getReminderPage } from '../../../services/reminders.service';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { REMINDER_QUERY_DEFAULTS } from '../../../shared/reactQuery/queryDefaults';
 import { reminderKeys } from '../../../shared/reactQuery/reminderKeys';
+import type { Location } from '../../../types/Location/Location';
 import type { ReminderListPage } from '../../../types/Reminder/Reminder';
 import {
   DEFAULT_AGENDA_STATUS,
@@ -36,7 +37,8 @@ function nextPage(lastPage: ReminderListPage): number | undefined {
 
 export function useReminderAgenda(
   filters: AgendaFilters | undefined,
-  today: string
+  today: string,
+  locationsById?: ReadonlyMap<string, Location>
 ): UseReminderAgendaReturn {
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -55,8 +57,11 @@ export function useReminderAgenda(
 
   const pages = query.data?.pages;
   const views = useMemo(
-    () => dedupeById(pages ?? []).map(toReminderView),
-    [pages]
+    () =>
+      dedupeById(pages ?? []).map((reminder) =>
+        toReminderView(reminder, locationsById, userId)
+      ),
+    [pages, locationsById, userId]
   );
   const status = filters?.status ?? DEFAULT_AGENDA_STATUS;
   const groups = useMemo(

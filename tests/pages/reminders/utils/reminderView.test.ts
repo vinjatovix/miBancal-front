@@ -4,6 +4,7 @@ import {
   availableReminderActions,
   toReminderView
 } from '../../../../src/pages/reminders/utils/reminderView';
+import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import {
   buildCompletedReminder,
   buildCropReminder,
@@ -99,6 +100,44 @@ describe('toReminderView', () => {
     expect(toReminderView(UNKNOWN_CAUSE_KIND_REMINDER).cause).toEqual({
       kind: 'unknown'
     });
+  });
+
+  it('maps a shared reminder with its badge and locationId', () => {
+    const reminder = buildReminder({
+      permission: 'editor',
+      locationId: 'loc-shared'
+    });
+    const locations = new Map([
+      [
+        'loc-shared',
+        buildLocation({ id: 'loc-shared', ownerUsername: 'Lucía' })
+      ]
+    ]);
+
+    const view = toReminderView(reminder, locations);
+
+    expect(view.sharingBadge).toBe('Compartido por Lucía');
+    expect(view.locationId).toBe('loc-shared');
+  });
+
+  it('maps an owned reminder without badge', () => {
+    const reminder = buildReminder({
+      permission: 'owner',
+      locationId: 'loc-own'
+    });
+
+    const view = toReminderView(reminder);
+
+    expect(view.sharingBadge).toBeUndefined();
+    expect(view.locationId).toBe('loc-own');
+  });
+
+  it('treats a reminder without permission as own without badge', () => {
+    const reminder = buildReminder({ permission: undefined });
+
+    const view = toReminderView(reminder);
+
+    expect(view.sharingBadge).toBeUndefined();
   });
 
   it('maps an anomaly risk with an unknown outlook entry', () => {

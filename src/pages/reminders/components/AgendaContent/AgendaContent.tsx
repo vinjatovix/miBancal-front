@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
 import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
@@ -32,7 +33,7 @@ function emptyVariant(
   hasActiveFilters: boolean,
   isBedSelected: boolean
 ): AgendaEmptyVariant {
-  if (lookup.status === 'success' && lookup.beds.length === 0) return 'noBeds';
+  if (lookup.hasNoBeds) return 'noBeds';
   if (hasActiveFilters) return 'filtered';
   return isBedSelected ? 'bed' : 'general';
 }
@@ -49,6 +50,20 @@ function LookupError({ lookup }: { readonly lookup: GardenLookup }) {
         {t('reminder.lookup.error')}
       </p>
       <ErrorResponse error={lookup.error} onRetry={lookup.retry} />
+    </section>
+  );
+}
+
+function SharedLookupError({ lookup }: { readonly lookup: GardenLookup }) {
+  if (!lookup.sharedError) return null;
+  return (
+    <section className="agenda-content__lookup-error">
+      <p className="agenda-content__lookup-text">
+        {t('journal.sharing.loadError')}
+      </p>
+      <Button variant="secondary" size="sm" onClick={lookup.retryShared}>
+        {t('cultivationLog.loadErrors.retry')}
+      </Button>
     </section>
   );
 }
@@ -87,6 +102,7 @@ export default function AgendaContent({
   return (
     <div className="agenda-content">
       <LookupError lookup={lookup} />
+      <SharedLookupError lookup={lookup} />
       {views.length === 0 ? (
         <AgendaEmptyState
           variant={emptyVariant(lookup, hasActiveFilters, isBedSelected)}

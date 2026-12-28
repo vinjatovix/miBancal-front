@@ -13,6 +13,8 @@ import type {
   CropOption
 } from '../../../../shared/utils/gardenLookup';
 import { reminderStatusKey, reminderTypeKey } from '../../utils/reminderTexts';
+import { reminderAuthors } from '../../utils/reminderAuthors';
+import { authorLine } from '../../utils/reminderTexts';
 import type { Known } from '../../utils/reminderView';
 import ReminderCardActions, {
   type ReminderActionHandler
@@ -30,6 +32,7 @@ export interface ReminderCardProps {
   readonly crops?: readonly CropOption[];
   readonly anomaly?: AnomalySummary;
   readonly isBusy?: boolean;
+  readonly currentUserId?: string;
   readonly onAction?: ReminderActionHandler;
 }
 
@@ -47,10 +50,14 @@ export default function ReminderCard({
   crops,
   anomaly,
   isBusy,
+  currentUserId,
   onAction
 }: ReminderCardProps) {
   const titleId = useId();
   const { view, isOverdue } = item;
+  const authors = reminderAuthors(view.source, currentUserId);
+  const authorsText = authorLine(authors);
+
   return (
     <article
       id={reminderCardId(view.id)}
@@ -63,6 +70,11 @@ export default function ReminderCard({
           {t(reminderTypeKey(view.type))}
         </h4>
         <div className="reminder-card__badges">
+          {view.sharingBadge && (
+            <span className="reminder-card__badge reminder-card__badge--sharing">
+              {view.sharingBadge}
+            </span>
+          )}
           {isOverdue && (
             <span className="reminder-card__badge reminder-card__badge--overdue">
               <Icon name="warning" decorative />
@@ -92,6 +104,12 @@ export default function ReminderCard({
         <span>{formatCalendarDayLong(view.scheduledDate, today)}</span>
       </p>
       <ReminderPlace view={view} bed={bed} crops={crops} today={today} />
+      {authorsText && (
+        <p className="reminder-card__line reminder-card__author">
+          <Icon name="person" decorative className="reminder-card__line-icon" />
+          <span>{authorsText}</span>
+        </p>
+      )}
       {view.notes && <p className="reminder-card__notes">{view.notes}</p>}
       <ReminderSystemNotes view={view} today={today} anomaly={anomaly} />
       <ReminderClosure view={view} />

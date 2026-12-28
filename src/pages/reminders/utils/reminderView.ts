@@ -1,3 +1,5 @@
+import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
+import type { Location } from '../../../types/Location/Location';
 import type {
   Reminder,
   ReminderCause,
@@ -52,6 +54,10 @@ export interface ReminderView {
   readonly resolutionCode?: Known<ReminderResolutionCode>;
   readonly isTypeLocked: boolean;
   readonly source: Reminder;
+  readonly sharingBadge?: string;
+  readonly locationId?: string;
+  readonly ownerUsername?: string;
+  readonly canDelete?: boolean;
 }
 
 export type ReminderAction =
@@ -87,8 +93,26 @@ function toDeferralView(deferral: ReminderDeferral): DeferralView {
   };
 }
 
-export function toReminderView(reminder: Reminder): ReminderView {
+export function toReminderView(
+  reminder: Reminder,
+  locationsById?: ReadonlyMap<string, Location>,
+  currentUserId?: string
+): ReminderView {
+  const locationsMap = locationsById instanceof Map ? locationsById : undefined;
   const isSystemMade = reminder.origin === 'system';
+  const isShared = reminder.permission === 'editor';
+  const location = reminder.locationId
+    ? locationsMap?.get(reminder.locationId)
+    : undefined;
+  const sharingBadge = isShared
+    ? sharedBadge(location?.ownerUsername)
+    : undefined;
+  const locationId = reminder.locationId;
+  const ownerUsername = personName(location?.ownerUsername);
+  const canDelete = isShared
+    ? reminder.metadata.createdBy === currentUserId
+    : true;
+
   return {
     id: reminder.id,
     bedId: reminder.bedId,
@@ -109,7 +133,11 @@ export function toReminderView(reminder: Reminder): ReminderView {
       reminder.resolutionCode &&
       known(reminder.resolutionCode, isReminderResolutionCode),
     isTypeLocked: isSystemMade || reminder.anomalySlug !== undefined,
-    source: reminder
+    source: reminder,
+    sharingBadge,
+    locationId,
+    ownerUsername,
+    canDelete
   };
 }
 

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -78,20 +78,23 @@ describe('CultivationLogPage (shared garden integration)', () => {
 
     renderCultivationLogPage();
 
+    const panel = await screen.findByRole('tabpanel', { name: 'Cuaderno' });
     expect(
-      await screen.findByText(
+      await within(panel).findByText(
         'No hemos podido cargar los bancales compartidos.'
       )
     ).toBeVisible();
 
-    const retryBtn = screen.getByRole('button', { name: 'Reintentar' });
+    const retryBtn = within(panel).getByRole('button', { name: 'Reintentar' });
     logPageMocks.getBedList.mockResolvedValueOnce([SHARED_BED]);
 
     await user.click(retryBtn);
 
     await waitFor(() =>
       expect(
-        screen.queryByText('No hemos podido cargar los bancales compartidos.')
+        within(panel).queryByText(
+          'No hemos podido cargar los bancales compartidos.'
+        )
       ).not.toBeInTheDocument()
     );
   });
