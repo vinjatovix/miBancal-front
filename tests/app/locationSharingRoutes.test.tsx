@@ -1,5 +1,5 @@
 import { matchRoutes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 
 import { createRoutes } from '../../src/app/router';
@@ -17,14 +17,10 @@ import { renderAppRoute } from '../test-utils/renderAppRoute';
 import { unmountAndRestoreGlobals } from '../test-utils/restoreGlobals';
 import { okResponse, stubFetchByRequest } from '../test-utils/stubFetch';
 
-vi.mock('../../src/config/features', () => ({
-  IS_LOCATION_SHARING_ENABLED: true
-}));
-
 const PATHS = ['/invitations', '/locations/loc-1/sharing'];
 
-function matchedPath(path: string, isEnabled: boolean) {
-  return matchRoutes(createRoutes(false, isEnabled), path)?.at(-1)?.route.path;
+function matchedPath(path: string) {
+  return matchRoutes(createRoutes(false), path)?.at(-1)?.route.path;
 }
 
 beforeEach(() => {
@@ -39,9 +35,8 @@ afterEach(() => {
 });
 
 describe('location sharing routes', () => {
-  it.each(PATHS)('registers %s only with the feature on', (path) => {
-    expect(matchedPath(path, true)).not.toBe('*');
-    expect(matchedPath(path, false)).toBe('*');
+  it.each(PATHS)('registers %s', (path) => {
+    expect(matchedPath(path)).not.toBe('*');
   });
 
   it.each(PATHS)(
