@@ -6,6 +6,8 @@ import { ApiError } from '../../../src/shared/errors/ApiError';
 import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import { buildBed } from '../../fixtures/beds/buildBed';
 import { buildLocation } from '../../fixtures/locations/buildLocation';
+import { buildWateringEntry } from '../../fixtures/cultivationLog/buildCultivationLogEntry';
+import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
 import {
   logPageMocks,
   renderCultivationLogPage,
@@ -129,5 +131,44 @@ describe('CultivationLogPage (shared garden integration)', () => {
     expect(
       screen.queryByText('No tienes ningún bancal')
     ).not.toBeInTheDocument();
+  });
+
+  it('closes dialog and displays custom message on 403 error when deleting', async () => {
+    const user = userEvent.setup();
+    const entry = buildWateringEntry({
+      id: 'entry-forbidden',
+      permission: 'editor',
+      recordedBy: 'hortelano'
+    });
+    logPageMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    logPageMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+    logPageMocks.getCultivationLogPage.mockResolvedValue(
+      buildCultivationLogPage([entry])
+    );
+    logPageMocks.deleteCultivationLogEntry.mockRejectedValue(
+      new ApiError('Forbidden', 403)
+    );
+
+    renderCultivationLogPage();
+
+    const deleteBtn = await screen.findByRole('button', { name: /Borrar/ });
+    await user.click(deleteBtn);
+
+    const dialog = await screen.findByRole('alertdialog');
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Borrar' });
+    await user.click(confirmBtn);
+
+    expect(
+      await screen.findByText(
+        'Solo puede borrar esta labor quien la anotó o la persona dueña del huerto.'
+      )
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    );
   });
 });

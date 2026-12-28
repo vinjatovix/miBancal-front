@@ -11,6 +11,7 @@ import {
   recordCultivationLogEntry
 } from '../../../services/cultivationLog.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { ApiError } from '../../../shared/errors/ApiError';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
 import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
@@ -199,9 +200,19 @@ export function useCultivationLogMutations(): CultivationLogMutations {
     [queryClient, userId, refreshLists]
   );
 
+  const handleRemoveError = useCallback(
+    async (error: unknown) => {
+      if (error instanceof ApiError && error.status === 403) {
+        await refreshLists();
+      }
+    },
+    [refreshLists]
+  );
+
   const { mutateAsync: remove } = useMutation({
     mutationFn: deleteOrForget,
-    onSuccess: (_outcome, entryId) => forgetEntry(entryId)
+    onSuccess: (_outcome, entryId) => forgetEntry(entryId),
+    onError: handleRemoveError
   });
 
   return { record, verify, remove, refreshLists };

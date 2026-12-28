@@ -90,4 +90,67 @@ describe('ReminderCard (shared garden integration)', () => {
 
     expect(screen.getByText('Cultivo no disponible')).toBeVisible();
   });
+
+  it('shows delete button on owned reminder and hides it on non-deletable shared reminders', () => {
+    const ownView = buildTestView({ canDelete: true });
+    const otherView = buildTestView({ canDelete: false });
+    const systemView = buildTestView({ isSystemMade: true, canDelete: false });
+
+    const { unmount } = render(
+      <ReminderCard
+        item={{ view: ownView, isOverdue: false }}
+        today={TODAY}
+        bed={BED}
+        onAction={() => {}}
+      />
+    );
+    expect(screen.getByRole('button', { name: /Borrar/ })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ReminderCard
+        item={{ view: otherView, isOverdue: false }}
+        today={TODAY}
+        bed={BED}
+        onAction={() => {}}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Borrar/ })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <ReminderCard
+        item={{ view: systemView, isOverdue: false }}
+        today={TODAY}
+        bed={BED}
+        onAction={() => {}}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Borrar/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not add delete button after completing another user reminder', () => {
+    const completedOtherView = buildTestView({
+      status: 'completed',
+      canDelete: false
+    });
+
+    render(
+      <ReminderCard
+        item={{ view: completedOtherView, isOverdue: false }}
+        today={TODAY}
+        bed={BED}
+        onAction={() => {}}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Borrar/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reabrir/ })).toBeInTheDocument();
+  });
 });

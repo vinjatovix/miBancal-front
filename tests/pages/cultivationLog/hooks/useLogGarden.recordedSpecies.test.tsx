@@ -27,7 +27,8 @@ vi.mock('../../../../src/services/plants.service', () => ({
 
 const NEEDS = {
   speciesIds: [LOG_TOMATO_ID],
-  cropIds: [],
+  ownCropIds: [],
+  sharedCropIds: [],
   isAwaitingEntries: false
 };
 

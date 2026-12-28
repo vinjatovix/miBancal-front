@@ -16,15 +16,16 @@ export function nameText<T>(
 }
 
 function bedText({ name, currentName, locationName }: LogBedName): string {
-  if (currentName !== undefined) {
-    return t('cultivationLog.entry.bedRenamed', {
-      recorded: name,
-      current: currentName
-    });
-  }
-  if (locationName === undefined) return name;
+  const bed =
+    currentName === undefined
+      ? name
+      : t('cultivationLog.entry.bedRenamed', {
+          recorded: name,
+          current: currentName
+        });
+  if (locationName === undefined) return bed;
   return t('cultivationLog.entry.bedInLocation', {
-    bed: name,
+    bed,
     location: locationName
   });
 }

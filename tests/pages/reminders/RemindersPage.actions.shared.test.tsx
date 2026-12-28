@@ -77,9 +77,9 @@ describe('RemindersPage actions (shared 403 on delete)', () => {
       permission: 'editor',
       metadata: {
         createdAt: new Date(),
-        createdBy: 'Lucía',
+        createdBy: 'hortelano',
         updatedAt: new Date(),
-        updatedBy: 'Lucía'
+        updatedBy: 'hortelano'
       }
     });
 

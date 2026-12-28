@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +6,8 @@ import { ApiError } from '../../../src/shared/errors/ApiError';
 import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import { buildBed } from '../../fixtures/beds/buildBed';
 import { buildLocation } from '../../fixtures/locations/buildLocation';
+import { buildReminder } from '../../fixtures/reminders/buildReminder';
+import { buildReminderPage } from '../../fixtures/reminders/buildReminderPage';
 import {
   journalMocks,
   renderJournalPage,
@@ -126,5 +128,53 @@ describe('RemindersPage (shared garden integration)', () => {
     expect(
       screen.queryByText('No tienes ningún bancal')
     ).not.toBeInTheDocument();
+  });
+
+  it('closes dialog and displays custom message on 403 error when deleting', async () => {
+    const user = userEvent.setup();
+    const reminder = buildReminder({
+      id: 'rem-forbidden',
+      bedId: SHARED_BED.id,
+      locationId: SHARED_LOC.id,
+      permission: 'editor',
+      metadata: {
+        createdAt: new Date(),
+        createdBy: 'hortelano',
+        updatedAt: new Date(),
+        updatedBy: 'hortelano'
+      }
+    });
+
+    journalMocks.getAllLocations.mockResolvedValue([SHARED_LOC]);
+    journalMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === SHARED_LOC.id)
+        return Promise.resolve([SHARED_BED]);
+      return Promise.resolve([]);
+    });
+    journalMocks.getReminderPage.mockResolvedValue(
+      buildReminderPage([reminder])
+    );
+    journalMocks.deleteReminder.mockRejectedValue(
+      new ApiError('Forbidden', 403)
+    );
+
+    renderJournalPage('/journal?tab=agenda');
+
+    const card = await screen.findByRole('article');
+    const deleteBtn = within(card).getByRole('button', { name: /Borrar/ });
+    await user.click(deleteBtn);
+
+    const dialog = await screen.findByRole('alertdialog');
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Borrar' });
+    await user.click(confirmBtn);
+
+    expect(
+      await screen.findByText(
+        'Solo puede borrarlo quien lo creó o la persona dueña del huerto.'
+      )
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    );
   });
 });

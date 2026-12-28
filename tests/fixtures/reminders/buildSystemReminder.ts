@@ -46,6 +46,12 @@ export function buildSystemReminder(
 ): Reminder {
   return buildReminder({
     origin: 'system',
+    metadata: {
+      createdAt: new Date('2026-12-01T10:00:00.000Z'),
+      createdBy: 'system',
+      updatedAt: new Date('2026-12-01T10:00:00.000Z'),
+      updatedBy: 'system'
+    },
     cause: CAUSES[variant],
     ...anomalyFields(variant),
     ...(options.deferral ? { deferral: options.deferral } : {}),

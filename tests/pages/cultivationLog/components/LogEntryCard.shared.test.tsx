@@ -87,4 +87,25 @@ describe('LogEntryCard (shared and unavailable crops)', () => {
     expect(screen.getByText('Bancal Salida · Huerto Ajeno')).toBeVisible();
     expect(screen.getByText('Un huerto no compartido contigo')).toBeVisible();
   });
+
+  it('hides delete button on an outgoing transplant with canDelete false', () => {
+    const view = buildView({
+      type: 'transplant',
+      scope: 'instance',
+      sharingBadge: 'Compartido',
+      canDelete: false,
+      details: [
+        {
+          labelKey: 'cultivationLog.entry.labels.fromBed',
+          value: 'Bancal Salida · Huerto Ajeno'
+        }
+      ]
+    });
+
+    render(<LogEntryCard view={view} today={TODAY} onDelete={() => {}} />);
+
+    expect(
+      screen.queryByRole('button', { name: /Borrar/ })
+    ).not.toBeInTheDocument();
+  });
 });

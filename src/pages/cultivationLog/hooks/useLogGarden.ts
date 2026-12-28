@@ -9,6 +9,7 @@ import { useCallback, useMemo } from 'react';
 import { getBedList } from '../../../services/beds.service';
 import { getPlantSummariesByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { useSharedGarden } from '../../../shared/hooks/useSharedGarden';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import {
@@ -22,7 +23,6 @@ import type { Bed } from '../../../types/Bed/Bed';
 import type { Location } from '../../../types/Location/Location';
 import type { CropHistoryEntry } from '../../../types/PlantInstance/CropHistory';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
-import { useSharedGarden } from '../../../shared/hooks/useSharedGarden';
 import {
   buildLogGardenIndex,
   LOG_GARDEN_STATUSES,
@@ -33,9 +33,8 @@ import { useCropStays } from './useCropStays';
 
 export interface LogGardenNeeds {
   readonly speciesIds: readonly string[];
-  readonly cropIds: readonly string[];
-  readonly ownCropIds?: readonly string[];
-  readonly sharedCropIds?: readonly string[];
+  readonly ownCropIds: readonly string[];
+  readonly sharedCropIds: readonly string[];
   readonly isAwaitingEntries: boolean;
 }
 
@@ -106,14 +105,14 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
     useCropStays({
       userId,
       beds,
-      cropIds: needs.cropIds,
+      cropIds: needs.ownCropIds,
       isBedsWaiting: isWaiting(bedsQuery, true)
     });
 
   const sharedStays = useCropStays({
     userId,
     beds: shared.beds,
-    cropIds: needs.cropIds,
+    cropIds: needs.sharedCropIds,
     isBedsWaiting: shared.isLoading
   });
 
