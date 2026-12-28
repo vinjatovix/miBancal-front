@@ -15,6 +15,7 @@ import type {
   CultivationLogPage
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import { LOG_TYPES } from '../../../types/CultivationLog/cultivationLogValues';
+import { LOCATION_PERMISSIONS } from '../../../types/Location/Location';
 import {
   toCultivationLogListRequest,
   type CultivationLogFilters
@@ -68,11 +69,23 @@ function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
   return undefined;
 }
 
+function isSharedEntry(entry: CultivationLogEntry): boolean {
+  return entry.permission === LOCATION_PERMISSIONS.editor;
+}
+
+function withFilteredCrop(
+  cropIds: readonly string[],
+  otherCropIds: readonly string[],
+  filteredCropId: string | undefined
+): readonly string[] {
+  const isElsewhere =
+    filteredCropId !== undefined && otherCropIds.includes(filteredCropId);
+  return isElsewhere ? cropIds : uniqueOf([...cropIds, filteredCropId]);
+}
+
 function namedIn(entries: readonly CultivationLogEntry[]) {
-  const ownEntries = entries.filter((entry) => entry.permission !== 'editor');
-  const sharedEntries = entries.filter(
-    (entry) => entry.permission === 'editor'
-  );
+  const ownEntries = entries.filter((entry) => !isSharedEntry(entry));
+  const sharedEntries = entries.filter(isSharedEntry);
   return {
     speciesIds: uniqueOf(
       entries.flatMap((entry) => [
@@ -80,7 +93,6 @@ function namedIn(entries: readonly CultivationLogEntry[]) {
         recordedSpeciesId(entry)
       ])
     ),
-    cropIds: uniqueOf(entries.map((entry) => entry.plantInstanceId)),
     ownCropIds: uniqueOf(ownEntries.map((entry) => entry.plantInstanceId)),
     sharedCropIds: uniqueOf(
       sharedEntries.map((entry) => entry.plantInstanceId)
@@ -100,6 +112,7 @@ export function toLogNames(garden: LogGarden, catalogs: LogCatalogs): LogNames {
     cropsById: garden.cropsById,
     plantsById: garden.plantsById,
     bedsStatus: garden.status,
+    areSharedBedsLoading: garden.isSharedLoading,
     areCropsLoading: garden.isHistoryLoading,
     arePlantsLoading: garden.arePlantsLoading,
     gardenInputs: catalogs.gardenInputs,
@@ -112,6 +125,7 @@ export function useCultivationLog(
 ): UseCultivationLogReturn {
   const { user } = useAuth();
   const userId = user?.id ?? '';
+  const username = user?.username;
 
   const query = useInfiniteQuery({
     queryKey: cultivationLogKeys.list(userId, filters ?? {}),
@@ -132,20 +146,25 @@ export function useCultivationLog(
   );
   const named = useMemo(() => namedIn(entries), [entries]);
   const ownCropIds = useMemo(
-    () => uniqueOf([...named.ownCropIds, filters?.plantInstanceId]),
-    [named.ownCropIds, filters?.plantInstanceId]
+    () =>
+      withFilteredCrop(
+        named.ownCropIds,
+        named.sharedCropIds,
+        filters?.plantInstanceId
+      ),
+    [named, filters?.plantInstanceId]
   );
   const sharedCropIds = useMemo(
-    () => uniqueOf([...named.sharedCropIds, filters?.plantInstanceId]),
-    [named.sharedCropIds, filters?.plantInstanceId]
-  );
-  const cropIds = useMemo(
-    () => uniqueOf([...named.cropIds, filters?.plantInstanceId]),
-    [named.cropIds, filters?.plantInstanceId]
+    () =>
+      withFilteredCrop(
+        named.sharedCropIds,
+        named.ownCropIds,
+        filters?.plantInstanceId
+      ),
+    [named, filters?.plantInstanceId]
   );
   const garden = useLogGarden({
     speciesIds: named.speciesIds,
-    cropIds,
     ownCropIds,
     sharedCropIds,
     isAwaitingEntries: query.isPending
@@ -165,10 +184,10 @@ export function useCultivationLog(
       entries.map((entry) =>
         toLogEntryView(entry, names, {
           locationsById: garden.locationsById,
-          currentUserId: userId
+          currentUsername: username
         })
       ),
-    [entries, names, garden.locationsById, userId]
+    [entries, names, garden.locationsById, username]
   );
   const groups = useMemo(() => groupEntriesByDay(views), [views]);
 

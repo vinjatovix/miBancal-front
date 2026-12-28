@@ -202,6 +202,8 @@ export const cultivationLogMessages = {
       recorded: 'Labor anotada.',
       deleted: 'Labor borrada.',
       alreadyDeleted: 'Esa labor ya no existe.',
+      deleteForbidden:
+        'Solo puede borrar esta labor quien la anotó o la persona dueña del huerto.',
       recordError: 'No hemos podido guardar la labor.',
       deleteError: 'No hemos podido borrar la labor.',
       reviewFields: 'Revisa estos datos: {fields}.',

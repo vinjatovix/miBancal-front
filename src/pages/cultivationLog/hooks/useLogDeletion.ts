@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import { ApiError } from '../../../shared/errors/ApiError';
 import { useToastActions } from '../../../shared/toast/useToast';
 import type { LogEntryView } from '../utils/logEntryView';
 import { useCultivationLogMutations } from './useCultivationLogMutations';
@@ -36,7 +37,15 @@ export function useLogDeletion(onDeleted: () => void): LogDeletion {
         });
       }
       onDeleted();
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) {
+        setPending(null);
+        showToast({
+          message: t('cultivationLog.toast.deleteForbidden'),
+          variant: 'error'
+        });
+        return;
+      }
       showToast({
         message: t('cultivationLog.toast.deleteError'),
         variant: 'error'

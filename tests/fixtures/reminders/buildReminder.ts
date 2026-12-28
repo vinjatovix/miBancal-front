@@ -1,6 +1,7 @@
 import type { Reminder } from '../../../src/types/Reminder/Reminder';
 
 export const REMINDER_USER_ID = '00000000-0000-4000-8000-000000000001';
+export const REMINDER_USERNAME = 'hortelano';
 export const REMINDER_BED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 export const REMINDER_OTHER_BED_ID = '4fa85f64-5717-4562-b3fc-2c963f66afa7';
 export const REMINDER_CROP_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -18,9 +19,9 @@ export function buildReminder(overrides: Partial<Reminder> = {}): Reminder {
     origin: 'user',
     metadata: {
       createdAt: new Date('2026-12-01T10:00:00.000Z'),
-      createdBy: REMINDER_USER_ID,
+      createdBy: REMINDER_USERNAME,
       updatedAt: new Date('2026-12-01T10:00:00.000Z'),
-      updatedBy: REMINDER_USER_ID
+      updatedBy: REMINDER_USERNAME
     },
     version: 0,
     ...overrides

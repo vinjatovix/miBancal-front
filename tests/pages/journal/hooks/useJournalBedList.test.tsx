@@ -75,7 +75,8 @@ describe('useJournalBedList', () => {
         bedList: useJournalBedList(),
         garden: useLogGarden({
           speciesIds: [],
-          cropIds: [],
+          ownCropIds: [],
+          sharedCropIds: [],
           isAwaitingEntries: false
         })
       }),

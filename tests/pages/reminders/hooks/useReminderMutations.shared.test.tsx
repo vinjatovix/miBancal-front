@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useReminderMutations } from '../../../../src/pages/reminders/hooks/useReminderMutations';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
 import {
+  deleteReminder,
   getReminder,
   updateReminder
 } from '../../../../src/services/reminders.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { bedKeys } from '../../../../src/shared/reactQuery/bedKeys';
+import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
 import { reminderKeys } from '../../../../src/shared/reactQuery/reminderKeys';
 import type {
   Reminder,
@@ -32,6 +34,7 @@ vi.mock('../../../../src/services/reminders.service', () => ({
 
 const mockedUpdate = vi.mocked(updateReminder);
 const mockedGet = vi.mocked(getReminder);
+const mockedDelete = vi.mocked(deleteReminder);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -122,7 +125,7 @@ describe('useReminderMutations (shared reminder cache preservation)', () => {
     expect(cached?.pages[0]?.data[0]?.locationId).toBe('loc-shared');
   });
 
-  it('invalidates shared location beds when update fails with 404', async () => {
+  it('invalidates the locations and their beds when update fails with 404', async () => {
     const initial = buildReminder({
       id: 'rem-1',
       version: 1,
@@ -139,6 +142,8 @@ describe('useReminderMutations (shared reminder cache preservation)', () => {
       { locationId: 'loc-shared' }
     ];
     harness.queryClient.setQueryData(sharedBedsKey, []);
+    const locationsKey = locationKeys.everyPage(LOG_USER_ID);
+    harness.queryClient.setQueryData(locationsKey, []);
 
     const { result } = renderHook(() => useReminderMutations(), {
       wrapper: harness.wrapper
@@ -152,6 +157,33 @@ describe('useReminderMutations (shared reminder cache preservation)', () => {
 
     expect(
       harness.queryClient.getQueryState(sharedBedsKey)?.isInvalidated
+    ).toBe(true);
+    expect(harness.queryClient.getQueryState(locationsKey)?.isInvalidated).toBe(
+      true
+    );
+  });
+
+  it('invalidates reminder lists when deletion fails with 403', async () => {
+    const error = new ApiError('Forbidden', 403);
+    mockedDelete.mockRejectedValue(error);
+
+    const harness = createLogHookHarness();
+    const reminder = buildReminder({ id: 'rem-forbidden' });
+    seedSharedReminder(harness.queryClient, reminder);
+
+    const { result } = renderHook(() => useReminderMutations(), {
+      wrapper: harness.wrapper
+    });
+
+    await act(async () => {
+      await expect(
+        result.current.remove(toReminderView(reminder))
+      ).rejects.toBe(error);
+    });
+
+    expect(
+      harness.queryClient.getQueryState(reminderKeys.lists(LOG_USER_ID))
+        ?.isInvalidated
     ).toBe(true);
   });
 });

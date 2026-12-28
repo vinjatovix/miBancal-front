@@ -61,7 +61,8 @@ describe('useLogGarden (shared integration)', () => {
       () =>
         useLogGarden({
           speciesIds: [],
-          cropIds: [],
+          ownCropIds: [],
+          sharedCropIds: [],
           isAwaitingEntries: false
         }),
       { wrapper }
@@ -81,7 +82,8 @@ describe('useLogGarden (shared integration)', () => {
       () =>
         useLogGarden({
           speciesIds: [],
-          cropIds: [],
+          ownCropIds: [],
+          sharedCropIds: [],
           isAwaitingEntries: false
         }),
       { wrapper }
@@ -100,7 +102,8 @@ describe('useLogGarden (shared integration)', () => {
       () =>
         useLogGarden({
           speciesIds: [],
-          cropIds: [],
+          ownCropIds: [],
+          sharedCropIds: [],
           isAwaitingEntries: false
         }),
       { wrapper }

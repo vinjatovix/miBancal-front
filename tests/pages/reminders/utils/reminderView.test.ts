@@ -140,6 +140,98 @@ describe('toReminderView', () => {
     expect(view.sharingBadge).toBeUndefined();
   });
 
+  describe('deletion permissions', () => {
+    const VIEWER = 'hortelano';
+
+    it('allows delete on an owned reminder', () => {
+      const reminder = buildReminder({
+        permission: 'owner',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: VIEWER,
+          updatedAt: new Date(),
+          updatedBy: VIEWER
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('allows delete on an editor reminder in my own garden', () => {
+      const reminder = buildReminder({
+        permission: 'owner',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'lucia',
+          updatedAt: new Date(),
+          updatedBy: 'lucia'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('allows delete on a shared reminder created by me', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'user',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: VIEWER,
+          updatedAt: new Date(),
+          updatedBy: VIEWER
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('forbids delete on a shared reminder created by someone else', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'user',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'lucia',
+          updatedAt: new Date(),
+          updatedBy: 'lucia'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(false);
+      expect(availableReminderActions(view)).not.toContain('delete');
+    });
+
+    it('forbids delete on a shared system reminder', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'system',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'system',
+          updatedAt: new Date(),
+          updatedBy: 'system'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(false);
+      expect(availableReminderActions(view)).not.toContain('delete');
+    });
+  });
+
   it('maps an anomaly risk with an unknown outlook entry', () => {
     expect(toReminderView(UNKNOWN_OUTLOOK_ENTRY_REMINDER).cause).toEqual({
       kind: 'anomalyRisk',

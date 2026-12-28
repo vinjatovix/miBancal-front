@@ -5,6 +5,7 @@ import {
   isLogScope,
   isLogType,
   LOG_SCOPES,
+  LOG_TYPES,
   type LogScope,
   type LogType
 } from '../../../types/CultivationLog/cultivationLogValues';
@@ -25,6 +26,7 @@ export type Known<T extends string> = T | typeof UNKNOWN_LOG_VALUE;
 
 export interface LogEntryContext {
   readonly locationsById?: ReadonlyMap<string, Location>;
+  readonly currentUsername?: string;
   readonly currentUserId?: string;
 }
 
@@ -70,6 +72,22 @@ function subjectOf(
     : { crop: recordedSpecies, species };
 }
 
+function canDeleteEntry(
+  entry: CultivationLogEntry,
+  isShared: boolean,
+  currentUsername?: string
+): boolean {
+  if (!isShared) return true;
+  if (!currentUsername || entry.recordedBy !== currentUsername) return false;
+  if (
+    entry.type === LOG_TYPES.transplant &&
+    entry.details.toBedId === undefined
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function toLogEntryView(
   entry: CultivationLogEntry,
   names: LogNames,
@@ -85,11 +103,11 @@ export function toLogEntryView(
     ? sharedBadge(location?.ownerUsername)
     : undefined;
   const recordedBy = personName(entry.recordedBy);
-  const canDelete = isShared
-    ? Boolean(
-        context?.currentUserId && entry.recordedBy === context.currentUserId
-      )
-    : true;
+  const canDelete = canDeleteEntry(
+    entry,
+    isShared,
+    context?.currentUsername ?? context?.currentUserId
+  );
 
   return {
     id: entry.id,

@@ -96,7 +96,7 @@ function toDeferralView(deferral: ReminderDeferral): DeferralView {
 export function toReminderView(
   reminder: Reminder,
   locationsById?: ReadonlyMap<string, Location>,
-  currentUserId?: string
+  currentUsername?: string
 ): ReminderView {
   const locationsMap = locationsById instanceof Map ? locationsById : undefined;
   const isSystemMade = reminder.origin === 'system';
@@ -110,7 +110,11 @@ export function toReminderView(
   const locationId = reminder.locationId;
   const ownerUsername = personName(location?.ownerUsername);
   const canDelete = isShared
-    ? reminder.metadata.createdBy === currentUserId
+    ? Boolean(
+        currentUsername &&
+        reminder.origin === 'user' &&
+        reminder.metadata.createdBy === currentUsername
+      )
     : true;
 
   return {
@@ -154,5 +158,8 @@ const ACTIONS_BY_STATUS: Record<
 export function availableReminderActions(
   view: ReminderView
 ): readonly ReminderAction[] {
-  return ACTIONS_BY_STATUS[view.status];
+  const actions = ACTIONS_BY_STATUS[view.status];
+  return view.canDelete === false
+    ? actions.filter((action) => action !== 'delete')
+    : actions;
 }

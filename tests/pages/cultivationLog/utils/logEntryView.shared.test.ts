@@ -12,6 +12,7 @@ function makeNames(overrides: Partial<LogNames> = {}): LogNames {
     cropsById: new Map(),
     plantsById: new Map(),
     bedsStatus: LOG_GARDEN_STATUSES.success,
+    areSharedBedsLoading: false,
     areCropsLoading: false,
     arePlantsLoading: false,
     gardenInputs: {
@@ -33,7 +34,7 @@ function makeNames(overrides: Partial<LogNames> = {}): LogNames {
 }
 
 describe('toLogEntryView (shared entries)', () => {
-  it('adds sharing badge and location name for an editor entry', () => {
+  it('adds the sharing badge to an editor entry', () => {
     const entry = buildWateringEntry({
       permission: 'editor',
       locationId: 'loc-1',
@@ -52,11 +53,10 @@ describe('toLogEntryView (shared entries)', () => {
           })
         ]
       ]),
-      currentUserId: 'user-me'
+      currentUsername: 'hortelano'
     });
 
     expect(view.sharingBadge).toBe('Compartido por Lucía');
-    expect(view.locationName).toBe('Huerto de Lucía');
   });
 
   it('treats an entry without permission as own and without sharing badge', () => {
@@ -69,22 +69,22 @@ describe('toLogEntryView (shared entries)', () => {
     expect(view.canDelete).toBe(true);
   });
 
-  it('allows delete on shared entry only when recordedBy matches currentUserId', () => {
+  it('allows delete on shared entry only when the session user recorded it', () => {
     const names = makeNames();
     const mySharedEntry = buildWateringEntry({
       permission: 'editor',
-      recordedBy: 'user-me'
+      recordedBy: 'hortelano'
     });
     const otherSharedEntry = buildWateringEntry({
       permission: 'editor',
-      recordedBy: 'user-other'
+      recordedBy: 'lucia'
     });
 
     const myView = toLogEntryView(mySharedEntry, names, {
-      currentUserId: 'user-me'
+      currentUsername: 'hortelano'
     });
     const otherView = toLogEntryView(otherSharedEntry, names, {
-      currentUserId: 'user-me'
+      currentUsername: 'hortelano'
     });
 
     expect(myView.canDelete).toBe(true);

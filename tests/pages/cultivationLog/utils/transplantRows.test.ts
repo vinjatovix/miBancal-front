@@ -12,6 +12,7 @@ function makeNames(overrides: Partial<LogNames> = {}): LogNames {
     cropsById: new Map(),
     plantsById: new Map(),
     bedsStatus: LOG_GARDEN_STATUSES.success,
+    areSharedBedsLoading: false,
     areCropsLoading: false,
     arePlantsLoading: false,
     gardenInputs: {

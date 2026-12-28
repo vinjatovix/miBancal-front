@@ -42,6 +42,7 @@ export function useReminderAgenda(
 ): UseReminderAgendaReturn {
   const { user } = useAuth();
   const userId = user?.id ?? '';
+  const username = user?.username;
 
   const query = useInfiniteQuery({
     queryKey: reminderKeys.list(userId, filters ?? {}),
@@ -59,9 +60,9 @@ export function useReminderAgenda(
   const views = useMemo(
     () =>
       dedupeById(pages ?? []).map((reminder) =>
-        toReminderView(reminder, locationsById, userId)
+        toReminderView(reminder, locationsById, username)
       ),
-    [pages, locationsById, userId]
+    [pages, locationsById, username]
   );
   const status = filters?.status ?? DEFAULT_AGENDA_STATUS;
   const groups = useMemo(

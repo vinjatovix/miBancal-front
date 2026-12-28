@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import '../../../../src/i18n/messages/cultivationLog';
 import {
   bedState,
   isDeletedBed,
   type LogNames
 } from '../../../../src/pages/cultivationLog/utils/logNames';
+import { bedNameText } from '../../../../src/pages/cultivationLog/utils/logNameTexts';
 import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 
 function makeNames(overrides: Partial<LogNames> = {}): LogNames {
@@ -13,6 +15,7 @@ function makeNames(overrides: Partial<LogNames> = {}): LogNames {
     cropsById: new Map(),
     plantsById: new Map(),
     bedsStatus: LOG_GARDEN_STATUSES.success,
+    areSharedBedsLoading: false,
     areCropsLoading: false,
     arePlantsLoading: false,
     gardenInputs: {
@@ -62,13 +65,40 @@ describe('logNames (shared bed state)', () => {
 
   it('reports loading while beds are loading', () => {
     const names = makeNames({ bedsStatus: LOG_GARDEN_STATUSES.loading });
+    const state = bedState('any-bed', { bedName: 'Bancal en carga' }, names);
+
+    expect(state.status).toBe('loading');
+  });
+
+  it('waits for the shared beds only in a shared entry', () => {
+    const names = makeNames({ areSharedBedsLoading: true });
+
+    expect(
+      bedState('b', { bedName: 'Ajeno', permission: 'editor' }, names).status
+    ).toBe('loading');
+    expect(bedState('b', { bedName: 'Propio' }, names).status).toBe('found');
+  });
+
+  it('names a shared bed with its current location before the recorded one', () => {
+    const names = makeNames({
+      bedsById: new Map([
+        ['b', { id: 'b', name: 'Bancal nuevo', locationName: 'Huerto nuevo' }]
+      ])
+    });
+
     const state = bedState(
-      'any-bed',
-      { bedName: 'Bancal en carga', permission: 'editor' },
+      'b',
+      {
+        bedName: 'Bancal viejo',
+        locationName: 'Huerto viejo',
+        permission: 'editor'
+      },
       names
     );
 
-    expect(state.status).toBe('loading');
+    expect(bedNameText(state)).toBe(
+      'Bancal viejo (ahora «Bancal nuevo») · Huerto nuevo'
+    );
   });
 
   it('reports unavailable when beds failed and recorded name is missing', () => {
