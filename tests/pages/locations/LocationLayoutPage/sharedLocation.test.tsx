@@ -2,7 +2,6 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 
-import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getBedList } from '../../../../src/services/beds.service';
 import {
   getAnomalyOutlook,
@@ -16,11 +15,7 @@ import {
   LOCATION_PERMISSIONS,
   type Location
 } from '../../../../src/types/Location/Location';
-import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
-import {
-  buildInteractionGarden,
-  GARDEN_IDS
-} from '../../../fixtures/locations/buildInteractionGarden';
+import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import {
   dropPlantAt,
@@ -35,7 +30,6 @@ import {
   startCatalogDrag,
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
-import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -104,27 +98,17 @@ afterEach(() => {
 });
 
 describe('plan of a shared location', () => {
-  it('keeps the outlook and the reminder shortcut for the owner', async () => {
-    serveDetail({});
+  it.each([
+    ['the owner', {}],
+    ['an editor', SHARED]
+  ])('offers %s the outlook and its shortcuts', async (_who, detail) => {
+    serveDetail(detail);
     await openInteractionPage({ mode: MODE_NAMES.plants });
 
     expect(screen.getByRole('tab', { name: OUTLOOK_TAB })).toBeVisible();
-    expect(
-      within(await openHelp()).getByText('Crear recordatorio')
-    ).toBeVisible();
-  });
-
-  it('hides from an editor what only the owner can see', async () => {
-    serveDetail(SHARED);
-    await openInteractionPage({ mode: MODE_NAMES.plants });
-
-    expect(
-      screen.queryByRole('tab', { name: OUTLOOK_TAB })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Clima' })).toBeVisible();
-    expect(
-      within(await openHelp()).getByText('Crear recordatorio')
-    ).toBeVisible();
+    const help = within(await openHelp());
+    expect(help.getByText('Crear recordatorio')).toBeVisible();
+    expect(help.getAllByText('Ver plagas y enfermedades')).toHaveLength(2);
   });
 
   it('offers the reminder of the selected crops to an editor too', async () => {
@@ -138,29 +122,26 @@ describe('plan of a shared location', () => {
   });
 
   it.each([
-    [MODE_NAMES.read, {}, true],
-    [MODE_NAMES.read, SHARED, false],
-    [MODE_NAMES.position, {}, true],
-    [MODE_NAMES.position, SHARED, false]
+    [MODE_NAMES.read, {}],
+    [MODE_NAMES.read, SHARED],
+    [MODE_NAMES.position, {}],
+    [MODE_NAMES.position, SHARED]
   ])(
-    'in the mode %s with %o opens the outlook of the bed: %s',
-    async (mode, detail, opens) => {
+    'in the mode %s with %o opens the outlook of the bed',
+    async (mode, detail) => {
       serveDetail(detail);
       vi.mocked(getAnomalyOutlook).mockReturnValue(new Promise(() => {}));
       const { user } = await openInteractionPage({ mode });
 
       await user.keyboard('p');
 
-      expect(vi.mocked(getAnomalyOutlook).mock.calls.length > 0).toBe(opens);
+      await waitFor(() => expect(getAnomalyOutlook).toHaveBeenCalled());
     }
   );
 
-  it.each([
-    [{}, 1],
-    [SHARED, 0]
-  ])(
-    'with %o has %i outlook actions in the menu of the bed',
-    async (detail, count) => {
+  it.each([{}, SHARED])(
+    'with %o has the outlook action in the menu of the bed',
+    async (detail) => {
       serveDetail(detail);
       const { user } = await openInteractionPage({ mode: MODE_NAMES.position });
 
@@ -168,11 +149,8 @@ describe('plan of a shared location', () => {
       const menu = await screen.findByRole('menu');
 
       expect(
-        within(menu).getByRole('menuitem', { name: 'Rotar bancal' })
+        within(menu).getByRole('menuitem', { name: /^Ver plagas/ })
       ).toBeVisible();
-      expect(
-        within(menu).queryAllByRole('menuitem', { name: /^Ver plagas/ })
-      ).toHaveLength(count);
     }
   );
 
@@ -204,24 +182,6 @@ describe('plan of a shared location', () => {
 
     expect(await screen.findByText(/hayas perdido el acceso/)).toBeVisible();
     expect(batchPlacePlantInstances).toHaveBeenCalledTimes(1);
-  });
-
-  it('falls back to the plan when an editor opens the outlook address', async () => {
-    serveDetail(SHARED);
-    vi.mocked(getLocationLayout).mockResolvedValue({
-      layout: buildInteractionGarden(),
-      etag: '"1"'
-    });
-    renderWithProviders(<LocationLayoutPage />, {
-      path: '/locations/:id/layout',
-      route: '/locations/loc-1/layout?tab=plagas',
-      initialToken: VALID_TEST_TOKEN
-    });
-
-    expect(
-      await screen.findByRole('tab', { name: 'Plano', selected: true })
-    ).toBeVisible();
-    expect(getAnomalyOutlook).not.toHaveBeenCalled();
   });
 
   it('says that the access may be gone when a refresh no longer finds it', async () => {

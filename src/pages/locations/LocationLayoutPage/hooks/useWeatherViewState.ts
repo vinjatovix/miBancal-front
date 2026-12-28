@@ -11,10 +11,22 @@ import {
   resolveLocationViewTab,
   type LocationViewTab
 } from './locationTabNavigation';
-import { useSharedLocationId } from './sharedLocation';
 
-export type WeatherSubview = 'forecast' | 'history';
-export type WeatherDisplayMode = 'table' | 'chart';
+export const WEATHER_SUBVIEWS = {
+  forecast: 'forecast',
+  history: 'history'
+} as const;
+
+export type WeatherSubview =
+  (typeof WEATHER_SUBVIEWS)[keyof typeof WEATHER_SUBVIEWS];
+
+export const WEATHER_DISPLAY_MODES = {
+  table: 'table',
+  chart: 'chart'
+} as const;
+
+export type WeatherDisplayMode =
+  (typeof WEATHER_DISPLAY_MODES)[keyof typeof WEATHER_DISPLAY_MODES];
 
 export const DEFAULT_FORECAST_DAYS = 7;
 export const HISTORY_DEFAULT_SPAN_DAYS = 7;
@@ -39,15 +51,15 @@ function buildDefaultHistoryRange(): WeatherHistoryRange {
 
 export function useWeatherViewState(): UseWeatherViewStateReturn {
   const [searchParams, setSearchParams] = useSearchParams();
-  const offersOutlook = useSharedLocationId() === undefined;
-  const activeTab = resolveLocationViewTab(
-    searchParams.get('tab'),
-    offersOutlook
-  );
+  const activeTab = resolveLocationViewTab(searchParams.get('tab'));
 
-  const [subview, setSubview] = useState<WeatherSubview>('forecast');
+  const [subview, setSubview] = useState<WeatherSubview>(
+    WEATHER_SUBVIEWS.forecast
+  );
   const [forecastDays, setForecastDays] = useState(DEFAULT_FORECAST_DAYS);
-  const [displayMode, setDisplayMode] = useState<WeatherDisplayMode>('table');
+  const [displayMode, setDisplayMode] = useState<WeatherDisplayMode>(
+    WEATHER_DISPLAY_MODES.table
+  );
   const [historyRange, setHistoryRange] = useState<WeatherHistoryRange>(
     buildDefaultHistoryRange
   );

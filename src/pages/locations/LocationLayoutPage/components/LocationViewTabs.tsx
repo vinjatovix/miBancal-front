@@ -8,7 +8,6 @@ import {
   LOCATION_VIEW_TABS,
   type LocationViewTab
 } from '../hooks/locationTabNavigation';
-import { useSharedLocationId } from '../hooks/sharedLocation';
 
 import './locationViewTabs.css';
 
@@ -43,10 +42,6 @@ const TABS: readonly TabDefinition[] = [
   }
 ];
 
-const SHARED_TABS = TABS.filter(
-  ({ key }) => key !== LOCATION_VIEW_TABS.outlook
-);
-
 function TabLabel({ tab }: { readonly tab: TabDefinition }): JSX.Element {
   if (tab.shortLabelKey === undefined) {
     return <span>{t(tab.labelKey)}</span>;
@@ -65,7 +60,6 @@ export default function LocationViewTabs({
   activeTab,
   onChange
 }: LocationViewTabsProps): JSX.Element {
-  const tabs = useSharedLocationId() === undefined ? TABS : SHARED_TABS;
   const refs = useRef<Map<LocationViewTab, HTMLButtonElement>>(new Map());
 
   const handleKeyDown = (
@@ -74,14 +68,14 @@ export default function LocationViewTabs({
   ): void => {
     let nextIndex: number;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % tabs.length;
+      nextIndex = (index + 1) % TABS.length;
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + tabs.length) % tabs.length;
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
     } else {
       return;
     }
     event.preventDefault();
-    const next = tabs[nextIndex].key;
+    const next = TABS[nextIndex].key;
     onChange(next);
     refs.current.get(next)?.focus();
   };
@@ -92,7 +86,7 @@ export default function LocationViewTabs({
       role="tablist"
       aria-label={t('weather.tabs.group')}
     >
-      {tabs.map((tab, index) => {
+      {TABS.map((tab, index) => {
         const isActive = tab.key === activeTab;
         return (
           <button

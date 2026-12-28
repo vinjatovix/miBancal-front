@@ -2,16 +2,11 @@ import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { LOCATION_VIEW_TABS } from './locationTabNavigation';
-import { useSharedLocationId } from './sharedLocation';
 
-export function useBedOutlookShortcut(
-  bedId: string | null
-): (() => void) | undefined {
+export function useBedOutlookShortcut(bedId: string | null): () => void {
   const [, setSearchParams] = useSearchParams();
 
-  const isShared = useSharedLocationId() !== undefined;
-
-  const openOutlook = useCallback(() => {
+  return useCallback(() => {
     if (!bedId) return;
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -21,6 +16,4 @@ export function useBedOutlookShortcut(
       return next;
     });
   }, [setSearchParams, bedId]);
-
-  return isShared ? undefined : openOutlook;
 }
