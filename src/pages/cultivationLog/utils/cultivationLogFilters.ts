@@ -1,13 +1,18 @@
 import type { CultivationLogListRequest } from '../../../services/cultivationLogListQuery';
 import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
+import type { LocationPermission } from '../../../types/Location/Location';
 
 export interface CultivationLogFilters {
   readonly type?: LogType;
   readonly bedId?: string;
   readonly plantInstanceId?: string;
+  readonly permission?: LocationPermission;
 }
 
-export type LogPanelFilters = Omit<CultivationLogFilters, 'bedId'>;
+export type LogPanelFilters = Omit<
+  CultivationLogFilters,
+  'bedId' | 'permission'
+>;
 
 function present(filters: CultivationLogFilters): CultivationLogFilters {
   return Object.fromEntries(

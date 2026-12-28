@@ -20,6 +20,19 @@ describe('toCultivationLogListRequest', () => {
       )
     ).toEqual({ type: 'watering', bedId: LOG_BED_ID, cursor: 'cursor-2' });
   });
+
+  it('carries permission to the request', () => {
+    expect(
+      toCultivationLogListRequest(
+        { type: 'watering', permission: 'editor' },
+        'cursor-1'
+      )
+    ).toEqual({
+      type: 'watering',
+      permission: 'editor',
+      cursor: 'cursor-1'
+    });
+  });
 });
 
 describe('changeBedFilter', () => {
@@ -60,6 +73,12 @@ describe('countLogFilters', () => {
 
   it('never counts the bed', () => {
     const filters = { type: 'harvest', bedId: LOG_BED_ID } as const;
+
+    expect(countLogFilters(filters)).toBe(1);
+  });
+
+  it('never counts permission', () => {
+    const filters = { type: 'harvest', permission: 'editor' } as const;
 
     expect(countLogFilters(filters)).toBe(1);
   });

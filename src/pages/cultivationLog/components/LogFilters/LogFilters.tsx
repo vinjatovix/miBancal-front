@@ -9,6 +9,7 @@ import {
   isLogType
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogGarden } from '../../hooks/useLogGarden';
+import type { LogCropGroup } from '../../utils/logGarden';
 import type { LogPanelFilters } from '../../utils/cultivationLogFilters';
 import { cropLabel, logTypeText } from '../../utils/cultivationLogTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
@@ -18,6 +19,7 @@ import './logFilters.css';
 export interface LogFiltersProps {
   readonly filters: LogPanelFilters;
   readonly bedId?: string;
+  readonly offeredBedIds?: ReadonlySet<string>;
   readonly garden: LogGarden;
   readonly today: string;
   readonly activeFilterCount: number;
@@ -35,6 +37,7 @@ function unlistedCropLabel(garden: LogGarden, cropId: string, today: string) {
 export default function LogFilters({
   filters,
   bedId: chosenBed,
+  offeredBedIds,
   garden,
   today,
   activeFilterCount,
@@ -44,10 +47,10 @@ export default function LogFilters({
   const panelId = useId();
   const typeId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
-  const ofChosenBed = <T extends { readonly bedId: string }>(
-    groups: readonly T[]
-  ) =>
-    chosenBed ? groups.filter((group) => group.bedId === chosenBed) : groups;
+  const ofOfferedBeds = (groups: readonly LogCropGroup[]) =>
+    groups.filter(({ bedId }) =>
+      chosenBed ? bedId === chosenBed : (offeredBedIds?.has(bedId) ?? true)
+    );
   const panelClass = isExpanded
     ? 'log-filters__panel'
     : 'log-filters__panel log-filters__panel--collapsed';
@@ -98,8 +101,8 @@ export default function LogFilters({
         </div>
         <div className="log-filters__group">
           <LogCropPicker
-            activeGroups={ofChosenBed(garden.activeGroups)}
-            retiredGroups={ofChosenBed(garden.retiredGroups)}
+            activeGroups={ofOfferedBeds(garden.activeGroups)}
+            retiredGroups={ofOfferedBeds(garden.retiredGroups)}
             value={filters.plantInstanceId ?? ''}
             today={today}
             placeholder={t('cultivationLog.filters.all')}

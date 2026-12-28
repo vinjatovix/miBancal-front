@@ -155,10 +155,14 @@ describe('cultivation log service requests', () => {
       scope: 'instance',
       bedId: LOG_BED_ID,
       plantInstanceId: LOG_CROP_ID,
+      permission: 'editor',
       sort: 'asc',
       cursor: 'cursor-2'
     });
 
+    expect(lastRequest(fetchMock).url).toContain(
+      'filter[permission][eq]=editor'
+    );
     expect(lastRequest(fetchMock).url).toContain('pagination[cursor]=cursor-2');
     await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
   });

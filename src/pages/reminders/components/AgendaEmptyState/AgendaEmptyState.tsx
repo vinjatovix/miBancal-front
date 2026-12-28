@@ -7,7 +7,8 @@ const AGENDA_EMPTY_VARIANTS = {
   general: 'general',
   noBeds: 'noBeds',
   filtered: 'filtered',
-  bed: 'bed'
+  bed: 'bed',
+  gardenFilter: 'gardenFilter'
 } as const;
 
 export type AgendaEmptyVariant =
@@ -17,17 +18,26 @@ export interface AgendaEmptyStateProps {
   readonly variant: AgendaEmptyVariant;
   readonly onCreate?: () => void;
   readonly onClearFilters?: () => void;
+  readonly onSeeAllGardens?: () => void;
 }
 
 function EmptyAction({
   variant,
   onCreate,
-  onClearFilters
+  onClearFilters,
+  onSeeAllGardens
 }: AgendaEmptyStateProps) {
   if (variant === AGENDA_EMPTY_VARIANTS.noBeds) {
     return (
       <Button to="/locations" variant="primary" icon="yard">
         {t('reminder.empty.noBeds.action')}
+      </Button>
+    );
+  }
+  if (variant === AGENDA_EMPTY_VARIANTS.gardenFilter && onSeeAllGardens) {
+    return (
+      <Button variant="secondary" onClick={onSeeAllGardens}>
+        {t('reminder.empty.gardenFilter.seeAll')}
       </Button>
     );
   }
@@ -56,7 +66,8 @@ const TITLE_KEYS = {
   [AGENDA_EMPTY_VARIANTS.general]: 'reminder.empty.general.title',
   [AGENDA_EMPTY_VARIANTS.noBeds]: 'reminder.empty.noBeds.title',
   [AGENDA_EMPTY_VARIANTS.filtered]: 'reminder.empty.filtered.title',
-  [AGENDA_EMPTY_VARIANTS.bed]: 'reminder.empty.bed.title'
+  [AGENDA_EMPTY_VARIANTS.bed]: 'reminder.empty.bed.title',
+  [AGENDA_EMPTY_VARIANTS.gardenFilter]: 'reminder.empty.gardenFilter.title'
 } as const;
 
 export default function AgendaEmptyState(props: AgendaEmptyStateProps) {

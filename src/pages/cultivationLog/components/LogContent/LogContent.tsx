@@ -23,8 +23,10 @@ export interface LogContentProps {
   readonly today: string;
   readonly hasActiveFilters: boolean;
   readonly isBedSelected: boolean;
+  readonly isGardenFiltered?: boolean;
   readonly onRecord?: () => void;
   readonly onClearFilters?: () => void;
+  readonly onSeeAllGardens?: () => void;
   readonly renderEntry: (view: LogEntryView) => ReactNode;
 }
 
@@ -74,8 +76,10 @@ export default function LogContent({
   today,
   hasActiveFilters,
   isBedSelected,
+  isGardenFiltered,
   onRecord,
   onClearFilters,
+  onSeeAllGardens,
   renderEntry
 }: LogContentProps) {
   const { query, garden, views, groups } = log;
@@ -113,9 +117,15 @@ export default function LogContent({
       {hasNoBeds && hasEntries && <NoBedsNotice />}
       {!hasEntries && (
         <LogEmptyState
-          variant={emptyVariant(hasNoBeds, hasActiveFilters, isBedSelected)}
+          variant={emptyVariant(
+            hasNoBeds,
+            hasActiveFilters,
+            isBedSelected,
+            Boolean(isGardenFiltered)
+          )}
           onRecord={onRecord}
           onClearFilters={onClearFilters}
+          onSeeAllGardens={onSeeAllGardens}
         />
       )}
       {groups.map((group) => (
@@ -140,9 +150,12 @@ export default function LogContent({
 function emptyVariant(
   hasNoBeds: boolean,
   hasActiveFilters: boolean,
-  isBedSelected: boolean
+  isBedSelected: boolean,
+  isGardenFiltered: boolean
 ): LogEmptyVariant {
   if (hasActiveFilters) return 'filtered';
   if (hasNoBeds) return 'noBeds';
-  return isBedSelected ? 'bed' : 'general';
+  if (isBedSelected) return 'bed';
+  if (isGardenFiltered) return 'gardenFilter';
+  return 'general';
 }

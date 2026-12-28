@@ -85,7 +85,7 @@ describe('CultivationLogPage (shared garden integration)', () => {
     const panel = await screen.findByRole('tabpanel', { name: 'Cuaderno' });
     expect(
       await within(panel).findByText(
-        'No hemos podido cargar los bancales compartidos.'
+        'No hemos podido cargar los huertos compartidos.'
       )
     ).toBeVisible();
 
@@ -97,7 +97,7 @@ describe('CultivationLogPage (shared garden integration)', () => {
     await waitFor(() =>
       expect(
         within(panel).queryByText(
-          'No hemos podido cargar los bancales compartidos.'
+          'No hemos podido cargar los huertos compartidos.'
         )
       ).not.toBeInTheDocument()
     );

@@ -1,8 +1,12 @@
 import { isCalendarDate } from '../../../shared/utils/calendarDay';
 import { isUuid } from '../../../shared/utils/isUuid';
+import type { LogPanelFilters } from '../../cultivationLog/utils/cultivationLogFilters';
+import {
+  isLocationPermission,
+  type LocationPermission
+} from '../../../types/Location/Location';
 import { isLogType } from '../../../types/CultivationLog/cultivationLogValues';
 import { isReminderType } from '../../../types/Reminder/reminderValues';
-import type { LogPanelFilters } from '../../cultivationLog/utils/cultivationLogFilters';
 import {
   DEFAULT_AGENDA_STATUS,
   isAgendaStatus,
@@ -10,13 +14,19 @@ import {
   type AgendaPanelFilters
 } from '../../reminders/utils/agendaFilters';
 
-export type JournalTab = 'log' | 'agenda';
+export const JOURNAL_TABS = {
+  log: 'log',
+  agenda: 'agenda'
+} as const;
 
-export const DEFAULT_JOURNAL_TAB: JournalTab = 'log';
+export type JournalTab = (typeof JOURNAL_TABS)[keyof typeof JOURNAL_TABS];
+
+export const DEFAULT_JOURNAL_TAB: JournalTab = JOURNAL_TABS.log;
 
 export interface JournalSearch {
   readonly tab?: JournalTab;
   readonly bedId?: string;
+  readonly permission?: LocationPermission;
   readonly log: LogPanelFilters;
   readonly agenda: AgendaPanelFilters;
 }
@@ -29,6 +39,7 @@ export interface ReadJournalSearch {
 export const JOURNAL_KEYS = {
   tab: 'tab',
   bed: 'bed',
+  permission: 'permission',
   logType: 'logType',
   logCrop: 'logCrop',
   agendaStatus: 'agendaStatus',
@@ -44,7 +55,7 @@ const KEY_ORDER: readonly JournalKey[] = Object.values(JOURNAL_KEYS);
 const KNOWN_KEYS: ReadonlySet<string> = new Set(KEY_ORDER);
 
 function isJournalTab(value: string): value is JournalTab {
-  return value === 'log' || value === 'agenda';
+  return value === JOURNAL_TABS.log || value === JOURNAL_TABS.agenda;
 }
 
 function isUuidValue(value: string): value is string {
@@ -100,6 +111,11 @@ export function readJournalSearch(params: URLSearchParams): ReadJournalSearch {
   const search: JournalSearch = {
     tab: readValue(reader, JOURNAL_KEYS.tab, isJournalTab),
     bedId: readValue(reader, JOURNAL_KEYS.bed, isUuidValue),
+    permission: readValue(
+      reader,
+      JOURNAL_KEYS.permission,
+      isLocationPermission
+    ),
     log: {
       type: readValue(reader, JOURNAL_KEYS.logType, isLogType),
       plantInstanceId: readValue(reader, JOURNAL_KEYS.logCrop, isUuidValue)
@@ -120,6 +136,7 @@ export function writeJournalSearch(search: JournalSearch): URLSearchParams {
   const values: Record<JournalKey, string | undefined> = {
     tab: search.tab,
     bed: search.bedId,
+    permission: search.permission,
     logType: search.log.type,
     logCrop: search.log.plantInstanceId,
     agendaStatus: nonDefaultStatus(search.agenda),

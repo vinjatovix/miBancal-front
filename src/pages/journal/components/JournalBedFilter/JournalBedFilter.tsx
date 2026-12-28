@@ -2,6 +2,7 @@ import { useId } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import Select from '../../../../shared/components/Select/Select';
+import type { BedOption } from '../../../../shared/utils/gardenLookup';
 import type { LogGarden } from '../../../cultivationLog/hooks/useLogGarden';
 import { logBedOptionLabel } from '../../../cultivationLog/utils/cultivationLogTexts';
 
@@ -9,12 +10,14 @@ import './journalBedFilter.css';
 
 export interface JournalBedFilterProps {
   readonly garden: LogGarden;
+  readonly beds: readonly BedOption[];
   readonly bedId?: string;
   readonly onChange: (bedId: string | undefined) => void;
 }
 
 export default function JournalBedFilter({
   garden,
+  beds,
   bedId,
   onChange
 }: JournalBedFilterProps) {
@@ -33,7 +36,7 @@ export default function JournalBedFilter({
         value={isLoading ? '' : (bedId ?? '')}
         disabled={isLoading}
         placeholder={t(isLoading ? 'journal.bed.loading' : 'journal.bed.all')}
-        options={garden.beds.map((bed) => ({
+        options={beds.map((bed) => ({
           value: bed.id,
           label: logBedOptionLabel(bed)
         }))}

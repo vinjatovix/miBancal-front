@@ -117,7 +117,7 @@ describe('LogFormDialog (shared beds)', () => {
     renderLogForm(garden);
 
     expect(
-      screen.getByText('No hemos podido cargar los bancales compartidos.')
+      screen.getByText('No hemos podido cargar los huertos compartidos.')
     ).toBeVisible();
 
     const bedSelect = screen.getByRole('combobox', { name: 'Bancal' });

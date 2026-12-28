@@ -98,4 +98,24 @@ describe('AgendaEmptyState', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('tells that this garden group has no reminders and offers to see all gardens', async () => {
+    const user = userEvent.setup();
+    const onSeeAllGardens = vi.fn();
+    render(
+      <AgendaEmptyState
+        variant="gardenFilter"
+        onSeeAllGardens={onSeeAllGardens}
+      />
+    );
+
+    expect(
+      screen.getByText('Ningún recordatorio en los huertos elegidos.')
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Ver todos los huertos' })
+    );
+
+    expect(onSeeAllGardens).toHaveBeenCalledTimes(1);
+  });
 });

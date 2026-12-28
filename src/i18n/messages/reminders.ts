@@ -178,6 +178,10 @@ export const remindersMessages = {
       },
       bed: {
         title: 'No hay recordatorios en este bancal.'
+      },
+      gardenFilter: {
+        title: 'Ningún recordatorio en los huertos elegidos.',
+        seeAll: 'Ver todos los huertos'
       }
     },
     system: {

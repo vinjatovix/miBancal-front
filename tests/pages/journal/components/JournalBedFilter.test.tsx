@@ -20,7 +20,12 @@ function renderFilter(
 ) {
   const onChange = vi.fn();
   renderWithProviders(
-    <JournalBedFilter garden={garden} bedId={bedId} onChange={onChange} />
+    <JournalBedFilter
+      garden={garden}
+      beds={garden.beds}
+      bedId={bedId}
+      onChange={onChange}
+    />
   );
   return {
     onChange,

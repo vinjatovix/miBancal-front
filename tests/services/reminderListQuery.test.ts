@@ -47,6 +47,25 @@ describe('buildReminderListQuery', () => {
     expect(decoded(query)).not.toContain('filter[status]');
   });
 
+  it('serializes permission filter when provided and omits it when absent', () => {
+    const queryEditor = buildReminderListQuery({
+      page: 1,
+      limit: 50,
+      permission: 'editor'
+    });
+    expect(decoded(queryEditor)).toContain('filter[permission][eq]=editor');
+
+    const queryOwner = buildReminderListQuery({
+      page: 1,
+      limit: 50,
+      permission: 'owner'
+    });
+    expect(decoded(queryOwner)).toContain('filter[permission][eq]=owner');
+
+    const queryWithout = buildReminderListQuery({ page: 1, limit: 50 });
+    expect(decoded(queryWithout)).not.toContain('filter[permission][eq]');
+  });
+
   it('always sorts by scheduled date ascending', () => {
     const query = buildReminderListQuery({ page: 3, limit: 10 });
 
@@ -70,6 +89,7 @@ describe('buildReminderListQuery', () => {
       status: 'filter[status][eq]',
       type: 'filter[type][eq]',
       bedId: 'filter[bedId][eq]',
+      permission: 'filter[permission][eq]',
       scheduledFrom: 'filter[scheduledDate][gte]',
       scheduledTo: 'filter[scheduledDate][lte]',
       plantInstanceIdsHas: 'filter[plantInstanceIds][has]',

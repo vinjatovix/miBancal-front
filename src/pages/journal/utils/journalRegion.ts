@@ -1,8 +1,14 @@
 import { CULTIVATION_LOG_TITLE_ID } from '../../cultivationLog/utils/logFocus';
 import { AGENDA_TITLE_ID } from '../../reminders/utils/reminderFocus';
-import type { JournalTab } from './journalSearch';
+import { JOURNAL_TABS, type JournalTab } from './journalSearch';
 
-export type JournalLayout = 'split' | 'tabs';
+export const JOURNAL_LAYOUTS = {
+  split: 'split',
+  tabs: 'tabs'
+} as const;
+
+export type JournalLayout =
+  (typeof JOURNAL_LAYOUTS)[keyof typeof JOURNAL_LAYOUTS];
 
 export interface JournalRegionProps {
   readonly id: string;
@@ -12,8 +18,8 @@ export interface JournalRegionProps {
 }
 
 const TITLE_IDS: Record<JournalTab, string> = {
-  log: CULTIVATION_LOG_TITLE_ID,
-  agenda: AGENDA_TITLE_ID
+  [JOURNAL_TABS.log]: CULTIVATION_LOG_TITLE_ID,
+  [JOURNAL_TABS.agenda]: AGENDA_TITLE_ID
 };
 
 export function journalTabId(tab: JournalTab): string {
@@ -29,7 +35,7 @@ export function journalRegion(
   selectedTab: JournalTab,
   layout: JournalLayout
 ): JournalRegionProps {
-  if (layout === 'split') {
+  if (layout === JOURNAL_LAYOUTS.split) {
     return {
       id: journalPanelId(panel),
       'aria-labelledby': TITLE_IDS[panel],
