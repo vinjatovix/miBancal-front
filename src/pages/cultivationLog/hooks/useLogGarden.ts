@@ -7,15 +7,9 @@ import {
 import { useCallback, useMemo } from 'react';
 
 import { getBedList } from '../../../services/beds.service';
-import { getCropHistory } from '../../../services/cropHistory.service';
-import {
-  CROP_HISTORY_KINDS,
-  type CropHistoryKind
-} from '../../../services/cropHistoryListQuery';
 import { getPlantSummariesByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
-import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import {
   LOCATION_QUERY_DEFAULTS,
@@ -33,6 +27,7 @@ import {
   type LogGardenIndex,
   type LogGardenStatus
 } from '../utils/logGarden';
+import { useCropStays } from './useCropStays';
 
 export interface LogGardenNeeds {
   readonly speciesIds: readonly string[];
@@ -54,7 +49,6 @@ export interface LogGarden extends LogGardenIndex {
 }
 
 const NO_BEDS: readonly Bed[] = [];
-const NO_STAYS: readonly CropHistoryEntry[] = [];
 const NO_PLANTS: ReadonlyMap<string, PlantSummary> = new Map();
 
 function failureOf(query: UseQueryResult): unknown {
@@ -70,31 +64,6 @@ function bedsStatus(query: UseQueryResult): LogGardenStatus {
   return query.isPending
     ? LOG_GARDEN_STATUSES.loading
     : LOG_GARDEN_STATUSES.success;
-}
-
-function useCropHistory(
-  userId: string,
-  bedIds: readonly string[],
-  kind: CropHistoryKind,
-  isWanted: boolean
-) {
-  return useQuery({
-    queryKey: plantInstanceKeys.history(userId, bedIds, kind),
-    queryFn: isWanted ? () => getCropHistory(bedIds, kind) : skipToken,
-    ...LOCATION_QUERY_DEFAULTS
-  });
-}
-
-function missingCropIds(
-  cropIds: readonly string[],
-  beds: readonly Bed[],
-  kept: readonly CropHistoryEntry[]
-): readonly string[] {
-  const known = new Set([
-    ...activeCropsOf(beds).map((crop) => crop.id),
-    ...kept.map((stay) => stay.plantInstanceId)
-  ]);
-  return cropIds.filter((id) => !known.has(id));
 }
 
 function plantIdsOf(
@@ -121,32 +90,14 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
     ...LOCATION_QUERY_DEFAULTS
   });
   const beds = bedsQuery.data ?? NO_BEDS;
-  const bedIds = useMemo(
-    () => beds.filter((bed) => bed.deleted !== true).map((bed) => bed.id),
-    [beds]
-  );
-  const hasBeds = bedIds.length > 0;
 
-  const keptQuery = useCropHistory(
-    userId,
-    bedIds,
-    CROP_HISTORY_KINDS.kept,
-    hasBeds
-  );
-  const kept = keptQuery.data ?? NO_STAYS;
-  const hasMissingCrops =
-    keptQuery.isSuccess && missingCropIds(needs.cropIds, beds, kept).length > 0;
-  const discardedQuery = useCropHistory(
-    userId,
-    bedIds,
-    CROP_HISTORY_KINDS.discarded,
-    hasMissingCrops
-  );
-  const discarded = discardedQuery.data ?? NO_STAYS;
-  const isHistoryLoading =
-    isWaiting(bedsQuery, true) ||
-    isWaiting(keptQuery, hasBeds) ||
-    isWaiting(discardedQuery, hasMissingCrops);
+  const { kept, discarded, isHistoryLoading, historyError, retryHistory } =
+    useCropStays({
+      userId,
+      beds,
+      cropIds: needs.cropIds,
+      isBedsWaiting: isWaiting(bedsQuery, true)
+    });
 
   const plantIds = useMemo(
     () => plantIdsOf(beds, [...kept, ...discarded], needs.speciesIds),
@@ -173,19 +124,12 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
   );
 
   const { refetch: refetchBeds } = bedsQuery;
-  const { refetch: refetchKept } = keptQuery;
-  const { refetch: refetchDiscarded } = discardedQuery;
   const { refetch: refetchPlants } = plantsQuery;
-  const retryHistory = useCallback(() => {
-    void refetchKept();
-    if (hasMissingCrops) void refetchDiscarded();
-  }, [refetchKept, refetchDiscarded, hasMissingCrops]);
 
   const retryBeds = useCallback(() => void refetchBeds(), [refetchBeds]);
   const retryPlants = useCallback(() => void refetchPlants(), [refetchPlants]);
   const status = bedsStatus(bedsQuery);
   const bedsError = failureOf(bedsQuery);
-  const historyError = failureOf(keptQuery) ?? failureOf(discardedQuery);
   const plantsError = failureOf(plantsQuery);
 
   return useMemo(
