@@ -9,6 +9,7 @@ import {
 import {
   buildBedHarvestEntry,
   buildEntryOfEachType,
+  buildTransplantEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
   logEntryId
@@ -72,6 +73,22 @@ describe('CultivationLogEntry schema', () => {
     expect(
       validateSchema('CultivationLogEntry', buildBedHarvestEntry())
     ).toEqual([]);
+  });
+
+  it('accepts a transplant entry with only fromBedId', () => {
+    const entry = buildTransplantEntry({
+      details: { fromBedId: LOG_BED_ID }
+    });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it('accepts a transplant entry with only toBedId', () => {
+    const entry = buildTransplantEntry({
+      details: { toBedId: LOG_BED_ID }
+    });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
   });
 
   it.each([

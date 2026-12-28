@@ -5,7 +5,6 @@ import type {
   CultivationLogEntry,
   FertilizationDetails,
   PruningDetails,
-  TransplantEntry,
   TreatmentDetails
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
@@ -18,21 +17,14 @@ import {
   isLogType,
   LOG_TYPES
 } from '../../../types/CultivationLog/cultivationLogValues';
-import type { NameState } from './logGarden';
 import {
   measureText,
   toMeasure,
   unavailable,
   type Measure
 } from './logMeasureText';
-import { bedNameText } from './logNameTexts';
-import {
-  bedState,
-  isDeletedBed,
-  type LogBedName,
-  type LogCatalog,
-  type LogNames
-} from './logNames';
+import type { LogCatalog, LogNames } from './logNames';
+import { transplantRows } from './transplantRows';
 
 export interface LogDetailRow {
   readonly labelKey: I18nKey;
@@ -111,14 +103,6 @@ function anomalyRow(
   return { labelKey, ...catalogValue(slug, names.anomalies, anomalyPath) };
 }
 
-function bedRow(state: NameState<LogBedName>, labelKey: I18nKey): LogDetailRow {
-  return {
-    labelKey,
-    value: bedNameText(state),
-    isBedDeleted: isDeletedBed(state)
-  };
-}
-
 function optionalEnumRow<T extends string>(
   value: unknown,
   labelKey: I18nKey,
@@ -192,32 +176,6 @@ function treatmentRows(
           )
         ]
       : [])
-  ];
-}
-
-function transplantRows(
-  {
-    details,
-    bedName,
-    locationName,
-    originBedName,
-    permission
-  }: TransplantEntry,
-  names: LogNames
-): readonly LogDetailRow[] {
-  return [
-    bedRow(
-      bedState(
-        details.fromBedId,
-        { bedName: originBedName, permission },
-        names
-      ),
-      'cultivationLog.entry.labels.fromBed'
-    ),
-    bedRow(
-      bedState(details.toBedId, { bedName, locationName, permission }, names),
-      'cultivationLog.entry.labels.toBed'
-    )
   ];
 }
 
