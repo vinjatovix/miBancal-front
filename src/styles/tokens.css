@@ -448,9 +448,14 @@
   }
 }
 
-@media (pointer: coarse), (max-width: 768px) {
+@media (pointer: coarse) {
   :root {
     --target-min: 44px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  :root {
     --type-headline-xl: 500 2rem/2.5rem var(--font-display);
   }
 }
