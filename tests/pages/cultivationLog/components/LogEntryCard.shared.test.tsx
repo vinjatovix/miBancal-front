@@ -6,6 +6,9 @@ import '../../../../src/i18n/messages/journal';
 import LogEntryCard from '../../../../src/pages/cultivationLog/components/LogEntryCard/LogEntryCard';
 import { NAME_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
+import { transplantRows } from '../../../../src/pages/cultivationLog/utils/transplantRows';
+import { LOCATION_PERMISSIONS } from '../../../../src/types/Location/Location';
+import { buildLogNames } from '../../../fixtures/cultivationLog/buildLogNames';
 
 const TODAY = '2026-12-09';
 
@@ -61,5 +64,27 @@ describe('LogEntryCard (shared and unavailable crops)', () => {
 
     expect(screen.getByText('Compartido')).toBeVisible();
     expect(screen.getByText('cultivo no disponible')).toBeVisible();
+  });
+
+  it('renders both sides of a transplant with a hidden destination', () => {
+    const view = buildView({
+      type: 'transplant',
+      scope: 'instance',
+      sharingBadge: 'Compartido',
+      details: transplantRows(
+        {
+          details: { fromBedId: 'bed-1' },
+          bedName: 'Bancal Salida',
+          locationName: 'Huerto Ajeno',
+          permission: LOCATION_PERMISSIONS.editor
+        },
+        buildLogNames({ bedsById: new Map() })
+      )
+    });
+
+    render(<LogEntryCard view={view} today={TODAY} />);
+
+    expect(screen.getByText('Bancal Salida · Huerto Ajeno')).toBeVisible();
+    expect(screen.getByText('Un huerto no compartido contigo')).toBeVisible();
   });
 });

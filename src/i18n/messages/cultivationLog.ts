@@ -51,6 +51,7 @@ export const cultivationLogMessages = {
       cropUnavailable: 'cultivo no disponible',
       plantUnavailable: 'planta no disponible',
       loading: 'Cargando…',
+      unsharedGarden: 'Un huerto no compartido contigo',
       unavailable: 'no disponible',
       noAmount: 'sin cantidad',
       notInCatalog: '{slug} (ya no está en el catálogo)',

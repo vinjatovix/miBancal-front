@@ -60,8 +60,8 @@ export interface TreatmentDetails {
 }
 
 export interface TransplantDetails {
-  readonly fromBedId: string;
-  readonly toBedId: string;
+  readonly fromBedId?: string;
+  readonly toBedId?: string;
 }
 
 export interface RecoveryDetails {
