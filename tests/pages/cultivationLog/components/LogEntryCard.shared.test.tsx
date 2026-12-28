@@ -48,7 +48,7 @@ describe('LogEntryCard (shared and unavailable crops)', () => {
     render(<LogEntryCard view={view} today={TODAY} onDelete={() => {}} />);
 
     expect(screen.getByText('Compartido por Lucía')).toBeVisible();
-    expect(screen.getByText('Por Lucía')).toBeVisible();
+    expect(screen.getByText('Anotada por Lucía')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /Borrar/ })
     ).not.toBeInTheDocument();

@@ -59,7 +59,7 @@ export const cultivationLogMessages = {
       grams: '{value} g',
       quantity: '{value} {unit}',
       bedInLocation: '{bed} · {location}',
-      author: 'Por {author}',
+      author: 'Anotada por {name}',
       labels: {
         amount: 'Cantidad',
         product: 'Producto',

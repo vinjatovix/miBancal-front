@@ -33,6 +33,12 @@
   color: var(--color-fg);
 }
 
+.log-entry__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
 .log-entry__badge {
   display: inline-flex;
   align-items: center;
@@ -54,13 +60,15 @@
 }
 
 .log-entry__subject,
-.log-entry__bed {
+.log-entry__bed,
+.log-entry__author {
   margin: 0;
   font: var(--type-body-md);
   color: var(--color-fg);
 }
 
-.log-entry__bed {
+.log-entry__bed,
+.log-entry__author {
   display: flex;
   align-items: flex-start;
   gap: var(--space-xs);
