@@ -10,12 +10,8 @@ export type LocationViewTab =
   (typeof LOCATION_VIEW_TABS)[keyof typeof LOCATION_VIEW_TABS];
 
 export function resolveLocationViewTab(
-  tabParam: string | null,
-  offersOutlook = true
+  tabParam: string | null
 ): LocationViewTab {
-  if (tabParam === LOCATION_VIEW_TABS.outlook && !offersOutlook) {
-    return LOCATION_VIEW_TABS.plan;
-  }
   return tabParam === LOCATION_VIEW_TABS.weather ||
     tabParam === LOCATION_VIEW_TABS.outlook
     ? tabParam

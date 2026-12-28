@@ -4,7 +4,6 @@ import { ToastContainer } from '../../../../shared/components/Toast/ToastContain
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../../types/Weather/Weather';
 import { LOCATION_VIEW_TABS } from '../hooks/locationTabNavigation';
-import { useSharedLocationId } from '../hooks/sharedLocation';
 import type { useWeatherViewState } from '../hooks/useWeatherViewState';
 import LocationLayoutHeader from './LocationLayoutHeader';
 import LocationOutlookTabPanel from './LocationOutlookTabPanel';
@@ -32,8 +31,6 @@ export default function LocationLayoutPageShell({
   dialogs,
   children
 }: LocationLayoutPageShellProps): JSX.Element {
-  const isShared = useSharedLocationId() !== undefined;
-
   return (
     <main
       ref={pageRef}
@@ -68,13 +65,11 @@ export default function LocationLayoutPageShell({
         viewState={weatherView}
       />
 
-      {!isShared && (
-        <LocationOutlookTabPanel
-          locationId={locationId}
-          active={weatherView.activeTab === LOCATION_VIEW_TABS.outlook}
-          layout={layout}
-        />
-      )}
+      <LocationOutlookTabPanel
+        locationId={locationId}
+        active={weatherView.activeTab === LOCATION_VIEW_TABS.outlook}
+        layout={layout}
+      />
 
       {dialogs}
     </main>

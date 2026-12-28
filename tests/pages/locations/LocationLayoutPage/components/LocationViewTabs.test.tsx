@@ -1,11 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import '../../../../../src/i18n/messages/weather';
 import LocationViewTabs from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationViewTabs';
 import type { LocationViewTab } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/locationTabNavigation';
+import * as sharedLocationModule from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
 
 const TAB_NAMES: ReadonlyArray<readonly [LocationViewTab, string]> = [
   ['plano', 'Plano'],
@@ -19,6 +20,27 @@ function StatefulTabs({ initial }: { readonly initial: LocationViewTab }) {
 }
 
 describe('LocationViewTabs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([undefined, 'loc-shared'])(
+    'offers the same tabs with the shared location %s',
+    (sharedLocationId) => {
+      vi.spyOn(sharedLocationModule, 'useSharedLocationId').mockReturnValue(
+        sharedLocationId
+      );
+
+      render(<StatefulTabs initial="plano" />);
+
+      expect(
+        screen
+          .getAllByRole('tab')
+          .map((tab) => tab.id.replace('location-view-tab-', ''))
+      ).toEqual(TAB_NAMES.map(([key]) => key));
+    }
+  );
+
   it.each(TAB_NAMES)('renders the %s tab linked to its panel', (key, name) => {
     render(<StatefulTabs initial="plano" />);
 

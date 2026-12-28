@@ -144,13 +144,15 @@ describe('LayoutKeyboardHelp', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows the reminder shortcut on a shared location', async () => {
+  it('lists every shortcut on a shared location', async () => {
     vi.spyOn(sharedLocationModule, 'useSharedLocationId').mockReturnValue(
       'loc-shared'
     );
 
     const { dialog } = await openHelp();
 
-    expect(within(dialog).getByText('Crear recordatorio')).toBeVisible();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(
+      LAYOUT_SHORTCUTS.length
+    );
   });
 });
