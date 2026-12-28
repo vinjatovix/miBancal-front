@@ -126,6 +126,7 @@
     flex-wrap: wrap;
     justify-content: center;
     width: max-content;
+    max-width: calc(100% - 2 * var(--space-xs));
   }
 
   .layout-floating-tool-dock__button {
