@@ -155,7 +155,7 @@ describe('JournalPage dialogs', () => {
     );
   });
 
-  it('records an entry without asking for the reminders again nor scrolling', async () => {
+  it('records an entry, refreshes reminders and preserves scroll', async () => {
     journalMocks.recordCultivationLogEntry.mockImplementation((request) =>
       Promise.resolve(buildWateringEntry({ id: request.id }))
     );
@@ -176,8 +176,10 @@ describe('JournalPage dialogs', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Labor anotada.')).toBeInTheDocument();
-    expect(journalMocks.getReminderPage).toHaveBeenCalledTimes(
-      reminderRequests
+    await waitFor(() =>
+      expect(journalMocks.getReminderPage).toHaveBeenCalledTimes(
+        reminderRequests + 1
+      )
     );
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
