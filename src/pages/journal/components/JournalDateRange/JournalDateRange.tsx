@@ -1,17 +1,18 @@
 import { useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import Button from '../../../../shared/components/Button/Button';
 import TextField from '../../../../shared/components/TextField/TextField';
-import { validateDateRange } from '../../utils/agendaFilters';
+import { useLocalToday } from '../../../../shared/hooks/useLocalToday';
+import { shiftCalendarDate } from '../../../../shared/utils/todayCalendarDate';
+import { validateDateRange, type DateRangeValue } from '../../utils/dateRange';
 
-export interface DateRangeValue {
+export interface JournalDateRangeProps {
   readonly from?: string;
   readonly to?: string;
-}
-
-export interface AgendaDateRangeProps {
-  readonly from?: string;
-  readonly to?: string;
+  readonly today?: string;
+  readonly ariaLabel?: string;
+  readonly hasShortcut?: boolean;
   readonly onChange: (range: DateRangeValue) => void;
 }
 
@@ -28,11 +29,17 @@ function toRange(draft: DraftRange): DateRangeValue {
   return { from: draft.from || undefined, to: draft.to || undefined };
 }
 
-export default function AgendaDateRange({
+export default function JournalDateRange({
   from,
   to,
+  today: providedToday,
+  ariaLabel,
+  hasShortcut = false,
   onChange
-}: AgendaDateRangeProps) {
+}: JournalDateRangeProps) {
+  const localToday = useLocalToday();
+  const today = providedToday ?? localToday;
+
   const [synced, setSynced] = useState(() => toDraft(from, to));
   const [draft, setDraft] = useState(synced);
   const incoming = toDraft(from, to);
@@ -50,26 +57,45 @@ export default function AgendaDateRange({
     if (validateDateRange(nextRange.from, nextRange.to).ok) onChange(nextRange);
   }
 
+  function handleLastSevenDays() {
+    const nextRange: DraftRange = {
+      from: shiftCalendarDate(today, -6),
+      to: today
+    };
+    update(nextRange);
+  }
+
   return (
     <fieldset
       className="journal-filters__group journal-filters__dates"
-      aria-label={t('reminder.filters.dates')}
+      aria-label={ariaLabel ?? t('journal.filters.dates')}
     >
       <TextField
         density="compact"
         type="date"
-        label={t('reminder.filters.from')}
+        label={t('journal.filters.from')}
         value={draft.from}
-        error={isInvalid ? t('reminder.filters.rangeError') : undefined}
+        error={isInvalid ? t('journal.filters.rangeError') : undefined}
         onChange={(nextFrom) => update({ ...draft, from: nextFrom })}
       />
       <TextField
         density="compact"
         type="date"
-        label={t('reminder.filters.to')}
+        label={t('journal.filters.to')}
         value={draft.to}
         onChange={(nextTo) => update({ ...draft, to: nextTo })}
       />
+      {hasShortcut && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="journal-filters__shortcut"
+          onClick={handleLastSevenDays}
+        >
+          {t('journal.filters.lastSevenDays')}
+        </Button>
+      )}
     </fieldset>
   );
 }

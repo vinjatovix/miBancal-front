@@ -25,6 +25,7 @@
   flex: 1 1 8rem;
 }
 
-.journal-filters__clear {
+.journal-filters__clear,
+.journal-filters__shortcut {
   align-self: flex-end;
 }

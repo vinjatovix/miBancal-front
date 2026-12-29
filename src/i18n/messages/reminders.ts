@@ -41,9 +41,6 @@ export const remindersMessages = {
       status: 'Estado',
       type: 'Tipo de tarea',
       typeGroup: 'Tipo',
-      dates: 'Fechas',
-      from: 'Desde',
-      to: 'Hasta',
       all: 'Todos',
       statusOptions: {
         pending: 'Pendientes',
@@ -52,8 +49,7 @@ export const remindersMessages = {
         all: 'Todos'
       },
       bedOption: '{bed} · {location}',
-      clear: 'Quitar filtros',
-      rangeError: 'La fecha de inicio debe ser anterior o igual a la de fin.'
+      clear: 'Quitar filtros'
     },
     card: {
       bedUnavailable: 'Bancal no disponible',

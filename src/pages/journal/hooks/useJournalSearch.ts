@@ -68,7 +68,11 @@ function withBed(
   return {
     ...search,
     bedId: next.bedId,
-    log: { type: next.type, plantInstanceId: next.plantInstanceId }
+    log: {
+      ...search.log,
+      type: next.type,
+      plantInstanceId: next.plantInstanceId
+    }
   };
 }
 

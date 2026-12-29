@@ -7,6 +7,8 @@ export interface CultivationLogFilters {
   readonly bedId?: string;
   readonly plantInstanceId?: string;
   readonly permission?: LocationPermission;
+  readonly from?: string;
+  readonly to?: string;
 }
 
 export type LogPanelFilters = Omit<
@@ -21,9 +23,12 @@ function present(filters: CultivationLogFilters): CultivationLogFilters {
 }
 
 export function countLogFilters(filters: LogPanelFilters): number {
-  return [filters.type, filters.plantInstanceId].filter(
-    (value) => value !== undefined
-  ).length;
+  return [
+    filters.type,
+    filters.plantInstanceId,
+    filters.from,
+    filters.to
+  ].filter((value) => value !== undefined).length;
 }
 
 export function changeBedFilter(

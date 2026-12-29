@@ -10,9 +10,9 @@ import { isReminderType } from '../../../types/Reminder/reminderValues';
 import {
   DEFAULT_AGENDA_STATUS,
   isAgendaStatus,
-  validateDateRange,
   type AgendaPanelFilters
 } from '../../reminders/utils/agendaFilters';
+import { validateDateRange } from './dateRange';
 
 export const JOURNAL_TABS = {
   log: 'log',
@@ -42,6 +42,8 @@ export const JOURNAL_KEYS = {
   permission: 'permission',
   logType: 'logType',
   logCrop: 'logCrop',
+  logFrom: 'logFrom',
+  logTo: 'logTo',
   agendaStatus: 'agendaStatus',
   agendaType: 'agendaType',
   agendaFrom: 'agendaFrom',
@@ -106,6 +108,19 @@ function hasOnlyKnownSingleKeys(params: URLSearchParams): boolean {
   );
 }
 
+function readLog(reader: Reader): LogPanelFilters {
+  const from = readValue(reader, JOURNAL_KEYS.logFrom, isCalendarDay);
+  const to = readValue(reader, JOURNAL_KEYS.logTo, isCalendarDay);
+  const isRangeValid = validateDateRange(from, to).ok;
+  if (!isRangeValid) reader.dropped = true;
+  return {
+    type: readValue(reader, JOURNAL_KEYS.logType, isLogType),
+    plantInstanceId: readValue(reader, JOURNAL_KEYS.logCrop, isUuidValue),
+    from: isRangeValid ? from : undefined,
+    to: isRangeValid ? to : undefined
+  };
+}
+
 export function readJournalSearch(params: URLSearchParams): ReadJournalSearch {
   const reader: Reader = { params, dropped: false };
   const search: JournalSearch = {
@@ -116,10 +131,7 @@ export function readJournalSearch(params: URLSearchParams): ReadJournalSearch {
       JOURNAL_KEYS.permission,
       isLocationPermission
     ),
-    log: {
-      type: readValue(reader, JOURNAL_KEYS.logType, isLogType),
-      plantInstanceId: readValue(reader, JOURNAL_KEYS.logCrop, isUuidValue)
-    },
+    log: readLog(reader),
     agenda: readAgenda(reader)
   };
   return {
@@ -139,6 +151,8 @@ export function writeJournalSearch(search: JournalSearch): URLSearchParams {
     permission: search.permission,
     logType: search.log.type,
     logCrop: search.log.plantInstanceId,
+    logFrom: search.log.from,
+    logTo: search.log.to,
     agendaStatus: nonDefaultStatus(search.agenda),
     agendaType: search.agenda.type,
     agendaFrom: search.agenda.from,

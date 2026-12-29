@@ -116,8 +116,14 @@ describe('RemindersPage filters and pages', () => {
     );
     await screen.findByText('No hay recordatorios con estos filtros.');
     const calls = pageMocks.getReminderPage.mock.calls.length;
+    const agendaFilters = screen.getByRole('region', {
+      name: 'Filtros de la agenda'
+    });
 
-    await user.type(screen.getByLabelText('Desde'), '2026-12-20');
+    await user.type(
+      within(agendaFilters).getByLabelText('Desde'),
+      '2026-12-20'
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'La fecha de inicio debe ser anterior o igual a la de fin.'

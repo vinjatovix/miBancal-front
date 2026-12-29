@@ -146,4 +146,38 @@ describe('LogFilters', () => {
 
     expect(active.onClear).toHaveBeenCalledTimes(1);
   });
+
+  it('applies date filters when typing in from input', async () => {
+    const { region, onChange, user } = renderFilters();
+
+    await user.type(within(region).getByLabelText('Desde'), '2026-12-01');
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-01'
+    });
+  });
+
+  it('applies date filters when typing in to input', async () => {
+    const { region, onChange, user } = renderFilters({ from: '2026-12-01' });
+
+    await user.type(within(region).getByLabelText('Hasta'), '2026-12-10');
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-01',
+      to: '2026-12-10'
+    });
+  });
+
+  it('applies the last seven days shortcut', async () => {
+    const { region, onChange, user } = renderFilters();
+
+    await user.click(
+      within(region).getByRole('button', { name: 'Últimos 7 días' })
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-03',
+      to: '2026-12-09'
+    });
+  });
 });
