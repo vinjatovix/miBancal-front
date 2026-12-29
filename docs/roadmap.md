@@ -80,6 +80,7 @@ hasta que el back las planifique.
 | Sol y sombra del bancal según su orientación y lo que tiene cerca | 62b                      |
 | Comparar un día de siembra con el clima de años anteriores        | 84ad                     |
 | Siembra en línea o a voleo                                        | 52d                      |
+| Ver al momento lo que hace otra persona en un huerto compartido   | 94g                      |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
@@ -2624,6 +2625,19 @@ solo existe en local.
 - **Aceptar las entregas**: anotaciones de tipo `handover`, motivo de fin `handed_over` y campo `arrival`.
   Solo la persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
 - **Pantallas para entregar bancales y plantas**: aparcadas. Compartir se puede anunciar sin ellas.
+
+### Ver al momento lo que hace la otra persona (propuesta, 2026-12-29)
+
+Hoy hay que recargar para ver lo que otra persona anota o cambia en el huerto compartido.
+
+1. **Al volver a la pestaña** (sin esperar al back): el diario vuelve a pedir la agenda y el cuaderno
+   visibles. Hoy `queryClient.ts` tiene `refetchOnWindowFocus: false` para toda la aplicación; se
+   activa solo en esas consultas.
+2. **Al momento** (espera a la iteración 94g de `agro-back`, sin fecha): el servidor avisa de qué
+   huerto ha cambiado y el front vuelve a pedir esos datos. Si se corta la conexión, reconecta y pide
+   todo una vez.
+   - En el plano con cambios sin guardar no se sustituye nada: se avisa de que hay una versión nueva.
+   - Un formulario abierto no pierde lo escrito.
 
 ---
 
