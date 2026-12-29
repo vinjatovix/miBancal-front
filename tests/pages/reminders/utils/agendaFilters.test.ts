@@ -5,30 +5,10 @@ import {
   hasActiveFilters,
   isAgendaStatus,
   toReminderListRequest,
-  validateDateRange,
   type AgendaPanelFilters
 } from '../../../../src/pages/reminders/utils/agendaFilters';
 
 const BED_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
-
-describe('validateDateRange', () => {
-  it.each([
-    [undefined, undefined],
-    ['2026-12-01', undefined],
-    [undefined, '2026-12-01'],
-    ['2026-12-01', '2026-12-01'],
-    ['2026-12-01', '2026-12-31']
-  ])('accepts the range %s to %s', (from, to) => {
-    expect(validateDateRange(from, to)).toEqual({ ok: true });
-  });
-
-  it('rejects a start after the end on the start field', () => {
-    expect(validateDateRange('2026-12-31', '2026-12-01')).toEqual({
-      ok: false,
-      field: 'from'
-    });
-  });
-});
 
 describe('isAgendaStatus', () => {
   it.each(['pending', 'completed', 'dismissed', 'all'])(

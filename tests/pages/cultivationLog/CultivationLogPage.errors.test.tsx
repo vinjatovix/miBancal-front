@@ -192,4 +192,20 @@ describe('CultivationLogPage errors', () => {
       ).toHaveFocus()
     );
   });
+
+  it('displays an accessible message and offers to clear filters on 400 date filter error', async () => {
+    logPageMocks.getCultivationLogPage.mockRejectedValue(
+      new ApiError('Bad request', 400, {
+        'filter.date': 'The first day must not be after the last'
+      })
+    );
+
+    renderCultivationLogPage('/journal?logFrom=2026-12-01');
+
+    expect(
+      await screen.findByText(
+        'No se ha podido hacer la búsqueda con estos filtros.'
+      )
+    ).toBeInTheDocument();
+  });
 });

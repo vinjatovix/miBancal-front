@@ -22,17 +22,10 @@ export interface AgendaFilters {
 
 export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId' | 'permission'>;
 
-export type DateRangeCheck = { ok: true } | { ok: false; field: 'from' };
-
 export const DEFAULT_AGENDA_STATUS: AgendaStatusFilter = 'pending';
 
 export function isAgendaStatus(value: string): value is AgendaStatusFilter {
   return value === 'all' || isReminderStatus(value);
-}
-
-export function validateDateRange(from?: string, to?: string): DateRangeCheck {
-  if (from === undefined || to === undefined || from <= to) return { ok: true };
-  return { ok: false, field: 'from' };
 }
 
 export function countActiveFilters(filters: AgendaPanelFilters): number {

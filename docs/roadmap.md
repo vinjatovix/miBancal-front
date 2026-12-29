@@ -51,18 +51,17 @@ comportan igual y confunde; y más tipos de labor.
 
 | Orden | Qué                                                         | Dónde está planificado                          | Espera a                    |
 | ----- | ----------------------------------------------------------- | ----------------------------------------------- | --------------------------- |
-| 1     | Buscar labores por fechas en el cuaderno                    | Cuaderno de cultivo, iteración 10               | Back: 72g                   |
-| 2     | Las mismas opciones al anotar y al planificar               | Cuaderno de cultivo, iteración 8                | Back: 72d                   |
-| 3     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
-| 4     | Más tipos de labor y de recordatorio                        | Cuaderno de cultivo, iteración 9                | Back: 72f                   |
-| 5     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 80b y 80c             |
-| 6     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
-| 7     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 7                        |
-| 8     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
-| 9     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
-| 10    | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
-| 11    | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
-| 12    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
+| 1     | Las mismas opciones al anotar y al planificar               | Cuaderno de cultivo, iteración 8                | Back: 72d                   |
+| 2     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
+| 3     | Más tipos de labor y de recordatorio                        | Cuaderno de cultivo, iteración 9                | Back: 72f                   |
+| 4     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 80b y 80c             |
+| 5     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
+| 6     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 7                        |
+| 7     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
+| 8     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
+| 9     | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
+| 10    | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
+| 11    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
 
 Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
@@ -2207,7 +2206,7 @@ recalcular el riesgo en el cliente.
 | 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
 | 8   | Las mismas opciones al anotar y al planificar | Pendiente           | Espera a la iteración 72d de `agro-back`.                                           |
 | 9   | Más tipos de labor y de recordatorio          | Pendiente           | Espera a la iteración 72f de `agro-back`.                                           |
-| 10  | Buscar labores por fechas                     | Pendiente           | Espera a la iteración 72g de `agro-back`.                                           |
+| 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
 ## Objetivo final
 
@@ -2504,7 +2503,7 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 10: Buscar labores por fechas
 
-- **Estado (2026-12-29)**: pendiente. La pidió el propietario al usar el Diario.
+- **Estado (2026-12-29)**: hecha, sin publicar (spec 098). La pidió el propietario al usar el Diario.
 - **Valor entregado**: «¿qué hice la semana pasada?» se responde sin recorrer toda la lista.
 - **Definition of Done**:
   - El Cuaderno tiene «Desde» y «Hasta», como la Agenda y con el mismo componente.

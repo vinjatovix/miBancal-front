@@ -12,7 +12,7 @@ import type {
   AgendaStatusFilter
 } from '../../utils/agendaFilters';
 import { reminderTypeKey } from '../../utils/reminderTexts';
-import AgendaDateRange from './AgendaDateRange';
+import JournalDateRange from '../../../journal/components/JournalDateRange/JournalDateRange';
 
 import '../../../journal/styles/journalFilters.css';
 
@@ -81,7 +81,7 @@ export default function AgendaFilters({
           }
         />
       </fieldset>
-      <AgendaDateRange
+      <JournalDateRange
         from={filters.from}
         to={filters.to}
         onChange={(range) => onChange({ ...filters, ...range })}

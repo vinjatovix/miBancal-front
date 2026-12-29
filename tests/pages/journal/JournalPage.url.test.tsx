@@ -136,4 +136,29 @@ describe('JournalPage address', () => {
       expect(probe.search).toBe('?tab=agenda&agendaType=watering')
     );
   });
+
+  it('filters the cultivation log by date range and sends from and to to service', async () => {
+    const { probe } = renderSplit(
+      '/journal?logFrom=2026-12-01&logTo=2026-12-15'
+    );
+
+    await within(logPanel()).findByText('Ninguna labor cumple estos filtros.');
+    expect(probe.search).toBe('?logFrom=2026-12-01&logTo=2026-12-15');
+    await waitFor(() =>
+      expect(journalMocks.getCultivationLogPage.mock.lastCall?.[0]).toEqual({
+        from: '2026-12-01',
+        to: '2026-12-15',
+        cursor: undefined
+      })
+    );
+  });
+
+  it('drops reversed cultivation log dates and normalizes url', async () => {
+    const { probe } = renderSplit(
+      '/journal?logFrom=2026-12-20&logTo=2026-12-05'
+    );
+
+    await waitFor(() => expect(probe.search).toBe(''));
+    expect(probe.navigationType).toBe('REPLACE');
+  });
 });

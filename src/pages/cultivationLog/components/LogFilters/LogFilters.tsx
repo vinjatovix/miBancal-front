@@ -10,6 +10,7 @@ import type { LogCropGroup } from '../../utils/logGarden';
 import type { LogPanelFilters } from '../../utils/cultivationLogFilters';
 import { cropLabel, logTypeText } from '../../utils/cultivationLogTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
+import JournalDateRange from '../../../journal/components/JournalDateRange/JournalDateRange';
 
 import '../../../journal/styles/journalFilters.css';
 
@@ -87,6 +88,13 @@ export default function LogFilters({
           }
         />
       </div>
+      <JournalDateRange
+        from={filters.from}
+        to={filters.to}
+        today={today}
+        hasShortcut
+        onChange={(range) => onChange({ ...filters, ...range })}
+      />
       {activeFilterCount > 0 && (
         <ClearFiltersButton
           className="journal-filters__clear"

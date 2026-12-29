@@ -29,6 +29,13 @@ export const journalMessages = {
       loadError: 'No hemos podido cargar los huertos compartidos.',
       bedOptionWithOwner: '{base} ({owner})',
       bedOptionWithoutOwner: '{base} (Compartido)'
+    },
+    filters: {
+      dates: 'Fechas',
+      from: 'Desde',
+      to: 'Hasta',
+      rangeError: 'La fecha de inicio debe ser anterior o igual a la de fin.',
+      lastSevenDays: 'Últimos 7 días'
     }
   }
 } as const;

@@ -80,6 +80,14 @@ describe('AgendaFilters', () => {
     });
   });
 
+  it('does not display the last seven days shortcut in agenda filters', () => {
+    renderFilters();
+
+    expect(
+      screen.queryByRole('button', { name: 'Últimos 7 días' })
+    ).not.toBeInTheDocument();
+  });
+
   it('shows an error next to the field and does not apply a reversed range', async () => {
     const { onChange, user } = renderFilters({
       status: 'pending',
