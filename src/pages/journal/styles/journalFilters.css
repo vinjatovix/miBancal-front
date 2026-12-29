@@ -1,0 +1,30 @@
+.journal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.journal-filters__group {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.journal-filters__dates {
+  display: flex;
+  flex: 2 1 17rem;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.journal-filters__dates > .app-field {
+  flex: 1 1 8rem;
+}
+
+.journal-filters__clear {
+  align-self: flex-end;
+}

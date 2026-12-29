@@ -1,8 +1,13 @@
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { formatCalendarDay } from '../../../shared/utils/calendarDay';
+import { mapErrorTexts } from '../../../shared/utils/mapErrorTexts';
 import type { LogFormField } from './logForm';
-import type { LogClientError, LogFieldError } from './validateLogForm';
+import type {
+  LogClientError,
+  LogFieldError,
+  LogFormErrors
+} from './validateLogForm';
 
 const REQUIRED_KEYS: Partial<Record<LogFormField, I18nKey>> = {
   bedId: 'cultivationLog.form.errors.bedId',
@@ -39,4 +44,15 @@ export function logFieldErrorText(
   }
   if (error !== 'required') return t(CLIENT_KEYS[error]);
   return t(REQUIRED_KEYS[field] ?? 'cultivationLog.picker.choose');
+}
+
+export type LogFormErrorTexts = Partial<Record<LogFormField, string>>;
+
+export function logFormErrorTexts(
+  errors: LogFormErrors,
+  today: string
+): LogFormErrorTexts {
+  return mapErrorTexts(errors, (field, error) =>
+    logFieldErrorText(field, error, today)
+  );
 }

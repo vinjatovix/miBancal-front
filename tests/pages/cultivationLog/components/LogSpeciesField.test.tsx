@@ -47,7 +47,6 @@ function renderField(
         values={values}
         errors={{}}
         garden={garden}
-        today={TODAY}
         onChange={(patch) => {
           const next = { ...values, ...patch };
           setValues(next);

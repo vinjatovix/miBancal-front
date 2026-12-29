@@ -29,15 +29,12 @@ import {
 } from '../utils/cultivationLogWriteErrors';
 import { matchesRecordedEntry } from '../utils/matchesRecordedEntry';
 
-export const RECORDED_CHECK_STATUSES = {
+const RECORDED_CHECK_STATUSES = {
   same: 'same',
   different: 'different',
   absent: 'absent',
   unknown: 'unknown'
 } as const;
-
-export type RecordedCheckStatus =
-  (typeof RECORDED_CHECK_STATUSES)[keyof typeof RECORDED_CHECK_STATUSES];
 
 export type RecordedCheck =
   | {

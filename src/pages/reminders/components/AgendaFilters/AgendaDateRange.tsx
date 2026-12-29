@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import TextField from '../../../../shared/components/TextField/TextField';
 import { validateDateRange } from '../../utils/agendaFilters';
 
 export interface DateRangeValue {
@@ -32,9 +33,6 @@ export default function AgendaDateRange({
   to,
   onChange
 }: AgendaDateRangeProps) {
-  const fromId = useId();
-  const toId = useId();
-  const errorId = useId();
   const [synced, setSynced] = useState(() => toDraft(from, to));
   const [draft, setDraft] = useState(synced);
   const incoming = toDraft(from, to);
@@ -54,40 +52,24 @@ export default function AgendaDateRange({
 
   return (
     <fieldset
-      className="agenda-filters__group agenda-filters__dates"
+      className="journal-filters__group journal-filters__dates"
       aria-label={t('reminder.filters.dates')}
     >
-      <div className="agenda-filters__field">
-        <label htmlFor={fromId} className="agenda-filters__label">
-          {t('reminder.filters.from')}
-        </label>
-        <input
-          id={fromId}
-          type="date"
-          className="agenda-filters__date"
-          value={draft.from}
-          aria-invalid={isInvalid || undefined}
-          aria-describedby={isInvalid ? errorId : undefined}
-          onChange={(event) => update({ ...draft, from: event.target.value })}
-        />
-        {isInvalid && (
-          <p id={errorId} role="alert" className="agenda-filters__error">
-            {t('reminder.filters.rangeError')}
-          </p>
-        )}
-      </div>
-      <div className="agenda-filters__field">
-        <label htmlFor={toId} className="agenda-filters__label">
-          {t('reminder.filters.to')}
-        </label>
-        <input
-          id={toId}
-          type="date"
-          className="agenda-filters__date"
-          value={draft.to}
-          onChange={(event) => update({ ...draft, to: event.target.value })}
-        />
-      </div>
+      <TextField
+        density="compact"
+        type="date"
+        label={t('reminder.filters.from')}
+        value={draft.from}
+        error={isInvalid ? t('reminder.filters.rangeError') : undefined}
+        onChange={(nextFrom) => update({ ...draft, from: nextFrom })}
+      />
+      <TextField
+        density="compact"
+        type="date"
+        label={t('reminder.filters.to')}
+        value={draft.to}
+        onChange={(nextTo) => update({ ...draft, to: nextTo })}
+      />
     </fieldset>
   );
 }

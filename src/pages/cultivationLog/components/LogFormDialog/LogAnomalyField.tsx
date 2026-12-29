@@ -1,17 +1,16 @@
 import { t } from '../../../../i18n/core/t';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
+import SelectField from '../../../../shared/components/SelectField/SelectField';
 import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 import { fitsTarget } from '../../utils/anomalyTargetFit';
 import type { LogFormValues } from '../../utils/logForm';
 import type { LogCatalog } from '../../utils/logNames';
-import type { LogFormErrors } from '../../utils/validateLogForm';
-import LogChoiceField from './LogChoiceField';
-import LogFieldLoadError from './LogFieldLoadError';
+import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 
 export interface LogAnomalyFieldProps {
   readonly values: LogFormValues;
-  readonly errors: LogFormErrors;
+  readonly errors: LogFormErrorTexts;
   readonly catalog: LogCatalog<AnomalySummary>;
-  readonly today: string;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
 }
 
@@ -28,39 +27,36 @@ export default function LogAnomalyField({
   values,
   errors,
   catalog,
-  today,
   onChange
 }: LogAnomalyFieldProps) {
   const isRecovery = values.type === 'recovery';
   return (
-    <>
-      <LogChoiceField
-        field="anomalySlug"
-        label={t(
-          isRecovery
-            ? 'cultivationLog.form.recoveredAnomaly'
-            : 'cultivationLog.form.anomaly'
-        )}
-        value={values.anomalySlug}
-        isDisabled={catalog.isLoading}
-        placeholder={t(
-          catalog.isLoading
-            ? 'cultivationLog.entry.loading'
-            : 'cultivationLog.picker.choose'
-        )}
-        options={offeredAnomalies(values, catalog.items)
-          .map((anomaly) => ({ value: anomaly.slug, label: anomaly.name }))
-          .sort((left, right) => left.label.localeCompare(right.label, 'es'))}
-        error={errors.anomalySlug}
-        today={today}
-        onChange={(anomalySlug) => onChange({ anomalySlug })}
-      />
-      {Boolean(catalog.error) && (
-        <LogFieldLoadError
+    <SelectField
+      density="compact"
+      label={t(
+        isRecovery
+          ? 'cultivationLog.form.recoveredAnomaly'
+          : 'cultivationLog.form.anomaly'
+      )}
+      value={values.anomalySlug}
+      disabled={catalog.isLoading}
+      placeholder={t(
+        catalog.isLoading
+          ? 'cultivationLog.entry.loading'
+          : 'cultivationLog.picker.choose'
+      )}
+      options={offeredAnomalies(values, catalog.items)
+        .map((anomaly) => ({ value: anomaly.slug, label: anomaly.name }))
+        .sort((left, right) => left.label.localeCompare(right.label, 'es'))}
+      error={errors.anomalySlug}
+      footer={
+        <LoadErrorNotice
+          error={catalog.error}
           text={t('cultivationLog.loadErrors.anomalies')}
           onRetry={catalog.retry}
         />
-      )}
-    </>
+      }
+      onChange={(anomalySlug) => onChange({ anomalySlug })}
+    />
   );
 }

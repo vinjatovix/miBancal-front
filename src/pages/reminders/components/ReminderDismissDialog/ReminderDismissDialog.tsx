@@ -3,6 +3,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import Modal from '../../../../shared/components/Modal/Modal';
+import TextArea from '../../../../shared/components/TextArea/TextArea';
 import {
   DISMISS_REASON_MAX_LENGTH,
   validateDismissReason
@@ -26,12 +27,8 @@ export default function ReminderDismissDialog({
   onConfirm
 }: ReminderDismissDialogProps) {
   const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
   const formId = useId();
-  const inputId = useId();
-  const errorId = useId();
-
-  const activeError = error ?? errorMessage ?? null;
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,15 +37,15 @@ export default function ReminderDismissDialog({
       setError(t('reminder.dismiss.error'));
       return;
     }
-    setError(null);
+    setError(undefined);
     onConfirm(result.reason);
   }
 
   function handleChange(value: string) {
     setReason(value);
-    if (error !== null) {
+    if (error !== undefined) {
       const result = validateDismissReason(value);
-      if (result.ok) setError(null);
+      if (result.ok) setError(undefined);
     }
   }
 
@@ -60,7 +57,7 @@ export default function ReminderDismissDialog({
       className="reminder-dismiss-dialog"
       title={t('reminder.dismiss.title')}
       footer={
-        <div className="reminder-dismiss__actions">
+        <>
           <Button variant="neutral" onClick={onClose} disabled={isSubmitting}>
             {t('reminder.dismiss.cancel')}
           </Button>
@@ -73,36 +70,23 @@ export default function ReminderDismissDialog({
           >
             {t('reminder.dismiss.confirm')}
           </Button>
-        </div>
+        </>
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate>
-        <div className="reminder-dismiss__body">
-          <div className="reminder-dismiss__field">
-            <div className="reminder-dismiss__label-row">
-              <label htmlFor={inputId} className="reminder-dismiss__label">
-                {t('reminder.dismiss.reason')}
-              </label>
-              <span className="reminder-dismiss__counter" aria-hidden="true">
-                {reason.length}/{DISMISS_REASON_MAX_LENGTH}
-              </span>
-            </div>
-            <textarea
-              id={inputId}
-              value={reason}
-              onChange={(event) => handleChange(event.target.value)}
-              disabled={isSubmitting}
-              className={`reminder-dismiss__textarea ${activeError ? 'reminder-dismiss__textarea--invalid' : ''}`}
-              aria-invalid={activeError !== null || undefined}
-              aria-describedby={activeError ? errorId : undefined}
-            />
-            {activeError && (
-              <p id={errorId} className="reminder-dismiss__error" role="alert">
-                {activeError}
-              </p>
-            )}
-          </div>
-        </div>
+        <TextArea
+          density="compact"
+          label={t('reminder.dismiss.reason')}
+          labelAside={
+            <span className="reminder-dismiss__counter" aria-hidden="true">
+              {reason.length}/{DISMISS_REASON_MAX_LENGTH}
+            </span>
+          }
+          value={reason}
+          error={error ?? errorMessage}
+          disabled={isSubmitting}
+          onChange={handleChange}
+        />
       </form>
     </Modal>
   );

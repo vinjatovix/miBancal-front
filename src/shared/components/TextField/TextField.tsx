@@ -1,37 +1,35 @@
 import type { JSX, Ref } from 'react';
 
-import FieldFrame from '../FieldFrame/FieldFrame';
+import FieldFrame, { type FieldTexts } from '../FieldFrame/FieldFrame';
 
-interface TextFieldProps {
-  readonly label: string;
+interface TextFieldProps extends FieldTexts {
   readonly type: 'date' | 'email' | 'text';
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly hint?: string;
-  readonly error?: string;
+  readonly max?: string;
   readonly disabled?: boolean;
   readonly ref?: Ref<HTMLInputElement>;
 }
 
 export default function TextField({
-  label,
   type,
   value,
   onChange,
-  hint,
-  error,
+  max,
   disabled,
-  ref
+  ref,
+  ...texts
 }: TextFieldProps): JSX.Element {
   return (
-    <FieldFrame label={label} hint={hint} error={error}>
+    <FieldFrame {...texts}>
       {(control) => (
         <input
           {...control}
           ref={ref}
           type={type}
-          className="app-text-field__input"
+          className="app-field__input"
           value={value}
+          max={max}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />
