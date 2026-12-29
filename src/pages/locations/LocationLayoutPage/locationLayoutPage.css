@@ -517,6 +517,10 @@
     z-index: 100;
   }
 
+  .location-layout-page__top-stack:has(.modal-overlay) {
+    z-index: 1500;
+  }
+
   .location-layout-page__top-stack > * {
     pointer-events: auto;
   }
