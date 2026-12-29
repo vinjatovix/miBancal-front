@@ -74,14 +74,6 @@ describe('LogFilters', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('titles the filters one level below the panel title', () => {
-    renderFilters();
-
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'Filtros' })
-    ).toBeInTheDocument();
-  });
-
   it('names the bed of each crop until a bed is chosen', () => {
     const garden = buildLogGardenState();
     const unfiltered = renderFilters({}, garden);
@@ -153,20 +145,5 @@ describe('LogFilters', () => {
     );
 
     expect(active.onClear).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows and hides the panel with the toggle', async () => {
-    const { region, user } = renderFilters({ type: 'harvest' });
-    const toggle = within(region).getByRole('button', {
-      name: 'Filtros (1)'
-    });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      document.getElementById(toggle.getAttribute('aria-controls') ?? '')
-    ).not.toHaveClass('log-filters__panel--collapsed');
   });
 });

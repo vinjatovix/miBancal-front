@@ -164,7 +164,7 @@ describe('CultivationLogPage', () => {
       screen
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent)
-    ).toEqual(['Filtros', 'Hoy', 'Ayer', 'viernes, 10 de julio']);
+    ).toEqual(['Hoy', 'Ayer', 'viernes, 10 de julio']);
     expect(screen.queryByText(/total/i)).not.toBeInTheDocument();
   });
 

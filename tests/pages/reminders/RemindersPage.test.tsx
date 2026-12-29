@@ -65,7 +65,6 @@ function groupTitles(): string[] {
     .map((heading) => heading.textContent ?? '')
     .filter(
       (title) =>
-        title !== 'Filtros' &&
         title !== 'Nuevo recordatorio' &&
         title !== 'Editar recordatorio' &&
         title !== '¿Descartar este recordatorio?' &&

@@ -37,9 +37,7 @@ export const remindersMessages = {
       tomorrow: 'Mañana'
     },
     filters: {
-      title: 'Filtros',
       region: 'Filtros de la agenda',
-      toggle: 'Filtros ({count})',
       status: 'Estado',
       type: 'Tipo de tarea',
       typeGroup: 'Tipo',
