@@ -4,6 +4,8 @@ import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
 import { Loader } from '../../../../shared/components/Loader/Loader';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
+import Notice from '../../../../shared/components/Notice/Notice';
 import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { UseCultivationLogReturn } from '../../hooks/useCultivationLog';
 import { addedEntriesText } from '../../utils/cultivationLogTexts';
@@ -15,8 +17,6 @@ import LogEmptyState, {
   type LogEmptyVariant
 } from '../LogEmptyState/LogEmptyState';
 import LogLoadMore from '../LogLoadMore/LogLoadMore';
-
-import './logContent.css';
 
 export interface LogContentProps {
   readonly log: UseCultivationLogReturn;
@@ -30,44 +30,13 @@ export interface LogContentProps {
   readonly renderEntry: (view: LogEntryView) => ReactNode;
 }
 
-function NamesError({ log }: { readonly log: UseCultivationLogReturn }) {
-  if (!log.hasNameErrors) return null;
-  return (
-    <section className="log-content__notice log-content__notice--error">
-      <p className="log-content__notice-text">
-        {t('cultivationLog.loadErrors.names')}
-      </p>
-      <Button variant="secondary" size="sm" onClick={log.retryNames}>
-        {t('cultivationLog.loadErrors.retry')}
-      </Button>
-    </section>
-  );
-}
-
-function SharedError({ log }: { readonly log: UseCultivationLogReturn }) {
-  if (!log.garden.sharedError) return null;
-  return (
-    <section className="log-content__notice log-content__notice--error">
-      <p className="log-content__notice-text">
-        {t('journal.sharing.loadError')}
-      </p>
-      <Button variant="secondary" size="sm" onClick={log.garden.retryShared}>
-        {t('cultivationLog.loadErrors.retry')}
-      </Button>
-    </section>
-  );
-}
-
 function NoBedsNotice() {
   return (
-    <section className="log-content__notice">
-      <p className="log-content__notice-text">
-        {t('cultivationLog.empty.noBeds')}
-      </p>
+    <Notice text={t('cultivationLog.empty.noBeds')}>
       <Button to="/locations" variant="secondary" size="sm" icon="yard">
         {t('cultivationLog.empty.goToLocations')}
       </Button>
-    </section>
+    </Notice>
   );
 }
 
@@ -111,9 +80,19 @@ export default function LogContent({
   const hasEntries = views.length > 0;
 
   return (
-    <div className="log-content">
-      <NamesError log={log} />
-      <SharedError log={log} />
+    <div className="journal-panel__content">
+      <LoadErrorNotice
+        density="default"
+        error={log.hasNameErrors}
+        text={t('cultivationLog.loadErrors.names')}
+        onRetry={log.retryNames}
+      />
+      <LoadErrorNotice
+        density="default"
+        error={garden.sharedError}
+        text={t('journal.sharing.loadError')}
+        onRetry={garden.retryShared}
+      />
       {hasNoBeds && hasEntries && <NoBedsNotice />}
       {!hasEntries && (
         <LogEmptyState

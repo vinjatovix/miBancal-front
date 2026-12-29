@@ -1,4 +1,3 @@
-import Icon from '../../../../shared/components/Icon/Icon';
 import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 import {
   pestLabel,
@@ -30,30 +29,15 @@ export default function ReminderSystemNotes({
   }
 
   return (
-    <div className="reminder-card__system">
-      {causeText && (
-        <p className="reminder-card__line reminder-card__cause">{causeText}</p>
-      )}
+    <div>
+      {causeText && <p>{causeText}</p>}
       {view.anomalySlug && (
-        <p className="reminder-card__line reminder-card__anomaly">
+        <p>
           <ReminderAnomalyLink slug={view.anomalySlug} anomaly={anomaly} />
         </p>
       )}
-      {deferralText && (
-        <p className="reminder-card__line reminder-card__deferral">
-          <Icon
-            name="water_drop"
-            decorative
-            className="reminder-card__line-icon"
-          />
-          {deferralText}
-        </p>
-      )}
-      {resolutionText && (
-        <p className="reminder-card__line reminder-card__resolution">
-          {resolutionText}
-        </p>
-      )}
+      {deferralText && <p>{deferralText}</p>}
+      {resolutionText && <p>{resolutionText}</p>}
     </div>
   );
 }

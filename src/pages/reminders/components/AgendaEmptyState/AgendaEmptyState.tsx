@@ -1,7 +1,6 @@
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
-
-import './agendaEmptyState.css';
+import JournalEmptyState from '../../../journal/components/JournalEmptyState/JournalEmptyState';
 
 const AGENDA_EMPTY_VARIANTS = {
   general: 'general',
@@ -72,12 +71,15 @@ const TITLE_KEYS = {
 
 export default function AgendaEmptyState(props: AgendaEmptyStateProps) {
   return (
-    <div className="agenda-empty">
-      <p className="agenda-empty__title">{t(TITLE_KEYS[props.variant])}</p>
-      {props.variant === 'general' && (
-        <p className="agenda-empty__text">{t('reminder.empty.general.text')}</p>
-      )}
+    <JournalEmptyState
+      title={t(TITLE_KEYS[props.variant])}
+      text={
+        props.variant === 'general'
+          ? t('reminder.empty.general.text')
+          : undefined
+      }
+    >
       <EmptyAction {...props} />
-    </div>
+    </JournalEmptyState>
   );
 }

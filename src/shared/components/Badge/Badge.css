@@ -29,3 +29,23 @@
   background: var(--color-error-container);
   border-color: var(--color-on-error-container);
 }
+.badge--info {
+  color: var(--color-on-info);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+.badge--success {
+  color: var(--color-on-success);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+.badge--warning {
+  color: var(--color-on-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+.badge--sm {
+  padding: var(--space-2xs) var(--space-sm);
+  font: var(--type-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}

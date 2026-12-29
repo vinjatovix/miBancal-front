@@ -1,8 +1,9 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
+import Notice from '../../../../shared/components/Notice/Notice';
 import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
 import type { UseReminderAgendaReturn } from '../../hooks/useReminderAgenda';
@@ -14,8 +15,6 @@ import AgendaEmptyState, {
 } from '../AgendaEmptyState/AgendaEmptyState';
 import AgendaLoader from '../AgendaLoader/AgendaLoader';
 import AgendaLoadMore from '../AgendaLoadMore/AgendaLoadMore';
-
-import './agendaContent.css';
 
 export interface AgendaContentProps {
   readonly agenda: UseReminderAgendaReturn;
@@ -50,26 +49,9 @@ function addedRemindersText(count: number): string {
 function LookupError({ lookup }: { readonly lookup: GardenLookup }) {
   if (lookup.status !== 'error') return null;
   return (
-    <section className="agenda-content__lookup-error">
-      <p className="agenda-content__lookup-text">
-        {t('reminder.lookup.error')}
-      </p>
+    <Notice tone="warning" text={t('reminder.lookup.error')}>
       <ErrorResponse error={lookup.error} onRetry={lookup.retry} />
-    </section>
-  );
-}
-
-function SharedLookupError({ lookup }: { readonly lookup: GardenLookup }) {
-  if (!lookup.sharedError) return null;
-  return (
-    <section className="agenda-content__lookup-error">
-      <p className="agenda-content__lookup-text">
-        {t('journal.sharing.loadError')}
-      </p>
-      <Button variant="secondary" size="sm" onClick={lookup.retryShared}>
-        {t('errors.actions.retry')}
-      </Button>
-    </section>
+    </Notice>
   );
 }
 
@@ -107,9 +89,14 @@ export default function AgendaContent({
   }
 
   return (
-    <div className="agenda-content">
+    <div className="journal-panel__content">
       <LookupError lookup={lookup} />
-      <SharedLookupError lookup={lookup} />
+      <LoadErrorNotice
+        density="default"
+        error={lookup.sharedError}
+        text={t('journal.sharing.loadError')}
+        onRetry={lookup.retryShared}
+      />
       {views.length === 0 ? (
         <AgendaEmptyState
           variant={emptyVariant(

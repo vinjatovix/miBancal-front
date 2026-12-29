@@ -1,7 +1,6 @@
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
-
-import './logEmptyState.css';
+import JournalEmptyState from '../../../journal/components/JournalEmptyState/JournalEmptyState';
 
 const LOG_EMPTY_VARIANTS = {
   general: 'general',
@@ -75,9 +74,8 @@ function EmptyAction({
 
 export default function LogEmptyState(props: LogEmptyStateProps) {
   return (
-    <div className={`log-empty log-empty--${props.variant}`}>
-      <p className="log-empty__title">{t(TITLE_KEYS[props.variant])}</p>
+    <JournalEmptyState title={t(TITLE_KEYS[props.variant])}>
       <EmptyAction {...props} />
-    </div>
+    </JournalEmptyState>
   );
 }

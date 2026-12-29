@@ -78,7 +78,7 @@ function renderCard(
 }
 
 describe('ReminderCard', () => {
-  it('shows the type, the bed, the long day and the status', () => {
+  it('shows the type and the bed, and leaves the day to its group', () => {
     renderCard(buildReminder(), { bed: BED });
 
     const card = screen.getByRole('article', { name: 'Riego' });
@@ -88,8 +88,13 @@ describe('ReminderCard', () => {
       'Riego'
     );
     expect(screen.getByText('Bancal Sur')).toBeInTheDocument();
-    expect(screen.getByText('jueves, 10 de diciembre')).toBeInTheDocument();
-    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+    expect(screen.queryByText('jueves, 10 de diciembre')).toBeNull();
+  });
+
+  it('shows the day of a pending reminder of the overdue group', () => {
+    renderCard(buildReminder({ scheduledDate: '2026-12-08' }), { bed: BED });
+
+    expect(screen.getByText('martes, 8 de diciembre')).toBeInTheDocument();
   });
 
   it.each([
@@ -212,10 +217,10 @@ describe('ReminderCard', () => {
       renderCard(reminder, { bed: BED, onAction: handleAction });
 
       expect(
-        screen.getByText(
-          'Para cambiar el día, el tipo o las notas, primero reábrelo.'
-        )
-      ).toBeInTheDocument();
+        screen.getByRole('button', { name: /^Reabrir/ })
+      ).toHaveAccessibleDescription(
+        'Para cambiar el día, el tipo o las notas, primero reábrelo.'
+      );
       expect(
         screen.queryByRole('button', { name: /Editar/ })
       ).not.toBeInTheDocument();

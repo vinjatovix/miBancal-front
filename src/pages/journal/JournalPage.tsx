@@ -47,18 +47,20 @@ export default function JournalPage() {
         <h1 id={JOURNAL_TITLE_ID} tabIndex={-1} className="journal__title">
           {t('journal.page.title')}
         </h1>
-        {gardens.isOffered && (
-          <JournalGardenFilter
-            permission={permission}
-            onChange={gardens.choose}
+        <div className="journal__filters">
+          {gardens.isOffered && (
+            <JournalGardenFilter
+              permission={permission}
+              onChange={gardens.choose}
+            />
+          )}
+          <JournalBedFilter
+            garden={log.garden}
+            bedId={bedId}
+            beds={gardens.beds}
+            onChange={changeBed}
           />
-        )}
-        <JournalBedFilter
-          garden={log.garden}
-          bedId={bedId}
-          beds={gardens.beds}
-          onChange={changeBed}
-        />
+        </div>
       </div>
       {layout === JOURNAL_LAYOUTS.tabs && (
         <JournalTabs selected={tab} onChange={search.setTab} />

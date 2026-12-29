@@ -58,6 +58,21 @@ describe('ReminderCard (authors: creator and closer)', () => {
     expect(screen.getByText('Descartado por Carlos')).toBeVisible();
   });
 
+  it('names once the person who created and closed it', () => {
+    const view = buildTestView({
+      creator: 'Lucía',
+      closer: 'Lucía',
+      status: 'completed'
+    });
+
+    render(
+      <ReminderCard item={{ view, isOverdue: false }} today={TODAY} bed={BED} />
+    );
+
+    expect(screen.getByText('Completado por Lucía')).toBeVisible();
+    expect(screen.queryByText('Creado por Lucía')).not.toBeInTheDocument();
+  });
+
   it('never displays raw system or deleted-account-holder text', () => {
     const view = buildTestView({
       creator: 'una cuenta borrada',
@@ -69,7 +84,6 @@ describe('ReminderCard (authors: creator and closer)', () => {
       <ReminderCard item={{ view, isOverdue: false }} today={TODAY} bed={BED} />
     );
 
-    expect(screen.getByText('Creado por una cuenta borrada')).toBeVisible();
     expect(screen.getByText('Completado por una cuenta borrada')).toBeVisible();
     expect(container.textContent).not.toContain('deleted-account-holder');
     expect(container.textContent).not.toContain('system');
