@@ -42,6 +42,37 @@ de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 | 4     | Compartir ubicaciones           | Hecha, en `develop`                        | [Antes de publicar en producción](#antes-de-publicar-en-producción) |
 | 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop`    |
 
+### Orden acordado después de compartir ubicaciones (2026-12-28)
+
+Sale de usar la app en un huerto real. Va por delante de lo que ofrece el back y la app no usa. Cada
+paso espera a su iteración de `agro-back`, salvo el primero.
+
+| Orden | Qué                                                         | Dónde está planificado                          | Espera a `agro-back` |
+| ----- | ----------------------------------------------------------- | ----------------------------------------------- | -------------------- |
+| 1     | La agenda se refresca al anotar una labor                   | «Fallos conocidos sin arreglar»                 | Nada                 |
+| 2     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop`   |
+| 3     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | 72d, 80b y 80c       |
+| 4     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | 72e                  |
+| 5     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | 74b y 52b            |
+| 6     | Germinación                                                 | Vida de cada cultivo, iteración 2               | 52c                  |
+| 7     | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | 80d                  |
+| 8     | Elaborados                                                  | Elaborados                                      | 95 y 96              |
+
+### Ideas sin fecha (2026-12-28)
+
+Son propuestas de `agro-back` que algún día tendrán pantalla. No bloquean nada y no se detallan aquí
+hasta que el back las planifique.
+
+| Idea                                                              | Iteración de `agro-back` |
+| ----------------------------------------------------------------- | ------------------------ |
+| Litros que necesita un bancal en cada riego                       | 86b                      |
+| Avisar antes de que un sobre de semillas pierda fuerza            | 52e                      |
+| Plantillas de plantas compañeras, que se colocan de una vez       | 63b                      |
+| Sugerir qué plantar al lado de un cultivo                         | 87b                      |
+| Sol y sombra del bancal según su orientación y lo que tiene cerca | 62b                      |
+| Comparar un día de siembra con el clima de años anteriores        | 84ad                     |
+| Siembra en línea o a voleo                                        | 52d                      |
+
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
 - **Estado**: en `develop` (PR 190), sin publicar en producción.
@@ -238,6 +269,9 @@ deslizadores no tienen componente: hay que crearlo antes. `pages/dev/` queda fue
 
 ## Fallos conocidos sin arreglar (2026-12-25)
 
+- **La agenda no se refresca al anotar una labor (2026-12-28)**: `useCultivationLogMutations` no vuelve a
+  pedir los recordatorios, y la agenda está en la misma página. El servidor completa el recordatorio y
+  crea el siguiente riego unos segundos después, así que pedirla una sola vez puede no bastar.
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
@@ -2141,8 +2175,10 @@ recalcular el riesgo en el cliente.
 | --- | ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
 | 1   | Anotar, consultar y borrar labores | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
 | 2   | El cuaderno en el plano            | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
-| 3   | De la agenda al cuaderno           | Pendiente           | Desbloqueada: la spec 136 de `agro-back` está en su `develop`.                      |
+| 3   | De la agenda al cuaderno           | Pendiente           | Redefinida el 2026-12-28. Espera a las iteraciones 72d, 80b y 80c de `agro-back`.   |
 | 4   | Nombres antiguos en el cuaderno    | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
+| 5   | Kilos y totales de cosecha         | Pendiente           | Espera a la iteración 72e de `agro-back`.                                           |
+| 6   | Recordatorios que se repiten       | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
 
 ## Objetivo final
 
@@ -2154,14 +2190,15 @@ poco y el historial es fiable: cuenta lo que pasó y no cambia solo.
 
 - Una entrada no se edita. Para corregirla, se borra y se vuelve a anotar. El borrado es definitivo
   y no lleva `If-Match`.
-- Anotar o borrar una labor no cambia nada más: una cosecha no retira el cultivo ni cambia su
-  estado, un trasplante no lo mueve y un recordatorio sigue pendiente.
+- Una cosecha no retira el cultivo ni cambia su estado, y un trasplante anotado no lo mueve.
+- Anotar una labor puede completar su recordatorio y programar el siguiente riego. Lo hace el servidor,
+  unos segundos después.
 - Las cantidades son opcionales. Sin cantidad se muestra «sin cantidad», nunca 0, y un total de
   agua o de cosecha solo suma las entradas que la traen.
 - `date` es una fecha de calendario: se propone el día local con `todayCalendarDate` y nunca se
   parsea con `new Date('YYYY-MM-DD')`.
 
-**Fuera de alcance**: editar entradas, estadísticas de producción o de consumo de agua, fotos y
+**Fuera de alcance**: editar entradas, estadísticas de consumo de agua, fotos y
 el análisis de suelo (iteración 73 de `agro-back`).
 
 **Mapa de dependencias**: 2 → 1 · 3 → 1 y backend · 4 → 1 y backend 2.2.0.
@@ -2277,31 +2314,34 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2026-12-25)**: pendiente y desbloqueada. La iteración 80 de `agro-back` (spec
-  `136-log-driven-reminders`) está en su `develop`, sin publicar. No cambia la API.
-- **Valor entregado**: el usuario no apunta lo mismo dos veces. Al anotar una labor, el
-  recordatorio que le corresponde se completa solo.
-- **Definition of Done** (provisional, se cierra cuando el back mergee la spec 136):
-  - Desde un recordatorio pendiente se puede anotar la labor con el tipo, el bancal o el cultivo y
-    el día ya rellenos.
-  - Tras anotarla, la agenda se actualiza y explica el cierre con los `resolutionCode` que ya sabe
-    pintar (`actionLogged` y `anomalyRecovered`).
-  - El front no completa el recordatorio por su cuenta: lo hace el servidor.
+- **Estado (2026-12-28)**: pendiente. Redefinida ese día: antes solo se podía anotar una labor desde un recordatorio.
+- **Valor entregado**: se dice una sola vez que la labor está hecha.
+- **Definition of Done**:
+  - «Completar» significa «lo he hecho»: siempre anota la labor. «Descartar» no anota nada.
+  - Riego y poda se completan con un toque, con el día de hoy. Sale un aviso con «Deshacer» y «Añadir
+    detalles» (día, litros, notas). También en los atrasados.
+  - La cosecha pregunta los kilos, que son opcionales, y la especie si es de un bancal entero. Abonado y
+    tratamiento preguntan el producto.
+  - Un recordatorio de «trasplantar» lleva al plano, porque la labor la anota el propio trasplante.
+  - La labor nombra lo mismo que el recordatorio: «Riego · 14 espinacas» es una sola entrada.
+  - Reabrir borra la labor que se anotó sola y el siguiente recordatorio que creó. Si la labor tiene
+    notas o cantidades, se avisa antes.
+  - Al borrar una labor que completó un recordatorio, se pregunta si este vuelve a pendiente.
+  - La agenda y el cuaderno se vuelven a pedir después de cada cambio, también cuando el servidor tarda
+    unos segundos.
   - CI en verde.
-- **Dependencias**: 1 e iteración 80 de `agro-back`.
+- **Dependencias**: 1, y las iteraciones 72d, 80b y 80c de `agro-back`.
 - **Riesgos**:
-  - El cierre es asíncrono: el recordatorio puede seguir pendiente un tiempo después de anotar la
-    labor. La agenda guarda los datos 1 minuto y no se refresca al volver a la pestaña, así que hay
-    que volver a pedirla.
-  - Un recordatorio de varios cultivos no se completa anotando la labor en uno de ellos, ni sumando
-    entradas. Lo completa una labor del bancal entero en el que estaban todos.
-  - Un tratamiento que nombra una anomalía solo se completa con una labor que nombre la misma.
-  - Solo el riego planifica el siguiente recordatorio, y solo si completó uno y el catálogo da una
-    frecuencia con intervalo.
-  - Se cierran a mano los de `rotation`, los trasplantes de varios cultivos o de un bancal y la
-    cosecha de un bancal con varias especies.
+  - Anotar parte de un grupo sigue sin completar su recordatorio. Es la regla del back y se mantiene.
+  - Al anotar una labor a mano, el cierre es asíncrono: el recordatorio puede seguir pendiente unos
+    segundos.
+  - Un tratamiento que nombra una anomalía solo se completa solo con una labor que nombre la misma.
+  - Los recordatorios de `rotation` se cierran sin anotar nada, porque el cuaderno no tiene esa labor.
   - El texto de `anomalyRecovered` habla de un cultivo, pero la recuperación puede ser del bancal.
-- **Prompt para /speckit.specify**: se redacta al terminar la iteración 1.
+- **Prompt para /speckit.specify**:
+  ```
+  Al completar un recordatorio se anota siempre su labor en el cuaderno. Por qué: hoy hay que apuntar lo mismo dos veces, y completar un riego no programa el siguiente. Riego y poda, con un toque y opción de deshacer; cosecha pregunta kilos; abonado y tratamiento, el producto. Reabrir borra la labor que se anotó sola, y al borrar una labor se pregunta si su recordatorio vuelve a pendiente.
+  ```
 
 ## Iteración 4: Nombres antiguos en el cuaderno
 
@@ -2323,6 +2363,49 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ---
 
+## Iteración 5: Kilos y totales de cosecha
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: se sabe cuánto da cada planta, bancal, especie y variedad.
+- **Definition of Done**:
+  - La cosecha se escribe en kilos o en gramos, y se muestra en la unidad que se lea mejor. Se guarda en
+    gramos.
+  - Por defecto se anota por bancal y especie. Desde una planta del plano se anota a esa planta (con la
+    iteración 2).
+  - Al anotarla hay una casilla «Ya no da más: retirar del bancal», siempre sin marcar. La app no la
+    retira nunca sola: lechugas y espinacas se cortan varias veces.
+  - Al abrir una planta o un bancal se ve su total.
+  - Una pantalla de cosechas muestra los totales por año y especie, por variedad o sobre, y los kilos por
+    metro cuadrado, y permite comparar con el año anterior.
+  - Las cosechas sin peso se cuentan aparte, nunca como 0. Lo que no se sabe de qué variedad es se
+    muestra como «sin especificar».
+  - CI en verde.
+- **Dependencias**: 1, 2 y la iteración 72e de `agro-back`.
+- **Riesgos**:
+  - Anotar y retirar son dos peticiones. Si falla la segunda, la cosecha queda anotada y se explica.
+- **Prompt para /speckit.specify**:
+  ```
+  El cuaderno guarda los gramos de cada cosecha, pero no se ven totales y el campo es poco visible. Resultado esperado: anotar en kilos o gramos, por bancal y especie o por planta, y ver cuánto lleva cada planta, bancal, especie y variedad, por año y por metro cuadrado. La app nunca retira la planta por su cuenta.
+  ```
+
+## Iteración 6: Recordatorios que se repiten
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: abonar cada 15 días o podar cada año se planifica una vez.
+- **Definition of Done**:
+  - Al crear o editar un recordatorio se elige si se repite, cada cuántos días, semanas, meses o años.
+  - La app propone la repetición con los datos de la ficha en riego y poda. Se puede cambiar o quitar. En
+    abonado se elige a mano, porque el catálogo no tiene ese dato.
+  - La tarjeta dice que se repite y cuándo toca el siguiente. Se puede parar.
+  - CI en verde.
+- **Dependencias**: 3 y la iteración 80d de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Solo el riego programa el siguiente recordatorio. Resultado esperado: cualquier recordatorio se puede repetir cada cierto tiempo, con una propuesta de la app según la ficha de la planta en riego y poda, que se puede cambiar.
+  ```
+
+---
+
 # Roadmap del objetivo: Vida de cada cultivo
 
 > **Estado a 2026-12-26**: iteración 1 hecha, sin publicar. El back lo tiene todo publicado desde la 2.1.0.
@@ -2330,7 +2413,7 @@ el análisis de suelo (iteración 73 de `agro-back`).
 | It. | Título                     | Estado              | Evidencia / estado actual                                                                                              |
 | --- | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 1   | Fechas y datos del cultivo | Hecha, sin publicar | Spec 090. Se elige el día al sembrar y se corrigen día, plantón de vivero, lote, variedad y notas (`CropDetailsCard`). |
-| 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                             |
+| 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Mejor con la 52c de `agro-back`.                                       |
 | 3   | Progreso por temperatura   | Pendiente           | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.                          |
 | 4   | Historial de trasplantes   | Pendiente           | `transplants` está en el tipo, pero no se muestra.                                                                     |
 
@@ -2368,20 +2451,29 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 ## Iteración 2: Germinación
 
-- **Estado (2026-12-25)**: pendiente.
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
 - **Valor entregado**: se sabe qué semillas brotaron y si un sobre merece la pena: «este lote germina
   al 80 %».
 - **Definition of Done**:
-  - En uno o varios cultivos sembrados se anota, corrige o borra el día en que brotaron
-    (`germinatedAt`), nunca anterior a la siembra.
-  - La página de semillas muestra el porcentaje de cada lote con
-    `GET /api/v1/seed-lots/{id}/germination-ratio`: sembradas, brotadas, no germinadas, pendientes y
-    el detalle por siembra. Con `include=holes`, también por hoyo.
-  - Sin `percentage` se dice que aún no hay datos, nunca 0 %.
+  - Al tocar un golpe o un alveolo se anota cuántas semillas han brotado y qué día. Se puede repetir:
+    dos el día 4 y otra el día 6.
+  - Con varios golpes elegidos se puede decir «han brotado todas» de una vez.
+  - El día se corrige o se borra, y nunca es anterior a la siembra.
+  - La página de semillas muestra el porcentaje de cada lote, y el semillero, el suyo: sembradas,
+    brotadas, no germinadas y pendientes.
+  - Las semillas que superan los días de germinación de su ficha se señalan para decidir. No se dan por
+    perdidas solas.
+  - Una ayuda corta explica el cálculo: brotadas entre brotadas y no germinadas. Sin datos se dice, nunca
+    se muestra 0 %.
+  - Ninguna cifra se calcula restando las otras.
   - CI en verde.
-- **Dependencias**: 1.
-- **Riesgos**: el porcentaje se pide lote a lote. Hay que decidir si va en la lista o solo al abrir
-  el lote.
+- **Dependencias**: 1 y la iteración 52c de `agro-back`, que cuenta como brotadas las trasplantadas.
+- **Riesgos**:
+  - El porcentaje se pide lote a lote. Hay que decidir si va en la lista o solo al abrir el lote.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no deja anotar que una semilla ha brotado ni muestra el porcentaje de germinación. Resultado esperado: anotar por golpe cuántas brotan, varias veces y en días distintos, ver el porcentaje de cada sobre y de cada semillero con una explicación sencilla, y recibir un aviso de las que se retrasan.
+  ```
 
 ## Iteración 3: Progreso por temperatura
 
@@ -2409,6 +2501,60 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   al más reciente, con el día, el origen y el destino. Un bancal borrado no rompe la lista. CI en
   verde.
 - **Dependencias**: ninguna. Conviene hacerla con la 3, porque comparten pantalla.
+
+---
+
+# Roadmap del objetivo: Semilleros y siembra por golpes
+
+> **Estado a 2026-12-28**: pendiente. Requisitos acordados con el propietario ese día.
+
+## Objetivo final
+
+Sembrar en la app se parece a sembrar de verdad: por alveolos en una bandeja y por golpes en el bancal.
+
+**Fuera de alcance**: la siembra en línea o a voleo (propuesta 52d de `agro-back`).
+
+---
+
+## Iteración 1: Bandejas de alveolos
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: un semillero de alveolos se crea y se siembra por alveolos.
+- **Definition of Done**:
+  - Al crear un semillero se elige entre «Bandeja de alveolos» y «Semillero libre». Los que ya existen son
+    libres.
+  - La bandeja se crea con un modelo habitual o con filas y columnas a medida. Las medidas en centímetros
+    vienen propuestas y se pueden cambiar.
+  - Con la planta, las semillas por alveolo, el lote y el día elegidos, se siembra tocando alveolos,
+    una fila o una columna, arrastrando sobre varios o llenando los vacíos de toda la bandeja.
+  - Cada alveolo muestra si está vacío, qué planta tiene y cuántas semillas.
+  - La siembra se deshace como los demás cambios del plano.
+  - Todo se puede hacer con teclado, y en el móvil arrastrar no mueve el plano sin querer.
+  - CI en verde.
+- **Dependencias**: la iteración 74b de `agro-back`.
+- **Riesgos**:
+  - En el plano, los alveolos son muy pequeños para el dedo. Hay que decidir si la bandeja se abre en una
+    vista propia. Conviene enseñar el recorrido antes de implementar.
+- **Prompt para /speckit.specify**:
+  ```
+  El formulario de semillero promete una bandeja de alveolos, pero crea un rectángulo vacío donde hay que pinchar cada posición. Resultado esperado: crear bandejas por modelo o por filas y columnas, y sembrarlas por alveolo, fila, columna, arrastrando o enteras. El semillero libre actual se mantiene.
+  ```
+
+## Iteración 2: Golpes en siembra directa
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: en un bancal se siembran varias semillas juntas y se aclaran después.
+- **Definition of Done**:
+  - Al sembrar en un bancal se elige cuántas semillas lleva cada golpe, con la propuesta de la ficha.
+  - El golpe se ve como uno solo, con su número de semillas, y guarda la distancia con lo demás.
+  - Se aclara semilla a semilla, con los motivos que ya existen.
+  - El plano aplica la misma regla de distancias que el servidor.
+  - CI en verde.
+- **Dependencias**: la iteración 52b de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  En siembra directa se ponen varias semillas en un golpe y luego se aclara, pero el plano lo rechaza por la distancia entre plantas. Resultado esperado: sembrar por golpes en cualquier bancal. Las semillas de un golpe no chocan entre sí, y el golpe guarda la distancia normal con las demás plantas.
+  ```
 
 ---
 
@@ -2455,3 +2601,84 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 5. El usuario ha terminado la validación manual de esta entrega.
 
 **Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta publicar las iteraciones 94e y 94c. Las dos están en su `develop` y salen con la 2.4.0. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
+
+### Pendiente después de la spec 095 (2026-12-28)
+
+`agro-back` tiene en `develop` dos cambios posteriores a la copia del contrato del front (`d2b94f2b`).
+El mensaje completo está en `specs/168-hand-over-to-shared-garden/front-message.md` de `agro-back`, que
+solo existe en local.
+
+- **Recordatorios que siguen a las plantas trasplantadas**: completar, editar o reabrir un recordatorio
+  puede dar `403`, no solo borrarlo. Necesita un texto propio, distinto del de borrar.
+- **Aceptar las entregas**: anotaciones de tipo `handover`, motivo de fin `handed_over` y campo `arrival`.
+  Solo la persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
+- **Pantallas para entregar bancales y plantas**: aparcadas. Compartir se puede anunciar sin ellas.
+
+---
+
+# Roadmap del objetivo: Elaborados
+
+> **Estado a 2026-12-28**: pendiente. Requisitos acordados con el propietario ese día.
+
+## Objetivo final
+
+Quien cultiva encuentra qué hacer con lo que recoge: conservas, mermeladas, licores, oleatos,
+sazonadores o verdura seca.
+
+**Reglas de este bloque**:
+
+- No se mezclan con los insumos del huerto, que tienen dosis y forma de aplicación.
+- Un uso tradicional se cuenta solo como tal, con su fuente y un aviso. La app nunca dice que algo cura o
+  alivia.
+- Las precauciones y la toxicidad de las plantas se ven siempre, sin tener que desplegar nada.
+
+**Fuera de alcance**: recetas publicadas por los usuarios y el blog.
+
+---
+
+## Iteración 1: Catálogo de elaborados
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: se consultan recetas y se llega a ellas desde cada planta.
+- **Definition of Done**:
+  - Listado con búsqueda y filtros por tipo y por planta, y ficha con ingredientes, pasos, tiempos,
+    conservación, duración, precauciones y fuentes.
+  - Los ingredientes enlazan la planta y dicen qué parte se usa. La ficha de la planta muestra «Qué
+    puedes hacer con ella».
+  - Las fichas tienen título, descripción y dirección propias, y entran en el mapa del sitio.
+  - CI en verde.
+- **Dependencias**: la iteración 96 de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no dice qué hacer con lo que se cosecha. Resultado esperado: un catálogo público de elaborados con su receta, conservación, precauciones y fuentes, enlazado en los dos sentidos con las plantas.
+  ```
+
+## Iteración 2: Editar elaborados
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: el catálogo lo mantiene quien sabe de recetas.
+- **Definition of Done**:
+  - Quien tiene el rol de editor de elaborados crea, edita, publica y borra recetas, y no ve la edición de
+    plantas ni de anomalías.
+  - Los borradores se distinguen y solo los ve quien edita. El propietario revisa así sus primeras
+    recetas.
+  - La página de administración concede y retira el rol.
+  - CI en verde.
+- **Dependencias**: 1 y las iteraciones 95 y 96b de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Las recetas necesitan su propio rol de edición, separado del de plantas y anomalías. Resultado esperado: formulario de elaborados con borradores y publicación, y gestión del rol en administración.
+  ```
+
+## Iteración 3 (propuesta): Mis tandas
+
+- **Estado (2026-12-28)**: propuesta sin fecha, para una segunda fase.
+- **Valor entregado**: se sabe qué botes hay, cuándo se hicieron y cuándo caducan.
+- **Definition of Done**:
+  - Se anota una tanda de un elaborado con su día, número de botes, notas y caducidad propuesta.
+  - CI en verde.
+- **Dependencias**: 1 y la iteración 97 de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Después de hacer conservas nadie recuerda cuántos botes quedan ni cuándo caducan. Resultado esperado: anotar tandas propias de un elaborado, con botes y caducidad.
+  ```
