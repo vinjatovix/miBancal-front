@@ -133,7 +133,7 @@
   gap: var(--space-xs);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 600px) {
   .log-form-dialog__overlay.modal-overlay {
     padding: 0;
   }
