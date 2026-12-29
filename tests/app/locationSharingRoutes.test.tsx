@@ -2,7 +2,7 @@ import { matchRoutes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 
-import { createRoutes } from '../../src/app/router';
+import { routes } from '../../src/app/router';
 import {
   clearStoredToken,
   setStoredToken
@@ -20,7 +20,7 @@ import { okResponse, stubFetchByRequest } from '../test-utils/stubFetch';
 const PATHS = ['/invitations', '/locations/loc-1/sharing'];
 
 function matchedPath(path: string) {
-  return matchRoutes(createRoutes(false), path)?.at(-1)?.route.path;
+  return matchRoutes(routes, path)?.at(-1)?.route.path;
 }
 
 beforeEach(() => {

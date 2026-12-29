@@ -410,7 +410,7 @@ local y en CI no existen, así que no se pide. La API no se protege.
 
 **Catálogo de rutas** (`src/shared/seo/routeCatalog.ts`): única fuente de la clasificación
 (`public`, `private`, `devOnly`), del mapa del sitio y de los textos de título y descripción
-(`seo.routes.*`). Un test lo compara con `createRoutes(true)`: una ruta nueva sin catalogar rompe
+(`seo.routes.*`). Un test lo compara con `routes`: una ruta nueva sin catalogar rompe
 CI. `npm run caddy:routes` reescribe las líneas `@appRoute` y `path_regexp noindexRoute` del
 `Caddyfile` a partir del catálogo; hay que ejecutarlo tras tocar el catálogo. `usePageMetadata` (montado en
 `MainLayout`) actualiza título y descripción según la ruta. En las fichas, `RecordMetadata` los cambia por
