@@ -12,6 +12,8 @@ import type {
 const REQUIRED_KEYS: Partial<Record<LogFormField, I18nKey>> = {
   bedId: 'cultivationLog.form.errors.bedId',
   plantInstanceId: 'cultivationLog.form.errors.plantInstanceId',
+  cropKey: 'cultivationLog.form.errors.cropKey',
+  plantInstanceIds: 'cultivationLog.form.errors.plantInstanceIds',
   type: 'cultivationLog.form.errors.type',
   date: 'cultivationLog.form.errors.date',
   plantId: 'cultivationLog.form.errors.plantId',
@@ -27,7 +29,11 @@ const CLIENT_KEYS: Record<Exclude<LogClientError, 'required'>, I18nKey> = {
   invalidQuantity: 'cultivationLog.form.errors.invalidQuantity',
   thousandsSeparator: 'cultivationLog.form.errors.thousandsSeparator',
   productNameTooLong: 'cultivationLog.form.errors.productNameTooLong',
-  notesTooLong: 'cultivationLog.form.errors.notesTooLong'
+  notesTooLong: 'cultivationLog.form.errors.notesTooLong',
+  emptyCropSet: 'cultivationLog.form.errors.emptyCropSet',
+  cropSetTooLarge: 'cultivationLog.form.errors.cropSetTooLarge',
+  cropInactiveOnDate: 'cultivationLog.form.errors.cropInactiveOnDate',
+  harvestSpeciesMismatch: 'cultivationLog.form.errors.harvestSpeciesMismatch'
 };
 
 export function logFieldErrorText(

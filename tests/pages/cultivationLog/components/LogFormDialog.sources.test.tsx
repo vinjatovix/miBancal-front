@@ -45,7 +45,7 @@ describe('LogFormDialog sources', () => {
       }
     );
     const { choose, dialog, field, save, user } = renderLogForm(garden);
-    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Una planta' }));
     await choose('Bancal', 'Bancal norte · Huerto Norte');
 
     const retired = within(field('Cultivo')).getByRole('group', {
@@ -67,7 +67,7 @@ describe('LogFormDialog sources', () => {
 
   it('records the whole bed when it has no crops to offer', async () => {
     const { choose, dialog, user } = renderLogForm();
-    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Una planta' }));
 
     await choose('Bancal', 'Bancal sur · Huerto Norte');
     await user.click(
@@ -83,7 +83,7 @@ describe('LogFormDialog sources', () => {
     const { choose, dialog, user } = renderLogForm(
       buildLogGardenState({ historyError: new Error('boom') })
     );
-    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Una planta' }));
 
     await choose('Bancal', 'Bancal sur · Huerto Norte');
 
@@ -123,7 +123,7 @@ describe('LogFormDialog sources', () => {
     const { dialog, user } = renderLogForm(
       buildLogGardenState({ ...state, retryBeds: retry, retryHistory: retry })
     );
-    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Una planta' }));
 
     expect(within(dialog).getByText(text)).toBeInTheDocument();
     await user.click(

@@ -18,7 +18,7 @@ export const LOG_WRITE_FAILURE_KINDS = {
 export type LogWriteFailureKind =
   (typeof LOG_WRITE_FAILURE_KINDS)[keyof typeof LOG_WRITE_FAILURE_KINDS];
 
-export type MissingLogPlace = 'bedId' | 'plantInstanceId';
+export type MissingLogPlace = 'bedId' | 'plantInstanceId' | 'cropKey';
 
 export type LogWriteFailure =
   | {
@@ -86,6 +86,10 @@ const EXACT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
 };
 
 const PARENT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
+  plantInstanceIds: {
+    field: 'cropKey',
+    text: 'cultivationLog.form.serverErrors.plantInstanceIds'
+  },
   'details.product': {
     field: 'product',
     text: 'cultivationLog.form.serverErrors.product'
@@ -123,6 +127,16 @@ function fieldErrorsOf(
   return errors;
 }
 
+function resolveMissingField(scope: LogScope): MissingLogPlace {
+  if (scope === 'bed') {
+    return 'bedId';
+  }
+  if (scope === 'crops') {
+    return 'cropKey';
+  }
+  return 'plantInstanceId';
+}
+
 function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
   switch (error.status) {
     case BAD_REQUEST:
@@ -135,7 +149,7 @@ function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
     case NOT_FOUND:
       return {
         kind: LOG_WRITE_FAILURE_KINDS.missing,
-        field: scope === 'bed' ? 'bedId' : 'plantInstanceId'
+        field: resolveMissingField(scope)
       };
     case CONFLICT:
       return { kind: LOG_WRITE_FAILURE_KINDS.conflict };

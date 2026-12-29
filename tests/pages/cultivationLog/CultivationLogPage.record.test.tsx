@@ -83,7 +83,7 @@ async function recordHarvest(
 ): Promise<void> {
   await user.click(screen.getByRole('button', { name: 'Anotar labor' }));
   const dialog = await screen.findByRole('dialog', { name: 'Anotar labor' });
-  await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+  await user.click(within(dialog).getByRole('radio', { name: 'Una planta' }));
   await user.selectOptions(
     within(dialog).getByRole('combobox', { name: 'Bancal' }),
     'Bancal norte · Huerto Norte'

@@ -23,6 +23,12 @@ export interface LogFormOptions {
   readonly today: string;
   readonly cropsById: ReadonlyMap<string, LogCrop>;
   readonly categoryOf: AnomalyCategoryLookup;
+  readonly isBlocked?: boolean;
+  readonly resolveCropSetPlants?: (
+    cropKey: string,
+    bedId: string,
+    date: string
+  ) => readonly string[];
   readonly onBeforeSave?: () => void;
   readonly onSaved: (entry: CultivationLogEntry) => void;
 }
@@ -42,6 +48,8 @@ const ERROR_FIELD_OF_VALUE: Readonly<
   scope: 'plantInstanceId',
   bedId: 'bedId',
   plantInstanceId: 'plantInstanceId',
+  cropKey: 'cropKey',
+  plantInstanceIds: 'plantInstanceIds',
   type: 'type',
   date: 'date',
   plantId: 'plantId',
@@ -83,6 +91,8 @@ export function useLogForm({
   today,
   cropsById,
   categoryOf,
+  isBlocked = false,
+  resolveCropSetPlants,
   onBeforeSave,
   onSaved
 }: LogFormOptions): LogFormState {
@@ -122,14 +132,25 @@ export function useLogForm({
   );
 
   const submit = useCallback(async () => {
-    if (savingRef.current) return;
+    if (savingRef.current || isBlocked) return;
+    let currentValues = values;
+    if (values.scope === 'crops' && values.cropKey && resolveCropSetPlants) {
+      const plantInstanceIds = resolveCropSetPlants(
+        values.cropKey,
+        values.bedId,
+        values.date
+      );
+      currentValues = { ...values, plantInstanceIds };
+      setValues(currentValues);
+    }
     const crop =
-      values.scope === 'instance'
-        ? cropsById.get(values.plantInstanceId)
+      currentValues.scope === 'instance'
+        ? cropsById.get(currentValues.plantInstanceId)
         : undefined;
-    const found = validateLogForm(values, {
+    const found = validateLogForm(currentValues, {
       today,
-      lastKnownDay: crop?.lastKnownDay
+      lastKnownDay: crop?.lastKnownDay,
+      cropsById
     });
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -141,7 +162,7 @@ export function useLogForm({
     try {
       onBeforeSave?.();
       const attempt = await saveLogEntry(
-        buildLogRequest(values, entryId),
+        buildLogRequest(currentValues, entryId),
         { record, verify },
         unconfirmedRef.current
       );
@@ -151,7 +172,18 @@ export function useLogForm({
       savingRef.current = false;
       setIsSaving(false);
     }
-  }, [values, cropsById, today, record, verify, entryId, apply, onBeforeSave]);
+  }, [
+    values,
+    cropsById,
+    today,
+    record,
+    verify,
+    entryId,
+    apply,
+    onBeforeSave,
+    isBlocked,
+    resolveCropSetPlants
+  ]);
 
   return { values, errors, isSaving, focusRequest, change, submit };
 }

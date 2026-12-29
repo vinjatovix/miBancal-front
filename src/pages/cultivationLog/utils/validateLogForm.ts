@@ -1,5 +1,6 @@
 import { isCalendarDate } from '../../../shared/utils/calendarDay';
 import { parseQuantity } from '../../../shared/utils/parseQuantity';
+import { isCropInBedOnDate } from './cropDateFilter';
 import {
   visibleLogFields,
   type LogFormField,
@@ -13,7 +14,11 @@ export type LogClientError =
   | 'invalidQuantity'
   | 'thousandsSeparator'
   | 'productNameTooLong'
-  | 'notesTooLong';
+  | 'notesTooLong'
+  | 'emptyCropSet'
+  | 'cropSetTooLarge'
+  | 'cropInactiveOnDate'
+  | 'harvestSpeciesMismatch';
 
 export type LogFieldError =
   | LogClientError
@@ -22,9 +27,18 @@ export type LogFieldError =
 
 export type LogFormErrors = Partial<Record<LogFormField, LogFieldError>>;
 
+export interface LogFormCropInfo {
+  readonly id: string;
+  readonly bedId: string;
+  readonly plantId: string;
+  readonly sownAt: string;
+  readonly lastKnownDay?: string;
+}
+
 export interface LogFormContext {
   readonly today: string;
   readonly lastKnownDay?: string;
+  readonly cropsById?: ReadonlyMap<string, LogFormCropInfo>;
 }
 
 type Rule = (
@@ -72,9 +86,51 @@ function productError(values: LogFormValues): LogClientError | undefined {
   return values.gardenInputSlug === '' && name === '' ? 'required' : undefined;
 }
 
+function isPlantInactive(
+  crop: LogFormCropInfo | undefined,
+  bedId: string,
+  date: string
+): boolean {
+  return !isCropInBedOnDate(crop, date, bedId);
+}
+
+function hasMixedHarvestSpecies(
+  ids: readonly string[],
+  cropsById: ReadonlyMap<string, LogFormCropInfo>
+): boolean {
+  const species = new Set(
+    ids.map((id) => cropsById.get(id)?.plantId).filter(Boolean)
+  );
+  return species.size > 1;
+}
+
+function plantInstanceIdsError(
+  values: LogFormValues,
+  { cropsById }: LogFormContext
+): LogClientError | undefined {
+  if (values.plantInstanceIds.length === 0) {
+    return values.cropKey ? 'emptyCropSet' : 'required';
+  }
+  if (values.plantInstanceIds.length > 1000) return 'cropSetTooLarge';
+  if (!cropsById) return undefined;
+  const hasInactive = values.plantInstanceIds.some((id) =>
+    isPlantInactive(cropsById.get(id), values.bedId, values.date)
+  );
+  if (hasInactive) return 'cropInactiveOnDate';
+  if (
+    values.type === 'harvest' &&
+    hasMixedHarvestSpecies(values.plantInstanceIds, cropsById)
+  ) {
+    return 'harvestSpeciesMismatch';
+  }
+  return undefined;
+}
+
 const RULES: Readonly<Record<LogFormField, Rule>> = {
   bedId: (values) => required(values.bedId),
   plantInstanceId: (values) => required(values.plantInstanceId),
+  cropKey: (values) => required(values.cropKey),
+  plantInstanceIds: plantInstanceIdsError,
   type: (values) => required(values.type),
   date: dateError,
   plantId: (values) =>

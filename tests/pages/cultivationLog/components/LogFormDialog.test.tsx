@@ -8,6 +8,11 @@ import {
   renderLogForm,
   setUpLogForm
 } from './logFormDialogHarness';
+import {
+  buildLogBed,
+  buildLogCropInstance,
+  buildLogGardenState
+} from '../../../fixtures/cultivationLog/buildLogGarden';
 
 vi.mock('../../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
@@ -242,5 +247,42 @@ describe('LogFormDialog', () => {
     );
 
     expect(field('Producto del catálogo')).toHaveValue('');
+  });
+
+  it('updates the active plants when changing the date of a crop set labor', async () => {
+    const plantEarly = buildLogCropInstance({
+      id: 'crop-early',
+      sownAt: '2026-04-01',
+      variety: 'Cherry'
+    });
+    const plantLate = buildLogCropInstance({
+      id: 'crop-late',
+      sownAt: '2026-05-10',
+      variety: 'Cherry'
+    });
+    const bed = buildLogBed({
+      plantInstances: [plantEarly, plantLate]
+    });
+    const garden = buildLogGardenState({}, { beds: [bed] });
+    const { choose, dialog, save, user } = renderLogForm(garden);
+
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await choose('Cultivo', 'Tomate · Cherry · 2 plantas');
+    await choose('Labor', 'Riego');
+
+    const day = within(dialog).getByLabelText('Día');
+    await user.clear(day);
+    await user.type(day, '2026-05-01');
+
+    await save();
+
+    expect(formMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'crops',
+        date: '2026-05-01',
+        plantInstanceIds: ['crop-early']
+      })
+    );
   });
 });

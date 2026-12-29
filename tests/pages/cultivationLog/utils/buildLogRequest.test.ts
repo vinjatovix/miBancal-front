@@ -62,6 +62,22 @@ describe('buildLogRequest', () => {
       type: 'harvest',
       details: { yieldGrams: 800 }
     });
+    expect(
+      requestOf({
+        type: 'pruning',
+        scope: 'crops',
+        plantInstanceIds: [LOG_CROP_ID, logEntryId(2)]
+      })
+    ).toEqual({
+      id: ID,
+      date: '2026-12-09',
+      notes: 'Por la tarde',
+      scope: 'crops',
+      bedId: LOG_BED_ID,
+      plantInstanceIds: [LOG_CROP_ID, logEntryId(2)],
+      type: 'pruning',
+      details: { kind: 'formation' }
+    });
   });
 
   it.each(['harvest', 'pruning'] as const)(
@@ -71,9 +87,32 @@ describe('buildLogRequest', () => {
       expect(requestOf({ type, scope: 'instance' })).not.toHaveProperty(
         'plantId'
       );
+      expect(
+        requestOf({
+          type,
+          scope: 'crops',
+          plantInstanceIds: [LOG_CROP_ID]
+        })
+      ).not.toHaveProperty('plantId');
     }
   );
 
+  it.each([
+    ['watering', { liters: '14,2' }, { details: { amountLiters: 14.2 } }],
+    ['harvest', { grams: '2400' }, { details: { yieldGrams: 2400 } }]
+  ] as const)(
+    'records the total amount of the crop set for %s',
+    (type, patch, expected) => {
+      const request = requestOf({
+        type,
+        scope: 'crops',
+        plantInstanceIds: [LOG_CROP_ID, logEntryId(2)],
+        ...patch
+      });
+
+      expect(request).toMatchObject(expected);
+    }
+  );
   it('leaves out empty details and never sends a 0', () => {
     const watering = requestOf({ type: 'watering', liters: ' ' });
     const pruning = requestOf({ type: 'pruning', kind: '' });

@@ -50,6 +50,10 @@ export const cultivationLogMessages = {
       bedUnavailable: 'bancal no disponible',
       cropUnavailable: 'cultivo no disponible',
       plantUnavailable: 'planta no disponible',
+      plantCountOne: '1 planta',
+      plantCount: '{count} plantas',
+      speciesCount: '{count} especies',
+      cropSetSubject: '{species} · {count} plantas',
       loading: 'Cargando…',
       unsharedGarden: 'Un huerto no compartido contigo',
       unavailable: 'no disponible',
@@ -98,9 +102,10 @@ export const cultivationLogMessages = {
     },
     form: {
       title: 'Anotar labor',
-      scope: '¿Dónde?',
+      scope: '¿Para qué es?',
       scopeBed: 'Todo el bancal',
-      scopeInstance: 'Un cultivo',
+      scopeCrops: 'Un cultivo',
+      scopeInstance: 'Una planta',
       type: 'Labor',
       day: 'Día',
       species: 'Especie',
@@ -131,7 +136,9 @@ export const cultivationLogMessages = {
       save: 'Guardar',
       errors: {
         bedId: 'Elige un bancal.',
-        plantInstanceId: 'Elige un cultivo.',
+        plantInstanceId: 'Elige una planta.',
+        cropKey: 'Elige un cultivo.',
+        plantInstanceIds: 'Elige un cultivo con plantas.',
         plantInstanceGroup: 'Elige una planta.',
         type: 'Elige una labor.',
         date: 'Elige un día.',
@@ -144,6 +151,13 @@ export const cultivationLogMessages = {
         futureDate: 'El día no puede ser futuro.',
         cropGone:
           'Ese día el cultivo ya no estaba en el bancal. Su último día fue el {date}.',
+        cropInactiveOnDate:
+          'Ese día no había plantas de este cultivo en el bancal.',
+        harvestSpeciesMismatch:
+          'Todas las plantas cosechadas deben ser de la misma especie.',
+        emptyCropSet: 'El cultivo elegido no tiene plantas ese día.',
+        cropSetTooLarge:
+          'El cultivo elegido no puede tener más de 1000 plantas.',
         invalidQuantity: 'Escribe un número mayor que 0 o deja el campo vacío.',
         thousandsSeparator:
           'Escribe el número sin puntos de millar. Por ejemplo, 1000.',
@@ -152,7 +166,8 @@ export const cultivationLogMessages = {
       },
       serverErrors: {
         bedId: 'Revisa el bancal elegido.',
-        plantInstanceId: 'Revisa el cultivo elegido.',
+        plantInstanceId: 'Revisa la planta elegida.',
+        plantInstanceIds: 'Revisa las plantas del cultivo elegido.',
         plantId: 'Revisa la especie: puede que ya no esté en el catálogo.',
         type: 'Revisa la labor elegida.',
         date: 'Revisa el día: no puede ser futuro.',
@@ -169,7 +184,9 @@ export const cultivationLogMessages = {
       },
       fieldNames: {
         bedId: 'bancal',
-        plantInstanceId: 'cultivo',
+        plantInstanceId: 'planta',
+        plantInstanceIds: 'plantas',
+        cropKey: 'cultivo',
         plantId: 'especie',
         type: 'labor',
         date: 'día',

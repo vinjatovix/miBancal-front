@@ -10,6 +10,12 @@ export interface CropWorkTarget {
   readonly plantInstanceId: string;
 }
 
+export interface CropSetWorkTarget {
+  readonly scope: 'crops';
+  readonly bedId: string;
+  readonly plantInstanceIds: readonly string[];
+}
+
 interface RequestedEntry {
   readonly id: string;
   readonly date: string;
@@ -17,5 +23,5 @@ interface RequestedEntry {
 }
 
 export type RecordCultivationLogEntryRequest = RequestedEntry &
-  (BedWorkTarget | CropWorkTarget) &
+  (BedWorkTarget | CropWorkTarget | CropSetWorkTarget) &
   RecordableWork;

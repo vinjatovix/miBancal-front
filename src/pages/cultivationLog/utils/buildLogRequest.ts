@@ -102,21 +102,34 @@ const WORK_BUILDERS: Readonly<Record<RecordableLogType, WorkBuilder>> = {
   })
 };
 
+function targetOf(values: LogFormValues) {
+  if (values.scope === 'crops') {
+    return {
+      scope: 'crops' as const,
+      bedId: values.bedId,
+      plantInstanceIds: [...values.plantInstanceIds]
+    };
+  }
+  if (values.scope === 'bed') {
+    return { scope: 'bed' as const, bedId: values.bedId };
+  }
+  return {
+    scope: 'instance' as const,
+    plantInstanceId: values.plantInstanceId
+  };
+}
+
 export function buildLogRequest(
   values: LogFormValues,
   id: string
 ): RecordCultivationLogEntryRequest {
   const type: RecordableLogType = values.type || 'watering';
   const notes = values.notes.trim();
-  const target =
-    values.scope === 'bed'
-      ? { scope: 'bed' as const, bedId: values.bedId }
-      : { scope: 'instance' as const, plantInstanceId: values.plantInstanceId };
   return {
     id,
     date: values.date,
     ...(notes ? { notes } : {}),
-    ...target,
+    ...targetOf(values),
     ...WORK_BUILDERS[type](values)
   };
 }

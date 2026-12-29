@@ -45,6 +45,8 @@ export type LogSaveEffect =
 const FIELD_ORDER: readonly LogFormField[] = [
   'bedId',
   'plantInstanceId',
+  'cropKey',
+  'plantInstanceIds',
   'type',
   'date',
   'plantId',
@@ -63,7 +65,8 @@ const FIELD_ORDER: readonly LogFormField[] = [
 
 const MISSING_PLACE_TEXT: Readonly<Record<MissingLogPlace, I18nKey>> = {
   bedId: 'cultivationLog.toast.bedMissing',
-  plantInstanceId: 'cultivationLog.toast.cropMissing'
+  plantInstanceId: 'cultivationLog.toast.cropMissing',
+  cropKey: 'cultivationLog.toast.cropMissing'
 };
 
 const FIELD_LIST = new Intl.ListFormat('es', {

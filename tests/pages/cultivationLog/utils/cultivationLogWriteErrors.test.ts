@@ -53,6 +53,16 @@ describe('mapCultivationLogWriteError', () => {
       'details.anomalySlug',
       'anomalySlug',
       t('cultivationLog.form.serverErrors.anomalySlug')
+    ],
+    [
+      'plantInstanceIds',
+      'cropKey',
+      t('cultivationLog.form.serverErrors.plantInstanceIds')
+    ],
+    [
+      'plantInstanceIds.0',
+      'cropKey',
+      t('cultivationLog.form.serverErrors.plantInstanceIds')
     ]
   ])('sends the key %s to the field %s', (key, field, text) => {
     expect(
@@ -122,6 +132,7 @@ describe('mapCultivationLogWriteError', () => {
 
   it.each([
     ['bed', 'bedId'],
+    ['crops', 'cropKey'],
     ['instance', 'plantInstanceId']
   ] as const)('tells a missing %s apart by its scope', (scope, field) => {
     expect(mapCultivationLogWriteError(status(404), scope)).toEqual({

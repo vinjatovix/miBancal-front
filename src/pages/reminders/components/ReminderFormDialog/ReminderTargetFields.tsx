@@ -1,8 +1,7 @@
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
 import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
-import Notice from '../../../../shared/components/Notice/Notice';
 import SelectField from '../../../../shared/components/SelectField/SelectField';
+import JournalPlaceFields from '../../../journal/components/JournalPlaceFields/JournalPlaceFields';
 import type {
   BedOption,
   CropGroup
@@ -49,62 +48,64 @@ export default function ReminderTargetFields({
   const showPlant = values.target === 'plant' && chosenGroup !== undefined;
 
   return (
-    <>
-      <SelectField
-        density="compact"
-        label={t('reminder.form.bed')}
-        value={values.bedId}
-        placeholder={t('reminder.form.choose')}
-        options={beds.map((bed) => ({
+    <JournalPlaceFields
+      bed={{
+        label: t('reminder.form.bed'),
+        value: values.bedId,
+        placeholder: t('reminder.form.choose'),
+        options: beds.map((bed) => ({
           value: bed.id,
           label: bedOptionLabel(bed)
-        }))}
-        error={errors.bedId}
-        footer={
+        })),
+        error: errors.bedId,
+        footer: (
           <LoadErrorNotice
             error={sharedError}
             text={t('journal.sharing.loadError')}
             onRetry={onRetryShared}
           />
-        }
-        onChange={onBedChange}
-      />
-      {hasNoLivingCrops && (
-        <Notice density="compact" text={t('reminder.form.noLivingCrops')}>
-          <Button variant="secondary" size="sm" onClick={onPlanForBed}>
-            {t('reminder.form.planForBed')}
-          </Button>
-        </Notice>
-      )}
-      {wantsCrop && !hasNoLivingCrops && (
-        <SelectField
-          density="compact"
-          label={t('reminder.form.crop')}
-          value={values.cropKey}
-          placeholder={t('reminder.form.choose')}
-          options={cropGroups.map((group) => ({
-            value: group.key,
-            label: cropGroupLabel(group)
-          }))}
-          error={errors.cropKey}
-          onChange={onCropChange}
-        />
-      )}
-      {showPlant && (
-        <SelectField
-          density="compact"
-          label={t('reminder.form.plant')}
-          value={values.plantInstanceId}
-          placeholder={t('reminder.form.choose')}
-          options={chosenGroup.crops.map((crop, index) => ({
-            value: crop.id,
-            label: plantOptionLabel(crop, index + 1, today)
-          }))}
-          hint={t('reminder.form.plantHint')}
-          error={errors.plantInstanceId}
-          onChange={onPlantChange}
-        />
-      )}
-    </>
+        ),
+        onChange: onBedChange
+      }}
+      noCropsNotice={{
+        show: hasNoLivingCrops,
+        text: t('reminder.form.noLivingCrops'),
+        actionLabel: t('reminder.form.planForBed'),
+        onAction: onPlanForBed
+      }}
+      cropField={
+        wantsCrop && (
+          <SelectField
+            density="compact"
+            label={t('reminder.form.crop')}
+            value={values.cropKey}
+            placeholder={t('reminder.form.choose')}
+            options={cropGroups.map((group) => ({
+              value: group.key,
+              label: cropGroupLabel(group)
+            }))}
+            error={errors.cropKey}
+            onChange={onCropChange}
+          />
+        )
+      }
+      plantField={
+        showPlant && (
+          <SelectField
+            density="compact"
+            label={t('reminder.form.plant')}
+            value={values.plantInstanceId}
+            placeholder={t('reminder.form.choose')}
+            options={chosenGroup.crops.map((crop, index) => ({
+              value: crop.id,
+              label: plantOptionLabel(crop, index + 1, today)
+            }))}
+            hint={t('reminder.form.plantHint')}
+            error={errors.plantInstanceId}
+            onChange={onPlantChange}
+          />
+        )
+      }
+    />
   );
 }

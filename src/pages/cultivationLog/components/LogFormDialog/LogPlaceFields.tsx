@@ -1,12 +1,18 @@
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
 import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
-import Notice from '../../../../shared/components/Notice/Notice';
 import RadioField from '../../../../shared/components/RadioField/RadioField';
 import SelectField from '../../../../shared/components/SelectField/SelectField';
+import JournalPlaceFields from '../../../journal/components/JournalPlaceFields/JournalPlaceFields';
 import type { LogScope } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogGarden } from '../../hooks/useLogGarden';
-import { logBedOptionLabel } from '../../utils/cultivationLogTexts';
+import {
+  cropGroupText,
+  logBedOptionLabel
+} from '../../utils/cultivationLogTexts';
+import {
+  buildCropSetSections,
+  resolveCropSetPlants
+} from '../../utils/cropSetGroups';
 import type { LogFormValues } from '../../utils/logForm';
 import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
@@ -21,9 +27,10 @@ export interface LogPlaceFieldsProps {
 
 const SCOPES: readonly {
   readonly scope: LogScope;
-  readonly key: 'scopeBed' | 'scopeInstance';
+  readonly key: 'scopeBed' | 'scopeCrops' | 'scopeInstance';
 }[] = [
   { scope: 'bed', key: 'scopeBed' },
+  { scope: 'crops', key: 'scopeCrops' },
   { scope: 'instance', key: 'scopeInstance' }
 ];
 
@@ -40,12 +47,21 @@ export default function LogPlaceFields({
   const activeGroups = ofBed(garden.activeGroups);
   const retiredGroups = ofBed(garden.retiredGroups);
   const wantsCrop = values.scope === 'instance';
+  const wantsCrops = values.scope === 'crops';
+  const sections = buildCropSetSections(
+    activeGroups,
+    retiredGroups,
+    values.date,
+    values.bedId
+  );
   const hasNoCrops =
-    wantsCrop &&
+    (wantsCrop || wantsCrops) &&
     values.bedId !== '' &&
     !garden.isHistoryLoading &&
     !garden.historyError &&
-    activeGroups.length + retiredGroups.length === 0;
+    (wantsCrops
+      ? sections.all.length === 0
+      : activeGroups.length + retiredGroups.length === 0);
 
   return (
     <>
@@ -58,67 +74,112 @@ export default function LogPlaceFields({
         }))}
         onChange={(scope) => onChange({ scope })}
       />
-      <SelectField
-        density="compact"
-        label={t('cultivationLog.picker.bed')}
-        value={values.bedId}
-        disabled={isLoadingBeds}
-        placeholder={t(
-          isLoadingBeds
-            ? 'cultivationLog.entry.loading'
-            : 'cultivationLog.picker.choose'
-        )}
-        options={garden.beds.map((bed) => ({
-          value: bed.id,
-          label: logBedOptionLabel(bed)
-        }))}
-        error={errors.bedId}
-        footer={
-          <>
-            <LoadErrorNotice
-              error={garden.status === 'error'}
-              text={t('cultivationLog.loadErrors.beds')}
-              onRetry={garden.retryBeds}
-            />
-            <LoadErrorNotice
-              error={garden.sharedError}
-              text={t('journal.sharing.loadError')}
-              onRetry={garden.retryShared}
-            />
-          </>
+      <JournalPlaceFields
+        bed={{
+          label: t('cultivationLog.picker.bed'),
+          value: values.bedId,
+          disabled: isLoadingBeds,
+          placeholder: t(
+            isLoadingBeds
+              ? 'cultivationLog.entry.loading'
+              : 'cultivationLog.picker.choose'
+          ),
+          options: garden.beds.map((bed) => ({
+            value: bed.id,
+            label: logBedOptionLabel(bed)
+          })),
+          error: errors.bedId,
+          footer: (
+            <>
+              <LoadErrorNotice
+                error={garden.status === 'error'}
+                text={t('cultivationLog.loadErrors.beds')}
+                onRetry={garden.retryBeds}
+              />
+              <LoadErrorNotice
+                error={garden.sharedError}
+                text={t('journal.sharing.loadError')}
+                onRetry={garden.retryShared}
+              />
+            </>
+          ),
+          onChange: (bedId) => onChange({ bedId })
+        }}
+        noCropsNotice={{
+          show: hasNoCrops,
+          text: t('cultivationLog.form.noCrops'),
+          actionLabel: t('cultivationLog.form.recordForBed'),
+          onAction: () => onChange({ scope: 'bed' })
+        }}
+        cropField={
+          wantsCrops && (
+            <SelectField
+              density="compact"
+              label={t('cultivationLog.picker.crop')}
+              value={values.cropKey}
+              disabled={garden.isHistoryLoading}
+              placeholder={t(
+                garden.isHistoryLoading && values.bedId !== ''
+                  ? 'cultivationLog.entry.loading'
+                  : 'cultivationLog.picker.choose'
+              )}
+              error={errors.cropKey ?? errors.plantInstanceIds}
+              onChange={(cropKey) => {
+                const plantInstanceIds = resolveCropSetPlants(
+                  activeGroups,
+                  retiredGroups,
+                  cropKey,
+                  values.bedId,
+                  values.date
+                );
+                onChange({ cropKey, plantInstanceIds });
+              }}
+            >
+              {sections.active.length > 0 && (
+                <optgroup label={t('cultivationLog.picker.active')}>
+                  {sections.active.map((group) => (
+                    <option key={group.key} value={group.key}>
+                      {cropGroupText(group, today)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {sections.retired.length > 0 && (
+                <optgroup label={t('cultivationLog.picker.retired')}>
+                  {sections.retired.map((group) => (
+                    <option key={group.key} value={group.key}>
+                      {cropGroupText(group, today)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </SelectField>
+          )
         }
-        onChange={(bedId) => onChange({ bedId })}
+        plantField={
+          wantsCrop && (
+            <LogCropPicker
+              activeGroups={activeGroups}
+              retiredGroups={retiredGroups}
+              value={values.plantInstanceId}
+              today={today}
+              placeholder={t('cultivationLog.picker.choose')}
+              isLoading={garden.isHistoryLoading && values.bedId !== ''}
+              error={errors.plantInstanceId}
+              onChange={(plantInstanceId) => onChange({ plantInstanceId })}
+            />
+          )
+        }
+        footer={
+          (wantsCrop || wantsCrops) && (
+            <LoadErrorNotice
+              error={garden.historyError}
+              text={t('cultivationLog.loadErrors.history')}
+              onRetry={garden.retryHistory}
+            />
+          )
+        }
       />
-      {hasNoCrops && (
-        <Notice density="compact" text={t('cultivationLog.form.noCrops')}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onChange({ scope: 'bed' })}
-          >
-            {t('cultivationLog.form.recordForBed')}
-          </Button>
-        </Notice>
-      )}
-      {wantsCrop && !hasNoCrops && (
-        <LogCropPicker
-          activeGroups={activeGroups}
-          retiredGroups={retiredGroups}
-          value={values.plantInstanceId}
-          today={today}
-          placeholder={t('cultivationLog.picker.choose')}
-          isLoading={garden.isHistoryLoading && values.bedId !== ''}
-          error={errors.plantInstanceId}
-          onChange={(plantInstanceId) => onChange({ plantInstanceId })}
-        />
-      )}
-      {wantsCrop && (
-        <LoadErrorNotice
-          error={garden.historyError}
-          text={t('cultivationLog.loadErrors.history')}
-          onRetry={garden.retryHistory}
-        />
-      )}
     </>
   );
 }

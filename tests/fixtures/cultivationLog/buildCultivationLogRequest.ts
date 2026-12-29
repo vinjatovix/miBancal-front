@@ -1,6 +1,7 @@
 import type { RecordableWork } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import type {
   BedWorkTarget,
+  CropSetWorkTarget,
   CropWorkTarget,
   RecordCultivationLogEntryRequest
 } from '../../../src/types/CultivationLog/CultivationLogRequest';
@@ -14,10 +15,18 @@ import {
 
 const REQUESTED = { id: logEntryId(1), date: '2026-12-09' } as const;
 
-function targetOf(scope: LogScope): BedWorkTarget | CropWorkTarget {
-  return scope === 'bed'
-    ? { scope, bedId: LOG_BED_ID }
-    : { scope, plantInstanceId: LOG_CROP_ID };
+function targetOf(
+  scope: LogScope
+): BedWorkTarget | CropWorkTarget | CropSetWorkTarget {
+  if (scope === 'bed') return { scope, bedId: LOG_BED_ID };
+  if (scope === 'crops') {
+    return {
+      scope,
+      bedId: LOG_BED_ID,
+      plantInstanceIds: [LOG_CROP_ID]
+    };
+  }
+  return { scope, plantInstanceId: LOG_CROP_ID };
 }
 
 function speciesOf(scope: LogScope): { readonly plantId?: string } {

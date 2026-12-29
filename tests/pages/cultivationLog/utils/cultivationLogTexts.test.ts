@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import '../../../../src/i18n/messages/cultivationLog';
 import {
   cropGroupText,
+  cropSetSubjectText,
   cropText,
   logBedOptionLabel,
+  logSubjectName,
   plantOptionText
 } from '../../../../src/pages/cultivationLog/utils/cultivationLogTexts';
 import {
@@ -163,5 +165,48 @@ describe('cropGroupText', () => {
       'Planta 1 · sembrada el 3 de abril',
       'Planta 2 · sembrada el 10 de mayo'
     ]);
+  });
+});
+
+describe('cropSetSubjectText and logSubjectName', () => {
+  it.each([
+    [
+      { status: NAME_STATUSES.found, value: 'Tomate' },
+      14,
+      'Tomate · 14 plantas'
+    ],
+    [{ status: NAME_STATUSES.found, value: 'Tomate' }, 1, 'Tomate · 1 planta'],
+    [
+      { status: NAME_STATUSES.unavailable },
+      5,
+      'planta no disponible · 5 plantas'
+    ]
+  ])(
+    'formats crop set subject for %o with %i count',
+    (species, count, expected) => {
+      const actual = cropSetSubjectText(species, count);
+
+      expect(actual).toBe(expected);
+    }
+  );
+
+  it('falls back to «no disponible» for unknown scope in logSubjectName', () => {
+    const actual = logSubjectName({
+      scope: 'unknown',
+      crop: undefined,
+      species: undefined
+    });
+
+    expect(actual).toBe('no disponible');
+  });
+
+  it('formats crop set in logSubjectName', () => {
+    const actual = logSubjectName({
+      scope: 'crops',
+      species: { status: NAME_STATUSES.found, value: 'Pimiento' },
+      cropsCount: 8
+    });
+
+    expect(actual).toBe('Pimiento · 8 plantas');
   });
 });

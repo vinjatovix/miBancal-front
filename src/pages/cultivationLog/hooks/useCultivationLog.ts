@@ -27,7 +27,7 @@ import {
 } from '../utils/logDayGroups';
 import { toLogEntryView, type LogEntryView } from '../utils/logEntryView';
 import type { LogNames } from '../utils/logNames';
-import { recordedSpeciesId } from '../utils/logRecordedNames';
+import { recordedSpeciesIds } from '../utils/logRecordedNames';
 import { useLogCatalogs, type LogCatalogs } from './useLogCatalogs';
 import { useLogGarden, type LogGarden } from './useLogGarden';
 
@@ -83,6 +83,16 @@ function withFilteredCrop(
   return isElsewhere ? cropIds : uniqueOf([...cropIds, filteredCropId]);
 }
 
+function cropIdsOfEntry(entry: CultivationLogEntry): readonly string[] {
+  if ('plantInstanceIds' in entry && entry.plantInstanceIds) {
+    return entry.plantInstanceIds;
+  }
+  if ('plantInstanceId' in entry && entry.plantInstanceId) {
+    return [entry.plantInstanceId];
+  }
+  return [];
+}
+
 function namedIn(entries: readonly CultivationLogEntry[]) {
   const ownEntries = entries.filter((entry) => !isSharedEntry(entry));
   const sharedEntries = entries.filter(isSharedEntry);
@@ -90,13 +100,11 @@ function namedIn(entries: readonly CultivationLogEntry[]) {
     speciesIds: uniqueOf(
       entries.flatMap((entry) => [
         'plantId' in entry ? entry.plantId : undefined,
-        recordedSpeciesId(entry)
+        ...recordedSpeciesIds(entry)
       ])
     ),
-    ownCropIds: uniqueOf(ownEntries.map((entry) => entry.plantInstanceId)),
-    sharedCropIds: uniqueOf(
-      sharedEntries.map((entry) => entry.plantInstanceId)
-    ),
+    ownCropIds: uniqueOf(ownEntries.flatMap(cropIdsOfEntry)),
+    sharedCropIds: uniqueOf(sharedEntries.flatMap(cropIdsOfEntry)),
     namesInputs: entries.some((entry) => productSlugOf(entry) !== undefined),
     namesAnomalies: entries.some((entry) => anomalySlugOf(entry) !== undefined)
   };
