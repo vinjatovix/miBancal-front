@@ -4,6 +4,7 @@ import { t } from '../../i18n/core/t';
 import Button from '../../shared/components/Button/Button';
 import { useLocalToday } from '../../shared/hooks/useLocalToday';
 import { useToastActions } from '../../shared/toast/useToast';
+import type { CultivationLogEntry } from '../../types/CultivationLog/CultivationLogEntry';
 import JournalPanel from '../journal/components/JournalPanel/JournalPanel';
 import type { JournalRegionProps } from '../journal/utils/journalRegion';
 import LogContent from './components/LogContent/LogContent';
@@ -27,6 +28,8 @@ export interface CultivationLogPanelProps {
   readonly onFiltersChange: (filters: LogPanelFilters) => void;
   readonly onClearFilters: () => void;
   readonly onSeeAllGardens?: () => void;
+  readonly onBeforeLogSave?: () => void;
+  readonly onLogSaved?: (savedLogId: string) => void;
   readonly region: JournalRegionProps;
 }
 
@@ -40,6 +43,8 @@ export default function CultivationLogPanel({
   onFiltersChange,
   onClearFilters,
   onSeeAllGardens,
+  onBeforeLogSave,
+  onLogSaved,
   region
 }: CultivationLogPanelProps) {
   const today = useLocalToday();
@@ -50,10 +55,16 @@ export default function CultivationLogPanel({
 
   const openForm = useCallback(() => setIsRecording(true), []);
   const closeForm = useCallback(() => setIsRecording(false), []);
-  const handleSaved = useCallback(() => {
-    showSuccessToast(t('cultivationLog.toast.recorded'));
-    setIsRecording(false);
-  }, [showSuccessToast]);
+  const handleSaved = useCallback(
+    (entry?: CultivationLogEntry) => {
+      showSuccessToast(t('cultivationLog.toast.recorded'));
+      setIsRecording(false);
+      if (entry?.id) {
+        onLogSaved?.(entry.id);
+      }
+    },
+    [showSuccessToast, onLogSaved]
+  );
 
   const isTitleFocusRequested = useRef(false);
   useEffect(() => {
@@ -116,6 +127,7 @@ export default function CultivationLogPanel({
           garden={garden}
           today={today}
           onClose={closeForm}
+          onBeforeSave={onBeforeLogSave}
           onSaved={handleSaved}
         />
       )}

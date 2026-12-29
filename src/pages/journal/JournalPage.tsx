@@ -1,9 +1,15 @@
-import { useCallback } from 'react';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { t } from '../../i18n/core/t';
+import { useAuth } from '../../shared/auth/useAuth';
+import { reminderKeys } from '../../shared/reactQuery/reminderKeys';
+import type { ReminderListPage } from '../../types/Reminder/Reminder';
 import CultivationLogPanel from '../cultivationLog/CultivationLogPanel';
 import { useCultivationLog } from '../cultivationLog/hooks/useCultivationLog';
 import AgendaPanel from '../reminders/AgendaPanel';
+import { dedupeById } from '../reminders/utils/agendaGroups';
+import type { ReminderComparisonItem } from '../reminders/utils/agendaPolling';
 import JournalBedFilter from './components/JournalBedFilter/JournalBedFilter';
 import JournalGardenFilter from './components/JournalGardenFilter/JournalGardenFilter';
 import JournalTabs from './components/JournalTabs/JournalTabs';
@@ -28,11 +34,40 @@ export default function JournalPage() {
   const log = useCultivationLog(
     isBedPending ? undefined : { ...search.log, bedId, permission }
   );
-  const agendaQuery = isBedPending
-    ? undefined
-    : { ...search.agenda, bedId, permission };
+  const agendaQuery = useMemo(
+    () => (isBedPending ? undefined : { ...search.agenda, bedId, permission }),
+    [isBedPending, search.agenda, bedId, permission]
+  );
   const gardens = useJournalGardenFilter(search, log.garden);
   useTabScrollMemory(tab, layout);
+
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+  const referenceRemindersRef = useRef<readonly ReminderComparisonItem[]>([]);
+  const [agendaSync, setAgendaSync] = useState<{
+    readonly lastSavedLogId?: string;
+    readonly referenceReminders?: readonly ReminderComparisonItem[];
+  }>({});
+
+  const handleBeforeLogSave = useCallback(() => {
+    const data = queryClient.getQueryData<InfiniteData<ReminderListPage>>(
+      reminderKeys.list(userId, agendaQuery ?? {})
+    );
+    const deduplicated = dedupeById(data?.pages ?? []);
+    referenceRemindersRef.current = deduplicated.map((reminder) => ({
+      id: reminder.id,
+      status: reminder.status,
+      scheduledDate: reminder.scheduledDate
+    }));
+  }, [queryClient, userId, agendaQuery]);
+
+  const handleLogSaved = useCallback((savedLogId: string) => {
+    setAgendaSync({
+      lastSavedLogId: savedLogId,
+      referenceReminders: referenceRemindersRef.current
+    });
+  }, []);
 
   const { cropsById } = log.garden;
   const changeBed = useCallback(
@@ -77,6 +112,8 @@ export default function JournalPage() {
             onFiltersChange={search.setLogFilters}
             onClearFilters={search.clearLogFilters}
             onSeeAllGardens={gardens.seeAll}
+            onBeforeLogSave={handleBeforeLogSave}
+            onLogSaved={handleLogSaved}
             region={journalRegion(JOURNAL_TABS.log, tab, layout)}
           />
         </div>
@@ -90,6 +127,8 @@ export default function JournalPage() {
             onFiltersChange={search.setAgendaFilters}
             onClearFilters={search.clearAgendaFilters}
             onSeeAllGardens={gardens.seeAll}
+            lastSavedLogId={agendaSync.lastSavedLogId}
+            referenceReminders={agendaSync.referenceReminders}
             region={journalRegion(JOURNAL_TABS.agenda, tab, layout)}
           />
         </div>

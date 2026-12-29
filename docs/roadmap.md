@@ -53,17 +53,16 @@ comportan igual y confunde; y más tipos de labor.
 | ----- | ----------------------------------------------------------- | ----------------------------------------------- | --------------------------- |
 | 1     | Buscar labores por fechas en el cuaderno                    | Cuaderno de cultivo, iteración 10               | Back: 72g                   |
 | 2     | Las mismas opciones al anotar y al planificar               | Cuaderno de cultivo, iteración 8                | Back: 72d                   |
-| 3     | La agenda se refresca al anotar una labor                   | «Fallos conocidos sin arreglar»                 | Nada                        |
-| 4     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
-| 5     | Más tipos de labor y de recordatorio                        | Cuaderno de cultivo, iteración 9                | Back: 72f                   |
-| 6     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 80b y 80c             |
-| 7     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
-| 8     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 7                        |
-| 9     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
-| 10    | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
-| 11    | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
-| 12    | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
-| 13    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
+| 3     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
+| 4     | Más tipos de labor y de recordatorio                        | Cuaderno de cultivo, iteración 9                | Back: 72f                   |
+| 5     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 80b y 80c             |
+| 6     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
+| 7     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 7                        |
+| 8     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
+| 9     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
+| 10    | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
+| 11    | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
+| 12    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
 
 Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
@@ -295,9 +294,6 @@ las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hac
 
 ## Fallos conocidos sin arreglar (2026-12-25)
 
-- **La agenda no se refresca al anotar una labor (2026-12-28)**: `useCultivationLogMutations` no vuelve a
-  pedir los recordatorios, y la agenda está en la misma página. El servidor completa el recordatorio y
-  crea el siguiente riego unos segundos después, así que pedirla una sola vez puede no bastar.
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.

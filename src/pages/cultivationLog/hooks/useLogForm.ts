@@ -23,6 +23,7 @@ export interface LogFormOptions {
   readonly today: string;
   readonly cropsById: ReadonlyMap<string, LogCrop>;
   readonly categoryOf: AnomalyCategoryLookup;
+  readonly onBeforeSave?: () => void;
   readonly onSaved: (entry: CultivationLogEntry) => void;
 }
 
@@ -82,6 +83,7 @@ export function useLogForm({
   today,
   cropsById,
   categoryOf,
+  onBeforeSave,
   onSaved
 }: LogFormOptions): LogFormState {
   const [values, setValues] = useState(() => initialLogFormValues(today));
@@ -137,6 +139,7 @@ export function useLogForm({
     savingRef.current = true;
     setIsSaving(true);
     try {
+      onBeforeSave?.();
       const attempt = await saveLogEntry(
         buildLogRequest(values, entryId),
         { record, verify },
@@ -148,7 +151,7 @@ export function useLogForm({
       savingRef.current = false;
       setIsSaving(false);
     }
-  }, [values, cropsById, today, record, verify, entryId, apply]);
+  }, [values, cropsById, today, record, verify, entryId, apply, onBeforeSave]);
 
   return { values, errors, isSaving, focusRequest, change, submit };
 }

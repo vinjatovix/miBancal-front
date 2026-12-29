@@ -24,6 +24,7 @@ import type {
   AgendaPanelFilters
 } from './utils/agendaFilters';
 import type { AgendaItem } from './utils/agendaGroups';
+import type { ReminderComparisonItem } from './utils/agendaPolling';
 import { AGENDA_TITLE_ID } from './utils/reminderFocus';
 import { resolveReminderCrops } from './utils/reminderTexts';
 
@@ -36,6 +37,8 @@ export interface AgendaPanelProps {
   readonly onFiltersChange: (filters: AgendaPanelFilters) => void;
   readonly onClearFilters: () => void;
   readonly onSeeAllGardens?: () => void;
+  readonly lastSavedLogId?: string;
+  readonly referenceReminders?: readonly ReminderComparisonItem[];
   readonly region: JournalRegionProps;
 }
 
@@ -48,11 +51,16 @@ export default function AgendaPanel({
   onFiltersChange,
   onClearFilters,
   onSeeAllGardens,
+  lastSavedLogId,
+  referenceReminders,
   region
 }: AgendaPanelProps) {
   const today = useLocalToday();
   const lookup = useReminderGardenLookup();
-  const agenda = useReminderAgenda(query, today, lookup.locationsById);
+  const agenda = useReminderAgenda(query, today, lookup.locationsById, {
+    syncToken: lastSavedLogId,
+    referenceReminders
+  });
   const { bedsById, cropsById, areSharedNamesLoading } = lookup;
   const anomaliesBySlug = useReminderAnomalies(agenda.views);
   const { showSuccessToast } = useToastActions();

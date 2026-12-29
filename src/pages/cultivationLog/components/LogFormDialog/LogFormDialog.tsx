@@ -24,6 +24,7 @@ export interface LogFormDialogProps {
   readonly garden: LogGarden;
   readonly today: string;
   readonly onClose: () => void;
+  readonly onBeforeSave?: () => void;
   readonly onSaved: (entry: CultivationLogEntry) => void;
 }
 
@@ -33,6 +34,7 @@ export default function LogFormDialog({
   garden,
   today,
   onClose,
+  onBeforeSave,
   onSaved
 }: LogFormDialogProps) {
   const catalogs = useLogCatalogs(BOTH_CATALOGS);
@@ -45,6 +47,7 @@ export default function LogFormDialog({
     today,
     cropsById: garden.cropsById,
     categoryOf,
+    onBeforeSave,
     onSaved
   });
   const { values, isSaving, change } = form;
