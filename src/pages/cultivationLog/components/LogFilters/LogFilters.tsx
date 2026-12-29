@@ -1,8 +1,6 @@
-import { useId } from 'react';
-
 import { t } from '../../../../i18n/core/t';
 import { ClearFiltersButton } from '../../../../shared/components/ClearFiltersButton';
-import Select from '../../../../shared/components/Select/Select';
+import SelectField from '../../../../shared/components/SelectField/SelectField';
 import {
   LOG_TYPES,
   isLogType
@@ -13,7 +11,7 @@ import type { LogPanelFilters } from '../../utils/cultivationLogFilters';
 import { cropLabel, logTypeText } from '../../utils/cultivationLogTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
 
-import './logFilters.css';
+import '../../../journal/styles/journalFilters.css';
 
 export interface LogFiltersProps {
   readonly filters: LogPanelFilters;
@@ -43,7 +41,6 @@ export default function LogFilters({
   onChange,
   onClear
 }: LogFiltersProps) {
-  const typeId = useId();
   const ofOfferedBeds = (groups: readonly LogCropGroup[]) =>
     groups.filter(({ bedId }) =>
       chosenBed ? bedId === chosenBed : (offeredBedIds?.has(bedId) ?? true)
@@ -51,31 +48,25 @@ export default function LogFilters({
 
   return (
     <section
-      className="log-filters"
+      className="journal-filters"
       aria-label={t('cultivationLog.filters.region')}
     >
-      <div className="log-filters__group">
-        <label htmlFor={typeId} className="log-filters__label">
-          {t('cultivationLog.filters.type')}
-        </label>
-        <Select
-          id={typeId}
+      <div className="journal-filters__group">
+        <SelectField
+          density="compact"
+          label={t('cultivationLog.filters.type')}
           value={filters.type ?? ''}
           placeholder={t('cultivationLog.filters.allTypes')}
           options={Object.values(LOG_TYPES).map((type) => ({
             value: type,
             label: logTypeText(type)
           }))}
-          onChange={(event) => {
-            const { value } = event.target;
-            onChange({
-              ...filters,
-              type: isLogType(value) ? value : undefined
-            });
-          }}
+          onChange={(value) =>
+            onChange({ ...filters, type: isLogType(value) ? value : undefined })
+          }
         />
       </div>
-      <div className="log-filters__group">
+      <div className="journal-filters__group">
         <LogCropPicker
           activeGroups={ofOfferedBeds(garden.activeGroups)}
           retiredGroups={ofOfferedBeds(garden.retiredGroups)}
@@ -98,7 +89,7 @@ export default function LogFilters({
       </div>
       {activeFilterCount > 0 && (
         <ClearFiltersButton
-          className="log-filters__clear"
+          className="journal-filters__clear"
           label={t('cultivationLog.filters.clear')}
           onClear={onClear}
         />

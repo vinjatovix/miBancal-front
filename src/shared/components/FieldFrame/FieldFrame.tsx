@@ -1,6 +1,13 @@
 import { useId, type JSX, type ReactNode } from 'react';
 
-import '../TextField/textField.css';
+import { describedBy } from '../../utils/describedBy';
+import {
+  FieldError,
+  FieldGroup,
+  FieldHint,
+  FieldLabel,
+  type FieldDensity
+} from './FieldParts';
 
 interface FieldControl {
   readonly id: string;
@@ -8,44 +15,45 @@ interface FieldControl {
   readonly 'aria-describedby': string | undefined;
 }
 
-interface FieldFrameProps {
+export interface FieldTexts {
   readonly label: string;
+  readonly labelAside?: ReactNode;
   readonly hint?: string;
   readonly error?: string;
+  readonly density?: FieldDensity;
+  readonly footer?: ReactNode;
+}
+
+interface FieldFrameProps extends FieldTexts {
   readonly children: (control: FieldControl) => ReactNode;
 }
 
 export default function FieldFrame({
   label,
+  labelAside,
   hint,
   error,
+  density,
+  footer,
   children
 }: FieldFrameProps): JSX.Element {
   const controlId = useId();
   const hintId = useId();
   const errorId = useId();
-  const descriptionIds = [hint && hintId, error && errorId].filter(Boolean);
 
   return (
-    <div className="app-text-field">
-      <label htmlFor={controlId} className="app-text-field__label">
+    <FieldGroup density={density}>
+      <FieldLabel htmlFor={controlId} aside={labelAside}>
         {label}
-      </label>
+      </FieldLabel>
       {children({
         id: controlId,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': descriptionIds.join(' ') || undefined
+        'aria-describedby': describedBy(hint && hintId, error && errorId)
       })}
-      {hint && (
-        <p id={hintId} className="app-text-field__hint">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} role="alert" className="app-text-field__error">
-          {error}
-        </p>
-      )}
-    </div>
+      <FieldHint id={hintId}>{hint}</FieldHint>
+      <FieldError id={errorId}>{error}</FieldError>
+      {footer}
+    </FieldGroup>
   );
 }

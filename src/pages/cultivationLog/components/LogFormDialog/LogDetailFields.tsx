@@ -1,5 +1,6 @@
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
+import SelectField from '../../../../shared/components/SelectField/SelectField';
 import {
   LOG_AMOUNT_UNITS,
   LOG_CONCENTRATION_UNITS,
@@ -15,17 +16,17 @@ import {
 import type { LogCatalogs } from '../../hooks/useLogCatalogs';
 import { logTypeText } from '../../utils/cultivationLogTexts';
 import type { LogFormValues } from '../../utils/logForm';
-import type { LogFormErrors } from '../../utils/validateLogForm';
+import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 import LogAnomalyField from './LogAnomalyField';
-import LogChoiceField from './LogChoiceField';
 import LogProductField from './LogProductField';
 import LogQuantityField from './LogQuantityField';
 
+import './logDetailFields.css';
+
 export interface LogDetailFieldsProps {
   readonly values: LogFormValues;
-  readonly errors: LogFormErrors;
+  readonly errors: LogFormErrorTexts;
   readonly catalogs: LogCatalogs;
-  readonly today: string;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
 }
 
@@ -37,16 +38,14 @@ function optionsOf<T extends string>(
 }
 
 function ProductDetails(props: LogDetailFieldsProps) {
-  const { values, errors, today, onChange } = props;
+  const { values, errors, onChange } = props;
   return (
     <>
       <LogProductField {...props} catalog={props.catalogs.gardenInputs} />
       <LogQuantityField
-        field="amount"
         label={t('cultivationLog.form.amount')}
         value={values.amount}
         error={errors.amount}
-        today={today}
         unit={{
           label: t('cultivationLog.form.amountUnit'),
           value: values.amountUnit,
@@ -56,11 +55,9 @@ function ProductDetails(props: LogDetailFieldsProps) {
         onChange={(amount) => onChange({ amount })}
       />
       <LogQuantityField
-        field="concentration"
         label={t('cultivationLog.form.concentration')}
         value={values.concentration}
         error={errors.concentration}
-        today={today}
         unit={{
           label: t('cultivationLog.form.concentrationUnit'),
           value: values.concentrationUnit,
@@ -74,29 +71,25 @@ function ProductDetails(props: LogDetailFieldsProps) {
 }
 
 function TypeDetails(props: LogDetailFieldsProps) {
-  const { values, errors, today, onChange } = props;
+  const { values, errors, onChange } = props;
   const none = t('cultivationLog.form.none');
   const choose = t('cultivationLog.picker.choose');
   switch (values.type) {
     case 'watering':
       return (
         <LogQuantityField
-          field="liters"
           label={t('cultivationLog.form.liters')}
           value={values.liters}
           error={errors.liters}
-          today={today}
           onChange={(liters) => onChange({ liters })}
         />
       );
     case 'harvest':
       return (
         <LogQuantityField
-          field="grams"
           label={t('cultivationLog.form.grams')}
           value={values.grams}
           error={errors.grams}
-          today={today}
           onChange={(grams) => onChange({ grams })}
         />
       );
@@ -104,8 +97,8 @@ function TypeDetails(props: LogDetailFieldsProps) {
       return (
         <>
           <ProductDetails {...props} />
-          <LogChoiceField
-            field="method"
+          <SelectField
+            density="compact"
             label={t('cultivationLog.form.method')}
             value={values.method}
             placeholder={choose}
@@ -114,7 +107,6 @@ function TypeDetails(props: LogDetailFieldsProps) {
               (method) => `cultivationLog.method.${method}`
             )}
             error={errors.method}
-            today={today}
             onChange={(method) =>
               onChange({
                 method: isLogFertilizationMethod(method) ? method : ''
@@ -126,8 +118,8 @@ function TypeDetails(props: LogDetailFieldsProps) {
     case 'pruning':
       return (
         <>
-          <LogChoiceField
-            field="kind"
+          <SelectField
+            density="compact"
             label={t('cultivationLog.form.kind')}
             value={values.kind}
             placeholder={none}
@@ -136,13 +128,12 @@ function TypeDetails(props: LogDetailFieldsProps) {
               (kind) => `cultivationLog.kind.${kind}`
             )}
             error={errors.kind}
-            today={today}
             onChange={(kind) =>
               onChange({ kind: isLogPruningKind(kind) ? kind : '' })
             }
           />
-          <LogChoiceField
-            field="intensity"
+          <SelectField
+            density="compact"
             label={t('cultivationLog.form.intensity')}
             value={values.intensity}
             placeholder={none}
@@ -151,7 +142,6 @@ function TypeDetails(props: LogDetailFieldsProps) {
               (intensity) => `cultivationLog.intensity.${intensity}`
             )}
             error={errors.intensity}
-            today={today}
             onChange={(intensity) =>
               onChange({
                 intensity: isLogPruningIntensity(intensity) ? intensity : ''
@@ -163,8 +153,8 @@ function TypeDetails(props: LogDetailFieldsProps) {
     case 'treatment':
       return (
         <>
-          <LogChoiceField
-            field="target"
+          <SelectField
+            density="compact"
             label={t('cultivationLog.form.target')}
             value={values.target}
             placeholder={choose}
@@ -173,7 +163,6 @@ function TypeDetails(props: LogDetailFieldsProps) {
               (target) => `cultivationLog.target.${target}`
             )}
             error={errors.target}
-            today={today}
             onChange={(target) =>
               onChange({ target: isLogTreatmentTarget(target) ? target : '' })
             }
@@ -194,7 +183,7 @@ export default function LogDetailFields(props: LogDetailFieldsProps) {
   if (type === '') return null;
   return (
     <fieldset
-      className="log-form__details"
+      className="log-details"
       aria-label={t('cultivationLog.form.details', {
         type: logTypeText(type).toLocaleLowerCase('es')
       })}

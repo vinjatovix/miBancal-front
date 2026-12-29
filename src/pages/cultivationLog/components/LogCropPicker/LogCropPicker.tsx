@@ -1,15 +1,12 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import Select from '../../../../shared/components/Select/Select';
-import { describedBy } from '../../../../shared/utils/describedBy';
+import SelectField from '../../../../shared/components/SelectField/SelectField';
 import {
   cropGroupText,
   plantOptionText
 } from '../../utils/cultivationLogTexts';
 import type { LogCropGroup } from '../../utils/logGarden';
-
-import './logCropPicker.css';
 
 export interface LogCropPickerProps {
   readonly activeGroups: readonly LogCropGroup[];
@@ -25,20 +22,6 @@ export interface LogCropPickerProps {
   readonly onChange: (plantInstanceId: string) => void;
 }
 
-interface PickerError {
-  readonly id: string;
-  readonly text?: string;
-}
-
-function PickerErrorText({ id, text }: PickerError) {
-  if (!text) return null;
-  return (
-    <p id={id} role="alert" className="log-crop-picker__error">
-      {text}
-    </p>
-  );
-}
-
 export default function LogCropPicker({
   activeGroups,
   retiredGroups,
@@ -52,11 +35,6 @@ export default function LogCropPicker({
   bedNames,
   onChange
 }: LogCropPickerProps) {
-  const cropId = useId();
-  const cropErrorId = useId();
-  const plantId = useId();
-  const plantHintId = useId();
-  const plantErrorId = useId();
   const [openGroupKey, setOpenGroupKey] = useState('');
 
   const groups = [...activeGroups, ...retiredGroups];
@@ -93,65 +71,42 @@ export default function LogCropPicker({
 
   return (
     <>
-      <div className="log-crop-picker__field">
-        <label htmlFor={cropId} className="log-crop-picker__label">
-          {t('cultivationLog.picker.crop')}
-        </label>
-        <Select
-          id={cropId}
-          value={chosenGroup?.key ?? value}
-          placeholder={
-            isLoading ? t('cultivationLog.entry.loading') : placeholder
-          }
-          disabled={isLoading}
-          isInvalid={cropError !== undefined}
-          aria-describedby={describedBy(cropError && cropErrorId)}
-          onChange={(event) => chooseGroup(event.target.value)}
-        >
-          {isUnlisted && <option value={value}>{unlistedLabel}</option>}
-          {sections.map((section) => (
-            <optgroup key={section.label} label={section.label}>
-              {section.groups.map((group) => (
-                <option key={group.key} value={group.key}>
-                  {cropGroupText(
-                    group,
-                    today,
-                    bedNames?.get(group.bedId)?.name
-                  )}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
-        <PickerErrorText id={cropErrorId} text={cropError} />
-      </div>
+      <SelectField
+        density="compact"
+        label={t('cultivationLog.picker.crop')}
+        value={chosenGroup?.key ?? value}
+        placeholder={
+          isLoading ? t('cultivationLog.entry.loading') : placeholder
+        }
+        disabled={isLoading}
+        error={cropError}
+        onChange={chooseGroup}
+      >
+        {isUnlisted && <option value={value}>{unlistedLabel}</option>}
+        {sections.map((section) => (
+          <optgroup key={section.label} label={section.label}>
+            {section.groups.map((group) => (
+              <option key={group.key} value={group.key}>
+                {cropGroupText(group, today, bedNames?.get(group.bedId)?.name)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </SelectField>
       {asksForPlant && (
-        <div className="log-crop-picker__field">
-          <label htmlFor={plantId} className="log-crop-picker__label">
-            {t('cultivationLog.picker.plant')}
-          </label>
-          <Select
-            id={plantId}
-            value={value}
-            placeholder={t('cultivationLog.picker.choose')}
-            options={chosenGroup.crops.map((crop, index) => ({
-              value: crop.id,
-              label: plantOptionText(crop, index + 1, today)
-            }))}
-            isInvalid={error !== undefined}
-            aria-describedby={describedBy(
-              plantHint && plantHintId,
-              error && plantErrorId
-            )}
-            onChange={(event) => choosePlant(event.target.value)}
-          />
-          {plantHint && (
-            <p id={plantHintId} className="log-crop-picker__hint">
-              {plantHint}
-            </p>
-          )}
-          <PickerErrorText id={plantErrorId} text={missingPlantError} />
-        </div>
+        <SelectField
+          density="compact"
+          label={t('cultivationLog.picker.plant')}
+          value={value}
+          placeholder={t('cultivationLog.picker.choose')}
+          options={chosenGroup.crops.map((crop, index) => ({
+            value: crop.id,
+            label: plantOptionText(crop, index + 1, today)
+          }))}
+          hint={plantHint}
+          error={missingPlantError}
+          onChange={choosePlant}
+        />
       )}
     </>
   );

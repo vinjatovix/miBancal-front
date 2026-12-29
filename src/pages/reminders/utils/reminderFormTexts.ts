@@ -1,7 +1,12 @@
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { formatCalendarDay } from '../../../shared/utils/calendarDay';
-import type { ReminderFieldError, ReminderFormField } from './reminderForm';
+import { mapErrorTexts } from '../../../shared/utils/mapErrorTexts';
+import type {
+  ReminderFieldError,
+  ReminderFormErrors,
+  ReminderFormField
+} from './reminderForm';
 import { reminderTypeKey } from './reminderTexts';
 import type { ReminderView } from './reminderView';
 
@@ -38,4 +43,12 @@ export function typeLockText(view: ReminderView): string | undefined {
   if (view.isSystemMade) return t('reminder.form.typeLockedSystem');
   if (view.anomalySlug) return t('reminder.form.typeLockedAnomaly');
   return undefined;
+}
+
+export type ReminderFormErrorTexts = Partial<Record<ReminderFormField, string>>;
+
+export function reminderFormErrorTexts(
+  errors: ReminderFormErrors
+): ReminderFormErrorTexts {
+  return mapErrorTexts(errors, fieldErrorText);
 }

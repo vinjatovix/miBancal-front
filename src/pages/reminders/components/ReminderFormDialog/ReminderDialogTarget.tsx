@@ -1,22 +1,24 @@
 import { t } from '../../../../i18n/core/t';
+import RadioField from '../../../../shared/components/RadioField/RadioField';
 import type { ReminderDialogState } from '../../hooks/useReminderDialog';
 import type { GardenLookup } from '../../hooks/useReminderGardenLookup';
 import type { CropGroup } from '../../../../shared/utils/gardenLookup';
-import type {
-  ReminderFormErrors,
-  ReminderFormValues,
-  ReminderSelectionTarget,
-  ReminderTargetChoice
+import {
+  REMINDER_TARGET_CHOICES,
+  type ReminderFormValues,
+  type ReminderSelectionTarget,
+  type ReminderTargetChoice
 } from '../../utils/reminderForm';
+import type { ReminderFormErrorTexts } from '../../utils/reminderFormTexts';
 import {
   plantSetLabel,
   reminderCropsText,
+  reminderTargetKey,
   reminderTargetText,
   resolveReminderCrops
 } from '../../utils/reminderTexts';
 import type { ReminderView } from '../../utils/reminderView';
 import ReminderFixedTarget from './ReminderFixedTarget';
-import ReminderTargetChoiceField from './ReminderTargetChoiceField';
 import ReminderTargetFields from './ReminderTargetFields';
 
 export type ReminderFormLookup = Pick<
@@ -36,7 +38,7 @@ export interface ReminderTargetHandlers {
 export interface ReminderDialogTargetProps {
   readonly dialog: ReminderDialogState;
   readonly values: ReminderFormValues;
-  readonly errors: ReminderFormErrors;
+  readonly errors: ReminderFormErrorTexts;
   readonly lookup: ReminderFormLookup;
   readonly cropGroups: readonly CropGroup[];
   readonly today: string;
@@ -81,7 +83,7 @@ function SelectionTarget({
   errors
 }: {
   readonly selection: ReminderSelectionTarget;
-  readonly errors: ReminderFormErrors;
+  readonly errors: ReminderFormErrorTexts;
 }) {
   const count = selection.plantInstanceIds.length;
   return (
@@ -111,8 +113,13 @@ export default function ReminderDialogTarget({
   }
   return (
     <>
-      <ReminderTargetChoiceField
-        target={values.target === 'selection' ? 'bed' : values.target}
+      <RadioField
+        label={t('reminder.form.scope')}
+        options={REMINDER_TARGET_CHOICES.map((value) => ({
+          value,
+          label: t(reminderTargetKey(value))
+        }))}
+        value={values.target === 'selection' ? 'bed' : values.target}
         onChange={handlers.onTargetChange}
       />
       <ReminderTargetFields

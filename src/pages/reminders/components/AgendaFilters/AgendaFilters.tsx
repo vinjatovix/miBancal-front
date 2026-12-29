@@ -1,8 +1,6 @@
-import { useId } from 'react';
-
 import { t } from '../../../../i18n/core/t';
 import { ClearFiltersButton } from '../../../../shared/components/ClearFiltersButton';
-import Select from '../../../../shared/components/Select/Select';
+import SelectField from '../../../../shared/components/SelectField/SelectField';
 import {
   REMINDER_STATUSES,
   REMINDER_TYPES,
@@ -16,7 +14,7 @@ import type {
 import { reminderTypeKey } from '../../utils/reminderTexts';
 import AgendaDateRange from './AgendaDateRange';
 
-import './agendaFilters.css';
+import '../../../journal/styles/journalFilters.css';
 
 export interface AgendaFiltersProps {
   readonly filters: AgendaPanelFilters;
@@ -40,55 +38,47 @@ export default function AgendaFilters({
   onChange,
   onClear
 }: AgendaFiltersProps) {
-  const statusId = useId();
-  const typeId = useId();
-
   return (
     <section
-      className="agenda-filters"
+      className="journal-filters"
       aria-label={t('reminder.filters.region')}
     >
       <fieldset
-        className="agenda-filters__group"
+        className="journal-filters__group"
         aria-label={t('reminder.filters.status')}
       >
-        <label htmlFor={statusId} className="agenda-filters__label">
-          {t('reminder.filters.status')}
-        </label>
-        <Select
-          id={statusId}
+        <SelectField
+          density="compact"
+          label={t('reminder.filters.status')}
           value={filters.status}
           options={STATUS_OPTIONS.map((status) => ({
             value: status,
             label: t(`reminder.filters.statusOptions.${status}`)
           }))}
-          onChange={(event) =>
-            onChange({ ...filters, status: toStatus(event.target.value) })
+          onChange={(value) =>
+            onChange({ ...filters, status: toStatus(value) })
           }
         />
       </fieldset>
       <fieldset
-        className="agenda-filters__group"
+        className="journal-filters__group"
         aria-label={t('reminder.filters.typeGroup')}
       >
-        <label htmlFor={typeId} className="agenda-filters__label">
-          {t('reminder.filters.type')}
-        </label>
-        <Select
-          id={typeId}
+        <SelectField
+          density="compact"
+          label={t('reminder.filters.type')}
           value={filters.type ?? ''}
           placeholder={t('reminder.filters.all')}
           options={REMINDER_TYPES.map((type) => ({
             value: type,
             label: t(reminderTypeKey(type))
           }))}
-          onChange={(event) => {
-            const { value } = event.target;
+          onChange={(value) =>
             onChange({
               ...filters,
               type: isReminderType(value) ? value : undefined
-            });
-          }}
+            })
+          }
         />
       </fieldset>
       <AgendaDateRange
@@ -98,7 +88,7 @@ export default function AgendaFilters({
       />
       {activeFilterCount > 0 && (
         <ClearFiltersButton
-          className="agenda-filters__clear"
+          className="journal-filters__clear"
           label={t('reminder.filters.clear')}
           onClear={onClear}
         />
