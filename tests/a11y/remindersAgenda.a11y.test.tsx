@@ -88,22 +88,6 @@ describe('Reminders Agenda Accessibility (a11y)', () => {
     await expectNoAxeViolations(container);
   });
 
-  it('has zero axe violations when filters are expanded on mobile', async () => {
-    pageMocks.getReminderPage.mockResolvedValueOnce(
-      buildReminderPage([buildReminder()])
-    );
-
-    const { user, container } = renderRemindersPage();
-
-    await screen.findByRole('article', { name: 'Riego' });
-
-    const toggleButton = screen.getByRole('button', { name: 'Filtros' });
-    await user.click(toggleButton);
-
-    expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
-    await expectNoAxeViolations(container);
-  });
-
   it('has zero axe violations on create dialog with validation errors', async () => {
     pageMocks.getReminderPage.mockResolvedValueOnce(buildReminderPage([]));
 

@@ -91,19 +91,6 @@ describe('JournalPage address', () => {
     );
   });
 
-  it('counts the own filters of each panel without the bed', async () => {
-    renderSplit(
-      `/journal?bed=${LOG_BED_ID}&logType=harvest&agendaStatus=all&agendaType=watering`
-    );
-
-    expect(
-      await within(logPanel()).findByRole('button', { name: 'Filtros (1)' })
-    ).toBeInTheDocument();
-    expect(
-      within(agendaPanel()).getByRole('button', { name: 'Filtros (2)' })
-    ).toBeInTheDocument();
-  });
-
   it('shows the same filters in both panels from the address', async () => {
     renderSplit(
       `/journal?bed=${LOG_BED_ID}&logType=harvest&agendaStatus=all&agendaType=watering`

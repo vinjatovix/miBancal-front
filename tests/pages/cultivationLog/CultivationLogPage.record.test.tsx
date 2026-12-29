@@ -127,7 +127,7 @@ describe('CultivationLogPage recording', () => {
       (await screen.findAllByText('Labor anotada.')).length
     ).toBeGreaterThan(0);
     await waitFor(() =>
-      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4)
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3)
     );
     const yesterday = screen.getByRole('list', { name: 'Ayer' });
     expect(within(yesterday).getByText('sin cantidad')).toBeInTheDocument();

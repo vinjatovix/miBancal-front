@@ -78,9 +78,7 @@ export const cultivationLogMessages = {
       deleteOnBed: 'Borrar {type} del {date} en {bed}'
     },
     filters: {
-      title: 'Filtros',
       region: 'Filtros del cuaderno',
-      toggle: 'Filtros ({count})',
       type: 'Tipo de labor',
       allTypes: 'Todas',
       all: 'Todos',
