@@ -14,6 +14,8 @@ export interface LogFormValues {
   readonly scope: LogScope;
   readonly bedId: string;
   readonly plantInstanceId: string;
+  readonly cropKey: string;
+  readonly plantInstanceIds: readonly string[];
   readonly type: RecordableLogType | '';
   readonly date: string;
   readonly plantId: string;
@@ -36,6 +38,8 @@ export interface LogFormValues {
 export type LogFormField =
   | 'bedId'
   | 'plantInstanceId'
+  | 'cropKey'
+  | 'plantInstanceIds'
   | 'type'
   | 'date'
   | 'plantId'
@@ -82,6 +86,8 @@ export function initialLogFormValues(today: string): LogFormValues {
     scope: 'bed',
     bedId: '',
     plantInstanceId: '',
+    cropKey: '',
+    plantInstanceIds: [],
     type: '',
     date: today,
     plantId: '',
@@ -117,6 +123,9 @@ export function visibleLogFields(
   return new Set([
     ...ALWAYS_VISIBLE,
     ...(values.scope === 'instance' ? (['plantInstanceId'] as const) : []),
+    ...(values.scope === 'crops'
+      ? (['cropKey', 'plantInstanceIds'] as const)
+      : []),
     ...(asksForSpecies(values) ? (['plantId'] as const) : []),
     ...(values.type === '' ? [] : FIELDS_BY_TYPE[values.type])
   ]);
@@ -127,7 +136,15 @@ function withPlaceReset(
   next: LogFormValues
 ): LogFormValues {
   const movesPlace = next.scope !== values.scope || next.bedId !== values.bedId;
-  return movesPlace ? { ...next, plantInstanceId: '', plantId: '' } : next;
+  return movesPlace
+    ? {
+        ...next,
+        plantInstanceId: '',
+        plantId: '',
+        cropKey: '',
+        plantInstanceIds: []
+      }
+    : next;
 }
 
 function withProductChoice(

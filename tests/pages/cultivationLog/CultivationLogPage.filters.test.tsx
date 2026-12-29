@@ -96,6 +96,32 @@ describe('CultivationLogPage filters', () => {
     expect(probe.search).toBe(`?logType=harvest&logCrop=${LOG_CROP_ID}`);
   });
 
+  it('queries plant filter with filter[plantInstanceId][eq] without restricting scope', async () => {
+    const { user } = renderCultivationLogPage();
+    await screen.findByText('Aún no has anotado ninguna labor.');
+    const filters = within(logPanel()).getByRole('region', {
+      name: 'Filtros del cuaderno'
+    });
+    const cropSelect = within(filters).getByRole('combobox', {
+      name: 'Cultivo'
+    });
+    await within(cropSelect).findByRole('option', {
+      name: /Tomate · Cherry/
+    });
+
+    await user.selectOptions(
+      cropSelect,
+      'Tomate · Cherry · sembrado el 3 de abril · Bancal norte'
+    );
+
+    await waitFor(() => {
+      const request = lastRequest();
+      expect(request).toBeDefined();
+      expect(request?.plantInstanceId).toBe(LOG_CROP_ID);
+      expect(request?.scope).toBeUndefined();
+    });
+  });
+
   it('keeps the filters and the entries of the address', async () => {
     logPageMocks.getCultivationLogPage.mockResolvedValue(
       buildCultivationLogPage([buildHarvestEntry()])

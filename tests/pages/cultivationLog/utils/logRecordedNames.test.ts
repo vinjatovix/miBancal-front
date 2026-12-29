@@ -38,6 +38,15 @@ describe('recordedSpeciesId', () => {
     expect(recordedSpeciesId(entry)).toBe(LOG_TOMATO_ID);
   });
 
+  it('finds the species of the first crop for a crop set', () => {
+    const entry = buildHarvestEntry({
+      scope: 'crops',
+      cropsSnapshot: RECORDED_CROPS
+    });
+
+    expect(recordedSpeciesId(entry)).toBe(LOG_TOMATO_ID);
+  });
+
   it.each([
     [
       'other crops only',

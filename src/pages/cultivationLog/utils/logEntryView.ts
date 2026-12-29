@@ -1,3 +1,4 @@
+import { t } from '../../../i18n/core/t';
 import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
@@ -40,6 +41,7 @@ export interface LogEntryView {
   readonly bed: NameState<LogBedName>;
   readonly crop?: NameState<LogCrop>;
   readonly species?: NameState<string>;
+  readonly cropsCount?: number;
   readonly details: readonly LogDetailRow[];
   readonly notes?: string;
   readonly sharingBadge?: string;
@@ -55,10 +57,114 @@ function speciesOf(
   return plantId ? speciesState(plantId, names) : undefined;
 }
 
+function plantIdsFromSnapshot(
+  snapshot: readonly { readonly plantId?: string }[] | undefined
+): readonly string[] {
+  if (!snapshot || snapshot.length === 0) return [];
+  const validIds = snapshot
+    .map((crop) => crop.plantId)
+    .filter((id): id is string => Boolean(id));
+  return [...new Set(validIds)];
+}
+
+function plantIdsFromGarden(
+  plantInstanceIds: readonly string[] | undefined,
+  names: LogNames
+): readonly string[] {
+  if (!plantInstanceIds || plantInstanceIds.length === 0) return [];
+  const validIds = plantInstanceIds
+    .map((id) => names.cropsById.get(id)?.plantId)
+    .filter((id): id is string => Boolean(id));
+  return [...new Set(validIds)];
+}
+
+function cropSetPlantIds(
+  entry: CultivationLogEntry,
+  names: LogNames
+): readonly string[] {
+  const fromSnapshot = plantIdsFromSnapshot(
+    'cropsSnapshot' in entry ? entry.cropsSnapshot : undefined
+  );
+  if (fromSnapshot.length > 0) {
+    return fromSnapshot;
+  }
+
+  const fromGarden = plantIdsFromGarden(
+    'plantInstanceIds' in entry ? entry.plantInstanceIds : undefined,
+    names
+  );
+  if (fromGarden.length > 0) {
+    return fromGarden;
+  }
+
+  return 'plantId' in entry && entry.plantId ? [entry.plantId] : [];
+}
+
+function formatSpeciesNames(speciesNames: readonly string[]): string {
+  if (speciesNames.length === 1) return speciesNames[0];
+  if (speciesNames.length === 2) {
+    return new Intl.ListFormat('es', {
+      style: 'long',
+      type: 'conjunction'
+    }).format(speciesNames);
+  }
+  return t('cultivationLog.entry.speciesCount', {
+    count: String(speciesNames.length)
+  });
+}
+
+function cropSetSpeciesState(
+  entry: CultivationLogEntry,
+  names: LogNames
+): NameState<string> | undefined {
+  const plantIds = cropSetPlantIds(entry, names);
+  if (plantIds.length === 0) return undefined;
+  if (names.arePlantsLoading) {
+    return { status: NAME_STATUSES.loading };
+  }
+  if (plantIds.length > 2) {
+    return {
+      status: NAME_STATUSES.found,
+      value: t('cultivationLog.entry.speciesCount', {
+        count: String(plantIds.length)
+      })
+    };
+  }
+  const foundNames: string[] = [];
+  for (const plantId of plantIds) {
+    const name = names.plantsById.get(plantId)?.identity.name.primary;
+    if (name) foundNames.push(name);
+  }
+  if (foundNames.length === 0) {
+    return { status: NAME_STATUSES.unavailable };
+  }
+  return {
+    status: NAME_STATUSES.found,
+    value: formatSpeciesNames(foundNames)
+  };
+}
+
+function cropSetSubjectOf(
+  entry: CultivationLogEntry,
+  names: LogNames
+): Pick<LogEntryView, 'species' | 'cropsCount'> {
+  const species = cropSetSpeciesState(entry, names);
+  const plantInstanceIds =
+    'plantInstanceIds' in entry ? entry.plantInstanceIds : undefined;
+  const cropsSnapshot =
+    'cropsSnapshot' in entry ? entry.cropsSnapshot : undefined;
+  const cropsCount = plantInstanceIds?.length ?? cropsSnapshot?.length;
+  return { species, cropsCount };
+}
+
 function subjectOf(
   entry: CultivationLogEntry,
   names: LogNames
-): Pick<LogEntryView, 'crop' | 'species'> {
+): Pick<LogEntryView, 'crop' | 'species' | 'cropsCount'> {
+  if (!isLogScope(entry.scope)) return {};
+  if (entry.scope === LOG_SCOPES.crops) {
+    return cropSetSubjectOf(entry, names);
+  }
   const species = speciesOf(entry, names);
   if (entry.scope !== LOG_SCOPES.instance) return { species };
   const crop = cropState(entry.plantInstanceId, names);

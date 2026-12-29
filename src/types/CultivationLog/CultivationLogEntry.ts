@@ -128,9 +128,11 @@ interface RecordedEntry {
   readonly recordedBy?: string;
 }
 
-interface TargetedEntry extends RecordedEntry {
+export interface TargetedEntry extends RecordedEntry {
   readonly scope: LogScope;
   readonly plantInstanceId?: string;
+  readonly plantInstanceIds?: readonly string[];
+  readonly cropsSnapshot?: readonly LoggedCrop[];
 }
 
 export interface TransplantEntry extends RecordedEntry {

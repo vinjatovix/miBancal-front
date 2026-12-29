@@ -97,10 +97,27 @@ export function logDayTitle(date: string, today: string): string {
   return formatCalendarDayLong(date, today);
 }
 
+export function cropSetSubjectText(
+  species: NameState<string> | undefined,
+  count?: number
+): string {
+  const speciesName = species
+    ? speciesText(species)
+    : t('cultivationLog.entry.plantUnavailable');
+  const countText =
+    count === 1
+      ? t('cultivationLog.entry.plantCountOne')
+      : t('cultivationLog.entry.plantCount', { count: String(count ?? 0) });
+  return joined([speciesName, countText]);
+}
+
 export function logSubjectName(
-  view: Pick<LogEntryView, 'scope' | 'crop' | 'species'>
+  view: Pick<LogEntryView, 'scope' | 'crop' | 'species' | 'cropsCount'>
 ): string | undefined {
   if (view.scope === 'unknown') return t('cultivationLog.entry.unavailable');
+  if (view.scope === 'crops') {
+    return cropSetSubjectText(view.species, view.cropsCount);
+  }
   if (view.crop) {
     return nameText(
       view.crop,

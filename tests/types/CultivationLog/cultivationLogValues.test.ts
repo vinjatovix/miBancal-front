@@ -38,7 +38,11 @@ const GUARDS = [
       'recovery'
     ]
   },
-  { name: 'isLogScope', guard: isLogScope, values: ['bed', 'instance'] },
+  {
+    name: 'isLogScope',
+    guard: isLogScope,
+    values: ['bed', 'instance', 'crops']
+  },
   {
     name: 'isLogFertilizationMethod',
     guard: isLogFertilizationMethod,

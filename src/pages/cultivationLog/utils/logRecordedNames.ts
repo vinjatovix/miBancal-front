@@ -8,8 +8,31 @@ export function recordedText(value: string | undefined): string | undefined {
 export function recordedSpeciesId(
   entry: CultivationLogEntry
 ): string | undefined {
-  if (entry.scope !== LOG_SCOPES.instance) return undefined;
-  return entry.cropsSnapshot?.find(
-    (crop) => crop.plantInstanceId === entry.plantInstanceId
-  )?.plantId;
+  if (entry.scope === LOG_SCOPES.instance) {
+    return entry.cropsSnapshot?.find(
+      (crop) => crop.plantInstanceId === entry.plantInstanceId
+    )?.plantId;
+  }
+  if (entry.scope === LOG_SCOPES.crops) {
+    return entry.cropsSnapshot?.[0]?.plantId;
+  }
+  return undefined;
+}
+
+export function recordedSpeciesIds(
+  entry: CultivationLogEntry
+): readonly string[] {
+  if (entry.scope === LOG_SCOPES.instance) {
+    const id = entry.cropsSnapshot?.find(
+      (crop) => crop.plantInstanceId === entry.plantInstanceId
+    )?.plantId;
+    return id ? [id] : [];
+  }
+  if (entry.scope === LOG_SCOPES.crops) {
+    const plantIds = entry.cropsSnapshot?.map((crop) => crop.plantId);
+    if (plantIds && plantIds.length > 0) {
+      return [...new Set(plantIds)];
+    }
+  }
+  return 'plantId' in entry && entry.plantId ? [entry.plantId] : [];
 }

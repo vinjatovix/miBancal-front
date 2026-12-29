@@ -21,7 +21,11 @@ export const RECORDABLE_LOG_TYPES = [
 
 export type RecordableLogType = (typeof RECORDABLE_LOG_TYPES)[number];
 
-export const LOG_SCOPES = { bed: 'bed', instance: 'instance' } as const;
+export const LOG_SCOPES = {
+  bed: 'bed',
+  instance: 'instance',
+  crops: 'crops'
+} as const;
 
 export type LogScope = (typeof LOG_SCOPES)[keyof typeof LOG_SCOPES];
 

@@ -17,6 +17,7 @@ export interface FormDialogProps {
   readonly submitText: string;
   readonly cancelText: string;
   readonly isSaving: boolean;
+  readonly isSubmitDisabled?: boolean;
   readonly errorFocusRequest: number;
   readonly onSubmit: () => void;
   readonly onClose: () => void;
@@ -28,6 +29,7 @@ export default function FormDialog({
   submitText,
   cancelText,
   isSaving,
+  isSubmitDisabled = false,
   errorFocusRequest,
   onSubmit,
   onClose,
@@ -45,6 +47,7 @@ export default function FormDialog({
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitDisabled) return;
     onSubmit();
   }
 
@@ -65,7 +68,7 @@ export default function FormDialog({
             type="submit"
             form={formId}
             variant="primary"
-            disabled={isSaving}
+            disabled={isSaving || isSubmitDisabled}
             aria-busy={isSaving || undefined}
           >
             {submitText}

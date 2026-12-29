@@ -7,12 +7,14 @@ import JournalCard from '../../../journal/components/JournalCard/JournalCard';
 import { CardNotes } from '../../../journal/components/JournalCard/JournalCardParts';
 import { TASK_ICONS } from '../../../journal/utils/taskIcons';
 import {
+  cropSetSubjectText,
   cropText,
   DELETE_BUTTON_KEYS,
   logEntrySentence,
   logEntryName,
   logTypeText
 } from '../../utils/cultivationLogTexts';
+import { LOG_SCOPES } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogDetailRow } from '../../utils/logDetailRows';
 import { UNKNOWN_LOG_VALUE, type LogEntryView } from '../../utils/logEntryView';
 import { logEntryCardId } from '../../utils/logFocus';
@@ -31,6 +33,9 @@ export interface LogEntryCardProps {
 function subjectText(view: LogEntryView, today: string): string | undefined {
   if (view.scope === UNKNOWN_LOG_VALUE)
     return t('cultivationLog.entry.unavailable');
+  if (view.scope === LOG_SCOPES.crops) {
+    return cropSetSubjectText(view.species, view.cropsCount);
+  }
   if (view.crop) return cropText(view.crop, today);
   return view.species ? speciesText(view.species) : undefined;
 }

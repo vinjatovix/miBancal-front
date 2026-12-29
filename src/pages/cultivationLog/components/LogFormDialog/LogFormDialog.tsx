@@ -13,6 +13,7 @@ import {
 import { useLogCatalogs } from '../../hooks/useLogCatalogs';
 import type { LogGarden } from '../../hooks/useLogGarden';
 import { useLogForm } from '../../hooks/useLogForm';
+import { resolveCropSetPlants } from '../../utils/cropSetGroups';
 import { logTypeText } from '../../utils/cultivationLogTexts';
 import { asksForSpecies } from '../../utils/logForm';
 import { logFormErrorTexts } from '../../utils/logFormTexts';
@@ -43,15 +44,32 @@ export default function LogFormDialog({
     (slug: string) => anomaliesBySlug.get(slug)?.category,
     [anomaliesBySlug]
   );
+  const resolvePlants = useCallback(
+    (cropKey: string, bedId: string, date: string) =>
+      resolveCropSetPlants(
+        garden.activeGroups,
+        garden.retiredGroups,
+        cropKey,
+        bedId,
+        date
+      ),
+    [garden.activeGroups, garden.retiredGroups]
+  );
+  const isSubmitBlocked = (scope: string) =>
+    scope === 'crops' &&
+    (garden.isHistoryLoading || Boolean(garden.historyError));
+
   const form = useLogForm({
     today,
     cropsById: garden.cropsById,
     categoryOf,
+    resolveCropSetPlants: resolvePlants,
     onBeforeSave,
     onSaved
   });
   const { values, isSaving, change } = form;
   const errors = logFormErrorTexts(form.errors, today);
+  const isSubmitDisabled = isSubmitBlocked(values.scope);
 
   return (
     <FormDialog
@@ -59,6 +77,7 @@ export default function LogFormDialog({
       submitText={t('cultivationLog.form.save')}
       cancelText={t('cultivationLog.form.cancel')}
       isSaving={isSaving}
+      isSubmitDisabled={isSubmitDisabled}
       errorFocusRequest={form.focusRequest}
       onSubmit={() => void form.submit()}
       onClose={onClose}
@@ -80,9 +99,10 @@ export default function LogFormDialog({
           label: logTypeText(type)
         }))}
         error={errors.type}
-        onChange={(type) =>
-          change({ type: isRecordableLogType(type) ? type : '' })
-        }
+        onChange={(type) => {
+          const nextType = isRecordableLogType(type) ? type : '';
+          change({ type: nextType });
+        }}
       />
       <TextField
         density="compact"
@@ -91,7 +111,20 @@ export default function LogFormDialog({
         max={today}
         value={values.date}
         error={errors.date}
-        onChange={(date) => change({ date })}
+        onChange={(date) => {
+          if (values.scope === 'crops' && values.cropKey) {
+            const plantInstanceIds = resolveCropSetPlants(
+              garden.activeGroups,
+              garden.retiredGroups,
+              values.cropKey,
+              values.bedId,
+              date
+            );
+            change({ date, plantInstanceIds });
+          } else {
+            change({ date });
+          }
+        }}
       />
       {asksForSpecies(values) && (
         <LogSpeciesField

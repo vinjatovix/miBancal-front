@@ -97,6 +97,23 @@ export function buildBedHarvestEntry(
   };
 }
 
+export function buildCropSetHarvestEntry(
+  overrides: Partial<EntryOf<typeof LOG_TYPES.harvest>> = {}
+): EntryOf<typeof LOG_TYPES.harvest> {
+  return {
+    ...RECORDED,
+    scope: 'crops',
+    plantInstanceIds: [LOG_CROP_ID, LOG_RETIRED_CROP_ID],
+    cropsSnapshot: [
+      { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+      { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_TOMATO_ID }
+    ],
+    type: 'harvest',
+    details: { yieldGrams: 1600 },
+    ...overrides
+  };
+}
+
 export function buildTreatmentEntry(
   overrides: Partial<EntryOf<typeof LOG_TYPES.treatment>> = {}
 ): EntryOf<typeof LOG_TYPES.treatment> {

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/cultivationLog';
 import LogEntryCard from '../../../../src/pages/cultivationLog/components/LogEntryCard/LogEntryCard';
@@ -7,6 +8,7 @@ import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/lo
 import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   buildBedHarvestEntry,
+  buildCropSetHarvestEntry,
   buildFertilizationEntry,
   buildHarvestEntry,
   buildPruningEntry,
@@ -15,9 +17,12 @@ import {
   buildTreatmentEntry,
   buildWateringEntry,
   LOG_ABSENT_BED_ID,
+  LOG_BEAN_ID,
+  LOG_CROP_ID,
   LOG_DELETED_BED_ID,
   LOG_OTHER_BED_ID,
   LOG_RETIRED_CROP_ID,
+  LOG_TOMATO_ID,
   logEntryId
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
@@ -262,5 +267,71 @@ describe('LogEntryCard', () => {
     ).toBeInTheDocument();
     expect(within(card).queryByRole('link')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders card header with subject {species} · {count} plantas for crop sets', () => {
+    const entry = buildCropSetHarvestEntry();
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, Tomate · 2 plantas, Bancal norte'
+    );
+    expect(within(card).getByText('Tomate · 2 plantas')).toBeInTheDocument();
+  });
+
+  it('renders card header naming all species when a crop set contains multiple species', () => {
+    const entry = buildCropSetHarvestEntry({
+      cropsSnapshot: [
+        { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+        { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID }
+      ]
+    });
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, Tomate y Judía · 2 plantas, Bancal norte'
+    );
+    expect(
+      within(card).getByText('Tomate y Judía · 2 plantas')
+    ).toBeInTheDocument();
+  });
+
+  it('renders card header with species count when a crop set contains more than two species', () => {
+    const entry = buildCropSetHarvestEntry({
+      plantInstanceIds: [LOG_CROP_ID, LOG_RETIRED_CROP_ID, 'crop-lettuce-1'],
+      cropsSnapshot: [
+        { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+        { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID },
+        { plantInstanceId: 'crop-lettuce-1', plantId: 'plant-lettuce' }
+      ]
+    });
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, 3 especies · 3 plantas, Bancal norte'
+    );
+    expect(
+      within(card).getByText('3 especies · 3 plantas')
+    ).toBeInTheDocument();
+  });
+
+  it('allows deleting crop set entry when user has permission', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    const entry = buildCropSetHarvestEntry();
+    const view = buildLogEntryView(entry);
+
+    renderWithProviders(
+      <LogEntryCard view={view} today={TODAY} onDelete={onDelete} />
+    );
+    await user.click(screen.getByRole('button', { name: /Borrar/ }));
+
+    expect(onDelete).toHaveBeenCalledWith(view);
   });
 });

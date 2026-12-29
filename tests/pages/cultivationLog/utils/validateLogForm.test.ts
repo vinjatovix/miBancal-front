@@ -13,8 +13,24 @@ const base: LogFormValues = {
   type: 'watering'
 };
 
-function errorsOf(patch: Partial<LogFormValues>, lastKnownDay?: string) {
-  return validateLogForm({ ...base, ...patch }, { today: TODAY, lastKnownDay });
+function errorsOf(
+  patch: Partial<LogFormValues>,
+  lastKnownDay?: string,
+  cropsById?: ReadonlyMap<
+    string,
+    {
+      readonly id: string;
+      readonly bedId: string;
+      readonly plantId: string;
+      readonly sownAt: string;
+      readonly lastKnownDay?: string;
+    }
+  >
+) {
+  return validateLogForm(
+    { ...base, ...patch },
+    { today: TODAY, lastKnownDay, cropsById }
+  );
 }
 
 describe('validateLogForm', () => {
@@ -107,5 +123,153 @@ describe('validateLogForm', () => {
     expect(
       errorsOf({ liters: 'abc', grams: '0', productName: 'a'.repeat(121) })
     ).toEqual({ liters: 'invalidQuantity' });
+  });
+
+  it('requires a crop key for a crop set', () => {
+    expect(
+      errorsOf({ scope: 'crops', cropKey: '', plantInstanceIds: ['crop-1'] })
+    ).toEqual({ cropKey: 'required' });
+  });
+
+  it('rejects an empty crop set', () => {
+    expect(
+      errorsOf({ scope: 'crops', cropKey: 'crop-1', plantInstanceIds: [] })
+    ).toEqual({ plantInstanceIds: 'emptyCropSet' });
+  });
+
+  it('rejects a crop set with more than 1000 plants', () => {
+    const plantInstanceIds = Array.from(
+      { length: 1001 },
+      (_, i) => `crop-${i}`
+    );
+    expect(
+      errorsOf({ scope: 'crops', cropKey: 'crop-1', plantInstanceIds })
+    ).toEqual({ plantInstanceIds: 'cropSetTooLarge' });
+  });
+
+  it.each([
+    ['sown after date', '2026-02-01', 'crop-1'],
+    ['retired before date', '2026-07-11', 'crop-2'],
+    ['in a different bed', '2026-05-01', 'crop-other-bed']
+  ])('rejects a crop set with a plant %s', (_case, date, cropId) => {
+    const crops = new Map([
+      [
+        'crop-1',
+        { id: 'crop-1', bedId: 'bed', plantId: 'p1', sownAt: '2026-03-01' }
+      ],
+      [
+        'crop-2',
+        {
+          id: 'crop-2',
+          bedId: 'bed',
+          plantId: 'p1',
+          sownAt: '2026-03-01',
+          lastKnownDay: '2026-07-10'
+        }
+      ],
+      [
+        'crop-other-bed',
+        {
+          id: 'crop-other-bed',
+          bedId: 'other',
+          plantId: 'p1',
+          sownAt: '2026-03-01'
+        }
+      ]
+    ]);
+
+    expect(
+      errorsOf(
+        {
+          scope: 'crops',
+          cropKey: 'crop-key',
+          plantInstanceIds: [cropId],
+          date
+        },
+        undefined,
+        crops
+      )
+    ).toEqual({ plantInstanceIds: 'cropInactiveOnDate' });
+  });
+
+  it('rejects a harvest on a crop set with mixed species', () => {
+    const crops = new Map([
+      [
+        'crop-1',
+        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+      ],
+      [
+        'crop-2',
+        { id: 'crop-2', bedId: 'bed', plantId: 'pepper', sownAt: '2026-03-01' }
+      ]
+    ]);
+
+    expect(
+      errorsOf(
+        {
+          scope: 'crops',
+          cropKey: 'crop-key',
+          type: 'harvest',
+          plantInstanceIds: ['crop-1', 'crop-2'],
+          date: '2026-05-01'
+        },
+        undefined,
+        crops
+      )
+    ).toEqual({ plantInstanceIds: 'harvestSpeciesMismatch' });
+  });
+
+  it('accepts a harvest on a crop set with identical species', () => {
+    const crops = new Map([
+      [
+        'crop-1',
+        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+      ],
+      [
+        'crop-2',
+        { id: 'crop-2', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+      ]
+    ]);
+
+    expect(
+      errorsOf(
+        {
+          scope: 'crops',
+          cropKey: 'crop-key',
+          type: 'harvest',
+          plantInstanceIds: ['crop-1', 'crop-2'],
+          date: '2026-05-01'
+        },
+        undefined,
+        crops
+      )
+    ).toEqual({});
+  });
+
+  it('accepts non-harvest labors on a crop set with multiple plants', () => {
+    const crops = new Map([
+      [
+        'crop-1',
+        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+      ],
+      [
+        'crop-2',
+        { id: 'crop-2', bedId: 'bed', plantId: 'pepper', sownAt: '2026-03-01' }
+      ]
+    ]);
+
+    expect(
+      errorsOf(
+        {
+          scope: 'crops',
+          cropKey: 'crop-key',
+          type: 'watering',
+          plantInstanceIds: ['crop-1', 'crop-2'],
+          date: '2026-05-01'
+        },
+        undefined,
+        crops
+      )
+    ).toEqual({});
   });
 });
