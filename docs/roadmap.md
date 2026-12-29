@@ -47,16 +47,24 @@ de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 Sale de usar la app en un huerto real. Va por delante de lo que ofrece el back y la app no usa. Cada
 paso espera a su iteración de `agro-back`, salvo el primero.
 
-| Orden | Qué                                                         | Dónde está planificado                          | Espera a `agro-back` |
-| ----- | ----------------------------------------------------------- | ----------------------------------------------- | -------------------- |
-| 1     | La agenda se refresca al anotar una labor                   | «Fallos conocidos sin arreglar»                 | Nada                 |
-| 2     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop`   |
-| 3     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | 72d, 80b y 80c       |
-| 4     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | 72e                  |
-| 5     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | 74b y 52b            |
-| 6     | Germinación                                                 | Vida de cada cultivo, iteración 2               | 52c                  |
-| 7     | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | 80d                  |
-| 8     | Elaborados                                                  | Elaborados                                      | 95 y 96              |
+| Orden | Qué                                                         | Dónde está planificado                          | Espera a                    |
+| ----- | ----------------------------------------------------------- | ----------------------------------------------- | --------------------------- |
+| 1     | La agenda se refresca al anotar una labor                   | «Fallos conocidos sin arreglar»                 | Nada                        |
+| 2     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
+| 3     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 72d, 80b y 80c        |
+| 4     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
+| 5     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 4                        |
+| 6     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
+| 7     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
+| 8     | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
+| 9     | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
+| 10    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
+
+Si un paso espera al back, se adelanta el siguiente que no espere a nada.
+
+**Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
+vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
+acuerdo de datos con Grafana Labs, que exige su plan de pago.
 
 ### Ideas sin fecha (2026-12-28)
 
@@ -1727,7 +1735,7 @@ recalcular el riesgo en el cliente.
 - 1, 5 y 6 son independientes. Conviene cerrar la 1 pronto: los cultivos muertos salen de la
   perspectiva, «Mis cultivos» solo es fiable si el estado de cada cultivo está al día y
   `POST /reminders` rechaza con 409 un cultivo cosechado o muerto.
-- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (se recomienda tras la 7)
+- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (va antes que la 7)
   · 9 → 4.
 
 ---
@@ -2058,7 +2066,7 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 7: Del aviso a la acción: planificar tratamiento
 
-- **Estado (2026-12-02)**: pendiente.
+- **Estado (2026-12-28)**: pendiente y desbloqueada. Va justo después de la 8.
 - **Valor entregado**: desde una plaga o enfermedad que amenaza sus cultivos, el usuario planifica
   el tratamiento en un paso, con las notas sacadas de los remedios, y ve si ya tiene uno
   planificado (suyo o creado por la app).
@@ -2073,6 +2081,9 @@ recalcular el riesgo en el cliente.
     de las entradas que afectan a sus cultivos (máximo 200 por petición). Se cruza por anomalía y
     por bancal o cultivo, incluye los recordatorios del sistema y muestra la fecha con un enlace a
     la agenda.
+  - «Ya tratado»: la entrada dice también el día del último tratamiento anotado contra esa anomalía en ese
+    bancal o cultivo, para no repetirlo. En clarify se decide si se lee del cuaderno o de los
+    recordatorios completados, y cuántos días se muestra. No dice que el cultivo esté protegido.
   - Al crear o editar un recordatorio se invalidan las consultas de recordatorios para que la
     marca se actualice. No se vuelve a pedir la perspectiva.
   - Errores explicados: anomalía retirada (400), cultivo cosechado o muerto (409), bancal o
@@ -2121,7 +2132,7 @@ recalcular el riesgo en el cliente.
     petición al recuperar el foco y con concurrencia limitada.
   - Un error o la falta de conexión no muestra ningún aviso de error: simplemente no hay insignia.
   - Texto accesible (la insignia no es solo un número ni un color). CI en verde.
-- **Dependencias**: 4 (se recomienda tras la 7).
+- **Dependencias**: 4. Desde el 2026-12-28 va antes que la 7, porque lo primero es que el aviso llegue.
 - **Riesgos y decisión previa**:
   - No hay endpoint agregado: hay que pedir el panorama de cada ubicación del usuario, la lista
     de ubicaciones está paginada y la primera lectura de cada zona es lenta. Con muchas
@@ -2613,6 +2624,108 @@ solo existe en local.
 - **Aceptar las entregas**: anotaciones de tipo `handover`, motivo de fin `handed_over` y campo `arrival`.
   Solo la persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
 - **Pantallas para entregar bancales y plantas**: aparcadas. Compartir se puede anunciar sin ellas.
+
+---
+
+# Roadmap del objetivo: Portada y visitantes
+
+> **Estado a 2026-12-28**: pendiente. Requisitos hablados con el propietario ese día. Las cuentas son
+> secundarias por ahora, y no se buscan usuarios hasta refinar la app.
+
+| It. | Título                    | Estado    | Cuándo                               |
+| --- | ------------------------- | --------- | ------------------------------------ |
+| 1   | Portada con sesión        | Pendiente | Después de los avisos en la app.     |
+| 2   | Vídeos tutoriales         | Pendiente | Después de mejorar la interfaz.      |
+| 3   | Portada pública           | Pendiente | Después de los vídeos y de lo legal. |
+| 4   | Páginas que se encuentran | Pendiente | Después de la 3.                     |
+
+## Objetivo final
+
+Quien ya cultiva ve al entrar qué pide hoy su huerto. Quien llega de fuera entiende en segundos qué hace
+MiBancal, empezando por su mejor función: avisar de plagas y enfermedades a tiempo de prevenirlas.
+
+**Situación de partida**: la portada es casi un aviso legal, igual con sesión que sin ella. En Search
+Console, el 2026-12-28, había 989 páginas indexadas y 411 sin indexar, con 610 impresiones, 2 clics y una
+posición media de 33,5 en los primeros días. Google lee las fichas aunque se pinten con JavaScript.
+
+**Mapa de dependencias**: 1 → Avisos de plagas 8 · 3 → 2 · 4 → 3.
+
+**Cambio pequeño que puede ir ya**: el título de la portada solo dice «MiBancal», y Google la muestra al
+buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y plagas».
+
+---
+
+## Iteración 1: Portada con sesión
+
+- **Estado (2026-12-28)**: pendiente.
+- **Valor entregado**: al abrir la app se ve qué pide hoy el huerto.
+- **Definition of Done**:
+  - Muestra, en este orden, los avisos de plagas y enfermedades, los recordatorios de hoy y los atrasados,
+    y el acceso directo a los bancales.
+  - Desde ella se completa un recordatorio y se planifica un tratamiento sin buscar la pantalla.
+  - Sin avisos ni tareas, lo dice y no deja un hueco. Sin bancales, invita a crear el primero.
+  - Si una parte falla, las demás se ven.
+  - CI en verde.
+- **Dependencias**: iteraciones 7 y 8 de «Avisos de plagas».
+- **Prompt para /speckit.specify**:
+  ```
+  La portada es igual con sesión que sin ella y no dice nada del huerto. Resultado esperado: con sesión, la portada muestra los avisos de plagas y enfermedades, las tareas de hoy y atrasadas y el acceso a los bancales, y permite actuar desde ahí.
+  ```
+
+## Iteración 2: Vídeos tutoriales
+
+- **Estado (2026-12-28)**: pendiente. Los graba el propietario cuando la interfaz esté mejorada, porque cada
+  cambio de pantalla los deja viejos.
+- **Valor entregado**: se aprende a usar la app viendo cómo se hace.
+- **Definition of Done**:
+  - Vídeos cortos, uno por tarea: crear un bancal, sembrar una bandeja, entender un aviso y planificar el
+    tratamiento.
+  - Uno de menos de un minuto para la portada, del aviso de plaga al tratamiento.
+  - Cada uno se abre también desde la ayuda de su pantalla, tiene subtítulos y no carga nada del proveedor
+    hasta que se pulsa.
+  - CI en verde.
+- **Dependencias**: la mejora de la interfaz.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no explica cómo se usa. Resultado esperado: vídeos cortos por tarea, con subtítulos, en la ayuda de cada pantalla y en la portada, que no cargan nada del proveedor hasta que se pulsan.
+  ```
+
+## Iteración 3: Portada pública
+
+- **Estado (2026-12-28)**: pendiente.
+- **Valor entregado**: quien llega entiende qué hace MiBancal y lo prueba sin cuenta.
+- **Definition of Done**:
+  - Lo primero es la predicción de plagas y enfermedades, con el vídeo y un ejemplo marcado como tal. La
+    real necesita cuenta y ubicación.
+  - Buscador de plantas y acceso al catálogo sin cuenta, y lo que se siembra este mes.
+  - Crear una cuenta se ofrece, pero en segundo plano.
+  - Las notas actuales sobre imágenes, vídeos y descargo pasan al aviso legal.
+  - Mantiene las reglas de «Avisos de plagas»: todo es orientativo y no se promete un diagnóstico.
+  - CI en verde.
+- **Dependencias**: 2, los textos legales y el acuerdo de datos con Grafana Labs.
+- **Prompt para /speckit.specify**:
+  ```
+  La portada parece un aviso legal y no explica qué es MiBancal. Resultado esperado: una portada pública que enseña primero los avisos de plagas y enfermedades, con un vídeo y un ejemplo, y que deja buscar plantas y ver qué se siembra este mes sin cuenta.
+  ```
+
+## Iteración 4: Páginas que se encuentran
+
+- **Estado (2026-12-28)**: pendiente. Antes de especificarla se vuelve a mirar Search Console, también el
+  motivo de las páginas sin indexar.
+- **Valor entregado**: quien busca una duda del huerto encuentra la respuesta en MiBancal.
+- **Definition of Done**:
+  - Páginas públicas de qué sembrar cada mes y de qué plantar junto a cada cultivo, con los datos del
+    catálogo.
+  - Una ficha que no existe responde 404. Hoy responde 200.
+  - Al compartir una ficha se ven su nombre y su imagen. Hoy el servidor envía el texto general.
+  - Datos estructurados donde ayuden, como las migas de pan.
+  - CI en verde.
+- **Dependencias**: 3.
+- **Riesgos**: los meses de siembra son del hemisferio norte, y la página tiene que decirlo.
+- **Prompt para /speckit.specify**:
+  ```
+  Las fichas están en Google, pero salen lejos y no responden a preguntas del huerto. Resultado esperado: páginas de qué sembrar cada mes y qué plantar junto a cada cultivo, un 404 real para las fichas que no existen, y el nombre y la imagen de cada ficha al compartirla.
+  ```
 
 ---
 
