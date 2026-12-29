@@ -1,11 +1,17 @@
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
+import type { I18nKey } from '../../../../i18n/core/types';
+import Button, {
+  type ButtonVariant
+} from '../../../../shared/components/Button/Button';
+import type { IconName } from '../../../../shared/components/Icon/iconPaths';
 import { reminderSubject } from '../../utils/reminderFormTexts';
 import {
   availableReminderActions,
   type ReminderAction,
   type ReminderView
 } from '../../utils/reminderView';
+
+import './reminderActions.css';
 
 export type ReminderActionHandler = (
   action: ReminderAction,
@@ -20,85 +26,92 @@ export interface ReminderCardActionsProps {
   readonly onAction: ReminderActionHandler;
 }
 
+const ACTION_BUTTONS: Readonly<
+  Record<
+    ReminderAction,
+    {
+      readonly variant: ButtonVariant;
+      readonly icon: IconName;
+      readonly textKey: I18nKey;
+      readonly labelKey: I18nKey;
+    }
+  >
+> = {
+  complete: {
+    variant: 'primary',
+    icon: 'check',
+    textKey: 'reminder.actions.complete',
+    labelKey: 'reminder.actions.completeLabel'
+  },
+  dismiss: {
+    variant: 'secondary',
+    icon: 'cancel',
+    textKey: 'reminder.actions.dismiss',
+    labelKey: 'reminder.actions.dismissLabel'
+  },
+  edit: {
+    variant: 'secondary',
+    icon: 'edit_note',
+    textKey: 'reminder.actions.edit',
+    labelKey: 'reminder.actions.editLabel'
+  },
+  reopen: {
+    variant: 'secondary',
+    icon: 'restart_alt',
+    textKey: 'reminder.actions.reopen',
+    labelKey: 'reminder.actions.reopenLabel'
+  },
+  delete: {
+    variant: 'secondary',
+    icon: 'delete',
+    textKey: 'reminder.actions.delete',
+    labelKey: 'reminder.actions.deleteLabel'
+  }
+};
+
+const ACTION_ORDER: readonly ReminderAction[] = [
+  'complete',
+  'dismiss',
+  'edit',
+  'reopen',
+  'delete'
+];
+
 export default function ReminderCardActions({
   view,
   today,
   isBusy = false,
   onAction
 }: ReminderCardActionsProps) {
-  const actions = availableReminderActions(view);
+  const available = availableReminderActions(view);
   const subject = reminderSubject(view, today);
   return (
-    <>
-      <fieldset
-        className="reminder-card__actions"
-        aria-label={t('reminder.actions.group', subject)}
-        aria-busy={isBusy || undefined}
-      >
-        {actions.includes('complete') && (
-          <Button
-            variant="primary"
-            size="sm"
-            icon="check"
-            disabled={isBusy}
-            aria-label={t('reminder.actions.completeLabel', subject)}
-            onClick={(event) => onAction('complete', view, event.currentTarget)}
-          >
-            {t('reminder.actions.complete')}
-          </Button>
-        )}
-        {actions.includes('dismiss') && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="cancel"
-            disabled={isBusy}
-            aria-label={t('reminder.actions.dismissLabel', subject)}
-            onClick={(event) => onAction('dismiss', view, event.currentTarget)}
-          >
-            {t('reminder.actions.dismiss')}
-          </Button>
-        )}
-        {actions.includes('edit') && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="edit_note"
-            disabled={isBusy}
-            aria-label={t('reminder.actions.editLabel', subject)}
-            onClick={(event) => onAction('edit', view, event.currentTarget)}
-          >
-            {t('reminder.actions.edit')}
-          </Button>
-        )}
-        {actions.includes('reopen') && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="restart_alt"
-            disabled={isBusy}
-            aria-label={t('reminder.actions.reopenLabel', subject)}
-            onClick={(event) => onAction('reopen', view, event.currentTarget)}
-          >
-            {t('reminder.actions.reopen')}
-          </Button>
-        )}
-        {actions.includes('delete') && (
-          <Button
-            variant="danger"
-            size="sm"
-            icon="delete"
-            disabled={isBusy}
-            aria-label={t('reminder.actions.deleteLabel', subject)}
-            onClick={(event) => onAction('delete', view, event.currentTarget)}
-          >
-            {t('reminder.actions.delete')}
-          </Button>
-        )}
-      </fieldset>
-      {actions.includes('reopen') && (
-        <p className="reminder-card__hint">{t('reminder.card.reopenHint')}</p>
+    <fieldset
+      className="reminder-actions"
+      aria-label={t('reminder.actions.group', subject)}
+      aria-busy={isBusy || undefined}
+    >
+      {ACTION_ORDER.filter((action) => available.includes(action)).map(
+        (action) => {
+          const { variant, icon, textKey, labelKey } = ACTION_BUTTONS[action];
+          return (
+            <Button
+              key={action}
+              variant={variant}
+              size="sm"
+              icon={icon}
+              disabled={isBusy}
+              title={
+                action === 'reopen' ? t('reminder.card.reopenHint') : undefined
+              }
+              aria-label={t(labelKey, subject)}
+              onClick={(event) => onAction(action, view, event.currentTarget)}
+            >
+              {t(textKey)}
+            </Button>
+          );
+        }
       )}
-    </>
+    </fieldset>
   );
 }

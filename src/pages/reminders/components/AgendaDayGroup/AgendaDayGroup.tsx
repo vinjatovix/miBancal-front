@@ -1,9 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
+import JournalDayGroup from '../../../journal/components/JournalDayGroup/JournalDayGroup';
 import type { AgendaGroup, AgendaItem } from '../../utils/agendaGroups';
 import { agendaGroupTitle } from '../../utils/reminderTexts';
-
-import './agendaDayGroup.css';
 
 export interface AgendaDayGroupProps {
   readonly group: AgendaGroup;
@@ -16,22 +15,13 @@ export default function AgendaDayGroup({
   today,
   renderItem
 }: AgendaDayGroupProps) {
-  const headingId = useId();
   return (
-    <section className="agenda-day">
-      <h3
-        id={headingId}
-        className={`agenda-day__title agenda-day__title--${group.kind}`}
-      >
-        {agendaGroupTitle(group, today)}
-      </h3>
-      <ul className="agenda-day__list" aria-labelledby={headingId}>
-        {group.items.map((item) => (
-          <li key={item.view.id} className="agenda-day__item">
-            {renderItem(item)}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <JournalDayGroup
+      title={agendaGroupTitle(group, today)}
+      isOverdue={group.kind === 'overdue'}
+      items={group.items}
+      keyOf={(item) => item.view.id}
+      renderItem={renderItem}
+    />
   );
 }

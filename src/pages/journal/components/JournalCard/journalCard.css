@@ -1,0 +1,113 @@
+.journal-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  padding: var(--space-md);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1);
+  overflow-wrap: anywhere;
+}
+
+.journal-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.journal-card p {
+  margin: 0;
+}
+
+.journal-card > * {
+  grid-column: 2;
+}
+
+.journal-card a {
+  color: var(--color-fg-link);
+  text-decoration: underline;
+}
+
+.journal-card a:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.journal-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.journal-card__icon {
+  display: inline-flex;
+  grid-row: 1;
+  grid-column: 1;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1rem;
+  background-color: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.journal-card__heading {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.journal-card__title {
+  margin: 0;
+  font: var(--type-label-lg);
+  font-size: 1rem;
+}
+
+.journal-card__place {
+  color: var(--color-fg-muted);
+}
+
+.journal-card__aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  overflow-wrap: normal;
+}
+
+.journal-card__aside:empty {
+  display: none;
+}
+
+.journal-card__notes {
+  padding: var(--space-sm);
+  white-space: pre-wrap;
+  background-color: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.journal-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.journal-card__meta {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.journal-card__meta:empty,
+.journal-card__footer:not(:has(p, button)) {
+  display: none;
+}

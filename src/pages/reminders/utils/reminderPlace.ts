@@ -1,19 +1,20 @@
-import { t } from '../../../../i18n/core/t';
-import Icon from '../../../../shared/components/Icon/Icon';
-import type {
-  BedOption,
-  CropOption
-} from '../../../../shared/utils/gardenLookup';
-import { bedInLocation } from '../../../../shared/utils/gardenSharing';
-import { reminderCropsText } from '../../utils/reminderTexts';
-import type { ReminderView } from '../../utils/reminderView';
+import { t } from '../../../i18n/core/t';
+import type { BedOption, CropOption } from '../../../shared/utils/gardenLookup';
+import { bedInLocation } from '../../../shared/utils/gardenSharing';
+import { reminderCropsText } from './reminderTexts';
+import type { ReminderView } from './reminderView';
 
-export interface ReminderPlaceProps {
+export interface ReminderPlace {
   readonly view: ReminderView;
   readonly bed?: BedOption;
   readonly crops?: readonly CropOption[];
   readonly areSharedNamesLoading?: boolean;
   readonly today: string;
+}
+
+export interface ReminderPlaceTexts {
+  readonly bed: string;
+  readonly crops?: string;
 }
 
 const NO_CROPS: readonly CropOption[] = [];
@@ -44,27 +45,18 @@ function cropsText(
     : reminderCropsText(view, crops, today);
 }
 
-export default function ReminderPlace({
+export function reminderPlaceTexts({
   view,
   bed,
   crops = NO_CROPS,
   areSharedNamesLoading = false,
   today
-}: ReminderPlaceProps) {
+}: ReminderPlace): ReminderPlaceTexts {
   const isLoading = areSharedNamesLoading && view.sharingBadge !== undefined;
-
-  return (
-    <div className="reminder-card__place">
-      <p className="reminder-card__line">
-        <Icon name="yard" decorative className="reminder-card__line-icon" />
-        <span>{bedText(view, bed, isLoading)}</span>
-      </p>
-      {view.scope === 'crops' && (
-        <p className="reminder-card__line">
-          <Icon name="eco" decorative className="reminder-card__line-icon" />
-          <span>{cropsText(view, crops, today, isLoading)}</span>
-        </p>
-      )}
-    </div>
-  );
+  return {
+    bed: bedText(view, bed, isLoading),
+    ...(view.scope === 'crops'
+      ? { crops: cropsText(view, crops, today, isLoading) }
+      : {})
+  };
 }

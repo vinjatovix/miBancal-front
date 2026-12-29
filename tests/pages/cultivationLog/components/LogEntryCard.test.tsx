@@ -142,7 +142,7 @@ describe('LogEntryCard', () => {
     const card = renderCard(buildLogEntryView(DELETED_BED_WATERING));
 
     expect(bedLineOf(card)).toBe('Bancal norte · Huerto de casa borrado');
-    expect(within(card).getByText('borrado')).toHaveClass('log-entry__badge');
+    expect(within(card).getByText('borrado')).toHaveClass('badge');
     expect(card).toHaveAccessibleName('Riego, Bancal norte · Huerto de casa');
   });
 
@@ -165,7 +165,7 @@ describe('LogEntryCard', () => {
         bedName: 'Bancal sur',
         details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_OTHER_BED_ID }
       }),
-      ['Bancal sur', 'Semillero borrado', 'Bancal sur']
+      ['Semillero borrado', 'Bancal sur']
     ],
     [
       'only the destination',
@@ -175,11 +175,7 @@ describe('LogEntryCard', () => {
         bedId: LOG_DELETED_BED_ID,
         details: { fromBedId: LOG_OTHER_BED_ID, toBedId: LOG_DELETED_BED_ID }
       }),
-      [
-        'Bancal norte · Huerto de casa borrado',
-        'Bancal sur',
-        'Bancal norte · Huerto de casa borrado'
-      ]
+      ['Bancal sur', 'Bancal norte · Huerto de casa borrado']
     ],
     [
       'both beds',
@@ -188,16 +184,12 @@ describe('LogEntryCard', () => {
         bedId: LOG_ABSENT_BED_ID,
         details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_ABSENT_BED_ID }
       }),
-      [
-        'Bancal norte · Huerto de casa borrado',
-        'Semillero borrado',
-        'Bancal norte · Huerto de casa borrado'
-      ]
+      ['Semillero borrado', 'Bancal norte · Huerto de casa borrado']
     ]
   ])('marks %s of a transplant as deleted', (_label, entry, places) => {
     const card = renderCard(buildLogEntryView(entry));
 
-    expect([bedLineOf(card), ...detailsOf(card)]).toEqual(places);
+    expect(detailsOf(card)).toEqual(places);
   });
 
   it('names an absent bed without the mark when the beds failed', () => {

@@ -1,0 +1,19 @@
+.log-entry-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+}
+
+.log-entry-details__row {
+  min-width: 0;
+}
+
+.log-entry-details dt {
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.log-entry-details dd {
+  margin: 0;
+}

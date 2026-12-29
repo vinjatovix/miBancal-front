@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom';
 
 import { t } from '../../../../i18n/core/t';
+import Badge from '../../../../shared/components/Badge/Badge';
 import Button from '../../../../shared/components/Button/Button';
-import Icon from '../../../../shared/components/Icon/Icon';
-import type { IconName } from '../../../../shared/components/Icon/iconPaths';
-import {
-  LOG_TYPES,
-  type LogType
-} from '../../../../types/CultivationLog/cultivationLogValues';
+import JournalCard from '../../../journal/components/JournalCard/JournalCard';
+import { CardNotes } from '../../../journal/components/JournalCard/JournalCardParts';
+import { TASK_ICONS } from '../../../journal/utils/taskIcons';
 import {
   cropText,
   DELETE_BUTTON_KEYS,
@@ -16,34 +14,19 @@ import {
   logTypeText
 } from '../../utils/cultivationLogTexts';
 import type { LogDetailRow } from '../../utils/logDetailRows';
-import {
-  UNKNOWN_LOG_VALUE,
-  type Known,
-  type LogEntryView
-} from '../../utils/logEntryView';
+import { UNKNOWN_LOG_VALUE, type LogEntryView } from '../../utils/logEntryView';
 import { logEntryCardId } from '../../utils/logFocus';
 import { NAME_STATUSES } from '../../utils/logGarden';
 import { isDeletedBed } from '../../utils/logNames';
 import { bedNameText, speciesText } from '../../utils/logNameTexts';
 
-import './logEntryCard.css';
+import './logEntryDetails.css';
 
 export interface LogEntryCardProps {
   readonly view: LogEntryView;
   readonly today: string;
   readonly onDelete?: (view: LogEntryView) => void;
 }
-
-const TYPE_ICONS: Record<Known<LogType>, IconName> = {
-  [LOG_TYPES.watering]: 'water_drop',
-  [LOG_TYPES.fertilization]: 'eco',
-  [LOG_TYPES.pruning]: 'content_cut',
-  [LOG_TYPES.harvest]: 'sheaf_of_rice',
-  [LOG_TYPES.treatment]: 'local_pharmacy',
-  [LOG_TYPES.transplant]: 'sync_alt',
-  [LOG_TYPES.recovery]: 'check_circle',
-  [UNKNOWN_LOG_VALUE]: 'info'
-};
 
 function subjectText(view: LogEntryView, today: string): string | undefined {
   if (view.scope === UNKNOWN_LOG_VALUE)
@@ -52,23 +35,28 @@ function subjectText(view: LogEntryView, today: string): string | undefined {
   return view.species ? speciesText(view.species) : undefined;
 }
 
-function DetailValue({ row }: { readonly row: LogDetailRow }) {
-  if (!row.href) return <>{row.value}</>;
-  return (
-    <Link to={row.href} className="log-entry__link">
-      {row.value}
-    </Link>
-  );
-}
-
 function DeletedBedBadge() {
   return (
     <>
       {' '}
-      <span className="log-entry__badge">
-        {t('cultivationLog.entry.bedDeleted')}
-      </span>
+      <Badge size="sm">{t('cultivationLog.entry.bedDeleted')}</Badge>
     </>
+  );
+}
+
+function DetailRows({ rows }: { readonly rows: readonly LogDetailRow[] }) {
+  return (
+    <dl className="log-entry-details">
+      {rows.map(({ labelKey, value, href, isBedDeleted }) => (
+        <div key={labelKey} className="log-entry-details__row">
+          <dt>{t(labelKey)}</dt>
+          <dd>
+            {href ? <Link to={href}>{value}</Link> : value}
+            {isBedDeleted && <DeletedBedBadge />}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -77,77 +65,53 @@ export default function LogEntryCard({
   today,
   onDelete
 }: LogEntryCardProps) {
-  const subject = subjectText(view, today);
   const isRetired =
     view.crop?.status === NAME_STATUSES.found && view.crop.value.isRetired;
+  const namesPlaces = view.type === 'transplant' && view.details.length > 0;
   return (
-    <article
+    <JournalCard
       id={logEntryCardId(view.id)}
-      className="log-entry"
-      aria-label={logEntryName(view)}
-      tabIndex={-1}
-    >
-      <header className="log-entry__header">
-        <h4 className="log-entry__title">
-          <Icon name={TYPE_ICONS[view.type]} decorative />
-          {logTypeText(view.type)}
-        </h4>
-        <div className="log-entry__badges">
-          {view.sharingBadge && (
-            <span className="log-entry__badge">{view.sharingBadge}</span>
-          )}
+      label={logEntryName(view)}
+      icon={TASK_ICONS[view.type]}
+      title={logTypeText(view.type)}
+      subject={subjectText(view, today)}
+      aside={
+        <>
           {isRetired && (
-            <span className="log-entry__badge">
-              {t('cultivationLog.entry.retired')}
-            </span>
+            <Badge size="sm">{t('cultivationLog.entry.retired')}</Badge>
           )}
-        </div>
-      </header>
-      <div className="log-entry__place">
-        {subject && <p className="log-entry__subject">{subject}</p>}
-        <p className="log-entry__bed">
-          <Icon name="yard" decorative className="log-entry__icon" />
-          <span className="log-entry__bed-name">
+          {onDelete && view.canDelete !== false && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="delete"
+              aria-label={logEntrySentence(view, today, DELETE_BUTTON_KEYS)}
+              onClick={() => onDelete(view)}
+            >
+              {t('cultivationLog.entry.delete')}
+            </Button>
+          )}
+        </>
+      }
+      place={
+        !namesPlaces && (
+          <p>
             {bedNameText(view.bed)}
             {isDeletedBed(view.bed) && <DeletedBedBadge />}
-          </span>
-        </p>
-        {view.recordedBy && (
-          <p className="log-entry__author">
-            <Icon name="person" decorative className="log-entry__icon" />
-            <span>
-              {t('cultivationLog.entry.author', { name: view.recordedBy })}
-            </span>
           </p>
-        )}
-      </div>
-      {view.details.length > 0 && (
-        <dl className="log-entry__details">
-          {view.details.map((row) => (
-            <div key={row.labelKey} className="log-entry__detail">
-              <dt>{t(row.labelKey)}</dt>
-              <dd>
-                <DetailValue row={row} />
-                {row.isBedDeleted && <DeletedBedBadge />}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {view.notes && <p className="log-entry__notes">{view.notes}</p>}
-      {onDelete && view.canDelete !== false && (
-        <div className="log-entry__actions">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="delete"
-            aria-label={logEntrySentence(view, today, DELETE_BUTTON_KEYS)}
-            onClick={() => onDelete(view)}
-          >
-            {t('cultivationLog.entry.delete')}
-          </Button>
-        </div>
-      )}
-    </article>
+        )
+      }
+      meta={
+        <>
+          {view.sharingBadge && <p>{view.sharingBadge}</p>}
+          {view.recordedBy && (
+            <p>{t('cultivationLog.entry.author', { name: view.recordedBy })}</p>
+          )}
+        </>
+      }
+    >
+      {view.details.length > 0 && <DetailRows rows={view.details} />}
+      <CardNotes text={view.notes} />
+    </JournalCard>
   );
 }

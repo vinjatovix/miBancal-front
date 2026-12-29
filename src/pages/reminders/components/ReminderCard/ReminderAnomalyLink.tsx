@@ -15,15 +15,11 @@ export default function ReminderAnomalyLink({
 }: ReminderAnomalyLinkProps) {
   if (!anomaly) {
     return (
-      <span className="reminder-card__anomaly-retired">
+      <>
         {slug} {t('reminder.system.notInCatalog')}
-      </span>
+      </>
     );
   }
 
-  return (
-    <Link to={anomalyPath(slug)} className="reminder-card__link">
-      {anomaly.name || slug}
-    </Link>
-  );
+  return <Link to={anomalyPath(slug)}>{anomaly.name || slug}</Link>;
 }
