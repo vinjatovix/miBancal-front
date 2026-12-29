@@ -2416,6 +2416,27 @@ el análisis de suelo (iteración 73 de `agro-back`).
   Solo el riego programa el siguiente recordatorio. Resultado esperado: cualquier recordatorio se puede repetir cada cierto tiempo, con una propuesta de la app según la ficha de la planta en riego y poda, que se puede cambiar.
   ```
 
+## Iteración 7 (propuesta): Atajos de teclado en el Diario
+
+- **Estado (2026-12-29)**: pendiente, sin fecha. La pidió el propietario al probar el Diario con teclado.
+- **Valor entregado**: anotar una labor o crear un recordatorio sin buscar el botón. Hoy se puede hacer
+  todo con `Tab` y las flechas, pero ninguna tecla lleva directa a una acción ni se ve en pantalla.
+- **Definition of Done**:
+  - `1` y `2` llevan al Cuaderno y a la Agenda: cambian de pestaña, o ponen el foco en su columna cuando
+    se ven las dos.
+  - `L` abre «Anotar labor» y `C` abre «Nuevo recordatorio», la misma tecla que en el plano.
+  - Con ratón, cada botón y cada pestaña muestran su tecla, como en el plano. En táctil no se muestran.
+  - No hacen nada mientras se escribe, con un selector enfocado ni con un diálogo abierto.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - Una letra suelta puede chocar con el dictado por voz y con el lector de pantalla (WCAG 2.1.4). La
+    especificación decide si se pueden desactivar, también los del plano.
+- **Prompt para /speckit.specify**:
+  ```
+  El Diario se maneja con teclado, pero sin atajos, y nada en pantalla dice cómo cambiar de pestaña. Resultado esperado: una tecla para ir al Cuaderno, otra para la Agenda, otra para anotar una labor y otra para crear un recordatorio, visibles en sus botones como en el plano, y sin efecto mientras se escribe o hay un diálogo abierto.
+  ```
+
 ---
 
 # Roadmap del objetivo: Vida de cada cultivo
