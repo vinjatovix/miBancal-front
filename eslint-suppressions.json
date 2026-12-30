@@ -224,11 +224,6 @@
       "count": 1
     }
   },
-  "tests/scripts/iconPaths.test.ts": {
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    }
-  },
   "tests/services/auth.service.test.ts": {
     "sonarjs/no-hardcoded-passwords": {
       "count": 2

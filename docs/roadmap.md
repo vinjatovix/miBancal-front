@@ -63,7 +63,8 @@ comportan igual y confunde; y más tipos de labor.
 
 Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
-**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y sale justo después de la 2.4.0
+**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con las
+teclas y los nombres de los modos del plano (iteración 10 del plano). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 empieza con el paso 2, junto
 con la 2.5.0 de `agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
@@ -1558,7 +1559,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 10: Teclas, nombres de los modos y etiquetas del plano
 
-- **Estado (2026-12-25)**: pendiente. Surge al probar la spec 088.
+- **Estado (2026-12-30)**: pendiente. Surge al probar la spec 088. El propietario la quiere en la
+  1.5.0, después de los tipos de labor.
 - **Valor entregado**: las acciones frecuentes del plano tienen tecla, el nombre de cada modo dice
   con qué se trabaja en él y las etiquetas se entienden de un vistazo.
 - **Teclas propuestas**, que se confirman en `/speckit.clarify`:
@@ -1566,11 +1568,12 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
     pantalla completa.
   - En el modo de los bancales: `G` para el imán a la rejilla, `M` para el imán a los bancales y `A`
     para «Añadir». Se valora una tecla que quite los imanes solo mientras se mantiene pulsada.
-  - Por decidir: las pestañas Plano, Clima y Plagas y enfermedades, y «Exportar a PDF». Ctrl + P
-    le quitaría la impresión al navegador.
+  - En los modos que lo muestran: `X` para «Exportar a PDF», porque Ctrl + P le quitaría la impresión
+    al navegador.
+  - Por decidir: las pestañas Plano, Clima y Plagas y enfermedades.
   - Sin tecla a propósito: «Descartar cambios», para no perder el trabajo por error.
 - **Nombres de los modos**: Ver, Bancales (hoy «Colocar») y Cultivos (hoy «Sembrar»). El botón
-  «Bancales» del imán necesita otro nombre. Hay que decidir si «Guardar disposición» y «Guardar
+  «Bancales» del imán necesita otro nombre; se propone «Alinear». Hay que decidir si «Guardar disposición» y «Guardar
   cambios» se unifican.
 - **Etiquetas de las plantas**: al pasar el ratón sale el texto pensado para el lector de pantalla,
   como «tomate, Cosechado (cultivo terminado), en 160, 11 centímetros».

@@ -158,6 +158,18 @@ describe('MainLayout', () => {
     expect(familiesLink).toHaveAttribute('href', '/families');
   });
 
+  it('draws its icons without asking for the svg file', async () => {
+    setStoredToken(VALID_TEST_TOKEN);
+    const { container } = renderMainLayout();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Menú de cuenta y configuración' })
+    );
+
+    expect(container.querySelectorAll('svg.icon').length).toBeGreaterThan(10);
+    expect(container.querySelector('use')).toBeNull();
+  });
+
   it('invokes ScrollRestoration component', () => {
     renderMainLayout();
 

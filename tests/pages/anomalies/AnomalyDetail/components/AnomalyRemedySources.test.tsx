@@ -39,32 +39,31 @@ describe('AnomalyRemedySources', () => {
   });
 
   it.each([
-    ['video' as const, 'path[fill="#3F7123"]'],
-    ['article' as const, 'path[fill="#99AAB5"]'],
-    ['image' as const, 'circle[cx="12"]']
-  ])(
-    'renders decorative icon for resource type %s',
-    (type, expectedGlyphSelector) => {
-      const resources: SupportResource[] = [
-        {
-          type,
-          url: 'https://example.org/resource',
-          title: 'Recurso'
-        }
-      ];
+    ['video' as const, 'movie'],
+    ['article' as const, 'description'],
+    ['image' as const, 'image']
+  ])('renders decorative icon for resource type %s', (type, iconName) => {
+    const resources: SupportResource[] = [
+      {
+        type,
+        url: 'https://example.org/resource',
+        title: 'Recurso'
+      }
+    ];
 
-      const { container } = render(
-        <AnomalyRemedySources resources={resources} />
-      );
+    const { container } = render(
+      <AnomalyRemedySources resources={resources} />
+    );
 
-      const item = container.querySelector(`[data-resource-type="${type}"]`);
-      const icon = item?.querySelector('svg.icon');
+    const item = container.querySelector(`[data-resource-type="${type}"]`);
+    const icon = item?.querySelector('svg.icon');
 
-      expect(item).toBeInTheDocument();
-      expect(icon).toHaveAttribute('aria-hidden', 'true');
-      expect(icon?.querySelector(expectedGlyphSelector)).toBeInTheDocument();
-    }
-  );
+    expect(item).toBeInTheDocument();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      icon?.querySelector(`use[href$="#${iconName}"]`)
+    ).toBeInTheDocument();
+  });
 
   it('falls back to domain name when title is missing', () => {
     const resources: SupportResource[] = [
