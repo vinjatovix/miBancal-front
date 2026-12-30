@@ -3,11 +3,12 @@ import type { PlantInstanceResponse } from '../../types/PlantInstance/PlantInsta
 export function cropEnteredAt(
   instance: Pick<
     PlantInstanceResponse,
-    'transplantedAt' | 'boughtSeedling' | 'sownAt'
+    'transplantedAt' | 'arrival' | 'boughtSeedling' | 'sownAt'
   >
 ): string {
   return (
     instance.transplantedAt ??
+    instance.arrival?.arrivedAt ??
     instance.boughtSeedling?.plantedAt ??
     instance.sownAt
   );

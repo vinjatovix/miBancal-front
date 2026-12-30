@@ -23,6 +23,26 @@ describe('cropEnteredAt', () => {
     expect(cropEnteredAt(instance)).toBe('2026-03-20');
   });
 
+  it('returns the day of the handover when the crop came from another owner', () => {
+    const instance = buildPlantInstance({
+      sownAt: '2026-03-01',
+      boughtSeedling: { plantedAt: '2026-03-20' },
+      arrival: { arrivedAt: '2026-05-12' }
+    });
+
+    expect(cropEnteredAt(instance)).toBe('2026-05-12');
+  });
+
+  it('returns the transplant day of a crop that was handed over before', () => {
+    const instance = buildPlantInstance({
+      sownAt: '2026-03-01',
+      arrival: { arrivedAt: '2026-05-12' },
+      transplantedAt: '2026-06-02'
+    });
+
+    expect(cropEnteredAt(instance)).toBe('2026-06-02');
+  });
+
   it('returns the sowing day otherwise', () => {
     const instance = buildPlantInstance({ sownAt: '2026-03-01' });
 

@@ -31,7 +31,8 @@ export interface LogFormCropInfo {
   readonly id: string;
   readonly bedId: string;
   readonly plantId: string;
-  readonly sownAt: string;
+  readonly enteredAt: string;
+  readonly movedAwayAt?: string;
   readonly lastKnownDay?: string;
 }
 

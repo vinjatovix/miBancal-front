@@ -22,7 +22,7 @@ function errorsOf(
       readonly id: string;
       readonly bedId: string;
       readonly plantId: string;
-      readonly sownAt: string;
+      readonly enteredAt: string;
       readonly lastKnownDay?: string;
     }
   >
@@ -148,14 +148,14 @@ describe('validateLogForm', () => {
   });
 
   it.each([
-    ['sown after date', '2026-02-01', 'crop-1'],
+    ['that entered the bed after the date', '2026-02-01', 'crop-1'],
     ['retired before date', '2026-07-11', 'crop-2'],
     ['in a different bed', '2026-05-01', 'crop-other-bed']
   ])('rejects a crop set with a plant %s', (_case, date, cropId) => {
     const crops = new Map([
       [
         'crop-1',
-        { id: 'crop-1', bedId: 'bed', plantId: 'p1', sownAt: '2026-03-01' }
+        { id: 'crop-1', bedId: 'bed', plantId: 'p1', enteredAt: '2026-03-01' }
       ],
       [
         'crop-2',
@@ -163,7 +163,7 @@ describe('validateLogForm', () => {
           id: 'crop-2',
           bedId: 'bed',
           plantId: 'p1',
-          sownAt: '2026-03-01',
+          enteredAt: '2026-03-01',
           lastKnownDay: '2026-07-10'
         }
       ],
@@ -173,7 +173,7 @@ describe('validateLogForm', () => {
           id: 'crop-other-bed',
           bedId: 'other',
           plantId: 'p1',
-          sownAt: '2026-03-01'
+          enteredAt: '2026-03-01'
         }
       ]
     ]);
@@ -196,11 +196,21 @@ describe('validateLogForm', () => {
     const crops = new Map([
       [
         'crop-1',
-        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+        {
+          id: 'crop-1',
+          bedId: 'bed',
+          plantId: 'tomato',
+          enteredAt: '2026-03-01'
+        }
       ],
       [
         'crop-2',
-        { id: 'crop-2', bedId: 'bed', plantId: 'pepper', sownAt: '2026-03-01' }
+        {
+          id: 'crop-2',
+          bedId: 'bed',
+          plantId: 'pepper',
+          enteredAt: '2026-03-01'
+        }
       ]
     ]);
 
@@ -223,11 +233,21 @@ describe('validateLogForm', () => {
     const crops = new Map([
       [
         'crop-1',
-        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+        {
+          id: 'crop-1',
+          bedId: 'bed',
+          plantId: 'tomato',
+          enteredAt: '2026-03-01'
+        }
       ],
       [
         'crop-2',
-        { id: 'crop-2', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+        {
+          id: 'crop-2',
+          bedId: 'bed',
+          plantId: 'tomato',
+          enteredAt: '2026-03-01'
+        }
       ]
     ]);
 
@@ -250,11 +270,21 @@ describe('validateLogForm', () => {
     const crops = new Map([
       [
         'crop-1',
-        { id: 'crop-1', bedId: 'bed', plantId: 'tomato', sownAt: '2026-03-01' }
+        {
+          id: 'crop-1',
+          bedId: 'bed',
+          plantId: 'tomato',
+          enteredAt: '2026-03-01'
+        }
       ],
       [
         'crop-2',
-        { id: 'crop-2', bedId: 'bed', plantId: 'pepper', sownAt: '2026-03-01' }
+        {
+          id: 'crop-2',
+          bedId: 'bed',
+          plantId: 'pepper',
+          enteredAt: '2026-03-01'
+        }
       ]
     ]);
 

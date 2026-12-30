@@ -5,100 +5,113 @@ import {
   resolveCropSetPlants
 } from '../../../../src/pages/cultivationLog/utils/cropSetGroups';
 import type { LogCropGroup } from '../../../../src/pages/cultivationLog/utils/logGarden';
+import type { CropHistoryEntry } from '../../../../src/types/PlantInstance/CropHistory';
+import type { PlantInstanceResponse } from '../../../../src/types/PlantInstance/PlantInstance';
+import {
+  LOG_BED_ID,
+  LOG_CROP_ID,
+  LOG_RETIRED_CROP_ID,
+  LOG_TOMATO_ID
+} from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildLogBed,
+  buildLogCropInstance,
+  buildLogIndex
+} from '../../../fixtures/cultivationLog/buildLogGarden';
+import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 
-describe('cropSetGroups', () => {
-  const activeTomato: LogCropGroup = {
-    key: 'active-tomato',
-    bedId: 'bed-1',
-    variety: 'Cherokee',
-    crops: [
-      {
-        id: 'tomato-1',
-        bedId: 'bed-1',
-        plantId: 'plant-tomato',
-        variety: 'Cherokee',
-        sownAt: '2026-04-01',
-        isLiving: true,
-        isRetired: false,
-        isOffered: true
-      }
-    ]
-  };
+function sectionsOn(
+  date: string,
+  plantInstances: PlantInstanceResponse[],
+  kept: readonly CropHistoryEntry[] = []
+) {
+  const { activeGroups, retiredGroups } = buildLogIndex({
+    beds: [buildLogBed({ plantInstances })],
+    kept
+  });
+  return buildCropSetSections(activeGroups, retiredGroups, date, LOG_BED_ID);
+}
 
-  const retiredTomatoSameVariety: LogCropGroup = {
-    key: 'retired-tomato-same',
-    bedId: 'bed-1',
-    variety: 'Cherokee',
-    crops: [
-      {
-        id: 'tomato-retired-1',
-        bedId: 'bed-1',
-        plantId: 'plant-tomato',
-        variety: 'Cherokee',
-        sownAt: '2026-04-01',
-        lastKnownDay: '2026-05-10',
-        isLiving: false,
-        isRetired: true,
-        isOffered: false
-      }
-    ]
-  };
+function idsOf(groups: readonly LogCropGroup[]): string[][] {
+  return groups.map((group) => group.crops.map((crop) => crop.id));
+}
 
-  const retiredTomatoUnknownVariety: LogCropGroup = {
-    key: 'retired-tomato-unknown',
-    bedId: 'bed-1',
-    variety: undefined,
-    crops: [
-      {
-        id: 'tomato-retired-2',
-        bedId: 'bed-1',
-        plantId: 'plant-tomato',
-        variety: undefined,
-        sownAt: '2026-04-01',
-        lastKnownDay: '2026-05-10',
-        isLiving: false,
-        isRetired: true,
-        isOffered: false
-      }
-    ]
-  };
-
-  it('merges retired group with active group of identical species and variety', () => {
-    const sections = buildCropSetSections(
-      [activeTomato],
-      [retiredTomatoSameVariety],
+describe('crop sets of a bed on a day', () => {
+  it.each([
+    ['with a variety', 'Cherry'],
+    ['without a variety', undefined]
+  ])('keeps retired plants apart from an active crop %s', (_case, variety) => {
+    const sections = sectionsOn(
       '2026-05-01',
-      'bed-1'
+      [buildLogCropInstance({ variety })],
+      [buildCropHistoryEntry({ plantId: LOG_TOMATO_ID })]
     );
 
-    expect(sections.active).toHaveLength(1);
-    expect(sections.active[0].crops).toHaveLength(2);
-    expect(sections.retired).toHaveLength(0);
+    expect(idsOf(sections.active)).toEqual([[LOG_CROP_ID]]);
+    expect(idsOf(sections.retired)).toEqual([[LOG_RETIRED_CROP_ID]]);
   });
 
-  it('keeps retired group separate when its variety is unknown and active group has variety', () => {
-    const sections = buildCropSetSections(
-      [activeTomato],
-      [retiredTomatoUnknownVariety],
-      '2026-05-01',
-      'bed-1'
-    );
+  it.each([
+    ['a transplanted crop', { transplantedAt: '2026-05-10' }],
+    ['a bought seedling', { boughtSeedling: { plantedAt: '2026-05-10' } }],
+    ['a crop from another owner', { arrival: { arrivedAt: '2026-05-10' } }]
+  ])('offers %s only from the day it entered the bed', (_case, entry) => {
+    const crops = [buildLogCropInstance({ sownAt: '2026-04-01', ...entry })];
 
-    expect(sections.active).toHaveLength(1);
-    expect(sections.active[0].crops).toHaveLength(1);
-    expect(sections.retired).toHaveLength(1);
-    expect(sections.retired[0].key).toBe('retired-tomato-unknown');
+    expect(sectionsOn('2026-05-09', crops).all).toEqual([]);
+    expect(idsOf(sectionsOn('2026-05-10', crops).all)).toEqual([[LOG_CROP_ID]]);
   });
 
-  it('resolves plant ids for a merged crop set', () => {
+  it('offers a retired crop only from the day it entered the bed', () => {
+    const kept = [
+      buildCropHistoryEntry({ sownAt: '2026-04-01', enteredAt: '2026-05-10' })
+    ];
+
+    expect(sectionsOn('2026-05-09', [], kept).all).toEqual([]);
+    expect(idsOf(sectionsOn('2026-05-10', [], kept).retired)).toEqual([
+      [LOG_RETIRED_CROP_ID]
+    ]);
+  });
+
+  it('stops offering a crop on the day it moved to a bed out of sight', () => {
+    const kept = [
+      buildCropHistoryEntry({
+        endReason: 'transplanted',
+        endedAt: '2026-05-10',
+        removedAt: undefined
+      })
+    ];
+
+    expect(idsOf(sectionsOn('2026-05-09', [], kept).retired)).toEqual([
+      [LOG_RETIRED_CROP_ID]
+    ]);
+    expect(sectionsOn('2026-05-10', [], kept).all).toEqual([]);
+  });
+
+  it('resolves only the plants of the chosen crop that stood there that day', () => {
+    const { activeGroups, retiredGroups } = buildLogIndex({
+      beds: [
+        buildLogBed({
+          plantInstances: [
+            buildLogCropInstance(),
+            buildLogCropInstance({
+              id: 'crop-moved-in',
+              transplantedAt: '2026-05-10'
+            })
+          ]
+        })
+      ],
+      kept: [buildCropHistoryEntry({ plantId: LOG_TOMATO_ID })]
+    });
+
     const plantIds = resolveCropSetPlants(
-      [activeTomato],
-      [retiredTomatoSameVariety],
-      'active-tomato',
-      'bed-1',
+      activeGroups,
+      retiredGroups,
+      activeGroups[0].key,
+      LOG_BED_ID,
       '2026-05-01'
     );
 
-    expect(plantIds).toEqual(['tomato-1', 'tomato-retired-1']);
+    expect(plantIds).toEqual([LOG_CROP_ID]);
   });
 });
