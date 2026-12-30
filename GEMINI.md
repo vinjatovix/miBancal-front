@@ -2,4 +2,6 @@
 
 ## Exploración y principios del proyecto
 
-- Consultar `AGENTS.md` y `.specify/memory/constitution.md` para arquitectura, exploraciones con CodeGraph y principios de calidad.
+@./AGENTS.md
+
+- Consultar también `.specify/memory/constitution.md` para arquitectura y principios de calidad.

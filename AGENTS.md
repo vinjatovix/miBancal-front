@@ -13,6 +13,31 @@ CodeGraph:
 Solo se recurre a `grep`/`Read` cuando CodeGraph no cubre lo que se busca (por ejemplo,
 documentos Markdown, YAML o archivos no indexados) o su respuesta es insuficiente.
 
+## Límites para agentes que no son Claude
+
+Estas reglas valen para Gemini CLI, Antigravity y cualquier otro agente que no sea Claude.
+Prevalecen sobre el resto de este archivo y sobre los skills.
+
+- **Solo se trabaja en una tarea de `specs/handoff.md`.** Sin ese archivo, o con todas sus tareas
+  hechas, no se cambia nada: se responden preguntas y se para. No se escriben specs, planes ni
+  tareas.
+- **Solo se tocan los archivos que nombra la tarea.** Si hace falta otro, la tarea no encaja con el
+  código o queda una decisión abierta, se para, se apunta en «Dudas y bloqueos» de
+  `specs/handoff.md` y se espera. No se decide por el usuario.
+- **Los tests comprueban los resultados que enumera la tarea.** Nunca se cambia, borra o debilita
+  una aserción existente para que pase, ni se da a una fixture un campo o un valor que el contrato
+  no tenga. Si un resultado de la tarea parece equivocado, se para y se apunta.
+- **No se tocan** `docs/`, `contracts/`, `package.json`, versiones, changelog, CI ni estas reglas,
+  salvo que la tarea nombre ese archivo.
+- **No se sale de la rama de la tarea.** Nunca se fusiona, se abre o aprueba una pull request, se
+  hace push a `develop` o `main`, ni se publica una versión. La rama espera la revisión de Claude.
+- **Solo se afirma lo comprobado.** En `specs/handoff.md` se escribe el comando y su resultado, y
+  también lo que no se ha ejecutado.
+
+Antes de quedarse sin cuota, Claude escribe `specs/handoff.md` a partir de
+`specs/handoff-template.md`. Al volver, revisa cada rama contra el código y el contrato, no contra
+el informe, antes de fusionar nada.
+
 ## Documentos de referencia
 
 - `.specify/memory/constitution.md`: principios y quality gates (prevalece sobre todo lo demás).
