@@ -117,6 +117,30 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
     '<rect x="4" y="6" width="28" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="2.5"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="m6 26 8-8 6 6 5-5 5 5"/>'
 };
 
+export const SHELL_ICONS: readonly string[] = [
+  'admin_panel_settings',
+  'biotech',
+  'check_circle',
+  'chevron_left',
+  'chevron_right',
+  'close',
+  'crisis_alert',
+  'dark_mode',
+  'eco',
+  'error',
+  'grain',
+  'info',
+  'local_pharmacy',
+  'login',
+  'menu_book',
+  'person_add',
+  'plant_relations',
+  'settings',
+  'sunny',
+  'warning',
+  'yard'
+];
+
 export const TWEMOJI_MAPPING: Record<string, string> = {
   ...TWEMOJI_PRIMARY_MAPPING,
   ...Object.fromEntries(
@@ -168,4 +192,19 @@ export function formatGlyphDeclaration(name: string, inner: string): string {
     return `const ${name}Glyph = (\n  <>\n    ${inner}\n  </>\n);`;
   }
   return `const ${name}Glyph = (\n  ${inner}\n);`;
+}
+
+const JSX_ATTRIBUTES: Record<string, string> = {
+  strokeWidth: 'stroke-width',
+  strokeLinecap: 'stroke-linecap',
+  strokeLinejoin: 'stroke-linejoin'
+};
+
+export function formatSpriteSymbol(name: string, inner: string): string {
+  const markup = Object.entries(JSX_ATTRIBUTES).reduce(
+    (result, [jsxName, svgName]) =>
+      result.replaceAll(`${jsxName}=`, `${svgName}=`),
+    inner
+  );
+  return `<g id="${name}">${markup}</g>`;
 }

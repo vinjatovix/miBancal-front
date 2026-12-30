@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { isValidElement, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -5,10 +7,16 @@ import {
   CUSTOM_GLYPHS,
   extractSvgInner,
   formatGlyphDeclaration,
+  formatSpriteSymbol,
   hasMultipleRootElements,
-  TWEMOJI_MAPPING
+  SHELL_ICONS,
+  TWEMOJI_ALIASES,
+  TWEMOJI_PRIMARY_MAPPING
 } from '../../scripts/iconPathExtraction';
-import { ICON_GLYPHS } from '../../src/shared/components/Icon/iconPaths';
+import {
+  ICON_ALIASES,
+  SHELL_GLYPHS
+} from '../../src/shared/components/Icon/iconPaths';
 
 describe('extractSvgInner', () => {
   it('extracts inner tags from svg element string', () => {
@@ -60,61 +68,56 @@ describe('formatGlyphDeclaration', () => {
   });
 });
 
-describe('iconGlyphs catalog synchronisation', () => {
-  it('contains all icon names declared in the twemoji mapping and custom glyphs', () => {
-    const expectedNames = [
-      ...Object.keys(TWEMOJI_MAPPING),
-      ...Object.keys(CUSTOM_GLYPHS)
-    ].sort();
-    const glyphNames = Object.keys(ICON_GLYPHS).sort();
-
-    expect(glyphNames).toEqual(expectedNames);
-  });
-
-  it.each(Object.keys(ICON_GLYPHS))(
-    'provides a defined React element glyph for %s',
-    (iconName) => {
-      const glyph = ICON_GLYPHS[iconName as keyof typeof ICON_GLYPHS];
-
-      expect(glyph).toBeDefined();
-    }
-  );
-
-  it.each([
-    ['dna', 'biotech'],
-    ['skull', 'dangerous'],
-    ['dining', 'restaurant'],
-    ['tag', 'label'],
-    ['cross_mark', 'close']
-  ] as const)('provides alias %s equivalent to %s', (alias, base) => {
-    const aliasGlyph = ICON_GLYPHS[alias];
-    const baseGlyph = ICON_GLYPHS[base];
-
-    expect(aliasGlyph).toEqual(baseGlyph);
-  });
-
-  it('provides the custom local_pharmacy glyph', () => {
-    const customMarkup = CUSTOM_GLYPHS.local_pharmacy;
-    const glyph = ICON_GLYPHS.local_pharmacy;
-
-    expect(customMarkup).toBeDefined();
-    expect(customMarkup).toContain('fill="#77B255"');
-    expect(glyph).toBeDefined();
-  });
-
-  it('provides the custom info glyph with circular dot and centered stem', () => {
-    const customMarkup = CUSTOM_GLYPHS.info;
-    const glyph = ICON_GLYPHS.info;
-
-    expect(customMarkup).toBeDefined();
-    expect(customMarkup).toContain(
-      'd="M18 2a16 16 0 1 0 16 16A16 16 0 0 0 18 2zm0 11a2 2 0 1 1 2-2 2 2 0 0 1-2 2zm1.5 14h-3v-11h3z"'
+describe('formatSpriteSymbol', () => {
+  it('names the drawing and writes its attributes as plain svg', () => {
+    const symbol = formatSpriteSymbol(
+      'test',
+      '<path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>'
     );
+
+    expect(symbol).toBe(
+      '<g id="test"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>'
+    );
+  });
+});
+
+describe('generated icon files', () => {
+  const sprite = new DOMParser().parseFromString(
+    readFileSync('src/shared/components/Icon/iconSprite.svg', 'utf8'),
+    'image/svg+xml'
+  );
+  const spriteIcons = [
+    ...Object.keys(TWEMOJI_PRIMARY_MAPPING),
+    ...Object.keys(CUSTOM_GLYPHS)
+  ].filter((name) => !SHELL_ICONS.includes(name));
+
+  it('bundles exactly the icons of the application shell', () => {
+    expect(new Set(Object.keys(SHELL_GLYPHS))).toEqual(new Set(SHELL_ICONS));
+  });
+
+  it('keeps every other icon in the svg file, once', () => {
+    const ids = [...sprite.documentElement.children].map(({ id }) => id);
+
+    expect(ids).toHaveLength(spriteIcons.length);
+    expect(new Set(ids)).toEqual(new Set(spriteIcons));
+  });
+
+  it.each(spriteIcons)('draws %s in the svg file', (name) => {
+    expect(sprite.getElementById(name)?.childElementCount).toBeGreaterThan(0);
+  });
+
+  it('points every alias to an icon that exists', () => {
+    const icons = [...SHELL_ICONS, ...spriteIcons];
+
+    expect(ICON_ALIASES).toEqual(TWEMOJI_ALIASES);
+    expect(icons).toEqual(expect.arrayContaining(Object.values(ICON_ALIASES)));
+  });
+
+  it('draws the info icon with a round dot and a centred stem', () => {
+    const glyph = SHELL_GLYPHS.info as ReactElement<{ d: string }>;
+
     expect(isValidElement(glyph)).toBe(true);
-    const pathElement = (
-      isValidElement(glyph.props.children) ? glyph.props.children : glyph
-    ) as ReactElement<{ d: string }>;
-    expect(pathElement.props.d).toBe(
+    expect(glyph.props.d).toBe(
       'M18 2a16 16 0 1 0 16 16A16 16 0 0 0 18 2zm0 11a2 2 0 1 1 2-2 2 2 0 0 1-2 2zm1.5 14h-3v-11h3z'
     );
   });

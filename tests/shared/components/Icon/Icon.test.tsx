@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import Icon from '../../../../src/shared/components/Icon/Icon';
+import type { IconName } from '../../../../src/shared/components/Icon/iconPaths';
 
 describe('Icon component - decorative rendering', () => {
   it('renders decorative svg with aria-hidden and without accessible role', () => {
@@ -62,37 +63,29 @@ describe('Icon component - semantic rendering', () => {
     expect(icon).toBeInTheDocument();
     expect(icon).not.toHaveAttribute('aria-hidden');
   });
-
-  it('renders child vector elements for semantic icon', () => {
-    render(<Icon name="lock" label="Acceso seguro" />);
-
-    const icon = screen.getByRole('img', { name: 'Acceso seguro' });
-    const paths = icon.querySelectorAll('path');
-
-    expect(paths.length).toBeGreaterThan(0);
-  });
 });
 
-describe('Icon component - password visibility glyphs', () => {
-  it.each([['visibility'], ['visibility_off']] as const)(
-    'renders %s glyph vector paths with currentColor stroke',
-    (iconName) => {
-      const { container } = render(<Icon name={iconName} decorative />);
+describe('Icon component - source of the drawing', () => {
+  function drawingOf(name: IconName): SVGUseElement | null {
+    const { container } = render(<Icon name={name} decorative />);
+    return container.querySelector('use');
+  }
 
-      const path = container.querySelector('path');
+  it.each<[IconName, string]>([
+    ['lock', 'lock'],
+    ['visibility_off', 'visibility_off'],
+    ['skull', 'dangerous']
+  ])('takes %s from the svg file as %s', (name, id) => {
+    expect(drawingOf(name)).toHaveAttribute(
+      'href',
+      expect.stringMatching(new RegExp(`iconSprite.*\\.svg#${id}$`))
+    );
+  });
 
-      expect(path).toHaveAttribute('stroke', 'currentColor');
+  it.each<[IconName]>([['eco'], ['cross_mark']])(
+    'draws %s without asking for the svg file',
+    (name) => {
+      expect(drawingOf(name)).toBeNull();
     }
   );
-});
-
-describe('Icon component - add glyph', () => {
-  it('paints the plus sign with the text color of its button', () => {
-    const { container } = render(<Icon name="add" decorative />);
-
-    const paths = Array.from(container.querySelectorAll('path'));
-
-    expect(paths).toHaveLength(1);
-    expect(paths[0]).toHaveAttribute('fill', 'currentColor');
-  });
 });

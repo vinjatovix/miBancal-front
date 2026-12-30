@@ -4,6 +4,7 @@ import {
   CSS_BUDGET_GZIP,
   JS_BUDGET_GZIP,
   budgetFindings,
+  budgetUsage,
   catalogMarkerFindings,
   eagerFiles
 } from '../../scripts/bundleBudget';
@@ -78,6 +79,15 @@ describe('budgetFindings', () => {
     });
 
     expect(findings).toHaveLength(2);
+  });
+});
+
+describe('budgetUsage', () => {
+  it('says how much of each budget is used and left', () => {
+    expect(budgetUsage({ js: 127 * 1024, css: 7.5 * 1024 })).toEqual([
+      'Initial JS: 127.0 of 150.0 KiB, 23.0 left',
+      'Initial CSS: 7.5 of 20.0 KiB, 12.5 left'
+    ]);
   });
 });
 

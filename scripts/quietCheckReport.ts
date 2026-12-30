@@ -6,7 +6,7 @@ const FIRST_FAILURE_LINES = 40;
 const LAST_FAILURE_LINES = 10;
 
 const HIGHLIGHT =
-  /^(?:Tests|Test Suites|Test Files):?\s|^\d+ scenarios?\b|^stderr \|/;
+  /^(?:Tests|Test Suites|Test Files):?\s|^\d+ scenarios?\b|^stderr \||^Initial (?:JS|CSS): /;
 const NOISE = /^(?:>|PASS\b|✓|✔)|^[^|]+\|[^|]+\|[^|]+\|/;
 
 function readableLines(output: string): string[] {

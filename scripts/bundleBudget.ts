@@ -61,6 +61,18 @@ export function budgetFindings(sizes: { js: number; css: number }): Finding[] {
   ];
 }
 
+function usageLine(type: string, size: number, budget: number): string {
+  const kib = (bytes: number): string => (bytes / 1024).toFixed(1);
+  return `Initial ${type}: ${kib(size)} of ${kib(budget)} KiB, ${kib(budget - size)} left`;
+}
+
+export function budgetUsage(sizes: { js: number; css: number }): string[] {
+  return [
+    usageLine('JS', sizes.js, JS_BUDGET_GZIP),
+    usageLine('CSS', sizes.css, CSS_BUDGET_GZIP)
+  ];
+}
+
 export function catalogMarkerFindings(
   files: readonly { readonly path: string; readonly content: string }[]
 ): Finding[] {
