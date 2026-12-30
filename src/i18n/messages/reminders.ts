@@ -148,8 +148,10 @@ export const remindersMessages = {
       actionError: 'No hemos podido actualizar el recordatorio.'
     },
     errors: {
+      updateForbidden:
+        'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.',
       deleteForbidden:
-        'Solo puede borrarlo quien lo creó o la persona dueña del huerto.',
+        'No puedes borrar este recordatorio: lo creó otra persona o alguna de sus plantas está en un huerto que no se comparte contigo.',
       typeLocked:
         'No puedes cambiar el tipo: lo creó la app o está enlazado a una plaga o enfermedad.',
       notFound: 'Este recordatorio ya no existe.',

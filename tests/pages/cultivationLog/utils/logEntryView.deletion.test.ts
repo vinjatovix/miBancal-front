@@ -4,6 +4,7 @@ import { toLogEntryView } from '../../../../src/pages/cultivationLog/utils/logEn
 import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import type { LogNames } from '../../../../src/pages/cultivationLog/utils/logNames';
 import {
+  buildHandoverEntry,
   buildTransplantEntry,
   buildWateringEntry
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -113,4 +114,22 @@ describe('toLogEntryView (deletion permission rules)', () => {
 
     expect(view.canDelete).toBe(false);
   });
+
+  it.each([
+    ['allows', 'owner', 'lucia', true],
+    ['allows', 'owner', CURRENT_USER, true],
+    ['forbids', 'editor', CURRENT_USER, false],
+    ['forbids', undefined, CURRENT_USER, false]
+  ] as const)(
+    '%s delete on a handover with permission %s recorded by %s',
+    (_verb, permission, recordedBy, expected) => {
+      const entry = buildHandoverEntry({ permission, recordedBy });
+
+      const view = toLogEntryView(entry, makeNames(), {
+        currentUsername: CURRENT_USER
+      });
+
+      expect(view.canDelete).toBe(expected);
+    }
+  );
 });

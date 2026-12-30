@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { isCropInBedOnDate } from '../../../../src/pages/cultivationLog/utils/cropDateFilter';
 import type { LogCropGroup } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   LOG_BEAN_ID,
@@ -183,6 +184,31 @@ describe('buildLogGardenIndex', () => {
       lastKnownDay: '2026-07-10'
     });
   });
+
+  it.each([
+    ['2026-05-10', true],
+    ['2026-05-12', true],
+    ['2026-05-13', false]
+  ])(
+    'places a crop handed over on 12 May in its bed on %s: %s',
+    (day, expected) => {
+      const { cropsById, retiredGroups } = buildLogIndex({
+        kept: [
+          buildCropHistoryEntry({
+            endedAt: '2026-05-12',
+            removedAt: '2026-05-12T18:00:00.000Z',
+            endReason: 'handed_over',
+            growthStatus: 'growing'
+          })
+        ]
+      });
+
+      expect(idsOf(retiredGroups)).toEqual([[LOG_RETIRED_CROP_ID]]);
+      expect(
+        isCropInBedOnDate(cropsById.get(LOG_RETIRED_CROP_ID), day, LOG_BED_ID)
+      ).toBe(expected);
+    }
+  );
 
   it('falls back to the latest day on Earth when the end day is missing', () => {
     const { cropsById } = buildLogIndex({

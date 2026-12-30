@@ -3,6 +3,12 @@ import type { I18nKey } from '../../../i18n/core/types';
 import { NAME_STATUSES, type NameState } from './logGarden';
 import type { LogBedName } from './logNames';
 
+const TEXT_SEPARATOR = ' · ';
+
+export function joinedText(parts: readonly (string | undefined)[]): string {
+  return parts.filter(Boolean).join(TEXT_SEPARATOR);
+}
+
 export function nameText<T>(
   state: NameState<T>,
   toText: (value: T) => string,

@@ -6,6 +6,7 @@ import {
   calendarIsoWeekday,
   formatCalendarDay,
   formatCalendarDayLong,
+  formatCalendarDayWithYear,
   isCalendarDate,
   latestDayOnEarth
 } from '../../../src/shared/utils/calendarDay';
@@ -18,6 +19,16 @@ const AGENDA_TIME_ZONES = [
   'America/Los_Angeles',
   'Pacific/Auckland'
 ];
+
+describe('formatCalendarDayWithYear', () => {
+  it('always names the year', () => {
+    expect(formatCalendarDayWithYear('2026-05-12')).toBe('12 de mayo de 2026');
+  });
+
+  it('leaves an unreadable day as it is', () => {
+    expect(formatCalendarDayWithYear('unknown')).toBe('unknown');
+  });
+});
 
 describe('calendarDaysBetween', () => {
   it.each([

@@ -65,6 +65,7 @@ export function buildCropDetailsCardProps(
     status: CROP_DETAILS_STATUSES.ready,
     error: null,
     onRetry: vi.fn(),
+    arrival: null,
     sowingDay: buildFieldControl({ value: '2026-12-04' }),
     seedling: buildSeedlingControl(),
     seedLot: buildSeedLotControl(),

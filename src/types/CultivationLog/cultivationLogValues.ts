@@ -5,7 +5,8 @@ export const LOG_TYPES = {
   harvest: 'harvest',
   treatment: 'treatment',
   transplant: 'transplant',
-  recovery: 'recovery'
+  recovery: 'recovery',
+  handover: 'handover'
 } as const;
 
 export type LogType = (typeof LOG_TYPES)[keyof typeof LOG_TYPES];
@@ -28,6 +29,14 @@ export const LOG_SCOPES = {
 } as const;
 
 export type LogScope = (typeof LOG_SCOPES)[keyof typeof LOG_SCOPES];
+
+export const HANDOVER_DIRECTIONS = {
+  departure: 'departure',
+  arrival: 'arrival'
+} as const;
+
+export type HandoverDirection =
+  (typeof HANDOVER_DIRECTIONS)[keyof typeof HANDOVER_DIRECTIONS];
 
 export const LOG_FERTILIZATION_METHODS = [
   'soil',
@@ -69,6 +78,7 @@ function guardFor<T extends string>(values: readonly T[]) {
 export const isLogType = guardFor(Object.values(LOG_TYPES));
 export const isRecordableLogType = guardFor(RECORDABLE_LOG_TYPES);
 export const isLogScope = guardFor(Object.values(LOG_SCOPES));
+export const isHandoverDirection = guardFor(Object.values(HANDOVER_DIRECTIONS));
 export const isLogFertilizationMethod = guardFor(LOG_FERTILIZATION_METHODS);
 export const isLogPruningKind = guardFor(LOG_PRUNING_KINDS);
 export const isLogPruningIntensity = guardFor(LOG_PRUNING_INTENSITIES);

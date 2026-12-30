@@ -7,14 +7,18 @@ import JournalCard from '../../../journal/components/JournalCard/JournalCard';
 import { CardNotes } from '../../../journal/components/JournalCard/JournalCardParts';
 import { TASK_ICONS } from '../../../journal/utils/taskIcons';
 import {
-  cropSetSubjectText,
   cropText,
   DELETE_BUTTON_KEYS,
+  handoverText,
   logEntrySentence,
   logEntryName,
   logTypeText
 } from '../../utils/cultivationLogTexts';
-import { LOG_SCOPES } from '../../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../../types/CultivationLog/cultivationLogValues';
+import { cropSetSubjectText } from '../../utils/logCropSet';
 import type { LogDetailRow } from '../../utils/logDetailRows';
 import { UNKNOWN_LOG_VALUE, type LogEntryView } from '../../utils/logEntryView';
 import { logEntryCardId } from '../../utils/logFocus';
@@ -31,6 +35,7 @@ export interface LogEntryCardProps {
 }
 
 function subjectText(view: LogEntryView, today: string): string | undefined {
+  if (view.handover) return handoverText(view.handover);
   if (view.scope === UNKNOWN_LOG_VALUE)
     return t('cultivationLog.entry.unavailable');
   if (view.scope === LOG_SCOPES.crops) {
@@ -72,7 +77,9 @@ export default function LogEntryCard({
 }: LogEntryCardProps) {
   const isRetired =
     view.crop?.status === NAME_STATUSES.found && view.crop.value.isRetired;
-  const namesPlaces = view.type === 'transplant' && view.details.length > 0;
+  const namesPlaces =
+    view.handover?.isWholeBed ||
+    (view.type === LOG_TYPES.transplant && view.details.length > 0);
   return (
     <JournalCard
       id={logEntryCardId(view.id)}

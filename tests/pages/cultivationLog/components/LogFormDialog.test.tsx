@@ -323,4 +323,10 @@ describe('LogFormDialog', () => {
       })
     );
   });
+
+  it('does not offer to record a handover', () => {
+    const { field } = renderLogForm();
+
+    expect(optionsOf(field('Labor'))).not.toContain('Entrega');
+  });
 });

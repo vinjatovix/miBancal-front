@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import CropDetailsCardContainer from '../../../../../src/pages/locations/LocationLayoutPage/components/CropDetailsCardContainer';
+import type { DetailedCrop } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/cropDetailsOf';
 import { getAllSeedLotsByPlant } from '../../../../../src/services/seedLots.service';
+import type { CropArrival } from '../../../../../src/types/PlantInstance/PlantInstance';
 import { VALID_TEST_TOKEN } from '../../../../fixtures/auth/authFixtures';
 import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropDetails';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
@@ -23,14 +25,35 @@ const LOADED_CROP = {
   details: buildCropDetails()
 };
 
-function renderCard(cropIds: readonly string[]): void {
-  const isLoading = cropIds.length > 1;
+function receivedCrop(id: string, arrival: CropArrival): DetailedCrop {
+  return {
+    crop: buildCropPlacementItem({ id, plantId: 'plant-1' }),
+    details: buildCropDetails({ arrival })
+  };
+}
+
+const RECEIVED = receivedCrop('received', {
+  arrivedAt: '2026-05-12',
+  sownAtEstimated: true
+});
+const RECEIVED_LATER = receivedCrop('received-later', {
+  arrivedAt: '2026-05-20'
+});
+
+const idsOf = (crops: readonly DetailedCrop[]) =>
+  crops.map(({ crop }) => crop.id);
+
+function renderCard(
+  cropIds: readonly string[],
+  crops: readonly DetailedCrop[] = [LOADED_CROP]
+): void {
+  const isLoading = cropIds.length > crops.length;
   const field = buildFieldControl();
   renderWithProviders(
     <CropDetailsCardContainer
       details={{
         cropIds: new Set(cropIds),
-        crops: [LOADED_CROP],
+        crops,
         status: isLoading
           ? CROP_DETAILS_STATUSES.loading
           : CROP_DETAILS_STATUSES.ready,
@@ -81,5 +104,67 @@ describe('CropDetailsCardContainer', () => {
       screen.getByRole('region', { name: 'Datos del cultivo' })
     ).toHaveTextContent('2 cultivos');
     expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
+  });
+
+  it('tells when a received crop arrived and leaves out what it cannot have', async () => {
+    renderCard(['received'], [RECEIVED]);
+    await flushBatchedReads();
+
+    expect(screen.getByText('Llegó el 12 de mayo de 2026')).toBeVisible();
+    expect(screen.getByText('La fecha de siembra es estimada')).toBeVisible();
+    expect(
+      screen.queryByLabelText('Plantón de vivero')
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Lote de semillas')).not.toBeInTheDocument();
+    expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
+  });
+
+  it('tells that the received crops have several arrivals', async () => {
+    const crops = [RECEIVED, RECEIVED_LATER];
+    renderCard(idsOf(crops), crops);
+    await flushBatchedReads();
+
+    expect(screen.getByText('Día de llegada: varios valores')).toBeVisible();
+    expect(
+      screen.getByText('Fecha de siembra estimada: varios valores')
+    ).toBeVisible();
+    expect(screen.queryByLabelText('Lote de semillas')).not.toBeInTheDocument();
+    expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
+  });
+
+  it('blocks the seed lot and the seedling among received and own crops', async () => {
+    const crops = [LOADED_CROP, RECEIVED];
+    renderCard(idsOf(crops), crops);
+    await flushBatchedReads();
+
+    const lot = screen.getByRole('combobox', { name: 'Lote de semillas' });
+    const seedling = screen.getByRole('checkbox', {
+      name: 'Plantón de vivero'
+    });
+    expect(lot).toBeDisabled();
+    expect(lot).toHaveAccessibleDescription(
+      'Un cultivo recibido no lleva lote de semillas'
+    );
+    expect(seedling).toBeDisabled();
+    expect(seedling).toHaveAccessibleDescription(
+      'Un cultivo recibido no puede ser un plantón de vivero'
+    );
+    expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
+  });
+
+  it('keeps the fields in place until every crop is loaded', async () => {
+    renderCard(['received', 'pending'], [RECEIVED]);
+    await flushBatchedReads();
+
+    expect(
+      screen.getByRole('combobox', { name: 'Lote de semillas' })
+    ).toBeDisabled();
+  });
+
+  it('says nothing about arrivals for own crops', async () => {
+    renderCard(['loaded']);
+    await flushBatchedReads();
+
+    expect(screen.queryByText(/llegó|llegada/i)).not.toBeInTheDocument();
   });
 });

@@ -76,10 +76,10 @@ function duplicate(
     })
   );
   act(() => result.current());
+  const copies = addCrops.mock.calls.flatMap(([inputs]) => inputs);
   return {
-    varieties: addCrops.mock.calls.flatMap(([inputs]) =>
-      inputs.map(({ variety }) => variety)
-    ),
+    copies,
+    varieties: copies.map(({ variety }) => variety),
     setSelectedCropIds
   };
 }
@@ -97,6 +97,16 @@ describe('useCropDuplication', () => {
       new Set(['copy-0'])
     );
     expect(toastStore.getSnapshot()).toEqual([]);
+  });
+
+  it('copies a received crop as a new one that never arrived', () => {
+    const received = { ...UNKNOWN, arrival: { arrivedAt: '2026-05-12' } };
+
+    const { copies } = duplicate([received], ready);
+
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).not.toHaveProperty('arrival');
+    expect(copies[0]).toMatchObject({ plantId: UNKNOWN.plantId });
   });
 
   it('warns after a failed load when any variety is unknown', () => {

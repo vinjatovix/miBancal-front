@@ -1,6 +1,7 @@
 import type { CropDetails } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import {
   fieldsOf,
+  isSameValue,
   type CorrectedField,
   type CorrectedValues
 } from './layoutPlantingDraftCorrections';
@@ -9,6 +10,19 @@ const LINKED_FIELDS: ReadonlySet<CorrectedField> = new Set([
   'boughtSeedling',
   'seedLotId'
 ]);
+
+export function fieldsRefusedOnReceived(
+  details: CropDetails,
+  changes: CorrectedValues
+): readonly CorrectedField[] {
+  if (!details.arrival) return [];
+  return fieldsOf(changes).filter(
+    (field) =>
+      LINKED_FIELDS.has(field) &&
+      changes[field] !== undefined &&
+      !isSameValue(changes[field], details[field])
+  );
+}
 
 function leavesLotOnSeedling(
   details: CropDetails,

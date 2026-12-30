@@ -3,7 +3,8 @@ import type { CropDetails } from './cropDetailsTypes';
 export const SOWING_LIMITS = {
   transplant: 'transplant',
   planted: 'planted',
-  germinated: 'germinated'
+  germinated: 'germinated',
+  arrival: 'arrival'
 } as const;
 
 export type SowingLimit = (typeof SOWING_LIMITS)[keyof typeof SOWING_LIMITS];
@@ -31,7 +32,8 @@ function limitsOf(details: CropDetails): readonly DatedLimit[] {
   const days = [
     { limit: SOWING_LIMITS.transplant, day: details.firstTransplantAt },
     { limit: SOWING_LIMITS.planted, day: details.boughtSeedling?.plantedAt },
-    { limit: SOWING_LIMITS.germinated, day: details.germinatedAt }
+    { limit: SOWING_LIMITS.germinated, day: details.germinatedAt },
+    { limit: SOWING_LIMITS.arrival, day: details.arrival?.arrivedAt }
   ];
   return days.flatMap(({ limit, day }) => (day ? [{ limit, day }] : []));
 }

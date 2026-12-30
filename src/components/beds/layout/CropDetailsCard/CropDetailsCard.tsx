@@ -9,6 +9,8 @@ import CropDayField from '../CropDayField/CropDayField';
 import BoughtSeedlingFields, {
   type CropSeedlingControl
 } from './BoughtSeedlingFields';
+import type { CropArrivalSummary } from './cropArrivalSummary';
+import CropArrivalText from './CropArrivalText';
 import { cropCountText } from './cropCountText';
 import {
   CROP_DETAILS_STATUSES,
@@ -27,6 +29,7 @@ export interface CropDetailsCardProps {
   readonly status: CropDetailsStatus;
   readonly error: unknown;
   readonly onRetry: () => void;
+  readonly arrival: CropArrivalSummary | null;
   readonly sowingDay: CropFieldControl;
   readonly seedling: CropSeedlingControl;
   readonly seedLot: CropSeedLotControl;
@@ -41,6 +44,7 @@ export interface CropDetailsCardProps {
 
 interface FieldsProps extends Pick<
   CropDetailsCardProps,
+  | 'arrival'
   | 'sowingDay'
   | 'seedling'
   | 'seedLot'
@@ -55,6 +59,7 @@ interface FieldsProps extends Pick<
 }
 
 function CropDetailsFields({
+  arrival,
   sowingDay,
   seedling,
   seedLot,
@@ -75,6 +80,7 @@ function CropDetailsFields({
 
   return (
     <>
+      {arrival && <CropArrivalText arrival={arrival} />}
       <CropDayField
         inputRef={dayRef}
         label={t('cropDetails.sowingDay.label')}
@@ -86,16 +92,20 @@ function CropDetailsFields({
         disabled={isLocked}
         onChange={onChange}
       />
-      <BoughtSeedlingFields
-        seedling={seedling}
-        today={today}
-        lockReason={lockReason}
-      />
-      <CropSeedLotField
-        seedLot={seedLot}
-        today={today}
-        lockReason={lockReason}
-      />
+      {!arrival?.isEveryCropReceived && (
+        <>
+          <BoughtSeedlingFields
+            seedling={seedling}
+            today={today}
+            lockReason={lockReason}
+          />
+          <CropSeedLotField
+            seedLot={seedLot}
+            today={today}
+            lockReason={lockReason}
+          />
+        </>
+      )}
       <CropTextFields variety={variety} notes={notes} lockReason={lockReason} />
       {isLoading && <Spinner labelKey="cropDetails.loading" />}
       <Button

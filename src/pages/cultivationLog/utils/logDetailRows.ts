@@ -4,6 +4,7 @@ import { anomalyPath, gardenInputPath } from '../../../shared/seo/recordPaths';
 import type {
   CultivationLogEntry,
   FertilizationDetails,
+  HandoverEntry,
   PruningDetails,
   TreatmentDetails
 } from '../../../types/CultivationLog/CultivationLogEntry';
@@ -17,6 +18,7 @@ import {
   isLogType,
   LOG_TYPES
 } from '../../../types/CultivationLog/cultivationLogValues';
+import { cropSetSubjectOf, cropSetSubjectText } from './logCropSet';
 import {
   measureText,
   toMeasure,
@@ -24,6 +26,7 @@ import {
   type Measure
 } from './logMeasureText';
 import type { LogCatalog, LogNames } from './logNames';
+import { isBedHandover } from './logRecordedNames';
 import { transplantRows } from './transplantRows';
 
 export interface LogDetailRow {
@@ -179,6 +182,21 @@ function treatmentRows(
   ];
 }
 
+function handoverRows(
+  entry: HandoverEntry,
+  names: LogNames
+): readonly LogDetailRow[] {
+  if (!isBedHandover(entry)) return [];
+  const { species, cropsCount } = cropSetSubjectOf(entry, names);
+  if (!cropsCount) return [];
+  return [
+    {
+      labelKey: 'cultivationLog.entry.labels.plants',
+      value: cropSetSubjectText(species, cropsCount)
+    }
+  ];
+}
+
 export function detailRowsOf(
   entry: CultivationLogEntry,
   names: LogNames
@@ -197,6 +215,8 @@ export function detailRowsOf(
       return treatmentRows(entry.details, names);
     case LOG_TYPES.transplant:
       return transplantRows(entry, names);
+    case LOG_TYPES.handover:
+      return handoverRows(entry, names);
     case LOG_TYPES.recovery:
       return [
         anomalyRow(

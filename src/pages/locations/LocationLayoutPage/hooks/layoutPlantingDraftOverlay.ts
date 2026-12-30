@@ -51,6 +51,7 @@ function overlayCorrection<T extends UnplacedCrop>(
     enteredAt: cropEnteredAt({
       sownAt,
       transplantedAt: dates.lastTransplantAt ?? undefined,
+      arrival: dates.arrivedAt ? { arrivedAt: dates.arrivedAt } : undefined,
       boughtSeedling: plantedAt ? { plantedAt } : undefined
     })
   };

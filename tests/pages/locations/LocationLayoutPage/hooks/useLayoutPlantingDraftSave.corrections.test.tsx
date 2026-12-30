@@ -137,7 +137,12 @@ describe('useLayoutPlantingDraft - saving corrections', () => {
               cropName: 'Tomate',
               from: { sownAt: to },
               to: { sownAt: from },
-              dates: { sownAt: to, plantedAt: null, lastTransplantAt: null },
+              dates: {
+                sownAt: to,
+                plantedAt: null,
+                arrivedAt: null,
+                lastTransplantAt: null
+              },
               version: 3
             }
           ],

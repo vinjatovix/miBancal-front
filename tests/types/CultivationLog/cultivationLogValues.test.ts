@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isHandoverDirection,
   isLogAmountUnit,
   isLogConcentrationUnit,
   isLogFertilizationMethod,
@@ -23,7 +24,8 @@ const GUARDS = [
       'harvest',
       'treatment',
       'transplant',
-      'recovery'
+      'recovery',
+      'handover'
     ]
   },
   {
@@ -42,6 +44,11 @@ const GUARDS = [
     name: 'isLogScope',
     guard: isLogScope,
     values: ['bed', 'instance', 'crops']
+  },
+  {
+    name: 'isHandoverDirection',
+    guard: isHandoverDirection,
+    values: ['departure', 'arrival']
   },
   {
     name: 'isLogFertilizationMethod',
@@ -89,7 +96,10 @@ describe('cultivation log guards', () => {
     ).toEqual([]);
   });
 
-  it('does not let a transplant be recorded', () => {
-    expect(isRecordableLogType('transplant')).toBe(false);
-  });
+  it.each(['transplant', 'handover'])(
+    'does not let a %s be recorded',
+    (type) => {
+      expect(isRecordableLogType(type)).toBe(false);
+    }
+  );
 });

@@ -1,4 +1,7 @@
-import type { BoughtSeedling } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  BoughtSeedling,
+  CropArrival
+} from '../../../../types/PlantInstance/PlantInstance';
 
 export const CROP_DETAILS_STATUSES = {
   loading: 'loading',
@@ -15,6 +18,7 @@ export interface CropDetails {
   readonly lastTransplantAt: string | null;
   readonly boughtSeedling: BoughtSeedling | null;
   readonly germinatedAt: string | null;
+  readonly arrival: CropArrival | null;
   readonly version: number;
   readonly seedLotId: string | null;
   readonly variety: string | null;

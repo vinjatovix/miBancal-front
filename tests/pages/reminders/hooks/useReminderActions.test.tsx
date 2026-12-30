@@ -1,10 +1,13 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/reminders';
 import { useReminderActions } from '../../../../src/pages/reminders/hooks/useReminderActions';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
-import { deleteReminder } from '../../../../src/services/reminders.service';
+import {
+  deleteReminder,
+  updateReminder
+} from '../../../../src/services/reminders.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { useToastActions } from '../../../../src/shared/toast/useToast';
 import { buildReminder } from '../../../fixtures/reminders/buildReminder';
@@ -23,6 +26,9 @@ vi.mock('../../../../src/services/reminders.service', () => ({
 vi.mock('../../../../src/shared/toast/useToast', () => ({
   useToastActions: vi.fn()
 }));
+
+const UPDATE_REFUSED =
+  'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.';
 
 const mockedDelete = vi.mocked(deleteReminder);
 const mockedShowErrorToast = vi.fn();
@@ -59,8 +65,56 @@ describe('useReminderActions', () => {
     });
 
     expect(mockedShowErrorToast).toHaveBeenCalledWith(
-      'Solo puede borrarlo quien lo creó o la persona dueña del huerto.'
+      'No puedes borrar este recordatorio: lo creó otra persona o alguna de sus plantas está en un huerto que no se comparte contigo.'
     );
     expect(result.current.deleteTarget).toBeNull();
+  });
+
+  it.each(['complete', 'reopen'] as const)(
+    'explains the refusal without talking about deleting when it cannot %s',
+    async (action) => {
+      vi.mocked(updateReminder).mockRejectedValue(
+        new ApiError('Forbidden', 403)
+      );
+      const { wrapper } = createLogHookHarness();
+      const { result } = renderHook(() => useReminderActions(vi.fn()), {
+        wrapper
+      });
+
+      act(() =>
+        result.current.handleAction(
+          action,
+          toReminderView(buildReminder()),
+          document.createElement('button')
+        )
+      );
+
+      await waitFor(() =>
+        expect(mockedShowErrorToast).toHaveBeenCalledExactlyOnceWith(
+          UPDATE_REFUSED
+        )
+      );
+    }
+  );
+
+  it('explains the refusal without talking about deleting when it cannot dismiss', async () => {
+    vi.mocked(updateReminder).mockRejectedValue(new ApiError('Forbidden', 403));
+    const { wrapper } = createLogHookHarness();
+    const { result } = renderHook(() => useReminderActions(vi.fn()), {
+      wrapper
+    });
+
+    act(() =>
+      result.current.handleAction(
+        'dismiss',
+        toReminderView(buildReminder()),
+        document.createElement('button')
+      )
+    );
+    await act(() => result.current.confirmDismiss(undefined));
+
+    expect(mockedShowErrorToast).toHaveBeenCalledExactlyOnceWith(
+      UPDATE_REFUSED
+    );
   });
 });

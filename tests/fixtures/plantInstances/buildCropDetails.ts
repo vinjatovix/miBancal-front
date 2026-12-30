@@ -9,6 +9,7 @@ export function buildCropDetails(
     lastTransplantAt: null,
     boughtSeedling: null,
     germinatedAt: null,
+    arrival: null,
     version: 1,
     seedLotId: null,
     variety: null,

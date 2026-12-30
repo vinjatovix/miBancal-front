@@ -65,6 +65,11 @@ export function formatCalendarDay(date: string, referenceDate: string): string {
   return format.format(time);
 }
 
+export function formatCalendarDayWithYear(date: string): string {
+  const time = toUtcTime(parseCalendarDay(date));
+  return Number.isNaN(time) ? date : DAY_MONTH_YEAR_FORMAT.format(time);
+}
+
 export function formatCalendarDayLong(
   date: string,
   referenceDate: string

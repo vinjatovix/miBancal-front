@@ -26,6 +26,7 @@ import type {
   Known,
   ReminderView
 } from './reminderView';
+import { REMINDER_WRITES, type ReminderWrite } from './reminderWriteErrors';
 
 const TYPE_KEYS: Record<Known<ReminderType>, I18nKey> = {
   watering: 'reminder.type.watering',
@@ -177,9 +178,19 @@ export function resolveReminderCrops(
   });
 }
 
+type ReminderExistingWrite = Exclude<
+  ReminderWrite,
+  typeof REMINDER_WRITES.create
+>;
+
+const FORBIDDEN_KEYS: Record<ReminderExistingWrite, I18nKey> = {
+  [REMINDER_WRITES.update]: 'reminder.errors.updateForbidden',
+  [REMINDER_WRITES.delete]: 'reminder.errors.deleteForbidden'
+};
+
 export function reminderErrorText(
   error: unknown,
-  fallbackMessage = t('reminder.toast.actionError')
+  operation: ReminderExistingWrite
 ): string {
   if (
     error instanceof PreconditionFailedError ||
@@ -188,7 +199,7 @@ export function reminderErrorText(
     return t('reminder.errors.conflictVersion');
   }
   if (error instanceof ApiError) {
-    if (error.status === 403) return t('reminder.errors.deleteForbidden');
+    if (error.status === 403) return t(FORBIDDEN_KEYS[operation]);
     if (error.status === 404) return t('reminder.errors.notFound');
     if (error.status === 409) return t('reminder.errors.typeLocked');
     if (error.message) return error.message;
@@ -196,7 +207,7 @@ export function reminderErrorText(
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return fallbackMessage;
+  return t('reminder.toast.actionError');
 }
 
 export function pestLabel(anomalySlug?: string, anomalyName?: string): string {

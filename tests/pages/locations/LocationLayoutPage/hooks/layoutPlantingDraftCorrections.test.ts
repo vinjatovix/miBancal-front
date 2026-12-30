@@ -53,6 +53,7 @@ describe('applyCorrections', () => {
       dates: {
         sownAt: SAVED_SOWING_DAY,
         plantedAt: null,
+        arrivedAt: null,
         lastTransplantAt: null
       },
       version: 3

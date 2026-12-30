@@ -1,5 +1,6 @@
 import type { LocationPermission } from '../Location/Location';
 import type {
+  HandoverDirection,
   LOG_SCOPES,
   LOG_TYPES,
   LogAmountUnit,
@@ -66,6 +67,10 @@ export interface TransplantDetails {
 
 export interface RecoveryDetails {
   readonly anomalySlug: string;
+}
+
+export interface HandoverDetails {
+  readonly direction: HandoverDirection;
 }
 
 export interface WateringWork {
@@ -142,8 +147,18 @@ export interface TransplantEntry extends RecordedEntry {
   readonly details: TransplantDetails;
 }
 
+export interface HandoverEntry extends RecordedEntry {
+  readonly scope: typeof LOG_SCOPES.bed | typeof LOG_SCOPES.instance;
+  readonly plantInstanceId?: string;
+  readonly type: typeof LOG_TYPES.handover;
+  readonly details: HandoverDetails;
+  readonly bedName: string;
+  readonly cropsSnapshot: readonly LoggedCrop[];
+  readonly recordedBy: string;
+}
+
 export type CultivationLogEntry =
-  (TargetedEntry & RecordableWork) | TransplantEntry;
+  (TargetedEntry & RecordableWork) | TransplantEntry | HandoverEntry;
 
 export interface CultivationLogPageInfo {
   readonly limit: number;
