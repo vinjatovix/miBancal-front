@@ -1,5 +1,8 @@
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
-import { LOG_SCOPES } from '../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../types/CultivationLog/cultivationLogValues';
 
 export function recordedText(value: string | undefined): string | undefined {
   return value?.trim() || undefined;
@@ -19,6 +22,10 @@ export function recordedSpeciesId(
   return undefined;
 }
 
+export function isBedHandover(entry: CultivationLogEntry): boolean {
+  return entry.type === LOG_TYPES.handover && entry.scope === LOG_SCOPES.bed;
+}
+
 export function recordedSpeciesIds(
   entry: CultivationLogEntry
 ): readonly string[] {
@@ -28,7 +35,7 @@ export function recordedSpeciesIds(
     )?.plantId;
     return id ? [id] : [];
   }
-  if (entry.scope === LOG_SCOPES.crops) {
+  if (entry.scope === LOG_SCOPES.crops || isBedHandover(entry)) {
     const plantIds = entry.cropsSnapshot?.map((crop) => crop.plantId);
     if (plantIds && plantIds.length > 0) {
       return [...new Set(plantIds)];

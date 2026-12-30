@@ -54,6 +54,10 @@ export const mark = (form: Form, isChecked: boolean) =>
   act(() => form.current.seedling.mark.onChange(isChecked));
 export const plant = (form: Form, day: string) =>
   act(() => form.current.seedling.plantedDay.onChange(day));
+export const chooseLot = (form: Form, lotId: string) =>
+  act(() => form.current.seedLot.onChange(lotId));
+export const sow = (form: Form, day: string) =>
+  act(() => form.current.sowingDay.onChange(day));
 export const estimate = (form: Form, isChecked: boolean) =>
   act(() => form.current.seedling.estimated.onChange(isChecked));
 

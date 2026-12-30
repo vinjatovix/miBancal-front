@@ -678,6 +678,29 @@ describe('ReminderFormDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('explains the refusal and closes when edit fails with 403', async () => {
+    const user = userEvent.setup();
+    mockedUpdateReminder.mockRejectedValueOnce(new ApiError('Forbidden', 403));
+    const { onClose, onSaved } = renderDialog({
+      kind: 'edit',
+      view: toReminderView(buildReminder({ notes: 'Inicial' }))
+    });
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Notas (opcional)' }),
+      ' y modificado'
+    );
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(
+      await screen.findByText(
+        'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.'
+      )
+    ).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it('closes without retry and shows warning toast when edit fails with 412', async () => {
     const user = userEvent.setup();
     const reminder = buildReminder({ notes: 'Inicial' });

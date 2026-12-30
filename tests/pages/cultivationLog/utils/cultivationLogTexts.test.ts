@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import '../../../../src/i18n/messages/cultivationLog';
 import {
   cropGroupText,
-  cropSetSubjectText,
   cropText,
+  DELETE_BUTTON_KEYS,
+  DELETE_SUMMARY_KEYS,
   logBedOptionLabel,
+  logEntryName,
+  logEntrySentence,
   logSubjectName,
   plantOptionText
 } from '../../../../src/pages/cultivationLog/utils/cultivationLogTexts';
+import { cropSetSubjectText } from '../../../../src/pages/cultivationLog/utils/logCropSet';
 import {
   bedNameText,
   speciesText
@@ -18,6 +22,8 @@ import {
   type LogCrop
 } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
+  buildCropHandoverEntry,
+  buildHandoverEntry,
   LOG_CROP_ID,
   LOG_RETIRED_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -26,6 +32,7 @@ import {
   buildLogCropInstance,
   buildLogIndex
 } from '../../../fixtures/cultivationLog/buildLogGarden';
+import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 
 const TODAY = '2026-12-09';
@@ -209,4 +216,52 @@ describe('cropSetSubjectText and logSubjectName', () => {
 
     expect(actual).toBe('Pimiento · 8 plantas');
   });
+});
+
+describe('texts of a handover', () => {
+  const reader = { currentUsername: 'ana' };
+  const potView = buildLogEntryView(buildHandoverEntry(), undefined, reader);
+  const plantView = buildLogEntryView(
+    buildCropHandoverEntry(),
+    undefined,
+    reader
+  );
+
+  it('gives the departure and the arrival different accessible names', () => {
+    const arrival = buildLogEntryView(
+      buildHandoverEntry({ details: { direction: 'arrival' } }),
+      undefined,
+      reader
+    );
+
+    expect(logEntryName(potView)).toBe('Entrega, Entregaste «Maceta grande»');
+    expect(logEntryName(arrival)).toBe('Entrega, Trajiste «Maceta grande»');
+  });
+
+  it('adds the bed to the accessible name of a loose plant', () => {
+    expect(logEntryName(plantView)).toBe(
+      'Entrega, Entregaste «Tomate», Bancal norte'
+    );
+  });
+
+  it.each([
+    [
+      'a bed',
+      potView,
+      'Borrar entrega de «Maceta grande» del 9 de diciembre',
+      'Vas a borrar: entrega de «Maceta grande» del 9 de diciembre.'
+    ],
+    [
+      'a loose plant',
+      plantView,
+      'Borrar entrega de Tomate del 9 de diciembre en Bancal norte',
+      'Vas a borrar: entrega de Tomate del 9 de diciembre en Bancal norte.'
+    ]
+  ])(
+    'says which handover of %s is deleted',
+    (_label, view, button, summary) => {
+      expect(logEntrySentence(view, TODAY, DELETE_BUTTON_KEYS)).toBe(button);
+      expect(logEntrySentence(view, TODAY, DELETE_SUMMARY_KEYS)).toBe(summary);
+    }
+  );
 });

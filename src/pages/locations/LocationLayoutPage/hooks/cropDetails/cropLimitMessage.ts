@@ -15,7 +15,8 @@ import type { DetailedCrop } from './cropDetailsOf';
 const SOWING_LIMIT_KEYS: Record<SowingLimit, I18nKey> = {
   [SOWING_LIMITS.transplant]: 'cropDetails.limit.sown_transplant',
   [SOWING_LIMITS.planted]: 'cropDetails.limit.sown_planted',
-  [SOWING_LIMITS.germinated]: 'cropDetails.limit.sown_germinated'
+  [SOWING_LIMITS.germinated]: 'cropDetails.limit.sown_germinated',
+  [SOWING_LIMITS.arrival]: 'cropDetails.limit.sown_arrival'
 };
 
 const PLANTING_LIMIT_KEYS: Record<PlantingLimit, I18nKey> = {

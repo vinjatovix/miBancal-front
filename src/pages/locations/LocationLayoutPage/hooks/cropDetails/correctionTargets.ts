@@ -7,6 +7,7 @@ import {
   type CorrectedValues
 } from '../layoutPlantingDraftCorrections';
 import type { CropToCorrect } from '../plantingHistoryRecords';
+import { fieldsRefusedOnReceived } from '../seedlingAndLotCorrection';
 import {
   fieldsChangedElsewhere,
   type CropsAtFirstTouch
@@ -57,7 +58,15 @@ export function correctionTargets(
 ): readonly CorrectionTarget[] {
   return crops.map((crop) => {
     const changes = changesFor(crop, touched);
-    const lostFields = fieldsChangedElsewhere(crop, changes, cropsAtFirstTouch);
+    const refused = fieldsRefusedOnReceived(crop.details, changes);
+    const allowed = onlyFields(
+      changes,
+      fieldsOf(changes).filter((field) => !refused.includes(field))
+    );
+    const lostFields = [
+      ...refused,
+      ...fieldsChangedElsewhere(crop, allowed, cropsAtFirstTouch)
+    ];
     const applicable = fieldsOf(changes).filter(
       (field) => changes[field] !== undefined && !lostFields.includes(field)
     );

@@ -15,7 +15,16 @@ export const cultivationLogMessages = {
       treatment: 'Tratamiento',
       transplant: 'Trasplante',
       recovery: 'Recuperación',
+      handover: 'Entrega',
       unknown: 'Labor no disponible'
+    },
+    handover: {
+      departureByReader: 'Entregaste «{item}»',
+      departureByOther: '{name} entregó «{item}»',
+      arrivalByReader: 'Trajiste «{item}»',
+      arrivalByOther: '{name} trajo «{item}»',
+      deletedAccount: 'Una cuenta borrada',
+      someone: 'Alguien'
     },
     method: {
       soil: 'Al suelo',
@@ -75,11 +84,13 @@ export const cultivationLogMessages = {
         anomaly: 'Anomalía',
         recovered: 'Anomalía superada',
         fromBed: 'Desde',
-        toBed: 'Hasta'
+        toBed: 'Hasta',
+        plants: 'Plantas'
       },
       delete: 'Borrar',
       deleteOnCrop: 'Borrar {type} de {subject} del {date} en {bed}',
-      deleteOnBed: 'Borrar {type} del {date} en {bed}'
+      deleteOnBed: 'Borrar {type} del {date} en {bed}',
+      deleteOnHandedBed: 'Borrar {type} de «{item}» del {date}'
     },
     filters: {
       region: 'Filtros del cuaderno',
@@ -251,6 +262,7 @@ export const cultivationLogMessages = {
       warning: 'El borrado es definitivo.',
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
+      summaryOnHandedBed: 'Vas a borrar: {type} de «{item}» del {date}.',
       deleting: 'Borrando…',
       cancel: 'Cancelar',
       confirm: 'Borrar'

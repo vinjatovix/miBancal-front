@@ -13,6 +13,7 @@ export type CorrectedField = keyof CorrectedValues;
 
 type CorrectionDates = Pick<CropDetails, 'sownAt' | 'lastTransplantAt'> & {
   readonly plantedAt: string | null;
+  readonly arrivedAt: string | null;
 };
 
 export interface CropCorrection {
@@ -63,11 +64,13 @@ export function isSameValue(a: CorrectedValue, b: CorrectedValue): boolean {
 export function correctionDatesOf({
   sownAt,
   boughtSeedling,
+  arrival,
   lastTransplantAt
 }: CropDetails): CorrectionDates {
   return {
     sownAt,
     plantedAt: boughtSeedling?.plantedAt ?? null,
+    arrivedAt: arrival?.arrivedAt ?? null,
     lastTransplantAt
   };
 }

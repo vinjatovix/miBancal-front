@@ -6,9 +6,12 @@ import {
   getCultivationLogPage,
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
+import { LOG_TYPES } from '../../src/types/CultivationLog/cultivationLogValues';
 import {
   buildBedHarvestEntry,
+  buildCropHandoverEntry,
   buildEntryOfEachType,
+  buildHandoverEntry,
   buildTransplantEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
@@ -62,9 +65,11 @@ describe('CultivationLogEntry schema', () => {
         bedName: 'Bancal norte',
         locationId: LOG_LOCATION_ID,
         locationName: 'Huerto de casa',
-        originBedName: 'Semillero',
         cropsSnapshot: RECORDED_CROPS
       });
+      expect('originBedName' in entry && entry.originBedName).toBe(
+        entry.type === LOG_TYPES.handover ? false : 'Semillero'
+      );
       expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
     }
   );
@@ -74,6 +79,20 @@ describe('CultivationLogEntry schema', () => {
       validateSchema('CultivationLogEntry', buildBedHarvestEntry())
     ).toEqual([]);
   });
+
+  it.each([
+    ['departure', 'bed', buildHandoverEntry()],
+    [
+      'arrival',
+      'instance',
+      buildCropHandoverEntry({ details: { direction: 'arrival' } })
+    ]
+  ])(
+    'accepts the %s of a handover with scope %s',
+    (_direction, _scope, entry) => {
+      expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+    }
+  );
 
   it('accepts a transplant entry with only fromBedId', () => {
     const entry = buildTransplantEntry({

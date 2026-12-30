@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import '../../../../src/i18n/messages/cultivationLog';
 import { detailRowsOf } from '../../../../src/pages/cultivationLog/utils/logDetailRows';
 import { buildAnomalySummary } from '../../../fixtures/anomalies/buildAnomalySummary';
-import { buildTreatmentEntry } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildCropHandoverEntry,
+  buildHandoverEntry,
+  buildTreatmentEntry,
+  LOG_BEAN_ID,
+  LOG_TOMATO_ID
+} from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import {
   buildLogCatalog,
   buildLogNames,
@@ -12,6 +18,13 @@ import {
 
 const INPUT_SLUG = 'jabón potásico';
 const ANOMALY_SLUG = 'araña roja';
+
+function cropsOf(plantId: string, count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    plantInstanceId: `${plantId}-${index}`,
+    plantId
+  }));
+}
 
 describe('detailRowsOf', () => {
   it('links the garden input and the anomaly by their slugs', () => {
@@ -38,5 +51,30 @@ describe('detailRowsOf', () => {
       ],
       ['cultivationLog.entry.labels.anomaly', '/anomalies/ara%C3%B1a%20roja']
     ]);
+  });
+
+  it.each([
+    ['one species', cropsOf(LOG_TOMATO_ID, 6), 'Tomate · 6 plantas'],
+    [
+      'two species',
+      [...cropsOf(LOG_TOMATO_ID, 2), ...cropsOf(LOG_BEAN_ID, 1)],
+      'Tomate y Judía · 3 plantas'
+    ]
+  ])(
+    'lists the plants of a bed handed over with %s',
+    (_label, cropsSnapshot, value) => {
+      const entry = buildHandoverEntry({ cropsSnapshot });
+
+      expect(detailRowsOf(entry, buildLogNames())).toEqual([
+        { labelKey: 'cultivationLog.entry.labels.plants', value }
+      ]);
+    }
+  );
+
+  it.each([
+    ['an empty bed', buildHandoverEntry()],
+    ['a loose plant', buildCropHandoverEntry()]
+  ])('has no row of plants for %s', (_label, entry) => {
+    expect(detailRowsOf(entry, buildLogNames())).toEqual([]);
   });
 });

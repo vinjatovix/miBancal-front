@@ -9,14 +9,10 @@ import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { BedOption } from '../../../shared/utils/gardenLookup';
 import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
 import type { Known, LogEntryView } from './logEntryView';
+import type { LogHandover } from './logHandover';
 import type { LogCrop, LogCropGroup, NameState } from './logGarden';
-import { bedNameText, nameText, speciesText } from './logNameTexts';
-
-const TEXT_SEPARATOR = ' · ';
-
-function joined(parts: readonly (string | undefined)[]): string {
-  return parts.filter(Boolean).join(TEXT_SEPARATOR);
-}
+import { cropSetSubjectText } from './logCropSet';
+import { bedNameText, joinedText, nameText, speciesText } from './logNameTexts';
 
 function plantNameText(
   crop: Pick<LogCrop, 'plantName' | 'variety'>
@@ -34,7 +30,7 @@ function sownAtText(crop: LogCrop, today: string): string {
 }
 
 export function cropLabel(crop: LogCrop, today: string): string {
-  return joined([...plantNameText(crop), sownAtText(crop, today)]);
+  return joinedText([...plantNameText(crop), sownAtText(crop, today)]);
 }
 
 export function cropText(state: NameState<LogCrop>, today: string): string {
@@ -61,7 +57,7 @@ export function cropGroupText(
       : t('cultivationLog.picker.plantCount', {
           count: String(group.crops.length)
         });
-  return joined([...plantNameText(group), detail, bedName]);
+  return joinedText([...plantNameText(group), detail, bedName]);
 }
 
 export function plantOptionText(
@@ -83,6 +79,7 @@ const TYPE_KEYS: Record<Known<LogType>, I18nKey> = {
   treatment: 'cultivationLog.type.treatment',
   transplant: 'cultivationLog.type.transplant',
   recovery: 'cultivationLog.type.recovery',
+  handover: 'cultivationLog.type.handover',
   unknown: 'cultivationLog.type.unknown'
 };
 
@@ -95,20 +92,6 @@ export function logDayTitle(date: string, today: string): string {
   if (daysAgo === 0) return t('cultivationLog.day.today');
   if (daysAgo === 1) return t('cultivationLog.day.yesterday');
   return formatCalendarDayLong(date, today);
-}
-
-export function cropSetSubjectText(
-  species: NameState<string> | undefined,
-  count?: number
-): string {
-  const speciesName = species
-    ? speciesText(species)
-    : t('cultivationLog.entry.plantUnavailable');
-  const countText =
-    count === 1
-      ? t('cultivationLog.entry.plantCountOne')
-      : t('cultivationLog.entry.plantCount', { count: String(count ?? 0) });
-  return joined([speciesName, countText]);
 }
 
 export function logSubjectName(
@@ -128,8 +111,17 @@ export function logSubjectName(
   return view.species ? speciesText(view.species) : undefined;
 }
 
+export function handoverText({ sentence, itemName }: LogHandover): string {
+  return sentence ?? itemName;
+}
+
 export function logEntryName(view: LogEntryView): string {
-  return [logTypeText(view.type), logSubjectName(view), bedNameText(view.bed)]
+  const { handover } = view;
+  return [
+    logTypeText(view.type),
+    handover ? handoverText(handover) : logSubjectName(view),
+    handover?.isWholeBed ? undefined : bedNameText(view.bed)
+  ]
     .filter(Boolean)
     .join(', ');
 }
@@ -137,16 +129,19 @@ export function logEntryName(view: LogEntryView): string {
 export interface LogSentenceKeys {
   readonly onCrop: I18nKey;
   readonly onBed: I18nKey;
+  readonly onHandedBed: I18nKey;
 }
 
 export const DELETE_BUTTON_KEYS: LogSentenceKeys = {
   onCrop: 'cultivationLog.entry.deleteOnCrop',
-  onBed: 'cultivationLog.entry.deleteOnBed'
+  onBed: 'cultivationLog.entry.deleteOnBed',
+  onHandedBed: 'cultivationLog.entry.deleteOnHandedBed'
 };
 
 export const DELETE_SUMMARY_KEYS: LogSentenceKeys = {
   onCrop: 'cultivationLog.deletion.summaryOnCrop',
-  onBed: 'cultivationLog.deletion.summaryOnBed'
+  onBed: 'cultivationLog.deletion.summaryOnBed',
+  onHandedBed: 'cultivationLog.deletion.summaryOnHandedBed'
 };
 
 export function logEntrySentence(
@@ -160,6 +155,9 @@ export function logEntrySentence(
     date: formatCalendarDay(view.date, today),
     bed: bedNameText(view.bed)
   };
+  if (view.handover?.isWholeBed) {
+    return t(keys.onHandedBed, { ...values, item: view.handover.itemName });
+  }
   return subject
     ? t(keys.onCrop, { ...values, subject })
     : t(keys.onBed, values);

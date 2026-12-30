@@ -225,6 +225,7 @@ describe('entry day of a corrected seedling', () => {
           dates: {
             sownAt: SOWN,
             plantedAt: null,
+            arrivedAt: null,
             lastTransplantAt: null,
             ...dates
           }

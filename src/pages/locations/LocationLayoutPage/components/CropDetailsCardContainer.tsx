@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 
+import { cropArrivalSummary } from '../../../../components/beds/layout/CropDetailsCard/cropArrivalSummary';
 import CropDetailsCard from '../../../../components/beds/layout/CropDetailsCard/CropDetailsCard';
 import {
   seedLotBlockReason,
@@ -39,6 +40,7 @@ export default function CropDetailsCardContainer({
       status={details.status}
       error={details.error}
       onRetry={details.retry}
+      arrival={cropArrivalSummary(crops, cropIds.size)}
       sowingDay={form.sowingDay}
       seedling={{ ...form.seedling, blockReason: seedlingBlockReason(crops) }}
       seedLot={{

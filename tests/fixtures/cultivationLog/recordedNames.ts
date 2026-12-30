@@ -1,4 +1,5 @@
 import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
+import { LOG_TYPES } from '../../../src/types/CultivationLog/cultivationLogValues';
 import {
   buildEntryOfEachType,
   LOG_BEAN_ID,
@@ -19,16 +20,21 @@ export const RECORDED_CROPS = [
   { plantInstanceId: LOG_OTHER_RECORDED_CROP_ID, plantId: LOG_BEAN_ID }
 ] as const;
 
-export const RECORDED_NAMES = {
+const RECORDED_HANDOVER_NAMES = {
   ...RECORDED_BED,
   locationId: LOG_LOCATION_ID,
-  originBedName: 'Semillero',
   cropsSnapshot: RECORDED_CROPS
 } as const;
 
+export const RECORDED_NAMES = {
+  ...RECORDED_HANDOVER_NAMES,
+  originBedName: 'Semillero'
+} as const;
+
 export function buildEntryOfEachTypeWithRecordedNames(): readonly CultivationLogEntry[] {
-  return buildEntryOfEachType().map((entry) => ({
-    ...entry,
-    ...RECORDED_NAMES
-  }));
+  return buildEntryOfEachType().map((entry) =>
+    entry.type === LOG_TYPES.handover
+      ? { ...entry, ...RECORDED_HANDOVER_NAMES }
+      : { ...entry, ...RECORDED_NAMES }
+  );
 }

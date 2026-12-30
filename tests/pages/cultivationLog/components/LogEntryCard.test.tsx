@@ -9,7 +9,9 @@ import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/
 import {
   buildBedHarvestEntry,
   buildCropSetHarvestEntry,
+  buildCropHandoverEntry,
   buildFertilizationEntry,
+  buildHandoverEntry,
   buildHarvestEntry,
   buildPruningEntry,
   buildRecoveryEntry,
@@ -35,7 +37,10 @@ import {
   RECORDED_BED,
   RECORDED_NAMES
 } from '../../../fixtures/cultivationLog/recordedNames';
-import { UNKNOWN_TYPE_ENTRY } from '../../../fixtures/cultivationLog/unknownValueEntries';
+import {
+  UNKNOWN_DIRECTION_ENTRY,
+  UNKNOWN_TYPE_ENTRY
+} from '../../../fixtures/cultivationLog/unknownValueEntries';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
@@ -95,6 +100,52 @@ describe('LogEntryCard', () => {
 
     expect(card).toHaveAccessibleName(name);
     expect(detailsOf(card)).toEqual(details);
+  });
+
+  it('tells who handed over a bed without marks nor author line', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildHandoverEntry({
+          bedId: LOG_DELETED_BED_ID,
+          cropsSnapshot: [
+            { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID }
+          ]
+        })
+      )
+    );
+
+    expect(within(card).getByText('ana entregó «Maceta grande»')).toBeVisible();
+    expect(detailsOf(card)).toEqual(['Tomate · 1 planta']);
+    expect(card).not.toHaveTextContent(/borrado|retirado|Anotada por/);
+  });
+
+  it('names a plant that was handed over without marking it as retired', () => {
+    const { cropsById } = buildLogIndex({
+      kept: [buildCropHistoryEntry({ endReason: 'handed_over' })]
+    });
+    const card = renderCard(
+      buildLogEntryView(
+        buildCropHandoverEntry({
+          plantInstanceId: LOG_RETIRED_CROP_ID,
+          cropsSnapshot: [
+            { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID }
+          ]
+        }),
+        buildLogNames({ cropsById }),
+        { currentUsername: 'ana' }
+      )
+    );
+
+    expect(within(card).getByText('Entregaste «Judía»')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
+    expect(card).not.toHaveTextContent(/retirado|Anotada por/);
+  });
+
+  it('shows only the bed of a handover with an unknown direction', () => {
+    const card = renderCard(buildLogEntryView(UNKNOWN_DIRECTION_ENTRY));
+
+    expect(card).toHaveAccessibleName('Entrega, Maceta grande');
+    expect(within(card).getByText('Maceta grande')).toBeVisible();
   });
 
   it('reads a watering without liters as without amount', () => {

@@ -56,7 +56,7 @@ function optionTexts(select: HTMLElement): (string | null)[] {
 }
 
 describe('LogFilters', () => {
-  it('offers the seven types and no bed', () => {
+  it('offers every type and no bed', () => {
     const { field } = renderFilters();
 
     expect(optionTexts(field('Tipo de labor'))).toEqual([
@@ -67,7 +67,8 @@ describe('LogFilters', () => {
       'Cosecha',
       'Tratamiento',
       'Trasplante',
-      'Recuperación'
+      'Recuperación',
+      'Entrega'
     ]);
     expect(
       screen.queryByRole('combobox', { name: 'Bancal' })

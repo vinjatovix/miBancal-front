@@ -173,7 +173,7 @@ describe('RemindersPage (shared garden integration)', () => {
 
     expect(
       await screen.findByText(
-        'Solo puede borrarlo quien lo creó o la persona dueña del huerto.'
+        'No puedes borrar este recordatorio: lo creó otra persona o alguna de sus plantas está en un huerto que no se comparte contigo.'
       )
     ).toBeVisible();
     await waitFor(() =>

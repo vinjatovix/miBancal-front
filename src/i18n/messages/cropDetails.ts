@@ -24,10 +24,18 @@ export const cropDetailsMessages = {
         '{name}: la siembra no puede ser posterior al día en que se plantó, el {day}',
       sown_germinated:
         '{name}: la siembra no puede ser posterior al día en que brotó, el {day}',
+      sown_arrival:
+        '{name}: la siembra no puede ser posterior al día en que llegó, el {day}',
       planted_transplant:
         '{name}: el día en que se plantó no puede ser posterior al primer trasplante, del {day}',
       planted_sown:
         '{name}: el día en que se plantó no puede ser anterior a la siembra, el {day}'
+    },
+    arrival: {
+      day: 'Llegó el {day}',
+      several_days: 'Día de llegada: varios valores',
+      estimated: 'La fecha de siembra es estimada',
+      several_estimates: 'Fecha de siembra estimada: varios valores'
     },
     sowingDay: {
       label: 'Día de siembra',
@@ -38,6 +46,7 @@ export const cropDetailsMessages = {
       label: 'Plantón de vivero',
       estimated: 'La fecha de siembra es estimada',
       blocked_hole: 'Una semilla de un golpe no puede ser un plantón de vivero',
+      blocked_arrival: 'Un cultivo recibido no puede ser un plantón de vivero',
       removes_lot: 'Al aplicar se quitará el lote de semillas'
     },
     plantedDay: {
@@ -66,7 +75,8 @@ export const cropDetailsMessages = {
       label: 'Lote de semillas',
       none: 'Sin lote',
       blocked_plants: 'Elige cultivos de la misma planta para cambiar el lote',
-      blocked_seedling: 'Un plantón de vivero no lleva lote de semillas'
+      blocked_seedling: 'Un plantón de vivero no lleva lote de semillas',
+      blocked_arrival: 'Un cultivo recibido no lleva lote de semillas'
     },
     duplicate: {
       loading: 'Espera a que carguen los datos del cultivo',

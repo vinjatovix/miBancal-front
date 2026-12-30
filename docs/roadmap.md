@@ -49,21 +49,25 @@ paso espera a lo que dice su última columna. El 2026-12-29 se añadieron tres: 
 que es corto y se usa a diario; las mismas opciones en los dos formularios del Diario, porque hoy no se
 comportan igual y confunde; y más tipos de labor.
 
-| Orden | Qué                                                         | Dónde está planificado                          | Espera a                    |
-| ----- | ----------------------------------------------------------- | ----------------------------------------------- | --------------------------- |
-| 1     | Las mismas opciones al anotar y al planificar               | Cuaderno de cultivo, iteración 8                | Back: 72d                   |
-| 2     | Aceptar las entregas y los recordatorios tras un trasplante | «Compartir ubicaciones», después de la spec 095 | Nada: en `develop` del back |
-| 3     | Más tipos de labor y de recordatorio                        | Cuaderno de cultivo, iteración 9                | Back: 72f                   |
-| 4     | Completar un recordatorio anota la labor                    | Cuaderno de cultivo, iteración 3                | Back: 80b y 80c             |
-| 5     | Avisos de plagas en la app y tratamiento desde el aviso     | Avisos de plagas, iteraciones 8 y 7             | Nada                        |
-| 6     | Portada con sesión                                          | Portada y visitantes, iteración 1               | La 7                        |
-| 7     | Kilos de cosecha y totales                                  | Cuaderno de cultivo, iteraciones 2 y 5          | Back: 72e                   |
-| 8     | Bandejas de alveolos y siembra por golpes                   | Semilleros y siembra por golpes                 | Back: 74b y 52b             |
-| 9     | Germinación                                                 | Vida de cada cultivo, iteración 2               | Back: 52c                   |
-| 10    | Recordatorios que se repiten                                | Cuaderno de cultivo, iteración 6                | Back: 80d                   |
-| 11    | Elaborados                                                  | Elaborados                                      | Back: 95 y 96               |
+| Orden | Qué                                                     | Dónde está planificado                 | Espera a        |
+| ----- | ------------------------------------------------------- | -------------------------------------- | --------------- |
+| 1     | Más tipos de labor y de recordatorio                    | Cuaderno de cultivo, iteración 9       | Back: 72f       |
+| 2     | Completar un recordatorio anota la labor                | Cuaderno de cultivo, iteración 3       | Back: 80b y 80c |
+| 3     | Avisos de plagas en la app y tratamiento desde el aviso | Avisos de plagas, iteraciones 8 y 7    | Nada            |
+| 4     | Portada con sesión                                      | Portada y visitantes, iteración 1      | La 3            |
+| 5     | Kilos de cosecha y totales                              | Cuaderno de cultivo, iteraciones 2 y 5 | Back: 72e       |
+| 6     | Bandejas de alveolos y siembra por golpes               | Semilleros y siembra por golpes        | Back: 74b y 52b |
+| 7     | Germinación                                             | Vida de cada cultivo, iteración 2      | Back: 52c       |
+| 8     | Recordatorios que se repiten                            | Cuaderno de cultivo, iteración 6       | Back: 80d       |
+| 9     | Elaborados                                              | Elaborados                             | Back: 95 y 96   |
 
 Si un paso espera al back, se adelanta el siguiente que no espere a nada.
+
+**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y sale justo después de la 2.4.0
+de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
+está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 empieza con el paso 2, junto
+con la 2.5.0 de `agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
+siguiente.
 
 **Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
 vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
@@ -2204,7 +2208,7 @@ recalcular el riesgo en el cliente.
 | 5   | Kilos y totales de cosecha                    | Pendiente           | Espera a la iteración 72e de `agro-back`.                                           |
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
 | 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
-| 8   | Las mismas opciones al anotar y al planificar | Pendiente           | Espera a la iteración 72d de `agro-back`.                                           |
+| 8   | Las mismas opciones al anotar y al planificar | Hecha, sin publicar | Spec 099, en `develop`. Una labor puede llevar un cultivo entero.                   |
 | 9   | Más tipos de labor y de recordatorio          | Pendiente           | Espera a la iteración 72f de `agro-back`.                                           |
 | 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
@@ -2456,7 +2460,8 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 8: Las mismas opciones al anotar y al planificar
 
-- **Estado (2026-12-29)**: pendiente. La pidió el propietario al comparar los dos formularios.
+- **Estado (2026-12-30)**: hecha, en `develop`, sin publicar (spec 099). La pidió el propietario al comparar los dos
+  formularios.
 - **Valor entregado**: quitar los chupones de todos los tomates se anota una vez, y se elige igual que al
   planificarlo.
 - **Situación de partida**: «Nuevo recordatorio» pregunta «¿Para qué es?» y ofrece todo el bancal, un
@@ -2708,7 +2713,7 @@ Sembrar en la app se parece a sembrar de verdad: por alveolos en una bandeja y p
 
 `develop` pasa entero a producción en cada release. Retiene toda release de `develop`: ninguna release puede salir hasta que se cumplan todas:
 
-1. `agro-back` 2.4.0 está en producción. El back se publica primero: la app necesita sus datos, y la versión de la app que está hoy en producción funciona con la 2.4.0. Mientras la app no conozca las labores de entrega, las muestra como «Labor no disponible».
+1. `agro-back` 2.4.0 está en producción. El back se publica primero: la app necesita sus datos, y la versión de la app que está hoy en producción funciona con la 2.4.0. Esa versión muestra las labores de entrega como «Labor no disponible».
 2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios.
 3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas.
 4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas.
@@ -2716,16 +2721,13 @@ Sembrar en la app se parece a sembrar de verdad: por alveolos en una bandeja y p
 
 **Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta publicar las iteraciones 94e y 94c. Las dos están en su `develop` y salen con la 2.4.0. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
 
-### Pendiente después de la spec 095 (2026-12-28)
+### Después de la spec 095 (2026-12-30)
 
-`agro-back` tiene en `develop` dos cambios posteriores a la copia del contrato del front (`d2b94f2b`).
-El mensaje completo está en `specs/168-hand-over-to-shared-garden/front-message.md` de `agro-back`, que
-solo existe en local.
-
-- **Recordatorios que siguen a las plantas trasplantadas**: completar, editar o reabrir un recordatorio
-  puede dar `403`, no solo borrarlo. Necesita un texto propio, distinto del de borrar.
-- **Aceptar las entregas**: anotaciones de tipo `handover`, motivo de fin `handed_over` y campo `arrival`.
-  Solo la persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
+- **Recordatorios que siguen a las plantas trasplantadas** (feature 100, implementada, sin publicar): un `403`
+  al completar, descartar, editar o reabrir un recordatorio tiene un texto propio, distinto del de borrar.
+- **Aceptar las entregas** (feature 100, implementada, sin publicar): el cuaderno muestra las anotaciones de tipo
+  `handover`, la ficha del cultivo dice cuándo llegó y el histórico admite el motivo de fin `handed_over`. Solo la
+  persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
 - **Pantallas para entregar bancales y plantas**: aparcadas. Compartir se puede anunciar sin ellas.
 
 ### Ver al momento lo que hace la otra persona (propuesta, 2026-12-29)

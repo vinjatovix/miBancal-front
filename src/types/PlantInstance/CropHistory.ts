@@ -6,7 +6,7 @@ import type {
   CropGrowthStatus
 } from './PlantInstance';
 
-export type CropStayEndReason = CropEndReason | 'transplanted';
+export type CropStayEndReason = CropEndReason | 'transplanted' | 'handed_over';
 
 export interface CropHistoryEntry {
   readonly plantInstanceId: string;

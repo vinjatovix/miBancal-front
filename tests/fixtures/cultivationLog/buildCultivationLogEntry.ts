@@ -1,5 +1,6 @@
 import type {
   CultivationLogEntry,
+  HandoverEntry,
   TransplantEntry
 } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import type { LOG_TYPES } from '../../../src/types/CultivationLog/cultivationLogValues';
@@ -159,6 +160,33 @@ export function buildRecoveryEntry(
   };
 }
 
+export function buildHandoverEntry(
+  overrides: Partial<HandoverEntry> = {}
+): HandoverEntry {
+  return {
+    ...RECORDED,
+    scope: 'bed',
+    bedName: 'Maceta grande',
+    cropsSnapshot: [],
+    type: 'handover',
+    details: { direction: 'departure' },
+    recordedBy: 'ana',
+    ...overrides
+  };
+}
+
+export function buildCropHandoverEntry(
+  overrides: Partial<HandoverEntry> = {}
+): HandoverEntry {
+  return buildHandoverEntry({
+    scope: 'instance',
+    bedName: 'Bancal norte',
+    plantInstanceId: LOG_CROP_ID,
+    cropsSnapshot: [{ plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID }],
+    ...overrides
+  });
+}
+
 export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
   return [
     buildWateringEntry({ id: logEntryId(11) }),
@@ -167,6 +195,7 @@ export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
     buildHarvestEntry({ id: logEntryId(14) }),
     buildTreatmentEntry({ id: logEntryId(15) }),
     buildTransplantEntry({ id: logEntryId(16) }),
-    buildRecoveryEntry({ id: logEntryId(17) })
+    buildRecoveryEntry({ id: logEntryId(17) }),
+    buildHandoverEntry({ id: logEntryId(18), permission: 'owner' })
   ];
 }

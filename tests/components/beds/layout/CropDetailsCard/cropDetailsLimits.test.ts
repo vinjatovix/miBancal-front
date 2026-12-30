@@ -22,7 +22,8 @@ describe('findSowingLimitBreach', () => {
   it.each<[SowingLimit, Partial<CropDetails>]>([
     [SOWING_LIMITS.transplant, { firstTransplantAt: LIMIT_DAY }],
     [SOWING_LIMITS.planted, { boughtSeedling: { plantedAt: LIMIT_DAY } }],
-    [SOWING_LIMITS.germinated, { germinatedAt: LIMIT_DAY }]
+    [SOWING_LIMITS.germinated, { germinatedAt: LIMIT_DAY }],
+    [SOWING_LIMITS.arrival, { arrival: { arrivedAt: LIMIT_DAY } }]
   ])('rejects a sowing day after the %s day only', (limit, details) => {
     const limited = crop('limited', details);
 

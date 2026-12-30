@@ -1,6 +1,7 @@
 import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import {
   buildFertilizationEntry,
+  buildHandoverEntry,
   buildTreatmentEntry,
   buildWateringEntry,
   logEntryId
@@ -59,6 +60,11 @@ export const UNKNOWN_PRODUCT_ENTRY = invented(buildFertilizationEntry(), {
   details: { product: { barcode: '123' }, method: 'soil' }
 });
 
+export const UNKNOWN_DIRECTION_ENTRY = invented(buildHandoverEntry(), {
+  id: logEntryId(908),
+  details: { direction: 'loan' }
+});
+
 export const NON_NUMERIC_AMOUNT_ENTRY = invented(buildWateringEntry(), {
   id: logEntryId(907),
   details: { amountLiters: 'mucha' }
@@ -71,5 +77,6 @@ export const UNKNOWN_VALUE_ENTRIES: readonly CultivationLogEntry[] = [
   UNKNOWN_UNIT_ENTRY,
   UNKNOWN_TARGET_ENTRY,
   UNKNOWN_PRODUCT_ENTRY,
+  UNKNOWN_DIRECTION_ENTRY,
   NON_NUMERIC_AMOUNT_ENTRY
 ];
