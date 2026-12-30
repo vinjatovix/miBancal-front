@@ -13,6 +13,17 @@ CodeGraph:
 Solo se recurre a `grep`/`Read` cuando CodeGraph no cubre lo que se busca (por ejemplo,
 documentos Markdown, YAML o archivos no indexados) o su respuesta es insuficiente.
 
+## Comprobaciones con salida corta
+
+- Los scripts se ejecutan con `npm run check:quiet`, sin lanzar un subagente solo para eso. Sin
+  argumentos ejecuta todas las comprobaciones de cierre: `check`, `test:coverage`, `build` y
+  `check:bundle`. Con argumentos, solo los scripts nombrados:
+  `npm run check:quiet -- lint "test <archivo>"`.
+- Enseña una línea por script, los primeros errores si falla y las líneas de `stderr` de los tests.
+  El log completo queda en la ruta que indica: se busca en él con `grep`, no se lee entero.
+- Durante el trabajo se ejecutan los tests afectados. Las comprobaciones completas, una vez, al
+  cerrar. Pueden tardar más de 10 minutos: se lanzan en segundo plano.
+
 ## Límites para agentes que no son Claude
 
 Estas reglas valen para Gemini CLI, Antigravity y cualquier otro agente que no sea Claude.
