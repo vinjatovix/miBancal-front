@@ -1,5 +1,6 @@
 export interface CropDateSpan {
-  readonly sownAt: string;
+  readonly enteredAt: string;
+  readonly movedAwayAt?: string;
   readonly lastKnownDay?: string;
   readonly bedId?: string;
 }
@@ -14,7 +15,8 @@ export function isCropInBedOnDate(
     return false;
   }
   return (
-    crop.sownAt <= date &&
+    crop.enteredAt <= date &&
+    (crop.movedAwayAt === undefined || crop.movedAwayAt > date) &&
     (crop.lastKnownDay === undefined || crop.lastKnownDay >= date)
   );
 }

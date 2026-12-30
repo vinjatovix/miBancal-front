@@ -285,4 +285,42 @@ describe('LogFormDialog', () => {
       })
     );
   });
+
+  it('leaves out a plant that was transplanted into the bed after the chosen day', async () => {
+    const plantFromStart = buildLogCropInstance({
+      id: 'crop-from-start',
+      sownAt: '2026-04-01',
+      variety: 'Cherry'
+    });
+    const plantMovedIn = buildLogCropInstance({
+      id: 'crop-moved-in',
+      sownAt: '2026-04-01',
+      transplantedAt: '2026-05-10',
+      variety: 'Cherry'
+    });
+    const bed = buildLogBed({
+      plantInstances: [plantFromStart, plantMovedIn]
+    });
+    const garden = buildLogGardenState({}, { beds: [bed] });
+    const { choose, dialog, save, user } = renderLogForm(garden);
+
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await choose('Cultivo', 'Tomate · Cherry · 2 plantas');
+    await choose('Labor', 'Riego');
+
+    const day = within(dialog).getByLabelText('Día');
+    await user.clear(day);
+    await user.type(day, '2026-05-01');
+
+    await save();
+
+    expect(formMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'crops',
+        date: '2026-05-01',
+        plantInstanceIds: ['crop-from-start']
+      })
+    );
+  });
 });

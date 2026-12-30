@@ -37,6 +37,11 @@ export interface BoughtSeedling {
   readonly sownAtEstimated?: true;
 }
 
+export interface CropArrival {
+  readonly arrivedAt: string;
+  readonly sownAtEstimated?: true;
+}
+
 interface BoughtSeedlingPlacement {
   readonly plantedAt: string;
   readonly sownAtEstimated?: boolean;
@@ -54,6 +59,7 @@ export interface PlantInstanceResponse {
   readonly instanceStatus: PlantInstanceLifecycleStatus;
   readonly sownAt: string;
   readonly boughtSeedling?: BoughtSeedling;
+  readonly arrival?: CropArrival;
   readonly transplantedAt?: string;
   readonly germinatedAt?: string;
   readonly removedAt?: string;

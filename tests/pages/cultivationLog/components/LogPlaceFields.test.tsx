@@ -74,7 +74,7 @@ describe('LogPlaceFields', () => {
     expect(onChange).toHaveBeenCalledWith({ scope });
   });
 
-  it('joins active and retired crops of the same species and variety and includes all plants in the selected crop set', async () => {
+  it('offers retired plants apart from active ones without variety and never records both together', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const active1 = buildPlantInstance({
@@ -133,15 +133,14 @@ describe('LogPlaceFields', () => {
 
     const combobox = screen.getByRole('combobox', { name: 'Cultivo' });
     const options = within(combobox).getAllByRole('option');
-    expect(options).toHaveLength(2);
+    expect(options).toHaveLength(3);
 
     await user.selectOptions(combobox, options[1]);
+    await user.selectOptions(combobox, options[2]);
 
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        plantInstanceIds: ['tomato-live-1', 'tomato-live-2', 'tomato-retired-1']
-      })
-    );
+    expect(
+      onChange.mock.calls.map(([patch]) => patch.plantInstanceIds)
+    ).toEqual([['tomato-live-1', 'tomato-live-2'], ['tomato-retired-1']]);
   });
 
   it('disables the crop selector when history is loading for a crop set', () => {

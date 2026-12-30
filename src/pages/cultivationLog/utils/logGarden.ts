@@ -1,4 +1,5 @@
 import { latestDayOnEarth } from '../../../shared/utils/calendarDay';
+import { cropEnteredAt } from '../../../shared/utils/cropEnteredAt';
 import {
   activeCropsOf,
   compareBeds,
@@ -17,6 +18,8 @@ import type { PlantSummary } from '../../../types/Plants/PlantSummary';
 export interface LogCrop extends CropOption {
   readonly isRetired: boolean;
   readonly isOffered: boolean;
+  readonly enteredAt: string;
+  readonly movedAwayAt?: string;
   readonly lastKnownDay?: string;
 }
 
@@ -115,6 +118,9 @@ function toRetiredCrop(
     isLiving: false,
     isRetired: true,
     isOffered,
+    enteredAt: lastStay.enteredAt,
+    movedAwayAt:
+      lastStay.endReason === 'transplanted' ? lastStay.endedAt : undefined,
     lastKnownDay: lastKnownDayOf(stays, lastStay)
   };
 }
@@ -176,7 +182,8 @@ export function buildLogGardenIndex(sources: LogGardenSources): LogGardenIndex {
   const activeCrops = activeCropsOf(sources.beds).map((crop): LogCrop => ({
     ...toCropOption(crop, sources.plants),
     isRetired: false,
-    isOffered: true
+    isOffered: true,
+    enteredAt: cropEnteredAt(crop)
   }));
   const activeIds = new Set(activeCrops.map((crop) => crop.id));
   const retiredCrops = retiredCropsOf(sources, activeIds);

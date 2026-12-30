@@ -40,6 +40,7 @@ describe('LogFormDialog (shared beds)', () => {
       plantName: 'Tomate',
       variety: 'San Marzano',
       sownAt: '2026-05-01',
+      enteredAt: '2026-05-01',
       isLiving: true,
       isRetired: false,
       isOffered: true
@@ -49,8 +50,8 @@ describe('LogFormDialog (shared beds)', () => {
       bedId: 'b-shared',
       plantId: 'p-1',
       plantName: 'Tomate',
-      variety: 'Cherry',
       sownAt: '2026-04-01',
+      enteredAt: '2026-04-01',
       isLiving: false,
       isRetired: true,
       isOffered: true
@@ -71,7 +72,6 @@ describe('LogFormDialog (shared beds)', () => {
         {
           key: 'p-1:retired',
           plantName: 'Tomate',
-          variety: 'Cherry',
           crops: [retiredCrop],
           bedId: 'b-shared'
         }
@@ -95,7 +95,9 @@ describe('LogFormDialog (shared beds)', () => {
       within(cropSelect).getByRole('option', { name: /San Marzano/ })
     ).toBeInTheDocument();
     expect(
-      within(cropSelect).getByRole('option', { name: /Cherry/ })
+      within(
+        within(cropSelect).getByRole('group', { name: 'Retirados' })
+      ).getByRole('option', { name: /^Tomate · sembrado/i })
     ).toBeInTheDocument();
   });
 
