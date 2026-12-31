@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../../../../src/i18n/messages/reminders';
 import LayoutSelectionReminderDialog from '../../../../../src/pages/locations/LocationLayoutPage/components/LayoutSelectionReminderDialog';
-import type { ReminderSelectionTarget } from '../../../../../src/pages/reminders/utils/reminderForm';
+import type { ReminderSelectionTarget } from '../../../../../src/pages/reminders/utils/reminderFormValues';
 import { createReminder } from '../../../../../src/services/reminders.service';
 import { AuthProvider } from '../../../../../src/shared/auth/AuthContext';
 import { setStoredToken } from '../../../../../src/shared/auth/session';

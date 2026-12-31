@@ -5,8 +5,12 @@ import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../src/types/CultivationLog/CultivationLogRequest';
-import { buildWateringEntry } from '../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildWateringEntry,
+  logEntryId
+} from '../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
+import { UNKNOWN_TYPE_ENTRY } from '../../fixtures/cultivationLog/unknownValueEntries';
 import {
   logPageMocks,
   renderCultivationLogPage,
@@ -191,6 +195,28 @@ describe('CultivationLogPage errors', () => {
         screen.getByRole('heading', { level: 2, name: 'Cuaderno de cultivo' })
       ).toHaveFocus()
     );
+  });
+
+  it('lists an entry of an unknown type among the others', async () => {
+    logPageMocks.getCultivationLogPage.mockResolvedValue(
+      buildCultivationLogPage([
+        buildWateringEntry({ id: logEntryId(1) }),
+        UNKNOWN_TYPE_ENTRY,
+        buildWateringEntry({ id: logEntryId(2) })
+      ])
+    );
+
+    renderCultivationLogPage();
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3));
+    expect(
+      screen.getAllByRole('article', { name: 'Riego, Bancal norte' })
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole('article', {
+        name: 'Labor no disponible, Bancal norte'
+      })
+    ).toBeVisible();
   });
 
   it('displays an accessible message and offers to clear filters on 400 date filter error', async () => {

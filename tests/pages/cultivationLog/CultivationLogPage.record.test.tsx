@@ -4,10 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../src/types/CultivationLog/CultivationLogRequest';
 import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../src/types/CultivationLog/cultivationLogValues';
+import {
   buildHarvestEntry,
-  LOG_CROP_ID
+  buildStakingEntry,
+  LOG_BED_ID,
+  LOG_CROP_ID,
+  LOG_TOMATO_ID
 } from '../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
+import {
+  buildLogBed,
+  buildLogCropInstance
+} from '../../fixtures/cultivationLog/buildLogGarden';
 import {
   logPageMocks,
   renderCultivationLogPage,
@@ -48,20 +59,42 @@ vi.mock('../../../src/services/anomalies.service', () => ({
   getAnomalySummariesBySlugs: vi.fn()
 }));
 
-function serveRecordedEntries(): void {
+type RecordedEntryBuilder = (
+  request: RecordCultivationLogEntryRequest
+) => CultivationLogEntry;
+
+const buildRecordedHarvest: RecordedEntryBuilder = (request) =>
+  buildHarvestEntry({
+    id: request.id,
+    date: request.date,
+    ...(request.type === 'harvest' && request.details
+      ? { details: request.details }
+      : { details: undefined })
+  });
+
+const buildRecordedStaking: RecordedEntryBuilder = (request) => {
+  const plantInstanceIds =
+    'plantInstanceIds' in request ? request.plantInstanceIds : [];
+  return buildStakingEntry({
+    id: request.id,
+    date: request.date,
+    scope: request.scope,
+    plantInstanceIds,
+    cropsSnapshot: plantInstanceIds.map((plantInstanceId) => ({
+      plantInstanceId,
+      plantId: LOG_TOMATO_ID
+    }))
+  });
+};
+
+function serveRecordedEntries(buildEntry: RecordedEntryBuilder): void {
   const stored: CultivationLogEntry[] = [];
   logPageMocks.getCultivationLogPage.mockImplementation(() =>
     Promise.resolve(buildCultivationLogPage([...stored].reverse()))
   );
   logPageMocks.recordCultivationLogEntry.mockImplementation(
     (request: RecordCultivationLogEntryRequest) => {
-      const entry = buildHarvestEntry({
-        id: request.id,
-        date: request.date,
-        ...(request.type === 'harvest' && request.details
-          ? { details: request.details }
-          : { details: undefined })
-      });
+      const entry = buildEntry(request);
       stored.push(entry);
       return Promise.resolve(entry);
     }
@@ -115,7 +148,7 @@ async function recordHarvest(
 
 describe('CultivationLogPage recording', () => {
   it('records three harvests of the same crop on three days', async () => {
-    serveRecordedEntries();
+    serveRecordedEntries(buildRecordedHarvest);
     const { user } = renderCultivationLogPage();
     await screen.findByText('Aún no has anotado ninguna labor.');
 
@@ -145,6 +178,48 @@ describe('CultivationLogPage recording', () => {
       expect.objectContaining({ details: { yieldGrams: 1200 } })
     ]);
     expect(logPageMocks.getBedList).toHaveBeenCalledTimes(1);
+  });
+
+  it('records the staking of three plants of a crop as one entry', async () => {
+    const plantIds = [LOG_CROP_ID, 'second-tomato', 'third-tomato'];
+    logPageMocks.getBedList.mockResolvedValue([
+      buildLogBed({
+        plantInstances: plantIds.map((id) => buildLogCropInstance({ id }))
+      })
+    ]);
+    serveRecordedEntries(buildRecordedStaking);
+    const { user } = renderCultivationLogPage();
+    await screen.findByText('Aún no has anotado ninguna labor.');
+    await user.click(screen.getByRole('button', { name: 'Anotar labor' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Anotar labor' });
+    const choose = (name: string, option: string) =>
+      user.selectOptions(
+        within(dialog).getByRole('combobox', { name }),
+        option
+      );
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Un cultivo' }));
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await choose('Cultivo', 'Tomate · Cherry · 3 plantas');
+    await choose('Labor', 'Entutorado');
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+
+    const entry = await screen.findByRole('article');
+    expect(entry).toHaveAccessibleName(/^Entutorado/);
+    expect(entry).toHaveTextContent('Tomate · 3 plantas');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(
+      logPageMocks.recordCultivationLogEntry.mock.calls.map(
+        ([request]) => request
+      )
+    ).toEqual([
+      expect.objectContaining({
+        type: LOG_TYPES.staking,
+        scope: LOG_SCOPES.crops,
+        bedId: LOG_BED_ID,
+        plantInstanceIds: plantIds
+      })
+    ]);
   });
 
   it('keeps «Anotar labor» when the beds fail', async () => {

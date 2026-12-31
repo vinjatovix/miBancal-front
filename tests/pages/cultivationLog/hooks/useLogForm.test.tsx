@@ -14,6 +14,7 @@ import {
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../src/shared/errors/NetworkError';
 import { toastStore } from '../../../../src/shared/toast/toastStore';
+import { LOG_TYPES } from '../../../../src/types/CultivationLog/cultivationLogValues';
 import {
   buildWateringEntry,
   LOG_BED_ID,
@@ -212,6 +213,29 @@ describe('useLogForm', () => {
     expect(result.current.focusRequest).toBe(request + 1);
     expect(toastMessages()).toContain('Revisa estos datos: día y litros.');
     expect(mockedRead).not.toHaveBeenCalled();
+  });
+
+  it('clears the rejected way of preparing the soil when it changes', async () => {
+    mockedRecord.mockRejectedValue(apiError(400, { 'details.method': 'x' }));
+    const { result } = renderForm();
+    fillWatering(result);
+    act(() =>
+      result.current.change({
+        type: LOG_TYPES.soilPreparation,
+        soilMethod: 'digging'
+      })
+    );
+
+    await act(() => result.current.submit());
+
+    expect(result.current.errors).toEqual({
+      soilMethod: { server: 'Revisa el modo elegido.' }
+    });
+    expect(toastMessages()).toContain('Revisa estos datos: modo.');
+
+    act(() => result.current.change({ soilMethod: 'raking' }));
+
+    expect(result.current.errors).toEqual({});
   });
 
   it('gives a general warning when the server names no known field', async () => {

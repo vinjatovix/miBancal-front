@@ -7,8 +7,18 @@ import {
 } from '../../../shared/utils/calendarDay';
 import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { BedOption } from '../../../shared/utils/gardenLookup';
-import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
-import type { Known, LogEntryView } from './logEntryView';
+import {
+  isLogType,
+  LOG_SCOPES,
+  LOG_TYPES,
+  type LogType
+} from '../../../types/CultivationLog/cultivationLogValues';
+import { taskTypeKey } from '../../journal/utils/taskTypes';
+import {
+  UNKNOWN_LOG_VALUE,
+  type Known,
+  type LogEntryView
+} from './logEntryView';
 import type { LogHandover } from './logHandover';
 import type { LogCrop, LogCropGroup, NameState } from './logGarden';
 import { cropSetSubjectText } from './logCropSet';
@@ -71,20 +81,8 @@ export function plantOptionText(
   });
 }
 
-const TYPE_KEYS: Record<Known<LogType>, I18nKey> = {
-  watering: 'cultivationLog.type.watering',
-  fertilization: 'cultivationLog.type.fertilization',
-  pruning: 'cultivationLog.type.pruning',
-  harvest: 'cultivationLog.type.harvest',
-  treatment: 'cultivationLog.type.treatment',
-  transplant: 'cultivationLog.type.transplant',
-  recovery: 'cultivationLog.type.recovery',
-  handover: 'cultivationLog.type.handover',
-  unknown: 'cultivationLog.type.unknown'
-};
-
 export function logTypeText(type: Known<LogType>): string {
-  return t(TYPE_KEYS[type]);
+  return t(isLogType(type) ? taskTypeKey(type) : 'cultivationLog.type.unknown');
 }
 
 export function logDayTitle(date: string, today: string): string {
@@ -97,8 +95,9 @@ export function logDayTitle(date: string, today: string): string {
 export function logSubjectName(
   view: Pick<LogEntryView, 'scope' | 'crop' | 'species' | 'cropsCount'>
 ): string | undefined {
-  if (view.scope === 'unknown') return t('cultivationLog.entry.unavailable');
-  if (view.scope === 'crops') {
+  if (view.scope === UNKNOWN_LOG_VALUE)
+    return t('cultivationLog.entry.unavailable');
+  if (view.scope === LOG_SCOPES.crops) {
     return cropSetSubjectText(view.species, view.cropsCount);
   }
   if (view.crop) {
@@ -143,6 +142,16 @@ export const DELETE_SUMMARY_KEYS: LogSentenceKeys = {
   onBed: 'cultivationLog.deletion.summaryOnBed',
   onHandedBed: 'cultivationLog.deletion.summaryOnHandedBed'
 };
+
+const DELETE_WARNING_KEYS: Partial<Record<Known<LogType>, I18nKey>> = {
+  [LOG_TYPES.sowing]: 'cultivationLog.deletion.warningSowing',
+  [LOG_TYPES.thinning]: 'cultivationLog.deletion.warningLineOnly',
+  [LOG_TYPES.prickingOut]: 'cultivationLog.deletion.warningLineOnly'
+};
+
+export function logDeleteWarning(type: Known<LogType>): string {
+  return t(DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning');
+}
 
 export function logEntrySentence(
   view: LogEntryView,

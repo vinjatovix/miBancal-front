@@ -93,9 +93,7 @@ describe('useCultivationLogMutations (shared garden invalidation)', () => {
     });
 
     await act(async () => {
-      await expect(result.current.remove('entry-forbidden')).rejects.toBe(
-        error
-      );
+      await expect(result.current.remove(entry)).rejects.toBe(error);
     });
 
     const cached =

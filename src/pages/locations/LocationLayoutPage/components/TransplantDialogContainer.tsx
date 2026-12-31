@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import TransplantDialog from '../../../../components/beds/layout/TransplantDialog/TransplantDialog';
 import TransplantResult from '../../../../components/beds/layout/TransplantDialog/TransplantResult';
+import { SEEDBED_TYPE } from '../../../../types/Bed/Bed';
 import { transplantFailureMessage } from '../hooks/transplantFailureFeedback';
 import { TRANSPLANT_PHASES } from '../hooks/transplantSession';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
@@ -43,6 +44,7 @@ export default function TransplantDialogContainer({
         selectedId: session.destination?.id ?? null,
         onSelect: transplant.chooseDestination
       }}
+      isPrickingOut={session.destination?.bedType === SEEDBED_TYPE}
       isSubmitting={phase === TRANSPLANT_PHASES.submitting}
       failureMessage={transplantFailureMessage(session.failure)}
       onDayChange={transplant.setDay}

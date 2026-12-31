@@ -21,7 +21,8 @@ export const transplantMessages = {
         'Puedes trasplantar 1000 cultivos como máximo. Has elegido {count}. Quita cultivos de la selección.',
       cancel: 'Cancelar',
       place: 'Colocar en el plano',
-      confirm: 'Confirmar trasplante'
+      confirm: 'Confirmar trasplante',
+      pricking_out: 'Se anotará como repicado'
     },
     day: {
       label: 'Día del trasplante',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   changeLogForm,
+  hasDetailFields,
   initialLogFormValues,
   visibleLogFields,
   type LogFormValues
@@ -128,7 +129,11 @@ describe('visibleLogFields', () => {
       'bed',
       ['product', 'amount', 'concentration', 'target', 'anomalySlug']
     ],
-    ['recovery', 'instance', ['plantInstanceId', 'anomalySlug']]
+    ['recovery', 'instance', ['plantInstanceId', 'anomalySlug']],
+    ['weeding', 'bed', []],
+    ['mulching', 'bed', ['material']],
+    ['staking', 'bed', []],
+    ['soilPreparation', 'bed', ['soilMethod']]
   ] as const)('shows the fields of a %s of a %s', (type, scope, fields) => {
     const visible = visibleLogFields({ ...initial, type, scope });
 
@@ -137,5 +142,17 @@ describe('visibleLogFields', () => {
         a.localeCompare(b)
       )
     );
+  });
+});
+
+describe('hasDetailFields', () => {
+  it.each([
+    ['watering', true],
+    ['mulching', true],
+    ['soilPreparation', true],
+    ['weeding', false],
+    ['staking', false]
+  ] as const)('tells whether a %s asks for details: %s', (type, expected) => {
+    expect(hasDetailFields(type)).toBe(expected);
   });
 });

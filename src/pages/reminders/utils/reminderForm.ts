@@ -1,43 +1,21 @@
 import { isCalendarDate } from '../../../shared/utils/calendarDay';
-import type {
-  CreateReminderRequest,
-  ReminderType,
-  UpdateReminderRequest
+import {
+  REMINDER_SCOPES,
+  REMINDER_STATUSES,
+  type CreateReminderRequest,
+  type ReminderType,
+  type UpdateReminderRequest
 } from '../../../types/Reminder/Reminder';
 import { isReminderType } from '../../../types/Reminder/reminderValues';
 import type { CropGroup } from '../../../shared/utils/gardenLookup';
+import {
+  REMINDER_TARGETS,
+  type ReminderFormValues,
+  type ReminderTargetKind
+} from './reminderFormValues';
 import type { ReminderView } from './reminderView';
 
 export const REMINDER_NOTES_MAX_LENGTH = 1000;
-
-export type ReminderTargetKind = 'bed' | 'crop' | 'plant' | 'selection';
-
-export type ReminderTargetChoice = Exclude<ReminderTargetKind, 'selection'>;
-
-export const REMINDER_TARGET_CHOICES = [
-  'bed',
-  'crop',
-  'plant'
-] as const satisfies readonly ReminderTargetChoice[];
-
-export interface ReminderSelectionTarget {
-  readonly bedId: string;
-  readonly bedName?: string;
-  readonly plantInstanceIds: readonly string[];
-  readonly plantNames: readonly string[];
-  readonly skippedCount: number;
-}
-
-export interface ReminderFormValues {
-  readonly target: ReminderTargetKind;
-  readonly bedId: string;
-  readonly cropKey: string;
-  readonly plantInstanceId: string;
-  readonly selectedIds: readonly string[];
-  readonly type: ReminderType | '';
-  readonly scheduledDate: string;
-  readonly notes: string;
-}
 
 export type ReminderFormField =
   | 'scope'
@@ -77,62 +55,8 @@ export type ReminderFormResult =
     }
   | { readonly ok: true; readonly kind: 'unchanged' };
 
-const NO_IDS: readonly string[] = [];
-
-export function initialReminderFormValues(
-  today: string,
-  selection?: ReminderSelectionTarget
-): ReminderFormValues {
-  return {
-    target: selection ? 'selection' : 'bed',
-    bedId: selection?.bedId ?? '',
-    cropKey: '',
-    plantInstanceId: '',
-    selectedIds: selection?.plantInstanceIds ?? NO_IDS,
-    type: '',
-    scheduledDate: today,
-    notes: ''
-  };
-}
-
-export function reminderFormValuesFromView(
-  view: ReminderView
-): ReminderFormValues {
-  return {
-    target: view.scope === 'crops' ? 'selection' : 'bed',
-    bedId: view.bedId,
-    cropKey: '',
-    plantInstanceId: '',
-    selectedIds: view.plantInstanceIds,
-    type: isReminderType(view.type) ? view.type : '',
-    scheduledDate: view.scheduledDate,
-    notes: view.notes ?? ''
-  };
-}
-
-export function withBed(
-  values: ReminderFormValues,
-  bedId: string
-): ReminderFormValues {
-  return { ...values, bedId, cropKey: '', plantInstanceId: '' };
-}
-
-export function withTarget(
-  values: ReminderFormValues,
-  target: ReminderTargetChoice
-): ReminderFormValues {
-  return { ...values, target, plantInstanceId: '' };
-}
-
-export function withCrop(
-  values: ReminderFormValues,
-  cropKey: string
-): ReminderFormValues {
-  return { ...values, cropKey, plantInstanceId: '' };
-}
-
 export function cropErrorField(target: ReminderTargetKind): ReminderFormField {
-  return target === 'plant' ? 'plantInstanceId' : 'cropKey';
+  return target === REMINDER_TARGETS.plant ? 'plantInstanceId' : 'cropKey';
 }
 
 function findGroup(
@@ -157,13 +81,18 @@ function targetErrors(
   values: ReminderFormValues,
   groups: readonly CropGroup[]
 ): ReminderFormErrors {
-  if (values.target !== 'crop' && values.target !== 'plant') return {};
+  if (
+    values.target !== REMINDER_TARGETS.crop &&
+    values.target !== REMINDER_TARGETS.plant
+  ) {
+    return {};
+  }
   const group = findGroup(groups, values.cropKey);
   if (!group) return { cropKey: 'required' };
   const hasPlant = group.crops.some(
     (crop) => crop.id === values.plantInstanceId
   );
-  return values.target === 'plant' && !hasPlant
+  return values.target === REMINDER_TARGETS.plant && !hasPlant
     ? { plantInstanceId: 'required' }
     : {};
 }
@@ -210,16 +139,15 @@ function targetCropIds(
   groups: readonly CropGroup[]
 ): readonly string[] | undefined {
   switch (values.target) {
-    case 'bed':
+    case REMINDER_TARGETS.bed:
       return undefined;
-    case 'selection':
+    case REMINDER_TARGETS.selection:
       return values.selectedIds;
-    case 'plant':
+    case REMINDER_TARGETS.plant:
       return [values.plantInstanceId];
-    case 'crop':
+    case REMINDER_TARGETS.crop:
       return (
-        findGroup(groups, values.cropKey)?.crops.map((crop) => crop.id) ??
-        NO_IDS
+        findGroup(groups, values.cropKey)?.crops.map((crop) => crop.id) ?? []
       );
   }
 }
@@ -234,7 +162,7 @@ export function toCreateRequest(
   const hasCrops = Boolean(plantInstanceIds && plantInstanceIds.length > 0);
   return {
     id,
-    scope: hasCrops ? 'crops' : 'bed',
+    scope: hasCrops ? REMINDER_SCOPES.crops : REMINDER_SCOPES.bed,
     bedId: values.bedId,
     ...(hasCrops && plantInstanceIds ? { plantInstanceIds } : {}),
     type: values.type,
@@ -320,11 +248,11 @@ export function toStatusRequest(
   action: ReminderStatusAction,
   reason?: string
 ): UpdateReminderRequest {
-  if (action === 'complete') return { status: 'completed' };
+  if (action === 'complete') return { status: REMINDER_STATUSES.completed };
   if (action === 'dismiss') {
     return reason
-      ? { status: 'dismissed', dismissedReason: reason }
-      : { status: 'dismissed' };
+      ? { status: REMINDER_STATUSES.dismissed, dismissedReason: reason }
+      : { status: REMINDER_STATUSES.dismissed };
   }
-  return { status: 'pending' };
+  return { status: REMINDER_STATUSES.pending };
 }

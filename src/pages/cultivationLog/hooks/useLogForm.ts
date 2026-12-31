@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { useToastActions } from '../../../shared/toast/useToast';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
+import { LOG_SCOPES } from '../../../types/CultivationLog/cultivationLogValues';
 import { buildLogRequest } from '../utils/buildLogRequest';
 import type { LogCrop } from '../utils/logGarden';
 import {
@@ -64,6 +65,8 @@ const ERROR_FIELD_OF_VALUE: Readonly<
   concentrationUnit: 'concentration',
   kind: 'kind',
   intensity: 'intensity',
+  material: 'material',
+  soilMethod: 'soilMethod',
   target: 'target',
   anomalySlug: 'anomalySlug',
   notes: 'notes'
@@ -134,7 +137,11 @@ export function useLogForm({
   const submit = useCallback(async () => {
     if (savingRef.current || isBlocked) return;
     let currentValues = values;
-    if (values.scope === 'crops' && values.cropKey && resolveCropSetPlants) {
+    if (
+      values.scope === LOG_SCOPES.crops &&
+      values.cropKey &&
+      resolveCropSetPlants
+    ) {
       const plantInstanceIds = resolveCropSetPlants(
         values.cropKey,
         values.bedId,
@@ -144,7 +151,7 @@ export function useLogForm({
       setValues(currentValues);
     }
     const crop =
-      currentValues.scope === 'instance'
+      currentValues.scope === LOG_SCOPES.instance
         ? cropsById.get(currentValues.plantInstanceId)
         : undefined;
     const found = validateLogForm(currentValues, {

@@ -15,11 +15,11 @@ import {
   logTypeText
 } from '../../utils/cultivationLogTexts';
 import {
-  LOG_SCOPES,
-  LOG_TYPES
+  isBedMoveLogType,
+  LOG_SCOPES
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import { cropSetSubjectText } from '../../utils/logCropSet';
-import type { LogDetailRow } from '../../utils/logDetailRows';
+import type { LogDetailRow } from '../../utils/logDetailRow';
 import { UNKNOWN_LOG_VALUE, type LogEntryView } from '../../utils/logEntryView';
 import { logEntryCardId } from '../../utils/logFocus';
 import { NAME_STATUSES } from '../../utils/logGarden';
@@ -79,7 +79,7 @@ export default function LogEntryCard({
     view.crop?.status === NAME_STATUSES.found && view.crop.value.isRetired;
   const namesPlaces =
     view.handover?.isWholeBed ||
-    (view.type === LOG_TYPES.transplant && view.details.length > 0);
+    (isBedMoveLogType(view.type) && view.details.length > 0);
   return (
     <JournalCard
       id={logEntryCardId(view.id)}

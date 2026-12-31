@@ -101,7 +101,7 @@ describe('readJournalSearch', () => {
 
   it.each([
     'agendaStatus=archived',
-    'agendaType=mulching',
+    'agendaType=pestCheck',
     'agendaFrom=2026-02-30',
     'agendaTo=2026-13-01'
   ])('drops the invalid %s', (query) => {

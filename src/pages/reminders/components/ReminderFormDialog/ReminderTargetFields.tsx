@@ -6,7 +6,7 @@ import type {
   BedOption,
   CropGroup
 } from '../../../../shared/utils/gardenLookup';
-import type { ReminderFormValues } from '../../utils/reminderForm';
+import type { ReminderFormValues } from '../../utils/reminderFormValues';
 import type { ReminderFormErrorTexts } from '../../utils/reminderFormTexts';
 import {
   bedOptionLabel,

@@ -62,6 +62,16 @@ describe('validateLogForm', () => {
     expect(errorsOf(patch)).toEqual({});
   });
 
+  it.each<[string, Partial<LogFormValues>]>([
+    ['a mulching without material', { type: 'mulching', material: '' }],
+    [
+      'a soil preparation without method',
+      { type: 'soilPreparation', soilMethod: '' }
+    ]
+  ])('accepts %s', (_label, patch) => {
+    expect(errorsOf(patch)).toEqual({});
+  });
+
   it.each([
     ['2026-12-10', 'futureDate'],
     ['2026-02-30', 'invalidDate'],

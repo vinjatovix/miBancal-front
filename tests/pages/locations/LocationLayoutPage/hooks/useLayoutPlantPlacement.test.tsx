@@ -17,7 +17,9 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
+import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
+import { cultivationLogKeys } from '../../../../../src/shared/reactQuery/cultivationLogKeys';
 import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
@@ -318,6 +320,60 @@ describe('useLayoutPlantPlacement', () => {
         )
       ).toBe(false);
     });
+
+    it.each([
+      ['every batch is saved', false],
+      ['a batch fails', true]
+    ])(
+      'refreshes the cultivation log when %s',
+      async (_case, lastBatchFails) => {
+        const place = vi
+          .mocked(batchPlacePlantInstances)
+          .mockResolvedValueOnce({ data: [] });
+        if (lastBatchFails) {
+          place.mockRejectedValueOnce(new ApiError('Server error', 500));
+        } else {
+          place.mockResolvedValueOnce({ data: [] });
+        }
+        const queryClient = seededClient();
+        const ownLog = cultivationLogKeys.list('user-1', {});
+        const otherLog = cultivationLogKeys.list('user-2', {});
+        for (const key of [ownLog, otherLog]) {
+          queryClient.setQueryData(key, { pages: [], pageParams: [] });
+        }
+        const cropsByBed = new Map([
+          ['bed-a', []],
+          ['bed-b', []]
+        ]);
+        const { result } = renderHook(
+          () =>
+            useLayoutPlantPlacement({
+              beds: [bed, bedB],
+              cropsByBed,
+              activeBedId: null
+            }),
+          {
+            wrapper: ({ children }) => (
+              <QueryClientProvider client={queryClient}>
+                <ToastProvider>{children}</ToastProvider>
+              </QueryClientProvider>
+            )
+          }
+        );
+        act(() => result.current.selectPalettePlant(plant));
+        sowAt(() => result.current, { x: 20, y: 20 });
+        sowAt(() => result.current, { x: 220, y: 20 });
+
+        await act(async () => {
+          await result.current.save();
+        });
+
+        expect(result.current.hasChanges).toBe(lastBatchFails);
+        expect(place).toHaveBeenCalledTimes(2);
+        expect(isInvalidated(queryClient, ownLog)).toBe(true);
+        expect(isInvalidated(queryClient, otherLog)).toBe(false);
+      }
+    );
 
     it('invalidates the crops of every saved bed with a single call', async () => {
       vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });

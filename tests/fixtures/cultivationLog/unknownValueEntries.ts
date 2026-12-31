@@ -2,6 +2,8 @@ import type { CultivationLogEntry } from '../../../src/types/CultivationLog/Cult
 import {
   buildFertilizationEntry,
   buildHandoverEntry,
+  buildMulchingEntry,
+  buildSoilPreparationEntry,
   buildTreatmentEntry,
   buildWateringEntry,
   logEntryId
@@ -70,6 +72,16 @@ export const NON_NUMERIC_AMOUNT_ENTRY = invented(buildWateringEntry(), {
   details: { amountLiters: 'mucha' }
 });
 
+export const UNKNOWN_MATERIAL_ENTRY = invented(buildMulchingEntry(), {
+  id: logEntryId(909),
+  details: { material: 'gravel' }
+});
+
+export const UNKNOWN_SOIL_METHOD_ENTRY = invented(buildSoilPreparationEntry(), {
+  id: logEntryId(910),
+  details: { method: 'blasting' }
+});
+
 export const UNKNOWN_VALUE_ENTRIES: readonly CultivationLogEntry[] = [
   UNKNOWN_TYPE_ENTRY,
   UNKNOWN_SCOPE_ENTRY,
@@ -78,5 +90,7 @@ export const UNKNOWN_VALUE_ENTRIES: readonly CultivationLogEntry[] = [
   UNKNOWN_TARGET_ENTRY,
   UNKNOWN_PRODUCT_ENTRY,
   UNKNOWN_DIRECTION_ENTRY,
-  NON_NUMERIC_AMOUNT_ENTRY
+  NON_NUMERIC_AMOUNT_ENTRY,
+  UNKNOWN_MATERIAL_ENTRY,
+  UNKNOWN_SOIL_METHOD_ENTRY
 ];

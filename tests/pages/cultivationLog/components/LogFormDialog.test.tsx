@@ -48,7 +48,9 @@ const DETAIL_LABELS = {
     'Concentración (opcional)',
     'Anomalía (opcional)'
   ],
-  recovery: ['Anomalía superada']
+  recovery: ['Anomalía superada'],
+  mulching: ['Material (opcional)'],
+  soilPreparation: ['Modo (opcional)']
 };
 
 function labelsIn(group: HTMLElement): string[] {
@@ -63,7 +65,7 @@ beforeEach(() => {
 });
 
 describe('LogFormDialog', () => {
-  it('proposes today and the six types that can be recorded', () => {
+  it('proposes today and the types that can be recorded', () => {
     const { dialog, field } = renderLogForm();
 
     expect(within(dialog).getByLabelText('Día')).toHaveValue(FORM_TODAY);
@@ -75,8 +77,12 @@ describe('LogFormDialog', () => {
       'Elige una opción',
       'Riego',
       'Abonado',
-      'Poda',
+      'Deshierbe',
       'Cosecha',
+      'Preparar la tierra',
+      'Acolchado',
+      'Entutorado',
+      'Poda',
       'Tratamiento',
       'Recuperación'
     ]);
@@ -91,7 +97,9 @@ describe('LogFormDialog', () => {
         pruning: 'Poda',
         harvest: 'Cosecha',
         treatment: 'Tratamiento',
-        recovery: 'Recuperación'
+        recovery: 'Recuperación',
+        mulching: 'Acolchado',
+        soilPreparation: 'Preparar la tierra'
       }[type];
       const { choose, dialog } = renderLogForm();
 
@@ -103,6 +111,48 @@ describe('LogFormDialog', () => {
       expect(labelsIn(group)).toEqual(labels);
     }
   );
+
+  it.each(['Deshierbe', 'Entutorado'])(
+    'shows no group of details for %s',
+    async (typeName) => {
+      const { choose, dialog, field } = renderLogForm();
+
+      await choose('Labor', typeName);
+
+      expect(field('Labor')).toHaveDisplayValue(typeName);
+      expect(
+        within(dialog).queryByRole('group', { name: /^Detalles de/ })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('explains what a recovery means only while it is chosen', async () => {
+    const { choose, field } = renderLogForm();
+
+    await choose('Labor', 'Recuperación');
+    expect(field('Labor')).toHaveAccessibleDescription(
+      'La planta o el bancal ha superado una plaga o enfermedad. Sus tratamientos pendientes se descartan.'
+    );
+
+    await choose('Labor', 'Riego');
+    expect(field('Labor')).not.toHaveAccessibleDescription();
+  });
+
+  it('records a mulching with its material', async () => {
+    const { choose, save } = renderLogForm();
+    await choose('Bancal', 'Bancal norte · Huerto Norte');
+    await choose('Labor', 'Acolchado');
+    await choose('Material (opcional)', 'Paja');
+
+    await save();
+
+    expect(formMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'mulching',
+        details: { material: 'straw' }
+      })
+    );
+  });
 
   it('asks for the species only in the harvest of a bed', async () => {
     const { choose, dialog, user } = renderLogForm();
@@ -161,6 +211,30 @@ describe('LogFormDialog', () => {
       'Plaga',
       'Hongo',
       'Enfermedad'
+    ]);
+
+    await choose('Labor', 'Acolchado');
+    expect(optionsOf(field('Material (opcional)'))).toEqual([
+      'Sin indicar',
+      'Paja',
+      'Hojas',
+      'Césped cortado',
+      'Astillas de madera',
+      'Compost',
+      'Cartón',
+      'Plástico o malla',
+      'Otro'
+    ]);
+
+    await choose('Labor', 'Preparar la tierra');
+    expect(optionsOf(field('Modo (opcional)'))).toEqual([
+      'Sin indicar',
+      'Cavar',
+      'Arar',
+      'Pasar el rotovátor',
+      'Airear con horca',
+      'Rastrillar',
+      'Otro'
     ]);
   });
 
@@ -324,9 +398,13 @@ describe('LogFormDialog', () => {
     );
   });
 
-  it('does not offer to record a handover', () => {
-    const { field } = renderLogForm();
+  it.each(['Entrega', 'Siembra', 'Aclareo', 'Repicado'])(
+    'does not offer to record %s',
+    (typeName) => {
+      const { field } = renderLogForm();
 
-    expect(optionsOf(field('Labor'))).not.toContain('Entrega');
-  });
+      expect(optionsOf(field('Labor'))).toContain('Riego');
+      expect(optionsOf(field('Labor'))).not.toContain(typeName);
+    }
+  );
 });

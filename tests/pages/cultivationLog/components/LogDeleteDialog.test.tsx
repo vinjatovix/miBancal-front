@@ -8,6 +8,9 @@ import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/lo
 import {
   buildBedHarvestEntry,
   buildHarvestEntry,
+  buildPrickingOutEntry,
+  buildSowingEntry,
+  buildThinningEntry,
   buildWateringEntry
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
@@ -57,6 +60,33 @@ describe('LogDeleteDialog', () => {
     expect(
       within(dialog).getByText('El borrado es definitivo.')
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'the plants of a sowing stay in the bed without being confirmed',
+      buildSowingEntry(),
+      'Sus plantas siguen en el bancal, pero dejan de constar como sembradas aquí.'
+    ],
+    [
+      'a thinning cannot be recorded again',
+      buildThinningEntry(),
+      'Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
+    ],
+    [
+      'a pricking out cannot be recorded again',
+      buildPrickingOutEntry(),
+      'Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
+    ],
+    [
+      'a watering is deleted for good',
+      buildWateringEntry(),
+      'El borrado es definitivo.'
+    ]
+  ])('warns that %s', (_label, entry, warning) => {
+    const { dialog } = renderDialog(buildLogEntryView(entry));
+
+    expect(within(dialog).getByText(warning)).toBeInTheDocument();
   });
 
   it('confirms and cancels', async () => {

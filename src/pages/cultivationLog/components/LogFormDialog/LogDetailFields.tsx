@@ -1,23 +1,21 @@
 import { t } from '../../../../i18n/core/t';
-import type { I18nKey } from '../../../../i18n/core/types';
-import SelectField from '../../../../shared/components/SelectField/SelectField';
 import {
   LOG_AMOUNT_UNITS,
   LOG_CONCENTRATION_UNITS,
   LOG_FERTILIZATION_METHODS,
+  LOG_MULCH_MATERIALS,
   LOG_PRUNING_INTENSITIES,
   LOG_PRUNING_KINDS,
+  LOG_SOIL_METHODS,
   LOG_TREATMENT_TARGETS,
-  isLogFertilizationMethod,
-  isLogPruningIntensity,
-  isLogPruningKind,
-  isLogTreatmentTarget
+  LOG_TYPES
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogCatalogs } from '../../hooks/useLogCatalogs';
 import { logTypeText } from '../../utils/cultivationLogTexts';
-import type { LogFormValues } from '../../utils/logForm';
+import { hasDetailFields, type LogFormValues } from '../../utils/logForm';
 import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 import LogAnomalyField from './LogAnomalyField';
+import LogEnumField from './LogEnumField';
 import LogProductField from './LogProductField';
 import LogQuantityField from './LogQuantityField';
 
@@ -28,13 +26,6 @@ export interface LogDetailFieldsProps {
   readonly errors: LogFormErrorTexts;
   readonly catalogs: LogCatalogs;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
-}
-
-function optionsOf<T extends string>(
-  values: readonly T[],
-  toKey: (value: T) => I18nKey
-) {
-  return values.map((value) => ({ value, label: t(toKey(value)) }));
 }
 
 function ProductDetails(props: LogDetailFieldsProps) {
@@ -75,7 +66,7 @@ function TypeDetails(props: LogDetailFieldsProps) {
   const none = t('cultivationLog.form.none');
   const choose = t('cultivationLog.picker.choose');
   switch (values.type) {
-    case 'watering':
+    case LOG_TYPES.watering:
       return (
         <LogQuantityField
           label={t('cultivationLog.form.liters')}
@@ -84,7 +75,7 @@ function TypeDetails(props: LogDetailFieldsProps) {
           onChange={(liters) => onChange({ liters })}
         />
       );
-    case 'harvest':
+    case LOG_TYPES.harvest:
       return (
         <LogQuantityField
           label={t('cultivationLog.form.grams')}
@@ -93,86 +84,86 @@ function TypeDetails(props: LogDetailFieldsProps) {
           onChange={(grams) => onChange({ grams })}
         />
       );
-    case 'fertilization':
+    case LOG_TYPES.fertilization:
       return (
         <>
           <ProductDetails {...props} />
-          <SelectField
-            density="compact"
+          <LogEnumField
             label={t('cultivationLog.form.method')}
+            placeholder={choose}
+            values={LOG_FERTILIZATION_METHODS}
+            toKey={(method) => `cultivationLog.method.${method}`}
             value={values.method}
-            placeholder={choose}
-            options={optionsOf(
-              LOG_FERTILIZATION_METHODS,
-              (method) => `cultivationLog.method.${method}`
-            )}
             error={errors.method}
-            onChange={(method) =>
-              onChange({
-                method: isLogFertilizationMethod(method) ? method : ''
-              })
-            }
+            onChange={(method) => onChange({ method })}
           />
         </>
       );
-    case 'pruning':
+    case LOG_TYPES.pruning:
       return (
         <>
-          <SelectField
-            density="compact"
+          <LogEnumField
             label={t('cultivationLog.form.kind')}
+            placeholder={none}
+            values={LOG_PRUNING_KINDS}
+            toKey={(kind) => `cultivationLog.kind.${kind}`}
             value={values.kind}
-            placeholder={none}
-            options={optionsOf(
-              LOG_PRUNING_KINDS,
-              (kind) => `cultivationLog.kind.${kind}`
-            )}
             error={errors.kind}
-            onChange={(kind) =>
-              onChange({ kind: isLogPruningKind(kind) ? kind : '' })
-            }
+            onChange={(kind) => onChange({ kind })}
           />
-          <SelectField
-            density="compact"
+          <LogEnumField
             label={t('cultivationLog.form.intensity')}
-            value={values.intensity}
             placeholder={none}
-            options={optionsOf(
-              LOG_PRUNING_INTENSITIES,
-              (intensity) => `cultivationLog.intensity.${intensity}`
-            )}
+            values={LOG_PRUNING_INTENSITIES}
+            toKey={(intensity) => `cultivationLog.intensity.${intensity}`}
+            value={values.intensity}
             error={errors.intensity}
-            onChange={(intensity) =>
-              onChange({
-                intensity: isLogPruningIntensity(intensity) ? intensity : ''
-              })
-            }
+            onChange={(intensity) => onChange({ intensity })}
           />
         </>
       );
-    case 'treatment':
+    case LOG_TYPES.treatment:
       return (
         <>
-          <SelectField
-            density="compact"
+          <LogEnumField
             label={t('cultivationLog.form.target')}
-            value={values.target}
             placeholder={choose}
-            options={optionsOf(
-              LOG_TREATMENT_TARGETS,
-              (target) => `cultivationLog.target.${target}`
-            )}
+            values={LOG_TREATMENT_TARGETS}
+            toKey={(target) => `cultivationLog.target.${target}`}
+            value={values.target}
             error={errors.target}
-            onChange={(target) =>
-              onChange({ target: isLogTreatmentTarget(target) ? target : '' })
-            }
+            onChange={(target) => onChange({ target })}
           />
           <ProductDetails {...props} />
           <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />
         </>
       );
-    case 'recovery':
+    case LOG_TYPES.recovery:
       return <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />;
+    case LOG_TYPES.mulching:
+      return (
+        <LogEnumField
+          label={t('cultivationLog.form.material')}
+          placeholder={none}
+          values={LOG_MULCH_MATERIALS}
+          toKey={(material) => `cultivationLog.material.${material}`}
+          value={values.material}
+          error={errors.material}
+          onChange={(material) => onChange({ material })}
+        />
+      );
+    case LOG_TYPES.soilPreparation:
+      return (
+        <LogEnumField
+          label={t('cultivationLog.form.soilMethod')}
+          placeholder={none}
+          values={LOG_SOIL_METHODS}
+          toKey={(soilMethod) => `cultivationLog.soilMethod.${soilMethod}`}
+          value={values.soilMethod}
+          error={errors.soilMethod}
+          onChange={(soilMethod) => onChange({ soilMethod })}
+        />
+      );
     default:
       return null;
   }
@@ -180,7 +171,7 @@ function TypeDetails(props: LogDetailFieldsProps) {
 
 export default function LogDetailFields(props: LogDetailFieldsProps) {
   const { type } = props.values;
-  if (type === '') return null;
+  if (type === '' || !hasDetailFields(type)) return null;
   return (
     <fieldset
       className="log-details"

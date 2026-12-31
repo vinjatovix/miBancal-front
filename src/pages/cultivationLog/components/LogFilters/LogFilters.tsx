@@ -1,16 +1,13 @@
 import { t } from '../../../../i18n/core/t';
 import { ClearFiltersButton } from '../../../../shared/components/ClearFiltersButton';
-import SelectField from '../../../../shared/components/SelectField/SelectField';
-import {
-  LOG_TYPES,
-  isLogType
-} from '../../../../types/CultivationLog/cultivationLogValues';
+import { LOG_TYPES } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogGarden } from '../../hooks/useLogGarden';
 import type { LogCropGroup } from '../../utils/logGarden';
 import type { LogPanelFilters } from '../../utils/cultivationLogFilters';
-import { cropLabel, logTypeText } from '../../utils/cultivationLogTexts';
+import { cropLabel } from '../../utils/cultivationLogTexts';
 import LogCropPicker from '../LogCropPicker/LogCropPicker';
 import JournalDateRange from '../../../journal/components/JournalDateRange/JournalDateRange';
+import JournalTypeField from '../../../journal/components/JournalTypeField/JournalTypeField';
 
 import '../../../journal/styles/journalFilters.css';
 
@@ -53,18 +50,12 @@ export default function LogFilters({
       aria-label={t('cultivationLog.filters.region')}
     >
       <div className="journal-filters__group">
-        <SelectField
-          density="compact"
+        <JournalTypeField
           label={t('cultivationLog.filters.type')}
           value={filters.type ?? ''}
           placeholder={t('cultivationLog.filters.allTypes')}
-          options={Object.values(LOG_TYPES).map((type) => ({
-            value: type,
-            label: logTypeText(type)
-          }))}
-          onChange={(value) =>
-            onChange({ ...filters, type: isLogType(value) ? value : undefined })
-          }
+          types={Object.values(LOG_TYPES)}
+          onChange={(type) => onChange({ ...filters, type: type || undefined })}
         />
       </div>
       <div className="journal-filters__group">

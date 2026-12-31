@@ -22,7 +22,7 @@ import {
 } from './interaction/useLayoutInteraction';
 import { useSowingTaskControls } from './interaction/useSowingTaskControls';
 import { useSowingTool } from './interaction/useSowingTool';
-import { invalidateSavedBeds } from './layoutBedInvalidation';
+import { invalidateSavedLayout } from './layoutBedInvalidation';
 import { indexServerCrops } from './layoutPlantingDraftOverlay';
 import { useAssociationPreviewCrops } from './useAssociationPreviewCrops';
 import { useCropCorrectionState } from './useCropCorrectionState';
@@ -72,7 +72,7 @@ export function useLayoutPlantPlacement({
 
   const invalidateBeds = useCallback(
     (bedIds: readonly string[]) =>
-      invalidateSavedBeds(queryClient, userId, bedIds),
+      invalidateSavedLayout(queryClient, userId, bedIds),
     [queryClient, userId]
   );
 

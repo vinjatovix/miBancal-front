@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
+import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderFormValues';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {

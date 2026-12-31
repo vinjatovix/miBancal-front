@@ -8,14 +8,6 @@ export const cultivationLogMessages = {
       record: 'Anotar labor'
     },
     type: {
-      watering: 'Riego',
-      fertilization: 'Abonado',
-      pruning: 'Poda',
-      harvest: 'Cosecha',
-      treatment: 'Tratamiento',
-      transplant: 'Trasplante',
-      recovery: 'Recuperación',
-      handover: 'Entrega',
       unknown: 'Labor no disponible'
     },
     handover: {
@@ -45,6 +37,24 @@ export const cultivationLogMessages = {
       pest: 'Plaga',
       fungus: 'Hongo',
       disease: 'Enfermedad'
+    },
+    material: {
+      straw: 'Paja',
+      leaves: 'Hojas',
+      grassClippings: 'Césped cortado',
+      woodChips: 'Astillas de madera',
+      compost: 'Compost',
+      cardboard: 'Cartón',
+      film: 'Plástico o malla',
+      other: 'Otro'
+    },
+    soilMethod: {
+      digging: 'Cavar',
+      ploughing: 'Arar',
+      tilling: 'Pasar el rotovátor',
+      loosening: 'Airear con horca',
+      raking: 'Rastrillar',
+      other: 'Otro'
     },
     day: {
       today: 'Hoy',
@@ -81,6 +91,8 @@ export const cultivationLogMessages = {
         kind: 'Clase',
         intensity: 'Intensidad',
         target: 'Objetivo',
+        material: 'Material',
+        soilMethod: 'Modo',
         anomaly: 'Anomalía',
         recovered: 'Anomalía superada',
         fromBed: 'Desde',
@@ -137,7 +149,11 @@ export const cultivationLogMessages = {
       kind: 'Clase (opcional)',
       intensity: 'Intensidad (opcional)',
       target: 'Objetivo',
+      material: 'Material (opcional)',
+      soilMethod: 'Modo (opcional)',
       anomaly: 'Anomalía (opcional)',
+      recoveryHint:
+        'La planta o el bancal ha superado una plaga o enfermedad. Sus tratamientos pendientes se descartan.',
       recoveredAnomaly: 'Anomalía superada',
       notes: 'Notas (opcional)',
       none: 'Sin indicar',
@@ -190,6 +206,8 @@ export const cultivationLogMessages = {
         method: 'Revisa el método elegido.',
         kind: 'Revisa la clase de poda elegida.',
         intensity: 'Revisa la intensidad elegida.',
+        material: 'Revisa el material elegido.',
+        soilMethod: 'Revisa el modo elegido.',
         target: 'Revisa el objetivo: puede que no encaje con la anomalía.',
         anomalySlug: 'Revisa la anomalía: puede que ya no esté en el catálogo.'
       },
@@ -210,6 +228,8 @@ export const cultivationLogMessages = {
         concentration: 'concentración',
         kind: 'clase',
         intensity: 'intensidad',
+        material: 'material',
+        soilMethod: 'modo',
         target: 'objetivo',
         anomalySlug: 'anomalía'
       }
@@ -232,6 +252,8 @@ export const cultivationLogMessages = {
         'Solo puede borrar esta labor quien la anotó o la persona dueña del huerto.',
       recordError: 'No hemos podido guardar la labor.',
       deleteError: 'No hemos podido borrar la labor.',
+      deleteConflict:
+        'La labor cambió mientras la borrabas y sigue en el cuaderno. Vuelve a borrarla.',
       reviewFields: 'Revisa estos datos: {fields}.',
       reviewData: 'Revisa los datos de la labor.',
       bedMissing: 'Ese bancal ya no está disponible. Elige otro.',
@@ -260,6 +282,10 @@ export const cultivationLogMessages = {
     deletion: {
       title: '¿Borrar esta labor?',
       warning: 'El borrado es definitivo.',
+      warningSowing:
+        'Sus plantas siguen en el bancal, pero dejan de constar como sembradas aquí.',
+      warningLineOnly:
+        'Solo se borra la línea del cuaderno y no la podrás volver a anotar.',
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
       summaryOnHandedBed: 'Vas a borrar: {type} de «{item}» del {date}.',

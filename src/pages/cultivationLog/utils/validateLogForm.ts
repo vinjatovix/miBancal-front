@@ -1,5 +1,9 @@
 import { isCalendarDate } from '../../../shared/utils/calendarDay';
 import { parseQuantity } from '../../../shared/utils/parseQuantity';
+import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../types/CultivationLog/cultivationLogValues';
 import { isCropInBedOnDate } from './cropDateFilter';
 import {
   visibleLogFields,
@@ -70,7 +74,9 @@ function cropGoneError(
   lastKnownDay: string | undefined
 ): LogFieldError | undefined {
   const isAfterCrop =
-    scope === 'instance' && lastKnownDay !== undefined && date > lastKnownDay;
+    scope === LOG_SCOPES.instance &&
+    lastKnownDay !== undefined &&
+    date > lastKnownDay;
   return isAfterCrop ? { cropGoneAfter: lastKnownDay } : undefined;
 }
 
@@ -119,7 +125,7 @@ function plantInstanceIdsError(
   );
   if (hasInactive) return 'cropInactiveOnDate';
   if (
-    values.type === 'harvest' &&
+    values.type === LOG_TYPES.harvest &&
     hasMixedHarvestSpecies(values.plantInstanceIds, cropsById)
   ) {
     return 'harvestSpeciesMismatch';
@@ -135,7 +141,7 @@ const RULES: Readonly<Record<LogFormField, Rule>> = {
   type: (values) => required(values.type),
   date: dateError,
   plantId: (values) =>
-    values.type === 'harvest' ? required(values.plantId) : undefined,
+    values.type === LOG_TYPES.harvest ? required(values.plantId) : undefined,
   liters: (values) => quantity(values.liters),
   grams: (values) => quantity(values.grams),
   product: productError,
@@ -144,9 +150,13 @@ const RULES: Readonly<Record<LogFormField, Rule>> = {
   concentration: (values) => quantity(values.concentration),
   kind: () => undefined,
   intensity: () => undefined,
+  material: () => undefined,
+  soilMethod: () => undefined,
   target: (values) => required(values.target),
   anomalySlug: (values) =>
-    values.type === 'recovery' ? required(values.anomalySlug) : undefined,
+    values.type === LOG_TYPES.recovery
+      ? required(values.anomalySlug)
+      : undefined,
   notes: (values) =>
     values.notes.trim().length > NOTES_MAX ? 'notesTooLong' : undefined
 };

@@ -1,21 +1,12 @@
-import type {
-  ReminderDeferralReason,
-  ReminderOutlookEntry,
-  ReminderResolutionCode,
-  ReminderScope,
-  ReminderStatus,
-  ReminderType
+import {
+  REMINDER_TYPES,
+  type ReminderDeferralReason,
+  type ReminderOutlookEntry,
+  type ReminderResolutionCode,
+  type ReminderScope,
+  type ReminderStatus,
+  type ReminderType
 } from './Reminder';
-
-export const REMINDER_TYPES = [
-  'watering',
-  'fertilization',
-  'pruning',
-  'treatment',
-  'rotation',
-  'harvest',
-  'transplant'
-] as const satisfies readonly ReminderType[];
 
 export const REMINDER_STATUSES = [
   'pending',
@@ -54,7 +45,7 @@ function includes<T extends string>(
 }
 
 export function isReminderType(value: string): value is ReminderType {
-  return includes(REMINDER_TYPES, value);
+  return includes(Object.values(REMINDER_TYPES), value);
 }
 
 export function isReminderStatus(value: string): value is ReminderStatus {

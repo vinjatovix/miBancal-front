@@ -124,6 +124,23 @@ describe('ReminderCard', () => {
     expect(screen.getByText('Tomate · 3 plantas')).toBeInTheDocument();
   });
 
+  it('counts the plants of a thinning when none of them exists any more', () => {
+    renderCard(
+      buildCropReminder({
+        type: 'thinning',
+        plantInstanceIds: ['gone-1', 'gone-2', 'gone-3']
+      }),
+      { bed: BED, crops: [], onAction: vi.fn() }
+    );
+
+    const card = screen.getByRole('article', { name: 'Aclareo' });
+    expect(within(card).getByText('3 plantas')).toBeInTheDocument();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+    expect(
+      within(card).getByRole('button', { name: /^Completar aclareo/ })
+    ).toBeEnabled();
+  });
+
   it('shows notes as plain text', () => {
     renderCard(buildReminder({ notes: '<b>Regar</b> al alba' }), { bed: BED });
 

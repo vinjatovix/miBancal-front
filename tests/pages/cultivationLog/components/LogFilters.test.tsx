@@ -63,10 +63,17 @@ describe('LogFilters', () => {
       'Todas',
       'Riego',
       'Abonado',
-      'Poda',
+      'Deshierbe',
       'Cosecha',
-      'Tratamiento',
+      'Preparar la tierra',
+      'Acolchado',
+      'Siembra',
+      'Aclareo',
+      'Repicado',
       'Trasplante',
+      'Entutorado',
+      'Poda',
+      'Tratamiento',
       'Recuperación',
       'Entrega'
     ]);
@@ -113,6 +120,14 @@ describe('LogFilters', () => {
       plantInstanceId: LOG_CROP_ID,
       type: 'harvest'
     });
+  });
+
+  it('filters by thinning', async () => {
+    const { field, onChange, user } = renderFilters();
+
+    await user.selectOptions(field('Tipo de labor'), 'Aclareo');
+
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'thinning' });
   });
 
   it('offers retired crops in their own group', () => {

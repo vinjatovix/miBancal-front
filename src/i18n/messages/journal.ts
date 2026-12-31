@@ -10,6 +10,31 @@ export const journalMessages = {
       log: 'Cuaderno',
       agenda: 'Agenda'
     },
+    taskTypes: {
+      watering: 'Riego',
+      fertilization: 'Abonado',
+      pruning: 'Poda',
+      harvest: 'Cosecha',
+      treatment: 'Tratamiento',
+      transplant: 'Trasplante',
+      recovery: 'Recuperación',
+      handover: 'Entrega',
+      rotation: 'Rotación',
+      weeding: 'Deshierbe',
+      mulching: 'Acolchado',
+      staking: 'Entutorado',
+      soilPreparation: 'Preparar la tierra',
+      thinning: 'Aclareo',
+      prickingOut: 'Repicado',
+      sowing: 'Siembra'
+    },
+    typeGroups: {
+      daily: 'Día a día',
+      soil: 'Tierra',
+      plants: 'Plantas',
+      health: 'Salud',
+      other: 'Otros'
+    },
     bed: {
       label: 'Bancal',
       all: 'Todos los bancales',

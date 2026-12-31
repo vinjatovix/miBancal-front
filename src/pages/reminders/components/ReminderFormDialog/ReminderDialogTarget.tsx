@@ -8,7 +8,7 @@ import {
   type ReminderFormValues,
   type ReminderSelectionTarget,
   type ReminderTargetChoice
-} from '../../utils/reminderForm';
+} from '../../utils/reminderFormValues';
 import type { ReminderFormErrorTexts } from '../../utils/reminderFormTexts';
 import {
   plantSetLabel,

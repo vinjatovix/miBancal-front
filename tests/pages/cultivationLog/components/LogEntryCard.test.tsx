@@ -13,8 +13,10 @@ import {
   buildFertilizationEntry,
   buildHandoverEntry,
   buildHarvestEntry,
+  buildPrickingOutEntry,
   buildPruningEntry,
   buildRecoveryEntry,
+  buildThinningEntry,
   buildTransplantEntry,
   buildTreatmentEntry,
   buildWateringEntry,
@@ -28,7 +30,11 @@ import {
   logEntryId
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
-import { buildLogIndex } from '../../../fixtures/cultivationLog/buildLogGarden';
+import {
+  buildLogIndex,
+  buildPlantSummary,
+  LOG_PLANTS
+} from '../../../fixtures/cultivationLog/buildLogGarden';
 import {
   buildGardenInputCatalog,
   buildLogNames
@@ -370,6 +376,43 @@ describe('LogEntryCard', () => {
     expect(
       within(card).getByText('3 especies · 3 plantas')
     ).toBeInTheDocument();
+  });
+
+  it('shows the origin and the destination of a pricking out without repeating the bed', () => {
+    const card = renderCard(buildLogEntryView(buildPrickingOutEntry()));
+
+    expect(card).toHaveAccessibleName(
+      'Repicado, Tomate · 2 plantas, Bancal sur'
+    );
+    expect(detailsOf(card)).toEqual(['Bancal norte', 'Bancal sur']);
+    expect(within(card).getAllByText('Bancal sur')).toHaveLength(1);
+  });
+
+  it('shows the species and the number of plants of a thinning', () => {
+    const cropsSnapshot = Array.from({ length: 4 }, (_, index) => ({
+      plantInstanceId: `radish-${index}`,
+      plantId: 'radish'
+    }));
+    const names = buildLogNames({
+      plantsById: new Map([
+        ...LOG_PLANTS,
+        ['radish', buildPlantSummary('radish', 'Rabanito')]
+      ])
+    });
+
+    const card = renderCard(
+      buildLogEntryView(
+        buildThinningEntry({
+          plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
+          cropsSnapshot
+        }),
+        names
+      )
+    );
+
+    expect(within(card).getByText('Aclareo')).toBeVisible();
+    expect(within(card).getByText('Rabanito · 4 plantas')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
   });
 
   it('allows deleting crop set entry when user has permission', async () => {

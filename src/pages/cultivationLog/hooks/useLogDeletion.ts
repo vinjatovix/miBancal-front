@@ -3,8 +3,12 @@ import { useCallback, useState } from 'react';
 import { t } from '../../../i18n/core/t';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { useToastActions } from '../../../shared/toast/useToast';
+import { isConflictError } from '../utils/cultivationLogWriteErrors';
 import type { LogEntryView } from '../utils/logEntryView';
-import { useCultivationLogMutations } from './useCultivationLogMutations';
+import {
+  REMOVE_OUTCOMES,
+  useCultivationLogMutations
+} from './useCultivationLogMutations';
 
 export interface LogDeletion {
   readonly pending: LogEntryView | null;
@@ -26,9 +30,9 @@ export function useLogDeletion(onDeleted: () => void): LogDeletion {
     if (!pending) return;
     setIsDeleting(true);
     try {
-      const outcome = await remove(pending.id);
+      const outcome = await remove(pending);
       setPending(null);
-      if (outcome === 'deleted') {
+      if (outcome === REMOVE_OUTCOMES.deleted) {
         showSuccessToast(t('cultivationLog.toast.deleted'));
       } else {
         showToast({
@@ -47,7 +51,11 @@ export function useLogDeletion(onDeleted: () => void): LogDeletion {
         return;
       }
       showToast({
-        message: t('cultivationLog.toast.deleteError'),
+        message: t(
+          isConflictError(error)
+            ? 'cultivationLog.toast.deleteConflict'
+            : 'cultivationLog.toast.deleteError'
+        ),
         variant: 'error'
       });
     } finally {

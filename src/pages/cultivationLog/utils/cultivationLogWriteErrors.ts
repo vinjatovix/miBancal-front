@@ -2,7 +2,12 @@ import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { NetworkError } from '../../../shared/errors/NetworkError';
-import type { LogScope } from '../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES,
+  type LogScope,
+  type RecordableLogType
+} from '../../../types/CultivationLog/cultivationLogValues';
 import type { LogFormField } from './logForm';
 import type { LogFormErrors } from './validateLogForm';
 
@@ -33,6 +38,11 @@ export type LogWriteFailure =
   | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.session }
   | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.unconfirmed }
   | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.failed };
+
+export interface RejectedWork {
+  readonly scope: LogScope;
+  readonly type: RecordableLogType;
+}
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -75,6 +85,10 @@ const EXACT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
     field: 'intensity',
     text: 'cultivationLog.form.serverErrors.intensity'
   },
+  'details.material': {
+    field: 'material',
+    text: 'cultivationLog.form.serverErrors.material'
+  },
   'details.target': {
     field: 'target',
     text: 'cultivationLog.form.serverErrors.target'
@@ -103,6 +117,11 @@ const CROP_DATE_RULE: ServerKeyRule = {
   text: 'cultivationLog.form.serverErrors.cropDate'
 };
 
+const SOIL_METHOD_RULE: ServerKeyRule = {
+  field: 'soilMethod',
+  text: 'cultivationLog.form.serverErrors.soilMethod'
+};
+
 function parentRuleOf(key: string): ServerKeyRule | undefined {
   const parent = Object.keys(PARENT_KEYS).find(
     (candidate) => key === candidate || key.startsWith(`${candidate}.`)
@@ -110,46 +129,51 @@ function parentRuleOf(key: string): ServerKeyRule | undefined {
   return parent === undefined ? undefined : PARENT_KEYS[parent];
 }
 
-function ruleOf(key: string, scope: LogScope): ServerKeyRule | undefined {
-  if (key === 'date' && scope === 'instance') return CROP_DATE_RULE;
+function ruleOf(
+  key: string,
+  { scope, type }: RejectedWork
+): ServerKeyRule | undefined {
+  if (key === 'date' && scope === LOG_SCOPES.instance) return CROP_DATE_RULE;
+  if (key === 'details.method' && type === LOG_TYPES.soilPreparation)
+    return SOIL_METHOD_RULE;
   return Object.hasOwn(EXACT_KEYS, key) ? EXACT_KEYS[key] : parentRuleOf(key);
 }
 
 function fieldErrorsOf(
   serverErrors: Readonly<Record<string, string>>,
-  scope: LogScope
+  work: RejectedWork
 ): LogFormErrors {
   const errors: LogFormErrors = {};
   for (const key of Object.keys(serverErrors)) {
-    const rule = ruleOf(key, scope);
+    const rule = ruleOf(key, work);
     if (rule) errors[rule.field] = { server: t(rule.text) };
   }
   return errors;
 }
 
 function resolveMissingField(scope: LogScope): MissingLogPlace {
-  if (scope === 'bed') {
+  if (scope === LOG_SCOPES.bed) {
     return 'bedId';
   }
-  if (scope === 'crops') {
+  if (scope === LOG_SCOPES.crops) {
     return 'cropKey';
   }
   return 'plantInstanceId';
 }
 
-function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
+function apiFailureOf(error: ApiError, work: RejectedWork): LogWriteFailure {
   switch (error.status) {
     case BAD_REQUEST:
       return {
         kind: LOG_WRITE_FAILURE_KINDS.invalid,
-        errors: fieldErrorsOf(error.errors ?? {}, scope)
+        errors: fieldErrorsOf(error.errors ?? {}, work)
       };
     case UNAUTHORIZED:
       return { kind: LOG_WRITE_FAILURE_KINDS.session };
     case NOT_FOUND:
       return {
         kind: LOG_WRITE_FAILURE_KINDS.missing,
-        field: resolveMissingField(scope)
+        field: resolveMissingField(work.scope)
       };
     case CONFLICT:
       return { kind: LOG_WRITE_FAILURE_KINDS.conflict };
@@ -165,9 +189,9 @@ function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
 
 export function mapCultivationLogWriteError(
   error: unknown,
-  scope: LogScope
+  work: RejectedWork
 ): LogWriteFailure {
-  if (error instanceof ApiError) return apiFailureOf(error, scope);
+  if (error instanceof ApiError) return apiFailureOf(error, work);
   if (error instanceof NetworkError)
     return { kind: LOG_WRITE_FAILURE_KINDS.unconfirmed };
   return { kind: LOG_WRITE_FAILURE_KINDS.failed };

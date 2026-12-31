@@ -9,7 +9,9 @@ import type {
 } from '../../../types/Reminder/Reminder';
 import { isReminderStatus } from '../../../types/Reminder/reminderValues';
 
-export type AgendaStatusFilter = ReminderStatus | 'all';
+export const ANY_AGENDA_STATUS = 'all';
+
+export type AgendaStatusFilter = ReminderStatus | typeof ANY_AGENDA_STATUS;
 
 export interface AgendaFilters {
   readonly status: AgendaStatusFilter;
@@ -25,7 +27,7 @@ export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId' | 'permission'>;
 export const DEFAULT_AGENDA_STATUS: AgendaStatusFilter = 'pending';
 
 export function isAgendaStatus(value: string): value is AgendaStatusFilter {
-  return value === 'all' || isReminderStatus(value);
+  return value === ANY_AGENDA_STATUS || isReminderStatus(value);
 }
 
 export function countActiveFilters(filters: AgendaPanelFilters): number {
@@ -46,7 +48,7 @@ export function toReminderListRequest(
   page: number
 ): ReminderListRequest {
   return {
-    status: filters.status === 'all' ? undefined : filters.status,
+    status: filters.status === ANY_AGENDA_STATUS ? undefined : filters.status,
     type: filters.type,
     bedId: filters.bedId,
     permission: filters.permission,

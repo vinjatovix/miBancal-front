@@ -26,6 +26,7 @@ export interface TransplantDialogProps {
   readonly mode: TransplantMode;
   readonly destinationPlacement: TransplantDestinationPlacement | null;
   readonly destinationList: TransplantDestinationListProps;
+  readonly isPrickingOut?: boolean;
   readonly isSubmitting?: boolean;
   readonly failureMessage?: string | null;
   readonly onDayChange: (day: string) => void;
@@ -199,6 +200,11 @@ export default function TransplantDialog(
               onChange={props.onDayChange}
             />
             <TransplantDestinationList {...props.destinationList} />
+            {props.isPrickingOut && (
+              <p className="transplant-dialog__hint">
+                {t('transplant.dialog.pricking_out')}
+              </p>
+            )}
             <ModeField
               mode={props.mode}
               placement={props.destinationPlacement}

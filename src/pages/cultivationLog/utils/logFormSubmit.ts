@@ -2,16 +2,19 @@ import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../types/CultivationLog/CultivationLogRequest';
-import type {
-  RecordedCheck,
-  RecordOutcome
+import {
+  RECORD_OUTCOME_STATUSES,
+  RECORDED_CHECK_STATUSES,
+  type RecordedCheck,
+  type RecordOutcome
 } from '../hooks/useCultivationLogMutations';
 import {
+  LOG_WRITE_FAILURE_KINDS,
   mapCultivationLogWriteError,
   type LogWriteFailure,
   type MissingLogPlace
 } from './cultivationLogWriteErrors';
-import type { LogFormField } from './logForm';
+import { LOG_FORM_FIELDS } from './logForm';
 import type { LogFormErrors } from './validateLogForm';
 
 export interface LogSaveActions {
@@ -42,27 +45,6 @@ export type LogSaveEffect =
   | { readonly kind: 'saved'; readonly entry: CultivationLogEntry }
   | ({ readonly kind: 'editing' } & LogSaveFeedback);
 
-const FIELD_ORDER: readonly LogFormField[] = [
-  'bedId',
-  'plantInstanceId',
-  'cropKey',
-  'plantInstanceIds',
-  'type',
-  'date',
-  'plantId',
-  'liters',
-  'grams',
-  'product',
-  'method',
-  'amount',
-  'concentration',
-  'kind',
-  'intensity',
-  'target',
-  'anomalySlug',
-  'notes'
-];
-
 const MISSING_PLACE_TEXT: Readonly<Record<MissingLogPlace, I18nKey>> = {
   bedId: 'cultivationLog.toast.bedMissing',
   plantInstanceId: 'cultivationLog.toast.cropMissing',
@@ -79,7 +61,10 @@ function failed(failure: LogWriteFailure): LogSaveResult {
 }
 
 function isRejection(failure: LogWriteFailure): boolean {
-  return failure.kind === 'invalid' || failure.kind === 'missing';
+  return (
+    failure.kind === LOG_WRITE_FAILURE_KINDS.invalid ||
+    failure.kind === LOG_WRITE_FAILURE_KINDS.missing
+  );
 }
 
 async function resultOfRejection(
@@ -88,19 +73,22 @@ async function resultOfRejection(
   { verify }: LogSaveActions
 ): Promise<LogSaveAttempt> {
   const check = await verify(request);
-  if (check.status === 'same') {
+  if (check.status === RECORDED_CHECK_STATUSES.same) {
     return {
-      result: { status: 'saved', entry: check.entry },
+      result: { status: RECORD_OUTCOME_STATUSES.saved, entry: check.entry },
       isUnconfirmed: false
     };
   }
-  if (check.status === 'different') {
+  if (check.status === RECORDED_CHECK_STATUSES.different) {
     return {
-      result: { status: 'recordedWithOtherData' },
+      result: { status: RECORD_OUTCOME_STATUSES.recordedWithOtherData },
       isUnconfirmed: false
     };
   }
-  return { result: failed(failure), isUnconfirmed: check.status === 'unknown' };
+  return {
+    result: failed(failure),
+    isUnconfirmed: check.status === RECORDED_CHECK_STATUSES.unknown
+  };
 }
 
 export async function saveLogEntry(
@@ -112,11 +100,12 @@ export async function saveLogEntry(
     const result = await actions.record(request);
     return {
       result,
-      isUnconfirmed: result.status === 'unverified' && wasUnconfirmed
+      isUnconfirmed:
+        result.status === RECORD_OUTCOME_STATUSES.unverified && wasUnconfirmed
     };
   } catch (error) {
-    const failure = mapCultivationLogWriteError(error, request.scope);
-    if (failure.kind === 'unconfirmed') {
+    const failure = mapCultivationLogWriteError(error, request);
+    if (failure.kind === LOG_WRITE_FAILURE_KINDS.unconfirmed) {
       return { result: failed(failure), isUnconfirmed: true };
     }
     if (wasUnconfirmed && isRejection(failure)) {
@@ -127,9 +116,9 @@ export async function saveLogEntry(
 }
 
 function fieldNamesOf(errors: LogFormErrors): string {
-  const names = FIELD_ORDER.filter((field) => errors[field] !== undefined).map(
-    (field) => t(`cultivationLog.form.fieldNames.${field}`)
-  );
+  const names = LOG_FORM_FIELDS.filter(
+    (field) => errors[field] !== undefined
+  ).map((field) => t(`cultivationLog.form.fieldNames.${field}`));
   return FIELD_LIST.format(names);
 }
 
@@ -147,15 +136,15 @@ function feedbackOfInvalid(errors: LogFormErrors): LogSaveFeedback {
 
 function feedbackOfFailure(failure: LogWriteFailure): LogSaveFeedback {
   switch (failure.kind) {
-    case 'invalid':
+    case LOG_WRITE_FAILURE_KINDS.invalid:
       return feedbackOfInvalid(failure.errors);
-    case 'missing': {
+    case LOG_WRITE_FAILURE_KINDS.missing: {
       const text = t(MISSING_PLACE_TEXT[failure.field]);
       return { errors: { [failure.field]: { server: text } }, toast: text };
     }
-    case 'unconfirmed':
+    case LOG_WRITE_FAILURE_KINDS.unconfirmed:
       return { toast: t('cultivationLog.toast.unconfirmed') };
-    case 'session':
+    case LOG_WRITE_FAILURE_KINDS.session:
       return {};
     default:
       return { toast: t('cultivationLog.toast.recordError') };
@@ -163,14 +152,17 @@ function feedbackOfFailure(failure: LogWriteFailure): LogSaveFeedback {
 }
 
 function feedbackOfUnsaved(
-  result: Exclude<LogSaveResult, { readonly status: 'saved' }>
+  result: Exclude<
+    LogSaveResult,
+    { readonly status: typeof RECORD_OUTCOME_STATUSES.saved }
+  >
 ): LogSaveFeedback {
   switch (result.status) {
-    case 'recordedWithOtherData':
+    case RECORD_OUTCOME_STATUSES.recordedWithOtherData:
       return { toast: t('cultivationLog.toast.recordedWithOtherData') };
-    case 'idTaken':
+    case RECORD_OUTCOME_STATUSES.idTaken:
       return { toast: t('cultivationLog.toast.idTaken'), renewsId: true };
-    case 'unverified':
+    case RECORD_OUTCOME_STATUSES.unverified:
       return { toast: t('cultivationLog.toast.idTaken') };
     default:
       return feedbackOfFailure(result.failure);
@@ -178,6 +170,7 @@ function feedbackOfUnsaved(
 }
 
 export function effectOfSave(result: LogSaveResult): LogSaveEffect {
-  if (result.status === 'saved') return { kind: 'saved', entry: result.entry };
+  if (result.status === RECORD_OUTCOME_STATUSES.saved)
+    return { kind: 'saved', entry: result.entry };
   return { kind: 'editing', ...feedbackOfUnsaved(result) };
 }

@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  initialReminderFormValues,
-  reminderFormValuesFromView,
   toCreateRequest,
   toStatusRequest,
   toUpdateRequest,
   validateDismissReason,
   validateReminderForm,
-  withBed,
-  withCrop,
-  withTarget,
-  type CompleteReminderFormValues,
-  type ReminderFormValues,
-  type ReminderSelectionTarget
+  type CompleteReminderFormValues
 } from '../../../../src/pages/reminders/utils/reminderForm';
+import {
+  initialReminderFormValues,
+  reminderFormValuesFromView,
+  type ReminderFormValues
+} from '../../../../src/pages/reminders/utils/reminderFormValues';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
 import {
   buildCropReminder,
@@ -27,108 +25,24 @@ import {
   buildCropGroup,
   buildCropOption
 } from '../../../fixtures/reminders/buildCropOption';
+import {
+  buildReminderFormValues,
+  REMINDER_FORM_TODAY,
+  REMINDER_SELECTION
+} from '../../../fixtures/reminders/buildReminderFormValues';
 import { SECOND_TOMATO_CROP_ID } from '../../../fixtures/reminders/buildGardenBed';
 import { UNKNOWN_TYPE_REMINDER } from '../../../fixtures/reminders/unknownValueReminders';
-
-const TODAY = '2026-12-09';
 
 const TOMATOES = buildCropGroup([
   buildCropOption(),
   buildCropOption({ id: SECOND_TOMATO_CROP_ID, position: { x: 10, y: 40 } })
 ]);
 
-const SELECTION: ReminderSelectionTarget = {
-  bedId: REMINDER_BED_ID,
-  bedName: 'Bancal Sur',
-  plantInstanceIds: [SECOND_TOMATO_CROP_ID, REMINDER_CROP_ID],
-  plantNames: ['tomate', 'tomate'],
-  skippedCount: 1
-};
-
 function complete(
   overrides: Partial<ReminderFormValues> = {}
 ): CompleteReminderFormValues {
-  return { ...filled(overrides), type: 'watering' };
+  return { ...buildReminderFormValues(overrides), type: 'watering' };
 }
-
-function filled(
-  overrides: Partial<ReminderFormValues> = {}
-): ReminderFormValues {
-  return {
-    ...initialReminderFormValues(TODAY),
-    bedId: REMINDER_BED_ID,
-    type: 'watering',
-    ...overrides
-  };
-}
-
-describe('initialReminderFormValues', () => {
-  it('starts today for the whole bed with nothing chosen', () => {
-    expect(initialReminderFormValues(TODAY)).toEqual({
-      target: 'bed',
-      bedId: '',
-      cropKey: '',
-      plantInstanceId: '',
-      selectedIds: [],
-      type: '',
-      scheduledDate: TODAY,
-      notes: ''
-    });
-  });
-
-  it('starts from the plants selected on the layout', () => {
-    expect(initialReminderFormValues(TODAY, SELECTION)).toMatchObject({
-      target: 'selection',
-      bedId: REMINDER_BED_ID,
-      selectedIds: SELECTION.plantInstanceIds
-    });
-  });
-});
-
-describe('withBed, withTarget and withCrop', () => {
-  it('clears the crop and the plant when the bed changes', () => {
-    const values = filled({
-      target: 'plant',
-      cropKey: TOMATOES.key,
-      plantInstanceId: REMINDER_CROP_ID
-    });
-
-    expect(withBed(values, 'other-bed')).toEqual({
-      ...values,
-      bedId: 'other-bed',
-      cropKey: '',
-      plantInstanceId: ''
-    });
-  });
-
-  it('keeps the crop but clears the plant when the target changes', () => {
-    const values = filled({
-      target: 'plant',
-      cropKey: TOMATOES.key,
-      plantInstanceId: REMINDER_CROP_ID
-    });
-
-    expect(withTarget(values, 'crop')).toEqual({
-      ...values,
-      target: 'crop',
-      plantInstanceId: ''
-    });
-  });
-
-  it('clears the plant when the crop changes', () => {
-    const values = filled({
-      target: 'plant',
-      cropKey: TOMATOES.key,
-      plantInstanceId: REMINDER_CROP_ID
-    });
-
-    expect(withCrop(values, 'other-crop')).toEqual({
-      ...values,
-      cropKey: 'other-crop',
-      plantInstanceId: ''
-    });
-  });
-});
 
 describe('validateReminderForm when creating', () => {
   const mode = {
@@ -139,7 +53,7 @@ describe('validateReminderForm when creating', () => {
 
   it('requires bed, type and day', () => {
     const result = validateReminderForm(
-      { ...initialReminderFormValues(TODAY), scheduledDate: '' },
+      { ...initialReminderFormValues(REMINDER_FORM_TODAY), scheduledDate: '' },
       mode
     );
 
@@ -150,10 +64,10 @@ describe('validateReminderForm when creating', () => {
   });
 
   it.each([
-    ['one crop', filled({ target: 'crop' })],
+    ['one crop', buildReminderFormValues({ target: 'crop' })],
     [
       'one plant with nonexistent crop',
-      filled({ target: 'plant', cropKey: 'gone' })
+      buildReminderFormValues({ target: 'plant', cropKey: 'gone' })
     ]
   ])('requires a crop of the bed when selecting %s', (_case, values) => {
     expect(validateReminderForm(values, mode)).toEqual({
@@ -163,7 +77,7 @@ describe('validateReminderForm when creating', () => {
   });
 
   it('accepts a bed reminder without crop selection', () => {
-    expect(validateReminderForm(filled(), mode).ok).toBe(true);
+    expect(validateReminderForm(buildReminderFormValues(), mode).ok).toBe(true);
   });
 
   it.each([
@@ -174,7 +88,7 @@ describe('validateReminderForm when creating', () => {
     (_case, plantInstanceId) => {
       expect(
         validateReminderForm(
-          filled({
+          buildReminderFormValues({
             target: 'plant',
             cropKey: TOMATOES.key,
             plantInstanceId
@@ -187,7 +101,10 @@ describe('validateReminderForm when creating', () => {
 
   it('rejects a day that is not a calendar date', () => {
     expect(
-      validateReminderForm(filled({ scheduledDate: '2026-02-30' }), mode)
+      validateReminderForm(
+        buildReminderFormValues({ scheduledDate: '2026-02-30' }),
+        mode
+      )
     ).toEqual({
       ok: false,
       errors: { scheduledDate: 'invalidDate' }
@@ -199,7 +116,10 @@ describe('validateReminderForm when creating', () => {
     ['1000 characters', 'a'.repeat(1000), 'a'.repeat(1000)],
     ['trimmed notes', '  Regar al alba  ', 'Regar al alba']
   ])('accepts %s', (_case, notes, expected) => {
-    const result = validateReminderForm(filled({ notes }), mode);
+    const result = validateReminderForm(
+      buildReminderFormValues({ notes }),
+      mode
+    );
     const request =
       result.ok && result.kind === 'create' ? result.request : undefined;
 
@@ -208,7 +128,10 @@ describe('validateReminderForm when creating', () => {
 
   it('rejects notes over 1000 characters', () => {
     expect(
-      validateReminderForm(filled({ notes: 'a'.repeat(1001) }), mode)
+      validateReminderForm(
+        buildReminderFormValues({ notes: 'a'.repeat(1001) }),
+        mode
+      )
     ).toEqual({
       ok: false,
       errors: { notes: 'notesTooLong' }
@@ -216,7 +139,7 @@ describe('validateReminderForm when creating', () => {
   });
 
   it('builds the create request with the given id', () => {
-    expect(validateReminderForm(filled(), mode)).toEqual({
+    expect(validateReminderForm(buildReminderFormValues(), mode)).toEqual({
       ok: true,
       kind: 'create',
       request: {
@@ -224,7 +147,7 @@ describe('validateReminderForm when creating', () => {
         scope: 'bed',
         bedId: REMINDER_BED_ID,
         type: 'watering',
-        scheduledDate: TODAY
+        scheduledDate: REMINDER_FORM_TODAY
       }
     });
   });
@@ -256,7 +179,7 @@ describe('toCreateRequest', () => {
       bedId: REMINDER_BED_ID,
       plantInstanceIds: [REMINDER_CROP_ID, SECOND_TOMATO_CROP_ID],
       type: 'watering',
-      scheduledDate: TODAY,
+      scheduledDate: REMINDER_FORM_TODAY,
       notes: 'Al alba'
     });
   });
@@ -281,14 +204,17 @@ describe('toCreateRequest', () => {
   it('sends the layout selection as it came', () => {
     expect(
       toCreateRequest(
-        { ...initialReminderFormValues(TODAY, SELECTION), type: 'pruning' },
+        {
+          ...initialReminderFormValues(REMINDER_FORM_TODAY, REMINDER_SELECTION),
+          type: 'pruning'
+        },
         REMINDER_ID,
         []
       )
     ).toMatchObject({
       scope: 'crops',
       bedId: REMINDER_BED_ID,
-      plantInstanceIds: SELECTION.plantInstanceIds
+      plantInstanceIds: REMINDER_SELECTION.plantInstanceIds
     });
   });
 });

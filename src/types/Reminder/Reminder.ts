@@ -10,14 +10,24 @@ export const REMINDER_SCOPES = {
 export type ReminderScope =
   (typeof REMINDER_SCOPES)[keyof typeof REMINDER_SCOPES];
 
-export type ReminderType =
-  | 'watering'
-  | 'fertilization'
-  | 'pruning'
-  | 'treatment'
-  | 'rotation'
-  | 'harvest'
-  | 'transplant';
+export const REMINDER_TYPES = {
+  watering: 'watering',
+  fertilization: 'fertilization',
+  pruning: 'pruning',
+  treatment: 'treatment',
+  rotation: 'rotation',
+  harvest: 'harvest',
+  transplant: 'transplant',
+  weeding: 'weeding',
+  mulching: 'mulching',
+  staking: 'staking',
+  soilPreparation: 'soilPreparation',
+  thinning: 'thinning',
+  prickingOut: 'prickingOut',
+  sowing: 'sowing'
+} as const;
+
+export type ReminderType = (typeof REMINDER_TYPES)[keyof typeof REMINDER_TYPES];
 
 export const REMINDER_STATUSES = {
   pending: 'pending',

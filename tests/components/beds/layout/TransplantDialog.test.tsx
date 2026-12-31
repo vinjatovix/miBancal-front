@@ -215,6 +215,24 @@ describe('TransplantDialog mode and notes', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['tells', 'a seedbed', true, 1],
+    ['does not tell', 'another bed', false, 0]
+  ])(
+    '%s that a move to %s is logged as pricking out',
+    (_verb, _bed, isPrickingOut, count) => {
+      renderDialog({
+        ...withList({ selectedId: 'bed-2' }),
+        destinationPlacement: 'here',
+        isPrickingOut
+      });
+
+      expect(screen.queryAllByText('Se anotará como repicado')).toHaveLength(
+        count
+      );
+    }
+  );
+
   it('keeps the placement disabled without a destination', () => {
     renderDialog({ destinationPlacement: null });
 
