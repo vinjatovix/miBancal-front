@@ -23,6 +23,11 @@ import {
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
+  chooseOrigin,
+  ORIGIN_NAMES,
+  originOption
+} from '../../../test-utils/cropOriginField';
+import {
   cardField,
   changeCardField,
   FIELD_LABELS,
@@ -76,8 +81,8 @@ const LOT = buildSeedLot({ id: seedLotId(1) });
 const TOMATO = { ...TOMATO_WITH_TEXTS, seedLotId: LOT.id };
 const DUPLICATE = /^Duplicar/;
 const LOADING_REASON = 'Espera a que carguen los datos del cultivo';
-const WITHOUT_VARIETY =
-  'Las copias no llevan variedad: no se han podido cargar los datos del cultivo.';
+const INCOMPLETE_COPIES =
+  'Revisa las copias: puede faltarles la variedad o el origen «Semilla, sembrada en el huerto», porque no se han podido cargar los datos del cultivo.';
 
 async function duplicate({ user }: GardenPage, changes = 1): Promise<void> {
   await user.click(namedButton(DUPLICATE));
@@ -124,7 +129,7 @@ describe('LocationLayoutPage - duplicated crops', () => {
       })
     ]);
     expect(copies[0]).not.toHaveProperty('notes');
-    expect(screen.queryByText(WITHOUT_VARIETY)).not.toBeInTheDocument();
+    expect(screen.queryByText(INCOMPLETE_COPIES)).not.toBeInTheDocument();
   });
 
   it('copies the corrected variety', async () => {
@@ -165,7 +170,7 @@ describe('LocationLayoutPage - duplicated crops', () => {
     await waitFor(() => expect(savePlantingButton()).toHaveTextContent('(1)'));
   });
 
-  it('copies the day and the lot after a failed load and warns about the variety', async () => {
+  it('copies the day and the lot after a failed load and warns about the missing data', async () => {
     const page = await openGardenWithCrops([TOMATO]);
     vi.mocked(getAllPlantInstancesByBeds).mockRejectedValueOnce(
       new ApiError('Server error', 500)
@@ -175,7 +180,7 @@ describe('LocationLayoutPage - duplicated crops', () => {
 
     await duplicate(page);
 
-    expect(screen.getAllByText(WITHOUT_VARIETY)).not.toHaveLength(0);
+    expect(screen.getAllByText(INCOMPLETE_COPIES)).not.toHaveLength(0);
     const copies = await savedCopies(page);
     expect(copies).toEqual([
       expect.objectContaining({
@@ -184,6 +189,34 @@ describe('LocationLayoutPage - duplicated crops', () => {
       })
     ]);
     expect(copies[0]).not.toHaveProperty('variety');
+  });
+
+  async function duplicateSownTomato(): Promise<GardenPage> {
+    const page = await openGardenWithCrops([{ ...TOMATO, sownHere: true }]);
+    await selectCrops(page, TOMATO_NAME);
+    await loadedCardField(FIELD_LABELS.variety);
+    await duplicate(page);
+    await waitFor(() => expect(cardField(FIELD_LABELS.notes)).toHaveValue(''));
+    return page;
+  }
+
+  it('shows the copy of a crop sown in the garden as sown too', async () => {
+    const page = await duplicateSownTomato();
+
+    expect(originOption(ORIGIN_NAMES.seed)).toBeChecked();
+    expect(await savedCopies(page)).toEqual([
+      expect.objectContaining({ sownHere: true, sownAt: SOWING_DAYS.today })
+    ]);
+  });
+
+  it('saves the copy without the sowing once its origin changes', async () => {
+    const page = await duplicateSownTomato();
+
+    await chooseOrigin(page.user, ORIGIN_NAMES.other);
+    const copies = await savedCopies(page);
+
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).not.toHaveProperty('sownHere');
   });
 
   it('copies the variety of a new crop from the draft', async () => {

@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import RadioField from '../../../../src/shared/components/RadioField/RadioField';
@@ -145,3 +146,73 @@ it('takes the focus and keeps the chosen option while it is read-only', async ()
   ).toBeDisabled();
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it('announces the error and marks the group as invalid', () => {
+  render(
+    <RadioField
+      label="¿Dónde?"
+      hint="Solo uno"
+      error="Elige un sitio"
+      value={null}
+      options={PLACES}
+      onChange={vi.fn()}
+    />
+  );
+  const group = screen.getByRole('radiogroup', { name: '¿Dónde?' });
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Elige un sitio');
+  expect(group).toHaveAttribute('aria-invalid', 'true');
+  expect(group).toHaveAccessibleDescription('Solo uno Elige un sitio');
+});
+
+it('is valid and announces nothing without an error', () => {
+  render(
+    <RadioField
+      label="¿Dónde?"
+      value={null}
+      options={PLACES}
+      onChange={vi.fn()}
+    />
+  );
+
+  expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-invalid');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('gives access to the first active option to move the focus', () => {
+  const ref = createRef<HTMLInputElement>();
+  render(
+    <RadioField
+      ref={ref}
+      label="¿Dónde?"
+      value={null}
+      options={[{ ...BLOCKED_PLACE, disabled: true }, ...PLACES]}
+      onChange={vi.fn()}
+    />
+  );
+
+  act(() => ref.current?.focus());
+
+  expect(screen.getByRole('radio', { name: 'Todo el bancal' })).toHaveFocus();
+});
+
+it.each([
+  ['column', true],
+  [undefined, false]
+] as const)(
+  'with the direction %s stacks the options: %s',
+  (direction, isStacked) => {
+    render(
+      <RadioField
+        label="¿Dónde?"
+        direction={direction}
+        value={null}
+        options={PLACES}
+        onChange={vi.fn()}
+      />
+    );
+    const group = screen.getByRole('radiogroup');
+
+    expect(group.classList.contains('app-radio-field--column')).toBe(isStacked);
+  }
+);

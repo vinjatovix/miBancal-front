@@ -7,6 +7,7 @@ export const COPY_CLEARANCE_CM = 1;
 export interface DuplicationRequest {
   readonly copies: number;
   readonly copyCrops: boolean;
+  readonly sownToday?: boolean;
 }
 
 export interface CopyPlacement {

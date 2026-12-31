@@ -30,12 +30,6 @@
   border-color: var(--color-error-border);
 }
 
-.bed-duplication-dialog__check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
 .bed-duplication-dialog__hint {
   margin: 0;
   font: var(--type-body-sm);

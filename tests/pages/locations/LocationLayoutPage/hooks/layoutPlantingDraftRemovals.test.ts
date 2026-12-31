@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   MISTAKE_REMOVAL,
   applyRemovals,
-  isCropRetirement,
+  hasEndDay,
   withoutRemovals
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type {
   CropRemoval,
   CropRemovals
@@ -13,16 +14,19 @@ import type {
 
 const HARVESTED: CropRemoval = { reason: 'harvested', endedAt: '2026-12-06' };
 
-describe('isCropRetirement', () => {
+describe('hasEndDay', () => {
   it.each([
     [{ reason: 'harvested', endedAt: '2026-12-06' }, true],
     [{ reason: 'dead', endedAt: '2026-12-06' }, true],
     [{ reason: 'mistake' }, false],
-    [{ reason: 'thinned' }, false],
+    [{ reason: CROP_END_REASONS.thinned, endedAt: '2026-12-06' }, true],
     [{ reason: 'not_germinated' }, false]
-  ] as const)('tells whether %o ends the crop cycle', (removal, expected) => {
-    expect(isCropRetirement(removal)).toBe(expected);
-  });
+  ] as const)(
+    'tells whether %o has the day the crop ended',
+    (removal, expected) => {
+      expect(hasEndDay(removal)).toBe(expected);
+    }
+  );
 });
 
 describe('applyRemovals', () => {

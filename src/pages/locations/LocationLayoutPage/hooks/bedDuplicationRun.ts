@@ -35,7 +35,7 @@ export interface CopyBedPlan {
 
 export function buildCopyBedRequest(
   placements: readonly CopyPlacement[],
-  copyCrops: boolean,
+  { copyCrops, sownToday }: Pick<DuplicationRequest, 'copyCrops' | 'sownToday'>,
   newId: () => string
 ): CopyBedPlan {
   const copies = placements.map((placement) => ({
@@ -43,7 +43,11 @@ export function buildCopyBedRequest(
     position: placement.position
   }));
   return {
-    request: { includeCrops: copyCrops, copies },
+    request: {
+      includeCrops: copyCrops,
+      ...(copyCrops && sownToday && { sownHere: true }),
+      copies
+    },
     copyIds: copies.map((copy) => copy.id)
   };
 }
@@ -73,7 +77,7 @@ export async function runBedDuplication(
   });
   const { request, copyIds } = buildCopyBedRequest(
     placements,
-    input.request.copyCrops,
+    input.request,
     () => crypto.randomUUID()
   );
   await copyBed(input.source.id, request);

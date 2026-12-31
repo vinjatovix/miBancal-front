@@ -44,7 +44,7 @@
 
 .location-crops-layer__node--harvested .location-crops-layer__radius {
   fill-opacity: 0;
-  stroke: var(--color-border-strong);
+  stroke: var(--color-success-border);
   stroke-width: 1;
   stroke-dasharray: 6 3;
 }
@@ -60,8 +60,8 @@
 
 .location-crops-layer__harvested-mark {
   fill: var(--color-bg-surface);
-  stroke: var(--color-border-strong);
-  stroke-width: 1;
+  stroke: var(--color-success-border);
+  stroke-width: 1.4;
 }
 
 .location-crops-layer__dead-mark {

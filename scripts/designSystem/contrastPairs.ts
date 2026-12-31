@@ -294,6 +294,12 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     usage: 'Borde de éxito en página'
   },
   {
+    fg: 'success-border',
+    bg: 'selected-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo cosechado en un bancal seleccionado'
+  },
+  {
     fg: 'on-warning',
     bg: 'warning-bg',
     threshold: 'text',
@@ -454,6 +460,12 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     bg: 'bg-page',
     threshold: 'non-text',
     usage: 'Borde informativo en página'
+  },
+  {
+    fg: 'info-border',
+    bg: 'selected-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo previsto en un bancal seleccionado'
   },
   {
     fg: 'on-disabled',

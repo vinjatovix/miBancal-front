@@ -1,0 +1,34 @@
+:where(.planned-crop-node) circle.location-placement-layer__radius,
+:where(.planned-crop-node) circle.location-crops-layer__radius {
+  fill-opacity: 0;
+  stroke: var(--color-info-border);
+  stroke-width: 1.1;
+  stroke-dasharray: 0.5 2.2;
+  stroke-linecap: round;
+}
+
+:where(.planned-crop-node) circle.hole-mark-node__circle {
+  stroke: var(--color-info-border);
+  stroke-width: 2px;
+  stroke-dasharray: 0.1 3.2;
+  stroke-linecap: round;
+}
+
+.planned-crop-node__mark {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-info-border);
+  stroke-width: 1.4;
+}
+
+.location-placement-layer__node--selected .planned-crop-node__mark {
+  stroke: var(--color-focus);
+}
+
+.location-placement-layer__node--group .planned-crop-node__mark {
+  stroke: var(--color-primary);
+}
+
+.location-placement-layer__node--conflict .planned-crop-node__mark,
+.location-placement-layer__node--conflict-peer .planned-crop-node__mark {
+  stroke: var(--color-error-border);
+}

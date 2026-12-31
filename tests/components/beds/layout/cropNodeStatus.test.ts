@@ -13,6 +13,9 @@ import '../../../../src/i18n/messages/beds';
 type LabelledCrop = Parameters<typeof buildCropNodeLabel>[0];
 type SaveConflictRole = NonNullable<CropPlacementItem['saveConflict']>;
 
+const TODAY = '2027-01-15';
+const IN_MARCH = '2027-03-03';
+
 function buildLabelledCrop(
   overrides: Partial<LabelledCrop> = {}
 ): LabelledCrop {
@@ -55,9 +58,9 @@ describe('buildCropNodeLabel', () => {
   it.each(LIVING_STATUSES)(
     'keeps the regular label with rounded coordinates for a %s crop',
     (growthStatus) => {
-      expect(buildCropNodeLabel(buildLabelledCrop({ growthStatus }))).toBe(
-        'Tomate en 60, 40 centímetros'
-      );
+      expect(
+        buildCropNodeLabel(buildLabelledCrop({ growthStatus }), TODAY)
+      ).toBe('Tomate en 60, 40 centímetros');
     }
   );
 
@@ -69,7 +72,7 @@ describe('buildCropNodeLabel', () => {
     ['dead', 'Tomate, Muerto, en 60, 40 centímetros'],
     ['unknown', 'Tomate, No disponible, en 60, 40 centímetros']
   ])('names the %s status in the label', (growthStatus, expected) => {
-    expect(buildCropNodeLabel(buildLabelledCrop({ growthStatus }))).toBe(
+    expect(buildCropNodeLabel(buildLabelledCrop({ growthStatus }), TODAY)).toBe(
       expected
     );
   });
@@ -83,9 +86,9 @@ describe('buildCropNodeLabel', () => {
   ])(
     'keeps the %s conflict label for a living crop',
     (saveConflict, expected) => {
-      expect(buildCropNodeLabel(buildLabelledCrop({ saveConflict }))).toBe(
-        expected
-      );
+      expect(
+        buildCropNodeLabel(buildLabelledCrop({ saveConflict }), TODAY)
+      ).toBe(expected);
     }
   );
 
@@ -109,8 +112,34 @@ describe('buildCropNodeLabel', () => {
     'names the status in the %s conflict label of a %s crop',
     (saveConflict, growthStatus, expected) => {
       expect(
-        buildCropNodeLabel(buildLabelledCrop({ saveConflict, growthStatus }))
+        buildCropNodeLabel(
+          buildLabelledCrop({ saveConflict, growthStatus }),
+          TODAY
+        )
       ).toBe(expected);
     }
   );
+
+  it.each([
+    [IN_MARCH, 'Tomate en 60, 40 centímetros. Prevista para el 3 de marzo'],
+    [
+      '2028-03-03',
+      'Tomate en 60, 40 centímetros. Prevista para el 3 de marzo de 2028'
+    ]
+  ])('ends with the day of a crop planned for %s', (enteredAt, expected) => {
+    expect(buildCropNodeLabel(buildLabelledCrop({ enteredAt }), TODAY)).toBe(
+      expected
+    );
+  });
+
+  it('keeps the conflict warning of a planned crop', () => {
+    const crop = buildLabelledCrop({
+      enteredAt: IN_MARCH,
+      saveConflict: 'offending'
+    });
+
+    expect(buildCropNodeLabel(crop, TODAY)).toBe(
+      'Tomate, en 60, 40 centímetros, impide guardar. Prevista para el 3 de marzo'
+    );
+  });
 });

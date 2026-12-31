@@ -1,8 +1,10 @@
-import { useId, type JSX, type ReactNode } from 'react';
+import { useId, type JSX, type ReactNode, type Ref } from 'react';
 
 import { describedBy } from '../../utils/describedBy';
-
+import { FieldError } from '../FieldFrame/FieldParts';
 import './radioField.css';
+
+type RadioDirection = 'row' | 'column';
 
 export interface RadioOption<T extends string> {
   readonly value: T;
@@ -17,7 +19,10 @@ export interface RadioFieldProps<T extends string> {
   readonly value: T | null;
   readonly options: readonly RadioOption<T>[];
   readonly hint?: string;
+  readonly error?: string;
+  readonly direction?: RadioDirection;
   readonly readOnly?: boolean;
+  readonly ref?: Ref<HTMLInputElement>;
   readonly onChange: (value: T) => void;
 }
 
@@ -26,6 +31,7 @@ interface RadioChoiceProps {
   readonly option: RadioOption<string>;
   readonly isChecked: boolean;
   readonly isReadOnly: boolean;
+  readonly inputRef?: Ref<HTMLInputElement>;
   readonly onChoose: () => void;
 }
 
@@ -34,6 +40,7 @@ function RadioChoice({
   option: { value, label, hint, notice, disabled },
   isChecked,
   isReadOnly,
+  inputRef,
   onChoose
 }: RadioChoiceProps): JSX.Element {
   const hintId = `${name}-${value}-hint`;
@@ -42,6 +49,7 @@ function RadioChoice({
     <div className="app-radio-field__choice">
       <label className="app-radio-field__option">
         <input
+          ref={inputRef}
           type="radio"
           name={name}
           value={value}
@@ -77,16 +85,22 @@ export default function RadioField<T extends string>({
   value: selected,
   options,
   hint,
+  error,
+  direction = 'row',
   readOnly = false,
+  ref,
   onChange
 }: RadioFieldProps<T>): JSX.Element {
   const name = useId();
   const hintId = `${name}-hint`;
+  const errorId = `${name}-error`;
+  const firstActive = options.find(({ disabled }) => !disabled);
   return (
     <fieldset
-      className="app-radio-field"
+      className={`app-radio-field app-radio-field--${direction}`}
       role="radiogroup"
-      aria-describedby={hint ? hintId : undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(hint && hintId, error && errorId)}
     >
       <legend className="app-radio-field__label">{label}</legend>
       {options.map((option) => (
@@ -96,6 +110,7 @@ export default function RadioField<T extends string>({
           option={option}
           isChecked={option.value === selected}
           isReadOnly={readOnly}
+          inputRef={option === firstActive ? ref : undefined}
           onChoose={() => onChange(option.value)}
         />
       ))}
@@ -104,6 +119,7 @@ export default function RadioField<T extends string>({
           {hint}
         </p>
       )}
+      <FieldError id={errorId}>{error}</FieldError>
     </fieldset>
   );
 }

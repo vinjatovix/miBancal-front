@@ -14,6 +14,8 @@ import {
   getSeedLot
 } from '../../../../src/services/seedLots.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
+import { todayCalendarDate } from '../../../../src/shared/utils/todayCalendarDate';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import type {
   LayoutCrop,
   PlacedBedSummary
@@ -269,7 +271,11 @@ async function selectSavedHole(user: User): Promise<void> {
   await screen.findAllByText('20 plantas seleccionadas');
 }
 
-async function thinSecondSeedAs(user: User, reason: string): Promise<void> {
+async function thinSecondSeedAs(
+  user: User,
+  reason: string,
+  remaining = 19
+): Promise<void> {
   const card = within(catalogColumn()).getByRole('region', {
     name: HOLE_CARD
   });
@@ -281,7 +287,7 @@ async function thinSecondSeedAs(user: User, reason: string): Promise<void> {
   });
   await user.click(within(dialog).getByRole('radio', { name: reason }));
   await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
-  await screen.findAllByText('19 plantas seleccionadas');
+  await screen.findAllByText(`${remaining} plantas seleccionadas`);
 }
 
 async function saveThinningRejectedByGermination(user: User): Promise<void> {
@@ -398,6 +404,29 @@ describe('sowing column', () => {
       );
     });
 
+    it('saves two seeds thinned on the same day in one request', async () => {
+      const crops = savedHole().map((crop) => ({ ...crop, version: 4 }));
+      const user = await openPlanting([seedbed(crops)]);
+      await selectSavedHole(user);
+      await thinSecondSeedAs(user, SURPLUS);
+      await thinSecondSeedAs(user, SURPLUS, 18);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Guardar cambios (2)' })
+      );
+
+      await waitFor(() =>
+        expect(mockedBatchRemove).toHaveBeenCalledExactlyOnceWith({
+          items: ['seed-2', 'seed-3'].map((id) => ({
+            id,
+            version: 4,
+            reason: CROP_END_REASONS.thinned,
+            endedAt: todayCalendarDate()
+          }))
+        })
+      );
+    });
+
     it('explains a thinning rejected by germination and keeps it pending', async () => {
       const user = await openPlanting([seedbed(savedHole())]);
       await selectSavedHole(user);
@@ -451,7 +480,14 @@ describe('sowing column', () => {
 
       await waitFor(() =>
         expect(mockedBatchRemove).toHaveBeenLastCalledWith({
-          items: [{ id: 'seed-2', version: 4, reason: 'thinned' }]
+          items: [
+            {
+              id: 'seed-2',
+              version: 4,
+              reason: CROP_END_REASONS.thinned,
+              endedAt: todayCalendarDate()
+            }
+          ]
         })
       );
       expect(mockedBatchRemove).toHaveBeenCalledTimes(2);

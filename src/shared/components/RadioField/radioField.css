@@ -8,6 +8,11 @@
   border: 0;
 }
 
+.app-radio-field--column {
+  flex-flow: column nowrap;
+  gap: 0;
+}
+
 .app-radio-field__label {
   flex-basis: 100%;
   padding: 0;
@@ -65,6 +70,11 @@
   margin: 0;
   font: var(--type-body-md);
   color: var(--color-fg-muted);
+}
+
+.app-radio-field > .app-field__error {
+  flex-basis: 100%;
+  font: var(--type-body-sm);
 }
 
 @media (pointer: coarse) {

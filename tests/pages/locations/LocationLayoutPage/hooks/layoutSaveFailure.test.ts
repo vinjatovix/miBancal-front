@@ -9,6 +9,7 @@ import {
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { BatchRequestError } from '../../../../../src/shared/errors/BatchRequestError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { SpatialConflictErrorDetail } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -205,7 +206,7 @@ describe('classifyLayoutSaveError', () => {
 
     it.each<[CropRemoval['reason'], CropRemoval]>([
       ['mistake', { reason: 'mistake' }],
-      ['thinned', { reason: 'thinned' }],
+      ['thinned', { reason: CROP_END_REASONS.thinned, endedAt: '2026-12-04' }],
       ['dead', DEAD],
       ['harvested', { reason: 'harvested', endedAt: '2026-12-04' }]
     ])(

@@ -33,27 +33,36 @@ const NO_DETAILS: LoadedDetails = {
   status: CROP_DETAILS_STATUSES.ready
 };
 
-function withLoadedVariety(
+function withLoadedData(
   targets: readonly CropPlacementItem[],
   { crops, status }: LoadedDetails
 ): readonly CropPlacementItem[] {
   if (status !== CROP_DETAILS_STATUSES.ready) return targets;
-  const varieties = new Map(
-    crops.map(({ crop, details }) => [crop.id, details.variety])
+  const detailsById = new Map(
+    crops.map(({ crop, details }) => [crop.id, details])
   );
-  return targets.map((target) => ({
-    ...target,
-    variety: varieties.get(target.id) ?? target.variety
-  }));
+  return targets.map((target) => {
+    const details = detailsById.get(target.id);
+    if (!details) return target;
+    return {
+      ...target,
+      variety: details.variety ?? target.variety,
+      sownHere: details.sownHere && details.firstTransplantAt === null,
+      boughtSeedling: details.boughtSeedling ?? undefined
+    };
+  });
 }
 
-function lacksKnownVariety(
+function lacksKnownData(
   targets: readonly CropPlacementItem[],
   { status }: LoadedDetails
 ): boolean {
   return (
     status === CROP_DETAILS_STATUSES.error &&
-    targets.some(({ isNew, variety }) => !isNew && variety === undefined)
+    targets.some(
+      ({ isNew, variety, sownHere }) =>
+        !isNew && (variety === undefined || sownHere === undefined)
+    )
   );
 }
 
@@ -70,7 +79,7 @@ export function useCropDuplication({
   const { showToast } = useToastActions();
 
   return useCallback(() => {
-    const targetCrops = withLoadedVariety(
+    const targetCrops = withLoadedData(
       activeCrops.filter((c) => selectedCropIds.has(c.id)),
       cropDetails
     );
@@ -87,9 +96,9 @@ export function useCropDuplication({
       });
       if (ids.length === 0) return;
       setSelectedCropIds(new Set(ids));
-      if (lacksKnownVariety(targetCrops, cropDetails)) {
+      if (lacksKnownData(targetCrops, cropDetails)) {
         showToast({
-          message: t('cropDetails.duplicate.without_variety'),
+          message: t('cropDetails.duplicate.incomplete'),
           variant: TOAST_VARIANTS.warning
         });
       }

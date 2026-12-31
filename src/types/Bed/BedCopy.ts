@@ -7,6 +7,7 @@ export interface BedCopyItem {
 
 export interface CopyBedRequest {
   readonly includeCrops: boolean;
+  readonly sownHere?: boolean;
   readonly copies: readonly BedCopyItem[];
 }
 

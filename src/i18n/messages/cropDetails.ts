@@ -104,8 +104,8 @@ export const cropDetailsMessages = {
     },
     duplicate: {
       loading: 'Espera a que carguen los datos del cultivo',
-      without_variety:
-        'Las copias no llevan variedad: no se han podido cargar los datos del cultivo.'
+      incomplete:
+        'Revisa las copias: puede faltarles la variedad o el origen «Semilla, sembrada en el huerto», porque no se han podido cargar los datos del cultivo.'
     },
     lost: {
       message:
