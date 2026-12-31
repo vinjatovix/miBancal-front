@@ -1119,7 +1119,7 @@ completa:
 | 10  | Teclas, modos, barra lateral y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
 | 12  | Plano bloqueado mientras se guarda                 | Pendiente | Con mala cobertura, lo que se coloca o se mueve durante el guardado se pierde. Para la 1.5.0.                                                           |
-| 13  | Trasplante más directo                             | Pendiente | El plano va solo al bancal de destino, se elige el patrón y el diálogo se simplifica. Para la 1.5.0.                                                    |
+| 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
 | 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
 
@@ -1556,7 +1556,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   varias líneas. En el modo Sembrar a 400×800 px, las barras y los controles flotantes tapan casi
   todo el plano. A 320×640 px no se puede abrir la ayuda. A 560 px o más el plano se ve. En táctil
   no se muestran teclas y no hay cambio. Con el móvil en horizontal (844×390) y la herramienta
-  Seleccionar, las barras tapan casi todos los botones de «Cultivos sin sitio».
+  Seleccionar, las barras tapan casi todos los botones de «Cultivos sin sitio». A 320×568 px, al colocar un
+  trasplante, las barras tapan parte del bancal de destino.
 - **Definition of Done**:
   - Entre 320 y 560 px con ratón, el plano se ve y se puede sembrar en los tres modos.
   - Todos los botones, también el de la ayuda, se pueden pulsar.
@@ -1584,7 +1585,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   cambios» se unifican.
 - **Herramienta inicial**: el modo de los cultivos empieza siempre en «Seleccionar», también al volver a
   él. Hoy empieza en «Brocha», que sin una planta elegida no hace nada. Al elegir una planta del catálogo
-  se pasa sola a la brocha.
+  se pasa sola a la brocha. Tocar un bancal con la brocha y sin planta avisa hoy con el título «Error en la
+  solicitud», y no es un error de ninguna solicitud: tiene que ser un aviso.
 - **Tecla según el sistema**: en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
   «Ctrl + S». Las dos teclas ya funcionan en todos.
 - **Barra lateral de los cultivos** (pedida el 2026-12-31, en su propia PR y con un boceto antes de
@@ -1656,11 +1658,11 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 13: Trasplante más directo
 
-- **Estado (2026-12-31)**: pendiente, para la 1.5.0. La pidió el propietario al trasplantar lechugas.
+- **Estado (2026-12-31)**: hecha en la spec 103, para la 1.5.0. La pidió el propietario al trasplantar lechugas.
 - **Valor entregado**: trasplantar es elegir bancal, pulsar un botón y colocar, sin buscar el bancal en el
   plano.
-- **Hoy**: tras elegir el destino hay que buscarlo en el plano. Siempre se coloca en una hilera. «Cómo
-  trasplantar» queda al final del diálogo y no se ve.
+- **Antes**: tras elegir el destino había que buscarlo en el plano. Siempre se colocaba en una hilera. «Cómo
+  trasplantar» quedaba al final del diálogo y no se veía.
 - **Definition of Done**:
   - Al pulsar «Colocar en el plano», la vista va al bancal de destino y lo encaja en la pantalla.
   - Al colocar se elige entre individual, hilera, doble hilera y tresbolillo, con las mismas teclas y el
@@ -1671,6 +1673,13 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - El día ocupa una línea y el buscador va junto al título de la lista. En el móvil solo se desplaza la
     lista.
   - CI en verde.
+- **Añadido en la spec 103**:
+  - Si no caben todas las plantas, se confirman las colocadas. La app pregunta por las que faltan: dejarlas en
+    su bancal de origen, llevarlas sin colocar o seguir colocando.
+  - Los destinos de cada ubicación salen en tres grupos: «Bancales», «Semilleros» y «Macetas».
+  - La vista vuelve a donde estaba al cancelar, y también si se dejan plantas en su bancal.
+- **Pendiente, sin fecha**: si otra persona cambia una de las plantas mientras se colocan, el servidor
+  rechaza el trasplante. Lo colocado sigue en pantalla, pero hay que cancelar y empezar de nuevo.
 
 ## Iteración 14: PDF completo y medidas del huerto
 

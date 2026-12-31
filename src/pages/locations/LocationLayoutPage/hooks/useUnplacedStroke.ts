@@ -8,13 +8,11 @@ import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/transplant';
 import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
 import { useToastActions } from '../../../../shared/toast/useToast';
-import { SEEDBED_TYPE } from '../../../../types/Bed/Bed';
-import {
-  BRUSH_PATTERNS,
-  type BrushCandidatePosition,
-  type BrushDirectrix,
-  type BrushPatternType,
-  type PointerHover
+import type {
+  BrushCandidatePosition,
+  BrushDirectrix,
+  BrushPatternType,
+  PointerHover
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
@@ -31,7 +29,8 @@ import {
   useSharedInteraction,
   type LayoutInteraction
 } from './interaction/useLayoutInteraction';
-import type { TransplantDistribution } from './transplantDistribution';
+import { strokeCandidates } from './strokeCandidates';
+import { strokeMissingMessage } from './strokeMissingMessage';
 import { distributeUnplacedStroke } from './unplacedStrokeDistribution';
 import type { UnplacedPlacement } from './useLayoutEditHistory';
 
@@ -62,38 +61,6 @@ export interface UnplacedStrokeControls {
   readonly up: () => void;
   readonly cancel: () => void;
   readonly hover: (hover: PointerHover | null) => void;
-}
-
-function candidatesOf(
-  pending: readonly UnplacedCrop[],
-  { positions, omitted }: TransplantDistribution
-): readonly BrushCandidatePosition[] {
-  const free = pending.flatMap(({ id, vitalRadius }) => {
-    const position = positions.get(id);
-    return position ? [{ position, vitalRadius, isValid: true }] : [];
-  });
-  const conflicting = omitted.map(({ position, vitalRadius }) => ({
-    position,
-    vitalRadius,
-    isValid: false
-  }));
-  return [...free, ...conflicting].map((candidate, itemIndex) => ({
-    ...candidate,
-    rowIndex: 0,
-    itemIndex
-  }));
-}
-
-function missingMessage(placed: number, missing: number): string {
-  if (placed === 0) {
-    return missing === 1
-      ? t('transplant.unplaced.none_fits_one')
-      : t('transplant.unplaced.none_fits', { missing });
-  }
-  const params = { placed, total: placed + missing, missing };
-  return missing === 1
-    ? t('transplant.unplaced.partial_one', params)
-    : t('transplant.unplaced.partial', params);
 }
 
 export function useUnplacedStroke({
@@ -130,7 +97,8 @@ export function useUnplacedStroke({
       {
         bed,
         destinationCrops: effectiveCropsByBed.get(bed.id) ?? [],
-        items: markedCrops
+        placed: [],
+        pending: markedCrops
       },
       pattern,
       stroke
@@ -150,7 +118,7 @@ export function useUnplacedStroke({
       stroke && distribution
         ? {
             directrix: calculateDirectrix(stroke.start, stroke.current),
-            candidates: candidatesOf(markedCrops, distribution)
+            candidates: strokeCandidates(markedCrops, distribution)
           }
         : null,
     [stroke, distribution, markedCrops]
@@ -210,11 +178,13 @@ export function useUnplacedStroke({
     );
     const placed = placements.length;
     if (placed > 0) placeUnplaced(placements);
-    const placesOneByOne =
-      pattern === BRUSH_PATTERNS.individual && bed?.bedType !== SEEDBED_TYPE;
-    const missing = distribution.unfitted.length;
-    if (missing === 0 || (placesOneByOne && placed > 0)) return;
-    warn(missingMessage(placed, missing));
+    const message = strokeMissingMessage({
+      placed,
+      missing: distribution.unfitted.length,
+      pattern,
+      bedType: bed?.bedType
+    });
+    if (message !== null) warn(message);
   }, [getState, dispatch, distribution, placeUnplaced, pattern, bed, warn]);
 
   const cancel = useCallback(

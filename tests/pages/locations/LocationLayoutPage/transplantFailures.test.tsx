@@ -200,7 +200,7 @@ async function openDialog(): Promise<{ user: User; dialog: HTMLElement }> {
   const dialog = await screen.findByRole('dialog');
   await user.click(
     await within(dialog).findByRole('radio', {
-      name: 'Bancal grande · Elevado'
+      name: 'Bancal grande'
     })
   );
   return { user, dialog };
@@ -210,10 +210,7 @@ async function rejectWithoutPlacing(error: unknown): Promise<HTMLElement> {
   mockedTransplant.mockRejectedValue(error);
   const { user, dialog } = await openDialog();
   await user.click(
-    within(dialog).getByRole('radio', { name: 'Trasplantar sin colocar' })
-  );
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+    within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
   );
   await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
   return dialog;
@@ -389,9 +386,6 @@ describe('LocationLayoutPage - a crop that is no longer living', () => {
   it('marks the crop in its source bed after the reload', async () => {
     mockedTransplant.mockRejectedValue(conflictError({ cropId: LETTUCE_ID }));
     const { user, dialog } = await openDialog();
-    await user.click(
-      within(dialog).getByRole('radio', { name: 'Trasplantar sin colocar' })
-    );
     mockedGetLocationLayout.mockResolvedValue({
       layout: buildLocationLayout({
         placedBeds: [
@@ -406,7 +400,7 @@ describe('LocationLayoutPage - a crop that is no longer living', () => {
     });
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+      within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
     );
 
     expect(

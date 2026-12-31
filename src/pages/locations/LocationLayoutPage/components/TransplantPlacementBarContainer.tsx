@@ -14,28 +14,30 @@ export default function TransplantPlacementBarContainer({
 }: TransplantPlacementBarContainerProps): JSX.Element | null {
   const session = transplant.draft;
   if (!session) return null;
-  const names = new Map(
-    session.plan.items.map((crop) => [crop.id, crop.commonName])
-  );
+  const crops = new Map(session.plan.items.map((crop) => [crop.id, crop]));
   const pending = session.placement.pending.map((id) => ({
     id,
-    name: names.get(id) ?? ''
+    plantId: crops.get(id)?.plantId ?? id,
+    name: crops.get(id)?.commonName ?? ''
   }));
   const conflicts = [...session.placement.conflicts].map(([id, kind]) => ({
     id,
-    name: names.get(id) ?? '',
+    name: crops.get(id)?.commonName ?? '',
     kind
   }));
   return (
     <TransplantPlacementBar
       bedName={session.destination?.name ?? ''}
+      bedType={session.destination?.bedType ?? null}
+      pattern={session.pattern}
+      placedCount={session.placement.positions.size}
       pending={pending}
       conflicts={conflicts}
       isSubmitting={transplant.phase === TRANSPLANT_PHASES.submitting}
       failureMessage={transplantFailureMessage(session.failure)}
       onChangeDestination={transplant.backToChoosing}
       onCancel={transplant.cancel}
-      onConfirm={transplant.submit}
+      onConfirm={transplant.confirm}
     />
   );
 }

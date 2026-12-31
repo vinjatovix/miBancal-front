@@ -302,7 +302,7 @@ async function openDialog(user: User): Promise<HTMLElement> {
 
 async function chooseTarget(user: User, dialog: HTMLElement): Promise<void> {
   await user.click(
-    within(dialog).getByRole('radio', { name: 'Bancal grande · Elevado' })
+    within(dialog).getByRole('radio', { name: 'Bancal grande' })
   );
 }
 
@@ -426,7 +426,7 @@ describe('LocationLayoutPage - transplant button and dialog', () => {
 
     const dialog = await openDialog(user);
 
-    const radios = within(dialog).getAllByRole('radio', { name: /·/ });
+    const radios = within(dialog).getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('value'))).toEqual([
       TARGET_ID
     ]);
@@ -441,20 +441,20 @@ describe('LocationLayoutPage - transplant button and dialog', () => {
       user.click(within(dialog).getByRole('radio', { name }));
 
     expect(notice()).not.toBeInTheDocument();
-    await choose(/^Semillero ·/);
+    await choose(/^Semillero/);
     expect(notice()).toBeVisible();
-    await choose(/^Bancal viejo ·/);
+    await choose(/^Bancal viejo/);
     expect(notice()).not.toBeInTheDocument();
   });
 });
 
 describe('LocationLayoutPage - placing a transplant', () => {
-  it('places the crops with a tap and allows the confirmation', async () => {
+  it('places the crops with a stroke and allows the confirmation', async () => {
     const { user } = await openSelection();
     await select(user, 'Lechuga', 'Cebolla');
     await startPlacing(user);
 
-    tapCanvasAt(220, 20);
+    dragCanvas({ x: 220, y: 20 }, { x: 280, y: 20 });
 
     expect(
       within(placementBar()).getByText('Todos colocados')
@@ -472,9 +472,7 @@ describe('LocationLayoutPage - placing a transplant', () => {
     expect(
       within(placementBar()).getByText('Queda 1 por colocar')
     ).toBeInTheDocument();
-    expect(confirmInBar()).toHaveAccessibleDescription(
-      'Coloca todos los cultivos antes de confirmar'
-    );
+    expect(confirmInBar()).not.toHaveAttribute('aria-disabled');
   });
 
   it('places the crops when the press lands on an association line', async () => {
@@ -549,6 +547,82 @@ describe('LocationLayoutPage - placing a transplant', () => {
   });
 });
 
+describe('LocationLayoutPage - patterns of a transplant', () => {
+  const patternButton = (name: string) => screen.getByRole('button', { name });
+
+  it('sends the positions of two rows after a stroke in double row', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const { user } = await openSelection();
+    await select(user, 'Lechuga', 'Cebolla');
+    await startPlacing(user);
+    expect(patternButton('Hilera simple')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    await user.click(patternButton('Doble hilera'));
+    dragCanvas({ x: 220, y: 30 }, { x: 280, y: 30 });
+    await user.click(confirmInBar());
+
+    expect(mockedTransplant).toHaveBeenCalledTimes(1);
+    expect(
+      mockedTransplant.mock.calls[0][0].items.map(({ position }) => position)
+    ).toEqual([
+      { x: 20, y: 19.5 },
+      { x: 20, y: 40.5 }
+    ]);
+  });
+
+  it('changes the pattern with its key', async () => {
+    const { user } = await openSelection();
+    await select(user, 'Lechuga');
+    await startPlacing(user);
+    expect(patternButton('Individual')).toHaveAttribute('aria-pressed', 'true');
+
+    await user.keyboard('t');
+
+    expect(patternButton('Tresbolillo (triangular)')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('places nothing when the system interrupts the stroke', async () => {
+    const { user } = await openSelection();
+    await select(user, 'Lechuga', 'Cebolla');
+    await startPlacing(user);
+    const pointer = { pointerId: 1, pointerType: 'touch', clientY: 20 };
+
+    fireEvent.pointerDown(canvas(), { ...pointer, clientX: 220 });
+    fireEvent.pointerMove(canvas(), { ...pointer, clientX: 280 });
+    fireEvent.pointerCancel(canvas(), { ...pointer, clientX: 280 });
+
+    expect(
+      within(placementBar()).getByText('Quedan 2 por colocar')
+    ).toBeInTheDocument();
+    expect(patternButton('Hilera simple')).toBeEnabled();
+  });
+
+  it('offers no patterns in a seedbed', async () => {
+    const { user } = await openSelection();
+    await select(user, 'Pimiento');
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('radio', { name: /^Semillero/ }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Colocar en el plano' })
+    );
+
+    expect(
+      screen.getByRole('toolbar', {
+        name: 'Colocar el trasplante en Semillero'
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hilera simple' })
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('LocationLayoutPage - transplanting without placing', () => {
   it('sends no position and shows the crop unplaced in the destination', async () => {
     mockedTransplant.mockResolvedValue([]);
@@ -557,9 +631,6 @@ describe('LocationLayoutPage - transplanting without placing', () => {
     await select(user, 'Lechuga');
     const dialog = await openDialog(user);
     await chooseTarget(user, dialog);
-    await user.click(
-      within(dialog).getByRole('radio', { name: 'Trasplantar sin colocar' })
-    );
     mockedGetLocationLayout.mockResolvedValue({
       layout: layoutOf({
         seedbed: [onion],
@@ -569,7 +640,7 @@ describe('LocationLayoutPage - transplanting without placing', () => {
     });
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+      within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
     );
 
     expect(mockedTransplant.mock.calls[0][0].items).toEqual([

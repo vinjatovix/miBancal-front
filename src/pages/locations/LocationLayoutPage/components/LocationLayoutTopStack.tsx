@@ -14,6 +14,7 @@ import {
 import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
+import { patternControlOf } from '../hooks/patternControl';
 import { selectedBedActions } from '../hooks/selectedBedActions';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import {
@@ -91,6 +92,7 @@ export default function LocationLayoutTopStack({
   const toolsLocked = areToolsLocked(interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
   const isTransplantPlacing = viewSurfaces?.transplant.isPlacing ?? false;
+  const patternControl = patternControlOf(placement, viewSurfaces?.transplant);
   const { greenhouseActions } = useGreenhouseCanvasProps(
     editor,
     greenhouseDialogs
@@ -204,10 +206,10 @@ export default function LocationLayoutTopStack({
         </>
       )}
 
-      {surfaces.patternBar && !isTransplantPlacing && (
+      {surfaces.patternBar && (
         <LayoutBrushPatternBar
-          activePattern={placement.brushPattern}
-          onSelectPattern={placement.setBrushPattern}
+          activePattern={patternControl.active}
+          onSelectPattern={patternControl.choose}
           disabled={placement.isSaving || isPatternLocked(interaction?.state)}
           isMobile={isMobile}
           dayField={

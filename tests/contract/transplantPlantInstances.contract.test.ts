@@ -27,6 +27,24 @@ describe('transplantPlantInstances contract', () => {
     expect(validateSchema('TransplantPlantInstancesRequest', body)).toEqual([]);
   });
 
+  it('accepts a request that mixes items with and without a position', () => {
+    const body = buildTransplantRequestBody();
+    const mixed = buildTransplantRequestBody({
+      items: [
+        ...body.items,
+        {
+          id: '3fa85f64-5717-4562-b3fc-2c963f66afa7',
+          version: 1,
+          bedId: body.items[0].bedId
+        }
+      ]
+    });
+
+    expect(validateSchema('TransplantPlantInstancesRequest', mixed)).toEqual(
+      []
+    );
+  });
+
   it('matches the response fixture with PlantInstanceResponse', () => {
     const payload: unknown = JSON.parse(
       JSON.stringify(buildTransplantResponse())

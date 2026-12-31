@@ -26,6 +26,7 @@ const NO_IDS: ReadonlySet<string> = new Set();
 const STAGES = [
   TRANSPLANT_STAGES.choosing(),
   TRANSPLANT_STAGES.placing(),
+  TRANSPLANT_STAGES.resolvingPending(),
   TRANSPLANT_STAGES.submitting(),
   TRANSPLANT_STAGES.done()
 ];
@@ -147,7 +148,8 @@ describe('losing the destination', () => {
 
   it.each([
     [TRANSPLANT_PHASES.choosing, TRANSPLANT_STAGES.choosing()],
-    [TRANSPLANT_PHASES.placing, TRANSPLANT_STAGES.placing()]
+    [TRANSPLANT_PHASES.placing, TRANSPLANT_STAGES.placing()],
+    [TRANSPLANT_PHASES.resolvingPending, TRANSPLANT_STAGES.resolvingPending()]
   ])('asks for another destination while %s', (_phase, stage) => {
     expect(
       reduceInteraction(buildTransplantState({ stage }), DESTINATION_LOST)

@@ -9,10 +9,12 @@ import {
 } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
   itemGestureOf,
-  selectedCropIdsOf
+  selectedCropIdsOf,
+  transplantStageOf
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { sowingToolOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import type { LayoutInteractionState } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
@@ -24,8 +26,13 @@ import {
   buildReadState,
   buildSelectState,
   buildStrokeState,
+  buildTransplantState,
   buildUnplacedStrokeState
 } from '../../../../fixtures/layoutInteractionFixtures';
+import {
+  buildTransplantSession,
+  TRANSPLANT_STAGES
+} from '../../../../fixtures/transplantStageFixtures';
 import {
   BED,
   blockedAmong,
@@ -205,6 +212,46 @@ describe('useLayoutCommands', () => {
   it('blocks only the patterns while marked crops are being placed', () => {
     expect(
       blockedAmong([...TOOL_IDS, ...PATTERN_IDS], buildUnplacedStrokeState())
+    ).toEqual(PATTERN_IDS);
+  });
+
+  it.each([
+    [IDS.individualPattern, BRUSH_PATTERNS.individual],
+    [IDS.singleRowPattern, BRUSH_PATTERNS.singleRow],
+    [IDS.doubleRowPattern, BRUSH_PATTERNS.doubleRow],
+    [IDS.staggeredPattern, BRUSH_PATTERNS.staggeredTriangle]
+  ])(
+    'changes with %s the pattern of the transplant and not the one of the brush',
+    (id, pattern) => {
+      const result = commandsFor(
+        buildTransplantState({ stage: TRANSPLANT_STAGES.placing() }),
+        WITH_BED
+      );
+      const before = result.current.interaction.state.brushPattern;
+      expect(result.current.commands[id].isBlocked).toBe(false);
+
+      act(() => result.current.commands[id].run());
+
+      const { state } = result.current.interaction;
+      const stage = transplantStageOf(state);
+      expect(stage && 'session' in stage && stage.session.pattern).toBe(
+        pattern
+      );
+      expect(state.brushPattern).toBe(before);
+      expect(calls.setPattern).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      'in a seedbed',
+      TRANSPLANT_STAGES.placing(buildTransplantSession('bed-2', SEEDBED_TYPE))
+    ],
+    ['during a stroke', TRANSPLANT_STAGES.drawing()],
+    ['while submitting', TRANSPLANT_STAGES.submitting()]
+  ])('blocks the patterns of a transplant %s', (_when, stage) => {
+    expect(
+      blockedAmong(PATTERN_IDS, buildTransplantState({ stage }), WITH_BED)
     ).toEqual(PATTERN_IDS);
   });
 

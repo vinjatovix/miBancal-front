@@ -38,6 +38,7 @@ function viewOf(stage: TransplantStage | null): TransplantStageView {
   switch (stage.phase) {
     case TRANSPLANT_PHASES.choosing:
     case TRANSPLANT_PHASES.placing:
+    case TRANSPLANT_PHASES.resolvingPending:
       return { ...NO_TRANSPLANT, ...stage };
     case TRANSPLANT_PHASES.submitting:
       return {

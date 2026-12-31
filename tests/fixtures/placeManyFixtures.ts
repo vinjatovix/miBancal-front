@@ -1,5 +1,5 @@
 import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutTypes';
-import type { TransplantPlacementContext } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantPlacementState';
+import type { DistributionContext } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantDistribution';
 import { SEEDBED_TYPE } from '../../src/types/Bed/Bed';
 import type { UnplacedCrop } from '../../src/types/PlantInstance/plantPlacementTypes';
 import { buildRectangleShape } from './beds/buildBedShape';
@@ -42,12 +42,13 @@ export function buildUnplacedCrops(
 
 export function buildStrokeContext(
   radii: readonly number[],
-  overrides: Partial<TransplantPlacementContext> = {}
-): TransplantPlacementContext {
+  overrides: Partial<DistributionContext> = {}
+): DistributionContext {
   return {
     bed: STROKE_BED,
     destinationCrops: [],
-    items: buildUnplacedCrops(radii),
+    placed: [],
+    pending: buildUnplacedCrops(radii),
     ...overrides
   };
 }

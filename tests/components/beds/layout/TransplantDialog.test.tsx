@@ -9,30 +9,17 @@ import TransplantDialog, {
 } from '../../../../src/components/beds/layout/TransplantDialog/TransplantDialog';
 import {
   buildDestinationGroups,
-  type TransplantDestinationGroup
+  DESTINATION_KINDS,
+  DESTINATION_PLACEMENTS
 } from '../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDestinations';
 import type { TransplantPlan } from '../../../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
 import { buildBed } from '../../../fixtures/beds/buildBed';
 import { omitKeys } from '../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
-
-const GROUPS: readonly TransplantDestinationGroup[] = [
-  {
-    locationId: 'loc-1',
-    locationName: 'Huerto',
-    isCurrent: true,
-    beds: [
-      {
-        id: 'bed-2',
-        name: 'Bancal grande',
-        bedType: 'raised_bed',
-        locationId: 'loc-1',
-        locationName: 'Huerto',
-        placement: 'here'
-      }
-    ]
-  }
-];
+import {
+  buildTransplantDestination,
+  buildTransplantDestinationGroup
+} from '../../../fixtures/transplantDestinationFixtures';
 
 function buildPlan(overrides: Partial<TransplantPlan> = {}): TransplantPlan {
   const crop = omitKeys(buildCropPlacementItem({ id: 'c1' }), ['position']);
@@ -48,31 +35,45 @@ function buildPlan(overrides: Partial<TransplantPlan> = {}): TransplantPlan {
   };
 }
 
-function renderDialog(overrides: Partial<TransplantDialogProps> = {}) {
-  const props: TransplantDialogProps = {
+type DestinationListProps = TransplantDialogProps['destinationList'];
+
+function buildList(
+  overrides: Partial<DestinationListProps> = {}
+): DestinationListProps {
+  return {
+    groups: [buildTransplantDestinationGroup()],
+    hasMatches: true,
+    isLoading: false,
+    error: null,
+    onRetry: vi.fn(),
+    search: '',
+    onSearchChange: vi.fn(),
+    selectedId: null,
+    onSelect: vi.fn(),
+    ...overrides
+  };
+}
+
+function buildProps(
+  overrides: Partial<TransplantDialogProps> = {}
+): TransplantDialogProps {
+  return {
     isOpen: true,
     plan: buildPlan(),
     day: '2026-12-21',
     dayError: null,
-    mode: 'place',
     destinationPlacement: null,
-    destinationList: {
-      groups: GROUPS,
-      isLoading: false,
-      error: null,
-      onRetry: vi.fn(),
-      search: '',
-      onSearchChange: vi.fn(),
-      selectedId: null,
-      onSelect: vi.fn()
-    },
+    destinationList: buildList(),
     onDayChange: vi.fn(),
-    onModeChange: vi.fn(),
     onCancel: vi.fn(),
     onPlace: vi.fn(),
-    onConfirm: vi.fn(),
+    onLeaveUnplaced: vi.fn(),
     ...overrides
   };
+}
+
+function renderDialog(overrides: Partial<TransplantDialogProps> = {}) {
+  const props = buildProps(overrides);
   render(
     <MemoryRouter>
       <TransplantDialog {...props} />
@@ -82,21 +83,21 @@ function renderDialog(overrides: Partial<TransplantDialogProps> = {}) {
 }
 
 function withList(
-  overrides: Partial<TransplantDialogProps['destinationList']>
+  overrides: Partial<DestinationListProps>
 ): Partial<TransplantDialogProps> {
-  return {
-    destinationList: {
-      groups: GROUPS,
-      isLoading: false,
-      error: null,
-      onRetry: vi.fn(),
-      search: '',
-      onSearchChange: vi.fn(),
-      selectedId: null,
-      onSelect: vi.fn(),
-      ...overrides
-    }
-  };
+  return { destinationList: buildList(overrides) };
+}
+
+const { here, elsewhere } = DESTINATION_PLACEMENTS;
+
+function footerButton(name: string): HTMLElement {
+  return screen.getByRole('button', { name });
+}
+
+function expectBlockedActions(): void {
+  expect(footerButton('Colocar en el plano')).toBeDisabled();
+  expect(footerButton('Dejar sin colocar')).toBeDisabled();
+  expect(footerButton('Cancelar')).toBeEnabled();
 }
 
 describe('TransplantDialog destinations', () => {
@@ -109,7 +110,7 @@ describe('TransplantDialog destinations', () => {
     const group = within(radios).getByRole('group', { name: 'Huerto' });
     expect(
       within(group).getByRole('radio', {
-        name: 'Bancal grande · Elevado'
+        name: 'Bancal grande'
       })
     ).toBeInTheDocument();
   });
@@ -120,7 +121,7 @@ describe('TransplantDialog destinations', () => {
     renderDialog(withList({ onSelect }));
 
     const radio = screen.getByRole('radio', {
-      name: 'Bancal grande · Elevado'
+      name: 'Bancal grande'
     });
     expect(radio).not.toBeChecked();
     await user.click(radio);
@@ -131,90 +132,197 @@ describe('TransplantDialog destinations', () => {
   it('marks the selected destination', () => {
     renderDialog(withList({ selectedId: 'bed-2' }));
 
-    expect(
-      screen.getByRole('radio', { name: 'Bancal grande · Elevado' })
-    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Bancal grande' })).toBeChecked();
   });
 
-  it('shows the error with a retry and without actions', async () => {
+  it('shows the error with a retry and blocks the actions', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
-    renderDialog(withList({ error: new Error('offline'), onRetry }));
+    renderDialog({
+      ...withList({ error: new Error('offline'), onRetry }),
+      destinationPlacement: here
+    });
 
     await user.click(screen.getByRole('button', { name: /Reintentar/ }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole('button', { name: 'Colocar en el plano' })
-    ).not.toBeInTheDocument();
+    expectBlockedActions();
   });
 
-  it('shows the empty state without a confirmation', () => {
-    renderDialog(withList({ groups: [] }));
+  it('shows the empty state and blocks the actions', () => {
+    renderDialog({
+      ...withList({ groups: [], hasMatches: false }),
+      destinationPlacement: here
+    });
 
     expect(
       screen.getByText('No tienes otros bancales donde trasplantar')
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Colocar en el plano' })
-    ).not.toBeInTheDocument();
+    expectBlockedActions();
   });
 
   it('shows the no results state for a search', () => {
-    renderDialog(withList({ groups: [], search: 'zz' }));
+    renderDialog(withList({ groups: [], hasMatches: false, search: 'zz' }));
 
     expect(
       screen.getByText('Ningún bancal coincide con la búsqueda')
     ).toBeInTheDocument();
   });
 
-  it('shows the spinner instead of the list and the actions while loading', async () => {
-    renderDialog(withList({ isLoading: true }));
+  it('shows the spinner instead of the list and blocks the actions while loading', async () => {
+    renderDialog({
+      ...withList({ isLoading: true }),
+      destinationPlacement: here
+    });
 
     expect(await screen.findByText('Cargando bancales…')).toBeInTheDocument();
     expect(
       screen.queryByRole('radiogroup', { name: 'Bancal de destino' })
     ).not.toBeInTheDocument();
+    expectBlockedActions();
+  });
+
+  it('titles each kind of destination without repeating the type', () => {
+    renderDialog(
+      withList({
+        groups: [
+          buildTransplantDestinationGroup({
+            kinds: [
+              {
+                kind: DESTINATION_KINDS.beds,
+                beds: [buildTransplantDestination()]
+              },
+              {
+                kind: DESTINATION_KINDS.seedbeds,
+                beds: [
+                  buildTransplantDestination({
+                    id: 'tray',
+                    name: 'Bandeja',
+                    bedType: 'seedbed'
+                  })
+                ]
+              },
+              {
+                kind: DESTINATION_KINDS.containers,
+                beds: [
+                  buildTransplantDestination({
+                    id: 'pot',
+                    name: 'Albahaca',
+                    bedType: 'container'
+                  })
+                ]
+              }
+            ]
+          })
+        ]
+      })
+    );
+
+    expect(groupNames()).toEqual([
+      'Huerto',
+      'Bancales',
+      'Semilleros',
+      'Macetas'
+    ]);
     expect(
-      screen.queryByRole('button', { name: 'Colocar en el plano' })
-    ).not.toBeInTheDocument();
+      ['Bancales', 'Semilleros', 'Macetas'].map((name) =>
+        within(screen.getByRole('group', { name }))
+          .getAllByRole('radio')
+          .map((radio) => radio.closest('label')?.textContent)
+      )
+    ).toEqual([['Bancal grande'], ['Bandeja'], ['Albahaca']]);
+  });
+
+  it('keeps the chosen destination under the no results notice', () => {
+    renderDialog({
+      ...withList({ hasMatches: false, search: 'zz', selectedId: 'bed-2' }),
+      destinationPlacement: here
+    });
+
+    expect(
+      screen.getByText('Ningún bancal coincide con la búsqueda')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Bancal grande' })).toBeChecked();
+    expect(footerButton('Colocar en el plano')).toBeEnabled();
+  });
+
+  it('names the search box', () => {
+    renderDialog();
+
+    expect(
+      screen.getByRole('searchbox', { name: 'Buscar bancal o ubicación' })
+    ).toBeInTheDocument();
   });
 });
 
-describe('TransplantDialog mode and notes', () => {
-  it('offers the mode only with a destination here', async () => {
-    const user = userEvent.setup();
-    const props = renderDialog({ destinationPlacement: 'here' });
+describe('TransplantDialog actions', () => {
+  it('offers both actions for a destination here without asking how', () => {
+    renderDialog({ destinationPlacement: here });
 
-    const modes = within(
-      screen.getByRole('radiogroup', { name: 'Cómo trasplantar' })
+    expect(footerButton('Colocar en el plano')).toHaveClass(
+      'app-button--primary'
     );
-    expect(
-      modes.getByRole('radio', { name: 'Colocar en el plano' })
-    ).toBeChecked();
-    const unplaced = modes.getByRole('radio', {
-      name: 'Trasplantar sin colocar'
-    });
-    expect(unplaced).not.toBeChecked();
-    await user.click(unplaced);
-
-    expect(props.onModeChange).toHaveBeenCalledExactlyOnceWith('unplaced');
+    expect(footerButton('Dejar sin colocar')).toHaveClass(
+      'app-button--secondary'
+    );
+    expect(footerButton('Cancelar')).toHaveClass('app-button--secondary');
+    expect(screen.queryByText('Cómo trasplantar')).not.toBeInTheDocument();
   });
 
-  it('offers only the confirmation for another location', () => {
-    renderDialog({ destinationPlacement: 'elsewhere', mode: 'unplaced' });
+  it('only leaves the crops unplaced in another location and explains it', () => {
+    renderDialog({ destinationPlacement: elsewhere });
 
-    expect(
-      screen.queryByRole('radiogroup', { name: 'Cómo trasplantar' })
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Colocar en el plano' })
     ).not.toBeInTheDocument();
+    expect(footerButton('Dejar sin colocar')).toHaveClass(
+      'app-button--primary'
+    );
     expect(
-      screen.getByRole('button', { name: 'Confirmar trasplante' })
+      screen.getByText(
+        'Los cultivos entran sin sitio en el bancal de destino. Después los colocas en el plano de su ubicación.'
+      )
     ).toBeInTheDocument();
   });
 
+  it('explains the trip of a single crop to another location', () => {
+    const [crop] = buildPlan().items;
+    renderDialog({
+      plan: buildPlan({ items: [crop] }),
+      destinationPlacement: elsewhere
+    });
+
+    expect(
+      screen.getByText(
+        'El cultivo entra sin sitio en el bancal de destino. Después lo colocas en el plano de su ubicación.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['without a destination', { destinationPlacement: null }],
+    ['while submitting', { destinationPlacement: here, isSubmitting: true }]
+  ])('blocks the actions %s', (_label, overrides) => {
+    renderDialog(overrides);
+
+    expectBlockedActions();
+  });
+
+  it.each([
+    ['Colocar en el plano', 1, 0],
+    ['Dejar sin colocar', 0, 1]
+  ])('answers once to %s', async (name, placed, leftUnplaced) => {
+    const user = userEvent.setup();
+    const props = renderDialog({ destinationPlacement: here });
+
+    await user.click(footerButton(name));
+
+    expect(props.onPlace).toHaveBeenCalledTimes(placed);
+    expect(props.onLeaveUnplaced).toHaveBeenCalledTimes(leftUnplaced);
+  });
+});
+
+describe('TransplantDialog notes and day', () => {
   it.each([
     ['tells', 'a seedbed', true, 1],
     ['does not tell', 'another bed', false, 0]
@@ -232,56 +340,6 @@ describe('TransplantDialog mode and notes', () => {
       );
     }
   );
-
-  it('keeps the placement disabled without a destination', () => {
-    renderDialog({ destinationPlacement: null });
-
-    expect(
-      screen.getByRole('button', { name: 'Colocar en el plano' })
-    ).toBeDisabled();
-  });
-
-  it('goes to place on the plan with a destination here', async () => {
-    const user = userEvent.setup();
-    const props = renderDialog({ destinationPlacement: 'here' });
-
-    await user.click(
-      screen.getByRole('button', { name: 'Colocar en el plano' })
-    );
-
-    expect(props.onPlace).toHaveBeenCalledTimes(1);
-    expect(props.onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('confirms without placing', async () => {
-    const user = userEvent.setup();
-    const props = renderDialog({
-      destinationPlacement: 'here',
-      mode: 'unplaced'
-    });
-
-    expect(
-      screen.getByRole('radio', { name: 'Trasplantar sin colocar' })
-    ).toBeChecked();
-    await user.click(
-      screen.getByRole('button', { name: 'Confirmar trasplante' })
-    );
-
-    expect(props.onConfirm).toHaveBeenCalledTimes(1);
-    expect(props.onPlace).not.toHaveBeenCalled();
-  });
-
-  it('disables the confirmation while submitting', () => {
-    renderDialog({
-      destinationPlacement: 'elsewhere',
-      mode: 'unplaced',
-      isSubmitting: true
-    });
-
-    expect(
-      screen.getByRole('button', { name: 'Confirmar trasplante' })
-    ).toBeDisabled();
-  });
 
   it('shows the failure of the last attempt', () => {
     renderDialog({ failureMessage: 'Un cultivo queda fuera del bancal.' });
@@ -320,21 +378,23 @@ describe('TransplantDialog mode and notes', () => {
     ).toBeInTheDocument();
   });
 
-  it('warns about the limit without a confirmation', () => {
-    renderDialog({ plan: buildPlan({ tooMany: true }) });
+  it('warns about the limit and blocks the actions', () => {
+    renderDialog({
+      plan: buildPlan({ tooMany: true }),
+      destinationPlacement: here
+    });
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Puedes trasplantar 1000 cultivos como máximo. Has elegido 2. Quita cultivos de la selección.'
     );
-    expect(
-      screen.queryByRole('button', { name: 'Colocar en el plano' })
-    ).not.toBeInTheDocument();
+    expectBlockedActions();
   });
 
   it.each([
     ['afterToday', 'El día no puede ser posterior a hoy'],
     ['beforeEntry', 'El día no puede ser anterior al 01 dic 2026'],
-    ['required', 'Elige el día del trasplante']
+    ['required', 'Elige el día del trasplante'],
+    ['server', 'El servidor no acepta este día. Elige otro día.']
   ] as const)('shows the %s day error next to the field', (dayError, text) => {
     renderDialog({ dayError });
 
@@ -343,6 +403,11 @@ describe('TransplantDialog mode and notes', () => {
       'true'
     );
     expect(screen.getByRole('alert')).toHaveTextContent(text);
+    expect(
+      screen.getByText(
+        'Desde el 01 dic 2026, cuando llegó el último a su bancal, hasta hoy'
+      )
+    ).not.toHaveClass('sr-only');
   });
 
   it('sends the chosen day', () => {
@@ -364,6 +429,7 @@ describe('TransplantDialog mode and notes', () => {
     expect(field).toHaveAccessibleDescription(
       'Desde el 01 dic 2026, cuando llegó el último a su bancal, hasta hoy'
     );
+    expect(screen.getByText(/^Desde el 01 dic 2026/)).toHaveClass('sr-only');
   });
 
   it('explains the first day of a single crop', () => {
@@ -425,29 +491,19 @@ const BEDS = [
 
 function SearchableDialog() {
   const [search, setSearch] = useState('');
+  const matches = buildDestinationGroups({
+    beds: BEDS,
+    currentLocationId: 'loc-1',
+    selectionBedIds: NO_IDS,
+    removedIds: NO_IDS,
+    text: search,
+    selectedId: null
+  });
   return (
     <TransplantDialog
-      isOpen
-      plan={buildPlan()}
-      day="2026-12-21"
-      dayError={null}
-      mode="unplaced"
-      destinationPlacement={null}
-      destinationList={{
-        groups: buildDestinationGroups(BEDS, 'loc-1', NO_IDS, search, NO_IDS),
-        isLoading: false,
-        error: null,
-        onRetry: vi.fn(),
-        search,
-        onSearchChange: setSearch,
-        selectedId: null,
-        onSelect: vi.fn()
-      }}
-      onDayChange={vi.fn()}
-      onModeChange={vi.fn()}
-      onCancel={vi.fn()}
-      onPlace={vi.fn()}
-      onConfirm={vi.fn()}
+      {...buildProps(
+        withList({ ...matches, search, onSearchChange: setSearch })
+      )}
     />
   );
 }
@@ -471,10 +527,17 @@ describe('TransplantDialog other locations', () => {
   it('shows one group per location with the current one first', () => {
     renderSearchable();
 
-    expect(groupNames()).toEqual(['Huerto', 'Azotea', 'Terraza']);
+    expect(groupNames()).toEqual([
+      'Huerto',
+      'Bancales',
+      'Azotea',
+      'Macetas',
+      'Terraza',
+      'Macetas'
+    ]);
     expect(
       within(screen.getByRole('group', { name: 'Azotea' })).getByRole('radio', {
-        name: 'Maceta lejana · Maceta o contenedor · Azotea'
+        name: 'Maceta lejana · Azotea'
       })
     ).toBeInTheDocument();
   });
@@ -488,25 +551,12 @@ describe('TransplantDialog other locations', () => {
       'terraza'
     );
 
-    expect(groupNames()).toEqual(['Terraza']);
+    expect(groupNames()).toEqual(['Terraza', 'Macetas']);
     expect(
       screen.getByRole('radio', {
-        name: 'Jardinera · Maceta o contenedor · Terraza'
+        name: 'Jardinera · Terraza'
       })
     ).toBeInTheDocument();
-  });
-
-  it('shows the fixed text without a mode for another location', () => {
-    renderDialog({ destinationPlacement: 'elsewhere', mode: 'unplaced' });
-
-    expect(
-      screen.getByText(
-        'Los cultivos entran sin sitio en el bancal de destino. Después los colocas en el plano de su ubicación.'
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('radio', { name: 'Colocar en el plano' })
-    ).not.toBeInTheDocument();
   });
 });
 
@@ -529,7 +579,7 @@ describe('TransplantDialog result', () => {
             path="/locations/loc-1/layout"
             element={
               <TransplantDialog
-                {...renderlessProps()}
+                {...buildProps()}
                 result={{ outcome: OUTCOME, onClose }}
               />
             }
@@ -576,47 +626,7 @@ describe('TransplantDialog result', () => {
   });
 });
 
-function renderlessProps(): TransplantDialogProps {
-  return {
-    isOpen: true,
-    plan: buildPlan(),
-    day: '2026-12-21',
-    dayError: null,
-    mode: 'unplaced',
-    destinationPlacement: 'elsewhere',
-    destinationList: {
-      groups: GROUPS,
-      isLoading: false,
-      error: null,
-      onRetry: vi.fn(),
-      search: '',
-      onSearchChange: vi.fn(),
-      selectedId: null,
-      onSelect: vi.fn()
-    },
-    onDayChange: vi.fn(),
-    onModeChange: vi.fn(),
-    onCancel: vi.fn(),
-    onPlace: vi.fn(),
-    onConfirm: vi.fn()
-  };
-}
-
 describe('TransplantDialog main action', () => {
-  it.each([
-    ['place', 'Colocar en el plano'],
-    ['unplaced', 'Confirmar trasplante']
-  ] as const)('is a primary button when the mode is %s', (mode, name) => {
-    renderDialog({ mode, destinationPlacement: 'here' });
-
-    expect(screen.getByRole('button', { name })).toHaveClass(
-      'app-button--primary'
-    );
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass(
-      'app-button--secondary'
-    );
-  });
-
   it('is a primary link in the result', () => {
     renderDialog({
       result: {

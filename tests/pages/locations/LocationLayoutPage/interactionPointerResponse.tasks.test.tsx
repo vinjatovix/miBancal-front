@@ -162,7 +162,7 @@ describe('LocationLayoutPage - pointer response during a task', () => {
       PEPPER_TO_OTHER_LOCATION
     );
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+      within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
     );
     const result = await screen.findByRole('dialog', {
       name: 'Trasplante hecho'

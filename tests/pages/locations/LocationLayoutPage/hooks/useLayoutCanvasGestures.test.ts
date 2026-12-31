@@ -34,7 +34,9 @@ const unplacedStroke = {
 const placingGesture = {
   pointerDown: vi.fn(),
   pointerMove: vi.fn(),
-  pointerUp: vi.fn()
+  pointerUp: vi.fn(),
+  cancel: vi.fn(),
+  hover: vi.fn()
 };
 const clearCursor = vi.fn();
 
@@ -145,12 +147,20 @@ describe('useLayoutCanvasGestures during a transplant', () => {
     expect(gestures).not.toHaveProperty('brushCandidates');
   });
 
-  it('neither captures nor cancels', () => {
+  it('moves the preview with the pointer and clears the one of the brush', () => {
+    gesturesDuring(CASES.transplant).onPointerHover?.(HOVER);
+
+    expect(placingGesture.hover).toHaveBeenCalledExactlyOnceWith(HOVER);
+    expect(clearCursor).toHaveBeenCalledTimes(1);
+  });
+
+  it('captures the stroke and cancels it when the system does', () => {
     const gestures = gesturesDuring(CASES.transplant);
 
     gestures.onBrushPointerCancel?.();
 
-    expect(gestures.capturesStroke).toBeUndefined();
+    expect(gestures.capturesStroke).toBe(true);
+    expect(placingGesture.cancel).toHaveBeenCalledTimes(1);
     expect(unplacedStroke.cancel).not.toHaveBeenCalled();
     expect(placingGesture.pointerUp).not.toHaveBeenCalled();
   });

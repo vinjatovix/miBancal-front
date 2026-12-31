@@ -17,6 +17,12 @@ import {
   type ChooseSowingTool
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useSowingTool';
 import { useLayoutInteraction } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
+import { useTransplantStage } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useTransplantStage';
+import {
+  TRANSPLANT_PHASES,
+  withPattern
+} from '../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
+import type { BrushPatternType } from '../../src/types/PlantInstance/brushSelectionTypes';
 import { TRANSPLANT_BLOCKS } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
 import {
   useLayoutCommands,
@@ -89,10 +95,12 @@ export interface CommandOptions {
 function paramsFor(
   interaction: ReturnType<typeof useLayoutInteraction>,
   chooseTool: ChooseSowingTool,
+  stage: ReturnType<typeof useTransplantStage>,
   options: CommandOptions
 ): UseLayoutCommandsParams {
   const { state } = interaction;
   const { bed, dirty = false, saving = false } = options;
+  const { session } = stage;
   return {
     interaction,
     editor: {
@@ -155,7 +163,11 @@ function paramsFor(
       transplant: {
         open: calls.transplant,
         block: options.transplantBlocked ? TRANSPLANT_BLOCKS.unsaved : null,
-        escape: calls.escapeTransplant
+        escape: calls.escapeTransplant,
+        isPlacing: stage.phase === TRANSPLANT_PHASES.placing,
+        draft: session,
+        setPattern: (pattern: BrushPatternType) =>
+          stage.updateSession((current) => withPattern(current, pattern))
       }
     } as never,
     workspaceActions: {
@@ -184,9 +196,12 @@ export function commandsFor(
   const { result } = renderHook(() => {
     const interaction = useLayoutInteraction(state);
     const { setToolMode } = useSowingTool(interaction);
+    const stage = useTransplantStage(interaction);
     return {
       interaction,
-      commands: useLayoutCommands(paramsFor(interaction, setToolMode, options))
+      commands: useLayoutCommands(
+        paramsFor(interaction, setToolMode, stage, options)
+      )
     };
   });
   return result;

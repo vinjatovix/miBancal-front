@@ -73,13 +73,20 @@ function toolScopes(
   ];
 }
 
-function transplantScopes(stage: TransplantStage): Scopes {
+function transplantScopes(
+  stage: TransplantStage,
+  isPatternBarVisible: boolean
+): Scopes {
   switch (stage.phase) {
     case TRANSPLANT_PHASES.choosing:
+    case TRANSPLANT_PHASES.resolvingPending:
     case TRANSPLANT_PHASES.done:
       return [];
     case TRANSPLANT_PHASES.placing:
-      return TRANSPLANT_PLACING_SCOPES;
+      return [
+        ...TRANSPLANT_PLACING_SCOPES,
+        ...when(isPatternBarVisible, SHORTCUT_SCOPES.brushPatterns)
+      ];
     case TRANSPLANT_PHASES.submitting:
       return [
         SHORTCUT_SCOPES.escape,
@@ -96,7 +103,7 @@ function plantsScopes(
     case SOWING_TASKS.catalogDrag:
       return [];
     case SOWING_TASKS.transplant:
-      return transplantScopes(work.stage);
+      return transplantScopes(work.stage, isPatternBarVisible);
     case PLANTING_TOOLS.select:
     case PLANTING_TOOLS.brush:
       return toolScopes(work, selectedCropIds.size > 0, isPatternBarVisible);

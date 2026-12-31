@@ -2,10 +2,16 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SharedLocationContext } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
+import {
+  DESTINATION_KINDS,
+  destinationsOf
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDestinations';
 import { useTransplantDestinations } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useTransplantDestinations';
 import { getBedList } from '../../../../../src/services/beds.service';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
 import { buildBed } from '../../../../fixtures/beds/buildBed';
+import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
+import { destinationNames } from '../../../../fixtures/transplantDestinationFixtures';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 import {
   TEST_USER_ID,
@@ -33,7 +39,8 @@ const BEDS = [locatedBed('bed-1', 'Tomates'), locatedBed('bed-2', 'Lechugas')];
 
 function setup(
   enabled = true,
-  selectionBedIds: ReadonlySet<string> = new Set<string>()
+  selectionBedIds: ReadonlySet<string> = new Set<string>(),
+  selectedId: string | null = null
 ) {
   const queryClient = createTestQueryClient();
   const view = renderHook(
@@ -42,7 +49,8 @@ function setup(
         enabled: isEnabled,
         currentLocationId: 'loc-1',
         layoutBeds: [],
-        selectionBedIds
+        selectionBedIds,
+        selectedId
       }),
     {
       wrapper: createProvidersWrapper(queryClient),
@@ -50,12 +58,6 @@ function setup(
     }
   );
   return { ...view, queryClient };
-}
-
-function bedNames(
-  groups: ReturnType<typeof useTransplantDestinations>['groups']
-) {
-  return groups.flatMap((group) => group.beds.map((bed) => bed.name));
 }
 
 beforeEach(() => {
@@ -101,10 +103,9 @@ describe('useTransplantDestinations', () => {
 
     await waitFor(() => expect(result.current.groups).toHaveLength(1));
     expect(result.current.groups[0].isCurrent).toBe(true);
-    expect(result.current.groups[0].beds.map((bed) => bed.placement)).toEqual([
-      'here',
-      'here'
-    ]);
+    expect(
+      destinationsOf(result.current.groups).map((bed) => bed.placement)
+    ).toEqual(['here', 'here']);
   });
 
   it('leaves the beds of the selection out of the destinations', async () => {
@@ -112,7 +113,7 @@ describe('useTransplantDestinations', () => {
     const { result } = setup(true, new Set(['bed-1']));
 
     await waitFor(() =>
-      expect(bedNames(result.current.groups)).toEqual(['Lechugas'])
+      expect(destinationNames(result.current.groups)).toEqual(['Lechugas'])
     );
   });
 
@@ -120,28 +121,41 @@ describe('useTransplantDestinations', () => {
     mockedGetBedList.mockResolvedValue(BEDS);
     const { result } = setup();
     await waitFor(() =>
-      expect(bedNames(result.current.groups)).toHaveLength(2)
+      expect(destinationNames(result.current.groups)).toHaveLength(2)
     );
     vi.useFakeTimers();
 
     act(() => result.current.setSearch('lech'));
     act(() => vi.advanceTimersByTime(299));
-    expect(bedNames(result.current.groups)).toHaveLength(2);
+    expect(destinationNames(result.current.groups)).toHaveLength(2);
     act(() => vi.advanceTimersByTime(1));
 
-    expect(bedNames(result.current.groups)).toEqual(['Lechugas']);
+    expect(destinationNames(result.current.groups)).toEqual(['Lechugas']);
+  });
+
+  it('keeps the chosen destination when the search finds nothing', async () => {
+    mockedGetBedList.mockResolvedValue(BEDS);
+    const { result } = setup(true, new Set<string>(), 'bed-1');
+    await waitFor(() => expect(result.current.hasMatches).toBe(true));
+    vi.useFakeTimers();
+
+    act(() => result.current.setSearch('zz'));
+    act(() => vi.advanceTimersByTime(300));
+
+    expect(destinationNames(result.current.groups)).toEqual(['Tomates']);
+    expect(result.current.hasMatches).toBe(false);
   });
 
   it('drops a removed destination from the groups', async () => {
     mockedGetBedList.mockResolvedValue(BEDS);
     const { result } = setup();
     await waitFor(() =>
-      expect(bedNames(result.current.groups)).toHaveLength(2)
+      expect(destinationNames(result.current.groups)).toHaveLength(2)
     );
 
     act(() => result.current.removeDestination('bed-1'));
 
-    expect(bedNames(result.current.groups)).toEqual(['Lechugas']);
+    expect(destinationNames(result.current.groups)).toEqual(['Lechugas']);
   });
 
   it('exposes the error of the query', async () => {
@@ -151,27 +165,21 @@ describe('useTransplantDestinations', () => {
     await waitFor(() => expect(result.current.query.isError).toBe(true));
   });
 
-  it('offers only the beds of the plan in a shared location', () => {
+  it('offers only the beds of the plan in a shared location, grouped by kind', () => {
     const queryClient = createTestQueryClient();
     const Providers = createProvidersWrapper(queryClient);
+    const layoutBeds = [
+      buildResolvedBed({ id: 'pot', name: 'Albahaca', bedType: 'container' }),
+      buildResolvedBed({ id: 'bed', name: 'Pimientos', bedType: 'raised_bed' })
+    ];
     const { result } = renderHook(
       () =>
         useTransplantDestinations({
           enabled: true,
           currentLocationId: 'loc-1',
-          layoutBeds: [
-            {
-              id: 'bed-9',
-              name: 'Pimientos',
-              width: 100,
-              height: 100,
-              shape: { kind: 'rectangle' },
-              bedType: 'raised_bed',
-              position: { x: 0, y: 0 },
-              rotation: 0
-            }
-          ],
-          selectionBedIds: new Set<string>()
+          layoutBeds,
+          selectionBedIds: new Set<string>(),
+          selectedId: null
         }),
       {
         wrapper: ({ children }) => (
@@ -184,7 +192,14 @@ describe('useTransplantDestinations', () => {
       }
     );
 
-    expect(bedNames(result.current.groups)).toEqual(['Pimientos']);
+    expect(
+      result.current.groups.flatMap((group) =>
+        group.kinds.map(({ kind, beds }) => [kind, beds.map((bed) => bed.name)])
+      )
+    ).toEqual([
+      [DESTINATION_KINDS.beds, ['Pimientos']],
+      [DESTINATION_KINDS.containers, ['Albahaca']]
+    ]);
     expect(result.current.isLoading).toBe(false);
     expect(mockedGetBedList).not.toHaveBeenCalled();
   });

@@ -23,6 +23,7 @@ import { useCropAssociationInspection } from './hooks/useCropAssociationInspecti
 import { useLayoutAddPanel } from './hooks/useLayoutAddPanel';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutElementActions } from './hooks/useLayoutElementActions';
+import { useLayoutFitToView } from './hooks/useLayoutFitToView';
 import { useLayoutFullscreen } from './hooks/useLayoutFullscreen';
 import { useLayoutModeController } from './hooks/useLayoutModeController';
 import { useLayoutPlanActions } from './hooks/useLayoutPlanActions';
@@ -30,6 +31,7 @@ import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
 import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
+import { useTransplantView } from './hooks/useTransplantView';
 import { useWeatherViewState } from './hooks/useWeatherViewState';
 
 import './locationLayoutPage.css';
@@ -93,7 +95,25 @@ export default function LocationLayoutView(
     interaction,
     selectionHold: unapplied.selectionHold
   });
-  const draftSurfaces = useLayoutViewSurfaces(editor, draftPlacement, id);
+  const handleFitToView = useLayoutFitToView(
+    viewport,
+    editor.placedBeds,
+    editor.viewBox,
+    selectedBed,
+    editor.placedGreenhouses
+  );
+  const transplantView = useTransplantView({
+    viewport,
+    onFitToView: handleFitToView
+  });
+  const draftSurfaces = useLayoutViewSurfaces(
+    editor,
+    draftPlacement,
+    id,
+    transplantView
+  );
+  const fitCurrentView =
+    draftSurfaces.transplant.frameDestination ?? handleFitToView;
 
   const associations = useCropAssociationInspection(
     editor.placedBeds,
@@ -108,20 +128,16 @@ export default function LocationLayoutView(
       draftPlacement,
       draftSurfaces.transplant.destinations.removeDestination
     );
-  const {
-    bedActions,
-    handleFitToView,
-    greenhouseCreation,
-    bedDuplication,
-    greenhouses
-  } = useLayoutElementActions({
-    locationId: id,
-    layout,
-    editor,
-    placement: draftPlacement,
-    viewport,
-    selectedBed
-  });
+  const { bedActions, greenhouseCreation, bedDuplication, greenhouses } =
+    useLayoutElementActions({
+      locationId: id,
+      layout,
+      editor,
+      placement: draftPlacement,
+      viewport,
+      selectedBed,
+      onFitToView: handleFitToView
+    });
   const {
     placement,
     hasPlanChanges,
@@ -146,7 +162,7 @@ export default function LocationLayoutView(
     isMobile,
     isPlanVisible: weatherView.activeTab === LOCATION_VIEW_TABS.plan,
     onViewAnomalies: handleViewAnomalies,
-    onFitToView: handleFitToView,
+    onFitToView: fitCurrentView,
     cancelPendingPresses
   });
 
@@ -233,7 +249,7 @@ export default function LocationLayoutView(
           duplicating={bedDuplication.isRunning}
           isMobile={isMobile}
           {...workspaceActions}
-          onFitToView={handleFitToView}
+          onFitToView={fitCurrentView}
           isFullscreen={fullscreen.isFullscreen}
           onToggleFullscreen={fullscreen.toggleFullscreen}
           greenhouseDialogs={greenhouses}

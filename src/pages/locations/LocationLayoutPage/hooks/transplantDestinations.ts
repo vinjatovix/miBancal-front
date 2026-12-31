@@ -1,7 +1,11 @@
 import { normalizeSearchText } from '../../../../shared/utils/normalizeSearchText';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { SharedLocation } from './sharedLocation';
-import type { Bed, BedType } from '../../../../types/Bed/Bed';
+import {
+  SEEDBED_TYPE,
+  type Bed,
+  type BedType
+} from '../../../../types/Bed/Bed';
 
 export const DESTINATION_PLACEMENTS = {
   here: 'here',
@@ -20,11 +24,38 @@ export interface TransplantDestination {
   readonly placement: TransplantDestinationPlacement;
 }
 
+export const DESTINATION_KINDS = {
+  beds: 'beds',
+  seedbeds: 'seedbeds',
+  containers: 'containers'
+} as const;
+
+export type DestinationKind =
+  (typeof DESTINATION_KINDS)[keyof typeof DESTINATION_KINDS];
+
+const KIND_OF_TYPE: Record<BedType, DestinationKind> = {
+  in_ground: DESTINATION_KINDS.beds,
+  raised_bed: DESTINATION_KINDS.beds,
+  container: DESTINATION_KINDS.containers,
+  [SEEDBED_TYPE]: DESTINATION_KINDS.seedbeds
+};
+
+const KIND_ORDER: readonly DestinationKind[] = [
+  DESTINATION_KINDS.beds,
+  DESTINATION_KINDS.seedbeds,
+  DESTINATION_KINDS.containers
+];
+
+export interface TransplantDestinationKindGroup {
+  readonly kind: DestinationKind;
+  readonly beds: readonly TransplantDestination[];
+}
+
 export interface TransplantDestinationGroup {
   readonly locationId: string;
   readonly locationName: string;
   readonly isCurrent: boolean;
-  readonly beds: readonly TransplantDestination[];
+  readonly kinds: readonly TransplantDestinationKindGroup[];
 }
 
 export type DestinationBed = Pick<
@@ -35,13 +66,26 @@ export type DestinationBed = Pick<
   readonly location?: { readonly name: string } | null;
 };
 
-interface DestinationFilter {
+export interface DestinationQuery {
+  readonly beds: readonly DestinationBed[];
+  readonly currentLocationId: string;
   readonly selectionBedIds: ReadonlySet<string>;
   readonly removedIds: ReadonlySet<string>;
-  readonly query: string;
+  readonly text: string;
+  readonly selectedId: string | null;
 }
 
-function isOffered(bed: DestinationBed, filter: DestinationFilter): boolean {
+export interface DestinationMatches {
+  readonly groups: readonly TransplantDestinationGroup[];
+  readonly hasMatches: boolean;
+}
+
+type LocatedBed = DestinationBed & { readonly locationId: string };
+
+function isOffered(
+  bed: DestinationBed,
+  filter: DestinationQuery
+): bed is LocatedBed {
   return (
     !bed.deleted &&
     bed.locationId !== null &&
@@ -52,18 +96,17 @@ function isOffered(bed: DestinationBed, filter: DestinationFilter): boolean {
   );
 }
 
-function matchesQuery(destination: TransplantDestination, query: string) {
-  if (query === '') return true;
-  return [destination.name, destination.locationName].some((text) =>
-    normalizeSearchText(text).includes(query)
+function matchesText(destination: TransplantDestination, text: string) {
+  return [destination.name, destination.locationName].some((name) =>
+    normalizeSearchText(name).includes(text)
   );
 }
 
 function toDestination(
-  bed: DestinationBed,
-  locationId: string,
+  bed: LocatedBed,
   currentLocationId: string
 ): TransplantDestination {
+  const { locationId } = bed;
   return {
     id: bed.id,
     name: bed.name,
@@ -77,8 +120,15 @@ function toDestination(
   };
 }
 
+function kindOf(bedType: BedType | null): DestinationKind {
+  return bedType === null ? DESTINATION_KINDS.beds : KIND_OF_TYPE[bedType];
+}
+
 function compareText(a: string, b: string): number {
-  return a.localeCompare(b, undefined, { sensitivity: 'base' });
+  return a.localeCompare(b, undefined, {
+    numeric: true,
+    sensitivity: 'base'
+  });
 }
 
 function compareBeds(a: TransplantDestination, b: TransplantDestination) {
@@ -96,16 +146,35 @@ function compareGroups(
   );
 }
 
-function collectDestinations(
-  beds: readonly DestinationBed[],
-  currentLocationId: string,
-  filter: DestinationFilter
-): readonly TransplantDestination[] {
-  return beds.flatMap((bed) => {
-    if (!isOffered(bed, filter) || bed.locationId === null) return [];
-    const destination = toDestination(bed, bed.locationId, currentLocationId);
-    return matchesQuery(destination, filter.query) ? [destination] : [];
-  });
+function groupByKind(
+  destinations: readonly TransplantDestination[]
+): readonly TransplantDestinationKindGroup[] {
+  return KIND_ORDER.map((kind) => ({
+    kind,
+    beds: destinations
+      .filter(({ bedType }) => kindOf(bedType) === kind)
+      .sort(compareBeds)
+  })).filter(({ beds }) => beds.length > 0);
+}
+
+function groupByLocation(
+  destinations: readonly TransplantDestination[],
+  currentLocationId: string
+): readonly TransplantDestinationGroup[] {
+  const byLocation = new Map<string, TransplantDestination[]>();
+  for (const destination of destinations) {
+    const located = byLocation.get(destination.locationId) ?? [];
+    located.push(destination);
+    byLocation.set(destination.locationId, located);
+  }
+  return [...byLocation.entries()]
+    .map(([locationId, located]) => ({
+      locationId,
+      locationName: located[0].locationName,
+      isCurrent: locationId === currentLocationId,
+      kinds: groupByKind(located)
+    }))
+    .sort(compareGroups);
 }
 
 export function bedsOfSharedLocation(
@@ -123,33 +192,28 @@ export function bedsOfSharedLocation(
 }
 
 export function buildDestinationGroups(
-  beds: readonly DestinationBed[],
-  currentLocationId: string,
-  selectionBedIds: ReadonlySet<string>,
-  query: string,
-  removedIds: ReadonlySet<string>
-): readonly TransplantDestinationGroup[] {
-  const filter = {
-    selectionBedIds,
-    removedIds,
-    query: normalizeSearchText(query)
+  query: DestinationQuery
+): DestinationMatches {
+  const { beds, currentLocationId, selectedId } = query;
+  const text = normalizeSearchText(query.text);
+  const offered = beds
+    .filter((bed) => isOffered(bed, query))
+    .map((bed) => toDestination(bed, currentLocationId));
+  const matches = offered.filter((destination) =>
+    matchesText(destination, text)
+  );
+  const matchingIds = new Set(matches.map(({ id }) => id));
+  const shown = offered.filter(
+    ({ id }) => id === selectedId || matchingIds.has(id)
+  );
+  return {
+    groups: groupByLocation(shown, currentLocationId),
+    hasMatches: matches.length > 0
   };
-  const byLocation = new Map<string, TransplantDestination[]>();
-  for (const destination of collectDestinations(
-    beds,
-    currentLocationId,
-    filter
-  )) {
-    const group = byLocation.get(destination.locationId) ?? [];
-    group.push(destination);
-    byLocation.set(destination.locationId, group);
-  }
-  return [...byLocation.entries()]
-    .map(([locationId, destinations]) => ({
-      locationId,
-      locationName: destinations[0]?.locationName ?? '',
-      isCurrent: locationId === currentLocationId,
-      beds: [...destinations].sort(compareBeds)
-    }))
-    .sort(compareGroups);
+}
+
+export function destinationsOf(
+  groups: readonly TransplantDestinationGroup[]
+): readonly TransplantDestination[] {
+  return groups.flatMap((group) => group.kinds.flatMap((kind) => kind.beds));
 }

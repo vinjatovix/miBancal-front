@@ -99,7 +99,12 @@ const STATES: readonly Row[] = [
   [
     'placing a transplant',
     buildTransplantState({ stage: TRANSPLANT_STAGES.placing() }),
-    PLACING_TRANSPLANT
+    [...PLACING_TRANSPLANT, SCOPES.brushPatterns]
+  ],
+  [
+    'asking about the crops left of a transplant',
+    buildTransplantState({ stage: TRANSPLANT_STAGES.resolvingPending() }),
+    []
   ],
   [
     'submitting a transplant from the plan',
@@ -181,4 +186,12 @@ it('needs the visible bar to change the brush pattern', () => {
   });
 
   expect(new Set(scopes)).toEqual(new Set(SOWING));
+});
+
+it('needs the visible bar to change the pattern of a transplant', () => {
+  const placing = buildTransplantState({ stage: TRANSPLANT_STAGES.placing() });
+
+  const scopes = scopesFor(placing, { ...visible, isPatternBarVisible: false });
+
+  expect(new Set(scopes)).toEqual(new Set(PLACING_TRANSPLANT));
 });

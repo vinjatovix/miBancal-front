@@ -16,9 +16,14 @@ describe('transplant dictionary keys', () => {
       'Selecciona al menos un cultivo vivo que ya esté en su bancal'
     ],
     [
-      'transplant.toast.success',
+      'transplant.toast.moved',
       { count: 3, bed: 'Bancal 1' },
-      '3 cultivos trasplantados a Bancal 1'
+      '3 plantas trasplantadas a Bancal 1'
+    ],
+    [
+      'transplant.destinations.option_elsewhere',
+      { bed: 'Bancal 1', location: 'Azotea' },
+      'Bancal 1 · Azotea'
     ],
     [
       'transplant.unplaced.select_nth',
