@@ -13,6 +13,7 @@ import type {
   LayoutCreateInput,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { copiedCrop } from './copiedCrop';
 
 const SPIRAL_STEP_CM = 1;
 const MARK_GAP_CM = 1;
@@ -75,22 +76,6 @@ function findHoleDuplicatePositions(
   return null;
 }
 
-function copiedSeed(
-  seed: CropPlacementItem,
-  deletedLotIds: ReadonlySet<string> | undefined
-) {
-  const { plantId, commonName, scientificName, vitalRadius } = seed;
-  const { seedLotId, variety } = seed;
-  return {
-    plantId,
-    commonName,
-    scientificName,
-    vitalRadius,
-    ...(seedLotId && !deletedLotIds?.has(seedLotId) && { seedLotId }),
-    ...(variety && { variety })
-  };
-}
-
 export function computeHoleDuplicates(
   cropsToDuplicate: readonly CropPlacementItem[],
   bed: PlantingBed,
@@ -144,10 +129,9 @@ export function computeHoleDuplicates(
     for (const [index, position] of placedPositions.entries()) {
       allPositions.push(position);
       placements.push({
-        ...copiedSeed(holeCrops[index], deletedLotIds),
+        ...copiedCrop(holeCrops[index], today, deletedLotIds),
         bedId: bed.id,
         position,
-        sownAt: today,
         holeId: newHoleId
       });
     }

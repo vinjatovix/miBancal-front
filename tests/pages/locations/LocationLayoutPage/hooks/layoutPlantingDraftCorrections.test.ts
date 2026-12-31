@@ -8,6 +8,7 @@ import {
   type CropCorrections,
   type CropCorrectionTransition
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type {
   CropRemoval,
   NewCrop
@@ -253,7 +254,11 @@ describe('deriveEffectiveCorrections', () => {
     ['mistake', { reason: 'mistake' }, 0],
     ['harvested', { reason: 'harvested', endedAt: SAVED_SOWING_DAY }, 1],
     ['dead', { reason: 'dead', endedAt: SAVED_SOWING_DAY }, 1],
-    ['thinned', { reason: 'thinned' }, 1],
+    [
+      'thinned',
+      { reason: CROP_END_REASONS.thinned, endedAt: SAVED_SOWING_DAY },
+      1
+    ],
     ['not_germinated', { reason: 'not_germinated' }, 1]
   ])('with a %s removal keeps %o as %i correction', (_, removal, size) => {
     const removals = new Map([[CROP_ID, removal]]);

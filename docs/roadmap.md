@@ -68,7 +68,8 @@ cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteraci
 (13), y la barra lateral, las teclas y los nombres de los modos (10). También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
-está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 lleva los números de las
+está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
+completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva los números de las
 plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los enlaces
 (iteración 5 de «Portada y visitantes»), y empieza con el paso 2, junto con la 2.5.0 de
 `agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
@@ -1049,6 +1050,30 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   futuro; los pasos están en `docs/context.md` 8.6. Este aviso acaba el 12 de febrero de 2027.
 - **Tarea futura, no avisar a las cuentas nuevas**: hoy también ven el aviso. La sesión no trae la fecha
   de alta, así que haría falta que `agro-back` la añadiera.
+
+## Iteración 24: Catálogo de componentes completo
+
+- **Estado (2026-12-31)**: pendiente, justo después de publicar la 1.5.0. Es una PR pequeña.
+- **Valor entregado**: quien programa ve en `/dev/design-system` todas las piezas comunes que ya
+  existen, y no crea otra casi igual.
+- **Situación de partida**: la página solo existe en desarrollo y apenas ha cambiado desde el
+  2026-11-01. Enseña el botón, los iconos y los avisos; falta casi todo `src/shared/components/`. Parte
+  de los ejemplos es HTML copiado a mano, que no cambia cuando cambia el componente. Las parejas de
+  colores de `scripts/designSystem/contrastPairs.ts` no se ven.
+- **Definition of Done**:
+  - La página usa los componentes reales de `src/shared/components/`, cada uno en los estados que
+    tenga: normal, con error, bloqueado y guardando.
+  - Las parejas de contraste se leen de `contrastPairs.ts` y muestran su contraste en el tema claro y en
+    el oscuro.
+  - Un test falla si un componente común no está en la página. Los que no tienen aspecto propio van en
+    una lista de excepciones con su motivo.
+  - La página sigue fuera de producción y no aumenta el JavaScript inicial.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Prompt para /speckit.specify**:
+  ```
+  La página de desarrollo /dev/design-system enseña muy pocos de los componentes comunes de la app, y algunos ejemplos son HTML copiado a mano. Por qué: sin un sitio donde verlos todos es fácil crear otro casi igual. Resultado esperado: la página muestra los componentes reales de src/shared/components/ en sus estados y todas las parejas de contrastPairs.ts con su contraste en claro y en oscuro, y un test falla cuando un componente común no aparece en ella. No llega a producción.
+  ```
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
@@ -2340,7 +2365,7 @@ recalcular el riesgo en el cliente.
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
 | 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
 | 8   | Las mismas opciones al anotar y al planificar | Hecha, sin publicar | Spec 099, en `develop`. Una labor puede llevar un cultivo entero.                   |
-| 9   | Más tipos de labor y de recordatorio          | En curso            | Hechas las partes 1 y 2 de 3. No se publica antes que `agro-back` 2.4.0.            |
+| 9   | Más tipos de labor y de recordatorio          | Hecha, sin publicar | Spec 102, en tres partes. No se publica antes que `agro-back` 2.4.0.                |
 | 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
 ## Objetivo final
@@ -2617,12 +2642,12 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 9: Más tipos de labor y de recordatorio
 
-- **Estado (2026-12-31)**: en curso, en tres partes. La 72f de `agro-back` está en `develop`.
+- **Estado (2026-12-31)**: hecha, sin publicar (spec 102), en tres partes. La 72f de `agro-back` está en `develop`.
   - Parte 1, hecha: los tipos de labor nuevos en el Cuaderno y en la Agenda.
   - Parte 2, hecha: la pregunta «¿De dónde viene?» al colocar un cultivo y en sus datos, y el aviso al borrar
     un trasplante o un repicado de varias plantas.
-  - Parte 3, pendiente: retirar con «Sobraba (aclareo)», el origen en las copias y los cultivos previstos en
-    el plano.
+  - Parte 3, hecha: retirar con «Sobraba (aclareo)» y su día, el origen en las copias y los cultivos previstos
+    en el plano. El cosechado pasa a verde.
 - **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
 - **Definition of Done**:
   - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice
@@ -2767,9 +2792,9 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 - **Estado (2026-12-30)**: propuesta del propietario, sin fecha. Es una función de los dos repositorios.
 - **Valor entregado**: la app distingue lo que se piensa sembrar de lo que ya está en la tierra.
-- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. La parte 3
-  de la iteración 9 del Cuaderno, pendiente, lo pintará atenuado con «Prevista para el …», pero al llegar el
-  día la app lo dará por hecho.
+- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. Desde la
+  iteración 9 del Cuaderno, el plano lo pinta en azul y dice «Prevista para el …», pero al llegar el día la app
+  lo da por hecho.
 - **Definition of Done**:
   - Un cultivo se guarda como planificado y no cuenta como plantado hasta que alguien lo confirma.
   - Hay una lista de cultivos previstos, con el día y el bancal.

@@ -24,12 +24,27 @@ function renderField(texts: { hint?: string; error?: string } = {}) {
 }
 
 describe('TextField', () => {
-  it('shows a labelled date input with its value and no upper limit', () => {
+  it('shows a labelled date input with its value and no limits', () => {
     const { input } = renderField();
 
     expect(input).toHaveAttribute('type', 'date');
     expect(input).toHaveValue('2026-12-04');
     expect(input).not.toHaveAttribute('max');
+    expect(input).not.toHaveAttribute('min');
+  });
+
+  it('limits the first day that can be chosen', () => {
+    render(
+      <TextField
+        label={LABEL}
+        type="date"
+        value="2026-12-04"
+        min="2026-12-01"
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(LABEL)).toHaveAttribute('min', '2026-12-01');
   });
 
   it.each(['2026-12-05', ''])('reports the new value "%s"', (value) => {

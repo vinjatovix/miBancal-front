@@ -173,6 +173,9 @@ export const bedsMessages = {
       copies_error: 'Indica un número entero entre 1 y 20.',
       copy_crops_label: 'Copiar también sus cultivos',
       copy_crops_unavailable: 'Este bancal no tiene cultivos vivos que copiar.',
+      sown_today_label: 'También los he sembrado hoy',
+      sown_today_hint:
+        'Solo afecta a los cultivos que ya constan como «Semilla, sembrada en el huerto». La siembra de sus copias se anota en el cuaderno.',
       confirm: 'Confirmar',
       cancel: 'Cancelar',
       running: 'Creando las copias…',
@@ -367,6 +370,7 @@ export const bedsMessages = {
       retire_future_excluded:
         '{count} cultivos no se retiran porque entran en el bancal después de hoy. Se quedan en el plano y seleccionados.',
       retire_reason_legend: 'Motivo del fin',
+      retire_reason_thinned: 'Sobraba (aclareo)',
       retire_reason_required: 'Elige un motivo',
       retire_end_day_label: 'Día de fin',
       retire_end_day_hint: 'Entre el {min} y hoy.',
@@ -379,8 +383,11 @@ export const bedsMessages = {
       thin_reason_legend: 'Qué ha pasado con la semilla',
       thin_reason_surplus: 'Germinó, pero sobraba',
       thin_reason_not_germinated: 'No germinó',
+      thin_day_label: 'Día del aclareo',
+      thin_blocked_future:
+        'No disponible: la semilla entra en el bancal después de hoy.',
       thin_warning:
-        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.',
+        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo o el día están mal, tendrás que volver a sembrar la semilla como nueva.',
       thin_confirm: 'Aclarar',
       greenhouse: {
         layer_label: 'Invernaderos',
@@ -522,6 +529,8 @@ export const bedsMessages = {
         '{name}, {status}, en {x}, {y} centímetros, impide guardar',
       crop_label_conflict_peer_with_status:
         '{name}, {status}, en {x}, {y} centímetros, choca con un cultivo que impide guardar',
+      planned_day: 'Prevista para el {day}',
+      label_with_planned_day: '{label}. {planned}',
       crop_species: '{name}',
       no_changes: 'Sin cambios pendientes',
       saving: 'Guardando...',

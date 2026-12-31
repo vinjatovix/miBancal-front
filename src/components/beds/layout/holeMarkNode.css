@@ -13,6 +13,7 @@
 .hole-mark-node--selected .hole-mark-node__circle {
   fill: var(--color-primary);
   stroke: var(--color-focus);
+  stroke-dasharray: none;
   stroke-width: 2.5px;
 }
 

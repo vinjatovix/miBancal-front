@@ -18,6 +18,7 @@ import {
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../../src/shared/errors/NetworkError';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
+import { cultivationLogKeys } from '../../../../../src/shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import type { LocationLayoutResponse } from '../../../../../src/types/Location/LocationLayout';
 import {
@@ -225,6 +226,17 @@ describe('useBedDuplication', () => {
       expect(hook.result.current.phase).toBe('idle');
     });
 
+    it('marks the log as out of date', async () => {
+      const hook = renderDuplication();
+      const logKey = cultivationLogKeys.list('user-1', {});
+      hook.queryClient.setQueryData(logKey, []);
+      openForm(hook);
+
+      await confirmCopies(hook, 1, true);
+
+      expect(hook.queryClient.getQueryState(logKey)?.isInvalidated).toBe(true);
+    });
+
     it('asks for the crops and says so in the toast', async () => {
       const hook = renderDuplication();
       openForm(hook);
@@ -380,6 +392,9 @@ describe('useBedDuplication', () => {
       await confirmCopies(hook);
 
       expect(mockedGetLayout).toHaveBeenCalledWith(LOCATION_ID);
+      expect(hook.invalidateSpy).toHaveBeenCalledWith({
+        queryKey: cultivationLogKeys.lists('user-1')
+      });
       expect(toastMocks.showErrorToast).toHaveBeenCalledWith(
         t('bed.duplicate.unconfirmed')
       );

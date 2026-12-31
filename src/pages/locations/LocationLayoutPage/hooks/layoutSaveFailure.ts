@@ -6,7 +6,10 @@ import {
   SPATIAL_CONFLICT_CAUSES,
   type SpatialConflict
 } from '../../../../shared/errors/spatialConflict';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import {
+  CROP_END_REASONS,
+  type Coordinates
+} from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 import {
@@ -118,7 +121,9 @@ function notGerminatedIds(removalsByBed: RemovalsByBed): ReadonlySet<string> {
   return new Set(
     [...removalsByBed.values()]
       .flat()
-      .filter(({ removal }) => removal.reason === 'not_germinated')
+      .filter(
+        ({ removal }) => removal.reason === CROP_END_REASONS.notGerminated
+      )
       .map(({ id }) => id)
   );
 }

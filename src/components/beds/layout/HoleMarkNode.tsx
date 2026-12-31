@@ -1,14 +1,18 @@
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
-import { t } from '../../../i18n/core/t';
+import { plannedHoleDayOf } from '../../../shared/utils/plannedCrop';
 import type { HoleMark } from '../../../shared/utils/sowingHole/holeMarks';
 import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
-import { cropNodeStatusModifier } from './cropNodeStatus';
+import { cropNodeStatusModifier, PLANNED_NODE_CLASS } from './cropNodeStatus';
 import HoleMarkGlyph from './HoleMarkGlyph';
+import { buildHoleMarkLabel } from './holeMarkLabel';
+
+import './plannedCropNode.css';
 
 export interface HoleMarkNodeProps {
   readonly mark: HoleMark;
   readonly bedId: string;
+  readonly today: string;
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
   readonly pxPerCm: number;
@@ -32,6 +36,7 @@ const BLOCK = 'location-placement-layer';
 export default function HoleMarkNode({
   mark,
   bedId,
+  today,
   isSingleSelected,
   isGroupMember,
   pxPerCm,
@@ -62,14 +67,11 @@ export default function HoleMarkNode({
     isSelected ? `${BLOCK}__node--selected hole-mark-node--selected` : '',
     isGroupMember && !isSingleSelected ? `${BLOCK}__node--group` : '',
     conflictClass,
-    cropNodeStatusModifier(BLOCK, firstCrop.growthStatus)
+    cropNodeStatusModifier(BLOCK, firstCrop.growthStatus),
+    plannedHoleDayOf(mark.crops, today) === null ? '' : PLANNED_NODE_CLASS
   ]
     .filter(Boolean)
     .join(' ');
-
-  const label = t('seeds.sowing.mark_aria_label', {
-    count: String(mark.count)
-  });
 
   return (
     <g
@@ -77,7 +79,7 @@ export default function HoleMarkNode({
       transform={`translate(${mark.position.x} ${mark.position.y})`}
       role="button"
       tabIndex={0}
-      aria-label={label}
+      aria-label={buildHoleMarkLabel(mark, today)}
       aria-pressed={isSelected}
       aria-disabled={isLocked || undefined}
       onClick={(event) => {

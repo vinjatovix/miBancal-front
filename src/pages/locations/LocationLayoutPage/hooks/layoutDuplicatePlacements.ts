@@ -8,6 +8,7 @@ import type {
   LayoutCreateInput,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { copiedCrop } from './copiedCrop';
 import {
   obstacleTestFor,
   toObstacle,
@@ -102,19 +103,10 @@ export function computeDuplicatePlacements(
       y: position.y,
       vitalRadius: crop.vitalRadius
     });
-    const isLotDeleted = crop.seedLotId && deletedLotIds?.has(crop.seedLotId);
-    const effectiveSeedLotId = isLotDeleted ? undefined : crop.seedLotId;
-
     placements.push({
+      ...copiedCrop(crop, today, deletedLotIds),
       bedId: crop.bedId,
-      plantId: crop.plantId,
-      commonName: crop.commonName,
-      scientificName: crop.scientificName,
-      vitalRadius: crop.vitalRadius,
-      position,
-      sownAt: today,
-      ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {}),
-      ...(crop.variety && { variety: crop.variety })
+      position
     });
   }
 

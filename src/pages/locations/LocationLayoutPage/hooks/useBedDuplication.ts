@@ -5,6 +5,7 @@ import { t } from '../../../../i18n/core/t';
 import { getLocationLayout } from '../../../../services/locations.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
+import { cultivationLogKeys } from '../../../../shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../../shared/reactQuery/locationKeys';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import type {
@@ -96,7 +97,10 @@ function useReloadAfterCopy(locationId: string) {
           queryFn: () => getLocationLayout(locationId)
         })
         .catch(() => undefined),
-      queryClient.invalidateQueries({ queryKey: bedKeys.all(userId) })
+      queryClient.invalidateQueries({ queryKey: bedKeys.all(userId) }),
+      queryClient.invalidateQueries({
+        queryKey: cultivationLogKeys.lists(userId)
+      })
     ]);
   }, [queryClient, locationId, userId]);
 }

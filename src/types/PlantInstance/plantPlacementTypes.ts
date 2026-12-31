@@ -3,8 +3,11 @@ import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
 import type {
   BoughtSeedling,
   Coordinates,
+  CROP_END_REASONS,
   CropGrowthStatus
 } from './PlantInstance';
+
+type EndReasons = typeof CROP_END_REASONS;
 
 export interface PlantingBed extends ShapedBedSize {
   readonly id: string;
@@ -51,13 +54,13 @@ export interface NewCrop extends CropPlacementItem {
 export type UnplacedCrop = Omit<CropPlacementItem, 'position'>;
 
 export interface CropRetirement {
-  readonly reason: 'harvested' | 'dead';
+  readonly reason: EndReasons['harvested' | 'dead' | 'thinned'];
   readonly endedAt: string;
 }
 
-export interface SeedThinning {
-  readonly reason: 'thinned' | 'not_germinated';
-}
+export type SeedThinning =
+  | { readonly reason: EndReasons['thinned']; readonly endedAt: string }
+  | { readonly reason: EndReasons['notGerminated'] };
 
 export type ConfirmedCropRemoval = CropRetirement | SeedThinning;
 
@@ -76,7 +79,8 @@ export interface LayoutCreateInput {
   readonly boughtSeedling?: BoughtSeedling;
 }
 
-export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;
+export type CropRemoval =
+  { readonly reason: EndReasons['mistake'] } | ConfirmedCropRemoval;
 
 export type CropRemovals = ReadonlyMap<string, CropRemoval>;
 

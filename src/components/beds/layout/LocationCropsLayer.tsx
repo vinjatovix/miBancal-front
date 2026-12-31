@@ -1,27 +1,46 @@
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import { useLocalToday } from '../../../shared/hooks/useLocalToday';
 import { isLivingGrowthStatus } from '../../../shared/utils/cropGrowthStatus';
+import {
+  plannedDayOf,
+  plannedHoleDayOf
+} from '../../../shared/utils/plannedCrop';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import CropNodeCenterMark from './CropNodeCenterMark';
-import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
+import {
+  buildCropNodeLabel,
+  cropNodeStatusModifier,
+  PLANNED_NODE_CLASS,
+  withPlannedDay
+} from './cropNodeStatus';
+import { buildHoleMarkLabel } from './holeMarkLabel';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
 import HoleMarkGlyph from './HoleMarkGlyph';
 import { useBedHoleMarks } from './hooks/useBedHoleMarks';
 
 import './locationCropsLayer.css';
+import './plannedCropNode.css';
 
 const BLOCK = 'location-crops-layer';
 
-function cropHoverLabel(crop: CropPlacementItem): string {
+function cropHoverLabel(crop: CropPlacementItem, today: string): string {
   return isLivingGrowthStatus(crop.growthStatus)
-    ? crop.commonName
-    : buildCropNodeLabel(crop);
+    ? withPlannedDay(crop.commonName, plannedDayOf(crop, today), today)
+    : buildCropNodeLabel(crop, today);
 }
 
-function cropNodeClassName(crop: CropPlacementItem): string {
-  return [`${BLOCK}__node`, cropNodeStatusModifier(BLOCK, crop.growthStatus)]
+function cropNodeClassName(
+  crop: CropPlacementItem,
+  isPlanned: boolean
+): string {
+  return [
+    `${BLOCK}__node`,
+    cropNodeStatusModifier(BLOCK, crop.growthStatus),
+    isPlanned ? PLANNED_NODE_CLASS : ''
+  ]
     .filter(Boolean)
     .join(' ');
 }
@@ -53,6 +72,7 @@ export default function LocationCropsLayer({
   onCropHoverMove,
   onCropHoverLeave
 }: LocationCropsLayerProps): JSX.Element {
+  const today = useLocalToday();
   const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   const rootClassName = decorative
     ? 'location-crops-layer location-crops-layer--decorative'
@@ -72,6 +92,7 @@ export default function LocationCropsLayer({
           <g key={`crops-${bed.id}`} transform={layoutBedTransform(bed)}>
             {loose.map((crop) => {
               const local = crop.position;
+              const isPlanned = plannedDayOf(crop, today) !== null;
 
               const handlePointerDown = (event: PointerEvent<SVGGElement>) => {
                 event.stopPropagation();
@@ -97,10 +118,14 @@ export default function LocationCropsLayer({
                 : {
                     role: 'button',
                     tabIndex: 0,
-                    'aria-label': buildCropNodeLabel(crop),
+                    'aria-label': buildCropNodeLabel(crop, today),
                     onPointerDown: handlePointerDown,
                     onPointerEnter: (event: PointerEvent<SVGGElement>) =>
-                      onCropHoverEnter?.(crop.id, cropHoverLabel(crop), event),
+                      onCropHoverEnter?.(
+                        crop.id,
+                        cropHoverLabel(crop, today),
+                        event
+                      ),
                     onPointerMove: onCropHoverMove,
                     onPointerLeave: onCropHoverLeave,
                     onClick: handleClick,
@@ -110,7 +135,7 @@ export default function LocationCropsLayer({
               return (
                 <g
                   key={crop.id}
-                  className={cropNodeClassName(crop)}
+                  className={cropNodeClassName(crop, isPlanned)}
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >
@@ -129,6 +154,7 @@ export default function LocationCropsLayer({
                   <CropNodeCenterMark
                     block={BLOCK}
                     status={crop.growthStatus}
+                    isPlanned={isPlanned}
                   />
                 </g>
               );
@@ -157,9 +183,11 @@ export default function LocationCropsLayer({
                 }
               };
 
-              const label = t('seeds.sowing.mark_aria_label', {
-                count: String(mark.count)
-              });
+              const label = buildHoleMarkLabel(mark, today);
+              const plannedClass =
+                plannedHoleDayOf(mark.crops, today) === null
+                  ? ''
+                  : ` ${PLANNED_NODE_CLASS}`;
 
               const interactiveProps = decorative
                 ? { 'aria-hidden': true }
@@ -179,7 +207,7 @@ export default function LocationCropsLayer({
               return (
                 <g
                   key={mark.id}
-                  className={`${BLOCK}__node hole-mark-node`}
+                  className={`${BLOCK}__node hole-mark-node${plannedClass}`}
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >

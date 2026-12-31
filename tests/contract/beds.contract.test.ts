@@ -260,6 +260,12 @@ describe('Bed copies contract', () => {
     }
   );
 
+  it('accepts a CopyBed request that confirms the copied sowings', () => {
+    const request = buildCopyBedRequest({ includeCrops: true, sownHere: true });
+
+    expect(validateSchema('CopyBed', toJson(request))).toEqual([]);
+  });
+
   it.each([0, 21])('rejects a CopyBed request with %i copies', (count) => {
     const request = buildCopyBedRequest({ copies: buildCopyItems(count) });
 

@@ -6,6 +6,7 @@ interface TextFieldProps extends FieldTexts {
   readonly type: 'date' | 'email' | 'text';
   readonly value: string;
   readonly onChange: (value: string) => void;
+  readonly min?: string;
   readonly max?: string;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
@@ -16,6 +17,7 @@ export default function TextField({
   type,
   value,
   onChange,
+  min,
   max,
   disabled,
   readOnly,
@@ -31,6 +33,7 @@ export default function TextField({
           type={type}
           className="app-field__input"
           value={value}
+          min={min}
           max={max}
           disabled={disabled}
           readOnly={readOnly}

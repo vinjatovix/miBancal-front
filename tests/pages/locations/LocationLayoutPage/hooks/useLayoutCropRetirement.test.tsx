@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CROP_REMOVAL_PLANS } from '../../../../../src/components/beds/layout/cropRetirementPlan';
 import { useLayoutCropRetirement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCropRetirement';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
   PlantingBed
@@ -15,8 +17,11 @@ const future = buildCropPlacementItem({
   enteredAt: '2026-12-20'
 });
 const HARVESTED = { reason: 'harvested', endedAt: '2026-12-06' } as const;
-const THINNED = { reason: 'thinned' } as const;
-const NOT_GERMINATED = { reason: 'not_germinated' } as const;
+const THINNED = {
+  reason: CROP_END_REASONS.thinned,
+  endedAt: '2026-12-05'
+} as const;
+const NOT_GERMINATED = { reason: CROP_END_REASONS.notGerminated } as const;
 
 function setup(initialCrops: readonly CropPlacementItem[]) {
   const removeCrops = vi.fn();
@@ -191,7 +196,7 @@ describe('useLayoutCropRetirement', () => {
     expect(removeCrops).toHaveBeenCalledWith(['c1'], HARVESTED);
   });
 
-  it('openThinning removes only the given seed as thinned and keeps the provided keep set selected', () => {
+  it('openThinning removes only the given seed as thinned on its day and keeps the provided keep set selected', () => {
     const cropToRetire = buildCropPlacementItem({
       id: 'r1',
       enteredAt: '2026-03-01'
@@ -211,7 +216,11 @@ describe('useLayoutCropRetirement', () => {
     );
 
     act(() => result.current.openThinning(cropToRetire, new Set(['k1'])));
-    expect(result.current.plan.kind).toBe('thinning');
+    expect(result.current.plan).toMatchObject({
+      kind: CROP_REMOVAL_PLANS.thinning,
+      minEndDay: '2026-03-01',
+      maxEndDay: '2026-12-06'
+    });
     act(() => result.current.confirm(THINNED));
 
     expect(removeCrops).toHaveBeenCalledWith(['r1'], THINNED);

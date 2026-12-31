@@ -60,7 +60,7 @@ export function useLayoutCropRetirement({
 
   const openThinning = useCallback(
     (seed: UnplacedCrop, keep?: ReadonlySet<string>) => {
-      setOpenPlan(planSeedThinning(seed));
+      setOpenPlan(planSeedThinning(seed, todayCalendarDate()));
       setOverrideKeep(keep ?? null);
     },
     []

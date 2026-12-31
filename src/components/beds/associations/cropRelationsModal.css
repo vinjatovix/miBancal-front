@@ -31,6 +31,13 @@
   color: var(--color-fg-muted);
 }
 
+.crop-relations-modal__planned {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
 .crop-relations-modal__empty {
   margin: 0;
   font-size: 0.875rem;

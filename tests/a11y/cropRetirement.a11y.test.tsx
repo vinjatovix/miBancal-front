@@ -29,7 +29,17 @@ const plan = planCropRetirement(
 );
 
 const thinningPlan = planSeedThinning(
-  buildCropPlacementItem({ id: 'seed', commonName: 'Lechuga' })
+  buildCropPlacementItem({
+    id: 'seed',
+    commonName: 'Lechuga',
+    enteredAt: '2026-05-10'
+  }),
+  TODAY
+);
+
+const futureThinningPlan = planSeedThinning(
+  buildCropPlacementItem({ id: 'future-seed', enteredAt: '2026-12-20' }),
+  TODAY
 );
 
 function renderDialog(dialogPlan: CropRemovalPlan = plan) {
@@ -78,6 +88,33 @@ describe('crop retirement a11y', () => {
       await expect(
         expectNoAxeViolations(document.body, { theme })
       ).resolves.toBeUndefined();
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no axe violations asking for the day of a surplus seed (%s)',
+    async (theme) => {
+      const user = userEvent.setup();
+      renderDialog(thinningPlan);
+      await user.click(
+        screen.getByRole('radio', { name: 'Germinó, pero sobraba' })
+      );
+      await user.clear(screen.getByLabelText('Día del aclareo'));
+      await user.click(screen.getByRole('button', { name: 'Aclarar' }));
+
+      await expectNoAxeViolations(document.body, { theme });
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'has no axe violations with the surplus option blocked (%s)',
+    async (theme) => {
+      renderDialog(futureThinningPlan);
+
+      expect(
+        screen.getByRole('radio', { name: 'Germinó, pero sobraba' })
+      ).toBeDisabled();
+      await expectNoAxeViolations(document.body, { theme });
     }
   );
 

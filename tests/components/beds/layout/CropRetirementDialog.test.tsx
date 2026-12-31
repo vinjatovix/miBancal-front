@@ -9,10 +9,13 @@ import {
   planCropRetirement,
   planSeedThinning
 } from '../../../../src/components/beds/layout/cropRetirementPlan';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 
 const TODAY = '2026-12-06';
+const SURPLUS = 'Germinó, pero sobraba';
+const RETIRED_SURPLUS = 'Sobraba (aclareo)';
 const WARNING =
   'Puedes deshacer la retirada mientras no guardes. Después es definitiva: si el motivo o el día están mal, tendrás que volver a colocar el cultivo como nuevo.';
 
@@ -74,7 +77,7 @@ describe('CropRetirementDialog', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers both reasons with none checked when the plan proposes none', () => {
+  it('leaves every reason unchecked when the plan proposes none', () => {
     renderDialog();
 
     const group = screen.getByRole('radiogroup', { name: 'Motivo del fin' });
@@ -83,6 +86,37 @@ describe('CropRetirementDialog', () => {
       screen.getByRole('radio', { name: 'Cosechado (cultivo terminado)' })
     ).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Muerto' })).not.toBeChecked();
+  });
+
+  it('offers surplus plants to be retired as a thinning with its day', async () => {
+    const user = userEvent.setup();
+    const props = renderDialog([tomato, lettuce]);
+
+    await user.click(screen.getByRole('radio', { name: RETIRED_SURPLUS }));
+    await user.click(confirmButton());
+
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      reason: CROP_END_REASONS.thinned,
+      endedAt: TODAY
+    });
+  });
+
+  it('does not offer a thinning when the plan does not allow it', () => {
+    renderDialog([], {
+      plan: { ...planCropRetirement([tomato], TODAY), canThin: false }
+    });
+
+    expect(
+      screen.queryByRole('radio', { name: RETIRED_SURPLUS })
+    ).not.toBeInTheDocument();
+  });
+
+  it('never offers «No germinó»', () => {
+    renderDialog();
+
+    expect(
+      screen.queryByRole('radio', { name: 'No germinó' })
+    ).not.toBeInTheDocument();
   });
 
   it('checks the proposed reason', () => {
@@ -205,7 +239,7 @@ describe('CropRetirementDialog', () => {
 
   it.each([
     ['retiring crops', planCropRetirement([tomato], TODAY)],
-    ['thinning a seed', planSeedThinning(lettuce)]
+    ['thinning a seed', planSeedThinning(lettuce, TODAY)]
   ])(
     'cancels %s with the cancel button and with Escape',
     async (_label, plan) => {
@@ -236,8 +270,12 @@ describe('CropRetirementDialog', () => {
 });
 
 describe('CropRetirementDialog when thinning a seed', () => {
-  function renderThinning() {
-    return renderDialog([], { plan: planSeedThinning(lettuce) });
+  function renderThinning(seed: CropPlacementItem = lettuce) {
+    return renderDialog([], { plan: planSeedThinning(seed, TODAY) });
+  }
+
+  function thinningDay() {
+    return screen.getByLabelText('Día del aclareo');
   }
 
   function thinButton() {
@@ -260,17 +298,74 @@ describe('CropRetirementDialog when thinning a seed', () => {
     expect(screen.queryByLabelText(/^Día/)).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['Germinó, pero sobraba', 'thinned'],
-    ['No germinó', 'not_germinated']
-  ])('confirms «%s» as %s without an end day', async (label, reason) => {
+  it('confirms a surplus seed with the proposed day', async () => {
     const user = userEvent.setup();
     const props = renderThinning();
 
-    await user.click(screen.getByRole('radio', { name: label }));
+    await user.click(screen.getByRole('radio', { name: SURPLUS }));
+    expect(thinningDay()).toHaveValue(TODAY);
+    expect(thinningDay()).toHaveAttribute('min', '2026-05-10');
     await user.click(thinButton());
 
-    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({ reason });
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      reason: CROP_END_REASONS.thinned,
+      endedAt: TODAY
+    });
+  });
+
+  it('confirms a seed that did not germinate without asking for the day', async () => {
+    const user = userEvent.setup();
+    const props = renderThinning();
+
+    await user.click(screen.getByRole('radio', { name: 'No germinó' }));
+    expect(screen.queryByLabelText(/^Día/)).not.toBeInTheDocument();
+    await user.click(thinButton());
+
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      reason: CROP_END_REASONS.notGerminated
+    });
+  });
+
+  it('shows the error next to a day before the entry and confirms nothing', async () => {
+    const user = userEvent.setup();
+    const props = renderThinning();
+    await user.click(screen.getByRole('radio', { name: SURPLUS }));
+
+    await user.clear(thinningDay());
+    await user.type(thinningDay(), '2026-05-09');
+    await user.click(thinButton());
+
+    expect(props.onConfirm).not.toHaveBeenCalled();
+    expect(thinningDay()).toHaveAccessibleDescription(
+      'Entre el 10 may 2026 y hoy. Elige un día entre el 10 may 2026 y hoy'
+    );
+    expect(thinningDay()).toHaveFocus();
+  });
+
+  it('forgets a wrong day when the seed did not germinate', async () => {
+    const user = userEvent.setup();
+    const props = renderThinning();
+    await user.click(screen.getByRole('radio', { name: SURPLUS }));
+    await user.clear(thinningDay());
+    await user.click(thinButton());
+
+    await user.click(screen.getByRole('radio', { name: 'No germinó' }));
+    await user.click(thinButton());
+
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      reason: CROP_END_REASONS.notGerminated
+    });
+  });
+
+  it('explains why a seed that enters after today cannot be surplus', () => {
+    renderThinning(future);
+    const surplus = screen.getByRole('radio', { name: SURPLUS });
+
+    expect(surplus).toBeDisabled();
+    expect(surplus).toHaveAccessibleDescription(
+      'No disponible: la semilla entra en el bancal después de hoy.'
+    );
+    expect(screen.getByRole('radio', { name: 'No germinó' })).toBeEnabled();
   });
 
   it('asks for a reason and focuses the first one instead of confirming', async () => {
@@ -303,7 +398,7 @@ describe('CropRetirementDialog when thinning a seed', () => {
     expect(
       screen.getByRole('dialog', { name: 'Aclarar una semilla de Lechuga' })
     ).toHaveAccessibleDescription(
-      'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.'
+      'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo o el día están mal, tendrás que volver a sembrar la semilla como nueva.'
     );
   });
 });

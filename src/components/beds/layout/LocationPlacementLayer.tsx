@@ -1,6 +1,7 @@
 import type { JSX, MouseEvent, PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import { useLocalToday } from '../../../shared/hooks/useLocalToday';
 import type {
   BrushCandidatePosition,
   BrushDirectrix,
@@ -81,6 +82,7 @@ export default function LocationPlacementLayer({
   onCropClick,
   onCropPointerDown
 }: LocationPlacementLayerProps): JSX.Element {
+  const today = useLocalToday();
   const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
   return (
     <g
@@ -119,6 +121,7 @@ export default function LocationPlacementLayer({
                 key={crop.id}
                 crop={crop}
                 bedId={bed.id}
+                today={today}
                 isSingleSelected={crop.id === selectedCropId}
                 isGroupMember={selectedCropIds.has(crop.id)}
                 isLocked={areCropsLocked}
@@ -132,6 +135,7 @@ export default function LocationPlacementLayer({
                 key={mark.id}
                 mark={mark}
                 bedId={bed.id}
+                today={today}
                 isSingleSelected={mark.crops.some(
                   (c) => c.id === selectedCropId
                 )}

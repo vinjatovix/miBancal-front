@@ -52,6 +52,7 @@ export default function LocationLayoutPlantingDialogs({
         isOpen={associations.inspectedCropId !== null}
         focusCropId={associations.inspectedCropId}
         focusCropName={associations.inspectedCropName}
+        plannedText={associations.inspectedPlannedText}
         links={associations.inspectedCropLinks}
         onClose={() => associations.setInspectedCropId(null)}
       />

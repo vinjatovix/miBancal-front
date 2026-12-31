@@ -15,6 +15,7 @@ export interface CropRelationsModalProps {
   readonly isOpen: boolean;
   readonly focusCropId: string | null;
   readonly focusCropName: string;
+  readonly plannedText: string | null;
   readonly links: readonly ActiveAssociationLink[];
   readonly onClose: () => void;
 }
@@ -33,6 +34,7 @@ export default function CropRelationsModal({
   isOpen,
   focusCropId,
   focusCropName,
+  plannedText,
   links,
   onClose
 }: CropRelationsModalProps) {
@@ -104,6 +106,9 @@ export default function CropRelationsModal({
       maxWidth="34rem"
     >
       <div className="crop-association-modal__content">
+        {plannedText && (
+          <p className="crop-relations-modal__planned">{plannedText}</p>
+        )}
         {groups.length === 0 ? (
           <p className="crop-relations-modal__empty">
             {t('bed.associations.crop_modal_empty')}

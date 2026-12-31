@@ -26,10 +26,7 @@ import type {
   CropPlacementItem,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  isCropRetirement,
-  type CropRemovalItem
-} from './layoutPlantingDraftRemovals';
+import { hasEndDay, type CropRemovalItem } from './layoutPlantingDraftRemovals';
 
 export interface BatchCreateCropItem {
   readonly id: string;
@@ -165,7 +162,7 @@ export async function batchRemoveCrops(
       id: crop.id,
       version: crop.version,
       reason: removal.reason,
-      ...(isCropRetirement(removal) && { endedAt: removal.endedAt })
+      ...(hasEndDay(removal) && { endedAt: removal.endedAt })
     }))
   });
 }

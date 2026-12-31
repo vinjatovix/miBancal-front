@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchRemovePlantInstances } from '../../../../src/services/plantInstances.service';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
   changeCardDay,
@@ -53,7 +54,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo } = SOWING_DAYS;
+const { threeWeeksAgo, today } = SOWING_DAYS;
 const [FIRST_SEED, SECOND_SEED] = SAVED_SEEDS;
 
 async function openWithTouchedSeeds() {
@@ -96,7 +97,14 @@ describe('LocationLayoutPage - hole actions with unapplied crop details', () => 
       [FIRST_SEED.id, threeWeeksAgo]
     ]);
     expect(batchRemovePlantInstances).toHaveBeenCalledExactlyOnceWith({
-      items: [{ id: SECOND_SEED.id, version: 2, reason: 'thinned' }]
+      items: [
+        {
+          id: SECOND_SEED.id,
+          version: 2,
+          reason: CROP_END_REASONS.thinned,
+          endedAt: today
+        }
+      ]
     });
   });
 

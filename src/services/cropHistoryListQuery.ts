@@ -1,4 +1,5 @@
 import { QueryBuilder } from '../shared/api/QueryBuilder';
+import { CROP_END_REASONS } from '../types/PlantInstance/PlantInstance';
 import type { CropStayEndReason } from '../types/PlantInstance/CropHistory';
 import { PAGINATION_QUERY_KEYS } from './listQuery';
 
@@ -18,9 +19,9 @@ export const CROP_HISTORY_QUERY_KEYS = {
 export const CROP_HISTORY_PAGE_LIMIT = 500;
 
 const DISCARDED_END_REASONS: readonly CropStayEndReason[] = [
-  'mistake',
-  'not_germinated',
-  'thinned'
+  CROP_END_REASONS.mistake,
+  CROP_END_REASONS.notGerminated,
+  CROP_END_REASONS.thinned
 ];
 
 export function buildCropHistoryQuery(

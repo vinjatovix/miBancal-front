@@ -1,3 +1,4 @@
+import { CROP_END_REASONS } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropRemoval,
   CropRemovals,
@@ -11,11 +12,11 @@ export interface CropRemovalItem {
   readonly removal: CropRemoval;
 }
 
-export const MISTAKE_REMOVAL: CropRemoval = { reason: 'mistake' };
+export const MISTAKE_REMOVAL: CropRemoval = {
+  reason: CROP_END_REASONS.mistake
+};
 
-export function isCropRetirement(
-  removal: CropRemoval
-): removal is CropRetirement {
+export function hasEndDay(removal: CropRemoval): removal is CropRetirement {
   return 'endedAt' in removal;
 }
 
