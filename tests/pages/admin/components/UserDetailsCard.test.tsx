@@ -1,8 +1,19 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor
+} from '@testing-library/react';
+import { afterEach, describe, it, expect } from 'vitest';
 
+import { t } from '../../../../src/i18n/core/t';
 import { UserDetailsCard } from '../../../../src/pages/admin/components/UserDetailsCard';
 import type { UserRole } from '../../../../src/types/auth';
+import {
+  removeShareAndClipboard,
+  stubClipboard
+} from '../../../test-utils/stubShareAndClipboard';
 
 describe('UserDetailsCard', () => {
   it('renders the username', () => {
@@ -61,24 +72,37 @@ describe('UserDetailsCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('copies the uuid value to clipboard when copy button is clicked', () => {
+  describe('copying the id', () => {
     const user = {
       id: '550e8400-e29b-41d4-a716-446655440000',
       username: 'testuser',
       email: 'test@example.com',
       roles: ['user'] as const
     };
-    const writeTextMock = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, {
-      clipboard: { writeText: writeTextMock }
+
+    afterEach(removeShareAndClipboard);
+
+    it('copies the uuid value to clipboard and says so', async () => {
+      const writeText = stubClipboard();
+      render(<UserDetailsCard user={user} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /copiar id/i }));
+
+      expect(await screen.findByText(t('admin.copied_id'))).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(user.id);
     });
 
-    render(<UserDetailsCard user={user} />);
-    fireEvent.click(screen.getByRole('button', { name: /copiar id/i }));
+    it('does not say it is copied when the browser refuses', async () => {
+      const writeText = stubClipboard();
+      writeText.mockRejectedValue(new Error('denied'));
+      render(<UserDetailsCard user={user} />);
 
-    expect(writeTextMock).toHaveBeenCalledWith(
-      '550e8400-e29b-41d4-a716-446655440000'
-    );
+      fireEvent.click(screen.getByRole('button', { name: /copiar id/i }));
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      await act(() => Promise.resolve());
+      expect(screen.queryByText(t('admin.copied_id'))).not.toBeInTheDocument();
+    });
   });
 
   it.each([

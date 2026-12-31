@@ -109,6 +109,8 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
     '<path fill="#77B255" d="M14 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v9h9a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-9v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h9V5z"/>',
   content_copy:
     '<rect x="12" y="12" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2.5"/><path d="M6 24V8a2 2 0 0 1 2-2h16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>',
+  share:
+    '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M26 8 10 18l16 10"/><circle cx="26" cy="8" r="4.5" fill="currentColor"/><circle cx="10" cy="18" r="4.5" fill="currentColor"/><circle cx="26" cy="28" r="4.5" fill="currentColor"/>',
   thumb_up:
     '<path fill="currentColor" d="M 1.5 31.5h 6V 13.5H 1.5v 18zm 33 -16.5c 0 -1.65 -1.35 -3 -3 -3h -9.465l 1.425 -6.855 0.045 -0.48c 0 -0.615 -0.255 -1.185 -0.66 -1.59L 21.255 1.5 11.385 11.385C 10.83 11.925 10.5 12.675 10.5 13.5v 15c 0 1.65 1.35 3 3 3h 13.5c 1.245 0 2.31 -0.75 2.76 -1.83l 4.53 -10.575c 0.135 -0.345 0.21 -0.705 0.21 -1.095v -3zM 31.5 18l -4.5 10.5H 13.5V 13.5l 6.51 -6.51L 18 15h 13.5v 3z"/>',
   thumb_up_filled:

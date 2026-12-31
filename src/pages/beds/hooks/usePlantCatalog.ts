@@ -7,6 +7,7 @@ import {
   type PlantListRequest
 } from '../../../services/plantListQuery';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
+import { withRecentLikesTotals } from '../../../shared/reactQuery/plantLikesTotal';
 import { QUERY_DEFAULTS } from '../../../shared/reactQuery/queryDefaults';
 import type { PlantListItem } from '../../../types/Plants/Plant';
 import type { PaginatedResponse } from '../../../types/api';
@@ -42,7 +43,8 @@ export function usePlantCatalog(
 
   return useQuery<PaginatedResponse<PlantListItem>>({
     queryKey: plantKeys.list(request, 'public'),
-    queryFn: () => getPlantList(request),
+    queryFn: async ({ client }) =>
+      withRecentLikesTotals(client, await getPlantList(request)),
     enabled: options.enabled ?? true,
     ...QUERY_DEFAULTS
   });

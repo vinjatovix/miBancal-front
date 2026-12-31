@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
 
@@ -12,10 +12,18 @@ import {
   getPlantForEdit,
   updatePlant
 } from '../../../../src/services/plants.service';
+import {
+  checkPlantLike,
+  likePlant,
+  unlikePlant
+} from '../../../../src/services/plantLikes.service';
+import { plantKeys } from '../../../../src/shared/reactQuery/plantKeys';
+import { withRecentLikesTotal } from '../../../../src/shared/reactQuery/plantLikesTotal';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../src/shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
 import { clearStoredToken } from '../../../../src/shared/auth/session';
+import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 import {
   ADMIN_TEST_TOKEN,
@@ -659,6 +667,32 @@ describe('PlantDetail', () => {
       ).toBeInTheDocument();
     });
 
+    it('cannot be shared while it is being edited', async () => {
+      const user = userEvent.setup();
+      mockedGetPlantById.mockResolvedValue(mockPlant);
+      mockedGetPlantForEdit.mockResolvedValue({
+        plant: mockPlant,
+        etag: '"1"'
+      });
+      renderWithProviders(<PlantDetail />, {
+        route: `/plants/${mockPlant.slug}`,
+        path: '/plants/:slug',
+        initialToken: ADMIN_TEST_TOKEN
+      });
+      expect(
+        await screen.findByRole('button', { name: /^Compartir / })
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Editar' }));
+
+      expect(
+        await screen.findByRole('button', { name: 'Cancelar' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /^Compartir / })
+      ).not.toBeInTheDocument();
+    });
+
     it('returns to view mode when clicking cancel button in edit form', async () => {
       const user = userEvent.setup();
       mockedGetPlantById.mockResolvedValue(mockPlant);
@@ -944,5 +978,94 @@ describe('PlantDetail: botón de favorito en el hero', () => {
       name: t('favoriteButton.remove')
     });
     expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('PlantDetail: likes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    clearStoredToken();
+  });
+
+  it('keeps the new total on a plant opened by slug while the API still answers the old one', async () => {
+    const user = userEvent.setup();
+    const plant = buildPlant({ likesCount: 5 });
+    mockedGetPlantById.mockResolvedValue(plant);
+    vi.mocked(likePlant).mockResolvedValue({
+      plantId: plant.id,
+      likedAt: '2026-12-31T10:00:00.000Z'
+    });
+
+    renderWithProviders(<PlantDetail />, {
+      route: `/plants/${plant.slug}`,
+      path: '/plants/:slug',
+      initialToken: VALID_TEST_TOKEN
+    });
+
+    const likeButton = await screen.findByRole('button', { name: /tiene 5/ });
+    await waitFor(() => expect(likeButton).toBeEnabled());
+    await user.click(likeButton);
+
+    await waitFor(() => expect(likePlant).toHaveBeenCalledWith(plant.id));
+    await waitFor(() => expect(likeButton).toBeEnabled());
+    expect(likeButton).toHaveTextContent('6');
+    expect(mockedGetPlantById).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back to no likes when the only one is taken away', async () => {
+    const user = userEvent.setup();
+    const plant = buildPlant({ likesCount: 0 });
+    mockedGetPlantById.mockResolvedValue(plant);
+    vi.mocked(checkPlantLike).mockResolvedValueOnce({ liked: true });
+    vi.mocked(unlikePlant).mockResolvedValue(undefined);
+    const { queryClient } = renderWithProviders(<PlantDetail />, {
+      route: `/plants/${plant.slug}`,
+      path: '/plants/:slug',
+      initialToken: VALID_TEST_TOKEN
+    });
+
+    await user.click(await screen.findByRole('button', { name: /tiene 1/ }));
+
+    const likeButton = await screen.findByRole('button', {
+      name: /Sé el primero en darle a like/
+    });
+    await waitFor(() => expect(likeButton).toBeEnabled());
+    expect(unlikePlant).toHaveBeenCalledWith(plant.id);
+    const readLate = withRecentLikesTotal(queryClient, {
+      ...plant,
+      likesCount: 1
+    });
+    expect(readLate.likesCount).toBe(0);
+  });
+
+  it('can like another plant while the like of the first one is on its way', async () => {
+    const user = userEvent.setup();
+    const other = buildPlant({ id: 'p-2', slug: 'zinnia', likesCount: 9 });
+    const queryClient = createTestQueryClient();
+    mockedGetPlantById.mockResolvedValue(buildPlant({ likesCount: 5 }));
+    vi.mocked(likePlant).mockReturnValue(new Promise(() => {}));
+    renderWithProviders(
+      <>
+        <Link to="/plants/zinnia">Zinnia</Link>
+        <PlantDetail />
+      </>,
+      {
+        route: `/plants/${buildPlant().slug}`,
+        path: '/plants/:slug',
+        initialToken: VALID_TEST_TOKEN,
+        queryClient
+      }
+    );
+    queryClient.setQueryData(plantKeys.detail('zinnia', 'public'), other);
+    const likeButton = await screen.findByRole('button', { name: /tiene 5/ });
+    await waitFor(() => expect(likeButton).toBeEnabled());
+    await user.click(likeButton);
+
+    await user.click(screen.getByRole('link', { name: 'Zinnia' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /tiene 9/ })).toBeEnabled()
+    );
   });
 });

@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AnomalyHero } from '../../../../../src/pages/anomalies/AnomalyDetail/components/AnomalyHero';
 import {
@@ -9,6 +9,10 @@ import {
   type AuthContextValue
 } from '../../../../../src/shared/auth/authContextDef';
 import { buildAnomaly } from '../../../../fixtures/anomalies/buildAnomaly';
+import {
+  removeShareAndClipboard,
+  stubNativeShare
+} from '../../../../test-utils/stubShareAndClipboard';
 
 const editorAuth: AuthContextValue = {
   session: null,
@@ -36,6 +40,8 @@ const editorAuth: AuthContextValue = {
 };
 
 describe('AnomalyHero', () => {
+  afterEach(removeShareAndClipboard);
+
   it('renders title, badges and scientific name without image elements when anomaly has no images', () => {
     const anomaly = buildAnomaly({
       resources: []
@@ -121,5 +127,33 @@ describe('AnomalyHero', () => {
     await user.click(editBtn);
 
     expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares the record without a session', async () => {
+    const user = userEvent.setup();
+    const share = stubNativeShare();
+    const anomaly = buildAnomaly();
+    render(<AnomalyHero anomaly={anomaly} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Compartir Pulgón verde' })
+    );
+
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: `https://www.mibancal.app/anomalies/${anomaly.slug}`
+      })
+    );
+  });
+
+  it.each([
+    ['while it is being edited', buildAnomaly(), true],
+    ['once deleted', buildAnomaly({ status: 'DELETED' }), false]
+  ])('cannot be shared %s', (_title, anomaly, isEditing) => {
+    render(<AnomalyHero anomaly={anomaly} isEditing={isEditing} />);
+
+    expect(
+      screen.queryByRole('button', { name: /Compartir/ })
+    ).not.toBeInTheDocument();
   });
 });

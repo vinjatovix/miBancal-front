@@ -5,8 +5,9 @@ import Badge from '../../../../shared/components/Badge/Badge';
 import FavoriteButton from '../../../../shared/components/FavoriteButton/FavoriteButton';
 import Icon from '../../../../shared/components/Icon/Icon';
 import ScientificName from '../../../../shared/components/ScientificName/ScientificName';
+import { ShareButton } from '../../../../shared/components/ShareButton/ShareButton';
 import { useBookmarks } from '../../../../shared/hooks/useBookmarks';
-import { familyPath } from '../../../../shared/seo/recordPaths';
+import { familyPath, plantPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Plant } from '../../../../types/Plants/Plant';
 import { readPlantFamily } from '../../utils/plantFamily';
@@ -82,11 +83,20 @@ export default function PlantHero({ plant }: Props) {
           </ScientificName>
         </p>
       )}
-      <PlantLikeButton
-        plantId={plant.id}
-        userId={auth.user?.id}
-        likesCount={plant.likesCount ?? 0}
-      />
+      <div className="plant-hero__actions">
+        <PlantLikeButton
+          key={plant.id}
+          plantId={plant.id}
+          userId={auth.user?.id}
+          likesCount={plant.likesCount ?? 0}
+        />
+        {plant.status !== 'DELETED' && (
+          <ShareButton
+            name={capitalizeFirstLetter(plant.identity.name.primary)}
+            path={plantPath(plant)}
+          />
+        )}
+      </div>
     </header>
   );
 }

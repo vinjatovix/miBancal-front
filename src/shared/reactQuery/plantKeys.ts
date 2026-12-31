@@ -4,14 +4,16 @@ export type PlantRoleScope = 'admin' | 'public';
 
 export const plantKeys = {
   all: ['plants'] as const,
+  lists: () => [...plantKeys.all, 'list'] as const,
+  details: () => [...plantKeys.all, 'detail'] as const,
   list: (request: PlantListRequest, scope?: PlantRoleScope) =>
     scope !== undefined
-      ? ([...plantKeys.all, 'list', request, scope] as const)
-      : ([...plantKeys.all, 'list', request] as const),
+      ? ([...plantKeys.lists(), request, scope] as const)
+      : ([...plantKeys.lists(), request] as const),
   detail: (id?: string, scope?: PlantRoleScope) =>
     scope !== undefined
-      ? ([...plantKeys.all, 'detail', id, scope] as const)
-      : ([...plantKeys.all, 'detail', id] as const),
+      ? ([...plantKeys.details(), id, scope] as const)
+      : ([...plantKeys.details(), id] as const),
   family: (familyId?: string, scope?: PlantRoleScope) =>
     scope !== undefined
       ? ([...plantKeys.all, 'family', familyId, scope] as const)
@@ -23,5 +25,7 @@ export const plantKeys = {
   likeState: (plantId: string, userId?: string) =>
     userId !== undefined
       ? ([...plantKeys.all, 'likeState', plantId, userId] as const)
-      : ([...plantKeys.all, 'likeState', plantId] as const)
+      : ([...plantKeys.all, 'likeState', plantId] as const),
+  likesTotal: (plantId: string) =>
+    [...plantKeys.all, 'likesTotal', plantId] as const
 };
