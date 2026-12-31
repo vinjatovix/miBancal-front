@@ -63,11 +63,13 @@ comportan igual y confunde; y más tipos de labor.
 
 Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
-**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con las
-teclas y los nombres de los modos del plano (iteración 10 del plano). Sale justo después de la 2.4.0
+**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
+cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
+(13), y la barra lateral, las teclas y los nombres de los modos (10). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
-está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 empieza con el paso 2, junto
-con la 2.5.0 de `agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
+está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 lleva los números de las
+plantas y el PDF completo (iteraciones 11 y 14 del plano), y empieza con el paso 2, junto con la 2.5.0 de
+`agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
 siguiente.
 
 **Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
@@ -1114,8 +1116,12 @@ completa:
 | 7   | Plano con número fijo de peticiones                | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
 | 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
-| 10  | Teclas, nombres de los modos y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
+| 10  | Teclas, modos, barra lateral y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
+| 12  | Plano bloqueado mientras se guarda                 | Pendiente | Con mala cobertura, lo que se coloca o se mueve durante el guardado se pierde. Para la 1.5.0.                                                           |
+| 13  | Trasplante más directo                             | Pendiente | El plano va solo al bancal de destino, se elige el patrón y el diálogo se simplifica. Para la 1.5.0.                                                    |
+| 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
+| 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
 
 ## Objetivo final
 
@@ -1558,7 +1564,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - El diseño táctil no cambia y CI está en verde.
 - **Dependencias**: spec 087.
 
-## Iteración 10: Teclas, nombres de los modos y etiquetas del plano
+## Iteración 10: Teclas, nombres de los modos, barra lateral y etiquetas del plano
 
 - **Estado (2026-12-30)**: pendiente. Surge al probar la spec 088. El propietario la quiere en la
   1.5.0, después de los tipos de labor.
@@ -1576,6 +1582,19 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Nombres de los modos**: Ver, Bancales (hoy «Colocar») y Cultivos (hoy «Sembrar»). El botón
   «Bancales» del imán necesita otro nombre; se propone «Alinear». Hay que decidir si «Guardar disposición» y «Guardar
   cambios» se unifican.
+- **Herramienta inicial**: el modo de los cultivos empieza siempre en «Seleccionar», también al volver a
+  él. Hoy empieza en «Brocha», que sin una planta elegida no hace nada. Al elegir una planta del catálogo
+  se pasa sola a la brocha.
+- **Tecla según el sistema**: en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
+  «Ctrl + S». Las dos teclas ya funcionan en todos.
+- **Barra lateral de los cultivos** (pedida el 2026-12-31, en su propia PR y con un boceto antes de
+  programar): hoy enseña a la vez la tarjeta para colocar plantas nuevas, los cultivos sin sitio, el
+  catálogo y los datos de los cultivos elegidos. Es fácil cambiar el origen en la tarjeta equivocada.
+  Pasa a enseñar solo lo que toca en cada momento:
+  - Sin planta elegida ni cultivos seleccionados: dos pestañas, «Catálogo» y «Sin sitio (3)».
+  - Con una planta elegida: solo «Colocar ajo» (hoy «Sembrando: ajo»), con el día, el origen y un botón
+    «Cambiar planta».
+  - Con cultivos seleccionados: solo «Datos del cultivo».
 - **Etiquetas de las plantas**: al pasar el ratón sale el texto pensado para el lector de pantalla,
   como «tomate, Cosechado (cultivo terminado), en 160, 11 centímetros».
 - **Etiqueta de la selección**: «N plantas seleccionadas» se mide en centímetros del plano. Crece
@@ -1584,6 +1603,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - Cada tecla nueva se define una sola vez, junto a las demás, y sale en su botón y en la ayuda.
     Ninguna choca con otra del mismo modo ni con una del navegador que se use a menudo.
   - Los modos tienen los nombres nuevos en los botones, la ayuda y los avisos.
+  - La tarjeta de colocar y la de corregir nunca se ven a la vez, y al terminar se vuelve a la pestaña
+    en la que se estaba.
   - Al pasar el ratón sale un texto corto. Si el cultivo está terminado, avisa de que sigue
     ocupando sitio: «Tomate · Cosechado, sigue ocupando sitio». El lector de pantalla conserva la
     descripción completa, con la posición.
@@ -1618,6 +1639,73 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   ```
   En el plano todas las plantas son círculos iguales y hay que señalarlas una a una para saber qué son; en el móvil, ni eso. Resultado esperado: cada círculo lleva el número de su especie y una leyenda lo explica, con los mismos números en la aplicación y en el PDF. Al elegir una planta en la leyenda se resaltan sus círculos.
   ```
+
+## Iteración 12: Plano bloqueado mientras se guarda
+
+- **Estado (2026-12-31)**: pendiente, para la 1.5.0. Es la primera después de los tipos de labor.
+- **Valor entregado**: con mala cobertura no se pierde nada de lo que se hace en el plano.
+- **Hoy**: si se coloca una planta o se mueve otra mientras el plano se guarda, sale «Cambios guardados»
+  y esos cambios desaparecen, porque al terminar se vacía todo lo pendiente.
+- **Definition of Done**:
+  - Mientras se guarda no se puede colocar, mover, borrar ni cambiar nada, y se ve que está guardando.
+  - Se puede seguir mirando el plano: acercar, alejar y desplazarse.
+  - Si el guardado falla, el plano se desbloquea con todos los cambios pendientes.
+  - CI en verde.
+- **Descartado**: dejar trabajar mientras se guarda y conservar lo nuevo. Es más cómodo, pero mucho más
+  código en la parte más delicada del plano.
+
+## Iteración 13: Trasplante más directo
+
+- **Estado (2026-12-31)**: pendiente, para la 1.5.0. La pidió el propietario al trasplantar lechugas.
+- **Valor entregado**: trasplantar es elegir bancal, pulsar un botón y colocar, sin buscar el bancal en el
+  plano.
+- **Hoy**: tras elegir el destino hay que buscarlo en el plano. Siempre se coloca en una hilera. «Cómo
+  trasplantar» queda al final del diálogo y no se ve.
+- **Definition of Done**:
+  - Al pulsar «Colocar en el plano», la vista va al bancal de destino y lo encaja en la pantalla.
+  - Al colocar se elige entre individual, hilera, doble hilera y tresbolillo, con las mismas teclas y el
+    mismo reparto que los cultivos sin sitio (`unplacedStrokeDistribution.ts`). En un semillero no se
+    ofrecen.
+  - El diálogo no pregunta «Cómo trasplantar». Tiene dos botones, siempre a la vista: «Colocar en el
+    plano» (principal) y «Dejar sin colocar». Hacia otra ubicación solo sale el segundo.
+  - El día ocupa una línea y el buscador va junto al título de la lista. En el móvil solo se desplaza la
+    lista.
+  - CI en verde.
+
+## Iteración 14: PDF completo y medidas del huerto
+
+- **Estado (2026-12-31)**: pendiente, para la 1.6.0, con la iteración 11, que comparte los números de las
+  plantas. La pidió el propietario con el PDF de su huerto.
+- **Valor entregado**: el PDF sirve para medir y trabajar en el terreno, y se sabe cuánta superficie ocupa
+  el huerto.
+- **Hoy**: el plano general no dibuja los invernaderos ni las cotas. La hoja de un bancal solo lleva
+  medidas y fecha. Los cultivos cosechados o muertos salen y se cuentan como los vivos. Los nombres de los
+  bancales pequeños se pisan.
+- **Definition of Done**:
+  - El plano general lleva los invernaderos, las cotas de cada bancal, las cotas de todo lo colocado y una
+    barra de escala. Los nombres y medidas que no caben van en una lista.
+  - La hoja de un bancal dice además la profundidad, el tipo, el entorno y la orientación.
+  - Los cultivos terminados se distinguen de los vivos y no se suman con ellos.
+  - Se puede incluir la agenda de la ubicación: hoy y mañana, o los próximos 7 días, por bancal y con una
+    casilla para tachar.
+  - Se ven dos superficies, en el PDF y en la app: la cultivada (suma de los bancales) y la ocupada (el
+    rectángulo que abarca todo lo colocado).
+  - «Medidas del huerto» es un interruptor más en las capas del plano.
+  - CI en verde.
+- **Fuera de alcance**: las medidas del terreno. La app solo conoce lo colocado en la cuadrícula, y al
+  propietario le basta.
+
+## Iteración 15 (propuesta): Configuraciones de exportación guardadas
+
+- **Estado (2026-12-31)**: propuesta, sin fecha. La pidió el propietario para más adelante.
+- **Valor entregado**: exportar lo de siempre con dos clics.
+- **Definition of Done**:
+  - Lo marcado al exportar se guarda con un nombre, por ejemplo «Completo» o «Solo agenda».
+  - Al exportar se elige una de la lista. Se pueden renombrar y borrar.
+  - Son de la persona y salen en todos sus dispositivos.
+- **Por decidir**: si se guarda también qué bancales van, porque cambian y son distintos en cada
+  ubicación.
+- **Dependencias**: la 14, y una petición a `agro-back` para guardar las configuraciones.
 
 ---
 
@@ -2241,7 +2329,7 @@ recalcular el riesgo en el cliente.
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
 | 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
 | 8   | Las mismas opciones al anotar y al planificar | Hecha, sin publicar | Spec 099, en `develop`. Una labor puede llevar un cultivo entero.                   |
-| 9   | Más tipos de labor y de recordatorio          | En curso            | Spec 102, con plan y tareas. No se publica antes que `agro-back` 2.4.0.             |
+| 9   | Más tipos de labor y de recordatorio          | En curso            | Hechas las partes 1 y 2 de 3. No se publica antes que `agro-back` 2.4.0.            |
 | 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
 ## Objetivo final
@@ -2518,7 +2606,12 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 9: Más tipos de labor y de recordatorio
 
-- **Estado (2026-12-30)**: en curso, spec 102 con plan y tareas. La 72f de `agro-back` está en `develop`.
+- **Estado (2026-12-31)**: en curso, en tres partes. La 72f de `agro-back` está en `develop`.
+  - Parte 1, hecha: los tipos de labor nuevos en el Cuaderno y en la Agenda.
+  - Parte 2, hecha: la pregunta «¿De dónde viene?» al colocar un cultivo y en sus datos, y el aviso al borrar
+    un trasplante o un repicado de varias plantas.
+  - Parte 3, pendiente: retirar con «Sobraba (aclareo)», el origen en las copias y los cultivos previstos en
+    el plano.
 - **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
 - **Definition of Done**:
   - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice
@@ -2663,8 +2756,9 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 - **Estado (2026-12-30)**: propuesta del propietario, sin fecha. Es una función de los dos repositorios.
 - **Valor entregado**: la app distingue lo que se piensa sembrar de lo que ya está en la tierra.
-- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. Desde la spec 102 el
-  plano lo pinta atenuado con «Prevista para el …», pero al llegar el día la app lo da por hecho.
+- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. La parte 3
+  de la iteración 9 del Cuaderno, pendiente, lo pintará atenuado con «Prevista para el …», pero al llegar el
+  día la app lo dará por hecho.
 - **Definition of Done**:
   - Un cultivo se guarda como planificado y no cuenta como plantado hasta que alguien lo confirma.
   - Hay una lista de cultivos previstos, con el día y el bancal.

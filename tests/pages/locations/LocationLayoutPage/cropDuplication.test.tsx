@@ -15,8 +15,6 @@ import {
   seedLotId
 } from '../../../fixtures/seedLots/buildSeedLot';
 import {
-  answerQuestion,
-  ANSWERS,
   applyDetails,
   openGardenWithCrops,
   saveChanges,
@@ -135,7 +133,6 @@ describe('LocationLayoutPage - duplicated crops', () => {
     await changeCardField(FIELD_LABELS.variety, 'Rosa');
 
     await page.user.click(namedButton(DUPLICATE));
-    await answerQuestion(page, ANSWERS.apply);
     await waitFor(() => expect(savePlantingButton()).toHaveTextContent('(2)'));
 
     expect(await savedCopies(page)).toEqual([

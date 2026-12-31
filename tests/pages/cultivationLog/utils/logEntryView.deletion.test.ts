@@ -9,6 +9,7 @@ import {
   buildSowingEntry,
   buildThinningEntry,
   buildTransplantEntry,
+  buildTransplantSetEntry,
   buildWateringEntry
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 
@@ -149,12 +150,32 @@ describe('toLogEntryView (deletion permission rules)', () => {
   );
 
   it.each([
-    ['allows', 'with', 'bed-2', true],
-    ['forbids', 'without', undefined, false]
+    ['allows', 'a pricking out with', buildPrickingOutEntry, 'bed-2', true],
+    [
+      'forbids',
+      'a pricking out without',
+      buildPrickingOutEntry,
+      undefined,
+      false
+    ],
+    [
+      'allows',
+      'a transplant of several plants with',
+      buildTransplantSetEntry,
+      'bed-2',
+      true
+    ],
+    [
+      'forbids',
+      'a transplant of several plants without',
+      buildTransplantSetEntry,
+      undefined,
+      false
+    ]
   ])(
-    '%s its author to delete a shared pricking out %s a visible destination',
-    (_verb, _presence, toBedId, expected) => {
-      const entry = buildPrickingOutEntry({
+    '%s its author to delete %s a visible destination in a shared garden',
+    (_verb, _work, build, toBedId, expected) => {
+      const entry = build({
         permission: 'editor',
         recordedBy: CURRENT_USER,
         details: { fromBedId: 'bed-1', toBedId }

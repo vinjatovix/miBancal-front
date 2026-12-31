@@ -3,20 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
-  answerQuestion,
-  ANSWERS,
   applyDetails,
   clickCrops,
   detailsCard,
+  discardChanges,
+  type GardenPage,
   openGardenWithCrops,
-  queryQuestion,
   saveChanges,
   saveSuccessfully,
   selectCrops,
   sentUpdates,
   stubTouchScreen,
-  TOMATO_NAME,
-  type GardenPage
+  TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
   cardField,
@@ -70,7 +68,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 
 const CROPS = [TOMATO_WITH_TEXTS, PEPPER_WITH_TEXTS];
 const BOTH_IDS = [GARDEN_IDS.tomato, GARDEN_IDS.pepper];
-const PENDING_HINT = 'Se borrará en todos al aplicar';
+const PENDING_HINT = 'Se borrará en todos al guardar';
 const MIXED_HINT = 'Varios valores';
 
 async function eraseInAll({ user }: GardenPage, label: string): Promise<void> {
@@ -144,23 +142,21 @@ describe('LocationLayoutPage - text erased in every selected crop', () => {
     expectSentToBoth({ variety: 'Rosa', notes: null });
   });
 
-  it('asks before saving and erases when the answer is to apply', async () => {
+  it('erases when saving with one click', async () => {
     const page = await openWithBothCrops();
     await eraseInAll(page, FIELD_LABELS.notes);
 
     await saveChanges(page);
-    expect(sentUpdates()).toEqual([]);
-    await answerQuestion(page, ANSWERS.apply);
 
     await waitFor(() => expectSentToBoth({ notes: null }));
   });
 
-  it('asks before changing the selection and keeps the texts when discarded', async () => {
+  it('keeps the texts when the changes are discarded', async () => {
     const page = await openWithBothCrops();
     await eraseInAll(page, FIELD_LABELS.notes);
 
+    await discardChanges(page);
     clickCrops(TOMATO_NAME);
-    await answerQuestion(page, ANSWERS.discard);
 
     await waitFor(() =>
       expect(cardField(FIELD_LABELS.notes)).toHaveValue(TOMATO_WITH_TEXTS.notes)
@@ -177,11 +173,7 @@ describe('LocationLayoutPage - text erased in every selected crop', () => {
     expect(cardField(FIELD_LABELS.notes)).toHaveAccessibleDescription(
       MIXED_HINT
     );
-    expect(
-      within(detailsCard()).getByRole('button', { name: 'Aplicar' })
-    ).toBeDisabled();
-    clickCrops(TOMATO_NAME);
-    expect(queryQuestion()).not.toBeInTheDocument();
+    expect(savePlantingButton()).toBeDisabled();
   });
 
   it('erases from the panel of a touch screen', async () => {

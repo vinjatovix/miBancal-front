@@ -286,6 +286,7 @@ export const cultivationLogMessages = {
         'Sus plantas siguen en el bancal, pero dejan de constar como sembradas aquí.',
       warningLineOnly:
         'Solo se borra la línea del cuaderno y no la podrás volver a anotar.',
+      forEveryCrop: 'Se borrará para las {count} plantas.',
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
       summaryOnHandedBed: 'Vas a borrar: {type} de «{item}» del {date}.',

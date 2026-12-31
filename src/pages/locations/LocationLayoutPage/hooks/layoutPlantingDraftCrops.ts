@@ -1,4 +1,4 @@
-import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
+import { initialStatusFor } from '../../../../shared/utils/cropOrigin';
 import type { BedType } from '../../../../types/Bed/Bed';
 import type {
   LayoutCreateInput,
@@ -17,13 +17,14 @@ export function buildNewCrops(
     scientificName: input.scientificName,
     position: input.position,
     vitalRadius: input.vitalRadius,
-    growthStatus: plantingRulesFor(bedsById?.get(input.bedId)?.bedType)
-      .initialGrowthStatus,
+    growthStatus: initialStatusFor(bedsById?.get(input.bedId)?.bedType, input),
     version: 0,
     isNew: true,
     sownAt: input.sownAt,
     ...(input.holeId && { holeId: input.holeId }),
     ...(input.seedLotId && { seedLotId: input.seedLotId }),
-    ...(input.variety && { variety: input.variety })
+    ...(input.variety && { variety: input.variety }),
+    ...(input.sownHere && { sownHere: input.sownHere }),
+    ...(input.boughtSeedling && { boughtSeedling: input.boughtSeedling })
   }));
 }

@@ -39,7 +39,8 @@
   resize: vertical;
 }
 
-.app-field__input:disabled {
+.app-field__input:disabled,
+.app-field__input[readonly] {
   color: var(--color-on-disabled);
   background-color: var(--color-disabled-bg);
   cursor: not-allowed;

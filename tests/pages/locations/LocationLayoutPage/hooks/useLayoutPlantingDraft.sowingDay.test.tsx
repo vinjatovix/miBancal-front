@@ -28,6 +28,7 @@ const YESTERDAY = '2026-12-24';
 function renderDraft(cropsByBed = EMPTY_BEDS) {
   return renderHook(() => {
     const draft = useLayoutPlantingDraft({
+      today: '2026-12-25',
       cropsByBed,
       invalidateBeds: vi.fn().mockResolvedValue(undefined)
     });

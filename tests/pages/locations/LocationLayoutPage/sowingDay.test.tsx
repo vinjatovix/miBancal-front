@@ -2,6 +2,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
+import {
+  ORIGIN_NAMES,
+  originOption,
+  originQuestion
+} from '../../../test-utils/cropOriginField';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   goToMode,
@@ -230,13 +235,19 @@ describe('LocationLayoutPage - sowing day', () => {
     expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
   });
 
-  it('offers no bought seedling mark while sowing', async () => {
+  it('asks where the plant comes from, with the other origin chosen and no planting day', async () => {
     const user = await openEmptyGarden();
     await user.click(namedButton('Sembrar Albahaca'));
 
     const block = screen.getByRole('group', { name: 'Sembrando: Albahaca' });
     expect(within(block).getByLabelText(DAY_LABEL)).toBeInTheDocument();
-    expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.queryByText(/plantón/i)).not.toBeInTheDocument();
+    expect(block).toContainElement(originQuestion());
+    expect(within(block).getAllByRole('radio')).toEqual(
+      Object.values(ORIGIN_NAMES).map(originOption)
+    );
+    expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
+    expect(
+      within(block).queryByLabelText('Día en que se plantó')
+    ).not.toBeInTheDocument();
   });
 });

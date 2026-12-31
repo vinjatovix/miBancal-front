@@ -28,11 +28,20 @@ import {
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
+  expectSeveralOrigins,
+  ORIGIN_TEXTS,
+  queryOriginQuestion
+} from '../../../test-utils/cropOriginField';
+import {
   changePlantedDay,
   markBox,
   markPlantedOn,
   plantedField
 } from '../../../test-utils/cropSeedlingPage';
+import {
+  changeOnServer,
+  reconnect
+} from '../../../test-utils/changedElsewherePage';
 import { cardField, FIELD_LABELS } from '../../../test-utils/cropTextsPage';
 import {
   namedButton,
@@ -133,16 +142,17 @@ describe('LocationLayoutPage - limits of bought seedlings', () => {
     );
   });
 
-  it('keeps the day and its error in sight when an undo leaves both kinds of crops', async () => {
-    const page = await openGardenWithCrops([SEEDLING, SAVED_PEPPER]);
-    await selectCrops(page, 'Pimiento');
-    await markPlantedOn(page, yesterday);
-    await applyDetails(page);
-    clickCrops('Pimiento', TOMATO_NAME);
+  it('keeps the day and its error in sight when a change elsewhere leaves both kinds of crops', async () => {
+    const page = await openGardenWithCrops([
+      SEEDLING,
+      { ...SAVED_PEPPER, boughtSeedling: { plantedAt: yesterday } }
+    ]);
+    await selectCrops(page, 'Pimiento', TOMATO_NAME);
     await waitFor(() => expect(plantedField()).toHaveValue(yesterday));
     changePlantedDay('');
-    await page.user.click(namedButton(/^Deshacer/));
-    expect(markBox()).toBePartiallyChecked();
+    changeOnServer(page, { boughtSeedling: undefined });
+    reconnect();
+    await waitFor(expectSeveralOrigins);
 
     await applyDetails(page);
 
@@ -163,7 +173,7 @@ describe('LocationLayoutPage - limits of bought seedlings', () => {
       fireEvent.click(tomato, { shiftKey: index > 0 });
     });
     await waitFor(() => expect(cardDay()).toBeEnabled());
-    expect(markBox()).toBePartiallyChecked();
+    expectSeveralOrigins();
 
     expect(cardField(FIELD_LABELS.lot)).toHaveAccessibleDescription(
       'Un plantón de vivero no lleva lote de semillas'
@@ -181,9 +191,7 @@ describe('LocationLayoutPage - limits of bought seedlings', () => {
     await waitFor(() => expect(cardDay()).toBeEnabled());
 
     expect(markBox()).toBeDisabled();
-    expect(markBox()).toHaveAccessibleDescription(
-      'Una semilla de un golpe no puede ser un plantón de vivero'
-    );
+    expect(markBox()).toHaveAccessibleDescription(ORIGIN_TEXTS.blockedHole);
   });
 
   it('shows no mark after a failed load and the saved one after retrying', async () => {
@@ -194,7 +202,7 @@ describe('LocationLayoutPage - limits of bought seedlings', () => {
     await chooseSelectTool(page);
     clickCrops(TOMATO_NAME);
     await screen.findByText('No se han podido cargar los datos del cultivo.');
-    expect(within(detailsCard()).queryByRole('checkbox')).toBeNull();
+    expect(queryOriginQuestion()).not.toBeInTheDocument();
 
     await page.user.click(
       within(detailsCard()).getByRole('button', { name: 'Reintentar' })

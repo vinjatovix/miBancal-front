@@ -41,10 +41,11 @@ describe('findRejectedCropData', () => {
   });
 
   it.each([
-    ['boughtSeedling', 'seedling'],
-    ['boughtSeedling.sownAtEstimated', 'seedling'],
+    ['sownHere', 'origin'],
+    ['boughtSeedling', 'origin'],
+    ['boughtSeedling.sownAtEstimated', 'origin'],
     ['boughtSeedling.plantedAt', 'plantedAt'],
-    ['holeId', 'seedling']
+    ['holeId', 'origin']
   ])('takes the key %s as the data %s', (key, field) => {
     expect(
       findRejectedCropData(
@@ -56,7 +57,7 @@ describe('findRejectedCropData', () => {
     ).toEqual({ cropName: 'Tomate', field });
   });
 
-  it('does not blame the seedling mark for the hole of a new seed', () => {
+  it('does not blame the origin for the hole of a new seed', () => {
     const rejectedHole = { 'items.0.holeId': 'only in a seedbed' };
 
     expect(
@@ -69,7 +70,7 @@ describe('findRejectedCropData', () => {
         nameOf,
         isNewCrop
       )
-    ).toEqual({ cropName: 'Albahaca', field: 'seedling' });
+    ).toEqual({ cropName: 'Albahaca', field: 'origin' });
   });
 
   it('names the other data rejected in a new seed besides its hole', () => {
@@ -123,12 +124,12 @@ describe('classifyLayoutSaveError with a rejected hole', () => {
       { kind: LAYOUT_SAVE_RESULTS.error }
     ],
     [
-      'a saved crop as a seedling',
+      'a saved crop as its origin',
       false,
       {
         kind: LAYOUT_SAVE_RESULTS.cropDataRejected,
         cropName: 'Tomate',
-        field: 'seedling'
+        field: 'origin'
       }
     ]
   ])('explains the hole of %s', (_, isNew, expected) => {

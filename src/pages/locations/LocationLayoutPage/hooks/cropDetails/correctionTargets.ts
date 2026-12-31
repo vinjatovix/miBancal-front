@@ -13,7 +13,7 @@ import {
   type CropsAtFirstTouch
 } from './changedElsewhere';
 import type { DetailedCrop } from './cropDetailsOf';
-import { editedSeedling } from './seedlingEdit';
+import { originChanges } from './originEdit';
 import type { TouchedFields } from './touchedFields';
 
 export interface CorrectionTarget {
@@ -36,16 +36,29 @@ function lotChange(
   return isMarkedInDraft ? {} : { seedLotId: touchedLot || null };
 }
 
+function dayWhenOriginWasChosen(
+  { crop, saved }: DetailedCrop,
+  { sownHere: crops = [] }: CropsAtFirstTouch
+): string | undefined {
+  const before = saved && crops.find((other) => other.crop.id === crop.id);
+  return before?.details.sownAt;
+}
+
 function changesFor(
   crop: DetailedCrop,
-  { sownAt, boughtSeedling: edit, seedLotId, variety, notes }: TouchedFields
+  { sownAt, origin: edit, seedLotId, variety, notes }: TouchedFields,
+  cropsAtFirstTouch: CropsAtFirstTouch,
+  today: string
 ): CorrectedValues {
-  const boughtSeedling =
-    edit && editedSeedling(crop.details.boughtSeedling, edit);
+  const origin = originChanges(crop, {
+    edit,
+    sowingDay: sownAt ?? dayWhenOriginWasChosen(crop, cropsAtFirstTouch),
+    today
+  });
   return {
     ...(sownAt !== undefined && { sownAt }),
-    ...(edit && { boughtSeedling }),
-    ...lotChange(crop, boughtSeedling, seedLotId),
+    ...origin,
+    ...lotChange(crop, origin.boughtSeedling, seedLotId),
     ...(variety !== undefined && { variety: variety.trim() || null }),
     ...(notes !== undefined && { notes: notes.trim() ? notes : null })
   };
@@ -54,18 +67,19 @@ function changesFor(
 export function correctionTargets(
   crops: readonly DetailedCrop[],
   touched: TouchedFields,
-  cropsAtFirstTouch: CropsAtFirstTouch
+  cropsAtFirstTouch: CropsAtFirstTouch,
+  today: string
 ): readonly CorrectionTarget[] {
   return crops.map((crop) => {
-    const changes = changesFor(crop, touched);
-    const refused = fieldsRefusedOnReceived(crop.details, changes);
+    const changes = changesFor(crop, touched, cropsAtFirstTouch, today);
+    const refused = fieldsRefusedOnReceived(crop.details, changes, today);
     const allowed = onlyFields(
       changes,
       fieldsOf(changes).filter((field) => !refused.includes(field))
     );
     const lostFields = [
       ...refused,
-      ...fieldsChangedElsewhere(crop, allowed, cropsAtFirstTouch)
+      ...fieldsChangedElsewhere(crop, allowed, cropsAtFirstTouch, today)
     ];
     const applicable = fieldsOf(changes).filter(
       (field) => changes[field] !== undefined && !lostFields.includes(field)
@@ -78,13 +92,15 @@ export function cropToCorrect({
   crop: { crop, details },
   changes
 }: CorrectionTarget): CropToCorrect {
-  const { sownAt, boughtSeedling, seedLotId, variety, notes } = details;
+  const { sownAt, sownHere, boughtSeedling, seedLotId, variety, notes } =
+    details;
   return {
     cropId: crop.id,
     cropName: crop.commonName,
-    values: { sownAt, boughtSeedling, seedLotId, variety, notes },
+    values: { sownAt, sownHere, boughtSeedling, seedLotId, variety, notes },
     changes,
     dates: correctionDatesOf(details),
-    version: details.version
+    version: details.version,
+    ...(crop.isNew && { previousStatus: crop.growthStatus })
   };
 }

@@ -8,6 +8,7 @@ import {
 import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { BedOption } from '../../../shared/utils/gardenLookup';
 import {
+  isBedMoveLogType,
   isLogType,
   LOG_SCOPES,
   LOG_TYPES,
@@ -149,8 +150,18 @@ const DELETE_WARNING_KEYS: Partial<Record<Known<LogType>, I18nKey>> = {
   [LOG_TYPES.prickingOut]: 'cultivationLog.deletion.warningLineOnly'
 };
 
-export function logDeleteWarning(type: Known<LogType>): string {
-  return t(DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning');
+export function logDeleteWarning({
+  type,
+  cropsCount = 1
+}: Pick<LogEntryView, 'type' | 'cropsCount'>): string {
+  const warning = t(
+    DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning'
+  );
+  if (!isBedMoveLogType(type) || cropsCount <= 1) return warning;
+  const forEveryCrop = t('cultivationLog.deletion.forEveryCrop', {
+    count: String(cropsCount)
+  });
+  return `${forEveryCrop} ${warning}`;
 }
 
 export function logEntrySentence(

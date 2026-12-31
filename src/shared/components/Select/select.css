@@ -46,7 +46,7 @@
   font: var(--type-body-lg);
 }
 
-.app-select:disabled,
+.app-select:is(:disabled, [aria-disabled='true']),
 .app-select--disabled {
   cursor: not-allowed;
   opacity: 0.6;

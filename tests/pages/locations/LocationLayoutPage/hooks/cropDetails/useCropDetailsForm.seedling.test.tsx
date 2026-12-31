@@ -2,6 +2,7 @@ import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toastStore } from '../../../../../../src/shared/toast/toastStore';
+import { CROP_ORIGINS } from '../../../../../../src/shared/utils/cropOrigin';
 import {
   apply,
   correctCrops,
@@ -17,6 +18,9 @@ import {
   savedCrop,
   type Form
 } from '../../../../../test-utils/seedlingForm';
+import { ORIGIN_NOTICES } from '../../../../../test-utils/cropOriginField';
+
+const SEVERAL_ORIGINS = { value: null, hint: 'Varios valores' };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -27,20 +31,20 @@ describe('useCropDetailsForm marking a bought seedling', () => {
   it('starts with an empty day and asks for it', () => {
     const { form } = renderForm(savedCrop('a'));
     mark(form, true);
-    expect(form.current.seedling.plantedDay).toMatchObject({
+    expect(form.current.origin.plantedDay).toMatchObject({
       value: '',
       isMixed: false
     });
 
     expect(apply(form)).toBe('rejected');
 
-    expect(form.current.seedling.plantedDay.error).toEqual({
+    expect(form.current.origin.plantedDay.error).toEqual({
       message: 'Elige el día en que se plantó',
       takesFocus: true
     });
     expect(correctCrops).not.toHaveBeenCalled();
     plant(form, DAY);
-    expect(form.current.seedling.plantedDay.error).toBeUndefined();
+    expect(form.current.origin.plantedDay.error).toBeUndefined();
     expect(apply(form)).toEqual({ a: PLANTED });
   });
 
@@ -49,10 +53,12 @@ describe('useCropDetailsForm marking a bought seedling', () => {
       savedCrop('a', { seedLotId: 'lot-1' }),
       savedCrop('b')
     );
-    expect(form.current.seedling.removesLot).toBe(false);
+    expect(form.current.origin.notices).toEqual({});
     mark(form, true);
     plant(form, DAY);
-    expect(form.current.seedling.removesLot).toBe(true);
+    expect(form.current.origin.notices).toEqual({
+      boughtSeedling: [ORIGIN_NOTICES.removesLot]
+    });
 
     expect(apply(form)).toEqual({
       a: { ...PLANTED, seedLotId: null },
@@ -65,7 +71,7 @@ describe('useCropDetailsForm marking a bought seedling', () => {
     const { form } = renderForm(savedCrop('a'));
     mark(form, true);
 
-    expect(form.current.seedling.removesLot).toBe(false);
+    expect(form.current.origin.notices).toEqual({});
   });
 
   it('ignores the lot that was chosen before the mark', () => {
@@ -87,8 +93,8 @@ describe('useCropDetailsForm marking a bought seedling', () => {
 
     expect(form.current.hasUnapplied).toBe(false);
     mark(form, true);
-    expect(form.current.seedling.plantedDay.value).toBe('');
-    expect(form.current.seedling.estimated.isChecked).toBe(false);
+    expect(form.current.origin.plantedDay.value).toBe('');
+    expect(form.current.origin.estimated.isChecked).toBe(false);
   });
 
   it('removes the mark and keeps the sowing day', () => {
@@ -161,8 +167,8 @@ describe('useCropDetailsForm with several seedlings', () => {
       savedCrop('a', PLANTED),
       savedCrop('b', ESTIMATED)
     );
-    expect(form.current.seedling).toMatchObject({
-      mark: { isChecked: true, isMixed: false },
+    expect(form.current.origin).toMatchObject({
+      value: CROP_ORIGINS.boughtSeedling,
       plantedDay: { value: '', isMixed: true },
       estimated: { isChecked: false, isMixed: true }
     });
@@ -188,10 +194,7 @@ describe('useCropDetailsForm with several seedlings', () => {
 
   it('asks for the day of the crops that were not seedlings', () => {
     const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
-    expect(form.current.seedling.mark).toMatchObject({
-      isChecked: false,
-      isMixed: true
-    });
+    expect(form.current.origin).toMatchObject(SEVERAL_ORIGINS);
     mark(form, true);
 
     expect(apply(form)).toBe('rejected');
@@ -214,17 +217,17 @@ describe('useCropDetailsForm with several seedlings', () => {
       );
       change(form);
       reload(savedCrop('a', PLANTED), savedCrop('b'));
-      expect(form.current.seedling.mark.isMixed).toBe(true);
+      expect(form.current.origin).toMatchObject(SEVERAL_ORIGINS);
 
-      expect(form.current.seedling.showsData).toBe(true);
+      expect(form.current.origin.showsSeedling).toBe(true);
     }
   );
 
   it('hides the data of the seedling until every crop is marked', () => {
     const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
-    expect(form.current.seedling.showsData).toBe(false);
+    expect(form.current.origin.showsSeedling).toBe(false);
     mark(form, true);
-    expect(form.current.seedling.showsData).toBe(true);
+    expect(form.current.origin.showsSeedling).toBe(true);
   });
 
   it('hides the changed day when no crop is a seedling any more', () => {
@@ -232,22 +235,20 @@ describe('useCropDetailsForm with several seedlings', () => {
     plant(form, LATER);
     reload(savedCrop('a'));
 
-    expect(form.current.seedling.showsData).toBe(false);
+    expect(form.current.origin.showsSeedling).toBe(false);
   });
 
-  it('goes from several values to all, to none and back', () => {
+  it('goes from several values to one, to another and back when it is discarded', () => {
     const { form } = renderForm(savedCrop('a', PLANTED), savedCrop('b'));
 
     mark(form, true);
-    expect(form.current.seedling.mark.isChecked).toBe(true);
+    expect(form.current.origin.value).toBe(CROP_ORIGINS.boughtSeedling);
     mark(form, false);
-    expect(form.current.seedling.mark).toMatchObject({
-      isChecked: false,
-      isMixed: false
-    });
-    mark(form, true);
+    expect(form.current.origin.value).toBe(CROP_ORIGINS.other);
+    expect(form.current.hasUnapplied).toBe(true);
+    act(() => form.current.discard());
 
-    expect(form.current.seedling.mark.isMixed).toBe(true);
+    expect(form.current.origin).toMatchObject(SEVERAL_ORIGINS);
     expect(form.current.hasUnapplied).toBe(false);
   });
 

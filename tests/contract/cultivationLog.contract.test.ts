@@ -21,6 +21,7 @@ import {
   buildSowingEntry,
   buildThinningEntry,
   buildTransplantEntry,
+  buildTransplantSetEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
   logEntryId
@@ -131,7 +132,8 @@ describe('CultivationLogEntry schema', () => {
   it.each([
     ['sowing', buildSowingEntry],
     ['thinning', buildThinningEntry],
-    ['pricking out', buildPrickingOutEntry]
+    ['pricking out', buildPrickingOutEntry],
+    ['transplant', buildTransplantSetEntry]
   ])(
     'accepts a %s with and without the species of its plants',
     (_type, build) => {
@@ -152,6 +154,18 @@ describe('CultivationLogEntry schema', () => {
 
     expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
   });
+
+  it.each([
+    ['origin', { fromBedId: LOG_BED_ID }],
+    ['destination', { toBedId: LOG_BED_ID }]
+  ])(
+    'accepts a transplant of several plants that only shows its %s',
+    (_side, details) => {
+      const entry = buildTransplantSetEntry({ details });
+
+      expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+    }
+  );
 
   it.each([
     ['with a cursor for the next page', 'cursor-2'],

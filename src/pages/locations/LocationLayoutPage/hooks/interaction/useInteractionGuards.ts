@@ -31,20 +31,21 @@ function cropIdsOf(
 export function useInteractionGuards(
   layout: LocationLayoutResponse,
   editor: LayoutEditor,
-  { cropsByBed, unplacedByBed, isLoading }: LocationBedCropsResult,
+  { isLoading }: Pick<LocationBedCropsResult, 'isLoading'>,
   placement: ReturnType<typeof useLayoutPlantPlacement>,
   onBedLost: (bedId: string) => void
 ): InteractionGuards {
-  const { interaction, effectiveUnplacedByBed } = placement;
+  const { interaction, effectiveCropsByBed, effectiveUnplacedByBed } =
+    placement;
   const { cancelBedPress, endBedDrag, greenhouse } = editor;
 
   const present = useMemo(
     () => ({
       bedIds: idsOf([...layout.placedBeds, ...layout.unplacedBeds]),
       greenhouseIds: idsOf(layout.greenhouses),
-      cropIds: cropIdsOf(cropsByBed, unplacedByBed)
+      cropIds: cropIdsOf(effectiveCropsByBed, effectiveUnplacedByBed)
     }),
-    [layout, cropsByBed, unplacedByBed]
+    [layout, effectiveCropsByBed, effectiveUnplacedByBed]
   );
 
   const isSaving = editor.saving || placement.isSaving;

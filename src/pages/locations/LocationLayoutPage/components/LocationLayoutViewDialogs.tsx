@@ -15,7 +15,6 @@ import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import BedPdfExportModal from './BedPdfExportModal/BedPdfExportModal';
 import LayoutAddPanel from './LayoutAddPanel';
 import LocationLayoutDialogs from './LocationLayoutDialogs';
-import UnappliedDetailsDialog from './UnappliedDetailsDialog';
 import UnappliedDetailsLeavePrompt from './UnappliedDetailsLeavePrompt';
 import LocationLayoutPlantingDialogs, {
   type LocationLayoutPlantingDialogsProps
@@ -27,6 +26,7 @@ export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDi
   readonly editor: LayoutEditor;
   readonly selectedBed: ResolvedBed | undefined;
   readonly hasPendingPlanting: boolean;
+  readonly hasPlanChanges: boolean;
   readonly cropDetails: CropDetailsView;
   readonly isSaving: boolean;
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
@@ -48,6 +48,7 @@ export default function LocationLayoutViewDialogs({
   editor,
   selectedBed,
   hasPendingPlanting,
+  hasPlanChanges,
   cropDetails,
   isSaving,
   bedActions,
@@ -63,8 +64,7 @@ export default function LocationLayoutViewDialogs({
   isExportOpen,
   onCloseExport
 }: LocationLayoutViewDialogsProps): JSX.Element {
-  const { form, question } = cropDetails;
-  const hasDraftChanges = editor.dirty || hasPendingPlanting;
+  const isDraftDirty = editor.dirty || hasPlanChanges;
   return (
     <>
       <LayoutAddPanel
@@ -78,14 +78,14 @@ export default function LocationLayoutViewDialogs({
         selectedBedId={selectedBed?.id ?? null}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}
-        hasPendingChanges={(hasDraftChanges || form.hasUnapplied) && !isSaving}
+        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
         pendingPrompt={t(
           hasPendingPlanting
             ? 'bed.placement.unsaved_message'
             : 'bed.layout.discard_message'
         )}
         renderLeavePrompt={
-          form.hasUnapplied || !hasDraftChanges
+          cropDetails.form.hasUnapplied || !isDraftDirty
             ? (navigation) => (
                 <UnappliedDetailsLeavePrompt
                   cropDetails={cropDetails}
@@ -100,12 +100,6 @@ export default function LocationLayoutViewDialogs({
         onCancelDiscard={transitions.cancelDiscardPosition}
         greenhouseManagement={greenhouses}
         {...bedActions.dialogProps}
-      />
-      <UnappliedDetailsDialog
-        isOpen={question.isAsking}
-        onApply={question.apply}
-        onDiscard={question.discard}
-        onClose={question.cancel}
       />
       <BedDuplicationDialog
         {...buildDuplicationDialogProps(bedDuplication.duplication)}

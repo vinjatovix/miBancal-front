@@ -63,8 +63,8 @@ describe('notifyLayoutSaveResult', () => {
       'El servidor no acepta el día en que se plantó Tomate. Corrígelo y vuelve a guardar.'
     ],
     [
-      'seedling',
-      'El servidor no acepta la marca de plantón de Tomate. Corrígela y vuelve a guardar.'
+      'origin',
+      'El servidor no acepta el origen de Tomate. Corrígelo y vuelve a guardar.'
     ],
     [
       'notes',

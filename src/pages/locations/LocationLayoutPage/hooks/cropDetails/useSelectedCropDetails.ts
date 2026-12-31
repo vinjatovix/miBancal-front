@@ -7,15 +7,13 @@ import {
   type CropDetailsStatus
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import type { PlantInstanceListResult } from '../../../../../services/plantInstances.service';
-import { plantInstanceKeys } from '../../../../../shared/reactQuery/plantInstanceKeys';
-import { LOCATION_QUERY_DEFAULTS } from '../../../../../shared/reactQuery/queryDefaults';
 import { sortedUniqueIds } from '../../../../../shared/utils/sortedUniqueIds';
 import type { UnplacedCrop } from '../../../../../types/PlantInstance/plantPlacementTypes';
 import type {
   CropCorrections,
   CropDetailsById
 } from '../layoutPlantingDraftCorrections';
-import { loadBedCrops } from './cropDetailsLoader';
+import { bedCropsQuery } from './cropDetailsLoader';
 import { serverCropDetails } from './cropDetailsOf';
 
 interface UseSelectedCropDetailsParams {
@@ -127,12 +125,7 @@ export function useSelectedCropDetails({
     [bedIds]
   );
   const reads = useQueries({
-    queries: bedIds.map((bedId) => ({
-      queryKey: plantInstanceKeys.byBeds(userId, [bedId]),
-      queryFn: () => loadBedCrops(bedId),
-      enabled: Boolean(userId),
-      ...LOCATION_QUERY_DEFAULTS
-    })),
+    queries: bedIds.map((bedId) => bedCropsQuery(userId, bedId)),
     combine
   });
 

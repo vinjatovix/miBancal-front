@@ -7,7 +7,11 @@ import {
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useHoleSowing';
 import { usePlant } from '../../../../../src/pages/plants/hooks/usePlant';
 import { t } from '../../../../../src/i18n/core/t';
-import type { PlantingBed } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { CROP_ORIGINS } from '../../../../../src/shared/utils/cropOrigin';
+import type {
+  LayoutCreateInput,
+  PlantingBed
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 
 vi.mock('../../../../../src/pages/plants/hooks/usePlant', () => ({
   usePlant: vi.fn()
@@ -159,6 +163,28 @@ describe('useHoleSowing placeHole', () => {
     expect(
       inputs.every((i: { seedLotId: string }) => i.seedLotId === 'lot-123')
     ).toBe(true);
+  });
+
+  it.each([
+    ['confirms the sowing of every seed', CROP_ORIGINS.seed, true],
+    ['confirms no sowing without an origin', undefined, undefined]
+  ])('%s', (_label, origin, sownHere) => {
+    const { hook, addCrops } = setUp();
+    act(() => {
+      hook.result.current.choosePlant('plant-1');
+    });
+
+    act(() => {
+      hook.result.current.placeHole({ x: 50, y: 50 }, SEEDBED, {
+        ...PLANT,
+        origin
+      });
+    });
+
+    const [inputs] = addCrops.mock.calls[0];
+    expect(inputs.map((input: LayoutCreateInput) => input.sownHere)).toEqual(
+      Array(3).fill(sownHere)
+    );
   });
 
   it('does not add anything when plant is loading or seedsText is invalid', () => {

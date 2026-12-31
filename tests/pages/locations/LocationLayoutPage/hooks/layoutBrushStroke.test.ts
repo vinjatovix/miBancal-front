@@ -4,6 +4,7 @@ import {
   evaluateStroke,
   strokeCreations
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutBrushStroke';
+import { CROP_ORIGINS } from '../../../../../src/shared/utils/cropOrigin';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
@@ -22,6 +23,8 @@ const BED: ResolvedBed = {
 const SEEDBED: ResolvedBed = { ...BED, bedType: 'seedbed' };
 
 const RADIUS = 15;
+
+const SEEDLING = { plantedAt: '2026-12-10' };
 
 function cropAt(
   x: number,
@@ -143,5 +146,34 @@ describe('strokeCreations', () => {
       { ...crop, position: { x: 10, y: 50 } },
       { ...crop, position: { x: 40, y: 50 } }
     ]);
+  });
+
+  it.each([
+    [CROP_ORIGINS.seed, { sownHere: true }],
+    [CROP_ORIGINS.boughtSeedling, { boughtSeedling: SEEDLING }],
+    [CROP_ORIGINS.other, {}]
+  ])('copies the origin %s to every crop', (origin, originData) => {
+    const creations = strokeCreations(
+      [
+        { x: 10, y: 50 },
+        { x: 40, y: 50 }
+      ],
+      {
+        bedId: 'bed-a',
+        plant: buildPlantListItem(),
+        vitalRadius: 15,
+        sownAt: '2026-12-04',
+        origin,
+        boughtSeedling: SEEDLING
+      }
+    );
+
+    expect(creations).toHaveLength(2);
+    creations.forEach(({ sownHere, boughtSeedling }) =>
+      expect({
+        ...(sownHere !== undefined && { sownHere }),
+        ...(boughtSeedling && { boughtSeedling })
+      }).toEqual(originData)
+    );
   });
 });

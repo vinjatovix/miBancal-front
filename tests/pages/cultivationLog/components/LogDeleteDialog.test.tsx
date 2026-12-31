@@ -11,7 +11,10 @@ import {
   buildPrickingOutEntry,
   buildSowingEntry,
   buildThinningEntry,
-  buildWateringEntry
+  buildTransplantEntry,
+  buildTransplantSetEntry,
+  buildWateringEntry,
+  LOG_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
@@ -74,8 +77,26 @@ describe('LogDeleteDialog', () => {
       'Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
     ],
     [
-      'a pricking out cannot be recorded again',
+      'a transplant of several plants is deleted for all of them',
+      buildTransplantSetEntry(),
+      'Se borrará para las 2 plantas. El borrado es definitivo.'
+    ],
+    [
+      'a transplant of one plant is deleted for good',
+      buildTransplantEntry(),
+      'El borrado es definitivo.'
+    ],
+    [
+      'a pricking out of several plants is deleted for all of them',
       buildPrickingOutEntry(),
+      'Se borrará para las 2 plantas. Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
+    ],
+    [
+      'a pricking out of one plant cannot be recorded again',
+      buildPrickingOutEntry({
+        plantInstanceIds: [LOG_CROP_ID],
+        cropsSnapshot: undefined
+      }),
       'Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
     ],
     [

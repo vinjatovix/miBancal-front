@@ -92,6 +92,7 @@ describe('useCropDetailsForm', () => {
         cropName: 'Tomate',
         values: {
           sownAt: SAVED_DAY,
+          sownHere: false,
           boughtSeedling: null,
           seedLotId: null,
           variety: null,

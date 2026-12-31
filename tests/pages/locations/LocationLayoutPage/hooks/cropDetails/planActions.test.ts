@@ -15,6 +15,7 @@ import { buildPlantListItem } from '../../../../../fixtures/plants/buildPlantLis
 
 const ids = new Set(['a', 'b']);
 const plant = buildPlantListItem();
+const drop = vi.fn();
 
 const ROWS: readonly (readonly [PlanAction, readonly unknown[]])[] = [
   [{ kind: PLAN_ACTIONS.save }, []],
@@ -44,12 +45,28 @@ const ROWS: readonly (readonly [PlanAction, readonly unknown[]])[] = [
   ],
   [{ kind: PLAN_ACTIONS.duplicate }, []],
   [{ kind: PLAN_ACTIONS.delete, seedId: 'seed', keepIds: ids }, ['seed', ids]],
-  [{ kind: PLAN_ACTIONS.closeSheet }, []]
+  [{ kind: PLAN_ACTIONS.closeSheet }, []],
+  [{ kind: PLAN_ACTIONS.dropPlant, drop }, [drop]],
+  [{ kind: PLAN_ACTIONS.changeStatus, status: 'growing' }, ['growing']],
+  [{ kind: PLAN_ACTIONS.undo }, []]
 ];
 
 describe('runPlanAction', () => {
   it('covers every action', () => {
-    expect(ROWS.map(([{ kind }]) => kind)).toEqual(Object.values(PLAN_ACTIONS));
+    expect([...ROWS.map(([{ kind }]) => kind), PLAN_ACTIONS.moveCrops]).toEqual(
+      expect.arrayContaining(Object.values(PLAN_ACTIONS))
+    );
+  });
+
+  it('runs the move that was waiting', () => {
+    const move = vi.fn();
+
+    runPlanAction(
+      { kind: PLAN_ACTIONS.moveCrops, move },
+      {} as unknown as PlanCommands
+    );
+
+    expect(move).toHaveBeenCalledOnce();
   });
 
   it.each(ROWS)('runs only the command of %o', (action, args) => {

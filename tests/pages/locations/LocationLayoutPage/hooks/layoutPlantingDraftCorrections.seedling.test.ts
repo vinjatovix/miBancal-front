@@ -61,13 +61,15 @@ function reconcile(corrections: CropCorrections, server: CorrectedValues) {
     corrections,
     NO_REMOVALS,
     details,
-    PLAN
+    PLAN,
+    '2026-12-25'
   );
   const effective = deriveEffectiveCorrections(
     corrections,
     NO_REMOVALS,
     details,
-    PLAN
+    PLAN,
+    '2026-12-25'
   );
   expect(effective.get(CROP_ID)?.changes).toEqual(kept.get(CROP_ID)?.changes);
   return {

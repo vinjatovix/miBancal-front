@@ -121,6 +121,7 @@ function commandsConfig({
   return {
     mode: sources.editor.mode,
     setMode: () => undefined,
+    isPlanVisible,
     commands,
     scopes: scopesFor(interaction.state, {
       isPlanVisible,

@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-import type { CropSeedlingControl } from '../../src/components/beds/layout/CropDetailsCard/BoughtSeedlingFields';
 import type { CropDetailsCardProps } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import type { CropSeedLotControl } from '../../src/components/beds/layout/CropDetailsCard/CropSeedLotField';
 import {
@@ -8,6 +7,8 @@ import {
   type CropFlagControl,
   type CropTextControl
 } from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
+import type { CropOriginControl } from '../../src/components/beds/layout/CropOriginFields/CropOriginFields';
+import { CROP_ORIGINS } from '../../src/shared/utils/cropOrigin';
 
 export function buildFieldControl(
   overrides: Partial<CropTextControl> = {}
@@ -42,17 +43,20 @@ export function buildFlagControl(
   return { isChecked: false, isMixed: false, onChange: vi.fn(), ...overrides };
 }
 
-export function buildSeedlingControl(
-  overrides: Partial<CropSeedlingControl> = {}
-): CropSeedlingControl {
-  const { mark = buildFlagControl() } = overrides;
+export function buildOriginControl(
+  overrides: Partial<CropOriginControl> = {}
+): CropOriginControl {
+  const { value = CROP_ORIGINS.other } = overrides;
   return {
-    mark,
-    showsData: mark.isChecked,
+    value,
+    onChange: vi.fn(),
+    hint: undefined,
+    blockReason: undefined,
+    optionBlocks: {},
+    notices: {},
+    showsSeedling: value === CROP_ORIGINS.boughtSeedling,
     plantedDay: buildFieldControl(),
     estimated: buildFlagControl(),
-    removesLot: false,
-    blockReason: undefined,
     ...overrides
   };
 }
@@ -67,14 +71,13 @@ export function buildCropDetailsCardProps(
     onRetry: vi.fn(),
     arrival: null,
     sowingDay: buildFieldControl({ value: '2026-12-04' }),
-    seedling: buildSeedlingControl(),
+    origin: buildOriginControl(),
     seedLot: buildSeedLotControl(),
     variety: buildFieldControl(),
     notes: buildFieldControl(),
     today: '2026-12-25',
     isSaving: false,
-    canApply: true,
-    onApply: vi.fn(),
+    onUndo: vi.fn(),
     ...overrides
   };
 }

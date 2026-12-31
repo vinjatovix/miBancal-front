@@ -8,6 +8,8 @@ import { useLayoutBrushPlacement } from '../../../../../src/pages/locations/Loca
 import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { CROP_ORIGINS } from '../../../../../src/shared/utils/cropOrigin';
+import { useNewCropOrigin } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useNewCropOrigin';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -289,5 +291,137 @@ describe('useLayoutBrushPlacement in a seedbed', () => {
     act(() => result.current.handlePointerUp());
 
     expect(onAnnounceSuccess).toHaveBeenCalledWith(message);
+  });
+});
+
+describe('useLayoutBrushPlacement with the origin of the new crops', () => {
+  const DAY = '2026-12-04';
+  const seedbed: ResolvedBed = { ...bed, bedType: SEEDBED_TYPE };
+  const FAR_BED: ResolvedBed = {
+    ...bed,
+    id: 'far-bed',
+    position: { x: 5000, y: 5000 }
+  };
+  const SEEDBED_REASON =
+    'Una semilla de un golpe no puede ser un plantón de vivero';
+  const PLANTED_REQUIRED = 'Elige el día en que se plantó';
+
+  function setupOrigin(strokeBed: ResolvedBed) {
+    const addCrops = vi.fn();
+    const placeHole = vi.fn().mockReturnValue(['seed-1']);
+    const onAnnounceError = vi.fn();
+    const onAnnounceWarning = vi.fn();
+    const { result } = renderHook(() => {
+      const origin = useNewCropOrigin({
+        plant: { id: plant.id, name: 'Tomate' },
+        activeBed: null,
+        day: { sowingDay: DAY, today: DAY }
+      });
+      const brush = useLayoutBrushPlacement({
+        isEnabled: true,
+        beds: [strokeBed, FAR_BED],
+        cropsByBed: new Map(),
+        activePlant: plant,
+        activeBedId: null,
+        onAnnounceSuccess: vi.fn(),
+        onAnnounceWarning,
+        onAnnounceError,
+        addCrops,
+        placeHole,
+        sowingDay: DAY,
+        origin: origin.stroke
+      });
+      return { origin, brush };
+    });
+    const draw = () => {
+      act(() => result.current.brush.handlePointerDown({ x: 10, y: 50 }));
+      act(() => result.current.brush.handlePointerMove({ x: 90, y: 50 }));
+      act(() => result.current.brush.handlePointerUp());
+    };
+    return {
+      result,
+      draw,
+      addCrops,
+      placeHole,
+      onAnnounceError,
+      onAnnounceWarning
+    };
+  }
+
+  it('confirms the sowing in a seedbed without an active bed or a choice', () => {
+    const { draw, placeHole } = setupOrigin(seedbed);
+
+    draw();
+
+    expect(placeHole).toHaveBeenCalledExactlyOnceWith(
+      { x: 90, y: 50 },
+      seedbed,
+      expect.objectContaining({ origin: CROP_ORIGINS.seed })
+    );
+  });
+
+  it('confirms no sowing in a bed in the ground without a choice', () => {
+    const { draw, addCrops } = setupOrigin(bed);
+
+    draw();
+
+    expect(addCrops).toHaveBeenCalledOnce();
+    addCrops.mock.calls[0][0].forEach((crop: object) =>
+      expect(crop).not.toHaveProperty('sownHere')
+    );
+  });
+
+  it('places the crops of a row as bought seedlings', () => {
+    const { result, draw, addCrops } = setupOrigin(bed);
+    act(() =>
+      result.current.origin.control.onChange(CROP_ORIGINS.boughtSeedling)
+    );
+    act(() => result.current.origin.control.plantedDay.onChange(DAY));
+
+    draw();
+
+    expect(addCrops).toHaveBeenCalledOnce();
+    addCrops.mock.calls[0][0].forEach((crop: object) =>
+      expect(crop).toMatchObject({ boughtSeedling: { plantedAt: DAY } })
+    );
+  });
+
+  it.each([
+    ['a bought seedling in a seedbed', seedbed, DAY, SEEDBED_REASON],
+    ['a bought seedling without its day', bed, '', PLANTED_REQUIRED]
+  ])('places nothing and explains %s', (_label, strokeBed, day, reason) => {
+    const {
+      result,
+      draw,
+      addCrops,
+      placeHole,
+      onAnnounceError,
+      onAnnounceWarning
+    } = setupOrigin(strokeBed);
+    act(() =>
+      result.current.origin.control.onChange(CROP_ORIGINS.boughtSeedling)
+    );
+    act(() => result.current.origin.control.plantedDay.onChange(day));
+
+    draw();
+
+    expect(addCrops).not.toHaveBeenCalled();
+    expect(placeHole).not.toHaveBeenCalled();
+    expect(onAnnounceWarning).not.toHaveBeenCalled();
+    expect(onAnnounceError).toHaveBeenCalledExactlyOnceWith(reason);
+  });
+
+  it('places nothing when the origin is blocked during the stroke', () => {
+    const { result, addCrops, onAnnounceError } = setupOrigin(bed);
+    act(() => result.current.brush.handlePointerDown({ x: 10, y: 50 }));
+    act(() => result.current.brush.handlePointerMove({ x: 90, y: 50 }));
+
+    act(() =>
+      result.current.origin.control.onChange(CROP_ORIGINS.boughtSeedling)
+    );
+    act(() => result.current.brush.handlePointerUp());
+
+    expect(addCrops).not.toHaveBeenCalled();
+    expect(onAnnounceError).toHaveBeenCalledExactlyOnceWith(PLANTED_REQUIRED);
   });
 });

@@ -1,14 +1,13 @@
 import { fireEvent, waitFor, within } from '@testing-library/react';
-import { expect } from 'vitest';
 
 import { detailsCard, type GardenPage } from './cropDetailsPage';
+import { expectEditable } from './cropFieldLocks';
+import { chooseOrigin, ORIGIN_NAMES, originOption } from './cropOriginField';
 
 export const PLANTED_LABEL = 'Día en que se plantó';
 
 export function markBox(): HTMLElement {
-  return within(detailsCard()).getByRole('checkbox', {
-    name: 'Plantón de vivero'
-  });
+  return originOption(ORIGIN_NAMES.boughtSeedling);
 }
 
 export function plantedField(): HTMLElement {
@@ -26,8 +25,13 @@ export function estimatedBox(): HTMLElement {
 }
 
 export async function clickMark({ user }: GardenPage): Promise<void> {
-  await waitFor(() => expect(markBox()).toBeEnabled());
-  await user.click(markBox());
+  await waitFor(() => expectEditable(markBox()));
+  await chooseOrigin(user, ORIGIN_NAMES.boughtSeedling);
+}
+
+export async function clearMark({ user }: GardenPage): Promise<void> {
+  await waitFor(() => expectEditable(originOption(ORIGIN_NAMES.other)));
+  await chooseOrigin(user, ORIGIN_NAMES.other);
 }
 
 export function changePlantedDay(day: string): void {

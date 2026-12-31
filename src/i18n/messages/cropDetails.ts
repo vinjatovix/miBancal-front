@@ -10,13 +10,6 @@ export const cropDetailsMessages = {
     loading: 'Cargando los datos del cultivo…',
     saving: 'Espera a que se guarde el plano',
     error: 'No se han podido cargar los datos del cultivo.',
-    apply: 'Aplicar',
-    unapplied: {
-      title: '¿Aplicar los datos del cultivo?',
-      message: 'Has cambiado datos que aún no están en el plano.',
-      apply: 'Aplicar',
-      discard: 'Descartar'
-    },
     limit: {
       sown_transplant:
         '{name}: la siembra no puede ser posterior al primer trasplante, del {day}',
@@ -43,11 +36,38 @@ export const cropDetailsMessages = {
       required: 'Elige el día de siembra'
     },
     seedling: {
-      label: 'Plantón de vivero',
       estimated: 'La fecha de siembra es estimada',
-      blocked_hole: 'Una semilla de un golpe no puede ser un plantón de vivero',
-      blocked_arrival: 'Un cultivo recibido no puede ser un plantón de vivero',
-      removes_lot: 'Al aplicar se quitará el lote de semillas'
+      removes_lot: 'Al guardar se quitará el lote de semillas.'
+    },
+    origin: {
+      label: '¿De dónde viene?',
+      field: 'Origen',
+      seed: 'Semilla, sembrada en el huerto',
+      boughtSeedling: 'Plantón de vivero',
+      other: 'Otro (esqueje, regalo, ya estaba)',
+      seed_notice: 'Al guardar se anota en el cuaderno.',
+      first_bed_notice:
+        'Al guardar se anota en el cuaderno, en el bancal donde empezó.',
+      leaves_log_notice: 'Al guardar, su siembra saldrá del cuaderno.',
+      by_bed:
+        'Si no eliges: «Semilla» en los semilleros y «Otro» en los demás bancales',
+      blocked_future: 'No disponible: el día de siembra aún no ha llegado.',
+      blocked_hole: 'No disponible: se sembró en un golpe.',
+      seedling_in_hole:
+        'Una semilla de un golpe no puede ser un plantón de vivero',
+      blocked_arrival: 'No disponible: un cultivo recibido conserva su origen.'
+    },
+    fold: {
+      summary: '{day} · {origin}',
+      today: 'Hoy',
+      no_day: 'Sin día',
+      seed: 'Semilla',
+      boughtSeedling: 'Plantón',
+      other: 'Otro',
+      by_bed: 'Según el bancal',
+      change: 'Cambiar',
+      change_what: 'el día y el origen',
+      done: 'Listo'
     },
     plantedDay: {
       label: 'Día en que se plantó',
@@ -62,13 +82,17 @@ export const cropDetailsMessages = {
       label: 'Notas',
       too_long: 'Las notas admiten 1000 caracteres como máximo'
     },
+    undo: {
+      action: 'Deshacer',
+      label: 'Deshacer los datos del cultivo'
+    },
     eraseAll: {
       action: 'Borrar en todos',
       label: 'Borrar en todos: {field}',
       cancel: 'Cancelar',
       cancel_label: 'Cancelar el borrado en todos: {field}',
-      pending: 'Se borrará en todos al aplicar',
-      announced: '{field}: se borrará en todos al aplicar',
+      pending: 'Se borrará en todos al guardar',
+      announced: '{field}: se borrará en todos al guardar',
       cancelled: '{field}: varios valores'
     },
     lot: {
@@ -93,8 +117,8 @@ export const cropDetailsMessages = {
         'El servidor no acepta el día de siembra de {name}. Corrígelo y vuelve a guardar.',
       plantedAt:
         'El servidor no acepta el día en que se plantó {name}. Corrígelo y vuelve a guardar.',
-      seedling:
-        'El servidor no acepta la marca de plantón de {name}. Corrígela y vuelve a guardar.',
+      origin:
+        'El servidor no acepta el origen de {name}. Corrígelo y vuelve a guardar.',
       variety:
         'El servidor no acepta la variedad de {name}. Corrígela y vuelve a guardar.',
       notes:

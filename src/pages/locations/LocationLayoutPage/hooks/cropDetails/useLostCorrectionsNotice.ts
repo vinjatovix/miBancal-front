@@ -11,7 +11,8 @@ import type {
 
 const FIELD_LABELS = {
   sownAt: 'cropDetails.sowingDay.label',
-  boughtSeedling: 'cropDetails.seedling.label',
+  sownHere: 'cropDetails.origin.field',
+  boughtSeedling: 'cropDetails.origin.field',
   seedLotId: 'cropDetails.lot.label',
   variety: 'cropDetails.variety.label',
   notes: 'cropDetails.notes.label'
@@ -20,14 +21,12 @@ const FIELD_LABELS = {
 const ITEM_SEPARATOR = '; ';
 
 function lostMessage(lost: readonly LostCorrection[]): string {
-  const items = lost.flatMap(({ cropName, fields }) =>
-    fields.map((field) =>
-      t('cropDetails.lost.item', {
-        name: cropName,
-        field: t(FIELD_LABELS[field])
-      })
-    )
-  );
+  const items = lost.flatMap(({ cropName, fields }) => {
+    const labels = new Set(fields.map((field) => FIELD_LABELS[field]));
+    return [...labels].map((label) =>
+      t('cropDetails.lost.item', { name: cropName, field: t(label) })
+    );
+  });
   return t('cropDetails.lost.message', { items: items.join(ITEM_SEPARATOR) });
 }
 

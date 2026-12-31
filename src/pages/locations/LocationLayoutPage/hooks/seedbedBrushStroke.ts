@@ -1,9 +1,7 @@
 import { t } from '../../../../i18n/core/t';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
-import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type { PlantListItem } from '../../../../types/Plants/Plant';
-import type { PlaceHole } from './useLayoutPalettePlacement';
+import type { PlaceHole, PlacingPlant } from './useLayoutPalettePlacement';
 
 export function placedMessage(planted: number): string {
   return planted === 1
@@ -14,16 +12,11 @@ export function placedMessage(planted: number): string {
 export function applySeedbedStroke(
   positions: readonly Coordinates[],
   bed: ResolvedBed,
-  plant: PlantListItem,
+  placing: PlacingPlant,
   placeHole: PlaceHole,
   onSuccess: (message: string) => void,
   onWarning: (message: string) => void
 ): void {
-  const placing = {
-    plantId: plant.id,
-    commonName: plant.identity.name.primary,
-    vitalRadius: calculateVitalRadius(plant.traits.spacingCm?.min)
-  };
   let plantedCount = 0;
   for (const pos of positions) {
     const placed = placeHole(pos, bed, placing);

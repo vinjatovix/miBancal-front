@@ -11,7 +11,7 @@ import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPla
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
-import { offersSowingDay } from './sowingSurfaces';
+import { offersSowingDay, resolveActiveBed } from './sowingSurfaces';
 import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
 import {
@@ -19,7 +19,9 @@ import {
   type UseLayoutPalettePlacementParams
 } from './useLayoutPalettePlacement';
 import type { LayoutPlantingHistory } from './useLayoutPlantingHistory';
-import { useSowingDay, type SowingDay } from './useSowingDay';
+import { useNewCropFold } from './useNewCropFold';
+import { useNewCropOrigin } from './useNewCropOrigin';
+import type { SowingDay } from './useSowingDay';
 
 function dayForNewCrops(
   { sowingDay, today, isMissing }: SowingDay,
@@ -37,6 +39,7 @@ interface UsePlantSowingParams {
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly evaluateStored: UseLayoutPalettePlacementParams['evaluateStored'];
   readonly history: Pick<LayoutPlantingHistory, 'addCrop' | 'addCrops'>;
+  readonly sowingDay: SowingDay;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
 }
@@ -49,12 +52,22 @@ export function usePlantSowing({
   cropsByBed,
   evaluateStored,
   history: { addCrop, addCrops },
+  sowingDay,
   onAnnounceError,
   onClearSelection
 }: UsePlantSowingParams) {
   const { showSuccessToast, showToast } = useToast();
 
-  const sowingDay = useSowingDay();
+  const chosenPlant = chosenPlantOf(interaction.state);
+  const origin = useNewCropOrigin({
+    plant: chosenPlant && {
+      id: chosenPlant.id,
+      name: chosenPlant.identity.name.primary
+    },
+    activeBed: resolveActiveBed(beds, activeBedId),
+    day: sowingDay
+  });
+  const fold = useNewCropFold(chosenPlant?.id);
   const newCropsDay = dayForNewCrops(
     sowingDay,
     offersSowingDay(interaction.state)
@@ -64,7 +77,7 @@ export function usePlantSowing({
     addCrops,
     onAnnounceError,
     cropsByBed,
-    plantId: chosenPlantOf(interaction.state)?.id ?? null,
+    plantId: chosenPlant?.id ?? null,
     draggedPlantId: draggedPlantOf(interaction.state)?.id ?? null,
     sowingDay: newCropsDay
   });
@@ -93,7 +106,8 @@ export function usePlantSowing({
     addCrops,
     placeHole: holeSowing.placeHole,
     interaction,
-    sowingDay: newCropsDay
+    sowingDay: newCropsDay,
+    origin: origin.stroke
   });
 
   const selectPalettePlant = useCallback(
@@ -105,5 +119,12 @@ export function usePlantSowing({
     [palette, holeSowing]
   );
 
-  return { palette, brush, holeSowing, sowingDay, selectPalettePlant };
+  return {
+    palette,
+    brush,
+    holeSowing,
+    origin,
+    fold,
+    selectPalettePlant
+  };
 }

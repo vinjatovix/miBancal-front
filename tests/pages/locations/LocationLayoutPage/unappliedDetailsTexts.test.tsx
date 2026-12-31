@@ -8,11 +8,10 @@ import {
   seedLotId
 } from '../../../fixtures/seedLots/buildSeedLot';
 import {
-  answerQuestion,
-  ANSWERS,
+  discardChanges,
   openGardenWithCrops,
-  SAVED_NOTICE,
   saveChanges,
+  SAVED_NOTICE,
   selectCrops,
   sentUpdates,
   TOMATO_NAME
@@ -83,23 +82,18 @@ describe('LocationLayoutPage - unapplied variety, notes or seed lot', () => {
     [FIELD_LABELS.variety, 'Rosa', { variety: 'Rosa' }],
     [FIELD_LABELS.notes, 'Con tutor', { notes: 'Con tutor' }],
     [FIELD_LABELS.lot, LOT.id, { seedLotId: LOT.id }]
-  ])(
-    'asks before saving with a changed field: %s',
-    async (label, value, sent) => {
-      const page = await openGardenWithCrops([TOMATO_WITH_TEXTS]);
-      await selectCrops(page, TOMATO_NAME);
-      await changeCardField(label, value);
+  ])('saves with one click a changed field: %s', async (label, value, sent) => {
+    const page = await openGardenWithCrops([TOMATO_WITH_TEXTS]);
+    await selectCrops(page, TOMATO_NAME);
+    await changeCardField(label, value);
 
-      await saveChanges(page);
-      expect(sentUpdates()).toEqual([]);
-      await answerQuestion(page, ANSWERS.apply);
+    await saveChanges(page);
 
-      await screen.findByText(SAVED_NOTICE);
-      expect(sentUpdates()).toEqual([
-        { id: GARDEN_IDS.tomato, version: 1, ...sent }
-      ]);
-    }
-  );
+    await screen.findByText(SAVED_NOTICE);
+    expect(sentUpdates()).toEqual([
+      { id: GARDEN_IDS.tomato, version: 1, ...sent }
+    ]);
+  });
 
   it('forgets every changed field when it is discarded', async () => {
     const page = await openGardenWithCrops([TOMATO_WITH_TEXTS]);
@@ -107,8 +101,7 @@ describe('LocationLayoutPage - unapplied variety, notes or seed lot', () => {
     await changeCardField(FIELD_LABELS.variety, 'Rosa');
     await changeCardField(FIELD_LABELS.notes, 'Con tutor');
 
-    await saveChanges(page);
-    await answerQuestion(page, ANSWERS.discard);
+    await discardChanges(page);
 
     expect(cardField(FIELD_LABELS.variety)).toHaveValue('Raf');
     expect(cardField(FIELD_LABELS.notes)).toHaveValue('Junto al muro');

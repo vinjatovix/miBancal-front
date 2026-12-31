@@ -39,6 +39,7 @@ export interface CropPlacementItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedling;
 }
 
@@ -71,6 +72,8 @@ export interface LayoutCreateInput {
   readonly holeId?: string;
   readonly seedLotId?: string;
   readonly variety?: string;
+  readonly sownHere?: true;
+  readonly boughtSeedling?: BoughtSeedling;
 }
 
 export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;

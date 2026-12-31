@@ -132,6 +132,20 @@ describe('useLayoutKeyboardShortcuts', () => {
     expect(onFitToView).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the browser from saving the page while the plan is visible', () => {
+    renderHook(() =>
+      useLayoutKeyboardShortcuts({
+        mode: LAYOUT_MODES.read,
+        setMode: vi.fn(),
+        isPlanVisible: true,
+        scopes: []
+      })
+    );
+
+    expect(fireEvent.keyDown(window, { key: 's', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(window, { key: 'd', ctrlKey: true })).toBe(true);
+  });
+
   it('invokes onSave on Ctrl+S when canSave is true', () => {
     const onSave = vi.fn();
     renderHook(() =>

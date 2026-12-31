@@ -8,6 +8,7 @@ interface TextFieldProps extends FieldTexts {
   readonly onChange: (value: string) => void;
   readonly max?: string;
   readonly disabled?: boolean;
+  readonly readOnly?: boolean;
   readonly ref?: Ref<HTMLInputElement>;
 }
 
@@ -17,6 +18,7 @@ export default function TextField({
   onChange,
   max,
   disabled,
+  readOnly,
   ref,
   ...texts
 }: TextFieldProps): JSX.Element {
@@ -31,6 +33,7 @@ export default function TextField({
           value={value}
           max={max}
           disabled={disabled}
+          readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
         />
       )}

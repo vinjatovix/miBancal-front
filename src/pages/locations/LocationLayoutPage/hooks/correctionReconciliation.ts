@@ -34,7 +34,8 @@ function currentDetails(
 
 function sortFields(
   { base, changes }: CropCorrection,
-  details: CropDetails | null
+  details: CropDetails | null,
+  today: string
 ): SortedFields {
   const fields = fieldsOf(changes);
   const hasServerValue = (
@@ -48,9 +49,12 @@ function sortFields(
       !hasServerValue(field, base) &&
       !hasServerValue(field, changes)
   );
-  const lost = withLinkedLosses(changedElsewhere, changes, details).filter(
-    (field) => !hasServerValue(field, changes)
-  );
+  const lost = withLinkedLosses(
+    changedElsewhere,
+    changes,
+    details,
+    today
+  ).filter((field) => !hasServerValue(field, changes));
   return {
     lost,
     pending: fields.filter(
@@ -61,11 +65,12 @@ function sortFields(
 
 function updatedWith(
   correction: CropCorrection,
-  details: CropDetails
+  details: CropDetails,
+  today: string
 ): CropCorrection | null {
   const pending = withFields(
     correction,
-    sortFields(correction, details).pending
+    sortFields(correction, details, today).pending
   );
   return (
     pending && {
@@ -80,13 +85,16 @@ export function deriveEffectiveCorrections(
   corrections: CropCorrections,
   removals: CropRemovals,
   detailsById: CropDetailsById,
-  serverById: CropsById
+  serverById: CropsById,
+  today: string
 ): CropCorrections {
   const effective = new Map<string, CropCorrection>();
   for (const [id, correction] of corrections) {
     if (isRemovedByMistake(removals, id)) continue;
     const details = currentDetails(detailsById.get(id), serverById.get(id));
-    const current = details ? updatedWith(correction, details) : correction;
+    const current = details
+      ? updatedWith(correction, details, today)
+      : correction;
     const changed = current && withoutUnchangedFields(current);
     if (changed) effective.set(id, changed);
   }
@@ -97,7 +105,8 @@ export function reconcileCorrections(
   corrections: CropCorrections,
   removals: CropRemovals,
   detailsById: CropDetailsById,
-  serverById: CropsById
+  serverById: CropsById,
+  today: string
 ): {
   readonly kept: CropCorrections;
   readonly lost: readonly LostCorrection[];
@@ -113,7 +122,7 @@ export function reconcileCorrections(
       kept.set(id, correction);
       continue;
     }
-    const sorted = sortFields(correction, details);
+    const sorted = sortFields(correction, details, today);
     const remaining = withFields(correction, sorted.pending);
     if (remaining) kept.set(id, remaining);
     if (sorted.lost.length > 0 && !isMistake) {

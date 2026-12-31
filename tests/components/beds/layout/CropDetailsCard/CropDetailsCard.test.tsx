@@ -12,6 +12,7 @@ import {
   buildFieldControl
 } from '../../../../test-utils/cropDetailsCardProps';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
+import { expectReadOnly } from '../../../../test-utils/cropFieldLocks';
 
 const SPINNER_DELAY_MS = 400;
 const LOADING = 'Cargando los datos del cultivo…';
@@ -31,10 +32,10 @@ function renderCard({
 }
 
 const dayField = () => screen.getByLabelText('Día de siembra');
-const applyButton = () => screen.getByRole('button', { name: 'Aplicar' });
 
 afterEach(() => {
   vi.useRealTimers();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });
 
 describe('CropDetailsCard', () => {
@@ -49,22 +50,14 @@ describe('CropDetailsCard', () => {
     ).toHaveTextContent(text);
   });
 
-  it('shows the day, reports a new one and applies it', async () => {
+  it('shows the day, reports a new one without a button to apply it', () => {
     const props = renderCard();
     expect(dayField()).toHaveValue('2026-12-04');
 
     fireEvent.change(dayField(), { target: { value: '2026-12-05' } });
-    await userEvent.click(applyButton());
 
     expect(props.sowingDay.onChange).toHaveBeenCalledWith('2026-12-05');
-    expect(props.onApply).toHaveBeenCalledTimes(1);
-  });
-
-  it('cannot apply without a change', () => {
-    renderCard({ canApply: false });
-
-    expect(applyButton()).toBeDisabled();
-    expect(dayField()).toBeEnabled();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('explains that the selected crops have several days', () => {
@@ -93,6 +86,19 @@ describe('CropDetailsCard', () => {
     expect(dayField()).toHaveFocus();
   });
 
+  it.each([
+    ['brings the button to undo into view with the error', true, 1],
+    ['does not move the card for an error that was already there', false, 0]
+  ])('%s', (_, takesFocus, times) => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderCard({
+      sowingDay: { error: { message: 'Elige el día', takesFocus } }
+    });
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(times);
+  });
+
   it('locks the fields while loading and shows the spinner after a delay', () => {
     vi.useFakeTimers();
     renderCard({
@@ -102,7 +108,6 @@ describe('CropDetailsCard', () => {
 
     expect(dayField()).toBeDisabled();
     expect(dayField()).toHaveAccessibleDescription(LOADING);
-    expect(applyButton()).toBeDisabled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(SPINNER_DELAY_MS));
@@ -110,13 +115,12 @@ describe('CropDetailsCard', () => {
   });
 
   it('locks the fields while the plan is saved', () => {
-    renderCard({ isSaving: true });
+    renderCard({ isSaving: true, sowingDay: { value: '2027-01-04' } });
 
-    expect(dayField()).toBeDisabled();
+    expectReadOnly(dayField());
     expect(dayField()).toHaveAccessibleDescription(
       'Espera a que se guarde el plano'
     );
-    expect(applyButton()).toBeDisabled();
   });
 
   it('replaces the fields with the failure and offers to retry', async () => {

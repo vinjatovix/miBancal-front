@@ -68,6 +68,7 @@ export default function LocationLayoutContextPanel({
         details={placement.cropDetails}
         form={cropDetails.form}
         isSaving={placement.isSaving}
+        onUndo={placement.undo}
         onClose={detailsPanel.close}
       />
     );
@@ -123,9 +124,7 @@ export default function LocationLayoutContextPanel({
         open={panelOpen}
         variant={panelVariant}
         isMobileSheet={isMobileSheet}
-        closesOnEscape={
-          isMobile && !isGestureActive && !cropDetails?.question.isAsking
-        }
+        closesOnEscape={isMobile && !isGestureActive}
         onRequestClose={() => {
           if (detailsPanel?.isOpen) {
             detailsPanel.close();

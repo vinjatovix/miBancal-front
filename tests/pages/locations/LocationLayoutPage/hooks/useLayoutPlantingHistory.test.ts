@@ -218,7 +218,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     const invalidateBeds = vi.fn(async () => {});
     const cropsByBed = new Map([[BED_ID, crops]]);
     return renderHook(() => {
-      const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
+      const draft = useLayoutPlantingDraft({
+        cropsByBed,
+        invalidateBeds,
+        today: '2026-12-25'
+      });
       const history = useLayoutPlantingHistory(
         draft,
         draft.effectiveCropsByBed
@@ -567,6 +571,7 @@ describe('useLayoutPlantingHistory with unplaced crops', () => {
     const unplacedByBed = new Map([[BED_ID, [unplaced]]]);
     return renderHook(() => {
       const draft = useLayoutPlantingDraft({
+        today: '2026-12-25',
         cropsByBed,
         unplacedByBed,
         invalidateBeds

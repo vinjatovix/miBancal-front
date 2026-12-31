@@ -27,8 +27,8 @@ import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import type { AddOption } from './layoutAddOptions';
 import LayoutSelectionSurface from './LayoutSelectionSurface';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
+import NewCropFold from './NewCropFold';
 import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
-import SowingDayField from './SowingDayField';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
@@ -212,7 +212,7 @@ export default function LocationLayoutTopStack({
           isMobile={isMobile}
           dayField={
             isMobile &&
-            surfaces.sowingDay && <SowingDayField day={placement.sowingDay} />
+            surfaces.sowingDay && <NewCropFold placement={placement} />
           }
         />
       )}

@@ -19,12 +19,13 @@ export interface DetailedCrop {
 }
 
 type OptionalData =
-  'seedLotId' | 'variety' | 'notes' | 'boughtSeedling' | 'holeId';
+  'seedLotId' | 'variety' | 'notes' | 'sownHere' | 'boughtSeedling' | 'holeId';
 
 function optionalDataOf({
   seedLotId,
   variety,
   notes,
+  sownHere,
   boughtSeedling,
   holeId
 }: Pick<NewCrop, OptionalData>): Pick<CropDetails, OptionalData> {
@@ -32,6 +33,7 @@ function optionalDataOf({
     seedLotId: seedLotId ?? null,
     variety: variety ?? null,
     notes: notes ?? null,
+    sownHere: sownHere ?? false,
     boughtSeedling: boughtSeedling ?? null,
     holeId: holeId ?? null
   };

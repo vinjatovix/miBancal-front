@@ -175,10 +175,12 @@ export function usePlantingDraftState({
         latestCreatedRef.current.map((crop) => crop.id)
       );
       const saved = transitions.filter(({ cropId }) => !createdIds.has(cropId));
-      setCreated((prev) => applyCreatedCorrections(prev, transitions, side));
+      setCreated((prev) =>
+        applyCreatedCorrections(prev, transitions, side, bedsById)
+      );
       setCorrections((prev) => applyCorrections(prev, saved, side));
     },
-    [setCorrections]
+    [setCorrections, bedsById]
   );
 
   const discardChanges = useCallback(() => {

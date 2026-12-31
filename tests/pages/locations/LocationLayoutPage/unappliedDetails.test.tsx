@@ -3,17 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   batchPlacePlantInstances,
-  batchRemovePlantInstances
+  batchRemovePlantInstances,
+  batchUpdatePlantInstances
 } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
-  answerQuestion,
-  ANSWERS,
   cardDay,
   changeCardDay,
   cropNode,
   openGardenWithCrops,
-  queryQuestion,
   SAVED_NOTICE,
   saveChanges,
   saveSuccessfully,
@@ -25,9 +23,15 @@ import {
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
-  stubLayoutPage
+  showCatalog,
+  stubLayoutPage,
+  tapAt
 } from '../../../test-utils/layoutInteractionPage';
-import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
+import {
+  freezeToday,
+  setDay,
+  SOWING_DAYS
+} from '../../../test-utils/sowingDayPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -64,6 +68,8 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 }));
 
 const { today, threeWeeksAgo, yesterday, nextYear } = SOWING_DAYS;
+const UNDO = /^Deshacer/;
+const REDO = /^Rehacer/;
 const RETIRE = /^Retirar/;
 const TRANSPLANT = /^Trasplantar/;
 const DUPLICATE = /^Duplicar/;
@@ -94,83 +100,130 @@ describe('LocationLayoutPage - actions with unapplied crop details', () => {
     restoreLayoutPage();
   });
 
-  it('applies and saves with the correction', async () => {
+  it('saves the correction with one click', async () => {
     const page = await openWithTouchedDay();
-    expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios');
+    expect(savePlantingButton()).toHaveTextContent('(1)');
 
     await saveChanges(page);
-    expect(sentUpdates()).toEqual([]);
-    await answerQuestion(page, ANSWERS.apply);
-
     await screen.findByText(SAVED_NOTICE);
     expect(sentUpdates()).toEqual([CORRECTED]);
   });
 
-  it('discards and saves only the rest', async () => {
+  it('saves the corrections of two crops together', async () => {
     const page = await openGardenWithCrops();
     await selectCrops(page, 'Pimiento');
     await changeCardDay(threeWeeksAgo);
-    await page.user.click(screen.getByRole('button', { name: ANSWERS.apply }));
     await selectCrops(page, TOMATO_NAME);
     await changeCardDay(threeWeeksAgo);
+    expect(savePlantingButton()).toHaveTextContent('(2)');
 
-    await saveChanges(page);
-    await answerQuestion(page, ANSWERS.discard);
+    await saveSuccessfully(page);
 
-    await screen.findByText(SAVED_NOTICE);
-    expect(sentUpdates().map(({ id }) => id)).toEqual([GARDEN_IDS.pepper]);
+    expect(
+      vi
+        .mocked(batchUpdatePlantInstances)
+        .mock.calls.map(([{ items }]) => items.map(({ id }) => id))
+    ).toEqual([[GARDEN_IDS.pepper, GARDEN_IDS.tomato]]);
   });
 
-  it('saves nothing after discarding without other changes', async () => {
+  it('undoes the data of the card in one step and recovers it', async () => {
     const page = await openWithTouchedDay();
+    expect(namedButton(REDO)).toBeDisabled();
 
-    await saveChanges(page);
-    await answerQuestion(page, ANSWERS.discard);
+    await page.user.click(namedButton(UNDO));
 
-    expect(savePlantingButton()).toBeDisabled();
-    expect(sentUpdates()).toEqual([]);
     expect(cardDay()).toHaveValue(yesterday);
+    expect(savePlantingButton()).toBeDisabled();
+    expect(namedButton(UNDO)).toBeDisabled();
+
+    await page.user.click(namedButton(REDO));
+    expect(cardDay()).toHaveValue(threeWeeksAgo);
+    await saveSuccessfully(page);
+    expect(sentUpdates()).toEqual([CORRECTED]);
   });
 
-  it('keeps the data and saves nothing when the question is closed', async () => {
+  it('does not redo over data that is being written', async () => {
     const page = await openWithTouchedDay();
+    await page.user.click(namedButton(UNDO));
+    expect(namedButton(REDO)).toBeEnabled();
 
-    await saveChanges(page);
-    await page.user.keyboard('{Escape}');
+    await changeCardDay(today);
 
-    expect(queryQuestion()).not.toBeInTheDocument();
+    expect(namedButton(REDO)).toBeDisabled();
+  });
+
+  it('counts once a crop that is corrected again', async () => {
+    const page = await openWithTouchedDay();
+    await page.user.click(namedButton(/^Limpiar/));
+    await selectCrops(page, TOMATO_NAME);
+
+    await changeCardDay(today);
+
+    expect(savePlantingButton()).toHaveTextContent('(1)');
+  });
+
+  it('undoes and redoes the data of a crop that is not saved yet', async () => {
+    const page = await openGardenWithCrops([]);
+    await showCatalog(page.user);
+    await page.user.click(namedButton('Sembrar Albahaca'));
+    setDay(yesterday);
+    tapAt({ x: 50, y: 100 });
+    await selectCrops(page, 'Albahaca');
+    await changeCardDay(threeWeeksAgo);
+    expect(savePlantingButton()).toHaveTextContent('(1)');
+
+    await page.user.click(namedButton(UNDO));
+    expect(cardDay()).toHaveValue(yesterday);
+    expect(savePlantingButton()).toHaveTextContent('(1)');
+
+    await page.user.click(namedButton(REDO));
     expect(cardDay()).toHaveValue(threeWeeksAgo);
-    expect(sentUpdates()).toEqual([]);
+  });
+
+  it('leaves the earlier step alone when the data ends as it was', async () => {
+    const page = await openWithTouchedDay();
+    await page.user.click(namedButton(/^Limpiar/));
+    await selectCrops(page, TOMATO_NAME);
+    await changeCardDay(today);
+    await changeCardDay(threeWeeksAgo);
+
+    await page.user.click(namedButton(UNDO));
+
+    expect(cardDay()).toHaveValue(yesterday);
+    expect(namedButton(UNDO)).toBeDisabled();
+  });
+
+  it('takes a day that is not valid away when undoing', async () => {
+    const page = await openWithTouchedDay('');
+
+    await page.user.click(namedButton(UNDO));
+
+    expect(cardDay()).toHaveValue(yesterday);
+    expect(namedButton(UNDO)).toBeDisabled();
   });
 
   it('does not save data with an error and shows it on the card', async () => {
     const page = await openWithTouchedDay('');
 
     await saveChanges(page);
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
     expect(cardDay()).toHaveFocus();
     expect(sentUpdates()).toEqual([]);
   });
 
-  it.each([
-    [ANSWERS.apply, threeWeeksAgo],
-    [ANSWERS.discard, yesterday]
-  ])('after %s opens the retirement from the day %s', async (answer, day) => {
+  it('opens the retirement from the corrected day', async () => {
     const page = await openWithTouchedDay();
 
     await page.user.click(namedButton(RETIRE));
-    await answerQuestion(page, answer);
 
-    expect(firstRetirementDay()).toBe(day);
+    expect(firstRetirementDay()).toBe(threeWeeksAgo);
   });
 
   it('explains why a crop with a future day cannot be retired', async () => {
     const page = await openWithTouchedDay(nextYear);
 
     await page.user.click(namedButton(RETIRE));
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
@@ -178,11 +231,10 @@ describe('LocationLayoutPage - actions with unapplied crop details', () => {
     ).not.toHaveLength(0);
   });
 
-  it('asks to save before transplanting the applied data', async () => {
+  it('asks to save before transplanting the corrected crop', async () => {
     const page = await openWithTouchedDay();
 
     await page.user.click(namedButton(TRANSPLANT));
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
@@ -192,29 +244,13 @@ describe('LocationLayoutPage - actions with unapplied crop details', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the transplant after discarding', async () => {
-    const page = await openWithTouchedDay();
-
-    await page.user.click(namedButton(TRANSPLANT));
-    await answerQuestion(page, ANSWERS.discard);
-
-    expect(
-      screen.getByRole('dialog', { name: /^Trasplantar/ })
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    [ANSWERS.apply, [CORRECTED]],
-    [ANSWERS.discard, []]
-  ])('after %s duplicates the crop', async (answer, updates) => {
+  it('duplicates the crop and keeps the correction', async () => {
     const page = await openWithTouchedDay();
 
     await page.user.click(namedButton(DUPLICATE));
-    expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios');
-    await answerQuestion(page, answer);
     await saveSuccessfully(page);
 
-    expect(sentUpdates()).toEqual(updates);
+    expect(sentUpdates()).toEqual([CORRECTED]);
     const [[request], ...others] = vi.mocked(batchPlacePlantInstances).mock
       .calls;
     expect(others).toEqual([]);
@@ -225,26 +261,28 @@ describe('LocationLayoutPage - actions with unapplied crop details', () => {
     const page = await openWithTouchedDay();
 
     await page.user.click(namedButton(DELETE));
-    expect(cropNode(TOMATO_NAME)).toBeInTheDocument();
-    await answerQuestion(page, ANSWERS.apply);
     expect(
       screen.queryByRole('button', { name: new RegExp(`^${TOMATO_NAME}`) })
     ).not.toBeInTheDocument();
 
-    await page.user.click(namedButton(/^Deshacer/));
+    await page.user.click(namedButton(UNDO));
     await saveSuccessfully(page);
 
     expect(sentUpdates()).toEqual([CORRECTED]);
     expect(batchRemovePlantInstances).not.toHaveBeenCalled();
   });
 
-  it('asks with the keyboard shortcuts too', async () => {
+  it('deletes with the keyboard and undoes it in two steps', async () => {
     const page = await openWithTouchedDay();
     cropNode(TOMATO_NAME).focus();
 
     await page.user.keyboard('{Delete}');
+    await page.user.click(namedButton(UNDO));
+    await selectCrops(page, TOMATO_NAME);
+    expect(cardDay()).toHaveValue(threeWeeksAgo);
+    await page.user.click(namedButton(UNDO));
 
-    expect(queryQuestion()).toBeInTheDocument();
-    expect(cropNode(TOMATO_NAME)).toBeInTheDocument();
+    expect(cardDay()).toHaveValue(yesterday);
+    expect(namedButton(UNDO)).toBeDisabled();
   });
 });

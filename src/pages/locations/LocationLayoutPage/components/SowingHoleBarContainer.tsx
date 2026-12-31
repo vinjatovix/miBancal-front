@@ -7,7 +7,7 @@ import {
 } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
-import SowingDayField from './SowingDayField';
+import NewCropFold from './NewCropFold';
 import { useSharedLocationId } from '../hooks/sharedLocation';
 
 export interface SowingHoleBarContainerProps {
@@ -29,7 +29,7 @@ export default function SowingHoleBarContainer({
       variant={variant}
       dayField={
         variant === SOWING_HOLE_BAR_VARIANTS.bar && (
-          <SowingDayField day={placement.sowingDay} />
+          <NewCropFold placement={placement} />
         )
       }
       seedsText={holeSowing.seedsText}

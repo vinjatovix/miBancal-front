@@ -1,6 +1,14 @@
 import { t } from '../../../i18n/core/t';
 import '../../../i18n/messages/seeds';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
+import { formatCalendarDay } from '../calendarDay';
+
+export interface SeedLotOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+const LABEL_SEPARATOR = ' · ';
 
 export function seedLotOriginLabel(origin: string): string {
   switch (origin) {
@@ -15,15 +23,23 @@ export function seedLotOriginLabel(origin: string): string {
   }
 }
 
-export function seedLotLabel(
-  lot: Pick<SeedLot, 'variety' | 'origin' | 'season' | 'supplier' | 'expiresAt'>
-): string {
+type LabelledLot = Pick<
+  SeedLot,
+  'variety' | 'origin' | 'season' | 'supplier' | 'expiresAt'
+>;
+
+function lotLabelWithoutExpiry(lot: Omit<LabelledLot, 'expiresAt'>): string {
   const primary = lot.variety?.trim() || seedLotOriginLabel(lot.origin);
-  const details = [lot.season, lot.supplier, lot.expiresAt]
+  const details = [lot.season, lot.supplier]
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part));
 
-  return [primary, ...details].join(' · ');
+  return [primary, ...details].join(LABEL_SEPARATOR);
+}
+
+export function seedLotLabel(lot: LabelledLot): string {
+  const label = lotLabelWithoutExpiry(lot);
+  return lot.expiresAt ? [label, lot.expiresAt].join(LABEL_SEPARATOR) : label;
 }
 
 export function isSeedLotExpired(
@@ -32,16 +48,6 @@ export function isSeedLotExpired(
 ): boolean {
   if (!lot.expiresAt) return false;
   return lot.expiresAt < today;
-}
-
-export function seedLotOptionLabel(
-  lot: Parameters<typeof seedLotLabel>[0],
-  today: string
-): string {
-  const label = seedLotLabel(lot);
-  return isSeedLotExpired(lot, today)
-    ? `${label} (${t('seeds.sowing.lot_expired_tag')})`
-    : label;
 }
 
 export function orderSeedLotsForSowing(
@@ -58,4 +64,37 @@ export function orderSeedLotsForSowing(
     }
   }
   return [...active, ...expired];
+}
+
+export function seedLotOptions(
+  lots: readonly SeedLot[],
+  today: string
+): readonly SeedLotOption[] {
+  const withTag = (label: string, lot: SeedLot) =>
+    isSeedLotExpired(lot, today)
+      ? `${label} (${t('seeds.sowing.lot_expired_tag')})`
+      : label;
+  const shortLabel = (lot: SeedLot) => withTag(lotLabelWithoutExpiry(lot), lot);
+  const shortLabels = lots.map(shortLabel);
+  const isRepeated = (label: string) =>
+    shortLabels.indexOf(label) !== shortLabels.lastIndexOf(label);
+  return orderSeedLotsForSowing(lots, today).map((lot) => ({
+    value: lot.id,
+    label: isRepeated(shortLabel(lot))
+      ? withTag(seedLotLabel(lot), lot)
+      : shortLabel(lot)
+  }));
+}
+
+export function seedLotExpiryText(
+  lots: readonly SeedLot[],
+  lotId: string,
+  today: string
+): string | undefined {
+  const lot = lots.find(({ id }) => id === lotId);
+  if (!lot?.expiresAt) return undefined;
+  const day = formatCalendarDay(lot.expiresAt, today);
+  return isSeedLotExpired(lot, today)
+    ? t('seeds.sowing.lot_expired_on', { day })
+    : t('seeds.sowing.lot_expires', { day });
 }

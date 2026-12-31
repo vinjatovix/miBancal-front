@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   isSeedLotExpired,
   orderSeedLotsForSowing,
+  seedLotExpiryText,
   seedLotLabel,
-  seedLotOptionLabel
+  seedLotOptions
 } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
@@ -111,14 +112,76 @@ describe('seedLotLabel', () => {
   });
 });
 
-describe('seedLotOptionLabel', () => {
-  it.each([
-    ['2026-12-25', 'Raf · 2026 · Vivero del barrio · 2026-12-25'],
-    ['2026-12-24', 'Raf · 2026 · Vivero del barrio · 2026-12-24 (Caducado)']
-  ])('marks a lot of %s only once it has expired', (expiresAt, label) => {
-    const lot = buildSeedLot({ variety: 'Raf', expiresAt });
+describe('seedLotOptions', () => {
+  const TODAY = '2026-12-25';
+  const labelsOf = (lots: Parameters<typeof seedLotOptions>[0]) =>
+    seedLotOptions(lots, TODAY).map(({ label }) => label);
 
-    expect(seedLotOptionLabel(lot, '2026-12-25')).toBe(label);
+  it('leaves the date out and marks the expired lots, which go last', () => {
+    const expired = buildSeedLot({
+      id: 'old',
+      variety: 'Raf',
+      expiresAt: '2026-12-24'
+    });
+    const current = buildSeedLot({
+      id: 'new',
+      variety: 'Pera',
+      expiresAt: TODAY
+    });
+
+    expect(seedLotOptions([expired, current], TODAY)).toEqual([
+      { value: 'new', label: 'Pera · 2026 · Vivero del barrio' },
+      { value: 'old', label: 'Raf · 2026 · Vivero del barrio (Caducado)' }
+    ]);
+  });
+
+  it('keeps the date of the lots that would read the same', () => {
+    const [first, second, third] = ['2027-01-31', '2028-01-31', undefined].map(
+      (expiresAt, index) =>
+        buildSeedLot({ id: `lot-${index}`, variety: 'Raf', expiresAt })
+    );
+    const other = buildSeedLot({
+      id: 'other',
+      variety: 'Pera',
+      expiresAt: '2028-01-31'
+    });
+
+    expect(labelsOf([first, second, third, other])).toEqual([
+      'Raf · 2026 · Vivero del barrio · 2027-01-31',
+      'Raf · 2026 · Vivero del barrio · 2028-01-31',
+      'Raf · 2026 · Vivero del barrio',
+      'Pera · 2026 · Vivero del barrio'
+    ]);
+  });
+
+  it('does not need the date when only one of two equal lots has expired', () => {
+    const lots = ['2026-12-24', '2028-01-31'].map((expiresAt, index) =>
+      buildSeedLot({ id: `lot-${index}`, variety: 'Raf', expiresAt })
+    );
+
+    expect(labelsOf(lots)).toEqual([
+      'Raf · 2026 · Vivero del barrio',
+      'Raf · 2026 · Vivero del barrio (Caducado)'
+    ]);
+  });
+});
+
+describe('seedLotExpiryText', () => {
+  it.each([
+    ['2026-12-31', 'Caduca el 31 de diciembre'],
+    ['2028-11-30', 'Caduca el 30 de noviembre de 2028'],
+    ['2026-12-24', 'Caducó el 24 de diciembre'],
+    [undefined, undefined]
+  ])('reads the expiry %s as %s', (expiresAt, text) => {
+    const lot = buildSeedLot({ expiresAt });
+
+    expect(seedLotExpiryText([lot], lot.id, '2026-12-25')).toBe(text);
+  });
+
+  it('says nothing without a chosen lot', () => {
+    expect(
+      seedLotExpiryText([buildSeedLot()], '', '2026-12-25')
+    ).toBeUndefined();
   });
 });
 

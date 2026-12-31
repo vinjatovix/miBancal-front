@@ -41,10 +41,21 @@ describe('crop operations with bought seedlings', () => {
     expect(request.items).toStrictEqual([seedling, { ...NEW_CROP, id: 'b' }]);
   });
 
+  it('creates crops with a confirmed sowing', async () => {
+    const confirmed = { ...NEW_CROP, sownHere: true } as const;
+
+    await batchCreateCrops('bed-1', [confirmed]);
+
+    const [[request]] = vi.mocked(batchPlacePlantInstances).mock.calls;
+    expect(request.items).toStrictEqual([confirmed]);
+  });
+
   it.each([
     ['a new mark', { boughtSeedling: { plantedAt: '2026-12-10' } }],
     ['a certain date', { boughtSeedling: { sownAtEstimated: false } }],
-    ['null without the mark', { boughtSeedling: null }]
+    ['null without the mark', { boughtSeedling: null }],
+    ['a confirmed sowing', { sownHere: true }],
+    ['a sowing that is no longer confirmed', { sownHere: false }]
   ])('updates crops with %s', async (_, changes) => {
     await batchUpdateCrops([{ id: 'a', version: 3, ...changes }]);
 

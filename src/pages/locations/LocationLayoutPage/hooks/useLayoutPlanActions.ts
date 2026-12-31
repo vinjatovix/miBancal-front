@@ -64,15 +64,17 @@ export function useLayoutPlanActions({
     transplant: viewSurfaces.transplant,
     changeMode: transitions.handleModeChange,
     closeSheet: panel.close,
-    notify: (message) => showToast({ message, variant: TOAST_VARIANTS.warning })
+    notify: (message) =>
+      showToast({ message, variant: TOAST_VARIANTS.warning }),
+    isMobile: sources.isMobile
   });
-  const { request, ...question } = useGuardedPlanActions({
+  const request = useGuardedPlanActions({
     unapplied,
     form,
     commands: planCommands,
     onApplyFailed: panel.open
   });
-  const placement = guardedPlacement(sources.placement, request);
+  const placement = guardedPlacement(sources.placement, form, request);
   const guardedSurfaces: LayoutViewSurfaces = {
     ...viewSurfaces,
     transplant: {
@@ -86,7 +88,6 @@ export function useLayoutPlanActions({
   const workspaceActions = resolveWorkspaceActions({
     editor,
     placement,
-    hasPendingWork: placement.hasChanges || form.hasUnapplied,
     onSavePlanting: () => request({ kind: PLAN_ACTIONS.save }),
     onDiscardPlanting: transitions.openDiscardPlanting
   });
@@ -116,12 +117,12 @@ export function useLayoutPlanActions({
     panel: {
       ...panel,
       close: () => request({ kind: PLAN_ACTIONS.closeSheet })
-    },
-    question
+    }
   };
 
   return {
     placement,
+    hasPlanChanges: sources.placement.hasChanges,
     viewSurfaces: guardedSurfaces,
     transitions,
     changeMode,

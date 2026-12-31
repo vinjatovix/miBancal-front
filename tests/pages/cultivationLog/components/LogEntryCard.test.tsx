@@ -18,6 +18,7 @@ import {
   buildRecoveryEntry,
   buildThinningEntry,
   buildTransplantEntry,
+  buildTransplantSetEntry,
   buildTreatmentEntry,
   buildWateringEntry,
   LOG_ABSENT_BED_ID,
@@ -65,6 +66,26 @@ function detailsOf(card: HTMLElement): string[] {
 
 function bedLineOf(card: HTMLElement): string | null | undefined {
   return within(card).getAllByRole('paragraph').at(-1)?.textContent;
+}
+
+function setOfSpecies(plantId: string, count: number) {
+  const cropsSnapshot = Array.from({ length: count }, (_, index) => ({
+    plantInstanceId: `${plantId}-${index}`,
+    plantId
+  }));
+  return {
+    plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
+    cropsSnapshot
+  };
+}
+
+function namesWithPlant(plantId: string, name: string) {
+  return buildLogNames({
+    plantsById: new Map([
+      ...LOG_PLANTS,
+      [plantId, buildPlantSummary(plantId, name)]
+    ])
+  });
 }
 
 const DELETED_BED_WATERING = buildWateringEntry({
@@ -388,25 +409,32 @@ describe('LogEntryCard', () => {
     expect(within(card).getAllByText('Bancal sur')).toHaveLength(1);
   });
 
-  it('shows the species and the number of plants of a thinning', () => {
-    const cropsSnapshot = Array.from({ length: 4 }, (_, index) => ({
-      plantInstanceId: `radish-${index}`,
-      plantId: 'radish'
-    }));
-    const names = buildLogNames({
-      plantsById: new Map([
-        ...LOG_PLANTS,
-        ['radish', buildPlantSummary('radish', 'Rabanito')]
-      ])
-    });
-
+  it('shows the plants and both beds of a transplant of several plants', () => {
     const card = renderCard(
       buildLogEntryView(
-        buildThinningEntry({
-          plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
-          cropsSnapshot
-        }),
-        names
+        buildTransplantSetEntry(setOfSpecies('lettuce', 4)),
+        namesWithPlant('lettuce', 'Lechuga')
+      )
+    );
+
+    expect(card).toHaveAccessibleName(
+      'Trasplante, Lechuga · 4 plantas, Bancal sur'
+    );
+    expect(within(card).getByText('Lechuga · 4 plantas')).toBeVisible();
+    expect(
+      within(card)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['Desde', 'Hasta']);
+    expect(detailsOf(card)).toEqual(['Bancal norte', 'Bancal sur']);
+    expect(within(card).getAllByText('Bancal sur')).toHaveLength(1);
+  });
+
+  it('shows the species and the number of plants of a thinning', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildThinningEntry(setOfSpecies('radish', 4)),
+        namesWithPlant('radish', 'Rabanito')
       )
     );
 

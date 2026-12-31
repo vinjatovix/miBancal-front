@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { RouteObject } from 'react-router-dom';
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import { getLocationLayout } from '../../src/services/locations.service';
 import {
@@ -29,6 +29,7 @@ import {
   savePlantingButton,
   TOOL_NAMES
 } from './layoutInteractionPage';
+import { expectEditable } from './cropFieldLocks';
 import { patchedCrop } from './patchedCrop';
 import { SOWING_DAYS } from './sowingDayPage';
 
@@ -189,7 +190,7 @@ export function cardDay(): HTMLElement {
 }
 
 export async function loadedCardDay(): Promise<HTMLElement> {
-  await waitFor(() => expect(cardDay()).toBeEnabled());
+  await waitFor(() => expectEditable(cardDay()));
   return cardDay();
 }
 
@@ -197,10 +198,34 @@ export async function changeCardDay(day: string): Promise<void> {
   fireEvent.change(await loadedCardDay(), { target: { value: day } });
 }
 
-export async function applyDetails({ user }: GardenPage): Promise<void> {
-  await user.click(
-    within(detailsCard()).getByRole('button', { name: 'Aplicar' })
+function selectedCropNodes(): readonly HTMLElement[] {
+  return screen
+    .getAllByRole('button', { pressed: true })
+    .filter((node) => node.matches('.location-placement-layer__node'));
+}
+
+async function reopenSheet(
+  { user }: GardenPage,
+  closeButton: HTMLElement
+): Promise<void> {
+  await user.click(closeButton);
+  if (queryDetailsCard()) return;
+  await user.click(namedButton(/^\d+ cultivos?/));
+}
+
+export async function applyDetails(page: GardenPage): Promise<void> {
+  const closeButton = screen.queryByRole('button', { name: 'Cerrar ventana' });
+  if (closeButton) {
+    await reopenSheet(page, closeButton);
+    return;
+  }
+  const crops = selectedCropNodes();
+  await page.user.click(namedButton(/^Limpiar/));
+  if (queryDetailsCard()) return;
+  crops.forEach((crop, index) =>
+    fireEvent.click(crop, { shiftKey: index > 0 })
   );
+  await loadedCardDay();
 }
 
 export async function correctDay(page: GardenPage, day: string): Promise<void> {
@@ -210,6 +235,15 @@ export async function correctDay(page: GardenPage, day: string): Promise<void> {
 
 export async function saveChanges({ user }: GardenPage): Promise<void> {
   await user.click(savePlantingButton());
+}
+
+export async function discardChanges({ user }: GardenPage): Promise<void> {
+  await user.click(namedButton('Descartar cambios'));
+  await user.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: /^Descartar/
+    })
+  );
 }
 
 export async function saveSuccessfully(page: GardenPage): Promise<void> {
@@ -230,29 +264,4 @@ export function stubTouchScreen({ landscape = false } = {}): void {
     if (query === FINE_POINTER) return { ...list, matches: false };
     return query === LANDSCAPE ? { ...list, matches: landscape } : list;
   });
-}
-
-export const ANSWERS = {
-  apply: 'Aplicar',
-  discard: 'Descartar',
-  close: 'Cerrar ventana'
-} as const;
-
-type Answer = (typeof ANSWERS)[keyof typeof ANSWERS];
-
-export function queryQuestion(): HTMLElement | null {
-  return screen.queryByRole('dialog', {
-    name: '¿Aplicar los datos del cultivo?'
-  });
-}
-
-export async function answerQuestion(
-  { user }: Pick<GardenPage, 'user'>,
-  answer: Answer
-): Promise<void> {
-  const question = await screen.findByRole('dialog', {
-    name: '¿Aplicar los datos del cultivo?'
-  });
-  await user.click(within(question).getByRole('button', { name: answer }));
-  expect(queryQuestion()).not.toBeInTheDocument();
 }

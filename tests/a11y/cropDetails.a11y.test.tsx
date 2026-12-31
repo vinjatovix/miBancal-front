@@ -2,26 +2,35 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CropSeedlingControl } from '../../src/components/beds/layout/CropDetailsCard/BoughtSeedlingFields';
 import CropDetailsCard, {
   type CropDetailsCardProps
 } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import { CROP_DETAILS_STATUSES } from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
-import UnappliedDetailsDialog from '../../src/pages/locations/LocationLayoutPage/components/UnappliedDetailsDialog';
+import type { CropOriginControl } from '../../src/components/beds/layout/CropOriginFields/CropOriginFields';
+import { CROP_ORIGINS } from '../../src/shared/utils/cropOrigin';
 import { buildSeedLot, SEED_LOT_ID } from '../fixtures/seedLots/buildSeedLot';
 import { expectNoAxeViolations } from '../test-utils/axe';
 import {
   buildCropDetailsCardProps,
   buildFieldControl,
-  buildFlagControl,
-  buildSeedlingControl,
+  buildOriginControl,
   buildSeedLotControl
 } from '../test-utils/cropDetailsCardProps';
+import {
+  ORIGIN_NAMES,
+  ORIGIN_NOTICES,
+  ORIGIN_TEXTS,
+  originOption
+} from '../test-utils/cropOriginField';
 
 const THEMES = ['light', 'dark'] as const;
 const DAY_LABEL = 'Día de siembra';
 const LOT_LABEL = 'Lote de semillas';
-const HOLE_BLOCK = 'Una semilla de un golpe no puede ser un plantón de vivero';
+const {
+  blockedFuture: FUTURE_BLOCK,
+  leavesLog: LEAVES_LOG,
+  blockedArrival: ARRIVAL_BLOCK
+} = ORIGIN_TEXTS;
 const LOT_BLOCK = 'Un plantón de vivero no lleva lote de semillas';
 
 function renderCard(overrides: Partial<CropDetailsCardProps> = {}): void {
@@ -152,46 +161,35 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
     await expectNoAxeViolations(document.body, { theme });
   });
 
-  it.each<[string, Partial<CropSeedlingControl>]>([
+  it.each<[string, Partial<CropOriginControl>]>([
     [
-      'marked with its fields',
-      { mark: buildFlagControl({ isChecked: true }), removesLot: true }
+      'with the fields of a seedling, a reason and a notice',
+      {
+        value: CROP_ORIGINS.boughtSeedling,
+        optionBlocks: { seed: FUTURE_BLOCK },
+        notices: { boughtSeedling: [ORIGIN_NOTICES.leavesLog] }
+      }
     ],
-    [
-      'in the intermediate state',
-      { mark: buildFlagControl({ isMixed: true }) }
-    ],
-    ['blocked', { blockReason: HOLE_BLOCK }]
-  ])('has no violations with the seedling mark %s', async (_, seedling) => {
-    renderCard({ seedling: buildSeedlingControl(seedling) });
+    ['with several values', { value: null, hint: 'Varios valores' }],
+    ['blocked', { blockReason: ARRIVAL_BLOCK }]
+  ])(
+    'has no violations with the question about the origin %s',
+    async (_, origin) => {
+      renderCard({ origin: buildOriginControl(origin) });
 
-    const box = screen.getByRole<HTMLInputElement>('checkbox', {
-      name: 'Plantón de vivero'
-    });
-    expect([box.checked, box.indeterminate, box.disabled]).toEqual([
-      seedling.mark?.isChecked ?? false,
-      seedling.mark?.isMixed ?? false,
-      seedling.blockReason !== undefined
-    ]);
-    expect(screen.queryAllByLabelText('Día en que se plantó')).toHaveLength(
-      seedling.mark?.isChecked ? 1 : 0
-    );
-    await expectNoAxeViolations(document.body, { theme });
-  });
-
-  it('has no violations in the question about unapplied data', async () => {
-    render(
-      <UnappliedDetailsDialog
-        isOpen
-        onApply={vi.fn()}
-        onDiscard={vi.fn()}
-        onClose={vi.fn()}
-      />
-    );
-
-    expect(
-      screen.getByRole('dialog', { name: '¿Aplicar los datos del cultivo?' })
-    ).toBeInTheDocument();
-    await expectNoAxeViolations(document.body, { theme });
-  });
+      const isSeedling = origin.value === CROP_ORIGINS.boughtSeedling;
+      const option = originOption(ORIGIN_NAMES.boughtSeedling);
+      expect((option as HTMLInputElement).checked).toBe(isSeedling);
+      expect((option as HTMLInputElement).disabled).toBe(
+        origin.blockReason !== undefined
+      );
+      expect(screen.queryAllByLabelText('Día en que se plantó')).toHaveLength(
+        isSeedling ? 1 : 0
+      );
+      for (const text of [FUTURE_BLOCK, LEAVES_LOG]) {
+        expect(screen.queryAllByText(text)).toHaveLength(isSeedling ? 1 : 0);
+      }
+      await expectNoAxeViolations(document.body, { theme });
+    }
+  );
 });
