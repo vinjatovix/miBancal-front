@@ -1,69 +1,28 @@
 import type { TransplantPlacementLayerProps } from '../../../../components/beds/layout/TransplantPlacementLayer';
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
-import type { BrushDirectrix } from '../../../../types/PlantInstance/brushSelectionTypes';
-import {
-  distributeTransplant,
-  TRANSPLANT_GESTURES,
-  type TransplantGesture
-} from './transplantDistribution';
-import { placedItems } from './transplantPlacementState';
+import { calculateDirectrix } from '../../../../components/beds/visualizer/utils/brushGeometry';
+import { strokeCandidates } from './strokeCandidates';
+import { distributePending, pendingItems } from './transplantPlacementState';
 import type {
   ResolvedPlacementContext,
   TransplantSession
 } from './transplantSession';
+import type { UnplacedStroke } from './unplacedStrokeDistribution';
 
 export interface TransplantDrag {
   readonly cropId: string;
   readonly position: Point;
 }
 
-function directrixFor(gesture: TransplantGesture): BrushDirectrix {
-  const start =
-    gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.from;
-  const end =
-    gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.to;
-  const lengthCm = Math.hypot(end.x - start.x, end.y - start.y);
-  const unitVector =
-    lengthCm === 0
-      ? { x: 1, y: 0 }
-      : { x: (end.x - start.x) / lengthCm, y: (end.y - start.y) / lengthCm };
-  return {
-    start,
-    end,
-    lengthCm,
-    unitVector,
-    normalVector: { x: -unitVector.y, y: unitVector.x }
-  };
-}
-
 function previewCandidates(
-  session: TransplantSession,
+  { placement, pattern }: TransplantSession,
   context: ResolvedPlacementContext,
-  gesture: TransplantGesture
+  stroke: UnplacedStroke
 ): TransplantPlacementLayerProps['candidates'] {
-  const pendingIds = new Set(session.placement.pending);
-  const pending = context.items.filter((crop) => pendingIds.has(crop.id));
-  const distribution = distributeTransplant({
-    bed: context.bed,
-    destinationCrops: context.destinationCrops,
-    placed: placedItems(context, session.placement.positions),
-    pending,
-    gesture
-  });
-  return pending.flatMap((crop, itemIndex) => {
-    const position = distribution.positions.get(crop.id);
-    return position
-      ? [
-          {
-            position,
-            vitalRadius: crop.vitalRadius,
-            isValid: true,
-            rowIndex: 0,
-            itemIndex
-          }
-        ]
-      : [];
-  });
+  return strokeCandidates(
+    pendingItems(context, placement),
+    distributePending(placement, context, pattern, stroke)
+  );
 }
 
 function failurePositions(
@@ -85,7 +44,7 @@ function failurePositions(
 export function buildTransplantLayer(
   session: TransplantSession | null,
   context: ResolvedPlacementContext | null,
-  gesture: TransplantGesture | null,
+  stroke: UnplacedStroke | null,
   drag: TransplantDrag | null
 ): TransplantPlacementLayerProps | null {
   if (!session || !context) return null;
@@ -102,8 +61,8 @@ export function buildTransplantLayer(
   return {
     bed: context.bed,
     placed,
-    directrix: gesture ? directrixFor(gesture) : null,
-    candidates: gesture ? previewCandidates(session, context, gesture) : [],
+    directrix: stroke ? calculateDirectrix(stroke.start, stroke.current) : null,
+    candidates: stroke ? previewCandidates(session, context, stroke) : [],
     markedPositions: failurePositions(session, context)
   };
 }

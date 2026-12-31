@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTransplantLayer } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantLayerModel';
 import {
-  placeWithGesture,
+  placeWithStroke,
   unplaceCrop
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantPlacementState';
 import { planTransplant } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
@@ -10,12 +10,14 @@ import {
   openSession,
   type ResolvedPlacementContext
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
+import { BRUSH_PATTERNS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
 import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const TODAY = '2026-12-21';
-const START = { x: 20, y: 20 };
+const STROKE = { start: { x: 20, y: 20 }, current: { x: 80, y: 20 } };
+const PATTERN = BRUSH_PATTERNS.singleRow;
 
 function sourceCrop(id: string) {
   return omitKeys(
@@ -37,23 +39,25 @@ describe('buildTransplantLayer', () => {
       items: plan.items
     };
     const opened = openSession(plan, TODAY);
-    const gesture = { kind: 'point', at: START } as const;
     const placement = unplaceCrop(
-      placeWithGesture(opened.placement, context, gesture),
+      placeWithStroke(opened.placement, context, PATTERN, STROKE),
       context,
       'second'
     );
-    const committed = placeWithGesture(placement, context, gesture);
+    const committed = placeWithStroke(placement, context, PATTERN, STROKE);
 
     const layer = buildTransplantLayer(
       { ...opened, placement },
       context,
-      gesture,
+      STROKE,
       null
     );
 
-    expect(layer?.candidates.map((candidate) => candidate.position)).toEqual([
-      committed.positions.get('second')
+    expect(
+      layer?.candidates.map(({ position, isValid }) => ({ position, isValid }))
+    ).toEqual([
+      { position: committed.positions.get('second'), isValid: true },
+      { position: STROKE.start, isValid: false }
     ]);
   });
 
@@ -107,13 +111,13 @@ describe('buildTransplantLayer', () => {
     expect(layer?.directrix).toBeNull();
   });
 
-  it('draws the line of the gesture', () => {
+  it('draws the line of the stroke', () => {
     const { session, context } = placedSession();
 
     const layer = buildTransplantLayer(
       session,
       context,
-      { kind: 'line', from: { x: 10, y: 10 }, to: { x: 40, y: 50 } },
+      { start: { x: 10, y: 10 }, current: { x: 40, y: 50 } },
       null
     );
 

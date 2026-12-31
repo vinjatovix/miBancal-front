@@ -20,6 +20,7 @@ export interface UseTransplantDestinationsParams {
   readonly currentLocationId: string;
   readonly layoutBeds: readonly ResolvedBed[];
   readonly selectionBedIds: ReadonlySet<string>;
+  readonly selectedId: string | null;
 }
 
 const NO_BEDS: readonly Bed[] = [];
@@ -28,7 +29,8 @@ export function useTransplantDestinations({
   enabled,
   currentLocationId,
   layoutBeds,
-  selectionBedIds
+  selectionBedIds,
+  selectedId
 }: UseTransplantDestinationsParams) {
   const sharedLocation = useSharedLocation();
   const { user } = useAuth();
@@ -53,16 +55,24 @@ export function useTransplantDestinations({
     [sharedLocation, layoutBeds, ownBeds]
   );
 
-  const groups = useMemo(
+  const { groups, hasMatches } = useMemo(
     () =>
-      buildDestinationGroups(
+      buildDestinationGroups({
         beds,
         currentLocationId,
         selectionBedIds,
-        debouncedSearch,
-        removedIds
-      ),
-    [beds, currentLocationId, selectionBedIds, debouncedSearch, removedIds]
+        removedIds,
+        text: debouncedSearch,
+        selectedId
+      }),
+    [
+      beds,
+      currentLocationId,
+      selectionBedIds,
+      removedIds,
+      debouncedSearch,
+      selectedId
+    ]
   );
 
   const removeDestination = useCallback((bedId: string) => {
@@ -71,5 +81,13 @@ export function useTransplantDestinations({
 
   const isLoading = sharedLocation === null && query.isPending;
 
-  return { query, isLoading, groups, search, setSearch, removeDestination };
+  return {
+    query,
+    isLoading,
+    groups,
+    hasMatches,
+    search,
+    setSearch,
+    removeDestination
+  };
 }

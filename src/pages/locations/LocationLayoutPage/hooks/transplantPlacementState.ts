@@ -1,15 +1,19 @@
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
+import type { BrushPatternType } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
   PlantingBed,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import {
-  distributeTransplant,
   evaluateTransplantConflicts,
   type TransplantConflict,
-  type TransplantGesture
+  type TransplantDistribution
 } from './transplantDistribution';
+import {
+  distributeUnplacedStroke,
+  type UnplacedStroke
+} from './unplacedStrokeDistribution';
 
 export interface TransplantPlacementState {
   readonly pending: readonly string[];
@@ -46,7 +50,7 @@ export function initialPlacement(
 }
 
 export function canConfirmPlacement(state: TransplantPlacementState): boolean {
-  return state.pending.length === 0 && state.conflicts.size === 0;
+  return state.positions.size > 0 && state.conflicts.size === 0;
 }
 
 function withPositions(
@@ -77,23 +81,40 @@ export function placedItems(
   });
 }
 
-export function placeWithGesture(
+export function pendingItems(
+  { items }: TransplantPlacementContext,
+  { pending }: TransplantPlacementState
+): readonly UnplacedCrop[] {
+  const pendingIds = new Set(pending);
+  return items.filter((crop) => pendingIds.has(crop.id));
+}
+
+export function distributePending(
   state: TransplantPlacementState,
   context: TransplantPlacementContext,
-  gesture: TransplantGesture
-): TransplantPlacementState {
-  const pendingIds = new Set(state.pending);
-  const distribution = distributeTransplant({
-    bed: context.bed,
-    destinationCrops: context.destinationCrops,
-    placed: placedItems(context, state.positions),
-    pending: context.items.filter((crop) => pendingIds.has(crop.id)),
-    gesture
-  });
-  return withPositions(
-    context,
-    new Map([...state.positions, ...distribution.positions])
+  pattern: BrushPatternType,
+  stroke: UnplacedStroke
+): TransplantDistribution {
+  return distributeUnplacedStroke(
+    {
+      bed: context.bed,
+      destinationCrops: context.destinationCrops,
+      placed: placedItems(context, state.positions),
+      pending: pendingItems(context, state)
+    },
+    pattern,
+    stroke
   );
+}
+
+export function placeWithStroke(
+  state: TransplantPlacementState,
+  context: TransplantPlacementContext,
+  pattern: BrushPatternType,
+  stroke: UnplacedStroke
+): TransplantPlacementState {
+  const { positions } = distributePending(state, context, pattern, stroke);
+  return withPositions(context, new Map([...state.positions, ...positions]));
 }
 
 export function movePlaced(

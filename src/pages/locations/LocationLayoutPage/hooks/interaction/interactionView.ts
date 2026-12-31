@@ -5,7 +5,11 @@ import {
 } from '../../../../../components/beds/layout/utils/layoutTypes';
 import { PLANTING_TOOLS } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
-import { TRANSPLANT_PHASES, type TransplantPhase } from '../transplantSession';
+import {
+  TRANSPLANT_PHASES,
+  type TransplantPhase,
+  type TransplantSession
+} from '../transplantSession';
 import type { PlacementEntry } from '../useLayoutDraft';
 import {
   ITEM_GESTURES,
@@ -106,6 +110,7 @@ export function settledSelectionOf(
 
 const PLACING_PHASES: ReadonlySet<TransplantPhase> = new Set([
   TRANSPLANT_PHASES.placing,
+  TRANSPLANT_PHASES.resolvingPending,
   TRANSPLANT_PHASES.submitting
 ]);
 
@@ -134,6 +139,19 @@ function isTransplantOnPlan(state: MaybeState): boolean {
   return stage !== null && PLACING_PHASES.has(stage.phase);
 }
 
+export function placingSessionOf(state: MaybeState): TransplantSession | null {
+  const stage = transplantStageOf(state);
+  switch (stage?.phase) {
+    case TRANSPLANT_PHASES.placing:
+    case TRANSPLANT_PHASES.resolvingPending:
+      return stage.session;
+    case TRANSPLANT_PHASES.submitting:
+      return stage.from === TRANSPLANT_PHASES.placing ? stage.session : null;
+    default:
+      return null;
+  }
+}
+
 export function areModesLocked(state: MaybeState): boolean {
   return isTransplanting(state);
 }
@@ -148,10 +166,6 @@ export function isCatalogLocked(state: MaybeState): boolean {
 
 export function isCropSelectLocked(state: MaybeState): boolean {
   return isUnplacedStrokeInProgress(state) || isTransplantOnPlan(state);
-}
-
-export function isPatternLocked(state: MaybeState): boolean {
-  return isUnplacedStrokeInProgress(state) || isTransplanting(state);
 }
 
 export function isHoleCardLocked(state: MaybeState): boolean {
@@ -170,6 +184,13 @@ export function areAssociationLinesTransparent(state: MaybeState): boolean {
 function isDrawingTransplant(state: MaybeState): boolean {
   const stage = transplantStageOf(state);
   return stage?.phase === TRANSPLANT_PHASES.placing && stage.track !== null;
+}
+
+export function isPatternLocked(state: MaybeState): boolean {
+  const stage = transplantStageOf(state);
+  return stage === null
+    ? isUnplacedStrokeInProgress(state)
+    : stage.phase !== TRANSPLANT_PHASES.placing || stage.track !== null;
 }
 
 export function isGestureInProgress(state: MaybeState): boolean {

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  distributeTransplant,
-  TRANSPLANT_CONFLICTS
-} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDistribution';
+import { TRANSPLANT_CONFLICTS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDistribution';
 import { distributeUnplacedStroke } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/unplacedStrokeDistribution';
-import { toGesture } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useTransplantPlacingGesture';
 import { BRUSH_PATTERNS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
 import {
@@ -191,32 +187,111 @@ describe('distributeUnplacedStroke in any pattern', () => {
   );
 });
 
+describe('distributeUnplacedStroke with crops placed before', () => {
+  it.each(Object.values(BRUSH_PATTERNS))(
+    'omits the place taken by one of them in %s',
+    (pattern) => {
+      const free = distributeUnplacedStroke(
+        buildStrokeContext([5, 5]),
+        pattern,
+        LONG_STROKE
+      );
+      const [position] = free.positions.values();
+
+      const taken = distributeUnplacedStroke(
+        buildStrokeContext([5, 5], {
+          placed: [
+            buildCropPlacementItem({
+              id: 'placed',
+              bedId: 'source',
+              position,
+              vitalRadius: 1
+            })
+          ]
+        }),
+        pattern,
+        LONG_STROKE
+      );
+
+      expect(taken.omitted).toContainEqual({
+        position,
+        vitalRadius: 5,
+        conflict: TRANSPLANT_CONFLICTS.collision
+      });
+      expect([...taken.positions.values()]).not.toContainEqual(position);
+    }
+  );
+
+  it('places nothing with a tap on any mark of the seeds of one hole in a seedbed', () => {
+    const seeds = [20, TAP.current.x + 1].map((x, index) =>
+      buildCropPlacementItem({
+        id: `seed-${index}`,
+        bedId: 'source',
+        holeId: 'hole-1',
+        position: { x, y: TAP.current.y }
+      })
+    );
+    const { positions, unfitted } = distributeUnplacedStroke(
+      buildStrokeContext([5, 5], { bed: STROKE_SEEDBED, placed: seeds }),
+      BRUSH_PATTERNS.singleRow,
+      TAP
+    );
+
+    expect(positions.size).toBe(0);
+    expect(unfitted).toEqual(['crop-1', 'crop-2']);
+  });
+
+  it.each(
+    Object.values(BRUSH_PATTERNS).flatMap((pattern) =>
+      [STROKE_BED, STROKE_SEEDBED].map((bed) => ({
+        pattern,
+        bed,
+        bedType: bed.bedType
+      }))
+    )
+  )(
+    'gives no position in $pattern on a $bedType when no crop is pending',
+    ({ pattern, bed }) => {
+      const result = distributeUnplacedStroke(
+        buildStrokeContext([], { bed, destinationCrops: [existingAt(190)] }),
+        pattern,
+        LONG_STROKE
+      );
+
+      expect(result).toEqual({
+        positions: new Map(),
+        unfitted: [],
+        omitted: []
+      });
+    }
+  );
+});
+
 describe('distributeUnplacedStroke in a seedbed', () => {
   it.each([
-    ['a stroke', LONG_STROKE],
-    ['a tap', TAP]
+    ['the end of a stroke', LONG_STROKE, 190],
+    ['a tap', TAP, 50]
   ])(
-    'ignores the pattern and matches the transplant for %s',
-    (_name, stroke) => {
+    'ignores the pattern and places the rings around %s',
+    (_name, stroke, x) => {
       const context = buildStrokeContext([5, 5, 5], {
         bed: STROKE_SEEDBED
       });
-      const transplant = distributeTransplant({
-        bed: context.bed,
-        destinationCrops: context.destinationCrops,
-        placed: [],
-        pending: context.items,
-        gesture: toGesture({ from: stroke.start, to: stroke.current })
-      });
-
       const results = Object.values(BRUSH_PATTERNS).map((pattern) =>
         distributeUnplacedStroke(context, pattern, stroke)
       );
 
-      expect(transplant.positions.size).toBe(3);
-      expect(results).toEqual(
-        Object.values(BRUSH_PATTERNS).map(() => transplant)
-      );
+      results.forEach(({ positions, unfitted, omitted }) => {
+        const [first, second, third] = positions.values();
+        expect(positions.size).toBe(3);
+        expect(first).toEqual({ x, y: 50 });
+        expect(second.x).toBeCloseTo(x - 0.1);
+        expect(second.y).toBeCloseTo(50.1732, 4);
+        expect(third.x).toBeCloseTo(x + 0.1);
+        expect(third.y).toBeCloseTo(50.1732, 4);
+        expect(unfitted).toEqual([]);
+        expect(omitted).toEqual([]);
+      });
     }
   );
 

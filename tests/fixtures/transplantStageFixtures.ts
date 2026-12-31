@@ -7,9 +7,11 @@ import {
   type TransplantOriginPhase,
   type TransplantSession
 } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
+import type { BedType } from '../../src/types/Bed/Bed';
 
 export function buildTransplantSession(
-  destinationId: string | null = 'bed-2'
+  destinationId: string | null = 'bed-2',
+  bedType: BedType | null = null
 ): TransplantSession {
   const session = openSession(
     {
@@ -28,7 +30,7 @@ export function buildTransplantSession(
     : withDestination(session, {
         id: destinationId,
         name: 'Bancal grande',
-        bedType: null,
+        bedType,
         locationId: 'location-1',
         locationName: 'Huerto',
         placement: DESTINATION_PLACEMENTS.here
@@ -44,6 +46,15 @@ export const TRANSPLANT_STAGES = {
     phase: TRANSPLANT_PHASES.placing,
     session,
     track: null
+  }),
+  drawing: (session = buildTransplantSession()): TransplantStage => ({
+    phase: TRANSPLANT_PHASES.placing,
+    session,
+    track: { from: { x: 10, y: 10 }, to: { x: 40, y: 10 }, cropId: null }
+  }),
+  resolvingPending: (session = buildTransplantSession()): TransplantStage => ({
+    phase: TRANSPLANT_PHASES.resolvingPending,
+    session
   }),
   submitting: (
     from: TransplantOriginPhase = TRANSPLANT_PHASES.placing,

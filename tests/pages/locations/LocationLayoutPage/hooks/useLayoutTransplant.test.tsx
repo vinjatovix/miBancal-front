@@ -2,14 +2,20 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import type { Point } from '../../../../../src/components/beds/layout/utils/layoutGeometry';
+import { destinationsOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDestinations';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
+import { PENDING_CHOICES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantPending';
+import { TRANSPLANT_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
 import { useLayoutTransplant } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutTransplant';
+import { useTransplantView } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useTransplantView';
 import { getBedList } from '../../../../../src/services/beds.service';
 import { transplantPlantInstances } from '../../../../../src/services/plantInstances.service';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import { toastStore } from '../../../../../src/shared/toast/toastStore';
 import type { Bed } from '../../../../../src/types/Bed/Bed';
+import { BRUSH_PATTERNS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildBed } from '../../../../fixtures/beds/buildBed';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
@@ -79,13 +85,29 @@ const onion = buildCropPlacementItem({
   enteredAt: '2026-12-10'
 });
 
+const seedlings = [1, 2, 3, 4, 5, 6].map((n) =>
+  buildCropPlacementItem({
+    id: `seedling-${n}`,
+    bedId: SOURCE.id,
+    position: { x: 10 * n, y: 90 },
+    vitalRadius: 5,
+    growthStatus: 'growing',
+    enteredAt: '2026-12-01'
+  })
+);
+const SEEDLING_IDS = seedlings.map((crop) => crop.id);
+
 function cropsByBed(): ReadonlyMap<string, readonly CropPlacementItem[]> {
   return new Map([
-    [SOURCE.id, [lettuce, onion]],
+    [SOURCE.id, [lettuce, onion, ...seedlings]],
     [TARGET.id, []],
     [OTHER.id, []]
   ]);
 }
+
+const PREVIOUS_VIEW = { zoom: 1, panX: 15, panY: 30 };
+const animateTo = vi.fn();
+const fitToView = vi.fn();
 
 function useHarness() {
   const placement = useLayoutPlantPlacement({
@@ -93,10 +115,15 @@ function useHarness() {
     cropsByBed: CROPS,
     activeBedId: null
   });
+  const view = useTransplantView({
+    viewport: { ...PREVIOUS_VIEW, animateTo },
+    onFitToView: fitToView
+  });
   const transplant = useLayoutTransplant({
     placement,
     beds: BEDS,
-    locationId: 'loc-1'
+    locationId: 'loc-1',
+    view
   });
   return { placement, transplant };
 }
@@ -119,26 +146,49 @@ function setup() {
   return setupWithClient().result;
 }
 
-async function openWithBoth(result: Harness): Promise<void> {
-  act(() =>
-    result.current.placement.selectCropIds(new Set(['lettuce', 'onion']))
-  );
+async function openWithBoth(
+  result: Harness,
+  cropIds: readonly string[] = ['lettuce', 'onion']
+): Promise<void> {
+  act(() => result.current.placement.selectCropIds(new Set(cropIds)));
   act(() => result.current.transplant.open());
   await waitFor(() =>
     expect(result.current.transplant.destinations.groups).not.toHaveLength(0)
   );
 }
 
-async function openPlacingInTarget(result: Harness): Promise<void> {
-  await openWithBoth(result);
+async function openPlacingInTarget(
+  result: Harness,
+  cropIds?: readonly string[]
+): Promise<void> {
+  await openWithBoth(result, cropIds);
   act(() => result.current.transplant.chooseDestination(TARGET.id));
   act(() => result.current.transplant.startPlacing());
 }
 
-function tapTarget(result: Harness, local: { x: number; y: number }): void {
-  const global = { x: TARGET.position.x + local.x, y: local.y };
-  act(() => result.current.transplant.placingGesture.pointerDown(global));
-  act(() => result.current.transplant.placingGesture.pointerUp());
+function inTarget({ x, y }: Point): Point {
+  return { x: TARGET.position.x + x, y };
+}
+
+function strokeTarget(result: Harness, from: Point, to: Point): void {
+  const gesture = () => result.current.transplant.placingGesture;
+  act(() => gesture().pointerDown(inTarget(from)));
+  act(() => gesture().pointerMove(inTarget(to)));
+  act(() => gesture().pointerUp());
+}
+
+function tapTarget(result: Harness, local: Point): void {
+  strokeTarget(result, local, local);
+}
+
+function hoverTarget(result: Harness, local: Point): void {
+  act(() =>
+    result.current.transplant.placingGesture.hover({ global: inTarget(local) })
+  );
+}
+
+function placeBoth(result: Harness): void {
+  strokeTarget(result, { x: 20, y: 50 }, { x: 80, y: 50 });
 }
 
 beforeEach(() => {
@@ -173,14 +223,23 @@ describe('useLayoutTransplant phases', () => {
     expect(result.current.transplant.phase).toBe('choosing');
   });
 
+  it('does not leave the crops unplaced without a destination', async () => {
+    const result = setup();
+    await openWithBoth(result);
+
+    act(() => result.current.transplant.leaveUnplaced());
+
+    expect(result.current.transplant.phase).toBe(TRANSPLANT_PHASES.choosing);
+    expect(mockedTransplant).not.toHaveBeenCalled();
+  });
+
   it('submits from choosing without placing the crops', async () => {
     mockedTransplant.mockReturnValue(new Promise(() => undefined));
     const result = setup();
     await openWithBoth(result);
     act(() => result.current.transplant.chooseDestination(TARGET.id));
-    act(() => result.current.transplant.setMode('unplaced'));
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     expect(result.current.transplant.phase).toBe('submitting');
     await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
@@ -190,15 +249,19 @@ describe('useLayoutTransplant phases', () => {
     ]);
   });
 
-  it('submits from placing only when it can confirm', async () => {
+  it('confirms from placing asking first about the crops left', async () => {
     mockedTransplant.mockReturnValue(new Promise(() => undefined));
     const result = setup();
     await openPlacingInTarget(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
     expect(result.current.transplant.phase).toBe('placing');
     tapTarget(result, { x: 20, y: 50 });
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
+    expect(result.current.transplant.phase).toBe('resolvingPending');
+    act(() => result.current.transplant.keepPlacing());
+    strokeTarget(result, { x: 80, y: 50 }, { x: 80, y: 80 });
+    act(() => result.current.transplant.confirm());
 
     expect(result.current.transplant.phase).toBe('submitting');
   });
@@ -207,9 +270,9 @@ describe('useLayoutTransplant phases', () => {
     mockedTransplant.mockResolvedValue([]);
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
 
     await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
   });
@@ -240,6 +303,113 @@ describe('useLayoutTransplant phases', () => {
   });
 });
 
+describe('useLayoutTransplant view', () => {
+  it('frames the destination when the placement starts', async () => {
+    const result = setup();
+
+    await openPlacingInTarget(result);
+
+    expect(fitToView.mock.calls).toEqual([[[TARGET.id]]]);
+  });
+
+  it('keeps the view with a rejected day', async () => {
+    const result = setup();
+    await openWithBoth(result);
+    act(() => result.current.transplant.chooseDestination(TARGET.id));
+    act(() => result.current.transplant.setDay(''));
+
+    act(() => result.current.transplant.startPlacing());
+
+    expect(result.current.transplant.phase).toBe('choosing');
+    expect(fitToView).not.toHaveBeenCalled();
+  });
+
+  it.each(['cancel', 'escape'] as const)(
+    'goes back to the previous view on %s',
+    async (exit) => {
+      const result = setup();
+      await openPlacingInTarget(result);
+
+      act(() => result.current.transplant[exit]());
+
+      expect(animateTo.mock.calls).toEqual([[PREVIOUS_VIEW]]);
+    }
+  );
+
+  it('goes back to the previous view when the dialog is cancelled after placing', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    act(() => result.current.transplant.backToChoosing());
+    expect(animateTo).not.toHaveBeenCalled();
+
+    act(() => result.current.transplant.cancel());
+
+    expect(animateTo.mock.calls).toEqual([[PREVIOUS_VIEW]]);
+  });
+
+  it('keeps the view after a success', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const result = setup();
+    await openPlacingInTarget(result);
+    placeBoth(result);
+
+    act(() => result.current.transplant.confirm());
+
+    await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
+    expect(animateTo).not.toHaveBeenCalled();
+    expect(fitToView).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not go back to the view of the previous transplant', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const result = setup();
+    await openPlacingInTarget(result);
+    placeBoth(result);
+    act(() => result.current.transplant.confirm());
+    await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
+    await openWithBoth(result);
+
+    act(() => result.current.transplant.cancel());
+
+    expect(result.current.transplant.phase).toBe('idle');
+    expect(animateTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the view after a rejection', async () => {
+    const result = setup();
+
+    await rejectFromPlacing(result, new ApiError('Server error', 500));
+
+    expect(result.current.transplant.phase).toBe('placing');
+    expect(animateTo).not.toHaveBeenCalled();
+    expect(fitToView).toHaveBeenCalledTimes(1);
+  });
+
+  it('frames the new destination after changing it', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    act(() => result.current.transplant.backToChoosing());
+    act(() => result.current.transplant.chooseDestination(OTHER.id));
+
+    act(() => result.current.transplant.startPlacing());
+
+    expect(fitToView).toHaveBeenLastCalledWith([OTHER.id]);
+  });
+
+  it('offers to frame the destination only while placing', async () => {
+    const result = setup();
+    await openWithBoth(result);
+    act(() => result.current.transplant.chooseDestination(TARGET.id));
+    expect(result.current.transplant.frameDestination).toBeNull();
+    act(() => result.current.transplant.startPlacing());
+    fitToView.mockClear();
+
+    act(() => result.current.transplant.frameDestination?.());
+
+    expect(fitToView.mock.calls).toEqual([[[TARGET.id]]]);
+  });
+});
+
 describe('useLayoutTransplant day', () => {
   it.each([
     ['', 'required'],
@@ -249,10 +419,9 @@ describe('useLayoutTransplant day', () => {
     const result = setup();
     await openWithBoth(result);
     act(() => result.current.transplant.chooseDestination(TARGET.id));
-    act(() => result.current.transplant.setMode('unplaced'));
     act(() => result.current.transplant.setDay(day));
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     expect(result.current.transplant.draft?.dayError).toBe(error);
     expect(mockedTransplant).not.toHaveBeenCalled();
@@ -266,10 +435,9 @@ describe('useLayoutTransplant day', () => {
     const result = setup();
     await openWithBoth(result);
     act(() => result.current.transplant.chooseDestination(TARGET.id));
-    act(() => result.current.transplant.setMode('unplaced'));
     act(() => result.current.transplant.setDay(day));
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     expect(result.current.transplant.draft?.dayError).toBeNull();
     await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
@@ -281,7 +449,7 @@ describe('useLayoutTransplant placement', () => {
     const result = setup();
     await openPlacingInTarget(result);
 
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
     const placementState = result.current.transplant.draft?.placement;
     expect(placementState?.pending).toEqual([]);
@@ -292,7 +460,7 @@ describe('useLayoutTransplant placement', () => {
   it('moves a placed crop and recomputes the conflicts', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
     act(() =>
       result.current.transplant.placingGesture.dragPlaced('onion', {
@@ -310,14 +478,14 @@ describe('useLayoutTransplant placement', () => {
   it('returns an unplaced crop to the pending list', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
     act(() => result.current.transplant.placingGesture.unplace('lettuce'));
 
     expect(result.current.transplant.draft?.placement.pending).toEqual([
       'lettuce'
     ]);
-    expect(result.current.transplant.canConfirm).toBe(false);
+    expect(result.current.transplant.canConfirm).toBe(true);
   });
 
   it('cancels the gesture on the first escape and the phase on the second', async () => {
@@ -350,9 +518,9 @@ describe('useLayoutTransplant placement', () => {
     mockedTransplant.mockReturnValue(new Promise(() => undefined));
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
 
     expect(result.current.transplant.phase).toBe('submitting');
     expect(
@@ -365,7 +533,7 @@ describe('useLayoutTransplant placement', () => {
     await openWithBoth(result);
     act(() => result.current.transplant.chooseDestination(TARGET.id));
 
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
     expect(result.current.transplant.phase).toBe('choosing');
     expect(result.current.transplant.draft?.placement.pending).toHaveLength(2);
@@ -374,7 +542,7 @@ describe('useLayoutTransplant placement', () => {
   it('keeps the positions when the same destination is chosen again', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
     act(() => result.current.transplant.backToChoosing());
 
     act(() => result.current.transplant.chooseDestination(TARGET.id));
@@ -383,15 +551,14 @@ describe('useLayoutTransplant placement', () => {
     expect(result.current.transplant.draft?.placement.positions.size).toBe(2);
   });
 
-  it('sends no positions after switching to transplant without placing', async () => {
+  it('sends no positions when leaving unplaced the crops that were already placed', async () => {
     mockedTransplant.mockReturnValue(new Promise(() => undefined));
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
     act(() => result.current.transplant.backToChoosing());
-    act(() => result.current.transplant.setMode('unplaced'));
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
     expect(mockedTransplant.mock.calls[0][0].items).toEqual([
@@ -403,7 +570,7 @@ describe('useLayoutTransplant placement', () => {
   it('returns every crop to pending when the destination changes', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
     act(() => result.current.transplant.backToChoosing());
 
     act(() => result.current.transplant.chooseDestination(OTHER.id));
@@ -420,16 +587,16 @@ describe('useLayoutTransplant success', () => {
     mockedTransplant.mockResolvedValue([]);
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
 
     await waitFor(() =>
       expect(result.current.placement.selectedCropCount).toBe(0)
     );
     expect(result.current.placement.canUndo).toBe(false);
     expect(toastStore.getSnapshot().map((toast) => toast.message)).toContain(
-      '2 cultivos trasplantados a Bancal grande'
+      '2 plantas trasplantadas a Bancal grande'
     );
   });
 
@@ -443,20 +610,205 @@ describe('useLayoutTransplant success', () => {
     expect(result.current.placement.hasChanges).toBe(false);
     expect(result.current.placement.canRedo).toBe(true);
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.confirm());
 
     await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
     expect(result.current.placement.canRedo).toBe(false);
   });
 });
 
+describe('useLayoutTransplant crops left', () => {
+  const FOUR_OF_SIX = [
+    { x: 10, y: 50 },
+    { x: 45, y: 50 }
+  ] as const;
+  const sentItems = () => mockedTransplant.mock.calls[0][0].items;
+
+  async function askAboutTheRest(
+    result: Harness,
+    cropIds: readonly string[] = SEEDLING_IDS
+  ): Promise<void> {
+    await openPlacingInTarget(result, cropIds);
+    strokeTarget(result, ...FOUR_OF_SIX);
+    act(() => toastStore.clearToasts());
+    act(() => result.current.transplant.confirm());
+  }
+
+  it('does not confirm with a conflict', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    placeBoth(result);
+    act(() =>
+      result.current.transplant.placingGesture.dragPlaced('onion', {
+        x: 22,
+        y: 50
+      })
+    );
+
+    act(() => result.current.transplant.confirm());
+
+    expect(result.current.transplant.phase).toBe('placing');
+    expect(mockedTransplant).not.toHaveBeenCalled();
+  });
+
+  it('keeps the placed crops in the plan during the question', async () => {
+    const result = setup();
+
+    await askAboutTheRest(result);
+
+    expect(result.current.transplant.isPlacing).toBe(true);
+    expect(result.current.transplant.layer?.placed).toHaveLength(4);
+    expect(result.current.transplant.pendingOrigin).toBe('Semillero');
+    expect(mockedTransplant).not.toHaveBeenCalled();
+  });
+
+  it('goes on placing with every crop where it was', async () => {
+    const result = setup();
+    await askAboutTheRest(result);
+    const before = result.current.transplant.draft?.placement;
+
+    act(() => result.current.transplant.keepPlacing());
+
+    expect(result.current.transplant.phase).toBe('placing');
+    expect(result.current.transplant.draft?.placement).toEqual(before);
+  });
+
+  it('leaves the rest in the source bed and selects it', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const result = setup();
+    await askAboutTheRest(result);
+
+    act(() => result.current.transplant.resolvePending(PENDING_CHOICES.leave));
+
+    await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
+    expect(sentItems().map(({ id }) => id)).toEqual(SEEDLING_IDS.slice(0, 4));
+    expect(sentItems().every(({ position }) => position)).toBe(true);
+    expect([...result.current.placement.selectedCropIds]).toEqual(
+      SEEDLING_IDS.slice(4)
+    );
+    expect(toastMessages()).toEqual([
+      '4 plantas trasplantadas a Bancal grande. 2 siguen en Semillero'
+    ]);
+    expect(animateTo.mock.calls).toEqual([[PREVIOUS_VIEW]]);
+  });
+
+  it('brings the rest without a place and selects nothing', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const result = setup();
+    await askAboutTheRest(result);
+
+    act(() => result.current.transplant.resolvePending(PENDING_CHOICES.bring));
+
+    await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
+    expect(sentItems().map(({ id }) => id)).toEqual(SEEDLING_IDS);
+    expect(
+      sentItems()
+        .filter(({ position }) => !position)
+        .map(({ id }) => id)
+    ).toEqual(SEEDLING_IDS.slice(4));
+    expect(result.current.placement.selectedCropCount).toBe(0);
+    expect(toastMessages()).toEqual([
+      '4 plantas trasplantadas a Bancal grande y 2 más sin colocar'
+    ]);
+    expect(animateTo).not.toHaveBeenCalled();
+  });
+
+  it.each(Object.values(PENDING_CHOICES))(
+    'goes back to placing with the same crops when %s is rejected',
+    async (choice) => {
+      mockedTransplant.mockRejectedValue(
+        conflictError({ conflictType: 'bounds', itemIndex: '1' })
+      );
+      const result = setup();
+      await askAboutTheRest(result);
+      const before = result.current.transplant.draft?.placement;
+
+      act(() => result.current.transplant.resolvePending(choice));
+
+      await waitFor(() =>
+        expect(result.current.transplant.phase).toBe('placing')
+      );
+      expect(result.current.transplant.draft?.placement).toEqual(before);
+      expect(result.current.transplant.draft?.failureMark).toEqual({
+        cropIds: [SEEDLING_IDS[1]]
+      });
+    }
+  );
+
+  it.each(Object.values(PENDING_CHOICES))(
+    'sends the same request again when %s is repeated after losing the network',
+    async (choice) => {
+      mockedTransplant.mockRejectedValue(new TypeError('Failed to fetch'));
+      const result = setup();
+      await askAboutTheRest(result);
+      act(() => result.current.transplant.resolvePending(choice));
+      await waitFor(() =>
+        expect(result.current.transplant.phase).toBe('placing')
+      );
+      mockedTransplant.mockResolvedValue([]);
+
+      act(() => result.current.transplant.confirm());
+      act(() => result.current.transplant.resolvePending(choice));
+
+      await waitFor(() => expect(result.current.transplant.phase).toBe('idle'));
+      const [first, second] = mockedTransplant.mock.calls;
+      expect(second).toEqual(first);
+    }
+  );
+});
+
+describe('useLayoutTransplant double presses', () => {
+  const pressTwice = async (press: () => void): Promise<void> => {
+    mockedTransplant.mockReturnValue(new Promise(() => undefined));
+    act(() => {
+      press();
+      press();
+    });
+    await waitFor(() => expect(mockedTransplant).toHaveBeenCalled());
+  };
+
+  it('sends one request when the confirmation is pressed twice', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    placeBoth(result);
+
+    await pressTwice(result.current.transplant.confirm);
+
+    expect(mockedTransplant).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends one request when the crops are left unplaced twice', async () => {
+    const result = setup();
+    await openWithBoth(result);
+    act(() => result.current.transplant.chooseDestination(TARGET.id));
+
+    await pressTwice(result.current.transplant.leaveUnplaced);
+
+    expect(mockedTransplant).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(Object.values(PENDING_CHOICES))(
+    'sends one request when %s is answered twice',
+    async (choice) => {
+      const result = setup();
+      await openPlacingInTarget(result);
+      tapTarget(result, { x: 20, y: 50 });
+      act(() => result.current.transplant.confirm());
+
+      await pressTwice(() => result.current.transplant.resolvePending(choice));
+
+      expect(mockedTransplant).toHaveBeenCalledTimes(1);
+    }
+  );
+});
+
 describe('useLayoutTransplant gestures on placed crops', () => {
   it('drags a placed crop to a new position', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
     const gesture = () => result.current.transplant.placingGesture;
 
     act(() => gesture().pointerDown({ x: 220, y: 50 }));
@@ -471,13 +823,156 @@ describe('useLayoutTransplant gestures on placed crops', () => {
   it('returns a tapped placed crop to the pending list', async () => {
     const result = setup();
     await openPlacingInTarget(result);
-    tapTarget(result, { x: 20, y: 50 });
+    placeBoth(result);
 
     tapTarget(result, { x: 20, y: 50 });
 
     expect(result.current.transplant.draft?.placement.pending).toEqual([
       'lettuce'
     ]);
+  });
+});
+
+describe('useLayoutTransplant patterns', () => {
+  const SHORT_STROKE = [
+    { x: 10, y: 50 },
+    { x: 45, y: 50 }
+  ] as const;
+  const candidatesOf = (result: Harness) =>
+    result.current.transplant.layer?.candidates.map(({ position }) => position);
+
+  it('previews the pattern under a fine pointer before any press', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+
+    hoverTarget(result, { x: 30, y: 50 });
+    expect(candidatesOf(result)).toEqual([{ x: 30, y: 50 }]);
+    act(() => result.current.transplant.placingGesture.hover(null));
+
+    expect(candidatesOf(result)).toEqual([]);
+    expect(result.current.transplant.layer?.directrix).toBeNull();
+  });
+
+  it('previews nothing over a crop already placed', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+    tapTarget(result, { x: 30, y: 50 });
+
+    hoverTarget(result, { x: 32, y: 50 });
+    expect(result.current.transplant.layer?.directrix).toBeNull();
+    hoverTarget(result, { x: 60, y: 50 });
+
+    expect(candidatesOf(result)).toEqual([{ x: 60, y: 50 }]);
+  });
+
+  it('previews nothing while a placed crop is dragged', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+    tapTarget(result, { x: 30, y: 50 });
+    const gesture = () => result.current.transplant.placingGesture;
+
+    act(() => gesture().pointerDown(inTarget({ x: 30, y: 50 })));
+    act(() => gesture().pointerMove(inTarget({ x: 60, y: 50 })));
+
+    expect(result.current.transplant.layer?.directrix).toBeNull();
+    expect(candidatesOf(result)).toEqual([]);
+  });
+
+  it.each(Object.values(BRUSH_PATTERNS))(
+    'previews and places nothing more in %s when every crop is placed',
+    async (pattern) => {
+      const result = setup();
+      await openPlacingInTarget(result);
+      placeBoth(result);
+      act(() => result.current.transplant.setPattern(pattern));
+      const placed = result.current.transplant.draft?.placement;
+
+      hoverTarget(result, { x: 60, y: 20 });
+      expect(result.current.transplant.layer?.directrix).toBeNull();
+      strokeTarget(result, { x: 20, y: 20 }, { x: 80, y: 20 });
+
+      expect(result.current.transplant.draft?.placement).toEqual(placed);
+      expect(toastMessages()).toEqual([]);
+    }
+  );
+
+  it('forgets the pointer when the placement ends', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    hoverTarget(result, { x: 30, y: 50 });
+
+    act(() => result.current.transplant.backToChoosing());
+    act(() => result.current.transplant.startPlacing());
+
+    expect(result.current.transplant.layer?.directrix).toBeNull();
+  });
+
+  it('warns about the two crops left out of a stroke with room for four of six', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+
+    strokeTarget(result, ...SHORT_STROKE);
+
+    expect(result.current.transplant.draft?.placement.positions.size).toBe(4);
+    expect(toastStore.getSnapshot()).toEqual([
+      expect.objectContaining({
+        message: 'Cultivos colocados: 4 de 6. Faltan 2.',
+        variant: 'warning'
+      })
+    ]);
+  });
+
+  it('places one of six crops one by one without a warning', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+    act(() => result.current.transplant.setPattern(BRUSH_PATTERNS.individual));
+
+    tapTarget(result, { x: 30, y: 50 });
+
+    expect(result.current.transplant.draft?.placement.positions.size).toBe(1);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it('warns one by one only when the crop does not fit', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+    act(() => result.current.transplant.setPattern(BRUSH_PATTERNS.individual));
+    tapTarget(result, { x: 30, y: 50 });
+
+    tapTarget(result, { x: 37, y: 50 });
+
+    expect(toastMessages()).toEqual([
+      'Ningún cultivo cabe en el trazo. Faltan 5.'
+    ]);
+  });
+
+  it('keeps the placed crops when the pattern changes', async () => {
+    const result = setup();
+    await openPlacingInTarget(result, SEEDLING_IDS);
+    strokeTarget(result, ...SHORT_STROKE);
+    const before = result.current.transplant.draft?.placement;
+
+    act(() =>
+      result.current.transplant.setPattern(BRUSH_PATTERNS.staggeredTriangle)
+    );
+
+    expect(result.current.transplant.draft?.pattern).toBe(
+      BRUSH_PATTERNS.staggeredTriangle
+    );
+    expect(result.current.transplant.draft?.placement).toEqual(before);
+  });
+
+  it('drops a cancelled stroke', async () => {
+    const result = setup();
+    await openPlacingInTarget(result);
+    const gesture = () => result.current.transplant.placingGesture;
+
+    act(() => gesture().pointerDown(inTarget({ x: 20, y: 50 })));
+    act(() => gesture().cancel());
+    act(() => gesture().pointerUp());
+
+    expect(result.current.transplant.phase).toBe('placing');
+    expect(result.current.transplant.draft?.placement.pending).toHaveLength(2);
   });
 });
 
@@ -537,12 +1032,13 @@ describe('useLayoutTransplant to another location', () => {
     act(() => result.current.transplant.chooseDestination(FAR.id));
   }
 
-  it('transplants without placing to another location', async () => {
+  it('does not start placing in another location', async () => {
     const result = setup();
-
     await openTowardsFar(result);
 
-    expect(result.current.transplant.draft?.mode).toBe('unplaced');
+    act(() => result.current.transplant.startPlacing());
+
+    expect(result.current.transplant.phase).toBe(TRANSPLANT_PHASES.choosing);
   });
 
   it('sends the request without positions', async () => {
@@ -550,7 +1046,7 @@ describe('useLayoutTransplant to another location', () => {
     const result = setup();
     await openTowardsFar(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
     expect(mockedTransplant.mock.calls[0][0].items).toEqual([
@@ -559,12 +1055,26 @@ describe('useLayoutTransplant to another location', () => {
     ]);
   });
 
+  it('announces that the crops have no place yet', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const result = setup();
+    await openTowardsFar(result);
+
+    act(() => result.current.transplant.leaveUnplaced());
+
+    await waitFor(() =>
+      expect(toastMessages()).toEqual([
+        '2 plantas trasplantadas a Maceta lejana, sin colocar'
+      ])
+    );
+  });
+
   it('ends in done with the outcome and closes back to idle', async () => {
     mockedTransplant.mockResolvedValue([]);
     const result = setup();
     await openTowardsFar(result);
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
 
     await waitFor(() => expect(result.current.transplant.phase).toBe('done'));
     expect(result.current.transplant.outcome).toEqual({
@@ -596,8 +1106,8 @@ async function rejectFromPlacing(
 ): Promise<void> {
   mockedTransplant.mockRejectedValue(error);
   await openPlacingInTarget(result);
-  tapTarget(result, { x: 20, y: 50 });
-  act(() => result.current.transplant.submit());
+  placeBoth(result);
+  act(() => result.current.transplant.confirm());
   await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
   await waitFor(() =>
     expect(result.current.transplant.phase).not.toBe('submitting')
@@ -611,8 +1121,7 @@ async function rejectFromChoosing(
   mockedTransplant.mockRejectedValue(error);
   await openWithBoth(result);
   act(() => result.current.transplant.chooseDestination(TARGET.id));
-  act(() => result.current.transplant.setMode('unplaced'));
-  act(() => result.current.transplant.submit());
+  act(() => result.current.transplant.leaveUnplaced());
   await waitFor(() =>
     expect(result.current.transplant.phase).not.toBe('submitting')
   );
@@ -669,9 +1178,9 @@ describe('useLayoutTransplant rejections', () => {
     expect(result.current.transplant.phase).toBe('choosing');
     expect(result.current.transplant.draft?.destination).toBeNull();
     expect(
-      result.current.transplant.destinations.groups
-        .flatMap((group) => group.beds)
-        .map((destination) => destination.id)
+      destinationsOf(result.current.transplant.destinations.groups).map(
+        (destination) => destination.id
+      )
     ).not.toContain(TARGET.id);
   });
 
@@ -711,9 +1220,8 @@ describe('useLayoutTransplant rejection feedback', () => {
     mockedTransplant.mockRejectedValue(error);
     await openWithBoth(result);
     act(() => result.current.transplant.chooseDestination(TARGET.id));
-    act(() => result.current.transplant.setMode('unplaced'));
 
-    act(() => result.current.transplant.submit());
+    act(() => result.current.transplant.leaveUnplaced());
     await waitFor(() => expect(invalidate).toHaveBeenCalled());
 
     expect(toastMessages()).not.toContain(message);

@@ -116,7 +116,8 @@ function withoutLostDestination(
     case TRANSPLANT_PHASES.done:
       return stage;
     case TRANSPLANT_PHASES.choosing:
-    case TRANSPLANT_PHASES.placing: {
+    case TRANSPLANT_PHASES.placing:
+    case TRANSPLANT_PHASES.resolvingPending: {
       const { session } = stage;
       return session.destination && bedIds.has(session.destination.id)
         ? {

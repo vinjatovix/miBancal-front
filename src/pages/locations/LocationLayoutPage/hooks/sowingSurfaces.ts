@@ -11,6 +11,7 @@ import {
   type PlantingToolMode
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
+import { placingSessionOf } from './interaction/interactionView';
 import type { LayoutInteractionState } from './interaction/layoutInteractionTypes';
 import { plantOf, toolOf } from './interaction/sowingWork';
 
@@ -32,6 +33,10 @@ export function offersSowingDay(
   return toolOf(work) === PLANTING_TOOLS.brush && plantOf(work) !== null;
 }
 
+export interface PlacingDestination {
+  readonly bedType: BedType | null;
+}
+
 export interface SowingSurfaceInput {
   readonly isPlanting: boolean;
   readonly toolMode: PlantingToolMode;
@@ -40,6 +45,7 @@ export interface SowingSurfaceInput {
   readonly hasHoleSelection: boolean;
   readonly isSingleCropWithLot: boolean;
   readonly offersSowingDay: boolean;
+  readonly placingDestination: PlacingDestination | null;
 }
 
 export interface SowingSurfaces {
@@ -55,8 +61,12 @@ function showsSelectionBar(input: SowingSurfaceInput): boolean {
 }
 
 function showsPatternBar(input: SowingSurfaceInput): boolean {
+  const { isPlanting, placingDestination } = input;
+  if (!isPlanting) return false;
+  if (placingDestination) {
+    return plantingRulesFor(placingDestination.bedType).allowsBrushPatterns;
+  }
   return (
-    input.isPlanting &&
     input.toolMode === PLANTING_TOOLS.brush &&
     plantingRulesFor(input.activeBedType).allowsBrushPatterns
   );
@@ -110,7 +120,8 @@ export function sowingSurfaceInputFor({
   placement,
   selectedBed
 }: SowingSurfaceSources): SowingSurfaceInput {
-  const { selectedCrops } = placement;
+  const { selectedCrops, interaction } = placement;
+  const destination = placingSessionOf(interaction?.state)?.destination;
   const activeBed = resolveActiveBed(
     editor.placedBeds,
     selectedBed?.id ?? null
@@ -123,7 +134,8 @@ export function sowingSurfaceInputFor({
     hasHoleSelection: placement.holeSelection !== null,
     isSingleCropWithLot:
       selectedCrops.length === 1 && Boolean(selectedCrops[0].seedLotId),
-    offersSowingDay: offersSowingDay(placement.interaction?.state)
+    offersSowingDay: offersSowingDay(interaction?.state),
+    placingDestination: destination ? { bedType: destination.bedType } : null
   };
 }
 

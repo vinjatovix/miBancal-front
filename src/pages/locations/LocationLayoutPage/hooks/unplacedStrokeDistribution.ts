@@ -1,6 +1,7 @@
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import { calculateDirectrix } from '../../../../components/beds/visualizer/utils/brushGeometry';
 import { brushPatternPositions } from '../../../../components/beds/visualizer/utils/brushPatternPositions';
+import { generateHexagonalHoleCandidates } from '../../../../shared/utils/sowingHole/holeLayout';
 import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { SEEDBED_TYPE } from '../../../../types/Bed/Bed';
 import {
@@ -12,19 +13,21 @@ import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacemen
 import {
   distributeOnCandidates,
   distributeOnRow,
-  distributeTransplant,
   TRANSPLANT_CONFLICTS,
   type DistributionContext,
   type TransplantDistribution
 } from './transplantDistribution';
-import type { TransplantPlacementContext } from './transplantPlacementState';
-import { toGesture } from './useTransplantPlacingGesture';
 
+const STROKE_MIN_CM = 2;
 const SAME_ADVANCE_TOLERANCE_CM = 0.001;
 
 export interface UnplacedStroke {
   readonly start: Point;
   readonly current: Point;
+}
+
+export function isTap({ start, current }: UnplacedStroke): boolean {
+  return Math.hypot(current.x - start.x, current.y - start.y) < STROKE_MIN_CM;
 }
 
 function projection(point: Point, origin: Point, axis: Point): number {
@@ -72,10 +75,14 @@ function distributeFirst(
 
 function distributeOnSeedbed(
   context: DistributionContext,
-  { start, current }: UnplacedStroke
+  stroke: UnplacedStroke
 ): TransplantDistribution {
-  const { destinationCrops, pending } = context;
-  if (isOnCropMark(current, destinationCrops)) {
+  const { start, current } = stroke;
+  const { destinationCrops, placed, pending } = context;
+  if (
+    isOnCropMark(current, destinationCrops) ||
+    placed.some((crop) => isOnCropMark(current, [crop]))
+  ) {
     return {
       positions: new Map(),
       unfitted: pending.map((crop) => crop.id),
@@ -88,18 +95,26 @@ function distributeOnSeedbed(
       ]
     };
   }
-  const gesture = toGesture({ from: start, to: current });
-  return distributeTransplant({ ...context, gesture });
+  return distributeOnCandidates(
+    context,
+    generateHexagonalHoleCandidates(isTap(stroke) ? start : current)
+  );
 }
 
+const NOTHING_TO_PLACE: TransplantDistribution = {
+  positions: new Map(),
+  unfitted: [],
+  omitted: []
+};
+
 export function distributeUnplacedStroke(
-  { bed, destinationCrops, items }: TransplantPlacementContext,
+  context: DistributionContext,
   pattern: BrushPatternType,
   stroke: UnplacedStroke
 ): TransplantDistribution {
+  if (context.pending.length === 0) return NOTHING_TO_PLACE;
   const { start, current } = stroke;
-  const context = { bed, destinationCrops, placed: [], pending: items };
-  if (bed.bedType === SEEDBED_TYPE) {
+  if (context.bed.bedType === SEEDBED_TYPE) {
     return distributeOnSeedbed(context, stroke);
   }
   if (pattern === BRUSH_PATTERNS.individual) {
@@ -116,7 +131,7 @@ export function distributeUnplacedStroke(
   const positions = brushPatternPositions(
     pattern,
     directrix,
-    widestDiameter(items)
+    widestDiameter(context.pending)
   );
   return distributeOnCandidates(context, inStrokeOrder(positions, directrix));
 }

@@ -270,7 +270,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(
       await within(dialog).findByRole('radio', {
-        name: 'Bancal grande · Elevado'
+        name: 'Bancal grande'
       })
     );
     await user.click(

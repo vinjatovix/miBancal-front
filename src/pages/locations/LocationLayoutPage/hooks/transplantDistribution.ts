@@ -1,26 +1,11 @@
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import { BRUSH_SPACING_SAFETY_CM } from '../../../../components/beds/visualizer/utils/brushGeometry';
-import { SEEDBED_TYPE } from '../../../../types/Bed/Bed';
-import { generateHexagonalHoleCandidates } from '../../../../shared/utils/sowingHole/holeLayout';
 import type {
   CropPlacementItem,
   PlantingBed,
   UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { evaluateStoredPlacement } from './layoutPlantingOperations';
-
-export const TRANSPLANT_GESTURES = {
-  point: 'point',
-  line: 'line'
-} as const;
-
-export type TransplantGesture =
-  | { readonly kind: typeof TRANSPLANT_GESTURES.point; readonly at: Point }
-  | {
-      readonly kind: typeof TRANSPLANT_GESTURES.line;
-      readonly from: Point;
-      readonly to: Point;
-    };
 
 export const TRANSPLANT_CONFLICTS = {
   collision: 'collision',
@@ -30,15 +15,12 @@ export const TRANSPLANT_CONFLICTS = {
 export type TransplantConflict =
   (typeof TRANSPLANT_CONFLICTS)[keyof typeof TRANSPLANT_CONFLICTS];
 
-export interface DistributeTransplantParams {
+export interface DistributionContext {
   readonly bed: PlantingBed;
   readonly destinationCrops: readonly CropPlacementItem[];
   readonly placed: readonly CropPlacementItem[];
   readonly pending: readonly UnplacedCrop[];
-  readonly gesture: TransplantGesture;
 }
-
-export type DistributionContext = Omit<DistributeTransplantParams, 'gesture'>;
 
 export interface OmittedPosition {
   readonly position: Point;
@@ -56,26 +38,6 @@ export interface Row {
   readonly origin: Point;
   readonly direction: Point;
   readonly limit: number;
-}
-
-function rowFor(gesture: TransplantGesture): Row {
-  if (gesture.kind === TRANSPLANT_GESTURES.point) {
-    return {
-      origin: gesture.at,
-      direction: { x: 1, y: 0 },
-      limit: Number.POSITIVE_INFINITY
-    };
-  }
-  const dx = gesture.to.x - gesture.from.x;
-  const dy = gesture.to.y - gesture.from.y;
-  const length = Math.hypot(dx, dy);
-  if (length === 0)
-    return rowFor({ kind: TRANSPLANT_GESTURES.point, at: gesture.from });
-  return {
-    origin: gesture.from,
-    direction: { x: dx / length, y: dy / length },
-    limit: length
-  };
 }
 
 function pointOnRow(row: Row, distance: number): Point {
@@ -185,10 +147,6 @@ export function distributeOnRow(
   return { positions, unfitted, omitted };
 }
 
-function ringCentre(gesture: TransplantGesture): Point {
-  return gesture.kind === TRANSPLANT_GESTURES.point ? gesture.at : gesture.to;
-}
-
 export function distributeOnCandidates(
   context: DistributionContext,
   candidates: readonly Point[]
@@ -207,17 +165,6 @@ export function distributeOnCandidates(
   }
   const { positions, omitted } = assignment;
   return { positions, unfitted, omitted };
-}
-
-export function distributeTransplant(
-  params: DistributeTransplantParams
-): TransplantDistribution {
-  return params.bed.bedType === SEEDBED_TYPE
-    ? distributeOnCandidates(
-        params,
-        generateHexagonalHoleCandidates(ringCentre(params.gesture))
-      )
-    : distributeOnRow(params, rowFor(params.gesture));
 }
 
 export function evaluateTransplantConflicts(

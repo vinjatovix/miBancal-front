@@ -113,6 +113,10 @@ export type TransplantStage =
       readonly track: GestureTrack | null;
     }
   | {
+      readonly phase: typeof TRANSPLANT_PHASES.resolvingPending;
+      readonly session: TransplantSession;
+    }
+  | {
       readonly phase: typeof TRANSPLANT_PHASES.submitting;
       readonly session: TransplantSession;
       readonly from: TransplantOriginPhase;

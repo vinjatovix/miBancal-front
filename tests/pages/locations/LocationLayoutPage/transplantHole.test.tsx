@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
 import { getLocationLayout } from '../../../../src/services/locations.service';
-import { getBedList } from '../../../../src/services/beds.service';
+import {
+  getBedForEdit,
+  getBedList
+} from '../../../../src/services/beds.service';
 import { transplantPlantInstances } from '../../../../src/services/plantInstances.service';
 import { getPlantsByIds } from '../../../../src/services/plants.service';
 import type { Bed, BedType } from '../../../../src/types/Bed/Bed';
@@ -19,6 +22,11 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import {
+  restoreCanvasGeometry,
+  stubIdentityCanvasGeometry
+} from '../../../test-utils/identityCanvasGeometry';
+import { tapAt } from '../../../test-utils/layoutInteractionPage';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -233,10 +241,7 @@ async function transplantToPotUnplaced(user: User): Promise<void> {
     await within(dialog).findByRole('radio', { name: /^Maceta azul/ })
   );
   await user.click(
-    within(dialog).getByRole('radio', { name: 'Trasplantar sin colocar' })
-  );
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+    within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
   );
 }
 
@@ -256,11 +261,17 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 21, 10, 0));
   servePlants();
   mockedGetBedList.mockResolvedValue(API_BEDS);
+  vi.mocked(getBedForEdit).mockImplementation(async (id) => ({
+    bed: buildBed({ id }),
+    etag: '"bed"'
+  }));
   stubPointerCapture();
+  stubIdentityCanvasGeometry();
 });
 
 afterEach(() => {
   restorePointerCapture();
+  restoreCanvasGeometry();
   vi.useRealTimers();
 });
 
@@ -333,6 +344,36 @@ describe('LocationLayoutPage - transplanting seeds of a hole', () => {
 
     await waitFor(() => expect(mockedTransplant).toHaveBeenCalledTimes(1));
     expect(sentIds()).toEqual(SEED_IDS);
+  });
+
+  it('leaves in the hole the seed that was not placed and selects it', async () => {
+    mockedTransplant.mockResolvedValue([]);
+    const hole = [seed(0), seed(1)];
+    const user = await openSelection({ seedbed: hole });
+    await selectHole(user);
+    await user.click(transplantButton());
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('radio', { name: /^Maceta azul/ })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Colocar en el plano' })
+    );
+    tapAt({ x: 250, y: 50 });
+    await user.click(
+      screen.getByRole('button', { name: 'Confirmar trasplante' })
+    );
+    mockedGetLocationLayout.mockResolvedValue({
+      layout: layoutOf({ seedbed: [seed(1)], pot: [seed(0)] }),
+      etag: '"2"'
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Dejarla en «Semillero»' })
+    );
+
+    await waitFor(() => expect(selectedCountText(1)).toBeInTheDocument());
+    expect(sentIds()).toEqual([SEED_IDS[0]]);
   });
 
   it('keeps a dead seed in the source seedbed', async () => {
