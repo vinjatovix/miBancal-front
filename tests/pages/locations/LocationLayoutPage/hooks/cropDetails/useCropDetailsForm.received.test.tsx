@@ -30,7 +30,7 @@ describe('useCropDetailsForm with received crops', () => {
         mark(form, true);
         plant(form, '2026-12-04');
       },
-      'b: Plantón de vivero'
+      'b: Origen'
     ]
   ])(
     'does not apply a half-made edit of the %s to a crop that turns out received',

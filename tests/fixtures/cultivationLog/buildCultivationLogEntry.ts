@@ -4,7 +4,8 @@ import type {
   PrickingOutEntry,
   SowingEntry,
   ThinningEntry,
-  TransplantEntry
+  TransplantEntry,
+  TransplantSetEntry
 } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import {
   LOG_SCOPES,
@@ -152,6 +153,19 @@ export function buildTransplantEntry(
     scope: 'instance',
     plantInstanceId: LOG_CROP_ID,
     type: 'transplant',
+    details: { fromBedId: LOG_BED_ID, toBedId: LOG_OTHER_BED_ID },
+    ...overrides
+  };
+}
+
+export function buildTransplantSetEntry(
+  overrides: Partial<TransplantSetEntry> = {}
+): TransplantSetEntry {
+  return {
+    ...RECORDED,
+    ...CROP_SET,
+    bedId: LOG_OTHER_BED_ID,
+    type: LOG_TYPES.transplant,
     details: { fromBedId: LOG_BED_ID, toBedId: LOG_OTHER_BED_ID },
     ...overrides
   };

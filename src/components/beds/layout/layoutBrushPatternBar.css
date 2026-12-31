@@ -70,10 +70,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.layout-brush-pattern-bar > .app-field {
-  flex: 1 1 10rem;
-}
-
 .layout-brush-pattern-bar--mobile {
   padding: var(--space-2xs);
   min-height: 2.25rem;

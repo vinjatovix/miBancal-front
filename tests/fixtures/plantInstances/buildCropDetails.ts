@@ -7,6 +7,7 @@ export function buildCropDetails(
     sownAt: '2026-11-07',
     firstTransplantAt: null,
     lastTransplantAt: null,
+    sownHere: false,
     boughtSeedling: null,
     germinatedAt: null,
     arrival: null,

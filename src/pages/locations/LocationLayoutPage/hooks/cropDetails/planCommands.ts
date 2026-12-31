@@ -1,5 +1,6 @@
 import type { LayoutMode } from '../../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../../i18n/core/t';
+import { PLANTING_TOOLS } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import { transplantBlockReason } from '../transplantBlockReason';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LayoutTransplant } from '../useLayoutTransplant';
@@ -14,6 +15,7 @@ interface PlanCommandSources {
   readonly changeMode: (mode: LayoutMode) => void;
   readonly closeSheet: () => void;
   readonly notify: (message: string) => void;
+  readonly isMobile: boolean;
 }
 
 function futureEntryNotice(count: number): string {
@@ -27,7 +29,8 @@ export function buildPlanCommands({
   transplant,
   changeMode,
   closeSheet,
-  notify
+  notify,
+  isMobile
 }: PlanCommandSources): PlanCommands {
   const { retirement } = placement;
   return {
@@ -66,6 +69,14 @@ export function buildPlanCommands({
       if (seedId && keepIds) placement.removeSeed(seedId, keepIds);
       else placement.deleteSelectedCrops();
     },
-    closeSheet
+    closeSheet,
+    dropPlant: (drop) =>
+      drop((cropIds) => {
+        if (isMobile) return;
+        placement.setToolMode(PLANTING_TOOLS.select);
+        placement.selectCropIds(new Set(cropIds));
+      }),
+    changeStatus: placement.changeSelectedCropsStatus,
+    undo: placement.undo
   };
 }

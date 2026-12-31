@@ -115,6 +115,27 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['lot-1', 'Caduca el 31 de diciembre de 2099'],
+    [null, '']
+  ])('describes the chosen lot %s with its expiry', (seedLotId, text) => {
+    render(
+      <SowingHoleBar
+        variant={variant}
+        seedsText="3"
+        onSeedsTextChange={vi.fn()}
+        isValid
+        isLoading={false}
+        seedLots={[buildSeedLot({ id: 'lot-1', expiresAt: '2099-12-31' })]}
+        seedLotId={seedLotId}
+      />
+    );
+
+    expect(
+      screen.getByLabelText('Lote de semilla')
+    ).toHaveAccessibleDescription(text);
+  });
+
   it('displays Sin lotes when list is empty and not loading', () => {
     render(
       <SowingHoleBar

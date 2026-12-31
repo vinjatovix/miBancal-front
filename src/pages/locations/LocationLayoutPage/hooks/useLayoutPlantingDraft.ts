@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { BedType } from '../../../../types/Bed/Bed';
 import type { PlantInstanceResponse } from '../../../../types/PlantInstance/PlantInstance';
@@ -36,6 +36,7 @@ export interface UseLayoutPlantingDraftParams {
   readonly bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>;
   readonly correctionState?: CropCorrectionState;
   readonly cropDetailsById?: CropDetailsById;
+  readonly today: string;
 }
 
 const NO_UNPLACED: UnplacedByBed = new Map();
@@ -49,9 +50,11 @@ export function useLayoutPlantingDraft({
   invalidateBeds,
   bedsById,
   correctionState: sharedCorrectionState,
-  cropDetailsById = NO_DETAILS
+  cropDetailsById = NO_DETAILS,
+  today
 }: UseLayoutPlantingDraftParams) {
   const [isSaving, setIsSaving] = useState(false);
+  const isSavingRef = useRef(false);
 
   const serverById = useMemo(
     () => indexServerCrops(cropsByBed, unplacedByBed),
@@ -81,9 +84,10 @@ export function useLayoutPlantingDraft({
         corrections,
         removals,
         cropDetailsById,
-        serverById
+        serverById,
+        today
       ),
-    [corrections, removals, cropDetailsById, serverById]
+    [corrections, removals, cropDetailsById, serverById, today]
   );
 
   const overlay = useMemo(
@@ -115,7 +119,10 @@ export function useLayoutPlantingDraft({
   const hasChanges = pendingCount > 0;
 
   const save = useCallback(async (): Promise<LayoutSaveResult> => {
-    if (isSaving || !hasChanges) return { kind: LAYOUT_SAVE_RESULTS.noop };
+    if (isSavingRef.current || !hasChanges) {
+      return { kind: LAYOUT_SAVE_RESULTS.noop };
+    }
+    isSavingRef.current = true;
     setIsSaving(true);
     try {
       return await runLayoutDraftSave(
@@ -139,10 +146,10 @@ export function useLayoutPlantingDraft({
         }
       );
     } finally {
+      isSavingRef.current = false;
       setIsSaving(false);
     }
   }, [
-    isSaving,
     hasChanges,
     created,
     moved,

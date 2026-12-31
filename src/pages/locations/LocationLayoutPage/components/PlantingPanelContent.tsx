@@ -50,6 +50,7 @@ export default function PlantingPanelContent({
           details={placement.cropDetails}
           form={cropDetails.form}
           isSaving={placement.isSaving}
+          onUndo={placement.undo}
         />
       )}
       <PlantPlacementPalette

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type {
   BoughtSeedling,
   CropArrival
@@ -16,6 +18,7 @@ export interface CropDetails {
   readonly sownAt: string;
   readonly firstTransplantAt: string | null;
   readonly lastTransplantAt: string | null;
+  readonly sownHere: boolean;
   readonly boughtSeedling: BoughtSeedling | null;
   readonly germinatedAt: string | null;
   readonly arrival: CropArrival | null;
@@ -37,6 +40,8 @@ export interface CropFieldControl {
   readonly error: CropFieldError | undefined;
   readonly onChange: (value: string) => void;
 }
+
+export type UndoFor = (control: CropFieldControl) => ReactNode;
 
 export interface CropFlagControl {
   readonly isChecked: boolean;

@@ -1,8 +1,8 @@
 import type { CorrectedField } from '../layoutPlantingDraftCorrections';
-import type { SeedlingEdit } from './seedlingEdit';
+import type { OriginEdit } from './originEdit';
 
-export type TypedField = Exclude<CorrectedField, 'boughtSeedling'>;
+export type TypedField = Exclude<CorrectedField, 'sownHere' | 'boughtSeedling'>;
 
 export type TouchedFields = Partial<Record<TypedField, string>> & {
-  readonly boughtSeedling?: SeedlingEdit;
+  readonly origin?: OriginEdit;
 };

@@ -18,12 +18,13 @@ function duplicateWith(status: CropDetailsStatus) {
     transplant: { open: vi.fn(), block: null },
     changeMode: vi.fn(),
     closeSheet: vi.fn(),
-    notify
+    notify,
+    isMobile: false
   }).duplicate();
   return { duplicateSelectedCrops, notify };
 }
 
-describe('buildPlanCommands duplicating after the question', () => {
+describe('buildPlanCommands duplicating', () => {
   it('explains the block when the data loads again', () => {
     const { duplicateSelectedCrops, notify } = duplicateWith(
       CROP_DETAILS_STATUSES.loading

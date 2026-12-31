@@ -1,0 +1,10 @@
+.crop-origin-fields__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+
+.crop-origin-fields__notice--warning {
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}

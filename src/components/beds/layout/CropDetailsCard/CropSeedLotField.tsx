@@ -9,11 +9,12 @@ import Select, {
   type SelectOption
 } from '../../../../shared/components/Select/Select';
 import {
-  orderSeedLotsForSowing,
-  seedLotOptionLabel
+  seedLotExpiryText,
+  seedLotOptions
 } from '../../../../shared/utils/seedLot/seedLotPresentation';
 import type { SeedLot } from '../../../../types/SeedLot/SeedLot';
 import type { CropFieldControl } from './cropDetailsTypes';
+import { controlLockOf, type CropFieldLock } from './cropFieldLock';
 
 const NO_LOT = '';
 const SEVERAL_LOTS = 'several-lots';
@@ -31,7 +32,7 @@ export interface CropSeedLotControl extends Omit<CropFieldControl, 'error'> {
 interface CropSeedLotFieldProps {
   readonly seedLot: CropSeedLotControl;
   readonly today: string;
-  readonly lockReason: string | undefined;
+  readonly lock: CropFieldLock | undefined;
 }
 
 function currentLotOption({
@@ -55,19 +56,17 @@ function lotOptions(
   return [
     ...currentLotOption(seedLot),
     { value: NO_LOT, label: t('cropDetails.lot.none') },
-    ...orderSeedLotsForSowing(seedLot.lots ?? [], today).map((lot) => ({
-      value: lot.id,
-      label: seedLotOptionLabel(lot, today)
-    }))
+    ...seedLotOptions(seedLot.lots ?? [], today)
   ];
 }
 
-function lotsHint({
-  lots,
-  hasLotsError
-}: CropSeedLotControl): string | undefined {
+function lotsHint(
+  { value, isMixed, lots, hasLotsError }: CropSeedLotControl,
+  today: string
+): string | undefined {
   if (lots) {
-    return lots.length === 0 ? t('seeds.sowing.lots_empty') : undefined;
+    if (lots.length === 0) return t('seeds.sowing.lots_empty');
+    return isMixed ? undefined : seedLotExpiryText(lots, value, today);
   }
   return hasLotsError ? undefined : t('seeds.sowing.lots_loading');
 }
@@ -75,10 +74,11 @@ function lotsHint({
 export default function CropSeedLotField({
   seedLot,
   today,
-  lockReason
+  lock
 }: CropSeedLotFieldProps): JSX.Element {
   const { value, isMixed, blockReason, lots, hasLotsError } = seedLot;
-  const reason = lockReason ?? blockReason;
+  const { disabled, readOnly } = controlLockOf(lock);
+  const reason = lock?.reason ?? blockReason;
   const isUnknown = !lots && (!blockReason || value !== NO_LOT);
   const hasError = !blockReason && !lots && hasLotsError;
   const selected = isMixed ? SEVERAL_LOTS : value;
@@ -87,7 +87,7 @@ export default function CropSeedLotField({
     <div className="crop-details-card__field">
       <FieldFrame
         label={t('cropDetails.lot.label')}
-        hint={reason ?? lotsHint(seedLot)}
+        hint={reason ?? lotsHint(seedLot, today)}
         error={hasError ? t('seeds.sowing.lots_error') : undefined}
       >
         {({ id, 'aria-describedby': descriptionIds }) => (
@@ -98,8 +98,11 @@ export default function CropSeedLotField({
               isUnknown ? UNKNOWN_LOT_OPTIONS : lotOptions(seedLot, today)
             }
             value={isUnknown ? NO_LOT : selected}
-            disabled={isUnknown || reason !== undefined}
-            onChange={(event) => seedLot.onChange(event.target.value)}
+            disabled={disabled || isUnknown || blockReason !== undefined}
+            aria-disabled={readOnly || undefined}
+            onChange={(event) => {
+              if (!readOnly) seedLot.onChange(event.target.value);
+            }}
           />
         )}
       </FieldFrame>

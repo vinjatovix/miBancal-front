@@ -1,3 +1,4 @@
+import { omitKeys } from '../fixtures/omitKeys';
 import type {
   BatchUpdatePlantInstanceItem,
   BoughtSeedling,
@@ -20,14 +21,23 @@ function patchedSeedling(
   return { plantedAt, ...(isEstimated && { sownAtEstimated: true }) };
 }
 
+function isSownHere(
+  current: true | undefined,
+  { sownHere, boughtSeedling }: BatchUpdatePlantInstanceItem
+): boolean {
+  return sownHere ?? (boughtSeedling ? false : Boolean(current));
+}
+
 export function patchedCrop(
   saved: PlantInstanceResponse,
   item: BatchUpdatePlantInstanceItem
 ): PlantInstanceResponse {
-  const { version, seedLotId, variety, notes, boughtSeedling, ...rest } = item;
-  const next = {
-    ...saved,
+  const { version, seedLotId, variety, notes, boughtSeedling, ...rest } =
+    omitKeys(item, ['sownHere']);
+  const next: PlantInstanceResponse = {
+    ...omitKeys(saved, ['sownHere']),
     ...rest,
+    ...(isSownHere(saved.sownHere, item) && { sownHere: true }),
     seedLotId: keep(seedLotId, saved.seedLotId),
     variety: keep(variety, saved.variety),
     notes: keep(notes, saved.notes),
@@ -36,6 +46,9 @@ export function patchedCrop(
   };
   if (next.boughtSeedling && next.seedLotId) {
     throw new Error('A bought seedling cannot have a seed lot');
+  }
+  if (next.boughtSeedling && next.sownHere) {
+    throw new Error('A bought seedling cannot be confirmed as sown here');
   }
   return next;
 }

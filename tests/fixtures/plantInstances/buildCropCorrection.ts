@@ -52,6 +52,7 @@ export function buildCropToCorrect({
     cropName: 'Tomate',
     values: {
       sownAt: SAVED_SOWING_DAY,
+      sownHere: false,
       boughtSeedling: null,
       seedLotId: null,
       variety: null,

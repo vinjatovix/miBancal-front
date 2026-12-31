@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   PLAN_ACTIONS,
+  type PlanAction,
   type PlanCommands
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/planActions';
 import { useGuardedPlanActions } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useGuardedPlanActions';
@@ -11,38 +12,45 @@ import { useUnappliedDetails } from '../../../../../../src/pages/locations/Locat
 
 const DAY = '2026-12-04';
 const RETIRE = { kind: PLAN_ACTIONS.retire } as const;
+const UNDO = { kind: PLAN_ACTIONS.undo } as const;
+const DUPLICATE = { kind: PLAN_ACTIONS.duplicate } as const;
 const retiredWith = vi.fn();
 const onApplyFailed = vi.fn();
 
-function setUp({ isTouched = true, isValid = true } = {}) {
+const undoneWith = vi.fn();
+const duplicatedWith = vi.fn();
+
+function setUp({ isTouched = true, isValid = true, isRecorded = true } = {}) {
   const { result } = renderHook(() => {
     const unapplied = useUnappliedDetails();
     const [draftDay, setDraftDay] = useState<string | null>(null);
     const [touchedDay, setTouchedDay] = useState(isTouched ? DAY : null);
-    const guarded = useGuardedPlanActions({
+    const request = useGuardedPlanActions({
       unapplied,
       form: {
         hasUnapplied: touchedDay !== null,
+        correctedCropIds: new Set(isRecorded ? ['tomato'] : []),
         apply: () => {
           if (!isValid) return false;
-          setDraftDay(touchedDay);
+          if (isRecorded) setDraftDay(touchedDay);
           setTouchedDay(null);
           return true;
         },
         discard: () => setTouchedDay(null)
       },
       commands: {
-        retire: () => retiredWith(draftDay)
+        retire: () => retiredWith(draftDay),
+        undo: () => undoneWith(draftDay),
+        duplicate: () => duplicatedWith(draftDay)
       } as unknown as PlanCommands,
       onApplyFailed
     });
-    return { guarded, touchedDay };
+    return { request, touchedDay };
   });
   return {
     result,
-    retire: () => act(() => result.current.guarded.request(RETIRE)),
-    answer: (choice: 'apply' | 'discard' | 'cancel') =>
-      act(() => result.current.guarded[choice]())
+    request: (...actions: readonly PlanAction[]) =>
+      act(() => actions.forEach((action) => result.current.request(action)))
   };
 }
 
@@ -52,64 +60,69 @@ describe('useGuardedPlanActions', () => {
   });
 
   it('runs the action at once without unapplied data', () => {
-    const { result, retire } = setUp({ isTouched: false });
+    const { request } = setUp({ isTouched: false });
 
-    retire();
+    request(RETIRE);
 
-    expect(retiredWith).toHaveBeenCalledTimes(1);
-    expect(result.current.guarded.isAsking).toBe(false);
-  });
-
-  it('asks and does nothing until there is an answer', () => {
-    const { result, retire } = setUp();
-
-    retire();
-
-    expect(result.current.guarded.isAsking).toBe(true);
-    expect(retiredWith).not.toHaveBeenCalled();
+    expect(retiredWith.mock.calls).toEqual([[null]]);
   });
 
   it('runs the action once with the draft that has the applied data', () => {
-    const { result, retire, answer } = setUp();
-    retire();
+    const { result, request } = setUp();
 
-    answer('apply');
+    request(RETIRE);
 
     expect(retiredWith.mock.calls).toEqual([[DAY]]);
-    expect(result.current.guarded.isAsking).toBe(false);
+    expect(result.current.touchedDay).toBeNull();
     expect(onApplyFailed).not.toHaveBeenCalled();
   });
 
-  it('cancels the action when the data are not valid', () => {
-    const { result, retire, answer } = setUp({ isValid: false });
-    retire();
+  it('runs in order every action asked at the same time', () => {
+    const { request } = setUp();
 
-    answer('apply');
+    request(DUPLICATE, RETIRE);
+
+    expect(duplicatedWith.mock.calls).toEqual([[DAY]]);
+    expect(retiredWith.mock.calls).toEqual([[DAY]]);
+    expect(duplicatedWith.mock.invocationCallOrder[0]).toBeLessThan(
+      retiredWith.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('cancels the action when the data are not valid', () => {
+    const { result, request } = setUp({ isValid: false });
+
+    request(RETIRE);
 
     expect(retiredWith).not.toHaveBeenCalled();
     expect(onApplyFailed).toHaveBeenCalledTimes(1);
-    expect(result.current.guarded.isAsking).toBe(false);
     expect(result.current.touchedDay).toBe(DAY);
   });
 
-  it('runs the action with the previous draft after discarding', () => {
-    const { result, retire, answer } = setUp();
-    retire();
+  it('undoes the data that has just been applied', () => {
+    const { request } = setUp();
 
-    answer('discard');
+    request(UNDO);
 
-    expect(retiredWith.mock.calls).toEqual([[null]]);
+    expect(undoneWith.mock.calls).toEqual([[DAY]]);
+  });
+
+  it('does not undo an earlier step when the data records nothing', () => {
+    const { result, request } = setUp({ isRecorded: false });
+
+    request(UNDO);
+
+    expect(undoneWith).not.toHaveBeenCalled();
     expect(result.current.touchedDay).toBeNull();
   });
 
-  it('forgets the action and keeps the data when it is closed', () => {
-    const { result, retire, answer } = setUp();
-    retire();
+  it('takes the data that is not valid away when undoing', () => {
+    const { result, request } = setUp({ isValid: false });
 
-    answer('cancel');
+    request(UNDO);
 
-    expect(retiredWith).not.toHaveBeenCalled();
-    expect(result.current.guarded.isAsking).toBe(false);
-    expect(result.current.touchedDay).toBe(DAY);
+    expect(undoneWith).not.toHaveBeenCalled();
+    expect(onApplyFailed).not.toHaveBeenCalled();
+    expect(result.current.touchedDay).toBeNull();
   });
 });

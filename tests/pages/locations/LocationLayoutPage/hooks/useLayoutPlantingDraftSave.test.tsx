@@ -51,7 +51,7 @@ function renderDraft(
 ) {
   const invalidateBeds = vi.fn().mockResolvedValue(undefined);
   const view = renderHook(() =>
-    useLayoutPlantingDraft({ cropsByBed, invalidateBeds })
+    useLayoutPlantingDraft({ cropsByBed, invalidateBeds, today: '2026-12-25' })
   );
   return { ...view, invalidateBeds };
 }
@@ -116,6 +116,20 @@ describe('useLayoutPlantingDraft save results', () => {
     const { result } = renderDraft();
 
     expect(await save(result)).toEqual({ kind: 'noop' });
+  });
+
+  it('sends the changes once when it is asked twice at the same time', async () => {
+    const { result } = renderDraft();
+    addNewCrops(result, 1);
+
+    let results: readonly LayoutSaveResult[] = [];
+    await act(async () => {
+      const { save: saveNow } = result.current;
+      results = await Promise.all([saveNow(), saveNow()]);
+    });
+
+    expect(results.map(({ kind }) => kind)).toEqual(['ok', 'noop']);
+    expect(placedCounts()).toEqual([1]);
   });
 
   it('marks the new crop rejected by an existing conflict', async () => {
@@ -245,6 +259,31 @@ describe('useLayoutPlantingDraft save results', () => {
       }
     );
 
+    it('keeps the confirmed sowings on a concurrent modification without bedId', async () => {
+      mockedBatchPlace.mockRejectedValueOnce(
+        conflict({ conflictType: 'concurrentModification' })
+      );
+      const { result } = renderDraft();
+      let ids: readonly string[] = [];
+      act(() => {
+        ids = result.current.addCrops([
+          buildLayoutCreateInput({ bedId: BED_A, sownHere: true })
+        ]);
+      });
+
+      expect(await save(result)).toEqual({ kind: 'concurrentModification' });
+      expect(mockedBatchPlace).toHaveBeenCalledWith({
+        bedId: BED_A,
+        items: [expect.objectContaining({ id: ids[0], sownHere: true })]
+      });
+      expect(result.current.pendingCount).toBe(1);
+      expect(
+        result.current.effectiveCropsByBed
+          .get(BED_A)
+          ?.find((crop) => crop.isNew)
+      ).toMatchObject({ id: ids[0], sownHere: true });
+    });
+
     it('reloads and keeps the draft on a precondition failure', async () => {
       mockedBatchRemove.mockRejectedValueOnce(new PreconditionFailedError());
       const { result, invalidateBeds } = renderDraft();
@@ -262,7 +301,11 @@ describe('useLayoutPlantingDraft save results', () => {
       const invalidateBeds = vi.fn().mockResolvedValue(undefined);
       const { result, rerender } = renderHook(
         ({ cropsByBed }) =>
-          useLayoutPlantingDraft({ cropsByBed, invalidateBeds }),
+          useLayoutPlantingDraft({
+            cropsByBed,
+            invalidateBeds,
+            today: '2026-12-25'
+          }),
         { initialProps: { cropsByBed: new Map([[BED_A, [serverA]]]) } }
       );
       act(() => result.current.moveCrop('srv-a', { x: 40, y: 40 }));

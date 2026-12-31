@@ -16,7 +16,9 @@
   cursor: pointer;
 }
 
-.app-checkbox__label:has(.app-checkbox__input:disabled) {
+.app-checkbox__label:has(
+  .app-checkbox__input:is(:disabled, [aria-disabled='true'])
+) {
   color: var(--color-fg-muted);
   cursor: not-allowed;
 }
@@ -28,6 +30,10 @@
   margin: 0;
   accent-color: var(--color-primary);
   cursor: inherit;
+}
+
+.app-checkbox__input[aria-disabled='true'] {
+  accent-color: var(--color-disabled-border);
 }
 
 .app-checkbox__input:focus-visible {

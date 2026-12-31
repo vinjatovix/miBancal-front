@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
 import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
-import { seedLotOptionLabel } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
+import { seedLotOptions } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
   buildSeedLot,
@@ -23,7 +23,12 @@ import {
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
+  expectSeveralOrigins,
+  ORIGIN_TEXTS
+} from '../../../test-utils/cropOriginField';
+import {
   changePlantedDay,
+  clearMark,
   clickMark,
   estimatedBox,
   markBox,
@@ -108,14 +113,12 @@ describe('LocationLayoutPage - bought seedlings', () => {
     await selectCrops(page, TOMATO_NAME);
     await clickMark(page);
     expect(plantedField()).toHaveValue('');
-    expect(detailsCard()).toHaveTextContent(
-      'Al aplicar se quitará el lote de semillas'
-    );
+    expect(detailsCard()).toHaveTextContent(ORIGIN_TEXTS.removesLot);
     expect(cardField(FIELD_LABELS.lot)).toBeDisabled();
     expect(cardField(FIELD_LABELS.lot)).toHaveAccessibleDescription(LOT_BLOCK);
     await waitFor(() =>
       expect(cardField(FIELD_LABELS.lot)).toHaveDisplayValue(
-        seedLotOptionLabel(LOT, today)
+        seedLotOptions([LOT], today)[0].label
       )
     );
     changePlantedDay(today);
@@ -176,7 +179,7 @@ describe('LocationLayoutPage - bought seedlings', () => {
   it('removes the mark without changing the sowing day', async () => {
     const page = await openGardenWithCrops([SEEDLING]);
     await selectCrops(page, TOMATO_NAME);
-    await clickMark(page);
+    await clearMark(page);
     expect(queryPlantedField()).not.toBeInTheDocument();
     await applyDetails(page);
 
@@ -214,7 +217,7 @@ describe('LocationLayoutPage - bought seedlings', () => {
     const page = await openGardenWithCrops([SEEDLING, SAVED_PEPPER]);
     await selectCrops(page, TOMATO_NAME, 'Pimiento');
     await waitFor(() => expect(markBox()).toBeEnabled());
-    expect(markBox()).toBePartiallyChecked();
+    expectSeveralOrigins();
     expect(queryPlantedField()).not.toBeInTheDocument();
     await clickMark(page);
     expect(plantedField()).toHaveAccessibleDescription('Varios valores');

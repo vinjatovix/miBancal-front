@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCropDetailsForm } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useCropDetailsForm';
 import { useCropDetailsFormState } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useCropDetailsFormState';
+import { cropToCorrect } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/correctionTargets';
 import { detailedCropsOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/cropDetailsOf';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
 import { useLayoutPlantingHistory } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory';
@@ -32,6 +33,8 @@ vi.mock('../../../../../src/services/plantInstances.service', () => ({
 
 const SAVED_BED = 'bed-1';
 const FAILED_BED = 'bed-2';
+const SEEDBED = 'bed-3';
+const BEDS = new Map([[SEEDBED, { bedType: 'seedbed' }]] as const);
 const SERVER_VERSION = 1;
 
 type Plan = ReadonlyMap<string, readonly CropPlacementItem[]>;
@@ -40,7 +43,12 @@ function renderPlan(initialPlan: Plan = new Map()) {
   const invalidateBeds = vi.fn().mockResolvedValue(undefined);
   return renderHook(
     ({ cropsByBed }: { cropsByBed: Plan }) => {
-      const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
+      const draft = useLayoutPlantingDraft({
+        today: '2026-12-25',
+        cropsByBed,
+        invalidateBeds,
+        bedsById: BEDS
+      });
       const history = useLayoutPlantingHistory(
         draft,
         draft.effectiveCropsByBed
@@ -68,6 +76,25 @@ function correctFirstNewCrop(result: Result): void {
   act(() => {
     result.current.form.apply();
   });
+}
+
+function changeFirstSowing(result: Result, sownHere: boolean): void {
+  const [crop] = detailedCropsOf(
+    result.current.draft.created.slice(0, 1),
+    result.current.draft.created,
+    new Map(),
+    new Map()
+  );
+  act(() =>
+    result.current.history.correctCrops([
+      cropToCorrect({ crop, changes: { sownHere }, lostFields: [] })
+    ])
+  );
+}
+
+function firstNewCrop(result: Result) {
+  const { growthStatus, sownHere } = result.current.draft.created[0];
+  return { growthStatus, sownHere: Boolean(sownHere) };
 }
 
 function save(result: Result) {
@@ -144,6 +171,110 @@ describe('useLayoutPlantingHistory - corrections of new crops', () => {
 
     act(() => result.current.history.redo());
     expect(result.current.draft.created[0].sownAt).toBe(CORRECTED_SOWING_DAY);
+  });
+
+  it('gives back the status chosen by hand before confirming the sowing', () => {
+    const { result } = renderPlan();
+    act(() => {
+      result.current.history.addCrops([
+        buildLayoutCreateInput({ bedId: SAVED_BED })
+      ]);
+    });
+    const [{ id }] = result.current.draft.created;
+    act(() => result.current.history.changeCropsStatus([id], 'seeded'));
+    changeFirstSowing(result, true);
+    const confirmed = { growthStatus: 'seeded', sownHere: true };
+    expect(firstNewCrop(result)).toEqual(confirmed);
+
+    act(() => result.current.history.undo());
+    expect(firstNewCrop(result)).toEqual({
+      growthStatus: 'seeded',
+      sownHere: false
+    });
+
+    act(() => result.current.history.undo());
+    expect(firstNewCrop(result)).toEqual({
+      growthStatus: 'planted',
+      sownHere: false
+    });
+
+    act(() => result.current.history.redo());
+    act(() => result.current.history.redo());
+    expect(firstNewCrop(result)).toEqual(confirmed);
+  });
+
+  it('keeps a new seed of a seedbed as seeded without its confirmation', () => {
+    const { result } = renderPlan();
+    act(() => {
+      result.current.history.addCrops([
+        buildLayoutCreateInput({ bedId: SEEDBED, sownHere: true })
+      ]);
+    });
+
+    changeFirstSowing(result, false);
+    expect(firstNewCrop(result)).toEqual({
+      growthStatus: 'seeded',
+      sownHere: false
+    });
+
+    act(() => result.current.history.undo());
+    expect(firstNewCrop(result)).toEqual({
+      growthStatus: 'seeded',
+      sownHere: true
+    });
+  });
+
+  it('keeps the confirmed sowing of a crop that is removed and restored', () => {
+    const { result } = renderPlan();
+    act(() => {
+      result.current.history.addCrops([
+        buildLayoutCreateInput({ bedId: SAVED_BED })
+      ]);
+    });
+    const [{ id }] = result.current.draft.created;
+    changeFirstSowing(result, true);
+    const confirmed = { growthStatus: 'seeded', sownHere: true };
+
+    act(() => result.current.history.removeCrops([id]));
+    expect(result.current.draft.created).toEqual([]);
+    act(() => result.current.history.undo());
+    expect(firstNewCrop(result)).toEqual(confirmed);
+
+    act(() => result.current.history.undo());
+    act(() => result.current.history.undo());
+    expect(result.current.draft.created).toEqual([]);
+    act(() => result.current.history.redo());
+    act(() => result.current.history.redo());
+    expect(firstNewCrop(result)).toEqual(confirmed);
+  });
+
+  it('redoes a confirmed sowing after a save without touching the status', async () => {
+    const { result, rerender } = renderPlan();
+    act(() => {
+      result.current.history.addCrops([
+        buildLayoutCreateInput({ bedId: SAVED_BED }),
+        buildLayoutCreateInput({ bedId: FAILED_BED })
+      ]);
+    });
+    const [saved] = result.current.draft.created;
+    changeFirstSowing(result, true);
+    act(() => result.current.history.undo());
+    vi.mocked(batchPlacePlantInstances)
+      .mockResolvedValueOnce({ data: [buildPlantInstance({ id: saved.id })] })
+      .mockRejectedValueOnce(new ApiError('failed', 500));
+    await save(result);
+    const planted = buildCropPlacementItem({
+      id: saved.id,
+      bedId: SAVED_BED,
+      growthStatus: 'planted'
+    });
+    rerender({ cropsByBed: new Map([[SAVED_BED, [planted]]]) });
+
+    act(() => result.current.history.redo());
+
+    expect(result.current.draft.effectiveCropsByBed.get(SAVED_BED)).toEqual([
+      expect.objectContaining({ sownHere: true, growthStatus: 'planted' })
+    ]);
   });
 
   it('leaves nothing pending after undoing under StrictMode', () => {

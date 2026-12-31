@@ -70,11 +70,16 @@ export function deriveEffectiveStatusChanges(
   return effective;
 }
 
-function holeAndLotOf({
+function sowingDataOf({
+  sownHere,
   holeId,
   seedLotId
-}: NewCrop): Pick<BatchCreateCropItem, 'holeId' | 'seedLotId'> {
-  return { ...(holeId && { holeId }), ...(seedLotId && { seedLotId }) };
+}: NewCrop): Pick<BatchCreateCropItem, 'sownHere' | 'holeId' | 'seedLotId'> {
+  return {
+    ...(sownHere && { sownHere }),
+    ...(holeId && { holeId }),
+    ...(seedLotId && { seedLotId })
+  };
 }
 
 function groupCreations(
@@ -92,7 +97,7 @@ function groupCreations(
       sownAt: crop.sownAt,
       ...(crop.boughtSeedling
         ? { boughtSeedling: crop.boughtSeedling }
-        : holeAndLotOf(crop)),
+        : sowingDataOf(crop)),
       ...(crop.variety && { variety: crop.variety }),
       ...(crop.notes && { notes: crop.notes })
     });
@@ -119,11 +124,12 @@ function correctionUpdate(
   correction: CropCorrection | undefined
 ): BatchCropUpdateInput {
   if (!correction) return { id: crop.id, version: crop.version };
-  const { boughtSeedling, ...changes } = correction.changes;
+  const { boughtSeedling, sownHere, ...changes } = correction.changes;
   return {
     id: crop.id,
     version: Math.min(crop.version, correction.version),
     ...changes,
+    ...(sownHere !== undefined && !boughtSeedling && { sownHere }),
     ...(boughtSeedling !== undefined && {
       boughtSeedling: seedlingChange(
         correction.base.boughtSeedling,

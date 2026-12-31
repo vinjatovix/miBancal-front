@@ -14,6 +14,7 @@ import type {
   CropPlacementItem,
   LayoutCreateInput
 } from '../../../../types/PlantInstance/plantPlacementTypes';
+import { PLAN_ACTIONS } from './cropDetails/planActions';
 import type { SelectedCropDetails } from './cropDetails/selectedCropDetails';
 import { restingState } from './interaction/layoutInteractionReducer';
 import {
@@ -100,6 +101,20 @@ export function useLayoutMarqueeSelection({
     [beds, cropsByBed, selectedCropIds]
   );
 
+  const heldMove = useCallback(
+    (move: (moves: readonly CropMoveInput[]) => void) =>
+      (moves: readonly CropMoveInput[]) => {
+        if (!hold?.isHeld) move(moves);
+        else {
+          hold.request({
+            kind: PLAN_ACTIONS.moveCrops,
+            move: () => move(moves)
+          });
+        }
+      },
+    [hold]
+  );
+
   const dragBox = useMarqueeDragAndBox({
     interaction,
     isEnabled,
@@ -111,8 +126,8 @@ export function useLayoutMarqueeSelection({
     selectionBed,
     selectedCropIds,
     setSelectedCropIds,
-    moveCrops,
-    moveHole,
+    moveCrops: heldMove(moveCrops),
+    moveHole: moveHole && heldMove(moveHole),
     onAnnounceError,
     requestSelection,
     isSelectionHeld: hold?.isHeld ?? false

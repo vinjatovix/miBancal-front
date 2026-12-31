@@ -8,6 +8,7 @@ interface TextAreaProps extends FieldTexts {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly disabled?: boolean;
+  readonly readOnly?: boolean;
   readonly ref?: Ref<HTMLTextAreaElement>;
 }
 
@@ -15,6 +16,7 @@ export default function TextArea({
   value,
   onChange,
   disabled,
+  readOnly,
   ref,
   ...texts
 }: TextAreaProps): JSX.Element {
@@ -28,6 +30,7 @@ export default function TextArea({
           className="app-field__input app-field__input--multiline"
           value={value}
           disabled={disabled}
+          readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
         />
       )}

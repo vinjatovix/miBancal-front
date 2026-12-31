@@ -15,6 +15,7 @@ interface UseLostCorrectionsParams {
   readonly removals: CropRemovals;
   readonly detailsById: CropDetailsById;
   readonly serverById: ReadonlyMap<string, UnplacedCrop>;
+  readonly today: string;
 }
 
 export function useLostCorrections({
@@ -22,7 +23,8 @@ export function useLostCorrections({
   correctionState: { corrections, setCorrections },
   removals,
   detailsById,
-  serverById
+  serverById,
+  today
 }: UseLostCorrectionsParams): void {
   const notifyLost = useLostCorrectionsNotice();
 
@@ -32,7 +34,8 @@ export function useLostCorrections({
       corrections,
       removals,
       detailsById,
-      serverById
+      serverById,
+      today
     );
     setCorrections(kept);
     notifyLost(lost);
@@ -43,6 +46,7 @@ export function useLostCorrections({
     removals,
     detailsById,
     serverById,
+    today,
     notifyLost
   ]);
 }

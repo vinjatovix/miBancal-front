@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
+import type { CropOriginControl } from '../../../../../src/components/beds/layout/CropOriginFields/CropOriginFields';
 import CropDetailsCardContainer from '../../../../../src/pages/locations/LocationLayoutPage/components/CropDetailsCardContainer';
 import type { DetailedCrop } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/cropDetailsOf';
 import { getAllSeedLotsByPlant } from '../../../../../src/services/seedLots.service';
@@ -11,8 +12,15 @@ import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropD
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import {
   buildFieldControl,
-  buildSeedlingControl
+  buildOriginControl
 } from '../../../../test-utils/cropDetailsCardProps';
+import {
+  ORIGIN_NAMES,
+  ORIGIN_TEXTS,
+  originOption,
+  originQuestion,
+  queryOriginQuestion
+} from '../../../../test-utils/cropOriginField';
 import { flushBatchedReads } from '../../../../test-utils/flushBatchedReads';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
 
@@ -45,7 +53,8 @@ const idsOf = (crops: readonly DetailedCrop[]) =>
 
 function renderCard(
   cropIds: readonly string[],
-  crops: readonly DetailedCrop[] = [LOADED_CROP]
+  crops: readonly DetailedCrop[] = [LOADED_CROP],
+  origin: Partial<CropOriginControl> = {}
 ): void {
   const isLoading = cropIds.length > crops.length;
   const field = buildFieldControl();
@@ -62,16 +71,18 @@ function renderCard(
       }}
       form={{
         sowingDay: field,
-        seedling: buildSeedlingControl(),
+        origin: buildOriginControl(origin),
         seedLot: field,
         variety: field,
         notes: field,
         today: '2026-12-25',
         hasUnapplied: false,
+        correctedCropIds: new Set(),
         apply: vi.fn(),
         discard: vi.fn()
       }}
       isSaving={false}
+      onUndo={vi.fn()}
     />,
     { initialToken: VALID_TEST_TOKEN }
   );
@@ -96,6 +107,22 @@ describe('CropDetailsCardContainer', () => {
     ).toEqual(['plant-1']);
   });
 
+  it('offers the lots of a seed and a crop with another origin', async () => {
+    const seed = {
+      crop: buildCropPlacementItem({ id: 'seed', plantId: 'plant-1' }),
+      details: buildCropDetails({ sownHere: true })
+    };
+    const crops = [LOADED_CROP, seed];
+    renderCard(idsOf(crops), crops, { value: null });
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Lote de semillas' })
+      ).toBeEnabled()
+    );
+    expect(getAllSeedLotsByPlant).toHaveBeenCalledOnce();
+  });
+
   it('does not read any lots until every crop is loaded', async () => {
     renderCard(['loaded', 'pending']);
     await flushBatchedReads();
@@ -112,9 +139,7 @@ describe('CropDetailsCardContainer', () => {
 
     expect(screen.getByText('Llegó el 12 de mayo de 2026')).toBeVisible();
     expect(screen.getByText('La fecha de siembra es estimada')).toBeVisible();
-    expect(
-      screen.queryByLabelText('Plantón de vivero')
-    ).not.toBeInTheDocument();
+    expect(queryOriginQuestion()).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Lote de semillas')).not.toBeInTheDocument();
     expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
   });
@@ -138,16 +163,13 @@ describe('CropDetailsCardContainer', () => {
     await flushBatchedReads();
 
     const lot = screen.getByRole('combobox', { name: 'Lote de semillas' });
-    const seedling = screen.getByRole('checkbox', {
-      name: 'Plantón de vivero'
-    });
     expect(lot).toBeDisabled();
     expect(lot).toHaveAccessibleDescription(
       'Un cultivo recibido no lleva lote de semillas'
     );
-    expect(seedling).toBeDisabled();
-    expect(seedling).toHaveAccessibleDescription(
-      'Un cultivo recibido no puede ser un plantón de vivero'
+    expect(originOption(ORIGIN_NAMES.boughtSeedling)).toBeDisabled();
+    expect(originQuestion()).toHaveAccessibleDescription(
+      ORIGIN_TEXTS.blockedArrival
     );
     expect(getAllSeedLotsByPlant).not.toHaveBeenCalled();
   });

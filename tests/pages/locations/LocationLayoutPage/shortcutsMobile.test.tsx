@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { updateLocationLayout } from '../../../../src/services/locations.service';
+import { emulateMobile, ORIENTATIONS } from '../../../test-utils/emulateMobile';
 import {
   groundBed,
   MODE_NAMES,
@@ -55,24 +56,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 
 const CATALOG = 'Catálogo botánico';
 const RELEASE_PLANT = 'Cancelar siembra';
-
-const ORIENTATIONS = {
-  landscape: 'landscape',
-  portrait: 'portrait'
-} as const;
-
-type Orientation = (typeof ORIENTATIONS)[keyof typeof ORIENTATIONS];
-
-function emulateMobile(orientation: Orientation): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes(orientation),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn()
-  }));
-}
 
 beforeEach(() => {
   stubLayoutPage();

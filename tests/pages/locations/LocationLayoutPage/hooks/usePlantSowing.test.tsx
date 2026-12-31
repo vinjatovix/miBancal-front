@@ -5,16 +5,22 @@ import type { ResolvedBed } from '../../../../../src/components/beds/layout/util
 import '../../../../../src/i18n/messages/beds';
 import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { usePlantSowing } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/usePlantSowing';
+import { useSowingDay } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useSowingDay';
 import { getPlantById } from '../../../../../src/services/plants.service';
+import { CROP_ORIGINS } from '../../../../../src/shared/utils/cropOrigin';
 import {
   TOAST_VARIANTS,
   toastStore
 } from '../../../../../src/shared/toast/toastStore';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
 } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
-import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import type {
+  CropPlacementItem,
+  LayoutCreateInput
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildBrushState } from '../../../../fixtures/layoutInteractionFixtures';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlant } from '../../../../fixtures/plants/buildPlant';
@@ -42,18 +48,28 @@ const SPACING = {
 const TOMATO = buildPlantListItem({ id: 'plant-1', traits: SPACING });
 const PEPPER = buildPlantListItem({ id: 'plant-2', traits: SPACING });
 
-async function renderSowing(crops: readonly CropPlacementItem[] = []) {
+const SEEDBED: ResolvedBed = { ...BED, bedType: SEEDBED_TYPE };
+const SEEDBED_POINT = { x: 50, y: 50 };
+const addCrops =
+  vi.fn<(inputs: readonly LayoutCreateInput[]) => readonly string[]>();
+
+async function renderSowing(
+  crops: readonly CropPlacementItem[] = [],
+  bed: ResolvedBed = BED
+) {
+  addCrops.mockReturnValue([]);
   const cropsByBed = new Map([[BED.id, crops]]);
   const { result } = renderHook(
     () =>
       usePlantSowing({
         interaction: useLayoutInteraction(buildBrushState({ plant: TOMATO })),
         toolMode: PLANTING_TOOLS.brush,
-        beds: [BED],
+        beds: [bed],
         activeBedId: null,
         cropsByBed,
         evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
-        history: { addCrop: vi.fn(), addCrops: vi.fn(() => []) },
+        history: { addCrop: vi.fn(), addCrops },
+        sowingDay: useSowingDay(),
         onAnnounceError: vi.fn(),
         onClearSelection: vi.fn()
       }),
@@ -117,5 +133,54 @@ describe('usePlantSowing', () => {
     drawRow(result);
 
     expect(toastVariants()).toEqual([TOAST_VARIANTS.warning]);
+  });
+
+  it('forgets the chosen origin with another plant', async () => {
+    const result = await renderSowing();
+    act(() => result.current.origin.control.onChange(CROP_ORIGINS.seed));
+
+    act(() => result.current.selectPalettePlant(PEPPER));
+
+    expect(result.current.origin.control.value).toBe(CROP_ORIGINS.other);
+  });
+
+  it('keeps the chosen origin when the same plant is chosen again', async () => {
+    const result = await renderSowing();
+    act(() => result.current.origin.control.onChange(CROP_ORIGINS.seed));
+
+    act(() => result.current.selectPalettePlant(TOMATO));
+    expect(result.current.palette.activePlantId).toBeNull();
+    act(() => result.current.selectPalettePlant(TOMATO));
+
+    expect(result.current.palette.activePlantId).toBe(TOMATO.id);
+    expect(result.current.origin.control.value).toBe(CROP_ORIGINS.seed);
+  });
+
+  it('confirms the sowing of a seedbed stroke but not of a dragged plant', async () => {
+    const result = await renderSowing([], SEEDBED);
+    act(() => result.current.origin.control.onChange(CROP_ORIGINS.seed));
+
+    act(() => result.current.brush.handlePointerDown(SEEDBED_POINT));
+    act(() => result.current.brush.handlePointerUp());
+    act(() => result.current.palette.dragPalettePlant(TOMATO));
+    act(() => result.current.palette.dropPlant(SEEDBED_POINT, TOMATO.id));
+
+    expect(addCrops).toHaveBeenCalledTimes(2);
+    const [[painted], [dragged]] = addCrops.mock.calls;
+    painted.forEach((seed) => expect(seed.sownHere).toBe(true));
+    dragged.forEach((seed) => expect(seed).not.toHaveProperty('sownHere'));
+  });
+
+  it('keeps the fields open for the same plant and folds them for another', async () => {
+    const result = await renderSowing();
+    expect(result.current.fold.isOpen).toBe(false);
+
+    act(() => result.current.fold.toggle());
+    act(() => result.current.selectPalettePlant(TOMATO));
+    act(() => result.current.selectPalettePlant(TOMATO));
+    expect(result.current.fold.isOpen).toBe(true);
+
+    act(() => result.current.selectPalettePlant(PEPPER));
+    expect(result.current.fold.isOpen).toBe(false);
   });
 });

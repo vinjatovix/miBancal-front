@@ -41,6 +41,7 @@ export interface BatchCreateCropItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly sownHere?: true;
   readonly boughtSeedling?: BoughtSeedling;
 }
 
@@ -53,6 +54,7 @@ export interface BatchCropUpdateInput {
   readonly seedLotId?: string | null;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
@@ -146,6 +148,7 @@ export async function batchCreateCrops(
       ...(item.seedLotId && { seedLotId: item.seedLotId }),
       ...(item.variety && { variety: item.variety }),
       ...(item.notes && { notes: item.notes }),
+      ...(item.sownHere && { sownHere: item.sownHere }),
       ...(item.boughtSeedling && { boughtSeedling: item.boughtSeedling })
     }))
   });
@@ -181,6 +184,7 @@ export async function batchUpdateCrops(
       ...(update.seedLotId !== undefined && { seedLotId: update.seedLotId }),
       ...(update.variety !== undefined && { variety: update.variety }),
       ...(update.notes !== undefined && { notes: update.notes }),
+      ...(update.sownHere !== undefined && { sownHere: update.sownHere }),
       ...(update.boughtSeedling !== undefined && {
         boughtSeedling: update.boughtSeedling
       })

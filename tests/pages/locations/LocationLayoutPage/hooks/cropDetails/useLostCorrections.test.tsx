@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CropDetails } from '../../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { useLostCorrections } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useLostCorrections';
-import type { CropCorrections } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
+import type {
+  CorrectedValues,
+  CropCorrections
+} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import { useCropCorrectionState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useCropCorrectionState';
 import {
   TOAST_VARIANTS,
@@ -62,7 +65,8 @@ function renderCorrections(
         correctionState,
         removals,
         detailsById: detailsOf(props),
-        serverById: plan
+        serverById: plan,
+        today: '2026-12-25'
       });
       return correctionState;
     },
@@ -70,6 +74,19 @@ function renderCorrections(
   );
   act(() => view.result.current.setCorrections(corrections));
   return view;
+}
+
+function seedlingCorrection(
+  base: CorrectedValues = {},
+  changes: CorrectedValues = {}
+) {
+  return buildCropCorrection({
+    base: { boughtSeedling: null, ...base },
+    changes: {
+      boughtSeedling: { plantedAt: CORRECTED_SOWING_DAY },
+      ...changes
+    }
+  });
 }
 
 function messages() {
@@ -128,12 +145,12 @@ describe('useLostCorrections', () => {
     [
       'the mark and the lot that it removes',
       { boughtSeedling: null, seedLotId: 'lot-2' },
-      'Tomate: Plantón de vivero; Tomate: Lote de semillas'
+      'Tomate: Origen; Tomate: Lote de semillas'
     ],
     [
       'only the mark when the lot was already removed',
       { boughtSeedling: { plantedAt: OTHER_DAY }, seedLotId: null },
-      'Tomate: Plantón de vivero'
+      'Tomate: Origen'
     ]
   ])('names %s', (_, server, items) => {
     const { result } = renderCorrections(
@@ -156,6 +173,173 @@ describe('useLostCorrections', () => {
       `Se ha descartado tu corrección porque el dato cambió en otro sitio. ${items}`
     ]);
     expect(result.current.corrections.size).toBe(0);
+  });
+
+  it('names the origin once when the seedling and the sowing are lost', () => {
+    const { result } = renderCorrections(
+      {
+        isSettled: true,
+        details: {
+          tomato: buildCropDetails({
+            boughtSeedling: null,
+            sownHere: true,
+            seedLotId: 'lot-2'
+          })
+        }
+      },
+      new Map([
+        [
+          'tomato',
+          buildCropCorrection({
+            base: { boughtSeedling: null, sownHere: true, seedLotId: 'lot-1' },
+            changes: {
+              boughtSeedling: { plantedAt: CORRECTED_SOWING_DAY },
+              sownHere: false,
+              seedLotId: null
+            }
+          })
+        ]
+      ])
+    );
+
+    expect(messages().map(({ message }) => message)).toEqual([
+      'Se ha descartado tu corrección porque el dato cambió en otro sitio. Tomate: Origen; Tomate: Lote de semillas'
+    ]);
+    expect(result.current.corrections.size).toBe(0);
+  });
+
+  it('loses the sowing when the seedling that it replaces changed', () => {
+    const { result } = renderCorrections(
+      {
+        isSettled: true,
+        details: {
+          tomato: buildCropDetails({
+            boughtSeedling: { plantedAt: OTHER_DAY }
+          })
+        }
+      },
+      new Map([
+        [
+          'tomato',
+          buildCropCorrection({
+            base: {
+              boughtSeedling: { plantedAt: CORRECTED_SOWING_DAY },
+              sownHere: false,
+              seedLotId: null
+            },
+            changes: {
+              boughtSeedling: null,
+              sownHere: true,
+              seedLotId: 'lot-1'
+            }
+          })
+        ]
+      ])
+    );
+
+    expect(messages().map(({ message }) => message)).toEqual([
+      'Se ha descartado tu corrección porque el dato cambió en otro sitio. Tomate: Origen; Tomate: Lote de semillas'
+    ]);
+    expect(result.current.corrections.size).toBe(0);
+  });
+
+  it.each<[string, CorrectedValues, CorrectedValues]>([
+    ['without a saved origin', {}, {}],
+    ['that had left its own sowing', { sownHere: false }, { sownHere: false }]
+  ])(
+    'loses the seedling %s when the sowing is confirmed elsewhere',
+    (_, base, changes) => {
+      const { result } = renderCorrections(
+        {
+          isSettled: true,
+          details: { tomato: buildCropDetails({ sownHere: true }) }
+        },
+        new Map([['tomato', seedlingCorrection(base, changes)]])
+      );
+
+      expect(messages().map(({ message }) => message)).toEqual([
+        'Se ha descartado tu corrección porque el dato cambió en otro sitio. Tomate: Origen'
+      ]);
+      expect(result.current.corrections.size).toBe(0);
+    }
+  );
+
+  it('keeps the seedling of a crop whose sowing was already confirmed', () => {
+    const correction = seedlingCorrection(
+      { sownHere: true },
+      { sownHere: false }
+    );
+    const { result } = renderCorrections(
+      {
+        isSettled: true,
+        details: { tomato: buildCropDetails({ sownHere: true }) }
+      },
+      new Map([['tomato', correction]])
+    );
+
+    expect(messages()).toEqual([]);
+    expect(result.current.corrections.get('tomato')).toEqual(correction);
+  });
+
+  it('keeps the seedling when only the sowing day changed elsewhere', () => {
+    const { result } = renderCorrections(
+      { isSettled: true, days: { tomato: OTHER_DAY } },
+      new Map([['tomato', seedlingCorrection()]])
+    );
+
+    expect(messages()).toEqual([]);
+    expect(result.current.corrections.get('tomato')?.changes).toEqual({
+      boughtSeedling: { plantedAt: CORRECTED_SOWING_DAY }
+    });
+  });
+
+  it('names the origin of each crop that loses it', () => {
+    const seedling = { boughtSeedling: { plantedAt: OTHER_DAY } };
+    const confirmation = buildCropCorrection({
+      base: { sownHere: false },
+      changes: { sownHere: true }
+    });
+
+    renderCorrections(
+      {
+        isSettled: true,
+        details: {
+          tomato: buildCropDetails(seedling),
+          lettuce: buildCropDetails(seedling)
+        }
+      },
+      new Map([
+        ['tomato', confirmation],
+        ['lettuce', confirmation]
+      ])
+    );
+
+    expect(messages()[0].message).toContain('Tomate: Origen; Tomate: Origen');
+  });
+
+  it('keeps the confirmed sowing when only the lot changed', () => {
+    const { result } = renderCorrections(
+      {
+        isSettled: true,
+        details: { tomato: buildCropDetails({ seedLotId: 'lot-2' }) }
+      },
+      new Map([
+        [
+          'tomato',
+          buildCropCorrection({
+            base: { sownHere: false, seedLotId: null },
+            changes: { sownHere: true, seedLotId: 'lot-1' }
+          })
+        ]
+      ])
+    );
+
+    expect(messages().map(({ message }) => message)).toEqual([
+      expect.stringMatching(/ Tomate: Lote de semillas$/)
+    ]);
+    expect(result.current.corrections.get('tomato')?.changes).toEqual({
+      sownHere: true
+    });
   });
 
   it('joins several losses in one notice', () => {

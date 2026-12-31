@@ -24,6 +24,10 @@ import {
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
+import {
+  expectEditable,
+  expectReadOnly
+} from '../../../test-utils/cropFieldLocks';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -119,13 +123,13 @@ describe('LocationLayoutPage - states of the crop details', () => {
 
     await saveChanges(page);
 
-    expect(cardDay()).toBeDisabled();
+    expectReadOnly(cardDay());
     expect(cardDay()).toHaveAccessibleDescription(
       'Espera a que se guarde el plano'
     );
 
     finishSaving();
     await screen.findByText(SAVED_NOTICE);
-    expect(await loadedCardDay()).toBeEnabled();
+    expectEditable(await loadedCardDay());
   });
 });

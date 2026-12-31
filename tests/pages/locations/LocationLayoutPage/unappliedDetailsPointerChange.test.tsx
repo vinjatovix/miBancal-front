@@ -2,8 +2,6 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  answerQuestion,
-  ANSWERS,
   cardDay,
   changeCardDay,
   openGardenWithCrops,
@@ -107,7 +105,6 @@ describe('LocationLayoutPage - unapplied details after a pointer change', () => 
       const page = await openWithEmptyDayOnTouch();
 
       await interrupt(page);
-      await answerQuestion(page, ANSWERS.apply);
 
       expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
     }

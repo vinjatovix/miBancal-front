@@ -101,6 +101,15 @@ describe('serverCropDetails', () => {
     expect(serverCropDetails(buildPlantInstance()).arrival).toBeNull();
   });
 
+  it.each([
+    ['confirmed', { sownHere: true }, true],
+    ['not confirmed', {}, false]
+  ] as const)('reads the sowing of a %s crop', (_, confirmation, sownHere) => {
+    expect(serverCropDetails(buildPlantInstance(confirmation)).sownHere).toBe(
+      sownHere
+    );
+  });
+
   it('has no seed lot, variety nor notes when the server sends none', () => {
     expect(
       serverCropDetails(
@@ -205,6 +214,20 @@ describe('detailedCropsOf', () => {
       boughtSeedling: null,
       holeId: 'hole-1'
     });
+  });
+
+  it('takes the confirmed sowing of a new crop from the draft', () => {
+    const crops = [
+      buildNewCrop({ id: 'confirmed', sownHere: true }),
+      buildNewCrop({ id: 'unconfirmed' })
+    ];
+
+    const detailed = detailedCropsOf(crops, crops, new Map(), new Map());
+
+    expect(detailed.map(({ details }) => details.sownHere)).toEqual([
+      true,
+      false
+    ]);
   });
 
   it('takes the data of a new crop from the draft', () => {

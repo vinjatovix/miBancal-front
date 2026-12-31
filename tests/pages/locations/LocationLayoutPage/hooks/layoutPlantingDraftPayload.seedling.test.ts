@@ -60,6 +60,24 @@ describe('buildSavePayload with bought seedlings', () => {
 
     expect(item).toMatchObject({ seedLotId: 'lot-1', holeId: 'hole-1' });
     expect(item).not.toHaveProperty('boughtSeedling');
+    expect(item).not.toHaveProperty('sownHere');
+  });
+
+  it('creates a confirmed sowing with its lot and hole', () => {
+    const confirmed = {
+      sownHere: true,
+      seedLotId: 'lot-1',
+      holeId: 'hole-1'
+    } as const;
+
+    expect(createdItem(confirmed)).toMatchObject(confirmed);
+  });
+
+  it.each<[string, Partial<NewCrop>]>([
+    ['whose sowing is not confirmed', { sownHere: false }],
+    ['bought as a seedling', { sownHere: false, boughtSeedling: PLANTED }]
+  ])('creates a crop %s without a confirmed sowing', (_, crop) => {
+    expect(createdItem(crop)).not.toHaveProperty('sownHere');
   });
 
   it.each<[string, CorrectedValues, CorrectedValues, object]>([
@@ -98,6 +116,24 @@ describe('buildSavePayload with bought seedlings', () => {
       { boughtSeedling: ESTIMATED },
       { boughtSeedling: PLANTED },
       { boughtSeedling: { sownAtEstimated: false } }
+    ],
+    [
+      'confirms the sowing of a former seedling',
+      { sownHere: false, boughtSeedling: PLANTED },
+      { sownHere: true, boughtSeedling: null },
+      { sownHere: true, boughtSeedling: null }
+    ],
+    [
+      'marks a confirmed sowing as a seedling without its confirmation',
+      { sownHere: true, boughtSeedling: null },
+      { sownHere: false, boughtSeedling: PLANTED },
+      { boughtSeedling: PLANTED }
+    ],
+    [
+      'takes back a confirmed sowing',
+      { sownHere: true },
+      { sownHere: false },
+      { sownHere: false }
     ]
   ])('%s', (_, base, changes, sent) => {
     expect(correctedItem(base, changes)).toEqual({

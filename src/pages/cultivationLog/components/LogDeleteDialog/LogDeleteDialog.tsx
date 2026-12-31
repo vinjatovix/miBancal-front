@@ -32,7 +32,7 @@ export default function LogDeleteDialog({
       className="log-delete-dialog"
       title={t('cultivationLog.deletion.title')}
       prompt={logEntrySentence(view, today, DELETE_SUMMARY_KEYS)}
-      warningText={logDeleteWarning(view.type)}
+      warningText={logDeleteWarning(view)}
       confirmText={t('cultivationLog.deletion.confirm')}
       cancelText={t('cultivationLog.deletion.cancel')}
       loadingText={t('cultivationLog.deletion.deleting')}

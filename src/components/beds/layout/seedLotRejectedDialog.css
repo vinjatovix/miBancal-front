@@ -16,3 +16,8 @@
   font-weight: 500;
   color: var(--color-fg);
 }
+
+.seed-lot-rejected-dialog__expiry {
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}

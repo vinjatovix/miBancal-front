@@ -2,15 +2,12 @@ import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  answerQuestion,
-  ANSWERS,
   cardDay,
   changeCardDay,
   clickCrops,
   cropNode,
   openGardenWithCrops,
   queryDetailsCard,
-  queryQuestion,
   selectCrops,
   TOMATO_NAME,
   type GardenPage
@@ -145,13 +142,11 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
   });
 
   it.each(SELECTION_CHANGES)(
-    'asks once with %s and goes on after applying',
+    'goes on with %s and keeps the data in the plan',
     async (_way, change, expectChanged) => {
       const page = await openWithTouchedDay();
 
       await change(page);
-      expect(queryQuestion()).toBeInTheDocument();
-      await answerQuestion(page, ANSWERS.apply);
 
       expectChanged();
       expectOnePendingChange();
@@ -159,57 +154,42 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
   );
 
   it.each(SELECTION_CHANGES)(
-    'goes on with %s after discarding',
-    async (_way, change, expectChanged) => {
-      const page = await openWithTouchedDay();
-
-      await change(page);
-      await answerQuestion(page, ANSWERS.discard);
-
-      expectChanged();
-      expect(savePlantingButton()).toBeDisabled();
-    }
-  );
-
-  it.each(SELECTION_CHANGES)(
-    'keeps the crop and the data when the question after %s is closed',
+    'keeps the crop and the data that is not valid with %s',
     async (_way, change) => {
-      const page = await openWithTouchedDay();
+      const page = await openWithTouchedDay('');
 
       await change(page);
-      await answerQuestion(page, ANSWERS.close);
 
-      expect(cardDay()).toHaveValue(threeWeeksAgo);
+      expectSelected(TOMATO_NAME);
+      expect(cardDay()).toHaveFocus();
+      expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
       expect(markedCount()).toBe(0);
     }
   );
 
   it('keeps the crop and shows the error when the day is not valid', async () => {
-    const page = await openWithTouchedDay('');
+    await openWithTouchedDay('');
 
     clickCrops('Pimiento');
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(cardDay()).toHaveValue('');
     expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
   });
 
-  it('asks before choosing a plant of the catalogue', async () => {
+  it('keeps the data when choosing a plant of the catalogue', async () => {
     const page = await openWithTouchedDay();
     await showCatalog(page.user);
 
     await page.user.click(namedButton('Sembrar Albahaca'));
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expectOnePendingChange();
   });
 
-  it('applies and follows with the question about the unsaved plan', async () => {
+  it('follows a change of mode with the question about the unsaved plan', async () => {
     const page = await openWithTouchedDay();
 
     await goToMode(page.user, MODE_NAMES.read);
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect(
@@ -217,24 +197,13 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     ).toBeChecked();
   });
 
-  it('changes the mode after discarding the only data', async () => {
-    const page = await openWithTouchedDay();
-
-    await goToMode(page.user, MODE_NAMES.read);
-    await answerQuestion(page, ANSWERS.discard);
-
-    expect(screen.getByRole('radio', { name: MODE_NAMES.read })).toBeChecked();
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
-  it('does not ask for the same crop, the same tool nor the same mode', async () => {
+  it('keeps the data in the card with the same crop, tool or mode', async () => {
     const page = await openWithTouchedDay();
 
     clickCrops(TOMATO_NAME);
     await page.user.click(namedButton(TOOL_NAMES.select));
     await goToMode(page.user, MODE_NAMES.plants);
 
-    expect(queryQuestion()).not.toBeInTheDocument();
     expect(cardDay()).toHaveValue(threeWeeksAgo);
   });
 });

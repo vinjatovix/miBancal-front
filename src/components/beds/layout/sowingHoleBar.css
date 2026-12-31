@@ -75,10 +75,6 @@
   box-shadow: none;
 }
 
-.sowing-hole-bar > .app-field {
-  flex: 1 1 10rem;
-}
-
 .sowing-hole-bar--column .sowing-hole-bar__field {
   flex-direction: column;
   align-items: stretch;

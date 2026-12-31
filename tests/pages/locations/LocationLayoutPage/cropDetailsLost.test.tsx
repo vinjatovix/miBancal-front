@@ -15,6 +15,10 @@ import {
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
+  ORIGIN_NAMES,
+  originOption
+} from '../../../test-utils/cropOriginField';
+import {
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -56,7 +60,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo, today } = SOWING_DAYS;
+const { nextYear, threeWeeksAgo, today } = SOWING_DAYS;
 const LOST_NOTICE =
   'Se ha descartado tu corrección porque el dato cambió en otro sitio. Tomate Corazón de Buey: Día de siembra';
 
@@ -113,6 +117,27 @@ describe('LocationLayoutPage - correction of data that changed elsewhere', () =>
 
     expect(await screen.findAllByText(LOST_NOTICE)).not.toHaveLength(0);
     expect(savePlantingButton()).toHaveTextContent('(1)');
+  });
+
+  it('discards an applied future day when the sowing is confirmed elsewhere', async () => {
+    const page = await openGardenWithCrops();
+    await selectCrops(page, TOMATO_NAME);
+    await correctDay(page, nextYear);
+    page.server.set(GARDEN_IDS.tomato, {
+      ...SAVED_TOMATO,
+      sownHere: true,
+      version: 5
+    });
+    vi.mocked(batchUpdatePlantInstances).mockRejectedValueOnce(
+      new PreconditionFailedError()
+    );
+
+    await saveChanges(page);
+
+    expect(await screen.findAllByText(LOST_NOTICE)).not.toHaveLength(0);
+    expect(cardDay()).toHaveValue(SAVED_TOMATO.sownAt);
+    expect(originOption(ORIGIN_NAMES.seed)).toBeChecked();
+    expect(savePlantingButton()).toBeDisabled();
   });
 
   it('keeps the correction with the new version when another data changed', async () => {

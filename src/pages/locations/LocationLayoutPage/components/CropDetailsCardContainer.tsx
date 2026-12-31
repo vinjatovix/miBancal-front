@@ -3,10 +3,11 @@ import type { JSX } from 'react';
 import { cropArrivalSummary } from '../../../../components/beds/layout/CropDetailsCard/cropArrivalSummary';
 import CropDetailsCard from '../../../../components/beds/layout/CropDetailsCard/CropDetailsCard';
 import {
-  seedLotBlockReason,
-  seedlingBlockReason
+  originBlockReason,
+  seedLotBlockReason
 } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsBlocks';
 import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
+import { CROP_ORIGINS } from '../../../../shared/utils/cropOrigin';
 import type { SelectedCropDetails } from '../hooks/cropDetails/selectedCropDetails';
 import type { CropDetailsForm } from '../hooks/cropDetails/useCropDetailsForm';
 import { useSharedLocationId } from '../hooks/sharedLocation';
@@ -15,6 +16,7 @@ interface CropDetailsCardContainerProps {
   readonly details: SelectedCropDetails;
   readonly form: CropDetailsForm;
   readonly isSaving: boolean;
+  readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
 
@@ -22,11 +24,18 @@ export default function CropDetailsCardContainer({
   details,
   form,
   isSaving,
+  onUndo,
   onClose
 }: CropDetailsCardContainerProps): JSX.Element {
   const { crops, cropIds } = details;
-  const { mark, removesLot } = form.seedling;
-  const hasSeedlings = mark.isChecked || mark.isMixed;
+  const isEveryoneSeedling = form.origin.value === CROP_ORIGINS.boughtSeedling;
+  const hasSeedlings =
+    isEveryoneSeedling ||
+    (form.origin.value === null &&
+      crops.some(({ details: { boughtSeedling } }) => boughtSeedling !== null));
+  const removesLot =
+    isEveryoneSeedling &&
+    crops.some(({ details: { seedLotId } }) => seedLotId !== null);
   const blockReason = seedLotBlockReason(crops, hasSeedlings);
   const hasLotToName = !seedLotBlockReason(crops, hasSeedlings && !removesLot);
   const hasEveryCrop = crops.length === cropIds.size;
@@ -42,7 +51,7 @@ export default function CropDetailsCardContainer({
       onRetry={details.retry}
       arrival={cropArrivalSummary(crops, cropIds.size)}
       sowingDay={form.sowingDay}
-      seedling={{ ...form.seedling, blockReason: seedlingBlockReason(crops) }}
+      origin={{ ...form.origin, blockReason: originBlockReason(crops) }}
       seedLot={{
         ...form.seedLot,
         blockReason,
@@ -54,8 +63,7 @@ export default function CropDetailsCardContainer({
       notes={form.notes}
       today={form.today}
       isSaving={isSaving}
-      canApply={form.hasUnapplied}
-      onApply={form.apply}
+      onUndo={onUndo}
       onClose={onClose}
     />
   );

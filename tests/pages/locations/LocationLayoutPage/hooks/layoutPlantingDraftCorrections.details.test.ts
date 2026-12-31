@@ -85,7 +85,8 @@ describe('corrections of the seed lot, the variety and the notes', () => {
       CORRECTED,
       new Map(),
       loaded({ ...SAVED, variety: 'Otra' }),
-      PLAN
+      PLAN,
+      '2026-12-25'
     );
 
     expect(effective.get(CROP_ID)?.changes).toEqual({
@@ -99,7 +100,8 @@ describe('corrections of the seed lot, the variety and the notes', () => {
       CORRECTED,
       new Map(),
       loaded({ ...SAVED, notes: 'Otra nota' }),
-      PLAN
+      PLAN,
+      '2026-12-25'
     );
 
     expect(lost).toEqual([{ cropName: 'Tomate', fields: ['notes'] }]);
@@ -193,7 +195,8 @@ describe('replaceCorrectedSeedLot', () => {
       replaced,
       new Map(),
       new Map(),
-      new Map()
+      new Map(),
+      '2026-12-25'
     );
 
     expect(effective.get('with-texts')?.changes).toEqual({ variety: 'Raf' });
@@ -236,7 +239,8 @@ describe('replaceCorrectedSeedLot', () => {
       replaced,
       new Map(),
       loaded({ seedLotId: 'lot-3' }),
-      PLAN
+      PLAN,
+      '2026-12-25'
     );
 
     expect(kept.size).toBe(0);

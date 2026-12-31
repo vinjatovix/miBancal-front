@@ -82,6 +82,25 @@ describe('Checkbox', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['checked', { checked: true }],
+    ['unchecked', { checked: false }],
+    ['intermediate', { indeterminate: true }]
+  ])(
+    'takes the focus and keeps its state while it is read-only: %s',
+    async (_name, state) => {
+      const { box, onChange } = renderCheckbox({ ...state, readOnly: true });
+      const { checked, indeterminate } = box as HTMLInputElement;
+
+      await userEvent.click(box);
+
+      expect(box).toHaveFocus();
+      expect(box).toHaveAttribute('aria-disabled', 'true');
+      expect(box).toMatchObject({ checked, indeterminate });
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('stays in the intermediate state when the click does not change it', async () => {
     render(<AlwaysIntermediate />);
     const box = screen.getByRole('checkbox', { name: LABEL });

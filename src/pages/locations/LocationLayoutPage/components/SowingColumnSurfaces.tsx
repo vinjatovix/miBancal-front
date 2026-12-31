@@ -5,7 +5,7 @@ import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sow
 import type { SowingSurfaces } from '../hooks/sowingSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
-import SowingDayField from './SowingDayField';
+import NewCropFields from './NewCropFields';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
@@ -33,7 +33,7 @@ function SowingToolSurface({
     return (
       <SowingPlantBlock
         plantName={placement.activePlantName ?? ''}
-        dayField={<SowingDayField day={placement.sowingDay} />}
+        dayField={<NewCropFields placement={placement} />}
       >
         {surfaces.sowingControls && (
           <SowingHoleBarContainer

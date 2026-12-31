@@ -8,8 +8,8 @@ import { getAllSeedLotsByPlant } from '../../../../services/seedLots.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { seedLotKeys } from '../../../../shared/reactQuery/seedLotKeys';
 import {
-  orderSeedLotsForSowing,
-  seedLotOptionLabel
+  seedLotExpiryText,
+  seedLotOptions
 } from '../../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { RejectedLotItem } from '../hooks/useSeedLotCorrection';
@@ -48,11 +48,13 @@ export default function SeedLotRejectedDialogContainer({
     return items.map((item, index) => {
       const lots = results[index]?.data ?? [];
       const validLots = lots.filter((lot) => lot.id !== item.lotId);
-      const ordered = orderSeedLotsForSowing(validLots, today);
-      const availableLots = ordered.map((lot) => ({
-        id: lot.id,
-        label: seedLotOptionLabel(lot, today)
-      }));
+      const availableLots = seedLotOptions(validLots, today).map(
+        ({ value, label }) => ({
+          id: value,
+          label,
+          expiry: seedLotExpiryText(validLots, value, today)
+        })
+      );
 
       return {
         lotId: item.lotId,

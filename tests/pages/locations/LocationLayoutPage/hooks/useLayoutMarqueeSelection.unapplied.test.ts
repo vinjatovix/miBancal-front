@@ -2,6 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  PLAN_ACTIONS,
+  type RequestPlanAction
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/planActions';
+import {
   useLayoutMarqueeSelection,
   type UseLayoutMarqueeSelectionParams
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutMarqueeSelection';
@@ -23,7 +27,7 @@ const crop = (id: string, x: number) =>
 const CROPS = [crop('first', 20), crop('second', 100), crop('third', 180)];
 const OUTSIDE = { x: 500, y: 500 };
 
-const request = vi.fn<(ids: ReadonlySet<string>) => void>();
+const request = vi.fn<RequestPlanAction>();
 const moveCrops = vi.fn();
 
 function setUp() {
@@ -46,7 +50,15 @@ function setUp() {
 }
 
 function requestedIds(): readonly string[][] {
-  return request.mock.calls.map(([ids]) => [...ids]);
+  return request.mock.calls.flatMap(([action]) =>
+    action.kind === PLAN_ACTIONS.changeSelection ? [[...action.ids]] : []
+  );
+}
+
+function runRequestedMoves(): void {
+  request.mock.calls.forEach(([action]) => {
+    if (action.kind === PLAN_ACTIONS.moveCrops) action.move();
+  });
 }
 
 describe('useLayoutMarqueeSelection with unapplied data', () => {
@@ -79,7 +91,7 @@ describe('useLayoutMarqueeSelection with unapplied data', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('moves another crop and asks for its selection on release', () => {
+  it('asks for the selection of another crop and for its move on release', () => {
     const result = setUp();
     act(() =>
       result.current.handlePointerDown({ x: 100, y: 50 }, false, 'second')
@@ -88,20 +100,27 @@ describe('useLayoutMarqueeSelection with unapplied data', () => {
 
     act(() => result.current.handlePointerUp());
 
+    expect(moveCrops).not.toHaveBeenCalled();
+    expect(request.mock.calls.map(([{ kind }]) => kind)).toEqual([
+      PLAN_ACTIONS.changeSelection,
+      PLAN_ACTIONS.moveCrops
+    ]);
+    runRequestedMoves();
     expect(moveCrops).toHaveBeenCalledTimes(1);
     expect([...result.current.selectedCropIds]).toEqual(['first']);
     expect(requestedIds()).toEqual([['second']]);
   });
 
-  it('moves the selected crop without asking', () => {
+  it('asks only to move the selected crop', () => {
     const result = setUp();
     act(() => result.current.handlePointerDown({ x: 20, y: 50 }));
     act(() => result.current.handlePointerMove({ x: 20, y: 120 }));
 
     act(() => result.current.handlePointerUp());
 
+    runRequestedMoves();
     expect(moveCrops).toHaveBeenCalledTimes(1);
-    expect(request).not.toHaveBeenCalled();
+    expect(requestedIds()).toEqual([]);
   });
 
   it('waits for the release after a press outside', () => {

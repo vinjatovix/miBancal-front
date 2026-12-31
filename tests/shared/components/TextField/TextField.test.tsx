@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +100,26 @@ describe('TextField', () => {
     );
 
     expect(screen.getByLabelText(LABEL)).toBeDisabled();
+  });
+
+  it('can be focused but not changed while it is read-only', async () => {
+    const onChange = vi.fn();
+    render(
+      <TextField
+        label={LABEL}
+        type="text"
+        value="Raf"
+        onChange={onChange}
+        readOnly
+      />
+    );
+    const input = screen.getByLabelText(LABEL);
+
+    await userEvent.type(input, 'x{Backspace}');
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('readonly');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('gives access to the input to move the focus', () => {

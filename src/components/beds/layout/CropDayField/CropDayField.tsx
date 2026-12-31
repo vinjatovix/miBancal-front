@@ -1,4 +1,4 @@
-import type { JSX, Ref } from 'react';
+import type { JSX, ReactNode, Ref } from 'react';
 
 import TextField from '../../../../shared/components/TextField/TextField';
 import {
@@ -14,6 +14,8 @@ interface CropDayFieldProps {
   readonly hint?: string;
   readonly error?: string;
   readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  readonly footer?: ReactNode;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly onChange: (day: string) => void;
 }
@@ -26,11 +28,13 @@ export default function CropDayField({
   hint,
   error,
   disabled,
+  readOnly,
+  footer,
   inputRef,
   onChange
 }: CropDayFieldProps): JSX.Element {
   const isPlanned = isCalendarDate(day) && day > today;
-  const lockReason = disabled ? hint : undefined;
+  const lockReason = disabled || readOnly ? hint : undefined;
   const notice = isPlanned
     ? plannedNotice(formatCalendarDay(day, today))
     : hint;
@@ -44,6 +48,8 @@ export default function CropDayField({
       hint={lockReason ?? notice}
       error={error}
       disabled={disabled}
+      readOnly={readOnly}
+      footer={footer}
     />
   );
 }

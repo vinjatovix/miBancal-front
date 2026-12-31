@@ -91,6 +91,45 @@ describe('PlantInstanceResponse schema validation', () => {
   });
 });
 
+describe('crops confirmed as sown here', () => {
+  const CROP_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+
+  it('accepts a response of a confirmed crop', () => {
+    const payload = JSON.parse(
+      JSON.stringify(buildPlantInstance({ sownHere: true }))
+    );
+
+    expect(validateSchema('PlantInstanceResponse', payload)).toEqual([]);
+  });
+
+  it('accepts a confirmed creation', () => {
+    const [item] = buildBatchPlacePlantInstancesRequest().items;
+    const payload = buildBatchPlacePlantInstancesRequest({
+      items: [{ ...item, sownHere: true }]
+    });
+
+    expect(validateSchema('BatchPlacePlantInstancesRequest', payload)).toEqual(
+      []
+    );
+  });
+
+  it.each([
+    [
+      'a seedling into a confirmed seed',
+      { sownHere: true, boughtSeedling: null }
+    ],
+    ['a confirmed seed into an unconfirmed one', { sownHere: false }]
+  ])('accepts a correction that turns %s', (_, change) => {
+    const payload = buildBatchUpdatePlantInstancesRequest({
+      items: [{ id: CROP_ID, version: 1, ...change }]
+    });
+
+    expect(validateSchema('BatchUpdatePlantInstancesRequest', payload)).toEqual(
+      []
+    );
+  });
+});
+
 describe('PlacePlantInstance schema validation', () => {
   it('validates a complete PlacePlantInstance fixture', () => {
     const payload = buildPlacePlantInstance();

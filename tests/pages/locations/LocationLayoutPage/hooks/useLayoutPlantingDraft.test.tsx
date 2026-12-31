@@ -44,7 +44,7 @@ function renderDraft(
   invalidateBeds = vi.fn().mockResolvedValue(undefined)
 ) {
   const view = renderHook(() =>
-    useLayoutPlantingDraft({ cropsByBed, invalidateBeds })
+    useLayoutPlantingDraft({ cropsByBed, invalidateBeds, today: '2026-12-25' })
   );
   return { ...view, invalidateBeds };
 }
@@ -344,6 +344,7 @@ describe('useLayoutPlantingDraft', () => {
     const { result, rerender } = renderHook(
       ({ cropsByBed }) =>
         useLayoutPlantingDraft({
+          today: '2026-12-25',
           cropsByBed,
           invalidateBeds: vi.fn().mockResolvedValue(undefined)
         }),
@@ -711,7 +712,11 @@ describe('useLayoutPlantingDraft status changes rejected by the server', () => {
     const invalidateBeds = vi.fn().mockResolvedValue(undefined);
     const view = renderHook(
       ({ cropsByBed }) =>
-        useLayoutPlantingDraft({ cropsByBed, invalidateBeds }),
+        useLayoutPlantingDraft({
+          cropsByBed,
+          invalidateBeds,
+          today: '2026-12-25'
+        }),
       { initialProps: { cropsByBed: buildServer([tomato, lettuce, basil]) } }
     );
     act(() =>
@@ -947,6 +952,7 @@ describe('useLayoutPlantingDraft initial growth status', () => {
   function renderTypedDraft(bedType?: 'seedbed' | 'in_ground') {
     return renderHook(() =>
       useLayoutPlantingDraft({
+        today: '2026-12-25',
         cropsByBed: buildServer([]),
         invalidateBeds: vi.fn().mockResolvedValue(undefined),
         bedsById: new Map([[BED_ID, { bedType }]])
@@ -1070,6 +1076,7 @@ describe('useLayoutPlantingDraft with unplaced crops', () => {
   function renderWithUnplaced() {
     return renderHook(() =>
       useLayoutPlantingDraft({
+        today: '2026-12-25',
         cropsByBed: buildServer([]),
         unplacedByBed: new Map([[BED_ID, [unplaced]]]),
         invalidateBeds: vi.fn().mockResolvedValue(undefined)

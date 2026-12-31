@@ -23,14 +23,13 @@ export interface WorkspaceActionProps {
 export function resolveWorkspaceActions(params: {
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
-  readonly hasPendingWork: boolean;
   readonly onSavePlanting: () => void;
   readonly onDiscardPlanting: () => void;
 }): WorkspaceActionProps {
   const { editor, placement } = params;
   if (editor.mode === LAYOUT_MODES.plants) {
     return {
-      dirty: params.hasPendingWork,
+      dirty: placement.hasChanges,
       saving: placement.isSaving,
       onSave: params.onSavePlanting,
       onDiscard: params.onDiscardPlanting,

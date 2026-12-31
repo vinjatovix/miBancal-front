@@ -11,20 +11,25 @@ export type CropsAtFirstTouch = Partial<
   Record<CorrectedField, readonly DetailedCrop[]>
 >;
 
+const FIELD_THAT_ALSO_CHANGES: Partial<Record<CorrectedField, CorrectedField>> =
+  {
+    seedLotId: 'boughtSeedling',
+    sownHere: 'sownAt'
+  };
+
 function cropsBeforeEditing(
   field: CorrectedField,
   cropsAtFirstTouch: CropsAtFirstTouch
 ): readonly DetailedCrop[] | undefined {
-  const crops = cropsAtFirstTouch[field];
-  return field === 'seedLotId'
-    ? (crops ?? cropsAtFirstTouch.boughtSeedling)
-    : crops;
+  const related = FIELD_THAT_ALSO_CHANGES[field];
+  return cropsAtFirstTouch[field] ?? (related && cropsAtFirstTouch[related]);
 }
 
 export function fieldsChangedElsewhere(
   { crop, details, saved }: DetailedCrop,
   changes: CorrectedValues,
-  cropsAtFirstTouch: CropsAtFirstTouch
+  cropsAtFirstTouch: CropsAtFirstTouch,
+  today: string
 ): readonly CorrectedField[] {
   if (!saved) return [];
   const changed = fieldsOf(changes).filter((field) => {
@@ -38,5 +43,5 @@ export function fieldsChangedElsewhere(
     ];
     return !knownValues.some((value) => isSameValue(value, saved[field]));
   });
-  return withLinkedLosses(changed, changes, details);
+  return withLinkedLosses(changed, changes, details, today);
 }

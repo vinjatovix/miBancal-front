@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -50,6 +51,16 @@ describe('TextArea', () => {
 
   it('can be blocked', () => {
     expect(renderArea({ disabled: true }).area).toBeDisabled();
+  });
+
+  it('can be focused but not changed while it is read-only', async () => {
+    const { area, onChange } = renderArea({ readOnly: true });
+
+    await userEvent.type(area, 'x{Backspace}');
+
+    expect(area).toHaveFocus();
+    expect(area).toHaveAttribute('readonly');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('gives access to the area to move the focus', () => {

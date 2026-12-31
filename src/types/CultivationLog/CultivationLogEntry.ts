@@ -202,6 +202,11 @@ export interface ThinningEntry extends CropSetEntry {
   readonly type: typeof LOG_TYPES.thinning;
 }
 
+export interface TransplantSetEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.transplant;
+  readonly details: TransplantDetails;
+}
+
 export interface PrickingOutEntry extends CropSetEntry {
   readonly type: typeof LOG_TYPES.prickingOut;
   readonly details: TransplantDetails;
@@ -210,6 +215,7 @@ export interface PrickingOutEntry extends CropSetEntry {
 export type CultivationLogEntry =
   | (TargetedEntry & RecordableWork)
   | TransplantEntry
+  | TransplantSetEntry
   | HandoverEntry
   | SowingEntry
   | ThinningEntry

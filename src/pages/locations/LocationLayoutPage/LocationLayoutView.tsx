@@ -124,6 +124,7 @@ export default function LocationLayoutView(
   });
   const {
     placement,
+    hasPlanChanges,
     viewSurfaces,
     transitions,
     changeMode,
@@ -167,6 +168,7 @@ export default function LocationLayoutView(
           editor={editor}
           selectedBed={selectedBed}
           hasPendingPlanting={isPlanting && placement.hasChanges}
+          hasPlanChanges={hasPlanChanges}
           cropDetails={cropDetails}
           isSaving={isSaving}
           bedActions={bedActions}

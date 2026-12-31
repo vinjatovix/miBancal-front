@@ -43,7 +43,12 @@ const invalidateBeds = vi.fn().mockResolvedValue(undefined);
 function renderDraft(cropDetailsById?: CropDetailsById) {
   return renderHook(
     (props: { cropDetailsById?: CropDetailsById }) =>
-      useLayoutPlantingDraft({ cropsByBed: CROPS, invalidateBeds, ...props }),
+      useLayoutPlantingDraft({
+        cropsByBed: CROPS,
+        invalidateBeds,
+        today: '2026-12-25',
+        ...props
+      }),
     { initialProps: { cropDetailsById } }
   );
 }

@@ -2,7 +2,8 @@ import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
 import type {
   CultivationLogEntry,
   PrickingOutEntry,
-  TransplantEntry
+  TransplantEntry,
+  TransplantSetEntry
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
   LOCATION_PERMISSIONS,
@@ -92,7 +93,7 @@ function subjectOf(
 
 function isBedMoveEntry(
   entry: CultivationLogEntry
-): entry is TransplantEntry | PrickingOutEntry {
+): entry is TransplantEntry | TransplantSetEntry | PrickingOutEntry {
   return isBedMoveLogType(entry.type);
 }
 
