@@ -65,10 +65,12 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas y los nombres de los modos (10). Sale justo después de la 2.4.0
+(13), y la barra lateral, las teclas y los nombres de los modos (10). También incluye compartir las
+fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. La 1.6.0 lleva los números de las
-plantas y el PDF completo (iteraciones 11 y 14 del plano), y empieza con el paso 2, junto con la 2.5.0 de
+plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los enlaces
+(iteración 5 de «Portada y visitantes»), y empieza con el paso 2, junto con la 2.5.0 de
 `agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
 siguiente.
 
@@ -2912,12 +2914,14 @@ Hoy hay que recargar para ver lo que otra persona anota o cambia en el huerto co
 > **Estado a 2026-12-28**: pendiente. Requisitos hablados con el propietario ese día. Las cuentas son
 > secundarias por ahora, y no se buscan usuarios hasta refinar la app.
 
-| It. | Título                    | Estado    | Cuándo                               |
-| --- | ------------------------- | --------- | ------------------------------------ |
-| 1   | Portada con sesión        | Pendiente | Después de los avisos en la app.     |
-| 2   | Vídeos tutoriales         | Pendiente | Después de mejorar la interfaz.      |
-| 3   | Portada pública           | Pendiente | Después de los vídeos y de lo legal. |
-| 4   | Páginas que se encuentran | Pendiente | Después de la 3.                     |
+| It. | Título                                  | Estado    | Cuándo                               |
+| --- | --------------------------------------- | --------- | ------------------------------------ |
+| 1   | Portada con sesión                      | Pendiente | Después de los avisos en la app.     |
+| 2   | Vídeos tutoriales                       | Pendiente | Después de mejorar la interfaz.      |
+| 3   | Portada pública                         | Pendiente | Después de los vídeos y de lo legal. |
+| 4   | Páginas que se encuentran               | Pendiente | Después de la 3.                     |
+| 5   | Vista previa de los enlaces             | Pendiente | Para la 1.6.0.                       |
+| 6   | Compartir una ficha y contador de likes | Hecha     | Spec 104. Para la 1.5.0.             |
 
 ## Objetivo final
 
@@ -2928,7 +2932,7 @@ MiBancal, empezando por su mejor función: avisar de plagas y enfermedades a tie
 Console, el 2026-12-28, había 989 páginas indexadas y 411 sin indexar, con 610 impresiones, 2 clics y una
 posición media de 33,5 en los primeros días. Google lee las fichas aunque se pinten con JavaScript.
 
-**Mapa de dependencias**: 1 → Avisos de plagas 8 · 3 → 2 · 4 → 3.
+**Mapa de dependencias**: 1 → Avisos de plagas 8 · 3 → 2 · 4 → 3. La 5 y la 6 no dependen de ninguna.
 
 **Cambio pequeño que puede ir ya**: el título de la portada solo dice «MiBancal», y Google la muestra al
 buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y plagas».
@@ -2997,15 +3001,44 @@ buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y pla
   - Páginas públicas de qué sembrar cada mes y de qué plantar junto a cada cultivo, con los datos del
     catálogo.
   - Una ficha que no existe responde 404. Hoy responde 200.
-  - Al compartir una ficha se ven su nombre y su imagen. Hoy el servidor envía el texto general.
   - Datos estructurados donde ayuden, como las migas de pan.
   - CI en verde.
 - **Dependencias**: 3.
 - **Riesgos**: los meses de siembra son del hemisferio norte, y la página tiene que decirlo.
 - **Prompt para /speckit.specify**:
   ```
-  Las fichas están en Google, pero salen lejos y no responden a preguntas del huerto. Resultado esperado: páginas de qué sembrar cada mes y qué plantar junto a cada cultivo, un 404 real para las fichas que no existen, y el nombre y la imagen de cada ficha al compartirla.
+  Las fichas están en Google, pero salen lejos y no responden a preguntas del huerto. Resultado esperado: páginas de qué sembrar cada mes y qué plantar junto a cada cultivo, y un 404 real para las fichas que no existen.
   ```
+
+## Iteración 5: Vista previa de los enlaces
+
+- **Estado (2026-12-31)**: pendiente, para la 1.6.0. La pidió el propietario al compartir por WhatsApp.
+- **Valor entregado**: quien recibe el enlace ve qué ficha es antes de abrirlo.
+- **Situación de partida**: Caddy sirve el mismo `index.html` para todas las fichas, así que el mensaje
+  enseña el texto general de la app. El build ya lee el catálogo para el mapa del sitio
+  (`scripts/sitemap/`).
+- **Definition of Done**:
+  - Al compartir una planta, una familia, una plaga o un insumo se ven su nombre y su foto. Sin foto, se
+    ve la imagen general.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: una foto o un nombre cambiados no se ven en la vista previa hasta el siguiente despliegue.
+- **Prompt para /speckit.specify**:
+  ```
+  Al compartir una ficha por WhatsApp se ve el texto general de MiBancal, porque el servidor envía el mismo index.html para todas. Resultado esperado: la vista previa del enlace muestra el nombre y la foto de esa planta, familia, plaga o insumo. El build ya lee el catálogo para el mapa del sitio.
+  ```
+
+## Iteración 6: Compartir una ficha y contador de likes
+
+- **Estado (2026-12-31)**: hecha en la spec 104, para la 1.5.0. La pidió el propietario al usar el catálogo.
+- **Valor entregado**: una ficha se manda con una pulsación, y el número de likes es el correcto sin recargar.
+- **Definition of Done**:
+  - «Compartir» está en las fichas de planta, familia, plaga e insumo, con sesión y sin ella. Abre el menú
+    del sistema. Si no existe, copia el enlace y lo avisa.
+  - En la ficha de planta va en la fila del like, y cada botón ocupa solo su contenido.
+  - Al dar o quitar like, el número cambia al momento en la ficha y en el catálogo.
+  - CI en verde.
+- **Dependencias**: ninguna.
 
 ---
 

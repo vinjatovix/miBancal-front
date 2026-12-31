@@ -11,6 +11,7 @@ import {
   setStoredToken
 } from '../../../../src/shared/auth/session';
 import { plantKeys } from '../../../../src/shared/reactQuery/plantKeys';
+import { rememberLikesTotal } from '../../../../src/shared/reactQuery/plantLikesTotal';
 import type { PaginatedResponse } from '../../../../src/types/api';
 import type { PlantListItem } from '../../../../src/types/Plants/Plant';
 
@@ -18,6 +19,7 @@ import {
   ADMIN_TEST_TOKEN,
   VALID_TEST_TOKEN
 } from '../../../fixtures/auth/authFixtures';
+import { buildPlant } from '../../../fixtures/plants/buildPlant';
 import { listPlantsResponse } from '../../../fixtures/plants/listPlants';
 import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 
@@ -31,8 +33,10 @@ function usePlantsWithLocation() {
   return { plants: usePlants(), search: useLocation().search };
 }
 
-function renderUsePlants(route = '/plants') {
-  const queryClient = createTestQueryClient();
+function renderUsePlants(
+  route = '/plants',
+  queryClient = createTestQueryClient()
+) {
   return renderHook(() => usePlantsWithLocation(), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>
@@ -95,6 +99,22 @@ describe('usePlants: query', () => {
     await waitFor(() => {
       expect(result.current.plants.query.data).toEqual(listPlantsResponse);
     });
+  });
+
+  it('keeps a total of likes accepted a moment ago over the one the API sends', async () => {
+    const plant = buildPlant({ likesCount: 5 });
+    mockedGetPlantList.mockResolvedValue({
+      ...listPlantsResponse,
+      data: [plant]
+    });
+    const queryClient = createTestQueryClient();
+    rememberLikesTotal(queryClient, plant.id, { previous: 5, next: 6 });
+
+    const { result } = renderUsePlants('/plants', queryClient);
+
+    await waitFor(() =>
+      expect(result.current.plants.query.data?.data[0].likesCount).toBe(6)
+    );
   });
 
   it('expone el error de la API', async () => {

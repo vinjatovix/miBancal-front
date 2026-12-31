@@ -38,6 +38,7 @@
 
 .plant-detail__sticky-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
   margin-left: auto;

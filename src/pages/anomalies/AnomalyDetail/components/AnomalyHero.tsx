@@ -11,6 +11,8 @@ import {
 import Badge from '../../../../shared/components/Badge/Badge';
 import Icon from '../../../../shared/components/Icon/Icon';
 import ScientificName from '../../../../shared/components/ScientificName/ScientificName';
+import { ShareButton } from '../../../../shared/components/ShareButton/ShareButton';
+import { anomalyPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Anomaly } from '../../../../types/Anomaly/Anomaly';
 import { AnomalyImageCarousel } from './AnomalyImageCarousel';
@@ -39,6 +41,12 @@ export function AnomalyHero({ anomaly, onEdit, onDelete, isEditing }: Props) {
       <div className="anomaly-hero__title-row">
         <h1>{capitalizeFirstLetter(anomaly.name)}</h1>
         <div className="anomaly-hero__actions">
+          {anomaly.status !== 'DELETED' && !isEditing && (
+            <ShareButton
+              name={capitalizeFirstLetter(anomaly.name)}
+              path={anomalyPath(anomaly.slug)}
+            />
+          )}
           {isEditor && onEdit && !isEditing && (
             <EditButton
               onClick={onEdit}

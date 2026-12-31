@@ -14,6 +14,7 @@ import {
   plantKeys,
   type PlantRoleScope
 } from '../../../shared/reactQuery/plantKeys';
+import { withRecentLikesTotals } from '../../../shared/reactQuery/plantLikesTotal';
 import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
 import {
   PLANT_LIST_URL_PARAMS,
@@ -65,7 +66,8 @@ export function usePlants() {
 
   const query = useQuery<PaginatedResponse<PlantListItem>>({
     queryKey: listQueryKey(request, scope, auth?.user?.id),
-    queryFn: () => getPlantList(request),
+    queryFn: async ({ client }) =>
+      withRecentLikesTotals(client, await getPlantList(request)),
     ...QUERY_DEFAULTS
   });
 

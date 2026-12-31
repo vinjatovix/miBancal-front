@@ -448,6 +448,7 @@ export type SpriteIconName =
   | 'schedule'
   | 'science'
   | 'search'
+  | 'share'
   | 'spa'
   | 'spoon'
   | 'straighten'

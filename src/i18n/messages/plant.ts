@@ -550,8 +550,8 @@ export const plantMessages = {
   },
   plantLikeButton: {
     be_first_to_like: 'Sé el primero en darle a like',
-    aria_label_zero_unpressed: 'Dar me gusta a esta planta',
-    aria_label_zero_pressed: 'Quitar me gusta a esta planta',
+    aria_label_zero:
+      'Dar me gusta a esta planta. Sé el primero en darle a like',
     aria_label_count_unpressed:
       'Dar me gusta a esta planta. Actualmente tiene {count} me gusta',
     aria_label_count_pressed:
