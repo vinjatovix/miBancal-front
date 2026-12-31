@@ -2,6 +2,7 @@ import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import type { TransplantDetails } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { LocationPermission } from '../../../types/Location/Location';
+import type { LogDetailRow } from './logDetailRow';
 import type { NameState } from './logGarden';
 import {
   bedState,
@@ -10,13 +11,6 @@ import {
   type LogNames
 } from './logNames';
 import { bedNameText } from './logNameTexts';
-
-export interface LogDetailRow {
-  readonly labelKey: I18nKey;
-  readonly value: string;
-  readonly href?: string;
-  readonly isBedDeleted?: boolean;
-}
 
 export interface TransplantEntrySources {
   readonly details: TransplantDetails;

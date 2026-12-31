@@ -7,7 +7,10 @@ import {
   getReminderPage,
   updateReminder
 } from '../../src/services/reminders.service';
-import type { ReminderResolutionCode } from '../../src/types/Reminder/Reminder';
+import {
+  REMINDER_TYPES,
+  type ReminderResolutionCode
+} from '../../src/types/Reminder/Reminder';
 import {
   buildCreateCropReminderRequest,
   buildCreateReminderRequest
@@ -49,6 +52,16 @@ const RESOLUTION_CODES: readonly ReminderResolutionCode[] = [
 
 const CROP_SET = [REMINDER_CROP_ID, SECOND_TOMATO_CROP_ID];
 
+const NEW_TYPES = [
+  REMINDER_TYPES.weeding,
+  REMINDER_TYPES.mulching,
+  REMINDER_TYPES.staking,
+  REMINDER_TYPES.soilPreparation,
+  REMINDER_TYPES.sowing,
+  REMINDER_TYPES.thinning,
+  REMINDER_TYPES.prickingOut
+];
+
 const CAUSE_VARIANTS: readonly SystemCauseVariant[] = [
   'emergenceWindow',
   'weatherRisk',
@@ -88,6 +101,12 @@ describe('Reminder schema', () => {
     ['a reminder with notes', buildReminder({ notes: 'Regar por la mañana' })]
   ])('accepts %s', (_label, reminder) => {
     expect(validateSchema('Reminder', asJson(reminder))).toEqual([]);
+  });
+
+  it.each(NEW_TYPES)('accepts a bed reminder of %s', (type) => {
+    expect(validateSchema('Reminder', asJson(buildReminder({ type })))).toEqual(
+      []
+    );
   });
 
   it.each(CAUSE_VARIANTS)('accepts a system reminder caused by %s', (cause) => {
@@ -237,6 +256,21 @@ describe('reminders service requests', () => {
       buildCreateCropReminderRequest({ plantInstanceIds: CROP_SET })
     );
 
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it.each(NEW_TYPES)('creates a bed reminder of %s', async (type) => {
+    const fetchMock = stubFetchOk(buildReminder({ type }));
+
+    await createReminder(buildCreateReminderRequest({ type }));
+
+    const { init } = lastRequest(fetchMock);
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      type,
+      scope: 'bed'
+    });
     await expect(
       checkLastRequestAgainstContract(fetchMock)
     ).resolves.toBeUndefined();

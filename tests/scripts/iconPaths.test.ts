@@ -106,6 +106,18 @@ describe('generated icon files', () => {
     expect(sprite.getElementById(name)?.childElementCount).toBeGreaterThan(0);
   });
 
+  it.each([
+    'clover',
+    'fallen_leaf',
+    'knot',
+    'pickaxe',
+    'pinching_hand',
+    'spoon'
+  ])('keeps the garden work icon %s out of the initial bundle', (name) => {
+    expect(sprite.getElementById(name)?.childElementCount).toBeGreaterThan(0);
+    expect(SHELL_ICONS).not.toContain(name);
+  });
+
   it('points every alias to an icon that exists', () => {
     const icons = [...SHELL_ICONS, ...spriteIcons];
 

@@ -6,12 +6,20 @@ import {
   getCultivationLogPage,
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
-import { LOG_TYPES } from '../../src/types/CultivationLog/cultivationLogValues';
+import {
+  LOG_MULCH_MATERIALS,
+  LOG_SCOPES,
+  LOG_SOIL_METHODS,
+  LOG_TYPES
+} from '../../src/types/CultivationLog/cultivationLogValues';
 import {
   buildBedHarvestEntry,
   buildCropHandoverEntry,
   buildEntryOfEachType,
   buildHandoverEntry,
+  buildPrickingOutEntry,
+  buildSowingEntry,
+  buildThinningEntry,
   buildTransplantEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
@@ -21,10 +29,14 @@ import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultiva
 import {
   buildFertilizationRequest,
   buildHarvestRequest,
+  buildMulchingRequest,
   buildPruningRequest,
   buildRecoveryRequest,
+  buildSoilPreparationRequest,
+  buildStakingRequest,
   buildTreatmentRequest,
   buildWateringRequest,
+  buildWeedingRequest,
   withoutDetails
 } from '../fixtures/cultivationLog/buildCultivationLogRequest';
 import {
@@ -32,6 +44,7 @@ import {
   LOG_LOCATION_ID,
   RECORDED_CROPS
 } from '../fixtures/cultivationLog/recordedNames';
+import { omitKeys } from '../fixtures/omitKeys';
 import {
   lastRequest,
   stubFetchOk,
@@ -45,12 +58,17 @@ const REQUEST_BUILDERS = [
   ['pruning', buildPruningRequest],
   ['harvest', buildHarvestRequest],
   ['treatment', buildTreatmentRequest],
-  ['recovery', buildRecoveryRequest]
+  ['recovery', buildRecoveryRequest],
+  ['weeding', buildWeedingRequest],
+  ['mulching', buildMulchingRequest],
+  ['staking', buildStakingRequest],
+  ['soil preparation', buildSoilPreparationRequest]
 ] as const;
 
 const REQUESTS = REQUEST_BUILDERS.flatMap(([type, build]) => [
   { label: `${type} of a bed`, request: build('bed') },
-  { label: `${type} of a crop`, request: build('instance') }
+  { label: `${type} of a crop`, request: build('instance') },
+  { label: `${type} of a set of crops`, request: build(LOG_SCOPES.crops) }
 ]);
 
 describe('CultivationLogEntry schema', () => {
@@ -111,6 +129,31 @@ describe('CultivationLogEntry schema', () => {
   });
 
   it.each([
+    ['sowing', buildSowingEntry],
+    ['thinning', buildThinningEntry],
+    ['pricking out', buildPrickingOutEntry]
+  ])(
+    'accepts a %s with and without the species of its plants',
+    (_type, build) => {
+      const named = build();
+      const bare = omitKeys(named, ['cropsSnapshot']);
+
+      expect(named.cropsSnapshot).toHaveLength(2);
+      expect(validateSchema('CultivationLogEntry', named)).toEqual([]);
+      expect(validateSchema('CultivationLogEntry', bare)).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['origin', { fromBedId: LOG_BED_ID }],
+    ['destination', { toBedId: LOG_BED_ID }]
+  ])('accepts a pricking out that only shows its %s', (_side, details) => {
+    const entry = buildPrickingOutEntry({ details });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it.each([
     ['with a cursor for the next page', 'cursor-2'],
     ['without a cursor', undefined]
   ])('accepts a page %s', (_label, nextCursor) => {
@@ -131,12 +174,30 @@ describe('RecordCultivationLogEntryRequest schema', () => {
   it.each([
     ['watering', buildWateringRequest()],
     ['pruning', buildPruningRequest()],
-    ['harvest', buildHarvestRequest()]
+    ['harvest', buildHarvestRequest()],
+    ['mulching', buildMulchingRequest()],
+    ['soil preparation', buildSoilPreparationRequest()]
   ])('accepts a %s without details', (_label, request) => {
     const bare = withoutDetails(request);
 
     expect(bare).not.toHaveProperty('details');
     expect(validateSchema('RecordCultivationLogEntryRequest', bare)).toEqual(
+      []
+    );
+  });
+
+  it.each(LOG_MULCH_MATERIALS)('accepts a mulching with %s', (material) => {
+    const request = { ...buildMulchingRequest(), details: { material } };
+
+    expect(validateSchema('RecordCultivationLogEntryRequest', request)).toEqual(
+      []
+    );
+  });
+
+  it.each(LOG_SOIL_METHODS)('accepts a soil preparation by %s', (method) => {
+    const request = { ...buildSoilPreparationRequest(), details: { method } };
+
+    expect(validateSchema('RecordCultivationLogEntryRequest', request)).toEqual(
       []
     );
   });

@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RECORDABLE_LOG_TYPES,
   isHandoverDirection,
   isLogAmountUnit,
   isLogConcentrationUnit,
   isLogFertilizationMethod,
+  isLogMulchMaterial,
   isLogPruningIntensity,
   isLogPruningKind,
   isLogScope,
+  isLogSoilMethod,
   isLogTreatmentTarget,
-  isLogType,
-  isRecordableLogType
+  isLogType
 } from '../../../src/types/CultivationLog/cultivationLogValues';
 
 const GUARDS = [
@@ -25,19 +27,14 @@ const GUARDS = [
       'treatment',
       'transplant',
       'recovery',
-      'handover'
-    ]
-  },
-  {
-    name: 'isRecordableLogType',
-    guard: isRecordableLogType,
-    values: [
-      'watering',
-      'fertilization',
-      'pruning',
-      'harvest',
-      'treatment',
-      'recovery'
+      'handover',
+      'weeding',
+      'mulching',
+      'staking',
+      'soilPreparation',
+      'thinning',
+      'prickingOut',
+      'sowing'
     ]
   },
   {
@@ -71,6 +68,25 @@ const GUARDS = [
     values: ['pest', 'fungus', 'disease']
   },
   {
+    name: 'isLogMulchMaterial',
+    guard: isLogMulchMaterial,
+    values: [
+      'straw',
+      'leaves',
+      'grassClippings',
+      'woodChips',
+      'compost',
+      'cardboard',
+      'film',
+      'other'
+    ]
+  },
+  {
+    name: 'isLogSoilMethod',
+    guard: isLogSoilMethod,
+    values: ['digging', 'ploughing', 'tilling', 'loosening', 'raking', 'other']
+  },
+  {
     name: 'isLogAmountUnit',
     guard: isLogAmountUnit,
     values: ['g', 'kg', 'ml', 'l']
@@ -92,14 +108,14 @@ describe('cultivation log guards', () => {
 
   it.each(GUARDS)('$name rejects anything else', ({ guard }) => {
     expect(
-      ['pollination', '', 7, null].filter((value) => guard(value))
+      ['pestCheck', 'pollination', '', 7, null].filter((value) => guard(value))
     ).toEqual([]);
   });
 
-  it.each(['transplant', 'handover'])(
+  it.each(['transplant', 'handover', 'sowing', 'thinning', 'prickingOut'])(
     'does not let a %s be recorded',
     (type) => {
-      expect(isRecordableLogType(type)).toBe(false);
+      expect(RECORDABLE_LOG_TYPES).not.toContain(type);
     }
   );
 });

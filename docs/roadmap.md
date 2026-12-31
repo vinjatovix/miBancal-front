@@ -1115,6 +1115,7 @@ completa:
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
 | 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
 | 10  | Teclas, nombres de los modos y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
+| 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
 
 ## Objetivo final
 
@@ -1589,6 +1590,34 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - La etiqueta de la selección mantiene su tamaño en pantalla con cualquier zoom.
   - CI en verde.
 - **Dependencias**: spec 088.
+
+## Iteración 11 (propuesta): Números y leyenda de las plantas en el plano
+
+- **Estado (2026-12-30)**: pendiente, sin fecha. La pidió el propietario.
+- **Valor entregado**: se sabe qué hay plantado con solo mirar el plano, sin pasar el ratón por cada
+  círculo. En el móvil no hay ratón.
+- **Hoy**: el PDF numera las plantas y lleva una leyenda. En la aplicación todas son círculos iguales y su
+  nombre solo sale al señalarlas.
+- **Definition of Done**:
+  - Cada círculo lleva el número de su especie, y una leyenda dice qué planta es cada número y cuántas
+    hay.
+  - El mismo número significa la misma planta en todo el plano y en su PDF. Hoy el PDF empieza a contar en
+    cada bancal (`consolidateBedSpecies`): el 1 puede ser tomate en uno y lechuga en otro.
+  - Al elegir una planta en la leyenda se resaltan sus círculos.
+  - Los números se leen en los dos temas y no se confunden con la marca de cosechado, muerto o previsto.
+  - El lector de pantalla sigue diciendo el nombre, no el número.
+  - CI en verde.
+- **Por decidir en la especificación**:
+  - Qué se ve con el zoom alejado, cuando el número no cabe en el círculo.
+  - Dónde va la leyenda en el móvil, y si los números se pueden ocultar desde las capas.
+  - Si dos variedades de la misma planta comparten número.
+  - Qué pasa con los números al sembrar o quitar una especie: conviene que los demás no cambien.
+- **Descartado por ahora**: un dibujo por planta, porque el catálogo es muy grande.
+- **Dependencias**: la 10, que también cambia las etiquetas de las plantas.
+- **Prompt para /speckit.specify**:
+  ```
+  En el plano todas las plantas son círculos iguales y hay que señalarlas una a una para saber qué son; en el móvil, ni eso. Resultado esperado: cada círculo lleva el número de su especie y una leyenda lo explica, con los mismos números en la aplicación y en el PDF. Al elegir una planta en la leyenda se resaltan sus círculos.
+  ```
 
 ---
 
@@ -2212,7 +2241,7 @@ recalcular el riesgo en el cliente.
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
 | 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
 | 8   | Las mismas opciones al anotar y al planificar | Hecha, sin publicar | Spec 099, en `develop`. Una labor puede llevar un cultivo entero.                   |
-| 9   | Más tipos de labor y de recordatorio          | Pendiente           | Espera a la iteración 72f de `agro-back`.                                           |
+| 9   | Más tipos de labor y de recordatorio          | En curso            | Spec 102, con plan y tareas. No se publica antes que `agro-back` 2.4.0.             |
 | 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
 ## Objetivo final
@@ -2489,7 +2518,7 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 9: Más tipos de labor y de recordatorio
 
-- **Estado (2026-12-29)**: pendiente. La pidió el propietario; la lista final se cierra con el back.
+- **Estado (2026-12-30)**: en curso, spec 102 con plan y tareas. La 72f de `agro-back` está en `develop`.
 - **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
 - **Definition of Done**:
   - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice
@@ -2501,6 +2530,11 @@ el análisis de suelo (iteración 73 de `agro-back`).
     y sus tratamientos pendientes se descartan.
   - Un tipo que la app no conoce no rompe la lista.
   - CI en verde.
+- **Añadido en la spec 102**:
+  - Al colocar un cultivo y en sus datos, una sola pregunta, «¿De dónde viene?», decide si se anota la siembra.
+  - «Retirar» admite «Sobraba (aclareo)» con su día.
+  - Los cultivos con día futuro se ven distintos en el plano. El estado «planificado» completo queda para la
+    iteración 5 de [Vida de cada cultivo](#roadmap-del-objetivo-vida-de-cada-cultivo).
 - **Más adelante**: proteger (manta térmica, malla) y revisar plagas.
 - **Dependencias**: 8 y la iteración 72f de `agro-back`, que se publica antes.
 - **Riesgos**: con tantos tipos, el desplegable se hace largo. La especificación decide si se agrupan.
@@ -2538,13 +2572,14 @@ el análisis de suelo (iteración 73 de `agro-back`).
 | 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Mejor con la 52c de `agro-back`.                                       |
 | 3   | Progreso por temperatura   | Pendiente           | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.                          |
 | 4   | Historial de trasplantes   | Pendiente           | `transplants` está en el tipo, pero no se muestra.                                                                     |
+| 5   | Cultivos planificados      | Propuesta           | Pedida el 2026-12-30. Necesita una iteración nueva en `agro-back`.                                                     |
 
 ## Objetivo final
 
 Cada cultivo del plano cuenta su historia real: cuándo se sembró, de qué variedad es, cuándo brotó,
 por qué bancales ha pasado y cuánto le falta para cosecharse.
 
-**Mapa de dependencias**: 2 → 1 · 3 → 1 · 4 es independiente.
+**Mapa de dependencias**: 2 → 1 · 3 → 1 · 4 es independiente · 5 → iteración 9 del Cuaderno de cultivo.
 
 ---
 
@@ -2623,6 +2658,27 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   al más reciente, con el día, el origen y el destino. Un bancal borrado no rompe la lista. CI en
   verde.
 - **Dependencias**: ninguna. Conviene hacerla con la 3, porque comparten pantalla.
+
+## Iteración 5: Cultivos planificados
+
+- **Estado (2026-12-30)**: propuesta del propietario, sin fecha. Es una función de los dos repositorios.
+- **Valor entregado**: la app distingue lo que se piensa sembrar de lo que ya está en la tierra.
+- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. Desde la spec 102 el
+  plano lo pinta atenuado con «Prevista para el …», pero al llegar el día la app lo da por hecho.
+- **Definition of Done**:
+  - Un cultivo se guarda como planificado y no cuenta como plantado hasta que alguien lo confirma.
+  - Hay una lista de cultivos previstos, con el día y el bancal.
+  - Al llegar el día, la app pregunta «¿Lo has hecho?». Se puede confirmar, cambiar el día o descartar.
+  - Confirmar una siembra la anota en el cuaderno con el día real.
+  - CI en verde.
+- **Dependencias**: la iteración 9 del Cuaderno de cultivo y una iteración nueva de `agro-back`, que guarda
+  el estado y se publica antes.
+- **Riesgos**: hay que decidir si un cultivo planificado ocupa sitio en el bancal y qué pasa con los
+  cultivos que ya tienen día futuro.
+- **Prompt para /speckit.specify**:
+  ```
+  Quien planea la temporada coloca en enero los guisantes de marzo, y la app los da por sembrados cuando llega el día aunque no se haya hecho. Resultado esperado: un cultivo planificado se distingue de uno real, hay una lista de previstos y, al llegar el día, la app pregunta «¿Lo has hecho?» para confirmar, cambiar el día o descartar. Al confirmar una siembra se anota en el cuaderno.
+  ```
 
 ---
 

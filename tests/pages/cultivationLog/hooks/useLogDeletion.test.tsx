@@ -8,6 +8,7 @@ import { NAME_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGar
 import { deleteCultivationLogEntry } from '../../../../src/services/cultivationLog.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { useToastActions } from '../../../../src/shared/toast/useToast';
+import { LOG_TYPES } from '../../../../src/types/CultivationLog/cultivationLogValues';
 import {
   createLogHookHarness,
   signInLogUser
@@ -96,5 +97,37 @@ describe('useLogDeletion', () => {
       variant: 'error'
     });
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open after a conflict so the deletion can be repeated', async () => {
+    mockedDelete
+      .mockRejectedValueOnce(new ApiError('Conflict', 409))
+      .mockResolvedValueOnce(undefined);
+    const onDeleted = vi.fn();
+    const sowing = { ...ENTRY_VIEW, type: LOG_TYPES.sowing };
+    const { wrapper } = createLogHookHarness();
+    const { result } = renderHook(() => useLogDeletion(onDeleted), { wrapper });
+    act(() => result.current.ask(sowing));
+
+    await act(async () => {
+      await result.current.confirm();
+    });
+
+    expect(result.current.pending).toBe(sowing);
+    expect(mockedShowToast).toHaveBeenCalledExactlyOnceWith({
+      message:
+        'La labor cambió mientras la borrabas y sigue en el cuaderno. Vuelve a borrarla.',
+      variant: 'error'
+    });
+    expect(onDeleted).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.confirm();
+    });
+
+    expect(mockedDelete).toHaveBeenCalledTimes(2);
+    expect(result.current.pending).toBeNull();
+    expect(mockedShowSuccessToast).toHaveBeenCalledWith('Labor borrada.');
+    expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 });

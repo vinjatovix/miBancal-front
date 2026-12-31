@@ -1,4 +1,5 @@
 import type { IconName } from '../../../shared/components/Icon/iconPaths';
+import type { TaskType } from './taskTypes';
 
 export const TASK_ICONS = {
   watering: 'water_drop',
@@ -10,5 +11,12 @@ export const TASK_ICONS = {
   rotation: 'recycling',
   recovery: 'check_circle',
   handover: 'potted_plant',
+  weeding: 'clover',
+  mulching: 'fallen_leaf',
+  staking: 'knot',
+  soilPreparation: 'pickaxe',
+  thinning: 'pinching_hand',
+  prickingOut: 'spoon',
+  sowing: 'psychiatry',
   unknown: 'info'
-} as const satisfies Record<string, IconName>;
+} as const satisfies Record<TaskType | 'unknown', IconName>;

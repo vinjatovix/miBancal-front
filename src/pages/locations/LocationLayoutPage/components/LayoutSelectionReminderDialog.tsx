@@ -3,7 +3,7 @@ import { useCallback, type JSX } from 'react';
 
 import ReminderFormDialog from '../../../reminders/components/ReminderFormDialog/ReminderFormDialog';
 import { useLocalToday } from '../../../../shared/hooks/useLocalToday';
-import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
+import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderFormValues';
 import { t } from '../../../../i18n/core/t';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { locationKeys } from '../../../../shared/reactQuery/locationKeys';

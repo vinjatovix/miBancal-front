@@ -12,13 +12,17 @@ import {
   isLogAmountUnit,
   isLogConcentrationUnit,
   isLogFertilizationMethod,
+  isLogMulchMaterial,
   isLogPruningIntensity,
   isLogPruningKind,
+  isLogSoilMethod,
   isLogTreatmentTarget,
   isLogType,
-  LOG_TYPES
+  LOG_TYPES,
+  type LogType
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { cropSetSubjectOf, cropSetSubjectText } from './logCropSet';
+import type { LogDetailRow } from './logDetailRow';
 import {
   measureText,
   toMeasure,
@@ -28,13 +32,6 @@ import {
 import type { LogCatalog, LogNames } from './logNames';
 import { isBedHandover } from './logRecordedNames';
 import { transplantRows } from './transplantRows';
-
-export interface LogDetailRow {
-  readonly labelKey: I18nKey;
-  readonly value: string;
-  readonly href?: string;
-  readonly isBedDeleted?: boolean;
-}
 
 function enumText<T extends string>(
   value: unknown,
@@ -197,33 +194,74 @@ function handoverRows(
   ];
 }
 
+type EntryOf<T extends LogType> = Extract<
+  CultivationLogEntry,
+  { readonly type: T }
+>;
+
+type DetailRowsBuilders = {
+  readonly [T in LogType]: (
+    entry: EntryOf<T>,
+    names: LogNames
+  ) => readonly LogDetailRow[];
+};
+
+function noRows(): readonly LogDetailRow[] {
+  return [];
+}
+
+const DETAIL_ROWS_BUILDERS: DetailRowsBuilders = {
+  [LOG_TYPES.watering]: ({ details }) => [
+    amountRow(toMeasure(details?.amountLiters, 'l'))
+  ],
+  [LOG_TYPES.fertilization]: ({ details }, names) =>
+    fertilizationRows(details, names),
+  [LOG_TYPES.pruning]: ({ details }) => pruningRows(details),
+  [LOG_TYPES.harvest]: ({ details }) => [
+    amountRow(toMeasure(details?.yieldGrams, 'g'))
+  ],
+  [LOG_TYPES.treatment]: ({ details }, names) => treatmentRows(details, names),
+  [LOG_TYPES.recovery]: ({ details }, names) => [
+    anomalyRow(
+      details.anomalySlug,
+      names,
+      'cultivationLog.entry.labels.recovered'
+    )
+  ],
+  [LOG_TYPES.mulching]: ({ details }) =>
+    optionalEnumRow(
+      details?.material,
+      'cultivationLog.entry.labels.material',
+      isLogMulchMaterial,
+      (material) => `cultivationLog.material.${material}`
+    ),
+  [LOG_TYPES.soilPreparation]: ({ details }) =>
+    optionalEnumRow(
+      details?.method,
+      'cultivationLog.entry.labels.soilMethod',
+      isLogSoilMethod,
+      (method) => `cultivationLog.soilMethod.${method}`
+    ),
+  [LOG_TYPES.transplant]: transplantRows,
+  [LOG_TYPES.prickingOut]: transplantRows,
+  [LOG_TYPES.handover]: handoverRows,
+  [LOG_TYPES.weeding]: noRows,
+  [LOG_TYPES.staking]: noRows,
+  [LOG_TYPES.sowing]: noRows,
+  [LOG_TYPES.thinning]: noRows
+};
+
+function rowsOfType<T extends LogType>(
+  type: T,
+  entry: EntryOf<T>,
+  names: LogNames
+): readonly LogDetailRow[] {
+  return DETAIL_ROWS_BUILDERS[type](entry, names);
+}
+
 export function detailRowsOf(
   entry: CultivationLogEntry,
   names: LogNames
 ): readonly LogDetailRow[] {
-  if (!isLogType(entry.type)) return [];
-  switch (entry.type) {
-    case LOG_TYPES.watering:
-      return [amountRow(toMeasure(entry.details?.amountLiters, 'l'))];
-    case LOG_TYPES.fertilization:
-      return fertilizationRows(entry.details, names);
-    case LOG_TYPES.pruning:
-      return pruningRows(entry.details);
-    case LOG_TYPES.harvest:
-      return [amountRow(toMeasure(entry.details?.yieldGrams, 'g'))];
-    case LOG_TYPES.treatment:
-      return treatmentRows(entry.details, names);
-    case LOG_TYPES.transplant:
-      return transplantRows(entry, names);
-    case LOG_TYPES.handover:
-      return handoverRows(entry, names);
-    case LOG_TYPES.recovery:
-      return [
-        anomalyRow(
-          entry.details.anomalySlug,
-          names,
-          'cultivationLog.entry.labels.recovered'
-        )
-      ];
-  }
+  return isLogType(entry.type) ? rowsOfType(entry.type, entry, names) : [];
 }

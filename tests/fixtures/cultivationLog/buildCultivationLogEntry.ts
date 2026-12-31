@@ -1,9 +1,15 @@
 import type {
   CultivationLogEntry,
   HandoverEntry,
+  PrickingOutEntry,
+  SowingEntry,
+  ThinningEntry,
   TransplantEntry
 } from '../../../src/types/CultivationLog/CultivationLogEntry';
-import type { LOG_TYPES } from '../../../src/types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../src/types/CultivationLog/cultivationLogValues';
 
 type EntryOf<T extends CultivationLogEntry['type']> = Extract<
   CultivationLogEntry,
@@ -28,6 +34,15 @@ const RECORDED = {
   bedId: LOG_BED_ID,
   date: '2026-12-09',
   recordedAt: '2026-12-09T09:30:00.000Z'
+} as const;
+
+const CROP_SET = {
+  scope: LOG_SCOPES.crops,
+  plantInstanceIds: [LOG_CROP_ID, LOG_RETIRED_CROP_ID],
+  cropsSnapshot: [
+    { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+    { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_TOMATO_ID }
+  ]
 } as const;
 
 export function buildWateringEntry(
@@ -103,12 +118,7 @@ export function buildCropSetHarvestEntry(
 ): EntryOf<typeof LOG_TYPES.harvest> {
   return {
     ...RECORDED,
-    scope: 'crops',
-    plantInstanceIds: [LOG_CROP_ID, LOG_RETIRED_CROP_ID],
-    cropsSnapshot: [
-      { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
-      { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_TOMATO_ID }
-    ],
+    ...CROP_SET,
     type: 'harvest',
     details: { yieldGrams: 1600 },
     ...overrides
@@ -187,6 +197,87 @@ export function buildCropHandoverEntry(
   });
 }
 
+export function buildWeedingEntry(
+  overrides: Partial<EntryOf<typeof LOG_TYPES.weeding>> = {}
+): EntryOf<typeof LOG_TYPES.weeding> {
+  return {
+    ...RECORDED,
+    scope: LOG_SCOPES.bed,
+    type: LOG_TYPES.weeding,
+    ...overrides
+  };
+}
+
+export function buildMulchingEntry(
+  overrides: Partial<EntryOf<typeof LOG_TYPES.mulching>> = {}
+): EntryOf<typeof LOG_TYPES.mulching> {
+  return {
+    ...RECORDED,
+    scope: LOG_SCOPES.bed,
+    type: LOG_TYPES.mulching,
+    details: { material: 'straw' },
+    ...overrides
+  };
+}
+
+export function buildStakingEntry(
+  overrides: Partial<EntryOf<typeof LOG_TYPES.staking>> = {}
+): EntryOf<typeof LOG_TYPES.staking> {
+  return {
+    ...RECORDED,
+    scope: LOG_SCOPES.bed,
+    type: LOG_TYPES.staking,
+    ...overrides
+  };
+}
+
+export function buildSoilPreparationEntry(
+  overrides: Partial<EntryOf<typeof LOG_TYPES.soilPreparation>> = {}
+): EntryOf<typeof LOG_TYPES.soilPreparation> {
+  return {
+    ...RECORDED,
+    scope: LOG_SCOPES.bed,
+    type: LOG_TYPES.soilPreparation,
+    details: { method: 'digging' },
+    ...overrides
+  };
+}
+
+export function buildSowingEntry(
+  overrides: Partial<SowingEntry> = {}
+): SowingEntry {
+  return {
+    ...RECORDED,
+    ...CROP_SET,
+    type: LOG_TYPES.sowing,
+    ...overrides
+  };
+}
+
+export function buildThinningEntry(
+  overrides: Partial<ThinningEntry> = {}
+): ThinningEntry {
+  return {
+    ...RECORDED,
+    ...CROP_SET,
+    type: LOG_TYPES.thinning,
+    ...overrides
+  };
+}
+
+export function buildPrickingOutEntry(
+  overrides: Partial<PrickingOutEntry> = {}
+): PrickingOutEntry {
+  return {
+    ...RECORDED,
+    ...CROP_SET,
+    bedId: LOG_OTHER_BED_ID,
+    type: LOG_TYPES.prickingOut,
+    details: { fromBedId: LOG_BED_ID, toBedId: LOG_OTHER_BED_ID },
+    ...overrides
+  };
+}
+
 export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
   return [
     buildWateringEntry({ id: logEntryId(11) }),
@@ -196,6 +287,13 @@ export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
     buildTreatmentEntry({ id: logEntryId(15) }),
     buildTransplantEntry({ id: logEntryId(16) }),
     buildRecoveryEntry({ id: logEntryId(17) }),
-    buildHandoverEntry({ id: logEntryId(18), permission: 'owner' })
+    buildHandoverEntry({ id: logEntryId(18), permission: 'owner' }),
+    buildWeedingEntry({ id: logEntryId(19) }),
+    buildMulchingEntry({ id: logEntryId(20) }),
+    buildStakingEntry({ id: logEntryId(21) }),
+    buildSoilPreparationEntry({ id: logEntryId(22) }),
+    buildSowingEntry({ id: logEntryId(23) }),
+    buildThinningEntry({ id: logEntryId(24) }),
+    buildPrickingOutEntry({ id: logEntryId(25) })
   ];
 }

@@ -5,7 +5,10 @@ import type {
   CropWorkTarget,
   RecordCultivationLogEntryRequest
 } from '../../../src/types/CultivationLog/CultivationLogRequest';
-import type { LogScope } from '../../../src/types/CultivationLog/cultivationLogValues';
+import {
+  LOG_TYPES,
+  type LogScope
+} from '../../../src/types/CultivationLog/cultivationLogValues';
 import {
   LOG_BEAN_ID,
   LOG_BED_ID,
@@ -87,6 +90,28 @@ export function buildRecoveryRequest(scope: LogScope = 'instance') {
   return request(scope, {
     type: 'recovery',
     details: { anomalySlug: 'mildiu' }
+  });
+}
+
+export function buildWeedingRequest(scope: LogScope = 'bed') {
+  return request(scope, { type: LOG_TYPES.weeding });
+}
+
+export function buildMulchingRequest(scope: LogScope = 'bed') {
+  return request(scope, {
+    type: LOG_TYPES.mulching,
+    details: { material: 'straw' }
+  });
+}
+
+export function buildStakingRequest(scope: LogScope = 'bed') {
+  return request(scope, { type: LOG_TYPES.staking });
+}
+
+export function buildSoilPreparationRequest(scope: LogScope = 'bed') {
+  return request(scope, {
+    type: LOG_TYPES.soilPreparation,
+    details: { method: 'loosening' }
   });
 }
 

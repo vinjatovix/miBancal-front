@@ -431,6 +431,21 @@ describe('LocationLayoutPage - transplant button and dialog', () => {
       TARGET_ID
     ]);
   });
+
+  it('tells that the move is logged as pricking out only while a seedbed is chosen', async () => {
+    const { user } = await openSelection();
+    await select(user, 'Pimiento');
+    const dialog = await openDialog(user);
+    const notice = () => within(dialog).queryByText('Se anotará como repicado');
+    const choose = (name: RegExp) =>
+      user.click(within(dialog).getByRole('radio', { name }));
+
+    expect(notice()).not.toBeInTheDocument();
+    await choose(/^Semillero ·/);
+    expect(notice()).toBeVisible();
+    await choose(/^Bancal viejo ·/);
+    expect(notice()).not.toBeInTheDocument();
+  });
 });
 
 describe('LocationLayoutPage - placing a transplant', () => {

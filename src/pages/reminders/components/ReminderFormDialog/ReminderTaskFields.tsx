@@ -1,15 +1,13 @@
 import { t } from '../../../../i18n/core/t';
-import SelectField from '../../../../shared/components/SelectField/SelectField';
 import TextArea from '../../../../shared/components/TextArea/TextArea';
 import TextField from '../../../../shared/components/TextField/TextField';
 import type { ReminderType } from '../../../../types/Reminder/Reminder';
+import JournalTypeField from '../../../journal/components/JournalTypeField/JournalTypeField';
 import {
-  REMINDER_TYPES,
-  isReminderType
-} from '../../../../types/Reminder/reminderValues';
-import type { ReminderFormValues } from '../../utils/reminderForm';
+  reminderTypesFor,
+  type ReminderFormValues
+} from '../../utils/reminderFormValues';
 import type { ReminderFormErrorTexts } from '../../utils/reminderFormTexts';
-import { reminderTypeKey } from '../../utils/reminderTexts';
 
 export interface ReminderTaskFieldsProps {
   readonly values: ReminderFormValues;
@@ -30,19 +28,15 @@ export default function ReminderTaskFields({
 }: ReminderTaskFieldsProps) {
   return (
     <>
-      <SelectField
-        density="compact"
+      <JournalTypeField
         label={t('reminder.form.type')}
         value={values.type}
         placeholder={t('reminder.form.choose')}
-        options={REMINDER_TYPES.map((type) => ({
-          value: type,
-          label: t(reminderTypeKey(type))
-        }))}
+        types={reminderTypesFor(values.target)}
         disabled={typeLockText !== undefined}
         hint={typeLockText}
         error={errors.type}
-        onChange={(value) => onTypeChange(isReminderType(value) ? value : '')}
+        onChange={onTypeChange}
       />
       <TextField
         density="compact"

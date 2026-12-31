@@ -1,10 +1,15 @@
 import { personName, sharedBadge } from '../../../shared/utils/gardenSharing';
-import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
+import type {
+  CultivationLogEntry,
+  PrickingOutEntry,
+  TransplantEntry
+} from '../../../types/CultivationLog/CultivationLogEntry';
 import {
   LOCATION_PERMISSIONS,
   type Location
 } from '../../../types/Location/Location';
 import {
+  isBedMoveLogType,
   isLogScope,
   isLogType,
   LOG_SCOPES,
@@ -13,7 +18,8 @@ import {
   type LogType
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { cropSetSubjectOf } from './logCropSet';
-import { detailRowsOf, type LogDetailRow } from './logDetailRows';
+import type { LogDetailRow } from './logDetailRow';
+import { detailRowsOf } from './logDetailRows';
 import { NAME_STATUSES, type LogCrop, type NameState } from './logGarden';
 import { handoverOf, type LogHandover } from './logHandover';
 import {
@@ -84,6 +90,12 @@ function subjectOf(
     : { crop: recordedSpecies, species };
 }
 
+function isBedMoveEntry(
+  entry: CultivationLogEntry
+): entry is TransplantEntry | PrickingOutEntry {
+  return isBedMoveLogType(entry.type);
+}
+
 function canDeleteEntry(
   entry: CultivationLogEntry,
   isShared: boolean,
@@ -94,13 +106,7 @@ function canDeleteEntry(
   }
   if (!isShared) return true;
   if (!currentUsername || entry.recordedBy !== currentUsername) return false;
-  if (
-    entry.type === LOG_TYPES.transplant &&
-    entry.details.toBedId === undefined
-  ) {
-    return false;
-  }
-  return true;
+  return !isBedMoveEntry(entry) || entry.details.toBedId !== undefined;
 }
 
 function otherAuthorOf(

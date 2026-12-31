@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { focusReminderCard } from '../utils/reminderFocus';
-import type { ReminderSelectionTarget } from '../utils/reminderForm';
+import type { ReminderSelectionTarget } from '../utils/reminderFormValues';
 import type { ReminderView } from '../utils/reminderView';
 
 export const REMINDER_DIALOG_KINDS = {

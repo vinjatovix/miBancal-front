@@ -9,13 +9,6 @@ export const remindersMessages = {
     },
     unavailable: 'No disponible',
     type: {
-      watering: 'Riego',
-      fertilization: 'Abonado',
-      pruning: 'Poda',
-      treatment: 'Tratamiento',
-      rotation: 'Rotación',
-      harvest: 'Cosecha',
-      transplant: 'Trasplante',
       unknown: 'Tipo no disponible'
     },
     status: {

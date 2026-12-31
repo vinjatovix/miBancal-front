@@ -5,6 +5,9 @@ import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/
 import type { LogNames } from '../../../../src/pages/cultivationLog/utils/logNames';
 import {
   buildHandoverEntry,
+  buildPrickingOutEntry,
+  buildSowingEntry,
+  buildThinningEntry,
   buildTransplantEntry,
   buildWateringEntry
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -114,6 +117,56 @@ describe('toLogEntryView (deletion permission rules)', () => {
 
     expect(view.canDelete).toBe(false);
   });
+
+  it.each([
+    ['a sowing', buildSowingEntry],
+    ['a thinning', buildThinningEntry],
+    ['a pricking out', buildPrickingOutEntry]
+  ])('allows the owner to delete %s of an editor', (_label, build) => {
+    const entry = build({ permission: 'owner', recordedBy: 'lucia' });
+
+    const view = toLogEntryView(entry, makeNames(), {
+      currentUsername: CURRENT_USER
+    });
+
+    expect(view.canDelete).toBe(true);
+  });
+
+  it.each([
+    ['allows', CURRENT_USER, true],
+    ['forbids', 'lucia', false]
+  ])(
+    '%s an editor to delete a sowing recorded by %s',
+    (_verb, recordedBy, expected) => {
+      const entry = buildSowingEntry({ permission: 'editor', recordedBy });
+
+      const view = toLogEntryView(entry, makeNames(), {
+        currentUsername: CURRENT_USER
+      });
+
+      expect(view.canDelete).toBe(expected);
+    }
+  );
+
+  it.each([
+    ['allows', 'with', 'bed-2', true],
+    ['forbids', 'without', undefined, false]
+  ])(
+    '%s its author to delete a shared pricking out %s a visible destination',
+    (_verb, _presence, toBedId, expected) => {
+      const entry = buildPrickingOutEntry({
+        permission: 'editor',
+        recordedBy: CURRENT_USER,
+        details: { fromBedId: 'bed-1', toBedId }
+      });
+
+      const view = toLogEntryView(entry, makeNames(), {
+        currentUsername: CURRENT_USER
+      });
+
+      expect(view.canDelete).toBe(expected);
+    }
+  );
 
   it.each([
     ['allows', 'owner', 'lucia', true],

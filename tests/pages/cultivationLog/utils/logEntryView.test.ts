@@ -14,12 +14,17 @@ import {
   buildHarvestEntry,
   buildPruningEntry,
   buildRecoveryEntry,
+  buildSowingEntry,
   buildTransplantEntry,
   buildTreatmentEntry,
   buildWateringEntry,
   buildCropSetHarvestEntry,
   LOG_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildPlantSummary,
+  LOG_PLANTS
+} from '../../../fixtures/cultivationLog/buildLogGarden';
 import {
   buildAnomalyCatalog,
   buildGardenInputCatalog,
@@ -194,6 +199,31 @@ describe('crop set entries', () => {
       value: 'Tomate'
     });
     expect(view.crop).toBeUndefined();
+  });
+
+  it('names the species and counts the plants of a sowing', () => {
+    const cropsSnapshot = Array.from({ length: 20 }, (_, index) => ({
+      plantInstanceId: `carrot-${index}`,
+      plantId: 'carrot'
+    }));
+    const entry = buildSowingEntry({
+      plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
+      cropsSnapshot
+    });
+    const names = buildLogNames({
+      plantsById: new Map([
+        ...LOG_PLANTS,
+        ['carrot', buildPlantSummary('carrot', 'Zanahoria')]
+      ])
+    });
+
+    const view = toLogEntryView(entry, names);
+
+    expect(view.cropsCount).toBe(20);
+    expect(view.species).toEqual({
+      status: NAME_STATUSES.found,
+      value: 'Zanahoria'
+    });
   });
 
   it('resolves species from the first plant instance when cropsSnapshot is missing', () => {

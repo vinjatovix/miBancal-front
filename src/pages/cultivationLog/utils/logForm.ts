@@ -1,12 +1,16 @@
-import type {
-  LogAmountUnit,
-  LogConcentrationUnit,
-  LogFertilizationMethod,
-  LogPruningIntensity,
-  LogPruningKind,
-  LogScope,
-  LogTreatmentTarget,
-  RecordableLogType
+import {
+  LOG_SCOPES,
+  LOG_TYPES,
+  type LogAmountUnit,
+  type LogConcentrationUnit,
+  type LogFertilizationMethod,
+  type LogMulchMaterial,
+  type LogPruningIntensity,
+  type LogPruningKind,
+  type LogScope,
+  type LogSoilMethod,
+  type LogTreatmentTarget,
+  type RecordableLogType
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { fitsTarget } from './anomalyTargetFit';
 
@@ -30,30 +34,37 @@ export interface LogFormValues {
   readonly concentrationUnit: LogConcentrationUnit;
   readonly kind: LogPruningKind | '';
   readonly intensity: LogPruningIntensity | '';
+  readonly material: LogMulchMaterial | '';
+  readonly soilMethod: LogSoilMethod | '';
   readonly target: LogTreatmentTarget | '';
   readonly anomalySlug: string;
   readonly notes: string;
 }
 
-export type LogFormField =
-  | 'bedId'
-  | 'plantInstanceId'
-  | 'cropKey'
-  | 'plantInstanceIds'
-  | 'type'
-  | 'date'
-  | 'plantId'
-  | 'liters'
-  | 'grams'
-  | 'product'
-  | 'method'
-  | 'amount'
-  | 'concentration'
-  | 'kind'
-  | 'intensity'
-  | 'target'
-  | 'anomalySlug'
-  | 'notes';
+export const LOG_FORM_FIELDS = [
+  'bedId',
+  'plantInstanceId',
+  'cropKey',
+  'plantInstanceIds',
+  'type',
+  'date',
+  'plantId',
+  'liters',
+  'grams',
+  'product',
+  'method',
+  'amount',
+  'concentration',
+  'kind',
+  'intensity',
+  'material',
+  'soilMethod',
+  'target',
+  'anomalySlug',
+  'notes'
+] as const;
+
+export type LogFormField = (typeof LOG_FORM_FIELDS)[number];
 
 export type AnomalyCategoryLookup = (slug: string) => string | undefined;
 
@@ -73,17 +84,21 @@ const PRODUCT_FIELDS: readonly LogFormField[] = [
 const FIELDS_BY_TYPE: Readonly<
   Record<RecordableLogType, readonly LogFormField[]>
 > = {
-  watering: ['liters'],
-  fertilization: [...PRODUCT_FIELDS, 'method'],
-  pruning: ['kind', 'intensity'],
-  harvest: ['grams'],
-  treatment: [...PRODUCT_FIELDS, 'target', 'anomalySlug'],
-  recovery: ['anomalySlug']
+  [LOG_TYPES.watering]: ['liters'],
+  [LOG_TYPES.fertilization]: [...PRODUCT_FIELDS, 'method'],
+  [LOG_TYPES.pruning]: ['kind', 'intensity'],
+  [LOG_TYPES.harvest]: ['grams'],
+  [LOG_TYPES.treatment]: [...PRODUCT_FIELDS, 'target', 'anomalySlug'],
+  [LOG_TYPES.recovery]: ['anomalySlug'],
+  [LOG_TYPES.weeding]: [],
+  [LOG_TYPES.mulching]: ['material'],
+  [LOG_TYPES.staking]: [],
+  [LOG_TYPES.soilPreparation]: ['soilMethod']
 };
 
 export function initialLogFormValues(today: string): LogFormValues {
   return {
-    scope: 'bed',
+    scope: LOG_SCOPES.bed,
     bedId: '',
     plantInstanceId: '',
     cropKey: '',
@@ -102,6 +117,8 @@ export function initialLogFormValues(today: string): LogFormValues {
     concentrationUnit: 'ml/l',
     kind: '',
     intensity: '',
+    material: '',
+    soilMethod: '',
     target: '',
     anomalySlug: '',
     notes: ''
@@ -112,9 +129,13 @@ export function asksForSpecies(
   values: Pick<LogFormValues, 'scope' | 'type'>
 ): boolean {
   return (
-    values.scope === 'bed' &&
-    (values.type === 'harvest' || values.type === 'pruning')
+    values.scope === LOG_SCOPES.bed &&
+    (values.type === LOG_TYPES.harvest || values.type === LOG_TYPES.pruning)
   );
+}
+
+export function hasDetailFields(type: RecordableLogType): boolean {
+  return FIELDS_BY_TYPE[type].length > 0;
 }
 
 export function visibleLogFields(
@@ -122,8 +143,10 @@ export function visibleLogFields(
 ): ReadonlySet<LogFormField> {
   return new Set([
     ...ALWAYS_VISIBLE,
-    ...(values.scope === 'instance' ? (['plantInstanceId'] as const) : []),
-    ...(values.scope === 'crops'
+    ...(values.scope === LOG_SCOPES.instance
+      ? (['plantInstanceId'] as const)
+      : []),
+    ...(values.scope === LOG_SCOPES.crops
       ? (['cropKey', 'plantInstanceIds'] as const)
       : []),
     ...(asksForSpecies(values) ? (['plantId'] as const) : []),
@@ -161,7 +184,7 @@ function withFittingAnomaly(
   categoryOf: AnomalyCategoryLookup
 ): LogFormValues {
   const isMisfit =
-    next.type === 'treatment' &&
+    next.type === LOG_TYPES.treatment &&
     next.target !== '' &&
     next.anomalySlug !== '' &&
     !fitsTarget(categoryOf(next.anomalySlug), next.target);

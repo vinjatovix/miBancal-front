@@ -1,4 +1,4 @@
-import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
+import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderFormValues';
 import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
 import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';

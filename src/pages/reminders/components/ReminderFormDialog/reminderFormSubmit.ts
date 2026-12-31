@@ -7,9 +7,9 @@ import type {
 import {
   cropErrorField,
   type ReminderFormErrors,
-  type ReminderFormField,
-  type ReminderTargetKind
+  type ReminderFormField
 } from '../../utils/reminderForm';
+import type { ReminderTargetKind } from '../../utils/reminderFormValues';
 import {
   mapReminderWriteError,
   REMINDER_WRITE_FAILURES,

@@ -2,21 +2,21 @@ import { useCallback } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import FormDialog from '../../../../shared/components/FormDialog/FormDialog';
-import SelectField from '../../../../shared/components/SelectField/SelectField';
 import TextArea from '../../../../shared/components/TextArea/TextArea';
 import TextField from '../../../../shared/components/TextField/TextField';
 import type { CultivationLogEntry } from '../../../../types/CultivationLog/CultivationLogEntry';
 import {
-  RECORDABLE_LOG_TYPES,
-  isRecordableLogType
+  LOG_SCOPES,
+  LOG_TYPES,
+  RECORDABLE_LOG_TYPES
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import { useLogCatalogs } from '../../hooks/useLogCatalogs';
 import type { LogGarden } from '../../hooks/useLogGarden';
 import { useLogForm } from '../../hooks/useLogForm';
 import { resolveCropSetPlants } from '../../utils/cropSetGroups';
-import { logTypeText } from '../../utils/cultivationLogTexts';
 import { asksForSpecies } from '../../utils/logForm';
 import { logFormErrorTexts } from '../../utils/logFormTexts';
+import JournalTypeField from '../../../journal/components/JournalTypeField/JournalTypeField';
 import LogDetailFields from './LogDetailFields';
 import LogPlaceFields from './LogPlaceFields';
 import LogSpeciesField from './LogSpeciesField';
@@ -56,7 +56,7 @@ export default function LogFormDialog({
     [garden.activeGroups, garden.retiredGroups]
   );
   const isSubmitBlocked = (scope: string) =>
-    scope === 'crops' &&
+    scope === LOG_SCOPES.crops &&
     (garden.isHistoryLoading || Boolean(garden.historyError));
 
   const form = useLogForm({
@@ -89,20 +89,18 @@ export default function LogFormDialog({
         today={today}
         onChange={change}
       />
-      <SelectField
-        density="compact"
+      <JournalTypeField
         label={t('cultivationLog.form.type')}
         value={values.type}
         placeholder={t('cultivationLog.picker.choose')}
-        options={RECORDABLE_LOG_TYPES.map((type) => ({
-          value: type,
-          label: logTypeText(type)
-        }))}
+        types={RECORDABLE_LOG_TYPES}
+        hint={
+          values.type === LOG_TYPES.recovery
+            ? t('cultivationLog.form.recoveryHint')
+            : undefined
+        }
         error={errors.type}
-        onChange={(type) => {
-          const nextType = isRecordableLogType(type) ? type : '';
-          change({ type: nextType });
-        }}
+        onChange={(type) => change({ type })}
       />
       <TextField
         density="compact"
@@ -112,7 +110,7 @@ export default function LogFormDialog({
         value={values.date}
         error={errors.date}
         onChange={(date) => {
-          if (values.scope === 'crops' && values.cropKey) {
+          if (values.scope === LOG_SCOPES.crops && values.cropKey) {
             const plantInstanceIds = resolveCropSetPlants(
               garden.activeGroups,
               garden.retiredGroups,

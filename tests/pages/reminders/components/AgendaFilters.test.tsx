@@ -46,6 +46,20 @@ describe('AgendaFilters', () => {
     });
   });
 
+  it('filters by pricking out', async () => {
+    const { onChange, user } = renderFilters();
+
+    await user.selectOptions(
+      screen.getByLabelText('Tipo de tarea'),
+      'Repicado'
+    );
+
+    expect(onChange).toHaveBeenCalledWith({
+      status: 'pending',
+      type: 'prickingOut'
+    });
+  });
+
   it('resets the task type filter when selecting all types', async () => {
     const { onChange, user } = renderFilters({
       status: 'pending',

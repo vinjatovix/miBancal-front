@@ -8,17 +8,20 @@ import type { ReminderDialogState } from '../../hooks/useReminderDialog';
 import { useReminderMutations } from '../../hooks/useReminderMutations';
 import type { CropGroup } from '../../../../shared/utils/gardenLookup';
 import {
+  validateReminderForm,
+  type ReminderFormErrors,
+  type ReminderFormField,
+  type ReminderFormMode
+} from '../../utils/reminderForm';
+import {
+  REMINDER_TARGETS,
   initialReminderFormValues,
   reminderFormValuesFromView,
-  validateReminderForm,
   withBed,
   withCrop,
   withTarget,
-  type ReminderFormErrors,
-  type ReminderFormField,
-  type ReminderFormMode,
   type ReminderFormValues
-} from '../../utils/reminderForm';
+} from '../../utils/reminderFormValues';
 import {
   reminderFormErrorTexts,
   typeLockText
@@ -116,7 +119,10 @@ export default function ReminderFormDialog({
     onPlantChange: (plantInstanceId) =>
       change({ ...values, plantInstanceId }, ['plantInstanceId']),
     onPlanForBed: () =>
-      change(withTarget(values, 'bed'), ['cropKey', 'plantInstanceId'])
+      change(withTarget(values, REMINDER_TARGETS.bed), [
+        'cropKey',
+        'plantInstanceId'
+      ])
   };
 
   async function submit() {
