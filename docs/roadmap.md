@@ -65,18 +65,17 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas y los nombres de los modos (10). Las tres están hechas, sin
-publicar. De la 10 queda un cambio, en su PR: la selección de plantas de un solo bancal (spec 109).
+(13), y la barra lateral, las teclas, los nombres de los modos y la selección de plantas de un solo
+bancal (10). Las tres están hechas, sin publicar.
 También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
-completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva los números de las
-plantas y el PDF completo (iteraciones 11 y 14 del plano), el rediseño del plano en el móvil
-(iteración 18 del plano) y la vista previa de los enlaces
-(iteración 5 de «Portada y visitantes»), y empieza con el paso 2, junto con la 2.5.0 de
-`agro-back`: hasta entonces, completar un riego en la agenda no anota nada ni programa el
-siguiente.
+completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 empieza con el rediseño del
+plano en el móvil (iteración 18 del plano). Sigue con el paso 2, junto con la 2.5.0 de `agro-back`:
+hasta entonces, completar un riego en la agenda no anota nada ni programa el siguiente. Lleva también
+los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los
+enlaces (iteración 5 de «Portada y visitantes»).
 
 **Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
 vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
@@ -1146,8 +1145,8 @@ completa:
 > - **Feature 105**: el plano se bloquea mientras se guarda y conserva lo pendiente si falla la red, sin publicar.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
-> - **Features 106 y 107**: barra lateral, teclas, nombres de los modos y etiquetas del plano (10), sin publicar.
-> - **Pendiente**: 9 (barras del plano en ventanas pequeñas); de la 10, la selección de un solo bancal (spec 109); y 18 (rediseño del plano en el móvil), para la 1.6.0.
+> - **Features 106 a 109**: barra lateral, teclas, nombres de los modos, etiquetas, colores y selección de un solo bancal (10), sin publicar.
+> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 18 (rediseño del plano en el móvil), para la 1.6.0.
 
 | It. | Título                                             | Estado    | Especificaciones / Evidencia                                                                                                                            |
 | --- | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1160,7 +1159,7 @@ completa:
 | 7   | Plano con número fijo de peticiones                | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
 | 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Cultivos.                                        |
-| 10  | Teclas, modos, barra lateral y etiquetas del plano | Parcial   | Specs 106, 107 y 108, sin publicar. Falta la selección de un solo bancal (spec 109), para la 1.5.0.                                                     |
+| 10  | Teclas, modos, barra lateral y etiquetas del plano | Hecha     | Specs 106, 107, 108 y 109, sin publicar, para la 1.5.0.                                                                                                 |
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
 | 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
@@ -1614,9 +1613,9 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 10: Teclas, nombres de los modos, barra lateral y etiquetas del plano
 
-- **Estado (2027-01-01)**: hecha, sin publicar, salvo la selección de un solo bancal (spec 109). La barra
-  lateral y la herramienta inicial son la spec 106; las teclas, los nombres y las etiquetas, la 107; los
-  colores, la 108. El propietario la quiere en la 1.5.0.
+- **Estado (2027-01-01)**: hecha, sin publicar. La barra lateral y la herramienta inicial son la spec 106;
+  las teclas, los nombres y las etiquetas, la 107; los colores, la 108; la selección de un
+  solo bancal, la 109. El propietario la quiere en la 1.5.0.
 - **Valor entregado**: las acciones frecuentes del plano tienen tecla, el nombre de cada modo dice
   con qué se trabaja en él y las etiquetas se entienden de un vistazo.
 - **Teclas** (hechas, spec 107):
@@ -1632,9 +1631,10 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
     [su iteración de atajos](#iteración-7-propuesta-atajos-de-teclado-en-el-diario).
 - **Colores** (hechos, spec 108): el invernadero es azul celeste, con el nombre legible, y los bancales
   tienen un tono de tierra, en los dos temas. El bancal seleccionado sigue en verde, más vivo en el oscuro.
-- **Selección de un solo bancal** (pendiente, spec 109, para la 1.5.0): hoy se pueden seleccionar plantas de
-  dos bancales con Mayús, pero solo se arrastran desde el primero. La selección pasará a admitir plantas de
-  un solo bancal.
+- **Selección de un solo bancal** (hecha, spec 109): las plantas seleccionadas son siempre del mismo bancal.
+  Con Mayús, un clic o un recuadro en otro bancal empieza allí una selección nueva.
+- **Plantas sueltas con el teclado** (pendiente, pequeño): reciben el foco, pero Intro y Espacio no las
+  seleccionan. En los golpes del semillero sí funcionan.
 - **Cultivos sin sitio en el móvil**: la lista tapa parte del bancal encuadrado. Plegarla al marcar se
   descartó el 2027-01-01. Lo resuelve el rediseño del plano en el móvil (iteración 18), en la 1.6.0.
 - **Nombres** (hechos, spec 107): los modos son Ver, Bancales (antes «Colocar») y Cultivos (antes
@@ -1657,8 +1657,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Etiquetas de las plantas** (hechas, spec 107): al señalar una planta sale un texto corto, en Ver y
   en Cultivos con «Seleccionar». Antes salía el texto del lector de pantalla.
 - **Etiqueta de la selección** (hecha, spec 107): «N plantas seleccionadas» se quita del plano, en lugar
-  de mantener su tamaño. El número queda en la barra. Cada bancal con plantas seleccionadas tiene su
-  propio recuadro; antes salía uno solo, mal situado.
+  de mantener su tamaño. El número queda en la barra. El recuadro rodea solo las plantas
+  seleccionadas, en su bancal.
 - **Definition of Done**:
   - Cada tecla nueva se define una sola vez, junto a las demás, y sale en su botón y en la ayuda.
     Ninguna choca con otra del mismo modo ni con una del navegador que se use a menudo.
@@ -1803,8 +1803,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 18: Rediseño del plano en el móvil
 
-- **Estado (2027-01-01)**: pendiente, para la 1.6.0. La pidió el propietario en lugar de plegar la lista
-  «Cultivos sin sitio» al marcar.
+- **Estado (2027-01-01)**: pendiente, lo primero de la 1.6.0. La pidió el propietario en lugar de plegar
+  la lista «Cultivos sin sitio» al marcar.
 - **Valor entregado**: en el móvil se ve el bancal mientras se coloca, sin listas ni barras encima.
 - **Hoy**: la lista «Cultivos sin sitio» y las barras tapan más o menos la mitad del plano. Se elige y se
   coloca en la misma pantalla.

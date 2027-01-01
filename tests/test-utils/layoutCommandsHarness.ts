@@ -11,7 +11,6 @@ import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutT
 import { selectedCropIdsOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { sowingToolOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import type { LayoutInteractionState } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
-import { INTERACTION_EVENTS } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   useSowingTool,
   type ChooseSowingTool
@@ -31,6 +30,7 @@ import {
   type UseLayoutCommandsParams
 } from '../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCommands';
 import { SEEDBED_TYPE } from '../../src/types/Bed/Bed';
+import { buildCropsSelected } from '../fixtures/layoutInteractionFixtures';
 import {
   buildCircleShape,
   buildRectangleShape
@@ -146,11 +146,7 @@ function paramsFor(
         calls.setTool(...choice);
         chooseTool(...choice);
       },
-      clearSelection: () =>
-        interaction.dispatch({
-          type: INTERACTION_EVENTS.cropsSelected,
-          ids: new Set()
-        }),
+      clearSelection: () => interaction.dispatch(buildCropsSelected(new Set())),
       setBrushPattern: calls.setPattern,
       duplicateSelectedCrops: calls.duplicateCrops,
       deleteSelectedCrops: calls.deleteCrops

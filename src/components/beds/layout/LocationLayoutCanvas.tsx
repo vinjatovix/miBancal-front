@@ -75,15 +75,15 @@ import {
 } from './utils/layoutTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import {
-  PLANTING_TOOLS,
   type BrushCandidatePosition,
   type BrushDirectrix,
   type CursorPreview,
+  type GroupBoundingBox,
   type GroupMovePreview,
   type MarqueeBox,
+  PLANTING_TOOLS,
   type PlantingToolMode,
-  type PointerHover,
-  type SelectionBoxes
+  type PointerHover
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import LocationAssociationsLayer from '../associations/LocationAssociationsLayer';
 import {
@@ -133,7 +133,8 @@ export interface LocationLayoutCanvasProps {
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
   readonly brushBedId?: string | null;
-  readonly selectionBoxes?: SelectionBoxes;
+  readonly selectionBox?: GroupBoundingBox | null;
+  readonly selectionBedId?: string | null;
   readonly marqueeBox?: MarqueeBox | null;
   readonly marqueeBedId?: string | null;
   readonly groupMovePreview?: GroupMovePreview | null;
@@ -276,7 +277,8 @@ export default function LocationLayoutCanvas({
   brushCandidates = [],
   isBrushDrawing = false,
   brushBedId = null,
-  selectionBoxes,
+  selectionBox = null,
+  selectionBedId = null,
   marqueeBox = null,
   marqueeBedId = null,
   groupMovePreview = null,
@@ -890,7 +892,8 @@ export default function LocationLayoutCanvas({
               brushCandidates={brushCandidates}
               isBrushDrawing={isBrushDrawing}
               brushBedId={brushBedId}
-              selectionBoxes={selectionBoxes}
+              selectionBox={selectionBox}
+              selectionBedId={selectionBedId}
               marqueeBox={marqueeBox}
               marqueeBedId={marqueeBedId}
               groupMovePreview={groupMovePreview}

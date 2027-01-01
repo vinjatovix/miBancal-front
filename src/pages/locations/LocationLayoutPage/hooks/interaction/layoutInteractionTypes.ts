@@ -166,6 +166,7 @@ export type SowingEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.cropsSelected;
       readonly ids: ReadonlySet<string>;
+      readonly bedIdByCrop: ReadonlyMap<string, string>;
     }
   | {
       readonly type: typeof INTERACTION_EVENTS.unplacedCropsMarked;

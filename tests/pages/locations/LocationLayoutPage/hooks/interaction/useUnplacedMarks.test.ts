@@ -1,16 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import { selectedCropIdsOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
-import {
-  INTERACTION_EVENTS,
-  type LayoutInteractionState
-} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import type { LayoutInteractionState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { bedIdByCropOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/oneBedSelection';
 import { useLayoutInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
+import { useLostElements } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLostElements';
 import { useUnplacedMarks } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useUnplacedMarks';
 import {
   buildBrushState,
+  buildCropsSelected,
   buildSelectState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 
@@ -32,7 +31,12 @@ function setUp(state: LayoutInteractionState, initialProps: Refresh = {}) {
   return renderHook(
     ({ isSettled = true, unplacedByBed = new Map([FIRST]) }: Refresh) => {
       const interaction = useLayoutInteraction(state);
-      useUnplacedMarks({ interaction, isSettled, unplacedByBed });
+      useUnplacedMarks({
+        interaction,
+        isSettled,
+        unplacedByBed,
+        bedIdByCrop: bedIdByCropOf(unplacedByBed)
+      });
       return interaction;
     },
     { initialProps }
@@ -68,45 +72,56 @@ describe('useUnplacedMarks', () => {
     );
   });
 
-  it('keeps the bed that already had marks when crops of another return', () => {
-    const { result, rerender } = setUp(buildBrushState({ selectedCropIds }), {
-      unplacedByBed: new Map([SECOND])
+  it('does not bring back a crop lost in the same refresh', () => {
+    const settled = {
+      unplacedByBed: new Map(),
+      bedIdByCrop: new Map([
+        ['stays', 'bed-1'],
+        ['loses-its-place', 'bed-1'],
+        ['changes-bed', 'bed-1']
+      ])
+    };
+    const { result, rerender } = renderHook(
+      ({ unplacedByBed, bedIdByCrop }: typeof settled) => {
+        const interaction = useLayoutInteraction(
+          buildSelectState({
+            selectedCropIds: new Set(settled.bedIdByCrop.keys())
+          })
+        );
+        useLostElements({
+          interaction,
+          isSettled: true,
+          present: {
+            bedIds: new Set(['bed-1', 'bed-2']),
+            greenhouseIds: new Set(),
+            bedIdByCrop
+          }
+        });
+        useUnplacedMarks({
+          interaction,
+          isSettled: true,
+          unplacedByBed,
+          bedIdByCrop
+        });
+        return interaction;
+      },
+      { initialProps: settled }
+    );
+
+    rerender({
+      unplacedByBed: new Map([['bed-1', [{ id: 'loses-its-place' }]]]),
+      bedIdByCrop: new Map([...settled.bedIdByCrop, ['changes-bed', 'bed-2']])
     });
 
-    rerender(BOTH);
-
-    expect(selectedCropIdsOf(result.current.state)).toEqual(
-      new Set(['placed', 'second'])
-    );
+    expect(selectedCropIdsOf(result.current.state)).toEqual(new Set(['stays']));
   });
 
-  it('keeps the active bed when crops of two beds return at once', () => {
-    const { result, rerender } = setUp(
-      buildBrushState({
-        item: { kind: ITEM_KINDS.bed, id: 'bed-2' },
-        selectedCropIds
-      }),
-      { unplacedByBed: new Map() }
-    );
-
-    rerender(BOTH);
-
-    expect(selectedCropIdsOf(result.current.state)).toEqual(
-      new Set(['placed', 'second'])
-    );
-  });
-
-  it('forgets the bed when its marks go', () => {
+  it('keeps the crop marked in another bed with the brush', () => {
     const { result } = setUp(
       buildBrushState({ selectedCropIds: new Set(['first']) }),
       BOTH
     );
-    act(() =>
-      result.current.dispatch({
-        type: INTERACTION_EVENTS.cropsSelected,
-        ids: new Set(['second'])
-      })
-    );
+    act(() => result.current.dispatch(buildCropsSelected(new Set(['second']))));
 
     expect(selectedCropIdsOf(result.current.state)).toEqual(
       new Set(['second'])

@@ -25,6 +25,7 @@ import {
 } from '../../../../../fixtures/interactionGestureFixtures';
 import {
   buildBrushState,
+  buildCropsSelected,
   buildPositionState,
   buildReadState,
   buildSelectState
@@ -219,10 +220,7 @@ const PLAN_EVENTS: {
     plant: buildPlantListItem({ id: 'plant-9' })
   },
   plantReleased: { type: INTERACTION_EVENTS.plantReleased },
-  cropsSelected: {
-    type: INTERACTION_EVENTS.cropsSelected,
-    ids: new Set(['crop-9'])
-  },
+  cropsSelected: buildCropsSelected(new Set(['crop-9'])),
   unplacedCropsMarked: {
     type: INTERACTION_EVENTS.unplacedCropsMarked,
     bedId: BED.id,

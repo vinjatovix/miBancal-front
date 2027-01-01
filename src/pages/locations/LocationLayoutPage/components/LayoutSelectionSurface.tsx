@@ -22,8 +22,6 @@ type ReminderBlock = Exclude<
   typeof SELECTION_REMINDER_BLOCKS.empty
 >;
 const REMINDER_BLOCK_KEYS: Record<ReminderBlock, I18nKey> = {
-  [SELECTION_REMINDER_BLOCKS.severalBeds]:
-    'bed.layout.reminder_blocked.severalBeds',
   [SELECTION_REMINDER_BLOCKS.unsaved]: 'bed.layout.reminder_blocked.unsaved',
   [SELECTION_REMINDER_BLOCKS.notLiving]: 'bed.layout.reminder_blocked.notLiving'
 };

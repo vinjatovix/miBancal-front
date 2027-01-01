@@ -4,6 +4,7 @@ import type { LocationLayoutResponse } from '../../../../../types/Location/Locat
 import type { LayoutEditor } from '../useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LocationBedCropsResult } from '../useLocationBedCrops';
+import { bedIdByCropOf } from './oneBedSelection';
 import { isPlanLocked } from './planSaving';
 import { useInteractionCancel } from './useInteractionCancel';
 import { useLostElements } from './useLostElements';
@@ -23,12 +24,6 @@ function idsOf(items: Iterable<Identified>): ReadonlySet<string> {
   return new Set([...items].map((item) => item.id));
 }
 
-function cropIdsOf(
-  ...groups: readonly ReadonlyMap<string, readonly Identified[]>[]
-): ReadonlySet<string> {
-  return idsOf(groups.flatMap((byBed) => [...byBed.values()].flat()));
-}
-
 export function useInteractionGuards(
   layout: LocationLayoutResponse,
   editor: LayoutEditor,
@@ -40,13 +35,17 @@ export function useInteractionGuards(
     placement;
   const { cancelBedPress, endBedDrag, greenhouse } = editor;
 
+  const bedIdByCrop = useMemo(
+    () => bedIdByCropOf(effectiveCropsByBed, effectiveUnplacedByBed),
+    [effectiveCropsByBed, effectiveUnplacedByBed]
+  );
   const present = useMemo(
     () => ({
       bedIds: idsOf([...layout.placedBeds, ...layout.unplacedBeds]),
       greenhouseIds: idsOf(layout.greenhouses),
-      cropIds: cropIdsOf(effectiveCropsByBed, effectiveUnplacedByBed)
+      bedIdByCrop
     }),
-    [layout, effectiveCropsByBed, effectiveUnplacedByBed]
+    [layout, bedIdByCrop]
   );
 
   const isLocked = isPlanLocked(interaction.state);
@@ -55,7 +54,8 @@ export function useInteractionGuards(
   useUnplacedMarks({
     interaction,
     isSettled,
-    unplacedByBed: effectiveUnplacedByBed
+    unplacedByBed: effectiveUnplacedByBed,
+    bedIdByCrop
   });
 
   const cancelGesture = useInteractionCancel({

@@ -122,7 +122,7 @@ describe('LocationPlacementLayer', () => {
     ).toBeInTheDocument();
   });
 
-  describe('selection boxes', () => {
+  describe('selection box', () => {
     const secondBed: ResolvedBed = {
       ...bed,
       id: 'bed-2',
@@ -157,50 +157,45 @@ describe('LocationPlacementLayer', () => {
       }));
     }
 
-    it('draws in each bed its own box', () => {
-      const { container } = renderLayer({
-        beds,
-        cropsByBed,
-        selectionBoxes: new Map([
-          ['bed-1', buildBox(10)],
-          ['bed-2', buildBox(25)]
-        ])
-      });
+    const boxInSecondBed = {
+      beds,
+      cropsByBed,
+      selectionBox: buildBox(25),
+      selectionBedId: 'bed-2'
+    };
+
+    it('draws the box in the bed of the selection', () => {
+      const { container } = renderLayer(boxInSecondBed);
 
       expect(boxesOf(container)).toEqual([
-        { bed: expect.stringContaining('translate(10 20)'), x: '10' },
         { bed: expect.stringContaining('translate(200 20)'), x: '25' }
       ]);
     });
 
-    it('draws no box in a bed without one', () => {
-      const { container } = renderLayer({
-        beds,
-        cropsByBed,
-        selectionBoxes: new Map([['bed-1', buildBox(10)]])
-      });
-
-      expect(boxesOf(container)).toHaveLength(1);
-    });
-
-    it('draws no box without boxes', () => {
+    it('draws no box without a selection', () => {
       const { container } = renderLayer({ beds, cropsByBed });
 
       expect(boxesOf(container)).toEqual([]);
     });
 
-    it('hides only the box of the bed whose crops are dragged', () => {
+    it.each([
+      {
+        name: 'hides the box while its crops are dragged',
+        bedId: 'bed-2',
+        count: 0
+      },
+      {
+        name: 'keeps the box while crops of another bed are dragged',
+        bedId: 'bed-1',
+        count: 1
+      }
+    ])('$name', ({ bedId, count }) => {
       const { container } = renderLayer({
-        beds,
-        cropsByBed,
-        selectionBoxes: new Map([
-          ['bed-1', buildBox(10)],
-          ['bed-2', buildBox(25)]
-        ]),
-        groupMovePreview: { bedId: 'bed-1', items: [] }
+        ...boxInSecondBed,
+        groupMovePreview: { bedId, items: [] }
       });
 
-      expect(boxesOf(container).map(({ x }) => x)).toEqual(['25']);
+      expect(boxesOf(container)).toHaveLength(count);
     });
   });
 

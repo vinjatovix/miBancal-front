@@ -157,6 +157,7 @@ export function useLayoutPlantPlacement({
     beds,
     bedsById,
     cropsByBed: effectiveCropsByBed,
+    unplacedByBed: effectiveUnplacedByBed,
     activeBedId,
     addCrops: history.addCrops,
     moveCrops: history.moveCrops,

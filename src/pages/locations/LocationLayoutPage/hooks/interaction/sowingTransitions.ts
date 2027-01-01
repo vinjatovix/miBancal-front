@@ -16,6 +16,7 @@ import {
   type SowingEvent,
   type SowingWork
 } from './layoutInteractionTypes';
+import { withinOneBed } from './oneBedSelection';
 import {
   gestureOf,
   isToolWork,
@@ -24,6 +25,11 @@ import {
   restingBrush,
   restingWork
 } from './sowingWork';
+
+type CropsSelectedEvent = Extract<
+  SowingEvent,
+  { readonly type: typeof INTERACTION_EVENTS.cropsSelected }
+>;
 
 type UnplacedCropsMarkedEvent = Extract<
   SowingEvent,
@@ -119,8 +125,13 @@ function isBrushWithoutPlant(work: SowingWork): boolean {
 function withSelection(
   state: LayoutInteractionState,
   activity: PlantsActivity,
-  selectedCropIds: ReadonlySet<string>
+  { ids, bedIdByCrop }: CropsSelectedEvent
 ): LayoutInteractionState {
+  const selectedCropIds = withinOneBed(
+    activity.selectedCropIds,
+    ids,
+    bedIdByCrop
+  );
   const staysEmpty =
     activity.selectedCropIds.size === 0 && selectedCropIds.size === 0;
   if (staysEmpty) return state;
@@ -172,7 +183,7 @@ export function reduceSowing(
     case INTERACTION_EVENTS.plantReleased:
       return withoutPlant(state, activity);
     case INTERACTION_EVENTS.cropsSelected:
-      return withSelection(state, activity, event.ids);
+      return withSelection(state, activity, event);
     case INTERACTION_EVENTS.unplacedCropsMarked:
       return withMarkedCrops(state, activity, event);
   }

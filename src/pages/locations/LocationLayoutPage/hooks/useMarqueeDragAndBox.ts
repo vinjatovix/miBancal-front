@@ -6,7 +6,7 @@ import type { ResolvedBed } from '../../../../components/beds/layout/utils/layou
 import { globalToBedLocal } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import { expandToHoles } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
-import type { SelectionBoxes } from '../../../../types/PlantInstance/brushSelectionTypes';
+import type { GroupBoundingBox } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { SOWING_GESTURES } from './interaction/gestureTypes';
 import { sowingGestureOf } from './interaction/interactionView';
@@ -34,7 +34,7 @@ export interface UseMarqueeDragAndBoxParams {
   readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly activeBedId: string | null;
-  readonly selectionBoxes: SelectionBoxes;
+  readonly selectionBox: GroupBoundingBox | null;
   readonly selectionBed: ResolvedBed | null;
   readonly selectedCropIds: ReadonlySet<string>;
   readonly setSelectedCropIds: React.Dispatch<
@@ -56,7 +56,7 @@ export function useMarqueeDragAndBox({
   bedsById,
   cropsByBed,
   activeBedId,
-  selectionBoxes,
+  selectionBox,
   selectionBed,
   selectedCropIds,
   setSelectedCropIds,
@@ -142,7 +142,7 @@ export function useMarqueeDragAndBox({
       const target = evaluatePointerDownTarget({
         isEnabled,
         shiftKey,
-        selectionBoxes,
+        selectionBox,
         selectionBed,
         beds,
         activeBedId,
@@ -163,7 +163,7 @@ export function useMarqueeDragAndBox({
     [
       isLocked,
       isEnabled,
-      selectionBoxes,
+      selectionBox,
       selectionBed,
       beds,
       activeBedId,

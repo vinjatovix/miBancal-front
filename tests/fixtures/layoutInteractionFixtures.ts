@@ -7,6 +7,7 @@ import {
   PLANTING_TOOLS
 } from '../../src/types/PlantInstance/brushSelectionTypes';
 import {
+  INTERACTION_EVENTS,
   SOWING_TASKS,
   type BrushWork,
   type CatalogDragWork,
@@ -14,7 +15,8 @@ import {
   type TransplantWork,
   type LayoutInteractionState,
   type PlantsActivity,
-  type SelectWork
+  type SelectWork,
+  type SowingEvent
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import { restingBrush } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/sowingWork';
 import { SAVE_PHASES } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
@@ -33,6 +35,22 @@ import {
 } from './interactionGestureFixtures';
 import { buildPlantListItem } from './plants/buildPlantListItem';
 import { TRANSPLANT_STAGES } from './transplantStageFixtures';
+
+type CropsSelectedEvent = Extract<
+  SowingEvent,
+  { readonly type: typeof INTERACTION_EVENTS.cropsSelected }
+>;
+
+export function buildCropsSelected(
+  ids: ReadonlySet<string>,
+  bedIdByCrop: ReadonlyMap<string, string> = new Map()
+): CropsSelectedEvent {
+  return {
+    type: INTERACTION_EVENTS.cropsSelected,
+    ids,
+    bedIdByCrop
+  };
+}
 
 type ContextOverrides = Partial<
   Pick<LayoutInteractionState, 'item' | 'brushPattern' | 'saving'>

@@ -20,14 +20,10 @@ export function pendingOrigin(
   { plan, placement }: TransplantSession,
   beds: readonly Pick<ResolvedBed, 'id' | 'name'>[]
 ): string | null {
-  const pendingIds = new Set(placement.pending);
-  const [originId, ...otherIds] = new Set(
-    plan.items
-      .filter((crop) => pendingIds.has(crop.id))
-      .map((crop) => crop.bedId)
+  const pendingCrop = plan.items.find(({ id }) =>
+    placement.pending.includes(id)
   );
-  if (otherIds.length > 0) return null;
-  return beds.find((bed) => bed.id === originId)?.name ?? null;
+  return beds.find(({ id }) => id === pendingCrop?.bedId)?.name ?? null;
 }
 
 export function travellersOf(

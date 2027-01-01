@@ -12,12 +12,12 @@ const BEDS = [
 ];
 
 function sessionWithPending(pending: readonly string[]) {
-  const crops = [
-    ['lettuce', 'seedbed'],
-    ['onion', 'seedbed'],
-    ['pepper', 'pot']
-  ].map(([id, bedId]) =>
-    buildCropPlacementItem({ id, bedId, enteredAt: '2026-12-01' })
+  const crops = ['lettuce', 'onion'].map((id) =>
+    buildCropPlacementItem({
+      id,
+      bedId: 'seedbed',
+      enteredAt: '2026-12-01'
+    })
   );
   const session = openSession(planTransplant(crops, new Set(), TODAY), TODAY);
   return { ...session, placement: { ...session.placement, pending } };
@@ -30,9 +30,12 @@ describe('pendingOrigin', () => {
     );
   });
 
-  it('names no bed when the crops left come from two', () => {
+  it('names no bed when the source bed is no longer in the plan', () => {
     expect(
-      pendingOrigin(sessionWithPending(['onion', 'pepper']), BEDS)
+      pendingOrigin(
+        sessionWithPending(['lettuce', 'onion']),
+        BEDS.filter(({ id }) => id !== 'seedbed')
+      )
     ).toBeNull();
   });
 });

@@ -85,10 +85,10 @@ const TWO_BEDS = buildInteractionGarden({
 
 describe('LocationLayoutPage - number of selected crops', () => {
   it.each([
-    ['a desktop', () => undefined, /^5 plantas seleccionadas$/],
-    ['a touch screen', stubTouchScreen, /^5 cultivos/]
+    ['a desktop', () => undefined, /^3 plantas seleccionadas$/],
+    ['a touch screen', stubTouchScreen, /^3 cultivos/]
   ])(
-    'is in the bar and not on the plan with crops of two beds on %s',
+    'counts in the bar only the crops of the last bed on %s',
     async (_device, prepare, count) => {
       prepare();
       const { user } = await openInteractionPage({ layout: TWO_BEDS });
@@ -103,7 +103,7 @@ describe('LocationLayoutPage - number of selected crops', () => {
       ).toHaveTextContent(count);
       expect(
         layoutCanvas().querySelectorAll('.bed-selection-bounding-box')
-      ).toHaveLength(2);
+      ).toHaveLength(1);
       expect(layoutCanvas()).not.toHaveTextContent(/seleccionadas/);
     }
   );

@@ -47,11 +47,14 @@ describe('TransplantPendingDialog', () => {
   it.each([
     [6, 'Dejarlas donde estaban'],
     [1, 'Dejarla donde estaba']
-  ])('names no bed for %i crops of several beds', (pending, name) => {
-    renderDialog({ pending, origin: null });
+  ])(
+    'names no bed for %i crops without a known source bed',
+    (pending, name) => {
+      renderDialog({ pending, origin: null });
 
-    expect(button(name)).toBeInTheDocument();
-  });
+      expect(button(name)).toBeInTheDocument();
+    }
+  );
 
   it.each([
     ['Dejarlas en «lechugas»', 'onLeave'],

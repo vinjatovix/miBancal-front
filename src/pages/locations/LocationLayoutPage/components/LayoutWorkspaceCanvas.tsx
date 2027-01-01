@@ -139,7 +139,8 @@ export default function LayoutWorkspaceCanvas({
       brushCandidates={placement.brush.candidates}
       isBrushDrawing={placement.brush.isDrawing}
       brushBedId={placement.brush.strokeBedId}
-      selectionBoxes={placement.marquee.selectionBoxes}
+      selectionBox={placement.marquee.selectionBox}
+      selectionBedId={placement.marquee.selectionBedId}
       marqueeBox={placement.marquee.marqueeBox}
       marqueeBedId={placement.marquee.marqueeBedId}
       groupMovePreview={placement.marquee.groupMovePreview}

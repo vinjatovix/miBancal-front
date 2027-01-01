@@ -8,6 +8,8 @@ import {
   cropNode,
   openGardenWithCrops,
   queryDetailsCard,
+  SAVED_SEEDS,
+  SAVED_TOMATO,
   selectCrops,
   stubTouchScreen,
   TOMATO_NAME,
@@ -69,13 +71,21 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 }));
 
 const { threeWeeksAgo } = SOWING_DAYS;
+const TOMATO_AND_SEEDS = [SAVED_TOMATO, ...SAVED_SEEDS];
 const EMPTY_POINT = { x: 100, y: 230 };
 
-async function openWithTouchedDay(day: string = threeWeeksAgo) {
-  const page = await openGardenWithCrops();
+async function openWithTouchedDay(
+  day: string = threeWeeksAgo,
+  crops: Parameters<typeof openGardenWithCrops>[0] = undefined
+) {
+  const page = await openGardenWithCrops(crops);
   await selectCrops(page, TOMATO_NAME);
   await changeCardDay(day);
   return page;
+}
+
+function seedbedHole(): HTMLElement {
+  return namedButton(/^Golpe de 2 semillas/);
 }
 
 function expectOnePendingChange(): void {
@@ -163,6 +173,27 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
       expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
     }
   );
+
+  it('goes on with a shift click on a hole of another bed and keeps the data in the plan', async () => {
+    await openWithTouchedDay(threeWeeksAgo, TOMATO_AND_SEEDS);
+
+    fireEvent.click(seedbedHole(), { shiftKey: true });
+
+    expect(seedbedHole()).toHaveAttribute(PRESSED, 'true');
+    expect(cropNode(TOMATO_NAME)).toHaveAttribute(PRESSED, 'false');
+    expectOnePendingChange();
+  });
+
+  it('keeps the crop and the data that is not valid with a shift click on a hole of another bed', async () => {
+    await openWithTouchedDay('', TOMATO_AND_SEEDS);
+
+    fireEvent.click(seedbedHole(), { shiftKey: true });
+
+    expectSelected(TOMATO_NAME);
+    expect(seedbedHole()).toHaveAttribute(PRESSED, 'false');
+    expect(cardDay()).toHaveFocus();
+    expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
+  });
 
   it('keeps the crop and shows the error when the day is not valid', async () => {
     await openWithTouchedDay('');

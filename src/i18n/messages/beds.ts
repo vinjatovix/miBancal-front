@@ -347,8 +347,6 @@ export const bedsMessages = {
         'Para cultivos puestos por error. No cuenta para la rotación.',
       create_reminder: 'Crear recordatorio',
       reminder_blocked: {
-        severalBeds:
-          'Para crear un recordatorio, selecciona plantas de un solo bancal.',
         unsaved: 'Guarda las plantas nuevas antes de crear un recordatorio.',
         notLiving: 'Las plantas seleccionadas ya se cosecharon o murieron.'
       },

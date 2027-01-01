@@ -6,16 +6,18 @@ import {
   type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
-  computeGroupBoundingBoxes,
+  computeGroupBoundingBox,
   computeMarqueeBox
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
 import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type {
   CropPlacementItem,
-  LayoutCreateInput
+  LayoutCreateInput,
+  UnplacedCrop
 } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { PLAN_ACTIONS } from './cropDetails/planActions';
 import type { SelectedCropDetails } from './cropDetails/selectedCropDetails';
+import { bedIdByCropOf } from './interaction/oneBedSelection';
 import { restingState } from './interaction/layoutInteractionReducer';
 import {
   useSharedInteraction,
@@ -36,6 +38,8 @@ import { useCropDuplication } from './useCropDuplication';
 import { useMarqueeDragAndBox } from './useMarqueeDragAndBox';
 import { useSelectionRequest, type SelectionHold } from './useSelectionRequest';
 
+const NO_UNPLACED: ReadonlyMap<string, readonly UnplacedCrop[]> = new Map();
+
 const SELECTING = restingState(LAYOUT_MODES.plants, {
   sowingTool: PLANTING_TOOLS.select
 });
@@ -45,6 +49,7 @@ export interface UseLayoutMarqueeSelectionParams {
   readonly beds: readonly ResolvedBed[];
   readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly unplacedByBed?: ReadonlyMap<string, readonly UnplacedCrop[]>;
   readonly activeBedId: string | null;
   readonly addCrops: (
     inputs: readonly LayoutCreateInput[]
@@ -63,6 +68,7 @@ export function useLayoutMarqueeSelection({
   beds,
   bedsById,
   cropsByBed,
+  unplacedByBed = NO_UNPLACED,
   activeBedId,
   addCrops,
   moveCrops,
@@ -74,8 +80,14 @@ export function useLayoutMarqueeSelection({
   cropDetails
 }: UseLayoutMarqueeSelectionParams) {
   const interaction = useSharedInteraction(sharedInteraction, SELECTING);
-  const { selectedCropIds, setSelectedCropIds } =
-    useSelectedCropIds(interaction);
+  const bedIdByCrop = useMemo(
+    () => bedIdByCropOf(cropsByBed, unplacedByBed),
+    [cropsByBed, unplacedByBed]
+  );
+  const { selectedCropIds, setSelectedCropIds } = useSelectedCropIds(
+    interaction,
+    bedIdByCrop
+  );
   const requestSelection = useSelectionRequest(
     interaction,
     setSelectedCropIds,
@@ -87,14 +99,21 @@ export function useLayoutMarqueeSelection({
     [cropsByBed]
   );
 
-  const selectionBoxes = useMemo(
-    () => computeGroupBoundingBoxes(cropsByBed, selectedCropIds),
-    [cropsByBed, selectedCropIds]
-  );
-
   const selectionBed = useMemo(
     () => resolveSelectionBed(beds, cropsByBed, selectedCropIds),
     [beds, cropsByBed, selectedCropIds]
+  );
+  const selectionBedId = selectionBed?.id ?? null;
+
+  const selectionBox = useMemo(
+    () =>
+      selectionBedId === null
+        ? null
+        : computeGroupBoundingBox(
+            cropsByBed.get(selectionBedId) ?? [],
+            selectedCropIds
+          ),
+    [cropsByBed, selectionBedId, selectedCropIds]
   );
 
   const heldMove = useCallback(
@@ -118,7 +137,7 @@ export function useLayoutMarqueeSelection({
     bedsById,
     cropsByBed,
     activeBedId,
-    selectionBoxes,
+    selectionBox,
     selectionBed,
     selectedCropIds,
     setSelectedCropIds,
@@ -212,7 +231,8 @@ export function useLayoutMarqueeSelection({
     marqueeBed,
     marqueeBedId: marqueeBed?.id ?? null,
     marqueeBox,
-    selectionBoxes,
+    selectionBox,
+    selectionBedId,
     selectionBed,
     groupMovePreview,
     handlePointerDown: dragBox.handlePointerDown,
