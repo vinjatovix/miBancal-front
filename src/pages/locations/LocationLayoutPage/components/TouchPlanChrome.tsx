@@ -16,6 +16,7 @@ import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import TouchBottomBar from './TouchBottomBar';
+import TouchHelpButton from './TouchHelpButton';
 import TouchMoreMenu from './TouchMoreMenu';
 import TouchPlacingTools from './TouchPlacingTools';
 import TouchSelectionBar from './TouchSelectionBar';
@@ -105,6 +106,7 @@ export function TouchPlanBottom({
     const placed = placing.view?.placed ?? sowing.view?.placed ?? 0;
     return (
       <TouchPlacingTools
+        helpButton={<TouchHelpButton touch={touch} />}
         pattern={
           touch.allowsPatterns
             ? {

@@ -6,6 +6,7 @@ import LockableButton from '../../../../shared/components/LockableButton/Lockabl
 import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
 import { TOUCH_SHEETS, type TouchSheet } from '../hooks/touch/touchSheets';
 import type { TouchPlan } from '../hooks/touch/useTouchPlan';
+import PendingCount from './PendingCount';
 import TouchHistoryActions from './TouchHistoryActions';
 
 import './touchPlan.css';
@@ -41,7 +42,7 @@ function SheetButton({
       {count !== undefined && (
         <>
           {' '}
-          <span className="touch-plan-bar__count">{count}</span>
+          <PendingCount count={count} />
         </>
       )}
     </LockableButton>

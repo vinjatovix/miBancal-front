@@ -53,6 +53,7 @@ function getVariantTitle(variant: ContextPanelVariant): string {
     return t('transplant.unplaced.title');
   if (variant === CONTEXT_PANEL_VARIANTS.layers)
     return t('bed.layout.layers_popover_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.help) return t('touchPlan.help.title');
   if (variant === CONTEXT_PANEL_VARIANTS.newCrop)
     return t('touchPlan.sowing.sheet');
   if (variant === CONTEXT_PANEL_VARIANTS.selectionActions)

@@ -9,8 +9,8 @@ import { buildInteractionGarden } from '../fixtures/locations/buildInteractionGa
 import {
   namedButton,
   openInteractionPage,
-  tapAt,
-  TOOL_NAMES
+  restSowingTool,
+  tapAt
 } from './layoutInteractionPage';
 
 type Page = Awaited<ReturnType<typeof openInteractionPage>>;
@@ -70,7 +70,7 @@ export async function chooseTransplant(
   serveDestinations(layout);
   const page = await openInteractionPage({ layout });
   await prepare(page);
-  await page.user.click(namedButton(TOOL_NAMES.select));
+  await restSowingTool(page.user);
   await page.user.click(namedButton(source));
   await page.user.click(namedButton('Trasplantar'));
   const dialog = await screen.findByRole('dialog');

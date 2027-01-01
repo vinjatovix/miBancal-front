@@ -109,25 +109,38 @@ describe('isSheetOffered', () => {
       sheets: [
         TOUCH_SHEETS.catalog,
         TOUCH_SHEETS.unplacedCrops,
-        TOUCH_SHEETS.layers
+        TOUCH_SHEETS.layers,
+        TOUCH_SHEETS.help
       ]
     },
     {
       situation: 'planting with every crop placed',
       input: { unplacedCropCount: 0 },
-      sheets: [TOUCH_SHEETS.catalog, TOUCH_SHEETS.layers]
+      sheets: [TOUCH_SHEETS.catalog, TOUCH_SHEETS.layers, TOUCH_SHEETS.help]
     },
     {
       situation: 'looking at the plan',
       input: { mode: LAYOUT_MODES.read },
-      sheets: [TOUCH_SHEETS.unplacedItems, TOUCH_SHEETS.layers]
+      sheets: [
+        TOUCH_SHEETS.unplacedItems,
+        TOUCH_SHEETS.layers,
+        TOUCH_SHEETS.help
+      ]
     },
     {
       situation: 'something is selected',
       input: { hasSelection: true },
-      sheets: [TOUCH_SHEETS.layers, TOUCH_SHEETS.selectionActions]
+      sheets: [
+        TOUCH_SHEETS.layers,
+        TOUCH_SHEETS.help,
+        TOUCH_SHEETS.selectionActions
+      ]
     },
-    { situation: 'placing', input: { isPlacing: true }, sheets: [] }
+    {
+      situation: 'placing',
+      input: { isPlacing: true },
+      sheets: [TOUCH_SHEETS.help]
+    }
   ])('limits the sheets when $situation', ({ input, sheets }) => {
     expect(offeredSheets(input)).toEqual(sheets);
   });

@@ -63,16 +63,6 @@
   cursor: not-allowed;
 }
 
-.touch-plan-bar__count {
-  min-width: 1.25rem;
-  padding: 0 var(--space-2xs);
-  text-align: center;
-  color: var(--color-on-primary);
-  background-color: var(--color-primary);
-  border-radius: var(--radius-full);
-  box-sizing: border-box;
-}
-
 .touch-plan-bar:focus {
   outline: none;
 }
@@ -268,6 +258,46 @@
 .layout-context-panel--sheet .unplaced-crops-panel__groups {
   max-height: none;
   overflow: visible;
+}
+
+.touch-help__group {
+  margin: 0 0 var(--space-2xs);
+  font: var(--type-label-sm);
+  color: var(--color-fg-muted);
+}
+
+.touch-help__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.touch-help__topic {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--type-body-md);
+}
+
+.touch-help__icon {
+  display: inline-flex;
+  flex: 0 0 2rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+}
+
+.touch-help__icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.touch-help__text {
+  display: block;
+  color: var(--color-fg-muted);
 }
 
 .location-layout-page--placing > .location-view-tabs {

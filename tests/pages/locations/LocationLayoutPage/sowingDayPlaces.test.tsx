@@ -2,7 +2,6 @@ import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  chooseBrush,
   dropPlantAt,
   endCatalogDrag,
   namedButton,
@@ -102,8 +101,7 @@ describe('LocationLayoutPage - sowing day of a dragged plant', () => {
 describe('LocationLayoutPage - place of the sowing day with a coarse pointer', () => {
   it('shows neither patterns nor a day until a plant is chosen', async () => {
     emulateCoarsePointer();
-    const user = await openEmptyGarden();
-    await chooseBrush(user);
+    await openEmptyGarden();
 
     expect(
       screen.queryByRole('toolbar', { name: 'Brochas de siembra' })

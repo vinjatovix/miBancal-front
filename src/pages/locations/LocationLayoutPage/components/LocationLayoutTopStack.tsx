@@ -41,6 +41,7 @@ export interface LocationLayoutTopStackProps {
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly selectionReminder: LayoutSelectionReminder;
   readonly moreMenu?: ReactNode;
+  readonly helpButton?: ReactNode;
   readonly placingHeader?: ReactNode;
 }
 
@@ -60,6 +61,7 @@ export default function LocationLayoutTopStack({
   viewSurfaces,
   selectionReminder,
   moreMenu,
+  helpButton,
   placingHeader
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
@@ -106,6 +108,7 @@ export default function LocationLayoutTopStack({
         onSelectAddOption={onSelectAddOption}
         isMobile={isMobile}
         moreMenu={moreMenu}
+        helpButton={helpButton}
         isTransplantPlacing={isTransplantPlacing}
         modesLocked={areModesLocked(interaction?.state)}
         toolsLocked={toolsLocked}

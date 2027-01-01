@@ -11,11 +11,10 @@ import {
 } from '../../../fixtures/locations/buildLocationLayout';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
-  namedButton,
   openInteractionPage,
   restoreLayoutPage,
-  stubLayoutPage,
-  TOOL_NAMES
+  restSowingTool,
+  stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 
@@ -92,7 +91,7 @@ describe('LocationLayoutPage - number of selected crops', () => {
     async (_device, prepare, count) => {
       prepare();
       const { user } = await openInteractionPage({ layout: TWO_BEDS });
-      await user.click(namedButton(TOOL_NAMES.select));
+      await restSowingTool(user);
 
       for (const crop of screen.getAllByRole('button', { name: /^Pimiento/ }))
         fireEvent.click(crop, { shiftKey: true });

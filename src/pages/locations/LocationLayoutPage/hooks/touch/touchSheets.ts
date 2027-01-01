@@ -4,6 +4,7 @@ export const TOUCH_SHEETS = {
   unplacedCrops: 'unplacedCrops',
   unplacedItems: 'unplacedItems',
   layers: 'layers',
+  help: 'help',
   selectionActions: 'selectionActions'
 } as const;
 

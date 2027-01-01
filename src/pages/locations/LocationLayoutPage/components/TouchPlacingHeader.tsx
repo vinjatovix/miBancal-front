@@ -30,7 +30,12 @@ function batchTitle({ placed, remaining, bedName }: PlacingView): string {
     : t('touchPlan.placing.missing', values);
 }
 
-function sowingTitle({ plantName, bedName, placed }: SowingView): string {
+function sowingTitle({
+  plantName,
+  bedName,
+  placed,
+  isRow
+}: SowingView): string {
   if (placed === 1)
     return t('touchPlan.sowing.placed_one', { plant: plantName });
   if (placed > 1) {
@@ -39,9 +44,12 @@ function sowingTitle({ plantName, bedName, placed }: SowingView): string {
       count: String(placed)
     });
   }
-  return bedName === null
-    ? t('touchPlan.sowing.start', { plant: plantName })
-    : t('touchPlan.sowing.start_in', { plant: plantName, bed: bedName });
+  if (bedName === null)
+    return t('touchPlan.sowing.start', { plant: plantName });
+  const values = { plant: plantName, bed: bedName };
+  return isRow
+    ? t('touchPlan.sowing.start_row', values)
+    : t('touchPlan.sowing.start_in', values);
 }
 
 export default function TouchPlacingHeader({
