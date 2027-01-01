@@ -33,6 +33,15 @@ interface PlantingGestureHandlers {
   readonly onMarqueePointerUp: () => void;
 }
 
+interface SecondFingerHandlers {
+  readonly onGestureCancel: () => void;
+  readonly onBrushPointerUp: () => void;
+  readonly onBrushPointerCancel: () => void;
+  readonly onMarqueePointerUp: () => void;
+  readonly onBedDragMove: () => void;
+  readonly onBedDragEnd: () => void;
+}
+
 function CanvasWithViewport({
   mode,
   toolMode = 'brush',
@@ -40,7 +49,7 @@ function CanvasWithViewport({
 }: {
   readonly mode: LayoutMode;
   readonly toolMode?: PlantingToolMode;
-  readonly handlers?: PlantingGestureHandlers;
+  readonly handlers?: PlantingGestureHandlers | SecondFingerHandlers;
 }) {
   const viewport = useBedViewport();
   return (
@@ -149,6 +158,114 @@ describe('LocationLayoutCanvas touch navigation', () => {
       });
     }
   );
+});
+
+describe('LocationLayoutCanvas pinch over a bed', () => {
+  beforeEach(() => {
+    stubPointerCapture();
+    vi.stubGlobal('DOMPoint', IdentityDOMPoint);
+    Object.defineProperty(SVGElement.prototype, 'getScreenCTM', {
+      configurable: true,
+      value: () => ({ inverse: () => ({}) })
+    });
+  });
+
+  afterEach(() => {
+    restorePointerCapture();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(SVGElement.prototype, 'getScreenCTM');
+  });
+
+  function secondFingerHandlers(): SecondFingerHandlers {
+    return {
+      onGestureCancel: vi.fn(),
+      onBrushPointerUp: vi.fn(),
+      onBrushPointerCancel: vi.fn(),
+      onMarqueePointerUp: vi.fn(),
+      onBedDragMove: vi.fn(),
+      onBedDragEnd: vi.fn()
+    };
+  }
+
+  function bed(): Element {
+    return screen.getByRole('button', { name: /Tomates/, pressed: true });
+  }
+
+  const PLACES: readonly {
+    readonly mode: LayoutMode;
+    readonly toolMode: PlantingToolMode;
+  }[] = [
+    { mode: 'read', toolMode: 'brush' },
+    { mode: 'position', toolMode: 'brush' },
+    { mode: 'plants', toolMode: 'brush' },
+    { mode: 'plants', toolMode: 'select' }
+  ];
+
+  it.each(PLACES)(
+    'zooms with both fingers on the bed in $mode mode with $toolMode',
+    ({ mode, toolMode }) => {
+      const handlers = secondFingerHandlers();
+      render(
+        <CanvasWithViewport
+          mode={mode}
+          toolMode={toolMode}
+          handlers={handlers}
+        />
+      );
+
+      fireEvent.pointerDown(bed(), touch(1, 10, 20));
+      fireEvent.pointerDown(bed(), touch(2, 50, 20));
+      fireEvent.pointerMove(bed(), touch(2, 90, 20));
+      fireEvent.pointerUp(bed(), touch(1, 10, 20));
+      fireEvent.pointerUp(bed(), touch(2, 90, 20));
+
+      expect(currentView().zoom).toBe(2);
+      expect(handlers.onGestureCancel).toHaveBeenCalledTimes(1);
+      expect(handlers.onBrushPointerUp).not.toHaveBeenCalled();
+      expect(handlers.onMarqueePointerUp).not.toHaveBeenCalled();
+      expect(handlers.onBedDragMove).not.toHaveBeenCalled();
+      expect(handlers.onBedDragEnd).not.toHaveBeenCalled();
+    }
+  );
+
+  it('zooms when only the second finger is on the bed', () => {
+    render(<CanvasWithViewport mode="read" />);
+
+    fireEvent.pointerDown(surface(), touch(1, 200, 20));
+    fireEvent.pointerDown(bed(), touch(2, 100, 20));
+    fireEvent.pointerMove(bed(), touch(2, 50, 20));
+
+    expect(currentView().zoom).toBe(1.5);
+  });
+
+  it('cancels the stroke of the first finger', () => {
+    const handlers = secondFingerHandlers();
+    render(
+      <CanvasWithViewport mode="plants" toolMode="brush" handlers={handlers} />
+    );
+
+    fireEvent.pointerDown(bed(), touch(1, 10, 20));
+    fireEvent.pointerDown(bed(), touch(2, 50, 20));
+
+    expect(handlers.onBrushPointerCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws again with one finger after the pinch', () => {
+    const handlers = secondFingerHandlers();
+    render(
+      <CanvasWithViewport mode="plants" toolMode="brush" handlers={handlers} />
+    );
+
+    fireEvent.pointerDown(bed(), touch(1, 10, 20));
+    fireEvent.pointerDown(bed(), touch(2, 50, 20));
+    fireEvent.pointerUp(bed(), touch(2, 50, 20));
+    fireEvent.pointerUp(bed(), touch(1, 10, 20));
+    fireEvent.pointerDown(bed(), touch(3, 10, 20));
+    fireEvent.pointerUp(bed(), touch(3, 10, 20));
+
+    expect(handlers.onBrushPointerUp).toHaveBeenCalledTimes(1);
+    expect(handlers.onGestureCancel).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('LocationLayoutCanvas cancelled planting touch', () => {

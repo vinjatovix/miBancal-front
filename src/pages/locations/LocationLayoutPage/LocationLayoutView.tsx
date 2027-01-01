@@ -288,6 +288,7 @@ export default function LocationLayoutView(
             isMobile={isMobile}
             {...workspaceActions}
             onFitToView={fitCurrentView}
+            onGestureCancel={cancelGesture}
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
             greenhouseDialogs={greenhouses}

@@ -344,6 +344,57 @@ describe('useBedViewport', () => {
     expect(result.current.panX).toBeCloseTo(50, 0);
   });
 
+  it.each([
+    { scale: 0.5, zoomed: 'a plan drawn smaller than the screen units' },
+    { scale: 1, zoomed: 'a plan at scale 1' },
+    { scale: 2.5, zoomed: 'a plan drawn larger than the screen units' }
+  ])(
+    'keeps the plan point between the fingers under them in $zoomed',
+    ({ scale }) => {
+      const { result } = renderHook(() => useBedViewport());
+      const svg = {
+        ...createMockSvg(),
+        getScreenCTM: () => ({ a: scale, d: scale }),
+        getBoundingClientRect: () => ({
+          left: 0,
+          top: 0,
+          width: 800,
+          height: 600
+        })
+      } as unknown as SVGSVGElement;
+      const planPointAt = (clientX: number, clientY: number) => {
+        const { zoom, panX, panY } = result.current;
+        return {
+          x: ((clientX - 400) / scale - panX) / zoom,
+          y: ((clientY - 300) / scale - panY) / zoom
+        };
+      };
+      const before = planPointAt(600, 400);
+
+      act(() => {
+        result.current.onPointerDown(pointer(svg, 1, 550, 400));
+        result.current.onPointerDown(pointer(svg, 2, 650, 400));
+      });
+      for (const step of [1, 2, 3, 4]) {
+        act(() => {
+          result.current.onPointerMove(
+            pointer(svg, 1, 550 - 30 * step, 400 - 20 * step)
+          );
+        });
+        act(() => {
+          result.current.onPointerMove(
+            pointer(svg, 2, 650 + 10 * step, 400 - 20 * step)
+          );
+        });
+      }
+
+      const after = planPointAt(560, 320);
+      expect(result.current.zoom).toBeGreaterThan(2);
+      expect(Math.abs(after.x - before.x)).toBeLessThan(0.5);
+      expect(Math.abs(after.y - before.y)).toBeLessThan(0.5);
+    }
+  );
+
   it('pans with one finger when an earlier touch never reported its release', () => {
     const { result } = renderHook(() => useBedViewport());
     const svg = createMockSvg();
