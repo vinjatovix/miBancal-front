@@ -83,7 +83,7 @@ const PlanContext = createContext(OLD_PLAN);
 const CHANGED_ELSEWHERE =
   'La disposición cambió en otro sitio. Hemos recargado los datos; revísalos antes de guardar.';
 const NOTHING_LEFT_TO_SAVE = 'La disposición cambió en otro sitio.';
-const SAVED = 'Disposición guardada.';
+const SAVED = 'Cambios guardados.';
 
 function PlanReader({ children }: { readonly children: ReactNode }) {
   const { data = OLD_PLAN } = useQuery({
@@ -388,9 +388,7 @@ describe('useLayoutPlacementSave in the editor', () => {
 
         await act(async () => answer.reject(error));
 
-        await waitFor(() =>
-          expect(messages()).toEqual(['Disposición guardada.'])
-        );
+        await waitFor(() => expect(messages()).toEqual(['Cambios guardados.']));
         expect(view.phase()).toBe(SAVE_PHASES.idle);
         expect(view.result.current.editor.dirty).toBe(false);
         expect(view.result.current.editor.canUndo).toBe(false);

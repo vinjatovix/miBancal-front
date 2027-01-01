@@ -313,7 +313,11 @@ describe('LocationCropsLayer', () => {
             pxPerCm={10}
             beds={[statusBed]}
             cropsByBed={new Map([['bed-1', [buildCrop({ growthStatus })]]])}
-            onCropHoverEnter={onCropHoverEnter}
+            hoverHandlers={{
+              onCropHoverEnter,
+              onCropHoverMove: vi.fn(),
+              onCropHoverLeave: vi.fn()
+            }}
           />
         </svg>
       );
@@ -362,18 +366,24 @@ describe('LocationCropsLayer', () => {
       ).toBeInTheDocument();
     });
 
-    it('shows the status in the hover tooltip label', () => {
-      const onCropHoverEnter = vi.fn();
-      const node = renderCropWithStatus('dead', onCropHoverEnter);
+    it.each([
+      ['dead', 'Tomate · Muerto, sigue ocupando sitio'],
+      ['harvested', 'Tomate · Cosechado, sigue ocupando sitio']
+    ] as const)(
+      'shows the status of a %s crop in the hover tooltip',
+      (growthStatus, text) => {
+        const onCropHoverEnter = vi.fn();
+        const node = renderCropWithStatus(growthStatus, onCropHoverEnter);
 
-      fireEvent.pointerEnter(node);
+        fireEvent.pointerEnter(node);
 
-      expect(onCropHoverEnter).toHaveBeenCalledWith(
-        'crop-1',
-        'Tomate, Muerto, en 60, 40 centímetros',
-        expect.anything()
-      );
-    });
+        expect(onCropHoverEnter).toHaveBeenCalledWith(
+          'crop-1',
+          text,
+          expect.anything()
+        );
+      }
+    );
 
     it('leaves a living crop with its regular class and label', () => {
       const node = renderCropWithStatus('growing');
@@ -420,7 +430,11 @@ describe('LocationCropsLayer', () => {
             pxPerCm={10}
             beds={[bed]}
             cropsByBed={new Map([['bed-1', crops]])}
-            onCropHoverEnter={onCropHoverEnter}
+            hoverHandlers={{
+              onCropHoverEnter,
+              onCropHoverMove: vi.fn(),
+              onCropHoverLeave: vi.fn()
+            }}
           />
         </svg>
       );
@@ -445,7 +459,7 @@ describe('LocationCropsLayer', () => {
 
       expect(onCropHoverEnter).toHaveBeenCalledWith(
         'crop-1',
-        'Tomate. Prevista para el 3 de marzo',
+        'Tomate · Prevista para el 3 de marzo',
         expect.anything()
       );
     });
@@ -460,7 +474,7 @@ describe('LocationCropsLayer', () => {
       expect(node).toHaveClass('planned-crop-node');
       expect(onCropHoverEnter).toHaveBeenCalledWith(
         'crop-1',
-        'Golpe de 1 semillas. Prevista para el 3 de marzo',
+        'Tomate · Golpe de 1 semilla. Prevista para el 3 de marzo',
         expect.anything()
       );
     });

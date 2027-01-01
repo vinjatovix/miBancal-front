@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { updateLocationLayout } from '../../../../src/services/locations.service';
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,

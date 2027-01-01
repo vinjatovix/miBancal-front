@@ -138,6 +138,9 @@ export default function LocationLayoutView(
       draftPlacement,
       draftSurfaces.transplant.destinations.removeDestination
     );
+  const addPanel = useLayoutAddPanel();
+  const layersTriggerRef = useRef<HTMLButtonElement>(null);
+  const openExport = () => setIsExportOpen(true);
   const { bedActions, greenhouseCreation, bedDuplication, greenhouses } =
     useLayoutElementActions({
       locationId: id,
@@ -164,6 +167,7 @@ export default function LocationLayoutView(
     placement: draftPlacement,
     modeController,
     cancelGesture,
+    frameBed: (bedId) => handleFitToView([bedId]),
     selectedBed,
     bedActions,
     bedDuplication,
@@ -173,6 +177,11 @@ export default function LocationLayoutView(
     isPlanVisible: weatherView.activeTab === LOCATION_VIEW_TABS.plan,
     onViewAnomalies: handleViewAnomalies,
     onFitToView: fitCurrentView,
+    viewport,
+    onToggleFullscreen: fullscreen.toggleFullscreen,
+    onExportPdf: openExport,
+    layersTriggerRef,
+    addTriggerRef: addPanel.triggerRef,
     cancelPendingPresses,
     isSavingNorth: visibility.isSavingNorth
   });
@@ -188,7 +197,6 @@ export default function LocationLayoutView(
     hasUnapplied: cropDetails.form.hasUnapplied,
     hasPlanChanges: editor.dirty || hasPlanChanges
   });
-  const addPanel = useLayoutAddPanel();
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
 
   return (
@@ -233,7 +241,7 @@ export default function LocationLayoutView(
           isMobile={isMobile}
           onModeChange={changeMode}
           workspaceActions={workspaceActions}
-          onExportPdf={() => setIsExportOpen(true)}
+          onExportPdf={openExport}
           addTriggerRef={addPanel.triggerRef}
           addBlockedReasonKey={addBlockedReasonKey}
           onSelectAddOption={addPanel.open}
@@ -260,7 +268,6 @@ export default function LocationLayoutView(
             bedActions={bedActions}
             layout={layout}
             cropsByBed={placement.markedCropsByBed}
-            selectedBedId={selectedBedId}
             associationLinks={associations.links}
             associationFilterMode={associations.associationFilterMode}
             showAssociations={associations.showAssociations}
@@ -278,6 +285,7 @@ export default function LocationLayoutView(
             greenhouseDialogs={greenhouses}
             viewSurfaces={viewSurfaces}
             planNotice={planNotice}
+            layersTriggerRef={layersTriggerRef}
             layersProps={layoutActions.buildLayersProps(
               visibility,
               associations,

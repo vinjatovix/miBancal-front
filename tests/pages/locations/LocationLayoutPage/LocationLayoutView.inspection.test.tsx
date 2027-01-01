@@ -6,6 +6,7 @@ import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPa
 import { getLocationLayout } from '../../../../src/services/locations.service';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildLocationLayout } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -93,7 +94,7 @@ describe('LocationLayoutView - mobile editing via mode selector', () => {
     });
 
     expect(
-      screen.getByRole('radio', { name: 'Ver', checked: true })
+      screen.getByRole('radio', { name: MODE_NAMES.read, checked: true })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Catálogo botánico' })
@@ -108,7 +109,9 @@ describe('LocationLayoutView - mobile editing via mode selector', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     expect(
       screen.getByRole('heading', { name: 'Catálogo botánico' })

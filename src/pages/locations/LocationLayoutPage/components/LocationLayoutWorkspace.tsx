@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 
 import BedCompassHud from '../../../../components/beds/layout/BedCompassHud';
 import LayoutFloatingToolDock from '../../../../components/beds/layout/LayoutFloatingToolDock';
@@ -28,6 +28,7 @@ export interface LocationLayoutWorkspaceProps extends LayoutWorkspaceCanvasProps
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
+  readonly layersTriggerRef?: RefObject<HTMLButtonElement | null>;
   readonly planNotice?: LayoutPlanNoticeContent | null;
 }
 
@@ -45,6 +46,7 @@ export default function LocationLayoutWorkspace({
   isFullscreen,
   onToggleFullscreen,
   layersProps,
+  layersTriggerRef,
   planNotice = null,
   ...canvasProps
 }: LocationLayoutWorkspaceProps): JSX.Element {
@@ -82,6 +84,7 @@ export default function LocationLayoutWorkspace({
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
           layersProps={layersProps}
+          layersTriggerRef={layersTriggerRef}
         />
         <LayoutWorkspaceCanvas {...canvasProps} />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   associationLine,
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -89,7 +89,7 @@ function outline(element: HTMLElement): string {
 }
 
 function saveLayoutButton(): HTMLElement {
-  return namedButton('Guardar disposición');
+  return namedButton('Guardar cambios');
 }
 
 function compassDial(): HTMLElement {

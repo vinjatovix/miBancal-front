@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { BedSelectionBoundingBox } from '../../../../src/components/beds/visualizer/BedSelectionBoundingBox';
 import type { GroupBoundingBox } from '../../../../src/types/PlantInstance/brushSelectionTypes';
-import '../../../../src/i18n/messages/beds';
 
 const SAMPLE_BOX: GroupBoundingBox = {
   minX: 20,
@@ -12,8 +11,7 @@ const SAMPLE_BOX: GroupBoundingBox = {
   maxY: 120,
   width: 80,
   height: 90,
-  center: { x: 60, y: 75 },
-  count: 3
+  center: { x: 60, y: 75 }
 };
 
 describe('BedSelectionBoundingBox', () => {
@@ -44,16 +42,17 @@ describe('BedSelectionBoundingBox', () => {
     expect(rect).toHaveAttribute('height', '90');
   });
 
-  it('renders count label showing number of selected plants', () => {
+  it('contains no text', () => {
     const { container } = render(
       <svg>
         <BedSelectionBoundingBox boundingBox={SAMPLE_BOX} />
       </svg>
     );
 
-    const label = container.querySelector('.bed-selection-bounding-box__label');
-    expect(label).toBeInTheDocument();
-    expect(label).toHaveTextContent('3 plantas seleccionadas');
+    const box = container.querySelector('.bed-selection-bounding-box');
+    expect(box).toBeInTheDocument();
+    expect(box?.querySelector('text')).toBeNull();
+    expect(box).toHaveTextContent(/^$/);
   });
 
   it('applies is-conflict class when hasConflict is true', () => {

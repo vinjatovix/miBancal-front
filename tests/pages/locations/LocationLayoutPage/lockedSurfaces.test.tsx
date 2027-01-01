@@ -10,6 +10,7 @@ import {
   getAllPlantInstancesByBeds
 } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { createDeferred } from '../../../test-utils/createDeferred';
 import {
   openGardenWithCrops,
@@ -20,7 +21,6 @@ import { emulateMobile, ORIENTATIONS } from '../../../test-utils/emulateMobile';
 import {
   groundBed,
   isInactive,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -41,6 +41,7 @@ import {
   sowBasil
 } from '../../../test-utils/planChangeWays';
 import { planSnapshot } from '../../../test-utils/planSnapshot';
+import { planTransform } from '../../../test-utils/planTransform';
 import { freezeToday, SEEDS_LABEL } from '../../../test-utils/sowingDayPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
@@ -202,11 +203,17 @@ const SCREENS = [
   }
 ];
 
+function textWithoutKeys(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('kbd').forEach((key) => key.remove());
+  return copy.textContent;
+}
+
 function nameOf(control: Element): string {
   const label = control.getAttribute('aria-label');
   if (label) return label;
   const { labels } = control as HTMLInputElement;
-  return labels?.[0]?.textContent ?? control.textContent;
+  return textWithoutKeys(labels?.[0] ?? control);
 }
 
 function lockedControls(): readonly HTMLElement[] {
@@ -224,7 +231,7 @@ function visibleNotices(): number {
 }
 
 function savePositionButton(): HTMLElement {
-  return namedButton('Guardar disposición');
+  return namedButton('Guardar cambios');
 }
 
 function checkedOptions(): readonly string[] {
@@ -241,12 +248,6 @@ function pressedPatterns(): readonly string[] {
       screen.queryByRole('button', { name })?.getAttribute('aria-pressed') ===
       'true'
   );
-}
-
-function planTransform(): string | null | undefined {
-  return document
-    .querySelector('[transform*="scale("]')
-    ?.getAttribute('transform');
 }
 
 async function startSaving(request: SaveRequest): Promise<() => Promise<void>> {

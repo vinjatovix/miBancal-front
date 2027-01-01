@@ -21,10 +21,3 @@
   fill: var(--color-error-bg);
   fill-opacity: 0.1;
 }
-
-.bed-selection-bounding-box__label {
-  font-family: var(--font-ui);
-  font-size: 8px;
-  font-weight: 600;
-  fill: var(--color-fg);
-}

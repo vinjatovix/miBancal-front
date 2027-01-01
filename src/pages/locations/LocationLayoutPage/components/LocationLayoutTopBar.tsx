@@ -160,7 +160,7 @@ export default function LocationLayoutTopBar({
               >
                 {isSavingPosition
                   ? t('bed.layout.saving')
-                  : t('bed.layout.save')}
+                  : t('bed.placement.save_changes')}
                 <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
               </LockableActionButton>
             </div>
@@ -177,6 +177,7 @@ export default function LocationLayoutTopBar({
                 secondaryGlyph="magnet-grid"
                 label={t('bed.layout.grid_snap_label')}
                 shortLabel={t('bed.layout.grid_snap_short')}
+                shortcut={LAYOUT_SHORTCUT_IDS.gridSnap}
                 iconOnly={isMobile}
               />
               <SnapToggle
@@ -186,6 +187,7 @@ export default function LocationLayoutTopBar({
                 secondaryGlyph="magnet-beds"
                 label={t('bed.layout.neighbor_snap_label')}
                 shortLabel={t('bed.layout.neighbor_snap_short')}
+                shortcut={LAYOUT_SHORTCUT_IDS.neighborSnap}
                 iconOnly={isMobile}
               />
             </fieldset>
@@ -205,8 +207,14 @@ export default function LocationLayoutTopBar({
             onClick={onExportPdf}
             disabled={exportDisabled}
             aria-label={isMobile ? t('bed.export.button_label') : undefined}
+            aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.exportPdf)}
           >
-            {isMobile ? '' : t('bed.export.button_label')}
+            {isMobile ? null : (
+              <>
+                {t('bed.export.button_label')}
+                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.exportPdf} />
+              </>
+            )}
           </Button>
           <LayoutKeyboardHelp />
         </>

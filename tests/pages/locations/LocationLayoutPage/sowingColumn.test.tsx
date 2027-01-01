@@ -27,6 +27,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -231,7 +232,9 @@ async function openPlanting(
     route: `/locations/loc-1/layout${bedQuery}`,
     initialToken: VALID_TEST_TOKEN
   });
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   return user;
 }
 
@@ -265,12 +268,21 @@ function tapCanvasAt(clientX: number, clientY: number): void {
   fireEvent.pointerUp(canvas(), pointer);
 }
 
-async function selectSavedHole(user: User): Promise<void> {
+function findInSelectionBar(text: string | RegExp): Promise<HTMLElement> {
+  return within(
+    screen.getByRole('toolbar', { name: 'Acciones de selección' })
+  ).findByText(text);
+}
+
+async function selectSavedHole(
+  user: User,
+  countText: string | RegExp = '20 plantas seleccionadas'
+): Promise<void> {
   await pickSelectTool(user);
   fireEvent.click(
     await screen.findByRole('button', { name: 'Golpe de 20 semillas' })
   );
-  await screen.findAllByText('20 plantas seleccionadas');
+  await findInSelectionBar(countText);
 }
 
 async function thinSecondSeedAs(
@@ -289,7 +301,7 @@ async function thinSecondSeedAs(
   });
   await user.click(within(dialog).getByRole('radio', { name: reason }));
   await user.click(within(dialog).getByRole('button', { name: 'Aclarar' }));
-  await screen.findAllByText(`${remaining} plantas seleccionadas`);
+  await findInSelectionBar(`${remaining} plantas seleccionadas`);
 }
 
 async function saveThinningRejectedByGermination(user: User): Promise<void> {
@@ -545,8 +557,8 @@ describe('sowing column', () => {
       await user.keyboard('{/Shift}');
 
       expect(
-        await screen.findAllByText('2 plantas seleccionadas')
-      ).not.toHaveLength(0);
+        await findInSelectionBar('2 plantas seleccionadas')
+      ).toBeInTheDocument();
       expect(
         screen.queryByRole('region', { name: HOLE_CARD })
       ).not.toBeInTheDocument();
@@ -558,7 +570,7 @@ describe('sowing column', () => {
       emulateCoarsePointer();
       const user = await openPlanting([seedbed(savedHole())]);
 
-      await selectSavedHole(user);
+      await selectSavedHole(user, /^20 cultivos/);
 
       const card = screen.getByRole('region', { name: HOLE_CARD });
       const catalogs = screen.queryAllByRole('region', { name: CATALOG });

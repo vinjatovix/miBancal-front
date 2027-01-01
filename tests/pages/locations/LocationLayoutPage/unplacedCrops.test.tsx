@@ -17,6 +17,7 @@ import {
 } from '../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../fixtures/omitKeys';
 import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { showUnplacedCrops } from '../../../test-utils/layoutInteractionPage';
 import {
   restorePointerCapture,
@@ -166,7 +167,9 @@ function renderPage(crops: readonly LayoutCrop[]) {
 
 async function openPlanting(crops: readonly LayoutCrop[]) {
   const user = renderPage(crops);
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   await screen.findByRole('button', { name: /^Tomate/ });
   await showUnplacedCrops(user);
   return user;

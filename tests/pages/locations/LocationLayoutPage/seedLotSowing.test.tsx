@@ -14,6 +14,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -209,7 +210,9 @@ describe('seedLotSowing integration', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'
     );
@@ -269,7 +272,9 @@ describe('seedLotSowing integration', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'
     );

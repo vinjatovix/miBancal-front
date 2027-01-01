@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   ORIGIN_NAMES,
   originOption,
@@ -10,7 +11,6 @@ import {
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   goToMode,
-  MODE_NAMES,
   moveTo,
   namedButton,
   press,

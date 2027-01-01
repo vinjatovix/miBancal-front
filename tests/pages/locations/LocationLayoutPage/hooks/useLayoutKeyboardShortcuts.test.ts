@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
 import CropRetirementDialog from '../../../../../src/components/beds/layout/CropRetirementDialog';
 import {
+  LAYOUT_SHORTCUT_IDS,
+  SHORTCUT_SCOPES
+} from '../../../../../src/components/beds/layout/shortcuts/shortcutVocabulary';
+import {
   LAYOUT_MODES,
   type LayoutMode
 } from '../../../../../src/components/beds/layout/utils/layoutTypes';
@@ -293,6 +297,37 @@ describe('useLayoutKeyboardShortcuts', () => {
       expect(onDuplicateSelected).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('useLayoutKeyboardShortcuts with a held key', () => {
+  it('repeats the zoom but not a snap', () => {
+    const zoomIn = vi.fn();
+    const toggleGridSnap = vi.fn();
+    renderHook(() =>
+      useLayoutKeyboardShortcuts({
+        mode: LAYOUT_MODES.position,
+        setMode: vi.fn(),
+        scopes: [SHORTCUT_SCOPES.viewport, SHORTCUT_SCOPES.snaps],
+        commands: {
+          [LAYOUT_SHORTCUT_IDS.zoomIn]: { run: zoomIn, isBlocked: false },
+          [LAYOUT_SHORTCUT_IDS.gridSnap]: {
+            run: toggleGridSnap,
+            isBlocked: false
+          }
+        }
+      })
+    );
+
+    fireEvent.keyDown(window, { key: '+' });
+    fireEvent.keyDown(window, { key: 'g' });
+    expect(zoomIn).toHaveBeenCalledOnce();
+    expect(toggleGridSnap).toHaveBeenCalledOnce();
+
+    expect(fireEvent.keyDown(window, { key: '+', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(window, { key: 'g', repeat: true })).toBe(false);
+    expect(zoomIn).toHaveBeenCalledTimes(2);
+    expect(toggleGridSnap).toHaveBeenCalledOnce();
+  });
 });
 
 describe('useLocationLayoutShortcuts with a greenhouse selected', () => {

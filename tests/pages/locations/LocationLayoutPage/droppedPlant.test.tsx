@@ -108,6 +108,10 @@ async function openWithCatalog(crops = PLACED_CROPS) {
   return page;
 }
 
+function selectionBar(): HTMLElement {
+  return screen.getByRole('toolbar', { name: 'Acciones de selección' });
+}
+
 function expectActiveTool(name: string | RegExp): void {
   expect(namedButton(name)).toHaveAttribute(PRESSED, 'true');
 }
@@ -142,12 +146,12 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
     dropBasil();
     await loadedCardDay();
 
-    expect(screen.getAllByText('1 planta seleccionada')).not.toEqual([]);
+    expect(selectionBar()).toHaveTextContent('1 planta seleccionada');
 
     await page.user.click(namedButton(UNDO));
 
     expect(queryDetailsCard()).not.toBeInTheDocument();
-    expect(screen.queryAllByText('1 planta seleccionada')).toEqual([]);
+    expect(selectionBar()).not.toHaveTextContent('1 planta seleccionada');
     expect(
       screen.queryByRole('button', { name: /^Albahaca en/ })
     ).not.toBeInTheDocument();

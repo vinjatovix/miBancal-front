@@ -65,8 +65,8 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas y los nombres de los modos (10). La 12, la 13 y la barra lateral
-están hechas, sin publicar; queda el resto de la 10. También incluye compartir las
+(13), y la barra lateral, las teclas y los nombres de los modos (10). Las tres están hechas, sin
+publicar, salvo plegar en el móvil la lista «Cultivos sin sitio» (10), en otra PR. También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
@@ -307,6 +307,9 @@ las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hac
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
+- **Test que mide milisegundos**: «finishes 20 copies among 200 beds in under 100 ms», en
+  `tests/shared/utils/bedDuplication/findCopyPlacements.test.ts`, falla a veces en CI (101,6 ms el
+  2027-01-01). Propuesta: contar las posiciones probadas en vez de medir el tiempo.
 - **Contador de «me gusta» (sin reproducir)**: el servidor lo actualiza unos segundos después, pero
   `useTogglePlantLike` lo vuelve a pedir enseguida. Podría verse 12, 13 y otra vez 12.
 - **Diálogo de borrar o exportar una planta (sin reproducir, desde la feature 091)**: si se abre
@@ -1141,7 +1144,8 @@ completa:
 > - **Feature 105**: el plano se bloquea mientras se guarda y conserva lo pendiente si falla la red, sin publicar.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
-> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 10 (teclas, nombres de los modos y etiquetas del plano).
+> - **Features 106 y 107**: barra lateral, teclas, nombres de los modos y etiquetas del plano (10), sin publicar.
+> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y, de la 10, plegar en el móvil la lista «Cultivos sin sitio».
 
 | It. | Título                                             | Estado    | Especificaciones / Evidencia                                                                                                                            |
 | --- | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1153,8 +1157,8 @@ completa:
 | 6   | Rotación de cultivos (6a, 6b y 6c)                 | Parcial   | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
 | 7   | Plano con número fijo de peticiones                | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
-| 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
-| 10  | Teclas, modos, barra lateral y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
+| 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Cultivos.                                        |
+| 10  | Teclas, modos, barra lateral y etiquetas del plano | Parcial   | Specs 106 y 107, sin publicar. Falta plegar en el móvil la lista «Cultivos sin sitio» al marcar.                                                        |
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
 | 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
@@ -1593,7 +1597,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Estado (2026-12-24)**: pendiente. Surge en la spec 087, al mostrar las teclas en los botones.
 - **Valor entregado**: se puede sembrar con ratón en una ventana estrecha sin ensancharla.
 - **Situación de partida**: con ratón, cada botón con atajo muestra su tecla y las barras pasan a
-  varias líneas. En el modo Sembrar a 400×800 px, las barras y los controles flotantes tapan casi
+  varias líneas. En el modo Cultivos a 400×800 px, las barras y los controles flotantes tapan casi
   todo el plano. A 320×640 px no se puede abrir la ayuda. A 560 px o más el plano se ve. En táctil
   no se muestran teclas y no hay cambio. Con el móvil en horizontal (844×390) y la herramienta
   Seleccionar, las barras tapan casi todos los botones de «Cultivos sin sitio». A 320×568 px, al colocar un
@@ -1607,29 +1611,35 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 10: Teclas, nombres de los modos, barra lateral y etiquetas del plano
 
-- **Estado (2027-01-01)**: parcial. La barra lateral y la herramienta inicial están hechas en la spec 106,
-  sin publicar. Quedan las teclas, los nombres de los modos y las etiquetas, en otra PR. El propietario
-  la quiere en la 1.5.0.
+- **Estado (2027-01-01)**: hecha salvo plegar la lista «Cultivos sin sitio» en el móvil, sin
+  publicar. La barra lateral y la herramienta inicial son la spec 106; las teclas, los nombres y las etiquetas, la 107. El propietario la quiere en la 1.5.0.
 - **Valor entregado**: las acciones frecuentes del plano tienen tecla, el nombre de cada modo dice
   con qué se trabaja en él y las etiquetas se entienden de un vistazo.
-- **Teclas propuestas**, que se confirman en `/speckit.clarify`:
-  - En todos los modos: `+` y `−` para acercar y alejar, `L` para las capas y Mayús + F para la
-    pantalla completa.
-  - En el modo de los bancales: `G` para el imán a la rejilla, `M` para el imán a los bancales y `A`
-    para «Añadir». Se valora una tecla que quite los imanes solo mientras se mantiene pulsada.
-  - En los modos que lo muestran: `X` para «Exportar a PDF», porque Ctrl + P le quitaría la impresión
-    al navegador.
-  - Por decidir: las pestañas Plano, Clima y Plagas y enfermedades.
+- **Teclas** (hechas, spec 107):
+  - En todos los modos: `+` y `−` para acercar y alejar, `L` para las capas, Mayús + F para la
+    pantalla completa y `X` para «Exportar a PDF». Ctrl + P le quitaría la impresión al navegador.
+  - En Ver y en Bancales: `A` para «Añadir».
+  - En Bancales: `G` para el imán a la rejilla y `H` para «Alinear», el imán a los bancales.
+  - F encaja la vista solo sin Mayús.
   - Sin tecla a propósito: «Descartar cambios», para no perder el trabajo por error.
-- **Nombres de los modos**: Ver, Bancales (hoy «Colocar») y Cultivos (hoy «Sembrar»). El botón
-  «Bancales» del imán necesita otro nombre; se propone «Alinear». Hay que decidir si «Guardar disposición» y «Guardar
-  cambios» se unifican.
+  - Descartado por ahora: una tecla que quite los imanes mientras se mantiene pulsada, y las teclas de
+    las pestañas Plano, Clima y Plagas y enfermedades.
+  - Poder desactivar las teclas de una sola letra se decide con las del Diario, en
+    [su iteración de atajos](#iteración-7-propuesta-atajos-de-teclado-en-el-diario).
+- **Pendiente para la 1.5.0, en otra PR**: en el móvil, la lista «Cultivos sin sitio» tapa parte del
+  bancal encuadrado. Al marcar, la lista se pliega en una línea («3 cultivos para colocar») con un
+  botón para abrirla, y el bancal se encuadra en el hueco libre. Por decidir en su spec: si el encuadre
+  del trasplante cambia igual, y qué se hace en pantallas de 320 px.
+- **Nombres** (hechos, spec 107): los modos son Ver, Bancales (antes «Colocar») y Cultivos (antes
+  «Sembrar»). El imán «Bancales» se llama «Alinear» y «Guardar disposición», «Guardar cambios».
+- **Encuadre al marcar** (hecho, spec 107): al empezar a marcar cultivos sin sitio, o al pasar a otro
+  bancal, el plano encuadra ese bancal. Marcar más cultivos del mismo no mueve la vista.
 - **Herramienta inicial** (hecha, spec 106): el modo de los cultivos empieza siempre en «Seleccionar»,
   también al volver a él, y al elegir una planta del catálogo se pasa sola a la brocha. Tocar un bancal
   con la brocha y sin planta da un aviso, no un error.
 - **Otros avisos del plano** (pendiente): el de dos plantas que chocan o el de una planta fuera del bancal
   aún salen con el título «Error en la solicitud», y no son errores de ninguna solicitud.
-- **Tecla según el sistema**: en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
+- **Tecla según el sistema** (hecha, spec 107): en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
   «Ctrl + S». Las dos teclas ya funcionan en todos.
 - **Barra lateral de los cultivos** (hecha, spec 106): enseña solo lo que toca en cada momento, para no
   cambiar el origen en la tarjeta equivocada. En el móvil la disposición no cambia.
@@ -1637,10 +1647,11 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - Con una planta elegida: solo «Colocar ajo», con el día, el origen y un botón
     «Cambiar planta».
   - Con cultivos seleccionados: solo «Datos del cultivo».
-- **Etiquetas de las plantas**: al pasar el ratón sale el texto pensado para el lector de pantalla,
-  como «tomate, Cosechado (cultivo terminado), en 160, 11 centímetros».
-- **Etiqueta de la selección**: «N plantas seleccionadas» se mide en centímetros del plano. Crece
-  con el zoom y tapa el nombre de los bancales pequeños.
+- **Etiquetas de las plantas** (hechas, spec 107): al señalar una planta sale un texto corto, en Ver y
+  en Cultivos con «Seleccionar». Antes salía el texto del lector de pantalla.
+- **Etiqueta de la selección** (hecha, spec 107): «N plantas seleccionadas» se quita del plano, en lugar
+  de mantener su tamaño. El número queda en la barra. Cada bancal con plantas seleccionadas tiene su
+  propio recuadro; antes salía uno solo, mal situado.
 - **Definition of Done**:
   - Cada tecla nueva se define una sola vez, junto a las demás, y sale en su botón y en la ayuda.
     Ninguna choca con otra del mismo modo ni con una del navegador que se use a menudo.
@@ -1650,7 +1661,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - Al pasar el ratón sale un texto corto. Si el cultivo está terminado, avisa de que sigue
     ocupando sitio: «Tomate · Cosechado, sigue ocupando sitio». El lector de pantalla conserva la
     descripción completa, con la posición.
-  - La etiqueta de la selección mantiene su tamaño en pantalla con cualquier zoom.
+  - Ningún texto de la selección tapa el plano, con ningún zoom.
   - CI en verde.
 - **Dependencias**: spec 088.
 

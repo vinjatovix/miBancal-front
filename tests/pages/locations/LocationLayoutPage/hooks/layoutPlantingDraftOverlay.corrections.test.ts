@@ -123,7 +123,13 @@ describe('corrected crops on the plan', () => {
     );
 
     expect(crops.get(BED_ID)).toEqual([
-      { ...unplaced, ...CORRECTED, position, hasMoved: true }
+      {
+        ...unplaced,
+        ...CORRECTED,
+        position,
+        hasMoved: true,
+        isJustPlaced: true
+      }
     ]);
   });
 

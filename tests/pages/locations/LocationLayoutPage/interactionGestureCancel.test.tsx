@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import { planMarkup } from '../../../test-utils/layoutOutcome';
 import {
@@ -10,7 +11,6 @@ import {
   endCatalogDrag,
   goToMode,
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,

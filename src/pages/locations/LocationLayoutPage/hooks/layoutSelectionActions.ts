@@ -3,7 +3,8 @@ import type { Point } from '../../../../components/beds/layout/utils/layoutGeome
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   GroupBoundingBox,
-  GroupMovePreview
+  GroupMovePreview,
+  SelectionBoxes
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -69,7 +70,7 @@ export function resolveTargetBed(
 export function evaluatePointerDownTarget({
   isEnabled,
   shiftKey,
-  baseBoundingBox,
+  selectionBoxes,
   selectionBed,
   beds,
   activeBedId,
@@ -77,16 +78,16 @@ export function evaluatePointerDownTarget({
 }: {
   readonly isEnabled: boolean;
   readonly shiftKey: boolean;
-  readonly baseBoundingBox: GroupBoundingBox | null;
+  readonly selectionBoxes: SelectionBoxes;
   readonly selectionBed: ResolvedBed | null;
   readonly beds: readonly ResolvedBed[];
   readonly activeBedId: string | null;
   readonly global: Point;
 }): PressTarget | null {
   if (!isEnabled) return null;
-  if (!shiftKey && baseBoundingBox && selectionBed) {
+  if (!shiftKey && selectionBed) {
     const local = globalToBedLocal(selectionBed, global);
-    if (isPointInsideBoundingBox(local, baseBoundingBox)) {
+    if (isPointInsideBoundingBox(local, selectionBoxes.get(selectionBed.id))) {
       return { kind: PRESS_TARGETS.drag, bed: selectionBed, local };
     }
   }
@@ -100,7 +101,7 @@ export function evaluatePointerDownTarget({
 
 export function isPointInsideBoundingBox(
   point: Point,
-  box: GroupBoundingBox | null
+  box: GroupBoundingBox | undefined
 ): boolean {
   if (!box) return false;
   return (
@@ -109,26 +110,6 @@ export function isPointInsideBoundingBox(
     point.y >= box.minY &&
     point.y <= box.maxY
   );
-}
-
-export function offsetBoundingBox(
-  box: GroupBoundingBox | null,
-  displacement: Coordinates | null
-): GroupBoundingBox | null {
-  if (!box) return null;
-  if (!displacement) return box;
-  const { x: dx, y: dy } = displacement;
-  return {
-    ...box,
-    minX: box.minX + dx,
-    minY: box.minY + dy,
-    maxX: box.maxX + dx,
-    maxY: box.maxY + dy,
-    center: {
-      x: box.center.x + dx,
-      y: box.center.y + dy
-    }
-  };
 }
 
 export function buildGroupMovePreview({

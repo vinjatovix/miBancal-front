@@ -4,6 +4,7 @@ import { plannedHoleDayOf } from '../../../shared/utils/plannedCrop';
 import type { HoleMark } from '../../../shared/utils/sowingHole/holeMarks';
 import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
 import { cropNodeStatusModifier, PLANNED_NODE_CLASS } from './cropNodeStatus';
+import type { CropNodeHover } from './hooks/useCropTooltip';
 import HoleMarkGlyph from './HoleMarkGlyph';
 import { buildHoleMarkLabel } from './holeMarkLabel';
 
@@ -29,6 +30,7 @@ export interface HoleMarkNodeProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
+  readonly hover?: CropNodeHover;
 }
 
 const BLOCK = 'location-placement-layer';
@@ -44,7 +46,8 @@ export default function HoleMarkNode({
   isLocked = false,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown
+  onCropPointerDown,
+  hover
 }: HoleMarkNodeProps): JSX.Element {
   const firstCrop = mark.crops[0];
   const firstCropId = firstCrop.id;
@@ -82,6 +85,7 @@ export default function HoleMarkNode({
       aria-label={buildHoleMarkLabel(mark, today)}
       aria-pressed={isSelected}
       aria-disabled={isLocked || undefined}
+      {...hover}
       onClick={(event) => {
         event.stopPropagation();
         if (isLocked) return;

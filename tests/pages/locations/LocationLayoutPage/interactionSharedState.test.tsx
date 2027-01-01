@@ -8,6 +8,7 @@ import {
   buildLayoutCrop,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES, type ModeName } from '../../../fixtures/layoutModeNames';
 import {
   restoreCanvasGeometry,
   stubIdentityCanvasGeometry
@@ -81,7 +82,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 }));
 
 type User = Awaited<ReturnType<typeof openLayoutPlanting>>;
-type ModeName = 'Ver' | 'Colocar' | 'Sembrar';
 
 const FREE_POINT = { clientX: 90, clientY: 150 };
 
@@ -108,9 +108,9 @@ async function goTo(user: User, mode: ModeName): Promise<void> {
 }
 
 async function visitReadMode(user: User): Promise<void> {
-  await goTo(user, 'Ver');
-  expect(screen.getByRole('radio', { name: 'Ver' })).toBeChecked();
-  await goTo(user, 'Sembrar');
+  await goTo(user, MODE_NAMES.read);
+  expect(screen.getByRole('radio', { name: MODE_NAMES.read })).toBeChecked();
+  await goTo(user, MODE_NAMES.plants);
 }
 
 function bedButton(): HTMLElement {
@@ -143,15 +143,15 @@ afterEach(() => {
 describe('LocationLayoutPage - state shared between modes', () => {
   it('keeps the bed selected in read mode when positioning and sowing', async () => {
     const user = await openSowing();
-    await goTo(user, 'Ver');
+    await goTo(user, MODE_NAMES.read);
     expect(bedButton()).toHaveAttribute('aria-pressed', 'false');
     tapCanvas({}, bedButton());
     expect(bedButton()).toHaveAttribute('aria-pressed', 'true');
 
-    await goTo(user, 'Colocar');
+    await goTo(user, MODE_NAMES.position);
     expect(bedButton()).toHaveAttribute('aria-pressed', 'true');
 
-    await goTo(user, 'Sembrar');
+    await goTo(user, MODE_NAMES.plants);
     expect(bedButton()).toHaveAttribute('aria-pressed', 'true');
   });
 

@@ -5,13 +5,15 @@ import { useLocalToday } from '../../../shared/hooks/useLocalToday';
 import type {
   BrushCandidatePosition,
   BrushDirectrix,
-  GroupBoundingBox,
   GroupMovePreview,
-  MarqueeBox
+  MarqueeBox,
+  SelectionBoxes
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
 import { BedSelectionBoundingBox } from '../visualizer/BedSelectionBoundingBox';
+import { cropHoverText, holeHoverText } from './cropHoverText';
+import type { CropHoverHandlers, CropNodeHover } from './hooks/useCropTooltip';
 import HoleMarkNode from './HoleMarkNode';
 import LocationPlacementCropNode from './LocationPlacementCropNode';
 import PlacementPreviewMark from './PlacementPreviewMark';
@@ -43,8 +45,7 @@ export interface LocationPlacementLayerProps {
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
   readonly brushBedId?: string | null;
-  readonly boundingBox?: GroupBoundingBox | null;
-  readonly boundingBoxBedId?: string | null;
+  readonly selectionBoxes?: SelectionBoxes;
   readonly marqueeBox?: MarqueeBox | null;
   readonly marqueeBedId?: string | null;
   readonly groupMovePreview?: GroupMovePreview | null;
@@ -59,6 +60,24 @@ export interface LocationPlacementLayerProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
+  readonly hoverHandlers?: CropHoverHandlers;
+}
+
+function nodeHover(
+  handlers: CropHoverHandlers | undefined,
+  cropId: string,
+  hoverText: () => string
+): CropNodeHover | undefined {
+  return (
+    handlers && {
+      onPointerEnter: (event) => {
+        if (event.pointerType === 'touch') return;
+        handlers.onCropHoverEnter(cropId, hoverText(), event);
+      },
+      onPointerMove: handlers.onCropHoverMove,
+      onPointerLeave: handlers.onCropHoverLeave
+    }
+  );
 }
 
 export default function LocationPlacementLayer({
@@ -73,14 +92,14 @@ export default function LocationPlacementLayer({
   brushCandidates = [],
   isBrushDrawing = false,
   brushBedId = null,
-  boundingBox = null,
-  boundingBoxBedId = null,
+  selectionBoxes,
   marqueeBox = null,
   marqueeBedId = null,
   groupMovePreview = null,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown
+  onCropPointerDown,
+  hoverHandlers
 }: LocationPlacementLayerProps): JSX.Element {
   const today = useLocalToday();
   const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
@@ -96,16 +115,16 @@ export default function LocationPlacementLayer({
         const showBrush = isBrushDrawing && brushBedId === bed.id;
         const groupMove =
           groupMovePreview?.bedId === bed.id ? groupMovePreview : null;
-        const showBounding = Boolean(
-          !groupMove && boundingBox && boundingBoxBedId === bed.id
-        );
+        const selectionBox = groupMove
+          ? undefined
+          : selectionBoxes?.get(bed.id);
         const showMarquee = marqueeBox && marqueeBedId === bed.id;
 
         if (
           crops.length === 0 &&
           !showPreview &&
           !showBrush &&
-          !showBounding &&
+          !selectionBox &&
           !showMarquee &&
           !groupMove
         ) {
@@ -128,6 +147,9 @@ export default function LocationPlacementLayer({
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
+                hover={nodeHover(hoverHandlers, crop.id, () =>
+                  cropHoverText(crop, today, bed.bedType)
+                )}
               />
             ))}
             {marks.map((mark) => (
@@ -148,6 +170,9 @@ export default function LocationPlacementLayer({
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
                 onCropPointerDown={onCropPointerDown}
+                hover={nodeHover(hoverHandlers, mark.crops[0].id, () =>
+                  holeHoverText(mark, today)
+                )}
               />
             ))}
             {showPreview && preview && (
@@ -177,8 +202,8 @@ export default function LocationPlacementLayer({
                 title={item.commonName}
               />
             ))}
-            {showBounding && (
-              <BedSelectionBoundingBox boundingBox={boundingBox} />
+            {selectionBox && (
+              <BedSelectionBoundingBox boundingBox={selectionBox} />
             )}
             {showMarquee && marqueeBox && (
               <rect

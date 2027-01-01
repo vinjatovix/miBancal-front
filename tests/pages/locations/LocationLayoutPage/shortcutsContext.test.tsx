@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAnomalyOutlook } from '../../../../src/services/locations.service';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
@@ -17,6 +17,7 @@ import {
   planMarkup,
   pressKey
 } from '../../../test-utils/layoutOutcome';
+import { planTransform } from '../../../test-utils/planTransform';
 import {
   loadedCardDay,
   openGardenWithCrops,
@@ -79,6 +80,26 @@ beforeEach(() => {
 
 const OUTLOOK_TAB = 'Plagas y enfermedades';
 const POSITION = { mode: MODE_NAMES.position };
+const NEW_KEYS: readonly (readonly [string, KeyboardEventInit?])[] = [
+  ['+'],
+  ['-'],
+  ['l'],
+  ['F', { shiftKey: true }],
+  ['x'],
+  ['a'],
+  ['g'],
+  ['h']
+];
+
+function snapStates(): readonly (string | null)[] {
+  return ['Ajustar a la rejilla', 'Alinear con los bancales vecinos'].map(
+    (name) => screen.getByRole('switch', { name }).getAttribute('aria-checked')
+  );
+}
+
+function openPanels(): number {
+  return document.querySelectorAll('[aria-modal="true"], [role="menu"]').length;
+}
 
 describe('LocationLayoutPage - when the shortcuts apply', () => {
   it('shows the pests of the selected bed on P while reading', async () => {
@@ -107,6 +128,53 @@ describe('LocationLayoutPage - when the shortcuts apply', () => {
       );
     }
   );
+
+  it.each(['Clima', OUTLOOK_TAB])(
+    'leaves the view, the snaps and the panels alone in the %s tab',
+    async (tab) => {
+      const { user } = await openInteractionPage(POSITION);
+      const view = planTransform();
+      const snaps = snapStates();
+      await user.click(screen.getByRole('tab', { name: tab }));
+
+      NEW_KEYS.forEach(([key, init]) => expect(pressKey(key, init)).toBe(true));
+
+      expect(openPanels()).toBe(0);
+      await user.click(screen.getByRole('tab', { name: 'Plano' }));
+      expect(namedButton('Pantalla completa')).toBeInTheDocument();
+      expect(planTransform()).toBe(view);
+      expect(snapStates()).toEqual(snaps);
+    }
+  );
+
+  it('leaves the view, the snaps and the panels alone behind a dialog', async () => {
+    const { user } = await openInteractionPage(POSITION);
+    const view = planTransform();
+    const snaps = snapStates();
+    await user.click(namedButton('Atajos de teclado'));
+
+    NEW_KEYS.forEach(([key, init]) => expect(pressKey(key, init)).toBe(true));
+
+    expect(openPanels()).toBe(1);
+    expect(namedButton('Pantalla completa')).toBeInTheDocument();
+    expect(planTransform()).toBe(view);
+    expect(snapStates()).toEqual(snaps);
+  });
+
+  it('switches no snap and opens no layers from the «Añadir» menu', async () => {
+    const { user } = await openInteractionPage(POSITION);
+    const snaps = snapStates();
+    await user.click(namedButton('Añadir'));
+    expect(screen.getByRole('menu')).toContainElement(
+      document.activeElement as HTMLElement
+    );
+
+    await user.keyboard('gl');
+
+    expect(snapStates()).toEqual(snaps);
+    expect(openPanels()).toBe(1);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
 
   it('leaves the letters to the catalog search', async () => {
     const { user } = await openInteractionPage();

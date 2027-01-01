@@ -12,6 +12,7 @@ import {
   UNPLACED_BASIL
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildUnplacedBed } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   chooseTransplant,
   placeTransplant,
@@ -19,7 +20,6 @@ import {
 } from '../../../test-utils/interactionTransplantPage';
 import {
   isInactive,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,

@@ -30,6 +30,7 @@ export interface CropPlacementItem {
   readonly version: number;
   readonly isNew?: boolean;
   readonly hasMoved?: boolean;
+  readonly isJustPlaced?: boolean;
   readonly hasStatusChange?: boolean;
   readonly saveConflict?: 'offending' | 'colliding';
   readonly isTransplantSource?: boolean;

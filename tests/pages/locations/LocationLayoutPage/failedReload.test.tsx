@@ -16,6 +16,7 @@ import { buildAuthUser } from '../../../fixtures/auth/authFixtures';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import { buildPlantInstance } from '../../../fixtures/plantInstances/buildPlantInstance';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { createDeferred } from '../../../test-utils/createDeferred';
 import {
   openGardenWithCrops,
@@ -24,7 +25,6 @@ import {
 } from '../../../test-utils/cropDetailsPage';
 import {
   goToMode,
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,

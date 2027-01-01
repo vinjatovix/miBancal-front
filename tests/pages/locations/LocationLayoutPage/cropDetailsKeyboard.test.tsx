@@ -16,7 +16,6 @@ import {
   loadedCardField
 } from '../../../test-utils/cropTextsPage';
 import {
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -25,6 +24,7 @@ import {
 } from '../../../test-utils/layoutInteractionPage';
 import { PRESSED } from '../../../test-utils/placeManyPage';
 import { freezeToday } from '../../../test-utils/sowingDayPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

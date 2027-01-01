@@ -159,7 +159,7 @@ export function useLayoutSaveMutation({
   });
 
   const announceSaved = useCallback(() => {
-    toast.showSuccessToast(t('bed.layout.save_success'));
+    toast.showSuccessToast(t('bed.placement.save_success'));
   }, [toast]);
 
   const announceChangedElsewhere = useCallback(() => {

@@ -2,7 +2,6 @@ import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { useLocalToday } from '../../../shared/hooks/useLocalToday';
-import { isLivingGrowthStatus } from '../../../shared/utils/cropGrowthStatus';
 import {
   plannedDayOf,
   plannedHoleDayOf
@@ -12,9 +11,10 @@ import CropNodeCenterMark from './CropNodeCenterMark';
 import {
   buildCropNodeLabel,
   cropNodeStatusModifier,
-  PLANNED_NODE_CLASS,
-  withPlannedDay
+  PLANNED_NODE_CLASS
 } from './cropNodeStatus';
+import { cropHoverText, holeHoverText } from './cropHoverText';
+import type { CropHoverHandlers } from './hooks/useCropTooltip';
 import { buildHoleMarkLabel } from './holeMarkLabel';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
@@ -25,12 +25,6 @@ import './locationCropsLayer.css';
 import './plannedCropNode.css';
 
 const BLOCK = 'location-crops-layer';
-
-function cropHoverLabel(crop: CropPlacementItem, today: string): string {
-  return isLivingGrowthStatus(crop.growthStatus)
-    ? withPlannedDay(crop.commonName, plannedDayOf(crop, today), today)
-    : buildCropNodeLabel(crop, today);
-}
 
 function cropNodeClassName(
   crop: CropPlacementItem,
@@ -52,13 +46,7 @@ export interface LocationCropsLayerProps {
   readonly decorative?: boolean;
   readonly onInspectCrop?: (cropId: string) => void;
   readonly onSelectCrop?: (cropId: string) => void;
-  readonly onCropHoverEnter?: (
-    cropId: string,
-    label: string,
-    event: PointerEvent<SVGGElement>
-  ) => void;
-  readonly onCropHoverMove?: (event: PointerEvent<SVGGElement>) => void;
-  readonly onCropHoverLeave?: () => void;
+  readonly hoverHandlers?: CropHoverHandlers;
 }
 
 export default function LocationCropsLayer({
@@ -68,9 +56,7 @@ export default function LocationCropsLayer({
   decorative = false,
   onInspectCrop,
   onSelectCrop,
-  onCropHoverEnter,
-  onCropHoverMove,
-  onCropHoverLeave
+  hoverHandlers
 }: LocationCropsLayerProps): JSX.Element {
   const today = useLocalToday();
   const holeMarksOf = useBedHoleMarks(beds, cropsByBed, pxPerCm);
@@ -121,13 +107,13 @@ export default function LocationCropsLayer({
                     'aria-label': buildCropNodeLabel(crop, today),
                     onPointerDown: handlePointerDown,
                     onPointerEnter: (event: PointerEvent<SVGGElement>) =>
-                      onCropHoverEnter?.(
+                      hoverHandlers?.onCropHoverEnter(
                         crop.id,
-                        cropHoverLabel(crop, today),
+                        cropHoverText(crop, today, bed.bedType),
                         event
                       ),
-                    onPointerMove: onCropHoverMove,
-                    onPointerLeave: onCropHoverLeave,
+                    onPointerMove: hoverHandlers?.onCropHoverMove,
+                    onPointerLeave: hoverHandlers?.onCropHoverLeave,
                     onClick: handleClick,
                     onKeyDown: handleKeyDown
                   };
@@ -197,9 +183,13 @@ export default function LocationCropsLayer({
                     'aria-label': label,
                     onPointerDown: handlePointerDown,
                     onPointerEnter: (event: PointerEvent<SVGGElement>) =>
-                      onCropHoverEnter?.(firstCropId, label, event),
-                    onPointerMove: onCropHoverMove,
-                    onPointerLeave: onCropHoverLeave,
+                      hoverHandlers?.onCropHoverEnter(
+                        firstCropId,
+                        holeHoverText(mark, today),
+                        event
+                      ),
+                    onPointerMove: hoverHandlers?.onCropHoverMove,
+                    onPointerLeave: hoverHandlers?.onCropHoverLeave,
                     onClick: handleClick,
                     onKeyDown: handleKeyDown
                   };

@@ -11,9 +11,17 @@ import { layoutShortcutsMessages } from '../../src/i18n/messages/layoutShortcuts
 
 const NAMES: Readonly<Record<LayoutShortcutId, string>> = {
   [IDS.readMode]: 'Modo Ver',
-  [IDS.positionMode]: 'Modo Colocar',
-  [IDS.plantsMode]: 'Modo Sembrar',
+  [IDS.positionMode]: 'Modo Bancales',
+  [IDS.plantsMode]: 'Modo Cultivos',
+  [IDS.zoomIn]: 'Acercar',
+  [IDS.zoomOut]: 'Alejar',
   [IDS.fitToView]: 'Encajar en la vista',
+  [IDS.layers]: 'Capas',
+  [IDS.fullscreen]: 'Pantalla completa',
+  [IDS.addElement]: 'Añadir, en Ver y en Bancales',
+  [IDS.exportPdf]: 'Exportar a PDF',
+  [IDS.gridSnap]: 'Ajustar a la rejilla',
+  [IDS.neighborSnap]: 'Alinear con los bancales vecinos',
   [IDS.save]: 'Guardar',
   [IDS.undo]: 'Deshacer',
   [IDS.redo]: 'Rehacer',
@@ -64,10 +72,11 @@ describe('layout shortcut messages', () => {
     ).toEqual([
       'Todo el plano',
       'Ver',
-      'Colocar con bancal',
-      'Colocar con invernadero',
-      'Colocar con el foco en un elemento',
-      'Sembrar',
+      'Bancales',
+      'Bancales, con un bancal seleccionado',
+      'Bancales, con un invernadero seleccionado',
+      'Bancales, con el foco en un elemento',
+      'Cultivos',
       'Seleccionar',
       'Brocha'
     ]);

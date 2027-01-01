@@ -102,6 +102,14 @@ function selectionFrame(): Element | null {
   return layoutCanvas().querySelector('.bed-selection-bounding-box');
 }
 
+function selectedCrops(): readonly Element[] {
+  return [
+    ...layoutCanvas().querySelectorAll(
+      `.location-placement-layer__node[${PRESSED}="true"]`
+    )
+  ];
+}
+
 function dragWithMouse(): void {
   press(ON_PEPPER, pepperCrop());
   moveTo(FREE_SPOT, pepperCrop());
@@ -357,15 +365,16 @@ describe('LocationLayoutPage - crops placed by the last stroke', () => {
   it('keeps them selected when a placed crop is pressed', async () => {
     await openMarked();
     drawStroke(PARTIAL_STROKE);
-    const frame = selectionFrame()?.textContent;
-    expect(frame).toBe('3 plantas seleccionadas');
+    expect(selectionFrame()).toBeInTheDocument();
+    expect(selectedCrops()).toHaveLength(3);
 
     press(ON_PEPPER, pepperCrop());
     moveTo({ x: 102, y: 50 }, pepperCrop());
     release({ x: 102, y: 50 }, pepperCrop());
 
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
-    expect(selectionFrame()?.textContent).toBe(frame);
+    expect(selectionFrame()).toBeInTheDocument();
+    expect(selectedCrops()).toHaveLength(3);
   });
 
   it('moves them after choosing Seleccionar', async () => {

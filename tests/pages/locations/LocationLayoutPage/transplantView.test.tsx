@@ -14,6 +14,7 @@ import {
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
+import { planTransform } from '../../../test-utils/planTransform';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -84,14 +85,6 @@ type Page = Awaited<ReturnType<typeof placeTransplant>>;
 interface MapPoint {
   readonly x: number;
   readonly y: number;
-}
-
-function planTransform(): string {
-  return (
-    layoutCanvas()
-      .querySelector('g[transform*="scale("]')
-      ?.getAttribute('transform') ?? ''
-  );
 }
 
 function isOnScreen({ x, y }: MapPoint): boolean {

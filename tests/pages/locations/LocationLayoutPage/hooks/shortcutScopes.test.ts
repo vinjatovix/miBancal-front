@@ -36,32 +36,35 @@ const plant = buildPlantListItem();
 const selectedCropIds = new Set(['crop-1']);
 const visible = { isPlanVisible: true, isPatternBarVisible: true };
 
-const GENERAL = [SCOPES.modes, SCOPES.fit, SCOPES.save, SCOPES.escape];
-const AT_REST = [...GENERAL, SCOPES.history];
+const GENERAL = [SCOPES.modes, SCOPES.viewport, SCOPES.save, SCOPES.escape];
+const AT_REST = [...GENERAL, SCOPES.history, SCOPES.panels];
+const READING = [...GENERAL, SCOPES.panels, SCOPES.addMenu];
+const POSITIONING = [...AT_REST, SCOPES.addMenu, SCOPES.snaps];
 const SOWING_GESTURE = [...GENERAL, SCOPES.tools];
 const SOWING = [...AT_REST, SCOPES.tools];
-const PLACING_TRANSPLANT = [SCOPES.fit, SCOPES.escape];
+const DRAWING_TRANSPLANT = [SCOPES.viewport, SCOPES.escape];
+const PLACING_TRANSPLANT = [...DRAWING_TRANSPLANT, SCOPES.panels];
 
 type Row = readonly [string, LayoutInteractionState, readonly ShortcutScope[]];
 
 const STATES: readonly Row[] = [
-  ['reading', buildReadState(), GENERAL],
+  ['reading', buildReadState(), READING],
   [
     'reading a bed',
     buildReadState({ item: bed }),
-    [...GENERAL, SCOPES.readBed]
+    [...READING, SCOPES.readBed]
   ],
-  ['reading a greenhouse', buildReadState({ item: greenhouse }), GENERAL],
-  ['positioning', buildPositionState(), AT_REST],
+  ['reading a greenhouse', buildReadState({ item: greenhouse }), READING],
+  ['positioning', buildPositionState(), POSITIONING],
   [
     'positioning a bed',
     buildPositionState({ item: bed }),
-    [...AT_REST, SCOPES.positionBed]
+    [...POSITIONING, SCOPES.positionBed]
   ],
   [
     'positioning a greenhouse',
     buildPositionState({ item: greenhouse }),
-    [...AT_REST, SCOPES.positionGreenhouse]
+    [...POSITIONING, SCOPES.positionGreenhouse]
   ],
   ['dragging an item', buildItemDragState(), GENERAL],
   ['rotating a bed', buildBedRotationState(), GENERAL],
@@ -102,6 +105,11 @@ const STATES: readonly Row[] = [
     [...PLACING_TRANSPLANT, SCOPES.brushPatterns]
   ],
   [
+    'drawing a transplant',
+    buildTransplantState({ stage: TRANSPLANT_STAGES.drawing() }),
+    [...DRAWING_TRANSPLANT, SCOPES.brushPatterns]
+  ],
+  [
     'asking about the crops left of a transplant',
     buildTransplantState({ stage: TRANSPLANT_STAGES.resolvingPending() }),
     []
@@ -138,7 +146,7 @@ const COMBOS = LAYOUT_SHORTCUTS.flatMap(({ combos }) => combos).map(
   })
 );
 
-const BROWSER_PRESSES = ['r', 'f', '1'].flatMap((key) =>
+const BROWSER_PRESSES = ['r', 'f', '1', '+', '-', '0'].flatMap((key) =>
   [true, false].map((ctrlKey) => ({
     key,
     ctrlKey,
@@ -153,6 +161,12 @@ describe.each(STATES)('active scopes while %s', (_name, state, expected) => {
 
   it('activates only its scopes', () => {
     expect(new Set(scopes)).toEqual(new Set(expected));
+  });
+
+  it('never mixes the snap keys with the brush patterns', () => {
+    expect(
+      scopes.includes(SCOPES.snaps) && scopes.includes(SCOPES.brushPatterns)
+    ).toBe(false);
   });
 
   it('gives every key press at most one shortcut', () => {

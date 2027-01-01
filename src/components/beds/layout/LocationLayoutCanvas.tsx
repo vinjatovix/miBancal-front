@@ -19,6 +19,7 @@ import LocationPlacementLayer, {
 } from './LocationPlacementLayer';
 import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
 import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
+import { useCropTooltip, type CropTooltip } from './hooks/useCropTooltip';
 import { useViewOnlyGestures } from './hooks/useViewOnlyGestures';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
 import { findBedAtPoint } from './utils/plantPlacementGeometry';
@@ -73,11 +74,11 @@ import {
   type BrushCandidatePosition,
   type BrushDirectrix,
   type CursorPreview,
-  type GroupBoundingBox,
   type GroupMovePreview,
   type MarqueeBox,
   type PlantingToolMode,
-  type PointerHover
+  type PointerHover,
+  type SelectionBoxes
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import LocationAssociationsLayer from '../associations/LocationAssociationsLayer';
 import {
@@ -127,8 +128,7 @@ export interface LocationLayoutCanvasProps {
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
   readonly brushBedId?: string | null;
-  readonly boundingBox?: GroupBoundingBox | null;
-  readonly boundingBoxBedId?: string | null;
+  readonly selectionBoxes?: SelectionBoxes;
   readonly marqueeBox?: MarqueeBox | null;
   readonly marqueeBedId?: string | null;
   readonly groupMovePreview?: GroupMovePreview | null;
@@ -141,7 +141,7 @@ export interface LocationLayoutCanvasProps {
   readonly onBedDragMove?: (deltaCmX: number, deltaCmY: number) => void;
   readonly onBedDragEnd?: () => void;
   readonly onBedRotate?: (id: string, deltaDegrees: number) => void;
-  readonly areBedKeysLocked?: boolean;
+  readonly isGestureActive?: boolean;
   readonly onPlacementDragOver?: (global: Point) => void;
   readonly onPlacementDragLeave?: () => void;
   readonly onPlacementDrop?: (global: Point, plantId: string) => void;
@@ -217,6 +217,16 @@ function surfaceClassName(
     .join(' ');
 }
 
+function cropTooltipClassName({
+  anchor,
+  isBelow
+}: Pick<CropTooltip, 'anchor' | 'isBelow'>): string {
+  const block = 'location-layout-canvas__crop-tooltip';
+  return [block, `${block}--${anchor}`, isBelow && `${block}--below`]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export default function LocationLayoutCanvas({
   beds,
   greenhouses = [],
@@ -256,8 +266,7 @@ export default function LocationLayoutCanvas({
   brushCandidates = [],
   isBrushDrawing = false,
   brushBedId = null,
-  boundingBox = null,
-  boundingBoxBedId = null,
+  selectionBoxes,
   marqueeBox = null,
   marqueeBedId = null,
   groupMovePreview = null,
@@ -270,7 +279,7 @@ export default function LocationLayoutCanvas({
   onBedDragMove,
   onBedDragEnd,
   onBedRotate,
-  areBedKeysLocked = false,
+  isGestureActive = false,
   onPlacementDragOver,
   onPlacementDragLeave,
   onPlacementDrop,
@@ -325,14 +334,21 @@ export default function LocationLayoutCanvas({
   const surfaceGestureRef = useRef<SurfaceGesture | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const hoverTimerRef = useRef<number | null>(null);
-  const hoverPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [hoveredCropId, setHoveredCropId] = useState<string | null>(null);
-  const [cropTooltip, setCropTooltip] = useState<{
-    readonly label: string;
-    readonly x: number;
-    readonly y: number;
-  } | null>(null);
+  const isPointingBlocked = [
+    !showPlacementLayer,
+    isBrushing,
+    isGestureActive,
+    isPlacingCrops,
+    Boolean(transplantPlacement)
+  ].includes(true);
+  const { tooltip, hoveredCropId, hoverHandlers, hideOnPress } = useCropTooltip(
+    {
+      containerRef: rootRef,
+      isActive: showCrops || !isPointingBlocked,
+      mode,
+      cropsByBed
+    }
+  );
 
   const [containerSize, setContainerSize] = useState<{
     readonly width: number;
@@ -362,64 +378,6 @@ export default function LocationLayoutCanvas({
   useEffect(() => {
     setMaxZoom(layoutMaxZoom(basePxPerCm));
   }, [setMaxZoom, basePxPerCm]);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current !== null) {
-        window.clearTimeout(hoverTimerRef.current);
-      }
-    };
-  }, []);
-
-  const HOVER_TOOLTIP_DELAY_MS = 1000;
-
-  const toContainerPoint = (
-    clientX: number,
-    clientY: number
-  ): { x: number; y: number } => {
-    const rect = rootRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 0, y: 0 };
-    return { x: clientX - rect.left, y: clientY - rect.top };
-  };
-
-  const clearHoverTimer = (): void => {
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-  };
-
-  const handleCropHoverEnter = (
-    cropId: string,
-    label: string,
-    event: PointerEvent<SVGGElement>
-  ): void => {
-    setHoveredCropId(cropId);
-    hoverPointRef.current = toContainerPoint(event.clientX, event.clientY);
-    clearHoverTimer();
-    hoverTimerRef.current = window.setTimeout(() => {
-      setCropTooltip({
-        label,
-        x: hoverPointRef.current.x,
-        y: hoverPointRef.current.y
-      });
-    }, HOVER_TOOLTIP_DELAY_MS);
-  };
-
-  const handleCropHoverMove = (event: PointerEvent<SVGGElement>): void => {
-    hoverPointRef.current = toContainerPoint(event.clientX, event.clientY);
-    setCropTooltip((prev) =>
-      prev
-        ? { ...prev, x: hoverPointRef.current.x, y: hoverPointRef.current.y }
-        : prev
-    );
-  };
-
-  const handleCropHoverLeave = (): void => {
-    setHoveredCropId(null);
-    clearHoverTimer();
-    setCropTooltip(null);
-  };
 
   const selectedMenu = selectionMenu({
     selectedBed,
@@ -706,7 +664,7 @@ export default function LocationLayoutCanvas({
     if (!move && turn === 0) return;
     event.stopPropagation();
     if (move) event.preventDefault();
-    if (areBedKeysLocked) return;
+    if (isGestureActive) return;
     if (!move) {
       onBedRotate?.(id, turn * ROTATE_STEP_DEGREES);
       return;
@@ -718,6 +676,7 @@ export default function LocationLayoutCanvas({
   return (
     <div
       ref={rootRef}
+      onPointerDownCapture={hideOnPress}
       style={{
         position: 'relative',
         width: '100%',
@@ -903,9 +862,7 @@ export default function LocationLayoutCanvas({
               pxPerCm={pxPerCm}
               onInspectCrop={onInspectCrop}
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
-              onCropHoverEnter={handleCropHoverEnter}
-              onCropHoverMove={handleCropHoverMove}
-              onCropHoverLeave={handleCropHoverLeave}
+              hoverHandlers={hoverHandlers}
             />
           )}
           {showPlacementLayer && cropsByBed && (
@@ -921,14 +878,14 @@ export default function LocationLayoutCanvas({
               brushCandidates={brushCandidates}
               isBrushDrawing={isBrushDrawing}
               brushBedId={brushBedId}
-              boundingBox={boundingBox}
-              boundingBoxBedId={boundingBoxBedId}
+              selectionBoxes={selectionBoxes}
               marqueeBox={marqueeBox}
               marqueeBedId={marqueeBedId}
               groupMovePreview={groupMovePreview}
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
               onCropClick={onCropClick}
               onCropPointerDown={handleCropPointerDown}
+              hoverHandlers={hoverHandlers}
             />
           )}
           <LocationCursorPreviewLayer beds={beds} preview={shownCursor} />
@@ -952,13 +909,13 @@ export default function LocationLayoutCanvas({
           disabled={bedActionsDisabled}
         />
       )}
-      {showCrops && cropTooltip && (
+      {tooltip && (
         <div
-          className="location-layout-canvas__crop-tooltip"
+          className={cropTooltipClassName(tooltip)}
           role="tooltip"
-          style={{ left: cropTooltip.x, top: cropTooltip.y }}
+          style={{ left: tooltip.x, top: tooltip.y }}
         >
-          {cropTooltip.label}
+          {tooltip.label}
         </div>
       )}
     </div>

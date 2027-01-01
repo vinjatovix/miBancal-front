@@ -5,7 +5,6 @@ import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
   chooseBrush,
   goToMode,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -19,6 +18,7 @@ import {
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
 import { PATTERN_NAMES } from '../../../test-utils/placeManyPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

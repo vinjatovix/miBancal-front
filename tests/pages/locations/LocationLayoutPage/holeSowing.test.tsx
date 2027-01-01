@@ -12,6 +12,7 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -222,7 +223,9 @@ describe('holeSowing integration', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'
@@ -300,7 +303,9 @@ describe('holeSowing integration', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'

@@ -12,13 +12,13 @@ import {
   GARDEN_IDS
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildCursorPreviewPlant } from '../../../fixtures/plants/buildCursorPreviewPlant';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   queryDetailsCard,
   SAVED_CROPS
 } from '../../../test-utils/cropDetailsPage';
 import {
   goToMode,
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   showUnplacedCrops,

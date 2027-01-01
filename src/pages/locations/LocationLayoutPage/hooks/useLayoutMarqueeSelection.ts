@@ -6,7 +6,7 @@ import {
   type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import {
-  computeGroupBoundingBox,
+  computeGroupBoundingBoxes,
   computeMarqueeBox
 } from '../../../../components/beds/visualizer/utils/selectionGeometry';
 import { PLANTING_TOOLS } from '../../../../types/PlantInstance/brushSelectionTypes';
@@ -26,7 +26,6 @@ import type { CropMoveInput } from './useLayoutPlantingHistory';
 import {
   buildGroupMovePreview,
   deleteSelectedCropsAction,
-  offsetBoundingBox,
   resolveSelectionBed
 } from './layoutSelectionActions';
 import {
@@ -88,12 +87,9 @@ export function useLayoutMarqueeSelection({
     [cropsByBed]
   );
 
-  const baseBoundingBox = useMemo(
-    () =>
-      selectedCropIds.size > 0
-        ? computeGroupBoundingBox(activeCrops, selectedCropIds)
-        : null,
-    [activeCrops, selectedCropIds]
+  const selectionBoxes = useMemo(
+    () => computeGroupBoundingBoxes(cropsByBed, selectedCropIds),
+    [cropsByBed, selectedCropIds]
   );
 
   const selectionBed = useMemo(
@@ -122,7 +118,7 @@ export function useLayoutMarqueeSelection({
     bedsById,
     cropsByBed,
     activeBedId,
-    baseBoundingBox,
+    selectionBoxes,
     selectionBed,
     selectedCropIds,
     setSelectedCropIds,
@@ -134,7 +130,6 @@ export function useLayoutMarqueeSelection({
   });
 
   const { marquee, groupDrag, resetDragAndMarquee } = dragBox;
-  const groupDisplacement = groupDrag?.displacement ?? null;
   const marqueeBed = marquee ? (bedsById.get(marquee.bedId) ?? null) : null;
 
   const clearSelection = useCallback(() => {
@@ -161,11 +156,6 @@ export function useLayoutMarqueeSelection({
         cropId ? expandToHoles([cropId], activeCrops, bedsById) : new Set()
       ),
     [activeCrops, bedsById, requestSelection]
-  );
-
-  const boundingBox = useMemo(
-    () => offsetBoundingBox(baseBoundingBox, groupDisplacement),
-    [baseBoundingBox, groupDisplacement]
   );
 
   const marqueeBox = useMemo(
@@ -222,8 +212,7 @@ export function useLayoutMarqueeSelection({
     marqueeBed,
     marqueeBedId: marqueeBed?.id ?? null,
     marqueeBox,
-    boundingBox,
-    boundingBoxBedId: selectionBed?.id ?? marqueeBed?.id ?? activeBedId ?? null,
+    selectionBoxes,
     selectionBed,
     groupMovePreview,
     handlePointerDown: dragBox.handlePointerDown,
