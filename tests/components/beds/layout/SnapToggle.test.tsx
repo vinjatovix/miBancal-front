@@ -52,7 +52,7 @@ describe('SnapToggle', () => {
     expect(container.querySelector('svg.layout-glyph')).not.toBeNull();
   });
 
-  it('renders short label when iconOnly is false or omitted', () => {
+  it('renders the short label', () => {
     render(
       <SnapToggle
         enabled
@@ -63,23 +63,6 @@ describe('SnapToggle', () => {
     );
 
     expect(screen.getByText('Rejilla')).toBeInTheDocument();
-  });
-
-  it('suppresses visible short label but preserves accessible label when iconOnly is true', () => {
-    render(
-      <SnapToggle
-        enabled
-        onToggle={vi.fn()}
-        glyph="magnet-grid"
-        label="Ajustar a la rejilla"
-        shortLabel="Rejilla"
-        iconOnly
-      />
-    );
-
-    const toggle = screen.getByRole('switch', { name: 'Ajustar a la rejilla' });
-    expect(toggle).toBeInTheDocument();
-    expect(screen.queryByText('Rejilla')).not.toBeInTheDocument();
   });
 
   it('renders both primary and secondary glyphs when secondaryGlyph is provided', () => {

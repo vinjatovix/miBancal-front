@@ -59,7 +59,6 @@ const COUNT = /^1 cultivo/;
 async function openSheetWithTouchedDay(day: string = threeWeeksAgo) {
   stubTouchScreen();
   const page = await openGardenWithCrops();
-  await page.user.click(namedButton('Cerrar catálogo de plantas'));
   await selectCrops(page, TOMATO_NAME);
   await page.user.click(namedButton(COUNT));
   await changeCardDay(day);
@@ -87,7 +86,7 @@ describe('LocationLayoutPage - closing the sheet with unapplied details', () => 
 
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expect(namedButton(COUNT)).toHaveFocus();
-    expect(savePlantingButton()).toHaveTextContent('(1)');
+    expect(savePlantingButton()).toHaveTextContent('Guardar 1');
     await page.user.click(namedButton(COUNT));
     expect(await loadedCardDay()).toHaveValue(threeWeeksAgo);
   });

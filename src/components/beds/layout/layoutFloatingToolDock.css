@@ -98,10 +98,6 @@
       transform 0.2s ease;
   }
 
-  .layout-floating-tool-dock--stacked {
-    bottom: calc(var(--space-xs) + 3.25rem);
-  }
-
   .layout-floating-tool-dock__button {
     min-width: 2.5rem;
     height: 2.5rem;

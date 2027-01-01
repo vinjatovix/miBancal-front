@@ -19,7 +19,7 @@ export const BED_NAMES = {
   seedbed: 'Semillero'
 } as const;
 
-type BedName = (typeof BED_NAMES)[keyof typeof BED_NAMES];
+export type BedName = (typeof BED_NAMES)[keyof typeof BED_NAMES];
 
 export const PATTERN_NAMES = {
   individual: 'Individual',
@@ -89,6 +89,13 @@ export async function markUnplaced(
   }
 }
 
+export async function startPlacing({
+  user
+}: Pick<Page, 'user'>): Promise<void> {
+  const start = screen.queryByRole('button', { name: /^Colocar \d+ en / });
+  if (start) await user.click(start);
+}
+
 export async function openGarden(
   layout: LocationLayoutResponse = buildUnplacedGarden()
 ): Promise<Page> {
@@ -110,6 +117,7 @@ export async function openMarked({
 } = {}): Promise<Page> {
   const page = await openGarden(layout);
   await markUnplaced(page, bed, count);
+  await startPlacing(page);
   if (bed !== BED_NAMES.seedbed) await page.user.click(namedButton(pattern));
   return page;
 }

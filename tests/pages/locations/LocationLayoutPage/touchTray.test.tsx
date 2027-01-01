@@ -81,7 +81,7 @@ async function openPlan({ withGreenhouse = false } = {}) {
 }
 
 function trayButton(count: number) {
-  return screen.getByRole('button', { name: `Sin colocar (${count})` });
+  return screen.getByRole('button', { name: `Sin colocar ${count}` });
 }
 
 describe('placing from the unplaced list on a touch screen', () => {

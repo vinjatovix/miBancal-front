@@ -6,12 +6,12 @@ import {
   chooseBrush,
   goToMode,
   moveTo,
+  isInactive,
   namedButton,
   openInteractionPage,
   press,
   release,
   restoreLayoutPage,
-  savePlantingButton,
   showCatalog,
   showUnplacedCrops,
   stubLayoutPage,
@@ -85,6 +85,12 @@ function drawStroke(): void {
   release(STROKE.to);
 }
 
+function offersSaving(): boolean {
+  return screen
+    .queryAllByRole('button', { name: /^Guardar/ })
+    .some((button) => !isInactive(button));
+}
+
 beforeEach(stubLayoutPage);
 
 afterEach(restoreLayoutPage);
@@ -111,7 +117,7 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
 
   it('takes the brush with the last pattern when a plant is chosen', async () => {
     const { user } = await openInteractionPage();
-    await chooseBrush(user);
+    await chooseBasil(user);
     await user.click(namedButton(PATTERN_NAMES.doubleRow));
     await user.click(namedButton(TOOL_NAMES.select));
 
@@ -130,11 +136,11 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
 
     await user.click(namedButton(TOOL_NAMES.select));
     drawStroke();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(offersSaving()).toBe(false);
 
     await chooseBrush(user);
     drawStroke();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(offersSaving()).toBe(false);
   });
 
   it('goes back to the select tool when Escape releases the plant', async () => {

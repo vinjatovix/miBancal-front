@@ -1,18 +1,11 @@
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
-import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
 import { greenhouseWriteBlockedReason } from '../../../../components/beds/layout/greenhouseActionItems';
 import UnplacedBedsTray from '../../../../components/beds/layout/UnplacedBedsTray';
-import Button from '../../../../shared/components/Button/Button';
-import LockableButton from '../../../../shared/components/LockableButton/LockableButton';
-import Icon from '../../../../shared/components/Icon/Icon';
-import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
-import {
-  isCatalogLocked,
-  isGestureInProgress
-} from '../hooks/interaction/interactionView';
+import { isGestureInProgress } from '../hooks/interaction/interactionView';
 import { planFieldLock } from '../hooks/interaction/planFieldLock';
 import { isPlanLocked } from '../hooks/interaction/planSaving';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
@@ -27,9 +20,9 @@ import type { CropDetailsView } from '../hooks/cropDetails/cropDetailsView';
 import CropDetailsCardContainer from './CropDetailsCardContainer';
 import LayoutContextPanel from './LayoutContextPanel';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
-import type { TouchTray } from '../hooks/useTouchTray';
-import PlantingPanelContent from './PlantingPanelContent';
-import UnplacedTrayButton from './UnplacedTrayButton';
+import type { TouchPlan } from '../hooks/touch/useTouchPlan';
+import PlantingColumn from './PlantingColumn';
+import TouchSheetPanel from './TouchSheetPanel';
 
 export interface LocationLayoutContextPanelProps {
   readonly isPlanting: boolean;
@@ -42,7 +35,8 @@ export interface LocationLayoutContextPanelProps {
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly cropDetails?: CropDetailsView;
-  readonly touchTray?: TouchTray;
+  readonly touch?: TouchPlan | null;
+  readonly layersProps?: LayersPopoverButtonProps;
 }
 
 export default function LocationLayoutContextPanel({
@@ -56,30 +50,34 @@ export default function LocationLayoutContextPanel({
   greenhouseDialogs,
   viewSurfaces,
   cropDetails,
-  touchTray
-}: LocationLayoutContextPanelProps): JSX.Element {
+  touch = null,
+  layersProps
+}: LocationLayoutContextPanelProps): JSX.Element | null {
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const isMobileSheet = isMobile && !isLandscape;
-  const [catalogDismissed, setCatalogDismissed] = useState(false);
-  const catalogLocked = isCatalogLocked(placement.interaction?.state);
   const isLocked = isPlanLocked(placement.interaction?.state);
   const isGestureActive = isGestureInProgress(placement.interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
-
-  const sheetTray = isMobile ? touchTray : undefined;
-  const closingTray = (action?: (id: string) => void) =>
-    sheetTray && action
-      ? (id: string) => {
-          sheetTray.close();
-          action(id);
-        }
-      : action;
 
   let panelVariant: ContextPanelVariant = CONTEXT_PANEL_VARIANTS.none;
   let panelContent: JSX.Element | null = null;
 
   const detailsPanel = cropDetails?.panel;
-  if (isPlanting && cropDetails && detailsPanel?.isOpen) {
+  const showsDetails = isPlanting && Boolean(detailsPanel?.isOpen);
+  if (touch && viewSurfaces && layersProps && !showsDetails) {
+    return (
+      <TouchSheetPanel
+        touch={touch}
+        editor={editor}
+        placement={placement}
+        viewSurfaces={viewSurfaces}
+        greenhouseDialogs={greenhouseDialogs}
+        layersProps={layersProps}
+      />
+    );
+  }
+
+  if (showsDetails && cropDetails && detailsPanel) {
     panelVariant = CONTEXT_PANEL_VARIANTS.cropDetails;
     panelContent = (
       <CropDetailsCardContainer
@@ -95,14 +93,12 @@ export default function LocationLayoutContextPanel({
   } else if (isPlanting) {
     panelVariant = CONTEXT_PANEL_VARIANTS.palette;
     panelContent = (
-      <PlantingPanelContent
+      <PlantingColumn
         surfaces={surfaces}
         placement={placement}
         viewSurfaces={viewSurfaces}
         cropDetails={cropDetails}
         nameOfBed={editor.nameOf}
-        isMobile={isMobile}
-        onDismiss={() => setCatalogDismissed(true)}
       />
     );
   } else if (
@@ -114,15 +110,11 @@ export default function LocationLayoutContextPanel({
       <UnplacedBedsTray
         beds={editor.unplacedBeds}
         unplacedGreenhouses={editor.unplacedGreenhouses}
-        mode={sheetTray ? LAYOUT_MODES.position : editor.mode}
-        onPlace={sheetTray?.placeBed ?? editor.placeBed}
-        onPlaceGreenhouse={
-          sheetTray?.placeGreenhouse ??
-          onPlaceGreenhouse ??
-          editor.greenhouse.place
-        }
-        onEditGreenhouse={closingTray(greenhouseDialogs?.openEdit)}
-        onDeleteGreenhouse={closingTray(greenhouseDialogs?.openDelete)}
+        mode={editor.mode}
+        onPlace={editor.placeBed}
+        onPlaceGreenhouse={onPlaceGreenhouse ?? editor.greenhouse.place}
+        onEditGreenhouse={greenhouseDialogs?.openEdit}
+        onDeleteGreenhouse={greenhouseDialogs?.openDelete}
         greenhouseWriteDisabledReason={greenhouseWriteBlockedReason(
           editor.dirty,
           isLocked
@@ -132,75 +124,19 @@ export default function LocationLayoutContextPanel({
     );
   }
 
-  const isTouchTray = isMobile && panelVariant === CONTEXT_PANEL_VARIANTS.tray;
-  const trayCollapsed = isTouchTray && !sheetTray?.isOpen;
-  const catalogCollapsed =
-    isMobile &&
-    panelVariant === CONTEXT_PANEL_VARIANTS.palette &&
-    catalogDismissed;
-  const panelOpen =
-    panelVariant !== CONTEXT_PANEL_VARIANTS.none &&
-    !trayCollapsed &&
-    !catalogCollapsed;
-
   return (
-    <>
-      <LayoutContextPanel
-        open={panelOpen}
-        variant={panelVariant}
-        isMobileSheet={isMobileSheet || isTouchTray}
-        closesOnEscape={isMobile && !isGestureActive}
-        onRequestClose={() => {
-          if (isTouchTray) {
-            sheetTray?.dismiss();
-          } else if (detailsPanel?.isOpen) {
-            detailsPanel.close();
-          } else if (isPlanting) {
-            if (isMobile) {
-              setCatalogDismissed(true);
-              return;
-            }
-            placement.cancelPalettePlant();
-          } else if (isPosition && selectedBed) editor.deselectBed();
-        }}
-      >
-        {panelContent}
-      </LayoutContextPanel>
-      {trayCollapsed && sheetTray && (
-        <UnplacedTrayButton
-          count={editor.unplacedBeds.length + editor.unplacedGreenhouses.length}
-          takesFocus={sheetTray.wasDismissed}
-          onOpen={sheetTray.open}
-        />
-      )}
-      {catalogCollapsed && (
-        <div className="layout-catalog-reopen">
-          {placement.activePlantId && (
-            <span className="layout-catalog-reopen__active">
-              <span className="layout-catalog-reopen__active-name">
-                {t('bed.placement.placing_active_short', {
-                  name: placement.activePlantName ?? ''
-                })}
-              </span>
-              <LockableButton
-                className="layout-catalog-reopen__cancel"
-                disabled={catalogLocked}
-                onClick={placement.cancelPalettePlant}
-                aria-label={t('bed.placement.placing_cancel')}
-              >
-                <Icon name="close" decorative />
-              </LockableButton>
-            </span>
-          )}
-          <Button
-            variant="primary"
-            size="sm"
-            icon="seedling"
-            aria-label={t('bed.placement.palette_title')}
-            onClick={() => setCatalogDismissed(false)}
-          />
-        </div>
-      )}
-    </>
+    <LayoutContextPanel
+      open={panelVariant !== CONTEXT_PANEL_VARIANTS.none}
+      variant={panelVariant}
+      isMobileSheet={isMobileSheet}
+      closesOnEscape={isMobile && !isGestureActive}
+      onRequestClose={() => {
+        if (detailsPanel?.isOpen) detailsPanel.close();
+        else if (isPlanting) placement.cancelPalettePlant();
+        else if (isPosition && selectedBed) editor.deselectBed();
+      }}
+    >
+      {panelContent}
+    </LayoutContextPanel>
   );
 }

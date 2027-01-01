@@ -98,13 +98,4 @@ describe('LayoutFloatingToolDock', () => {
 
     expect(props.onToggleFullscreen).toHaveBeenCalledTimes(1);
   });
-
-  it('applies modifier class when className is provided', () => {
-    renderDock({ className: 'layout-floating-tool-dock--stacked' });
-
-    const toolbar = screen.getByRole('toolbar', {
-      name: 'Controles del lienzo'
-    });
-    expect(toolbar).toHaveClass('layout-floating-tool-dock--stacked');
-  });
 });

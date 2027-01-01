@@ -116,14 +116,14 @@ describe('LocationLayoutPage - place of the sowing day with a coarse pointer', (
     expect(screen.queryByRole('group', { name: /^Colocar/ })).toBeNull();
   });
 
-  it('shows the patterns without a day until a plant is chosen', async () => {
+  it('shows neither patterns nor a day until a plant is chosen', async () => {
     emulateCoarsePointer();
     const user = await openEmptyGarden();
     await chooseBrush(user);
 
     expect(
-      screen.getByRole('toolbar', { name: 'Brochas de siembra' })
-    ).toBeInTheDocument();
+      screen.queryByRole('toolbar', { name: 'Brochas de siembra' })
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
   });
 

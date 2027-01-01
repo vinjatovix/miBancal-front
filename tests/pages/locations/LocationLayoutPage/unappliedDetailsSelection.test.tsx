@@ -24,6 +24,7 @@ import {
   showCatalog,
   stubLayoutPage,
   tapAt,
+  showUnplacedCrops,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
 import {
@@ -226,16 +227,11 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
   });
 
   it.each([
-    { name: 'goes on', day: threeWeeksAgo, marks: 1, pending: /\(1\)/ },
-    {
-      name: 'stays with an empty day',
-      day: '',
-      marks: 0,
-      pending: /^Guardar cambiosCtrl \+ S$/
-    }
+    { name: 'goes on', day: threeWeeksAgo, lists: 1 },
+    { name: 'stays with an empty day', day: '', lists: 0 }
   ])(
-    '$name when marking an unplaced crop beside the card on a touch screen',
-    async ({ day, marks, pending }) => {
+    '$name when opening the unplaced crops beside the card on a touch screen',
+    async ({ day, lists }) => {
       stubTouchScreen({ landscape: true });
       const page = await openGardenWithCrops();
       await selectCrops(page, TOMATO_NAME);
@@ -244,12 +240,33 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
       await waitFor(() => expectEditable(dayField));
       fireEvent.change(dayField, { target: { value: day } });
 
-      await page.user.click(namedButton('Seleccionar Albahaca'));
+      await showUnplacedCrops(page.user);
 
-      expect(markedCount()).toBe(marks);
-      expect(savePlantingButton()).toHaveTextContent(pending);
+      expect(
+        screen.queryAllByRole('dialog', { name: 'Cultivos sin sitio' })
+      ).toHaveLength(lists);
+      expect(screen.queryAllByLabelText('Día de siembra')).toHaveLength(
+        1 - lists
+      );
     }
   );
+
+  it('does not open the unplaced crops later, once the day is corrected', async () => {
+    stubTouchScreen({ landscape: true });
+    const page = await openGardenWithCrops();
+    await selectCrops(page, TOMATO_NAME);
+    await page.user.click(namedButton(/^1 cultivo/));
+    const dayField = screen.getByLabelText('Día de siembra');
+    await waitFor(() => expectEditable(dayField));
+    fireEvent.change(dayField, { target: { value: '' } });
+    await showUnplacedCrops(page.user);
+
+    fireEvent.change(dayField, { target: { value: threeWeeksAgo } });
+    await page.user.click(namedButton(/^1 cultivo/));
+
+    expect(screen.queryByLabelText('Día de siembra')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 
   it('follows a change of mode with the question about the unsaved plan', async () => {
     const page = await openWithTouchedDay();

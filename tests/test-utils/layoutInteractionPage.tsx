@@ -156,11 +156,34 @@ async function openTabIfShown(user: User, name: RegExp): Promise<void> {
   if (tab) await user.click(tab);
 }
 
+export const MORE_MENU = 'Más opciones del plano';
+
+export async function openMoreMenu(user: User): Promise<void> {
+  await user.click(namedButton(MORE_MENU));
+}
+
+export async function chooseInMoreMenu(
+  user: User,
+  name: string
+): Promise<void> {
+  await openMoreMenu(user);
+  await user.click(screen.getByRole('menuitem', { name }));
+}
+
+async function openSheetIfOffered(user: User, name: RegExp): Promise<void> {
+  const opener = screen.queryByRole('button', { name });
+  if (opener?.getAttribute('aria-haspopup') === 'dialog') {
+    await user.click(opener);
+  }
+}
+
 export async function showUnplacedCrops(user: User): Promise<void> {
+  await openSheetIfOffered(user, /^Sin sitio \d+$/);
   await openTabIfShown(user, /^Sin sitio/);
 }
 
 export async function showCatalog(user: User): Promise<void> {
+  await openSheetIfOffered(user, /^Catálogo$/);
   await openTabIfShown(user, /^Catálogo$/);
   await user.click(namedButton('Mis favoritas'));
   await screen.findByRole('button', { name: 'Sembrar Albahaca' });
@@ -201,7 +224,7 @@ export function dropPlantAt(point: CanvasPoint, plantId: string): void {
 }
 
 export function savePlantingButton(): HTMLElement {
-  return screen.getByRole('button', { name: /^Guardar cambios/ });
+  return screen.getByRole('button', { name: /^Guardar( cambios.*| \d+)?$/ });
 }
 
 export function isInactive(button: HTMLElement): boolean {

@@ -151,51 +151,20 @@ function buildProps(
 }
 
 describe('LocationLayoutWorkspace responsive tool layout', () => {
-  it('renders mobile save actions and stacks floating dock above them in mobile edit mode', () => {
+  it('swaps the floating dock for the bottom bar on a touch screen', () => {
     render(
       <LocationLayoutWorkspace
-        {...buildProps({
-          isMobile: true,
-          editor: {
-            mode: LAYOUT_MODES.position
-          } as unknown as LocationLayoutWorkspaceProps['editor']
-        })}
+        {...buildProps({ isMobile: true, bottomBar: <p>Barra</p> })}
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+    expect(screen.getByText('Barra')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Descartar' })
-    ).toBeInTheDocument();
-
-    const dock = screen.getByRole('toolbar', { name: 'Controles del lienzo' });
-    expect(dock).toHaveClass('layout-floating-tool-dock--stacked');
+      screen.queryByRole('toolbar', { name: 'Controles del lienzo' })
+    ).not.toBeInTheDocument();
   });
 
-  it('hides mobile save actions and does not stack floating dock in mobile read mode', () => {
-    render(
-      <LocationLayoutWorkspace
-        {...buildProps({
-          isMobile: true,
-          editor: {
-            mode: LAYOUT_MODES.read
-          } as unknown as LocationLayoutWorkspaceProps['editor']
-        })}
-      />
-    );
-
-    expect(
-      screen.queryByRole('button', { name: 'Guardar' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Descartar' })
-    ).not.toBeInTheDocument();
-
-    const dock = screen.getByRole('toolbar', { name: 'Controles del lienzo' });
-    expect(dock).not.toHaveClass('layout-floating-tool-dock--stacked');
-  });
-
-  it('does not render mobile save actions and does not stack floating dock on desktop', () => {
+  it('keeps the floating dock on desktop, without save actions', () => {
     render(
       <LocationLayoutWorkspace
         {...buildProps({
@@ -215,6 +184,6 @@ describe('LocationLayoutWorkspace responsive tool layout', () => {
     ).not.toBeInTheDocument();
 
     const dock = screen.getByRole('toolbar', { name: 'Controles del lienzo' });
-    expect(dock).not.toHaveClass('layout-floating-tool-dock--stacked');
+    expect(dock).toBeVisible();
   });
 });

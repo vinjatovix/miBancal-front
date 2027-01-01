@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { dragGroundBed } from '../../../test-utils/planChangeWays';
 import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   namedButton,
@@ -237,10 +238,11 @@ describe('LocationLayoutPage - keys shown and announced', () => {
     }
   );
 
-  it('presents the key of the save button of a mobile', async () => {
+  it('announces the key of the save button of a mobile', async () => {
     emulateTouch();
-    await openInteractionPage({ mode: MODE_NAMES.position });
-    const save: readonly Presentation[] = [['Guardar', 'Ctrl + S', SAVE_KEYS]];
+    await openInteractionPage(POSITION);
+    dragGroundBed();
+    const save: readonly Presentation[] = [['Guardar', null, SAVE_KEYS]];
 
     expect(keysOf('button', save)).toEqual(save);
   });

@@ -201,7 +201,7 @@ function paramsFor(
     viewport: { zoomIn: calls.zoomIn, zoomOut: calls.zoomOut },
     onToggleFullscreen: calls.toggleFullscreen,
     onExportPdf: calls.exportPdf,
-    layersTriggerRef: triggerRefFor(calls.openLayers),
+    onOpenLayers: calls.openLayers,
     addTriggerRef: triggerRefFor(calls.openAddMenu),
     cancelPendingPresses: calls.cancelPresses
   };

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -8,7 +8,6 @@ import {
   stubTouchScreen,
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
-import { expectEditable } from '../../../test-utils/cropFieldLocks';
 import {
   chooseBrush,
   namedButton,
@@ -29,12 +28,7 @@ import {
   unplacedCount
 } from '../../../test-utils/placeManyPage';
 import { planTransform } from '../../../test-utils/planTransform';
-import {
-  DAY_LABEL,
-  DAY_REQUIRED,
-  freezeToday,
-  SOWING_DAYS
-} from '../../../test-utils/sowingDayPage';
+import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -107,20 +101,6 @@ async function openWithMark() {
   return { page, view: planTransform() };
 }
 
-async function markBesideCard(day: string) {
-  stubTouchScreen({ landscape: true });
-  const page = await openGardenWithCrops();
-  await selectCrops(page, TOMATO_NAME);
-  await page.user.click(namedButton(/^1 cultivo/));
-  const dayField = screen.getByLabelText(DAY_LABEL);
-  await waitFor(() => expectEditable(dayField));
-  fireEvent.change(dayField, { target: { value: day } });
-  await page.user.click(namedButton('Alejar'));
-  const before = planTransform();
-  await page.user.click(namedButton('Seleccionar Albahaca'));
-  return { before };
-}
-
 describe('LocationLayoutPage - view when marking unplaced crops', () => {
   it('fits the bed with all its crops or with only one', async () => {
     const page = await openGarden();
@@ -187,7 +167,7 @@ describe('LocationLayoutPage - view when marking unplaced crops', () => {
     expect(planTransform()).toBe(view);
   });
 
-  it('fits the bed on a touch screen', async () => {
+  it('stays on a touch screen until the crops are going to be placed', async () => {
     stubTouchScreen();
     const page = await openGarden();
     const before = planTransform();
@@ -195,7 +175,7 @@ describe('LocationLayoutPage - view when marking unplaced crops', () => {
     await markUnplaced(page, BED_NAMES.second, 1);
 
     expect(markedCount(BED_NAMES.second)).toBe(1);
-    expect(planTransform()).not.toBe(before);
+    expect(planTransform()).toBe(before);
   });
 });
 
@@ -215,24 +195,5 @@ describe('LocationLayoutPage - marking with unapplied details', () => {
     expect(markedCount()).toBe(1);
     expect(savePlantingButton()).toHaveTextContent('(1)');
     expect(planTransform()).not.toBe(before);
-  });
-
-  it('applies the valid data and fits the bed beside the open card', async () => {
-    const { before } = await markBesideCard(SOWING_DAYS.threeWeeksAgo);
-
-    expect(markedCount()).toBe(1);
-    expect(savePlantingButton()).toHaveTextContent('(1)');
-    expect(planTransform()).not.toBe(before);
-  });
-
-  it('stays with the card open when the data is not valid', async () => {
-    const { before } = await markBesideCard('');
-
-    expect(markedCount()).toBe(0);
-    expect(planTransform()).toBe(before);
-    expect(screen.getByLabelText(DAY_LABEL)).toHaveValue('');
-    expect(screen.getByLabelText(DAY_LABEL)).toHaveAccessibleDescription(
-      DAY_REQUIRED
-    );
   });
 });

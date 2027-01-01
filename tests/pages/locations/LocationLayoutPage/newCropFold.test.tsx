@@ -15,7 +15,6 @@ import {
   goToMode,
   namedButton,
   restoreLayoutPage,
-  savePlantingButton,
   showCatalog,
   stubLayoutPage,
   tapAt
@@ -148,7 +147,9 @@ describe('LocationLayoutPage - data of the new crops on a mobile', () => {
       name: 'Notificaciones del sistema'
     });
     expect(within(toasts).getByText(PLANTED_REQUIRED)).toBeInTheDocument();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: /^Guardar/ })
+    ).not.toBeInTheDocument();
   });
 
   it('leaves the reason to the open fields', async () => {
@@ -167,7 +168,6 @@ describe('LocationLayoutPage - data of the new crops on a mobile', () => {
 
     await goToMode(user, MODE_NAMES.position);
     await goToMode(user, MODE_NAMES.plants);
-    await user.click(namedButton('Catálogo botánico'));
     await showCatalog(user);
     await user.click(namedButton('Sembrar Albahaca'));
 

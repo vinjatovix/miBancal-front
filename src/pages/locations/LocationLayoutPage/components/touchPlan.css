@@ -1,0 +1,276 @@
+.touch-plan-bottom {
+  position: absolute;
+  inset-inline: var(--space-xs);
+  bottom: var(--space-xs);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  pointer-events: none;
+}
+
+.touch-plan-bottom > * {
+  pointer-events: auto;
+}
+
+.touch-plan-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--space-2xs);
+  width: 100%;
+  max-width: 30rem;
+  min-height: 3.25rem;
+  padding: var(--space-2xs);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-2);
+  box-sizing: border-box;
+}
+
+.touch-plan-bar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-xs);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+  color: var(--color-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.touch-plan-bar__button .layout-glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.touch-plan-bar__button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.touch-plan-bar__button:is(:disabled, [aria-disabled='true']) {
+  color: var(--color-on-disabled);
+  cursor: not-allowed;
+}
+
+.touch-plan-bar__count {
+  min-width: 1.25rem;
+  padding: 0 var(--space-2xs);
+  text-align: center;
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+  border-radius: var(--radius-full);
+  box-sizing: border-box;
+}
+
+.touch-plan-bar--placing {
+  justify-content: space-between;
+}
+
+.touch-plan-bar--placing .layout-brush-pattern-bar {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.touch-plan-placing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 3.25rem;
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+}
+
+.touch-plan-placing__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  font: var(--type-body-md);
+}
+
+.touch-plan-placing__names {
+  overflow: hidden;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.touch-plan-sheet__title {
+  margin: 0 0 var(--space-sm);
+  font: var(--type-headline-sm);
+  color: var(--color-fg);
+}
+
+.touch-plan-sheet__place {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  margin-block-end: calc(-1 * var(--sheet-end-space, 0px));
+  padding-block: var(--space-xs) var(--sheet-end-space, 0px);
+  background-color: var(--color-bg-surface);
+}
+
+.layout-context-panel--sheet:focus {
+  outline: none;
+}
+
+.layout-context-panel--sheet .unplaced-crops-panel {
+  flex-direction: column;
+  max-width: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.layout-context-panel--sheet .unplaced-crops-panel__title {
+  width: auto;
+}
+
+.layout-context-panel--sheet .unplaced-crops-panel__groups {
+  max-height: none;
+  overflow: visible;
+}
+
+.location-layout-page--placing > .location-view-tabs {
+  display: none;
+}
+
+.location-layout-page--placing .location-layout-page__view-panel {
+  padding: var(--space-xs);
+  gap: var(--space-xs);
+}
+
+.location-layout-page--placing .location-layout-page__top-stack {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.location-layout-page--placing .location-layout-page__workspace {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-xs);
+  height: auto;
+}
+
+.location-layout-page--placing .location-layout-page__canvas {
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+}
+
+.location-layout-page--placing .touch-plan-bottom {
+  position: static;
+  flex: 0 0 auto;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .location-layout-page--placing .location-layout-page__view-panel {
+    flex-direction: row-reverse;
+  }
+
+  .location-layout-page--placing .location-layout-page__top-stack {
+    flex: 0 0 6rem;
+    height: 100%;
+  }
+
+  .location-layout-page--placing .location-layout-page__workspace {
+    flex-direction: row-reverse;
+  }
+
+  .location-layout-page--placing .location-layout-page__canvas {
+    width: auto;
+    height: 100%;
+  }
+
+  .location-layout-page--placing .touch-plan-bottom,
+  .location-layout-page--placing .touch-plan-bar--placing {
+    height: 100%;
+    width: auto;
+  }
+
+  .touch-plan-bar--placing,
+  .touch-plan-bar--placing .layout-brush-pattern-bar,
+  .touch-plan-bar--placing .layout-brush-pattern-bar__options {
+    flex-direction: column;
+  }
+
+  .touch-plan-bar--placing {
+    gap: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .touch-plan-bar--placing > *,
+  .touch-plan-bar--placing .layout-brush-pattern-bar__option {
+    flex-shrink: 0;
+  }
+
+  .touch-plan-bar--placing .layout-brush-pattern-bar__options {
+    gap: 0;
+  }
+
+  .touch-plan-placing {
+    flex-direction: column;
+    height: 100%;
+    padding: var(--space-sm) var(--space-2xs);
+    text-align: center;
+  }
+
+  .touch-plan-placing__text {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .touch-plan-placing__names {
+    white-space: normal;
+  }
+}
+
+.touch-more-menu {
+  max-height: calc(
+    100dvh - var(--add-menu-top, 0px) - var(--bottom-nav-height, 0px) -
+      var(--dev-banner-height, 0px) - var(--space-xs)
+  );
+  overflow-y: auto;
+}
+
+.touch-more-menu .layout-add-menu__item {
+  min-height: 2.75rem;
+}
+
+.touch-more-menu__mark {
+  width: 1.25rem;
+}
+
+@media (orientation: portrait) {
+  .location-layout-page:not(.location-layout-page--placing)
+    .location-layout-page__workspace:has(.touch-plan-bar)
+    .layout-scale-bar__ruler {
+    bottom: calc(var(--space-sm) + 3.5rem);
+  }
+}
+
+.location-layout-page__top-stack:has(.touch-more-menu) {
+  z-index: 40;
+}

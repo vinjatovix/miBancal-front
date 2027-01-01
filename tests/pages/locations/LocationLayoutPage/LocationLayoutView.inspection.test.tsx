@@ -114,7 +114,7 @@ describe('LocationLayoutView - mobile editing via mode selector', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Catálogo botánico' })
+      screen.getByRole('button', { name: 'Catálogo' })
     ).toBeInTheDocument();
   });
 });
