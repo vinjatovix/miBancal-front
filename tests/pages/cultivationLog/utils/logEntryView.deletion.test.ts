@@ -6,12 +6,18 @@ import type { LogNames } from '../../../../src/pages/cultivationLog/utils/logNam
 import {
   buildHandoverEntry,
   buildPrickingOutEntry,
+  buildSeedlingPlantingEntry,
   buildSowingEntry,
   buildThinningEntry,
   buildTransplantEntry,
   buildTransplantSetEntry,
-  buildWateringEntry
+  buildWateringEntry,
+  LOG_CROP_ID,
+  LOG_RETIRED_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import { buildLogIndex } from '../../../fixtures/cultivationLog/buildLogGarden';
+import { buildLogNames } from '../../../fixtures/cultivationLog/buildLogNames';
+import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 
 const CURRENT_USER = 'hortelano';
 
@@ -206,4 +212,72 @@ describe('toLogEntryView (deletion permission rules)', () => {
       expect(view.canDelete).toBe(expected);
     }
   );
+});
+
+describe('toLogEntryView (plants still in the garden)', () => {
+  const FIRST_RETIRED = buildCropHistoryEntry({ plantInstanceId: LOG_CROP_ID });
+  const SECOND_RETIRED = buildCropHistoryEntry({
+    plantInstanceId: LOG_RETIRED_CROP_ID
+  });
+  const SECOND_MOVED_AWAY = buildCropHistoryEntry({
+    plantInstanceId: LOG_RETIRED_CROP_ID,
+    removedAt: undefined,
+    endReason: 'transplanted',
+    growthStatus: 'growing'
+  });
+  const BOTH_RETIRED = buildLogIndex({
+    beds: [],
+    kept: [FIRST_RETIRED, SECOND_RETIRED]
+  }).cropsById;
+
+  function areCropsRetired(overrides: Partial<LogNames>) {
+    return toLogEntryView(
+      buildSeedlingPlantingEntry(),
+      buildLogNames(overrides)
+    ).areCropsRetired;
+  }
+
+  it('knows that every plant was removed', () => {
+    expect(areCropsRetired({ cropsById: BOTH_RETIRED })).toBe(true);
+  });
+
+  it.each([
+    [
+      'one plant is active',
+      { cropsById: buildLogIndex({ kept: [SECOND_RETIRED] }).cropsById }
+    ],
+    [
+      'one plant is unknown',
+      {
+        cropsById: buildLogIndex({ beds: [], kept: [FIRST_RETIRED] }).cropsById
+      }
+    ],
+    [
+      'one plant moved to a bed out of sight',
+      {
+        cropsById: buildLogIndex({
+          beds: [],
+          kept: [FIRST_RETIRED, SECOND_MOVED_AWAY]
+        }).cropsById
+      }
+    ],
+    [
+      'the beds are loading',
+      { cropsById: BOTH_RETIRED, bedsStatus: LOG_GARDEN_STATUSES.loading }
+    ],
+    [
+      'the beds failed',
+      { cropsById: BOTH_RETIRED, bedsStatus: LOG_GARDEN_STATUSES.error }
+    ],
+    [
+      'the shared beds are loading',
+      { cropsById: BOTH_RETIRED, areSharedBedsLoading: true }
+    ],
+    [
+      'the history is loading',
+      { cropsById: BOTH_RETIRED, areCropsLoading: true }
+    ]
+  ])('does not take the plants as removed when %s', (_label, overrides) => {
+    expect(areCropsRetired(overrides)).toBe(false);
+  });
 });

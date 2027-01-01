@@ -9,17 +9,37 @@ import {
   buildBedHarvestEntry,
   buildHarvestEntry,
   buildPrickingOutEntry,
+  buildSeedlingPlantingEntry,
   buildSowingEntry,
   buildThinningEntry,
   buildTransplantEntry,
   buildTransplantSetEntry,
   buildWateringEntry,
-  LOG_CROP_ID
+  LOG_CROP_ID,
+  LOG_RETIRED_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
+import { buildLogIndex } from '../../../fixtures/cultivationLog/buildLogGarden';
+import { buildLogNames } from '../../../fixtures/cultivationLog/buildLogNames';
+import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 const TODAY = '2026-12-09';
+
+const PLANTS_STAY_BOUGHT =
+  'Se borra la línea del cuaderno. Las plantas siguen marcadas como compradas. La línea volverá si corriges el día en que se plantaron.';
+
+function namesWithHistory(
+  plantInstanceIds: readonly string[],
+  sources: Parameters<typeof buildLogIndex>[0] = {}
+) {
+  const kept = plantInstanceIds.map((plantInstanceId) =>
+    buildCropHistoryEntry({ plantInstanceId })
+  );
+  return buildLogNames({
+    cropsById: buildLogIndex({ ...sources, kept }).cropsById
+  });
+}
 
 function renderDialog(view: LogEntryView, isDeleting = false) {
   const onConfirm = vi.fn();
@@ -106,6 +126,30 @@ describe('LogDeleteDialog', () => {
     ]
   ])('warns that %s', (_label, entry, warning) => {
     const { dialog } = renderDialog(buildLogEntryView(entry));
+
+    expect(within(dialog).getByText(warning)).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'an active plant stays marked as bought',
+      namesWithHistory([LOG_RETIRED_CROP_ID]),
+      PLANTS_STAY_BOUGHT
+    ],
+    [
+      'an unknown plant stays marked as bought',
+      namesWithHistory([LOG_CROP_ID], { beds: [] }),
+      PLANTS_STAY_BOUGHT
+    ],
+    [
+      'the planting of removed plants cannot be recorded again',
+      namesWithHistory([LOG_CROP_ID, LOG_RETIRED_CROP_ID], { beds: [] }),
+      'Solo se borra la línea del cuaderno y no la podrás volver a anotar.'
+    ]
+  ])('warns that %s', (_label, names, warning) => {
+    const { dialog } = renderDialog(
+      buildLogEntryView(buildSeedlingPlantingEntry(), names)
+    );
 
     expect(within(dialog).getByText(warning)).toBeInTheDocument();
   });

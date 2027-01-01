@@ -34,7 +34,8 @@ const GUARDS = [
       'soilPreparation',
       'thinning',
       'prickingOut',
-      'sowing'
+      'sowing',
+      'seedlingPlanting'
     ]
   },
   {
@@ -112,10 +113,14 @@ describe('cultivation log guards', () => {
     ).toEqual([]);
   });
 
-  it.each(['transplant', 'handover', 'sowing', 'thinning', 'prickingOut'])(
-    'does not let a %s be recorded',
-    (type) => {
-      expect(RECORDABLE_LOG_TYPES).not.toContain(type);
-    }
-  );
+  it.each([
+    'transplant',
+    'handover',
+    'sowing',
+    'thinning',
+    'prickingOut',
+    'seedlingPlanting'
+  ])('does not let a %s be recorded', (type) => {
+    expect(RECORDABLE_LOG_TYPES).not.toContain(type);
+  });
 });

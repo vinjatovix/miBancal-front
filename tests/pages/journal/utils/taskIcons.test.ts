@@ -8,4 +8,8 @@ describe('TASK_ICONS', () => {
 
     expect(new Set(icons).size).toBe(icons.length);
   });
+
+  it('shows a flower for the planting of bought seedlings', () => {
+    expect(TASK_ICONS.seedlingPlanting).toBe('local_florist');
+  });
 });

@@ -26,7 +26,8 @@ export const journalMessages = {
       soilPreparation: 'Preparar la tierra',
       thinning: 'Aclareo',
       prickingOut: 'Repicado',
-      sowing: 'Siembra'
+      sowing: 'Siembra',
+      seedlingPlanting: 'Trasplante desde vivero'
     },
     typeGroups: {
       daily: 'Día a día',

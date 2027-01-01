@@ -150,13 +150,24 @@ const DELETE_WARNING_KEYS: Partial<Record<Known<LogType>, I18nKey>> = {
   [LOG_TYPES.prickingOut]: 'cultivationLog.deletion.warningLineOnly'
 };
 
+function deleteWarningKey({
+  type,
+  areCropsRetired
+}: Pick<LogEntryView, 'type' | 'areCropsRetired'>): I18nKey {
+  if (type === LOG_TYPES.seedlingPlanting) {
+    return areCropsRetired
+      ? 'cultivationLog.deletion.warningLineOnly'
+      : 'cultivationLog.deletion.warningSeedlingPlanting';
+  }
+  return DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning';
+}
+
 export function logDeleteWarning({
   type,
-  cropsCount = 1
-}: Pick<LogEntryView, 'type' | 'cropsCount'>): string {
-  const warning = t(
-    DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning'
-  );
+  cropsCount = 1,
+  areCropsRetired
+}: Pick<LogEntryView, 'type' | 'cropsCount' | 'areCropsRetired'>): string {
+  const warning = t(deleteWarningKey({ type, areCropsRetired }));
   if (!isBedMoveLogType(type) || cropsCount <= 1) return warning;
   const forEveryCrop = t('cultivationLog.deletion.forEveryCrop', {
     count: String(cropsCount)

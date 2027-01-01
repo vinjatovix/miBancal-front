@@ -13,7 +13,8 @@ export const LOG_TYPES = {
   soilPreparation: 'soilPreparation',
   thinning: 'thinning',
   prickingOut: 'prickingOut',
-  sowing: 'sowing'
+  sowing: 'sowing',
+  seedlingPlanting: 'seedlingPlanting'
 } as const;
 
 export type LogType = (typeof LOG_TYPES)[keyof typeof LOG_TYPES];

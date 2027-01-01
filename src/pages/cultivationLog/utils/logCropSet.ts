@@ -1,6 +1,11 @@
 import { t } from '../../../i18n/core/t';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
-import { NAME_STATUSES, type NameState } from './logGarden';
+import {
+  LOG_GARDEN_STATUSES,
+  NAME_STATUSES,
+  type LogCrop,
+  type NameState
+} from './logGarden';
 import type { LogNames } from './logNames';
 import { joinedText, speciesText } from './logNameTexts';
 
@@ -107,6 +112,28 @@ export function cropSetSubjectOf(
     'cropsSnapshot' in entry ? entry.cropsSnapshot : undefined;
   const cropsCount = plantInstanceIds?.length ?? cropsSnapshot?.length;
   return { species, cropsCount };
+}
+
+function isGardenLoaded(names: LogNames): boolean {
+  return (
+    names.bedsStatus === LOG_GARDEN_STATUSES.success &&
+    !names.areSharedBedsLoading &&
+    !names.areCropsLoading
+  );
+}
+
+function hasLeftForGood(crop: LogCrop | undefined): boolean {
+  return crop?.isRetired === true && crop.movedAwayAt === undefined;
+}
+
+export function areCropsRetired(
+  plantInstanceIds: readonly string[],
+  names: LogNames
+): boolean {
+  return (
+    isGardenLoaded(names) &&
+    plantInstanceIds.every((id) => hasLeftForGood(names.cropsById.get(id)))
+  );
 }
 
 export function cropSetSubjectText(

@@ -18,5 +18,6 @@ export const TASK_ICONS = {
   thinning: 'pinching_hand',
   prickingOut: 'spoon',
   sowing: 'psychiatry',
+  seedlingPlanting: 'local_florist',
   unknown: 'info'
 } as const satisfies Record<TaskType | 'unknown', IconName>;

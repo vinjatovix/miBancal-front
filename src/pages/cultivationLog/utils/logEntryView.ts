@@ -18,7 +18,7 @@ import {
   type LogScope,
   type LogType
 } from '../../../types/CultivationLog/cultivationLogValues';
-import { cropSetSubjectOf } from './logCropSet';
+import { areCropsRetired, cropSetSubjectOf } from './logCropSet';
 import type { LogDetailRow } from './logDetailRow';
 import { detailRowsOf } from './logDetailRows';
 import { NAME_STATUSES, type LogCrop, type NameState } from './logGarden';
@@ -50,6 +50,7 @@ export interface LogEntryView {
   readonly crop?: NameState<LogCrop>;
   readonly species?: NameState<string>;
   readonly cropsCount?: number;
+  readonly areCropsRetired?: boolean;
   readonly handover?: LogHandover;
   readonly details: readonly LogDetailRow[];
   readonly notes?: string;
@@ -69,10 +70,13 @@ function speciesOf(
 function subjectOf(
   entry: CultivationLogEntry,
   names: LogNames
-): Pick<LogEntryView, 'crop' | 'species' | 'cropsCount'> {
+): Pick<LogEntryView, 'crop' | 'species' | 'cropsCount' | 'areCropsRetired'> {
   if (!isLogScope(entry.scope)) return {};
   if (entry.scope === LOG_SCOPES.crops) {
-    return cropSetSubjectOf(entry, names);
+    return {
+      ...cropSetSubjectOf(entry, names),
+      areCropsRetired: areCropsRetired(entry.plantInstanceIds ?? [], names)
+    };
   }
   if (entry.type === LOG_TYPES.handover) {
     const handedId = recordedSpeciesId(entry);
