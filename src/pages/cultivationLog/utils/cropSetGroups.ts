@@ -21,6 +21,18 @@ function groupsInBedOnDate(
     .filter((group) => group.crops.length > 0);
 }
 
+export function withoutPlannedCrops(
+  groups: readonly LogCropGroup[],
+  today: string
+): readonly LogCropGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      crops: group.crops.filter((crop) => crop.enteredAt <= today)
+    }))
+    .filter((group) => group.crops.length > 0);
+}
+
 export function buildCropSetSections(
   activeGroups: readonly LogCropGroup[],
   retiredGroups: readonly LogCropGroup[],
