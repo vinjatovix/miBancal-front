@@ -163,5 +163,5 @@ export function useCropTooltip({
     if (pointerType !== 'touch') hide();
   };
 
-  return { tooltip, hoveredCropId, hoverHandlers, hideOnPress };
+  return { tooltip, hoveredCropId, hoverHandlers, hide, hideOnPress };
 }

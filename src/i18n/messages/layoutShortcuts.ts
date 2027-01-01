@@ -2,6 +2,8 @@ import { registerMessages } from '../core/registry';
 
 export const layoutShortcutsMessages = {
   layout_shortcuts: {
+    gestures:
+      'Para mover el plano, desliza dos dedos en el touchpad o gira la rueda; con Mayús, va a los lados. Para acercar o alejar, pellizca o gira la rueda con Ctrl o Comando.',
     groups: {
       plan: 'Todo el plano',
       read: 'Ver',

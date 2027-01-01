@@ -32,7 +32,8 @@ function buildViewport(): BedViewportState {
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
-    onWheel: vi.fn(),
+    panByPixels: vi.fn(),
+    zoomAtPoint: vi.fn(),
     setMaxZoom: vi.fn()
   };
 }

@@ -124,6 +124,10 @@ export default function LayoutKeyboardHelp(): JSX.Element {
               </Button>
             </div>
 
+            <p className="layout-keyboard-help__gestures">
+              {t('layout_shortcuts.gestures')}
+            </p>
+
             <div className="layout-keyboard-help__groups">
               {shortcutsByGroup().map((section) => (
                 <ShortcutGroupList key={section.group} {...section} />

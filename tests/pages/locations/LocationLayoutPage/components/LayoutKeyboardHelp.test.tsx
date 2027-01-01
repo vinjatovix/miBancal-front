@@ -149,6 +149,16 @@ describe('LayoutKeyboardHelp', () => {
     expect(within(list).getAllByRole('listitem').map(rowOf)).toEqual(rows);
   });
 
+  it('explains how to move and zoom with the touchpad and the wheel', async () => {
+    const { dialog } = await openHelp();
+
+    expect(
+      within(dialog).getByText(
+        'Para mover el plano, desliza dos dedos en el touchpad o gira la rueda; con Mayús, va a los lados. Para acercar o alejar, pellizca o gira la rueda con Ctrl o Comando.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('lists every shortcut of the table once', async () => {
     const { dialog } = await openHelp();
 

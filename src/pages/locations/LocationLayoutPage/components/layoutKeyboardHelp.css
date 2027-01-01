@@ -79,6 +79,12 @@
   color: var(--color-fg);
 }
 
+.layout-keyboard-help__gestures {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
 .layout-keyboard-help__groups {
   columns: 18rem;
   column-gap: var(--space-lg);
