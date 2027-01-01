@@ -28,6 +28,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -90,6 +91,7 @@ async function selectPepperAndTomato({ user }: Page): Promise<void> {
 describe('LocationLayoutPage - elements removed by a refresh', () => {
   it('unmarks a removed crop and does not mark it again', async () => {
     const { user, refresh } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
 
     await refresh(GARDEN_WITHOUT_BASIL);

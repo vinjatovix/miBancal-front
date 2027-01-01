@@ -16,6 +16,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   stubLayoutPage,
   tapAt,
@@ -142,32 +143,34 @@ describe('LocationLayoutPage - leaving the marked crops', () => {
     const page = await openMarked({ count: 2 });
 
     await choosePepper(page.user);
+    const placing = screen.getByRole('group', { name: 'Colocar Pimiento' });
+    await page.user.click(namedButton('Cambiar planta'));
+    await showUnplacedCrops(page.user);
     expect(markedCount()).toBe(0);
 
     await markUnplaced(page, BED_NAMES.ground, 1);
     expect(markedCount()).toBe(1);
-    expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'false');
+    expect(placing).not.toBeInTheDocument();
   });
 
-  it('sows the chosen plant although undoing leaves crops marked', async () => {
+  it('sows the chosen plant after undoing the placed crop, which comes back unmarked', async () => {
     const { user } = await openMarked({
       count: 1,
       pattern: PATTERN_NAMES.individual
     });
     tapAt({ x: 300, y: 50 });
     await choosePepper(user);
-    await user.click(namedButton(TOOL_NAMES.select));
-    await user.click(namedButton(/^Albahaca/));
-    await user.click(namedButton(TOOL_NAMES.brush));
     await user.click(undoButton());
-    expect(markedCount()).toBe(1);
-    expect(placementHint()).toBeNull();
 
     tapAt({ x: 250, y: 50 });
 
     expect(screen.getAllByRole('button', { name: /^Pimiento/ })).toHaveLength(
       2
     );
+    await user.click(namedButton('Cambiar planta'));
+    await showUnplacedCrops(user);
+    expect(markedCount()).toBe(0);
+    expect(placementHint()).toBeNull();
     expect(unplacedCount()).toBe(6);
   });
 
@@ -178,6 +181,7 @@ describe('LocationLayoutPage - leaving the marked crops', () => {
     startCatalogDrag('Pimiento', 'plant-3');
     endCatalogDrag('Pimiento');
 
+    await showUnplacedCrops(user);
     expect(markedCount()).toBe(6);
     expect(placementHint()).not.toBeNull();
   });

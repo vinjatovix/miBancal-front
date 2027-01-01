@@ -5,6 +5,7 @@ import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   associationLine,
+  chooseBrush,
   groundBed,
   isTransparent,
   moveTo,
@@ -154,7 +155,8 @@ describe('LocationLayoutPage - pointer response while selecting', () => {
 
 describe('LocationLayoutPage - pointer response with the brush', () => {
   it('activates beds and leaves the crops alone without a plant', async () => {
-    await openInteractionPage({ bedId: null });
+    const { user } = await openInteractionPage({ bedId: null });
+    await chooseBrush(user);
     expect(isTransparent(associationLine())).toBe(false);
 
     tapAt({ x: 100, y: 230 }, groundBed());
@@ -188,14 +190,16 @@ describe('LocationLayoutPage - pointer response with the brush', () => {
     expect(savePlantingButton()).toBeEnabled();
   });
 
-  it('keeps sowing with a crop selected', async () => {
-    const { user } = await openWithPlant();
-    await user.click(namedButton(TOOL_NAMES.select));
+  it('deselects the crop and sows when a plant is chosen', async () => {
+    const { user } = await openSelecting(GARDEN_IDS.ground);
     await user.click(pepperCrop());
-    await user.click(namedButton(TOOL_NAMES.brush));
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
-    expect(isTransparent(associationLine())).toBe(true);
 
+    await chooseBrush(user);
+    await showCatalog(user);
+    await user.click(namedButton('Sembrar Albahaca'));
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
+    expect(isTransparent(associationLine())).toBe(true);
     tapAt(FREE_POINT);
 
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios (1)');

@@ -156,8 +156,9 @@ describe('LocationLayoutPage - association lines by state', () => {
     expect(await screen.findByRole('dialog', INSPECTION)).toBeInTheDocument();
   });
 
-  it('opens the inspection with a click without a plant', async () => {
-    await openLayoutPlanting([bed]);
+  it('opens the inspection with a click with the brush and no plant', async () => {
+    const user = await openLayoutPlanting([bed]);
+    await user.keyboard('b');
     const line = await findLine();
 
     fireEvent.click(line);

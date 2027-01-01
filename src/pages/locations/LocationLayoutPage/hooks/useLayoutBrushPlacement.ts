@@ -19,6 +19,7 @@ import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import {
   BRUSH_PATTERNS,
+  PLANTING_TOOLS,
   type BrushCandidatePosition,
   type BrushPatternType
 } from '../../../../types/PlantInstance/brushSelectionTypes';
@@ -95,7 +96,10 @@ export function useLayoutBrushPlacement({
 }: UseLayoutBrushPlacementParams) {
   const { state, getState, dispatch } = useSharedInteraction(
     interaction,
-    restingState(LAYOUT_MODES.plants, { brushPattern: initialPattern })
+    restingState(LAYOUT_MODES.plants, {
+      sowingTool: PLANTING_TOOLS.brush,
+      brushPattern: initialPattern
+    })
   );
   const stroke = strokeOf(state);
   const isDrawing = stroke !== null;
@@ -159,7 +163,7 @@ export function useLayoutBrushPlacement({
       if (!hitBed) return;
       if (activeBedId && hitBed.id !== activeBedId) return;
       if (!activePlant) {
-        onAnnounceError(t('bed.placement.brush_requires_plant'));
+        onAnnounceWarning(t('bed.placement.brush_requires_plant'));
         return;
       }
       const refusal = refusalFor(hitBed);
@@ -185,6 +189,7 @@ export function useLayoutBrushPlacement({
       activeBedId,
       beds,
       refusalFor,
+      onAnnounceWarning,
       onAnnounceError,
       dispatch
     ]

@@ -4,7 +4,6 @@ import {
   ITEM_KINDS,
   LAYOUT_MODES
 } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
-import { PLANTING_TOOLS } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { reduceInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
@@ -12,7 +11,8 @@ import {
   buildBrushState,
   buildItemDragState,
   buildPositionState,
-  buildReadState
+  buildReadState,
+  buildSelectState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import {
   buildBedRotationGesture,
@@ -55,21 +55,6 @@ describe('starting an item gesture', () => {
         gesture: buildBedRotationGesture()
       })
     ).toEqual(buildBedRotationState(BED));
-  });
-
-  it('remembers the sowing tool when dragging from read mode', () => {
-    const next = reduceInteraction(
-      buildReadState({ sowingTool: PLANTING_TOOLS.select }),
-      {
-        type: INTERACTION_EVENTS.itemGestureStarted,
-        item: BED,
-        gesture: buildItemDragGesture()
-      }
-    );
-
-    expect(next.activity).toMatchObject({
-      sowingTool: PLANTING_TOOLS.select
-    });
   });
 
   it('is ignored while sowing', () => {
@@ -122,7 +107,7 @@ describe('finishing an item gesture', () => {
       });
 
       expect(read).toEqual(buildReadState({ item }));
-      expect(sowing).toEqual(buildBrushState({ item }));
+      expect(sowing).toEqual(buildSelectState({ item }));
     }
   );
 

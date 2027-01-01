@@ -26,11 +26,10 @@ const RESTORING_GESTURES = [
   [
     'a marquee',
     buildMarqueeState({
-      plant,
       selectedCropIds: during,
       gesture: buildMarqueeGesture({ previousSelection: before })
     }),
-    buildSelectState({ plant, selectedCropIds: before })
+    buildSelectState({ selectedCropIds: before })
   ],
   [
     'a pressed crop drag',

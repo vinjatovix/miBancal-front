@@ -4,8 +4,14 @@ import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
 } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
-import { selectedCropIdsOf } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
-import { reduceInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
+import {
+  selectedCropIdsOf,
+  sowingGestureOf
+} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
+import {
+  reduceInteraction,
+  sowingToolOf
+} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import {
   INTERACTION_EVENTS,
   type SowingEvent
@@ -14,7 +20,8 @@ import {
   buildBrushState,
   buildPositionState,
   buildReadState,
-  buildSelectState
+  buildSelectState,
+  buildUnplacedStrokeState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import { buildPlantListItem } from '../../../../../fixtures/plants/buildPlantListItem';
 
@@ -32,19 +39,18 @@ const SOWING_EVENTS: readonly SowingEvent[] = [
 ];
 
 describe('sowing tools', () => {
-  it('keeps the plant and the selection when choosing the select tool', () => {
+  it('releases the plant and keeps the selection when choosing the select tool', () => {
     const next = reduceInteraction(
       buildBrushState({ plant, selectedCropIds }),
       { type: INTERACTION_EVENTS.selectToolChosen }
     );
 
-    expect(next).toEqual(buildSelectState({ plant, selectedCropIds }));
+    expect(next).toEqual(buildSelectState({ selectedCropIds }));
   });
 
-  it('keeps the pattern, the plant and the selection when choosing the brush', () => {
+  it('keeps the pattern and the selection when choosing the brush', () => {
     const context = {
       brushPattern: BRUSH_PATTERNS.doubleRow,
-      plant,
       selectedCropIds
     } as const;
 
@@ -100,37 +106,45 @@ describe('sowing tools', () => {
 });
 
 describe('sowing plant', () => {
-  it.each([
-    [PLANTING_TOOLS.select, buildSelectState],
-    [PLANTING_TOOLS.brush, buildBrushState]
-  ])(
-    'chooses the plant, clears the selection and keeps the %s tool',
-    (_tool, buildState) => {
-      const next = reduceInteraction(
-        buildState({ plant: otherPlant, selectedCropIds }),
-        { type: INTERACTION_EVENTS.plantChosen, plant }
-      );
+  const brushPattern = BRUSH_PATTERNS.doubleRow;
 
-      expect(next).toEqual(buildState({ plant }));
+  it.each([
+    [
+      PLANTING_TOOLS.select,
+      buildSelectState({ brushPattern, selectedCropIds })
+    ],
+    [
+      PLANTING_TOOLS.brush,
+      buildBrushState({ brushPattern, plant: otherPlant, selectedCropIds })
+    ]
+  ])(
+    'takes the brush with the last pattern when a plant is chosen with the %s tool',
+    (_tool, state) => {
+      const next = reduceInteraction(state, {
+        type: INTERACTION_EVENTS.plantChosen,
+        plant
+      });
+
+      expect(next).toEqual(buildBrushState({ brushPattern, plant }));
     }
   );
 
-  it('releases the chosen plant and clears the selection when chosen again', () => {
+  it('goes back to the select tool when the chosen plant is chosen again', () => {
     const next = reduceInteraction(
       buildBrushState({ plant, selectedCropIds }),
       { type: INTERACTION_EVENTS.plantChosen, plant: { ...plant } }
     );
 
-    expect(next).toEqual(buildBrushState());
+    expect(next).toEqual(buildSelectState());
   });
 
-  it('releases the plant and keeps the selection', () => {
+  it('goes back to the select tool with the selection when the plant is released', () => {
     const next = reduceInteraction(
       buildBrushState({ plant, selectedCropIds }),
       { type: INTERACTION_EVENTS.plantReleased }
     );
 
-    expect(next).toEqual(buildBrushState({ selectedCropIds }));
+    expect(next).toEqual(buildSelectState({ selectedCropIds }));
   });
 
   it('ignores the release without a plant', () => {
@@ -149,23 +163,66 @@ describe('sowing selection', () => {
   ])('changes the selection with the %s tool', (_tool, buildState) => {
     const ids = new Set(['crop-2', 'crop-3']);
 
-    const next = reduceInteraction(buildState({ plant, selectedCropIds }), {
+    const next = reduceInteraction(buildState({ selectedCropIds }), {
       type: INTERACTION_EVENTS.cropsSelected,
       ids
     });
 
-    expect(next).toEqual(buildState({ plant, selectedCropIds: ids }));
+    expect(next).toEqual(buildState({ selectedCropIds: ids }));
   });
 
-  it('ignores an empty selection when nothing is selected', () => {
-    const state = buildSelectState();
+  it.each([
+    [PLANTING_TOOLS.select, buildSelectState()],
+    [PLANTING_TOOLS.brush, buildBrushState()]
+  ])(
+    'ignores an empty selection with the %s tool when nothing is selected',
+    (_tool, state) => {
+      expect(
+        reduceInteraction(state, {
+          type: INTERACTION_EVENTS.cropsSelected,
+          ids: new Set()
+        })
+      ).toBe(state);
+    }
+  );
 
-    expect(
-      reduceInteraction(state, {
-        type: INTERACTION_EVENTS.cropsSelected,
-        ids: new Set()
-      })
-    ).toBe(state);
+  it('goes back to the select tool when the brush loses its last mark', () => {
+    const next = reduceInteraction(buildBrushState({ selectedCropIds }), {
+      type: INTERACTION_EVENTS.cropsSelected,
+      ids: new Set()
+    });
+
+    expect(next).toEqual(buildSelectState());
+  });
+
+  it('keeps the brush with its plant when the selection is cleared', () => {
+    const next = reduceInteraction(
+      buildBrushState({ plant, selectedCropIds }),
+      { type: INTERACTION_EVENTS.cropsSelected, ids: new Set() }
+    );
+
+    expect(next).toEqual(buildBrushState({ plant }));
+  });
+
+  it('keeps the brush while some marks remain', () => {
+    const next = reduceInteraction(
+      buildBrushState({ selectedCropIds: new Set(['crop-1', 'crop-2']) }),
+      { type: INTERACTION_EVENTS.cropsSelected, ids: selectedCropIds }
+    );
+
+    expect(next).toEqual(buildBrushState({ selectedCropIds }));
+  });
+
+  it('keeps the stroke when the selection is cleared in the middle of it', () => {
+    const state = buildUnplacedStrokeState();
+
+    const next = reduceInteraction(state, {
+      type: INTERACTION_EVENTS.cropsSelected,
+      ids: new Set()
+    });
+
+    expect(sowingToolOf(next)).toBe(PLANTING_TOOLS.brush);
+    expect(sowingGestureOf(next)).toBe(sowingGestureOf(state));
   });
 
   it('takes the new selection when the same crops are selected again', () => {

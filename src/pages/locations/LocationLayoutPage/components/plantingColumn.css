@@ -1,0 +1,24 @@
+.planting-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.planting-column__tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.planting-column__tabs[hidden] {
+  display: none;
+}
+
+.planting-column__count {
+  padding: 0 var(--space-xs);
+  font: var(--type-label-md);
+  color: var(--color-on-selected);
+  background-color: var(--color-selected-bg);
+  border-radius: var(--radius-full);
+}

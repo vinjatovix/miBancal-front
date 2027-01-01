@@ -127,8 +127,9 @@ describe('useLayoutPlantPlacement', () => {
     expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
   });
 
-  it('selects a palette plant and sows it with the brush', () => {
+  it('selects a palette plant and sows it without choosing the brush', () => {
     const { result } = renderPlantPlacement();
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectPalettePlant(plant));
     expect(result.current.activePlantId).toBe('plant-1');
     sowAt(() => result.current, { x: 20, y: 20 });
@@ -189,7 +190,7 @@ describe('useLayoutPlantPlacement', () => {
       act(() => result.current.setToolMode(PLANTING_TOOLS.select));
       act(() => result.current.selectCrop(terminal.id));
       act(() => result.current.deleteSelectedCrops());
-      act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+      act(() => result.current.selectPalettePlant(plant));
       sowAt(() => result.current, { x: 50, y: 50 });
 
       const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
@@ -567,7 +568,6 @@ describe('useLayoutPlantPlacement cursor preview', () => {
   it('clears the cursor preview on reset', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
     act(() => result.current.cursor.hoverAt(FREE_HOVER));
     expect(result.current.cursor.preview).not.toBeNull();
 

@@ -26,6 +26,7 @@ import {
   savePlantingButton,
   serveAssociation,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   stubLayoutPage,
   tapAt
@@ -100,6 +101,7 @@ describe('LocationLayoutPage - pointer response during a task', () => {
 
   it('places the marked crop only on its bed', async () => {
     const { user } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
     expect(isTransparent(associationLine())).toBe(true);
 

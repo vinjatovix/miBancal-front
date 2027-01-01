@@ -516,7 +516,12 @@ export const bedsMessages = {
       vital_radius: 'Radio vital: {radius} cm',
       plant_drag_hint: 'Arrastra la planta al bancal para sembrarla.',
       plant_place_action: 'Sembrar {name}',
-      placing_active_short: 'Sembrando: {name}',
+      placing_active_short: 'Colocar {name}',
+      change_plant: 'Cambiar planta',
+      column_label: 'Panel de cultivos',
+      tabs_label: 'Plantas para colocar',
+      tab_catalog: 'Catálogo',
+      tab_unplaced: 'Sin sitio',
       placing_cancel: 'Cancelar siembra',
       manual_action: 'Introducir coordenadas',
       crop_label: '{name} en {x}, {y} centímetros',
@@ -603,8 +608,7 @@ export const bedsMessages = {
       brush_result_one: 'Se colocó 1 planta',
       brush_result_none:
         'No se colocó ninguna planta: todas colisionan o desbordan el bancal',
-      brush_requires_plant:
-        'Selecciona primero una planta del catálogo para usar las brochas de siembra',
+      brush_requires_plant: 'Elige primero una planta del catálogo',
       group_move_conflict:
         'Movimiento bloqueado: alguna planta colisiona o desborda el bancal',
       brush_preview_layer_label: 'Previsualización del trazo de brocha',

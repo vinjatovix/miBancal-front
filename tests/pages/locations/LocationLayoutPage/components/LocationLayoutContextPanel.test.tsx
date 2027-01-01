@@ -52,6 +52,8 @@ function buildPlacement(): Placement {
     activePlant: null,
     holeSelection: null,
     selectedCrops: [],
+    allCrops: [],
+    cropDetails: { cropIds: new Set() },
     cancelPalettePlant: vi.fn()
   } as unknown as Placement;
 }

@@ -7,7 +7,6 @@ import {
   MODE_NAMES,
   namedButton,
   openInteractionPage,
-  pepperCrop,
   restoreLayoutPage,
   savePlantingButton,
   stubLayoutPage,
@@ -18,6 +17,11 @@ import {
   planMarkup,
   pressKey
 } from '../../../test-utils/layoutOutcome';
+import {
+  loadedCardDay,
+  openGardenWithCrops,
+  selectCrops
+} from '../../../test-utils/cropDetailsPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -104,10 +108,8 @@ describe('LocationLayoutPage - when the shortcuts apply', () => {
     }
   );
 
-  it('leaves the letters to a focused field', async () => {
+  it('leaves the letters to the catalog search', async () => {
     const { user } = await openInteractionPage();
-    await user.click(namedButton(TOOL_NAMES.select));
-    await user.click(pepperCrop());
     const before = planMarkup();
     const search = screen.getByRole('searchbox');
 
@@ -121,6 +123,25 @@ describe('LocationLayoutPage - when the shortcuts apply', () => {
       'true'
     );
     expect(savePlantingButton()).toBeDisabled();
+  });
+
+  it('leaves the letters to a field of the selected crop', async () => {
+    const page = await openGardenWithCrops();
+    await selectCrops(page, 'Pimiento');
+    await loadedCardDay();
+    const before = planMarkup();
+    const notes = screen.getByRole('textbox', { name: 'Notas' });
+
+    await page.user.clear(notes);
+    await page.user.type(notes, 'dbvtr1');
+    pressKey('Delete', {}, notes);
+
+    expect(notes).toHaveValue('dbvtr1');
+    expect(planMarkup()).toBe(before);
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('ignores the letters behind a modal dialog', async () => {

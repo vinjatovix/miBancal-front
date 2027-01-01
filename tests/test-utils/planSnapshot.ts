@@ -22,7 +22,7 @@ function planItems(): readonly Element[] {
 }
 
 function namesOf(name: RegExp): readonly string[] {
-  return screen.queryAllByRole('button', { name }).map(nameOf);
+  return screen.queryAllByRole('button', { name, hidden: true }).map(nameOf);
 }
 
 export function planPositions() {
@@ -47,7 +47,11 @@ export function planSnapshot() {
       ...document.querySelectorAll('[role="button"][aria-pressed="true"]')
     ].map(nameOf),
     marked: screen
-      .queryAllByRole('button', { name: /^Seleccionar /, pressed: true })
+      .queryAllByRole('button', {
+        name: /^Seleccionar /,
+        pressed: true,
+        hidden: true
+      })
       .map(nameOf),
     tool: screen
       .queryAllByRole('button', { name: /^Brochas de siembra/, pressed: true })

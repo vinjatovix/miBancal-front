@@ -131,7 +131,7 @@ export function isUnplacedStrokeInProgress(state: MaybeState): boolean {
   return unplacedStrokeOf(state) !== null;
 }
 
-function isTransplanting(state: MaybeState): boolean {
+export function isTransplanting(state: MaybeState): boolean {
   return transplantStageOf(state) !== null;
 }
 
@@ -173,7 +173,7 @@ export function isHoleCardLocked(state: MaybeState): boolean {
   return isTransplanting(state);
 }
 
-function isReadyToSow(state: MaybeState): boolean {
+export function isReadyToSow(state: MaybeState): boolean {
   const work = workOf(state);
   return work?.kind === PLANTING_TOOLS.brush && work.plant !== null;
 }
@@ -214,11 +214,10 @@ export const ESCAPE_STEPS = {
 export type EscapeStep = (typeof ESCAPE_STEPS)[keyof typeof ESCAPE_STEPS];
 
 function toolEscapeStep({ work, selectedCropIds }: PlantsActivity): EscapeStep {
-  const hasSelection = selectedCropIds.size > 0;
-  if (work.kind === PLANTING_TOOLS.select && hasSelection)
-    return ESCAPE_STEPS.clearSelection;
   if (plantOf(work)) return ESCAPE_STEPS.releasePlant;
-  return hasSelection ? ESCAPE_STEPS.clearSelection : ESCAPE_STEPS.none;
+  return selectedCropIds.size > 0
+    ? ESCAPE_STEPS.clearSelection
+    : ESCAPE_STEPS.none;
 }
 
 function sowingEscapeStep(activity: PlantsActivity): EscapeStep {

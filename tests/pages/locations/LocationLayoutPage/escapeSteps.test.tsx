@@ -16,6 +16,7 @@ import {
   release,
   restoreLayoutPage,
   savePlantingButton,
+  selectPepper,
   showCatalog,
   stubLayoutPage,
   tapAt,
@@ -66,6 +67,7 @@ afterEach(() => {
 });
 
 const PRESSED = 'aria-pressed';
+const PLACING_BASIL = 'Colocar Albahaca';
 const POSITION = { mode: MODE_NAMES.position };
 const WITH_TRAY = {
   ...POSITION,
@@ -78,15 +80,21 @@ const BED_MENU = 'Acciones del bancal Suelo';
 
 type User = Awaited<ReturnType<typeof openInteractionPage>>['user'];
 
+function placingBasil(): HTMLElement | null {
+  return screen.queryByRole('group', { name: PLACING_BASIL });
+}
+
 function basilCard(): HTMLElement {
   return namedButton('Sembrar Albahaca');
 }
 
-async function chooseBasilWithPepperSelected(user: User): Promise<void> {
+async function chooseBasil(user: User): Promise<void> {
   await showCatalog(user);
   await user.click(basilCard());
-  await user.click(namedButton(TOOL_NAMES.select));
-  await user.click(pepperCrop());
+}
+
+function expectSelectTool(): void {
+  expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
 }
 
 function startStroke(): void {
@@ -106,63 +114,48 @@ function expectFullscreen(isActive: boolean): void {
 }
 
 describe('LocationLayoutPage - Escape on the plan', () => {
-  it('cancels the stroke, releases the plant and clears the selection in turn', async () => {
+  it('cancels the stroke and then releases the plant', async () => {
     const { user } = await openInteractionPage();
-    await chooseBasilWithPepperSelected(user);
-    pressKey('b');
+    await chooseBasil(user);
     startStroke();
     expect(strokeLine()).not.toBeNull();
 
     pressKey('Escape');
     expect(strokeLine()).toBeNull();
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    expect(placingBasil()).toBeInTheDocument();
 
     pressKey('Escape');
+    expect(placingBasil()).not.toBeInTheDocument();
     expect(basilCard()).toHaveAttribute(PRESSED, 'false');
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
-
-    pressKey('Escape');
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
+    expectSelectTool();
     release({ x: 20, y: 190 });
     expect(savePlantingButton()).toBeDisabled();
   });
 
   it('takes a single step while Escape is held down', async () => {
     const { user } = await openInteractionPage();
-    await chooseBasilWithPepperSelected(user);
-    pressKey('b');
+    await chooseBasil(user);
     startStroke();
 
     holdEscape();
 
     expect(strokeLine()).toBeNull();
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
+    expect(placingBasil()).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the select tool', TOOL_NAMES.select],
+    ['the brush', TOOL_NAMES.brush]
+  ])('clears the selection with %s', async (_name, tool) => {
+    const { user } = await openInteractionPage();
+    await selectPepper(user);
+    await user.click(namedButton(tool));
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
-  });
-
-  it('keeps the plant when the held Escape reaches the catalog search', async () => {
-    const { user } = await openInteractionPage();
-    await chooseBasilWithPepperSelected(user);
-    const search = screen.getByRole('searchbox');
-
-    pressKey('Escape', { repeat: true }, search);
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
-
-    pressKey('Escape', {}, search);
-    expect(basilCard()).toHaveAttribute(PRESSED, 'false');
-  });
-
-  it('clears the selection before releasing the plant with the select tool', async () => {
-    const { user } = await openInteractionPage();
-    await chooseBasilWithPepperSelected(user);
 
     pressKey('Escape');
+
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
-
-    pressKey('Escape');
-    expect(basilCard()).toHaveAttribute(PRESSED, 'false');
+    expectSelectTool();
   });
 
   it('returns a dragged bed to its position', async () => {
@@ -206,26 +199,34 @@ describe('LocationLayoutPage - Escape on the plan', () => {
     expect(groundBed().innerHTML).not.toBe(before);
   });
 
-  it('releases the plant from the catalog search and keeps the selection', async () => {
-    const { user } = await openInteractionPage();
-    await chooseBasilWithPepperSelected(user);
+  it.each([
+    ['the title', () => screen.getByRole('heading', { name: PLACING_BASIL })],
+    ['the button to change it', () => namedButton('Cambiar planta')]
+  ])(
+    'releases the plant from %s and goes to the search',
+    async (_name, from) => {
+      const { user } = await openInteractionPage();
+      await chooseBasil(user);
+      from().focus();
 
-    pressKey('Escape', {}, screen.getByRole('searchbox'));
+      await user.keyboard('{Escape}');
 
-    expect(basilCard()).toHaveAttribute(PRESSED, 'false');
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
-  });
+      expect(placingBasil()).not.toBeInTheDocument();
+      expectSelectTool();
+      expect(screen.getByRole('searchbox')).toHaveFocus();
+    }
+  );
 
-  it('keeps the plant from the catalog search during a stroke', async () => {
-    const { user } = await openInteractionPage();
-    await showCatalog(user);
-    await user.click(basilCard());
-    startStroke();
-    expect(strokeLine()).not.toBeNull();
+  it('changes nothing from the catalog search without a plant', async () => {
+    await openInteractionPage();
+    const search = screen.getByRole('searchbox');
+    search.focus();
 
-    pressKey('Escape', {}, screen.getByRole('searchbox'));
+    pressKey('Escape', {}, search);
 
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
+    expect(search).toHaveFocus();
+    expectSelectTool();
+    expect(savePlantingButton()).toBeDisabled();
   });
 
   it('keeps the selection while the planting is being saved', async () => {
@@ -233,8 +234,7 @@ describe('LocationLayoutPage - Escape on the plan', () => {
       new Promise(() => undefined)
     );
     const { user } = await openInteractionPage();
-    await showCatalog(user);
-    await user.click(basilCard());
+    await chooseBasil(user);
     tapAt({ x: 90, y: 220 });
     await user.click(namedButton(TOOL_NAMES.select));
     await user.click(pepperCrop());
@@ -365,19 +365,18 @@ describe('LocationLayoutPage - Escape on an open surface', () => {
 
   it('cancels a stroke before leaving fullscreen', async () => {
     const { user } = await openInteractionPage();
-    await showCatalog(user);
-    await user.click(basilCard());
+    await chooseBasil(user);
     await user.click(namedButton('Pantalla completa'));
     startStroke();
     expect(strokeLine()).not.toBeNull();
 
     pressKey('Escape');
     expect(strokeLine()).toBeNull();
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
+    expect(placingBasil()).toBeInTheDocument();
     expectFullscreen(true);
 
     pressKey('Escape');
     expectFullscreen(false);
-    expect(basilCard()).toHaveAttribute(PRESSED, 'true');
+    expect(placingBasil()).toBeInTheDocument();
   });
 });

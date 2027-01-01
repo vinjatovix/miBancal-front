@@ -17,7 +17,7 @@ import {
   type SowingWork,
   type ToolWork
 } from './layoutInteractionTypes';
-import { gestureOf, isToolWork, restingWork, withoutIds } from './sowingWork';
+import { atRest, gestureOf, isToolWork, withoutIds } from './sowingWork';
 import { withWork } from './sowingTransitions';
 
 function withUnplacedStroke(
@@ -105,10 +105,6 @@ function movedWork(work: ToolWork, event: SowingGestureMovedEvent): SowingWork {
   }
 }
 
-function endedWork(work: ToolWork): SowingWork {
-  return gestureOf(work) === null ? work : restingWork(work.kind, work.plant);
-}
-
 function nextWork(work: ToolWork, event: SowingGestureEvent): SowingWork {
   switch (event.type) {
     case INTERACTION_EVENTS.sowingGestureStarted:
@@ -116,7 +112,7 @@ function nextWork(work: ToolWork, event: SowingGestureEvent): SowingWork {
     case INTERACTION_EVENTS.sowingGestureMoved:
       return movedWork(work, event);
     case INTERACTION_EVENTS.sowingGestureEnded:
-      return endedWork(work);
+      return atRest(work);
   }
 }
 
@@ -149,7 +145,7 @@ function withoutGesture(
   return {
     ...activity,
     selectedCropIds,
-    work: isToolWork(work) ? restingWork(work.kind, work.plant) : work
+    work: isToolWork(work) ? atRest(work) : work
   };
 }
 

@@ -37,11 +37,11 @@ describe('useLayoutInteraction', () => {
         type: INTERACTION_EVENTS.modeChanged,
         mode: LAYOUT_MODES.plants
       });
-      result.current.dispatch({ type: INTERACTION_EVENTS.plantChosen, plant });
       result.current.dispatch({ type: INTERACTION_EVENTS.selectToolChosen });
+      result.current.dispatch({ type: INTERACTION_EVENTS.plantChosen, plant });
     });
 
-    expect(result.current.state).toEqual(buildSelectState({ plant }));
+    expect(result.current.state).toEqual(buildBrushState({ plant }));
   });
 
   it('reads the new state before the next render', () => {
@@ -53,7 +53,7 @@ describe('useLayoutInteraction', () => {
         type: INTERACTION_EVENTS.modeChanged,
         mode: LAYOUT_MODES.plants
       });
-      expect(getState()).toEqual(buildBrushState());
+      expect(getState()).toEqual(buildSelectState());
       expect(result.current.state).toBe(state);
     });
 

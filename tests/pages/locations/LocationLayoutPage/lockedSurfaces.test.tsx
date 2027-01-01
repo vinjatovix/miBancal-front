@@ -110,6 +110,8 @@ const FREE_CONTROLS = new RegExp(
     'Todo el catálogo',
     'Mis favoritas',
     'Catálogo botánico',
+    'Catálogo',
+    String.raw`Sin sitio \d+`,
     'Cerrar notificación'
   ].join('|')})$`
 );
@@ -363,6 +365,28 @@ describe.each([
     });
   }
 );
+
+describe('LocationLayoutPage - column while the plan is saved', () => {
+  beforeEach(stubLayoutPage);
+  afterEach(restoreLayoutPage);
+
+  it('keeps the plant when the button to change it is pressed', async () => {
+    const user = await openSowing();
+    await startSaving(batchPlacePlantInstances);
+    const change = namedButton('Cambiar planta');
+    expect(change).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(change);
+
+    expect(
+      screen.getByRole('group', { name: 'Colocar Albahaca' })
+    ).toBeVisible();
+    expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+});
 
 describe('LocationLayoutPage - saving at a bad moment', () => {
   beforeEach(stubLayoutPage);

@@ -155,9 +155,10 @@ describe('LocationLayoutPage - state shared between modes', () => {
     expect(bedButton()).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('keeps the select tool after visiting read mode', async () => {
+  it('returns with the select tool after visiting read mode', async () => {
     const user = await openSowing();
-    await user.click(toolButton(SELECT_TOOL));
+    await user.click(toolButton(BRUSH_TOOL));
+    expect(toolButton(BRUSH_TOOL)).toHaveAttribute('aria-pressed', 'true');
 
     await visitReadMode(user);
 
@@ -167,9 +168,11 @@ describe('LocationLayoutPage - state shared between modes', () => {
 
   it('keeps the double row pattern after visiting read mode', async () => {
     const user = await openSowing();
+    await user.click(toolButton(BRUSH_TOOL));
     await user.click(toolButton(/^Doble hilera$/));
 
     await visitReadMode(user);
+    await user.click(toolButton(BRUSH_TOOL));
 
     expect(toolButton(/^Doble hilera$/)).toHaveAttribute(
       'aria-pressed',
@@ -180,10 +183,7 @@ describe('LocationLayoutPage - state shared between modes', () => {
   it('releases the chosen plant after visiting read mode', async () => {
     const user = await openSowing();
     await chooseCatalogPlant(user, 'Albahaca');
-    expect(toolButton(/^Sembrar Albahaca$/)).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    const placing = screen.getByRole('group', { name: 'Colocar Albahaca' });
 
     await visitReadMode(user);
     await user.type(
@@ -194,6 +194,7 @@ describe('LocationLayoutPage - state shared between modes', () => {
     expect(
       await screen.findByRole('button', { name: 'Sembrar Albahaca' })
     ).toHaveAttribute('aria-pressed', 'false');
+    expect(placing).not.toBeInTheDocument();
   });
 
   it('clears the selected crops after visiting read mode', async () => {
@@ -214,21 +215,24 @@ describe('LocationLayoutPage - state shared between modes', () => {
     );
   });
 
-  it('sows the plant remembered by the select tool when the brush returns', async () => {
+  it('does not bring back the plant released by the select tool', async () => {
     const user = await openSowing();
     await chooseCatalogPlant(user, 'Albahaca');
     tapCanvas(FREE_POINT);
-    await user.click(toolButton(SELECT_TOOL));
-    tapCanvas(FREE_POINT);
-    expect(
-      screen.queryByRole('button', { name: /^Guardar cambios \(/ })
-    ).not.toBeInTheDocument();
 
+    await user.click(toolButton(SELECT_TOOL));
+    expect(toolButton(/^Sembrar Albahaca$/)).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     await user.click(toolButton(BRUSH_TOOL));
     tapCanvas(FREE_POINT);
 
     expect(
-      await screen.findByRole('button', { name: 'Guardar cambios (1)' })
+      await screen.findByText('Elige primero una planta del catálogo')
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Guardar cambios \(/ })
+    ).not.toBeInTheDocument();
   });
 });

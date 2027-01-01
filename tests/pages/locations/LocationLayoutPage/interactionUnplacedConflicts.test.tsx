@@ -8,7 +8,10 @@ import {
   PEPPER,
   UNPLACED_BASIL
 } from '../../../fixtures/locations/buildInteractionGarden';
+import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
+  chooseBrush,
+  endCatalogDrag,
   goToMode,
   MODE_NAMES,
   namedButton,
@@ -16,6 +19,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   stubLayoutPage,
   tapAt,
@@ -67,10 +71,21 @@ function markButton(): HTMLElement {
   return namedButton('Seleccionar Albahaca');
 }
 
+type User = Awaited<ReturnType<typeof openInteractionPage>>['user'];
+
+async function markBasil(user: User): Promise<void> {
+  await showUnplacedCrops(user);
+  await user.click(markButton());
+}
+
 async function openMarked() {
   const page = await openInteractionPage();
-  await page.user.click(markButton());
+  await markBasil(page.user);
   return page;
+}
+
+function placingPepper(): HTMLElement | null {
+  return screen.queryByRole('group', { name: 'Colocar Pimiento' });
 }
 
 async function openMarkedWithPepper() {
@@ -86,19 +101,21 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
 
     await goToMode(user, MODE_NAMES.read);
     await goToMode(user, MODE_NAMES.plants);
+    await showUnplacedCrops(user);
 
     expect(markButton()).toHaveAttribute(PRESSED, 'false');
   });
 
-  it('releases the catalog plant', async () => {
+  it('releases the catalog plant on a touch screen', async () => {
+    stubTouchScreen();
     const { user } = await openInteractionPage();
     await showCatalog(user);
     await user.click(namedButton('Sembrar Pimiento'));
-    expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'true');
+    expect(screen.getByText('Colocar Pimiento')).toBeVisible();
 
     await user.click(markButton());
 
-    expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'false');
+    expect(screen.queryByText('Colocar Pimiento')).not.toBeInTheDocument();
     expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
@@ -108,8 +125,10 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
 
     await user.click(namedButton('Sembrar Pimiento'));
 
+    expect(placingPepper()).toBeInTheDocument();
+    await user.click(namedButton('Cambiar planta'));
+    await showUnplacedCrops(user);
     expect(markButton()).toHaveAttribute(PRESSED, 'false');
-    expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'true');
   });
 
   it('survives the drag of a catalog plant', async () => {
@@ -117,7 +136,9 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
     await showCatalog(user);
 
     startCatalogDrag('Pimiento', 'plant-3');
+    endCatalogDrag('Pimiento');
 
+    await showUnplacedCrops(user);
     expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
@@ -153,8 +174,9 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
     tapAt(FREE_POINT);
     tapAt({ x: 90, y: 100 });
     await user.click(namedButton('Deshacer'));
+    await user.click(namedButton('Cambiar planta'));
 
-    await user.click(markButton());
+    await markBasil(user);
 
     expect(savePlantingButton()).toBeEnabled();
     expect(namedButton('Deshacer')).toBeEnabled();
@@ -166,7 +188,8 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
     await showCatalog(user);
     await user.click(namedButton('Sembrar Albahaca'));
     tapAt(FREE_POINT);
-    await user.click(markButton());
+    await user.click(namedButton('Cambiar planta'));
+    await markBasil(user);
 
     await goToMode(user, MODE_NAMES.read);
     await user.click(
@@ -186,7 +209,8 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
       screen.queryByRole('region', { name: 'Golpe de semillas' });
     expect(card()).toBeInTheDocument();
 
-    await user.click(markButton());
+    await chooseBrush(user);
+    await markBasil(user);
 
     expect(card()).not.toBeInTheDocument();
   });
@@ -197,7 +221,7 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
         placedBeds: [buildGroundBed([PEPPER, UNPLACED_BASIL])]
       })
     });
-    await user.click(markButton());
+    await markBasil(user);
 
     tapAt(FREE_POINT);
 

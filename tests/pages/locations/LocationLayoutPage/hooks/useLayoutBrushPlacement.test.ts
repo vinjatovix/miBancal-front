@@ -99,10 +99,15 @@ describe('useLayoutBrushPlacement', () => {
     expect(result.current.isDrawing).toBe(false);
   });
 
-  it('announces an error when brushing without an active plant', () => {
-    const { result, onAnnounceError } = setup({ activePlant: null });
+  it('warns without an error when brushing without an active plant', () => {
+    const { result, onAnnounceWarning, onAnnounceError } = setup({
+      activePlant: null
+    });
     act(() => result.current.handlePointerDown({ x: 10, y: 50 }));
-    expect(onAnnounceError).toHaveBeenCalledTimes(1);
+    expect(onAnnounceWarning).toHaveBeenCalledExactlyOnceWith(
+      'Elige primero una planta del catálogo'
+    );
+    expect(onAnnounceError).not.toHaveBeenCalled();
     expect(result.current.isDrawing).toBe(false);
   });
 

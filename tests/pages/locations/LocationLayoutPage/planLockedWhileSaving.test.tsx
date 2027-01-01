@@ -19,6 +19,7 @@ import {
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
+  showUnplacedCrops,
   stubLayoutPage,
   tapAt
 } from '../../../test-utils/layoutInteractionPage';
@@ -202,6 +203,31 @@ describe.each(MODES)(
     });
   }
 );
+
+describe('LocationLayoutPage - tabs of the column during a save', () => {
+  it('open and keep the marked crop', async () => {
+    const user = await openSowing();
+    await sowBasil(user);
+    await user.click(namedButton('Cambiar planta'));
+    await showUnplacedCrops(user);
+    await user.click(namedButton('Seleccionar Albahaca'));
+    const rejectSave = retainSave(batchPlacePlantInstances);
+    saveWithKeyboard();
+    await waitFor(() =>
+      expect(batchPlacePlantInstances).toHaveBeenCalledOnce()
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Catálogo' }));
+    expect(screen.getByRole('searchbox')).toBeVisible();
+
+    await user.click(screen.getByRole('tab', { name: /^Sin sitio/ }));
+    expect(namedButton('Seleccionar Albahaca')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await act(async () => rejectSave());
+  });
+});
 
 describe('LocationLayoutPage - after a save', () => {
   it('keeps the number of pending crops after a failed save', async () => {

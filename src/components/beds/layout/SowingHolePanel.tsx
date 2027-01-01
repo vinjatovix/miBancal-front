@@ -75,7 +75,7 @@ export default function SowingHolePanel({
       aria-label={t('seeds.sowing.panel_title')}
     >
       <div className="sowing-hole-panel__header">
-        <h3 className="sowing-hole-panel__title">{title}</h3>
+        <h2 className="sowing-hole-panel__title">{title}</h2>
         {seedLotId && (
           <div className="sowing-hole-panel__lot">
             {lotQuery.isLoading && (

@@ -154,7 +154,21 @@ export function tapAt(point: CanvasPoint, target = layoutCanvas()): void {
   release(point, target);
 }
 
+export async function chooseBrush(user: User): Promise<void> {
+  await user.click(namedButton(TOOL_NAMES.brush));
+}
+
+async function openTabIfShown(user: User, name: RegExp): Promise<void> {
+  const tab = screen.queryByRole('tab', { name });
+  if (tab) await user.click(tab);
+}
+
+export async function showUnplacedCrops(user: User): Promise<void> {
+  await openTabIfShown(user, /^Sin sitio/);
+}
+
 export async function showCatalog(user: User): Promise<void> {
+  await openTabIfShown(user, /^Catálogo$/);
   await user.click(namedButton('Mis favoritas'));
   await screen.findByRole('button', { name: 'Sembrar Albahaca' });
 }
@@ -180,7 +194,9 @@ export function startCatalogDrag(plantName: string, plantId: string): void {
 }
 
 export function endCatalogDrag(plantName: string): void {
-  fireEvent.dragEnd(namedButton(`Sembrar ${plantName}`));
+  fireEvent.dragEnd(
+    screen.getByRole('button', { name: `Sembrar ${plantName}`, hidden: true })
+  );
 }
 
 export function dragPlantOver(point: CanvasPoint, plantId: string): void {

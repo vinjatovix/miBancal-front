@@ -17,6 +17,7 @@ import {
   type LayoutInteractionEvent,
   type LayoutInteractionState
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { restingBrush } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/sowingWork';
 import { TRANSPLANT_PHASES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
 import {
   buildBedRotationState,
@@ -60,8 +61,16 @@ const FULL = { plant, selectedCropIds };
 const ROWS: readonly Row[] = [
   ['an item drag', buildItemDragState(), ESCAPE_STEPS.cancelGesture],
   ['a bed rotation', buildBedRotationState(), ESCAPE_STEPS.cancelGesture],
-  ['a marquee', buildMarqueeState(FULL), ESCAPE_STEPS.cancelGesture],
-  ['a group drag', buildGroupDragState(FULL), ESCAPE_STEPS.cancelGesture],
+  [
+    'a marquee',
+    buildMarqueeState({ selectedCropIds }),
+    ESCAPE_STEPS.cancelGesture
+  ],
+  [
+    'a group drag',
+    buildGroupDragState({ selectedCropIds }),
+    ESCAPE_STEPS.cancelGesture
+  ],
   ['a stroke', buildStrokeState(FULL), ESCAPE_STEPS.cancelGesture],
   ['a transplant gesture', drawingTransplant, ESCAPE_STEPS.cancelGesture],
   [
@@ -75,13 +84,13 @@ const ROWS: readonly Row[] = [
     ESCAPE_STEPS.cancelTransplant
   ],
   [
-    'selected crops and a plant with the select tool',
-    buildSelectState(FULL),
+    'selected crops with the select tool',
+    buildSelectState({ selectedCropIds }),
     ESCAPE_STEPS.clearSelection
   ],
   [
-    'a plant with the select tool',
-    buildSelectState({ plant }),
+    'a plant with the brush',
+    buildBrushState({ plant }),
     ESCAPE_STEPS.releasePlant
   ],
   [
@@ -108,7 +117,11 @@ const ROWS: readonly Row[] = [
   ['nothing to position', buildPositionState(), ESCAPE_STEPS.none],
   ['nothing to select', buildSelectState(), ESCAPE_STEPS.none],
   ['nothing to sow', buildBrushState(), ESCAPE_STEPS.none],
-  ['a catalog drag', buildCatalogDragState({ plant }), ESCAPE_STEPS.none],
+  [
+    'a catalog drag',
+    buildCatalogDragState({ resting: restingBrush(plant) }),
+    ESCAPE_STEPS.none
+  ],
   ['a transplant dialog', buildTransplantState(), ESCAPE_STEPS.none]
 ];
 
@@ -150,13 +163,17 @@ describe('escapeStep', () => {
     [
       'the gesture of a marquee',
       buildMarqueeState({
-        ...FULL,
+        selectedCropIds,
         gesture: buildMarqueeGesture({ previousSelection: selectedCropIds })
       }),
       'gesture'
     ],
     ['the plant with the brush', buildBrushState(FULL), 'plant'],
-    ['the selection with the select tool', buildSelectState(FULL), 'selection'],
+    [
+      'the selection with the select tool',
+      buildSelectState({ selectedCropIds }),
+      'selection'
+    ],
     [
       'the selection with the brush',
       buildBrushState({ selectedCropIds }),
@@ -169,7 +186,7 @@ describe('escapeStep', () => {
   it.each([
     [
       'the selection of the select tool',
-      buildSelectState({ ...FULL, saving: SAVE_PHASES.saving })
+      buildSelectState({ selectedCropIds, saving: SAVE_PHASES.saving })
     ],
     [
       'the selection of the brush',

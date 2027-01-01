@@ -5,6 +5,7 @@ import { useLayoutTransplant } from './useLayoutTransplant';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 import type { TransplantView } from './useTransplantView';
+import { unplacedGroupsOf } from './unplacedGroups';
 import { useUnplacedStroke } from './useUnplacedStroke';
 
 export function useLayoutViewSurfaces(
@@ -39,7 +40,17 @@ export function useLayoutViewSurfaces(
       ),
     [placement.effectiveUnplacedByBed]
   );
-  return { beds, unplacedStroke, transplant, unplacedCountByBed };
+  const unplacedGroups = useMemo(
+    () => unplacedGroupsOf(beds, placement.effectiveUnplacedByBed),
+    [beds, placement.effectiveUnplacedByBed]
+  );
+  return {
+    beds,
+    unplacedStroke,
+    transplant,
+    unplacedCountByBed,
+    unplacedGroups
+  };
 }
 
 export type LayoutViewSurfaces = ReturnType<typeof useLayoutViewSurfaces>;

@@ -253,7 +253,12 @@ describe('LocationLayoutPage - Planting Mode', () => {
     });
     await user.click(plantCard);
 
-    expect(plantCard).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('group', { name: 'Colocar Tomate Corazón de Buey' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Brochas de siembra/ })
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('preserves canvas transform when switching from view to planting mode without bed selection', async () => {
