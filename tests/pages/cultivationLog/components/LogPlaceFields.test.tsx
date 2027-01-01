@@ -242,4 +242,67 @@ describe('LogPlaceFields', () => {
     expect(optgroups[0]).toHaveAttribute('label', 'Activos');
     expect(optgroups[1]).toHaveAttribute('label', 'Retirados');
   });
+
+  describe('with a crop planned for a later day', () => {
+    const PLANNED_TEXT = /previstos para más adelante/;
+    const planned = {
+      bedId: LOG_BED_ID,
+      plantId: LOG_TOMATO_ID,
+      instanceStatus: 'active',
+      growthStatus: 'seeded'
+    } as const;
+
+    function renderPlaces(
+      scope: 'crops' | 'instance',
+      date: string,
+      sowingDays: readonly string[]
+    ) {
+      const plantInstances = sowingDays.map((sownAt, index) =>
+        buildPlantInstance({ ...planned, id: `tomato-${index}`, sownAt })
+      );
+      renderWithProviders(
+        <LogPlaceFields
+          values={{
+            ...initialLogFormValues(TODAY),
+            scope,
+            bedId: LOG_BED_ID,
+            date
+          }}
+          errors={{}}
+          garden={buildLogGardenState(
+            {},
+            { beds: [buildBed({ id: LOG_BED_ID, plantInstances })], kept: [] }
+          )}
+          today={TODAY}
+          onChange={vi.fn()}
+        />
+      );
+    }
+
+    it.each(['crops', 'instance'] as const)(
+      'explains why there is nothing to choose for %s',
+      (scope) => {
+        renderPlaces(scope, TODAY, ['2026-12-20']);
+
+        expect(screen.getByText(PLANNED_TEXT)).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Cultivo' })).toBeNull();
+      }
+    );
+
+    it('leaves the planned plants out of the plants to choose', () => {
+      renderPlaces('instance', TODAY, [TODAY, '2026-12-20']);
+
+      const crops = screen.getByRole('combobox', { name: 'Cultivo' });
+      expect(within(crops).getAllByRole('option')).toHaveLength(2);
+      expect(crops).not.toHaveTextContent('2 plantas');
+    });
+
+    it('says that there were no crops on an earlier day', () => {
+      renderPlaces('crops', '2026-11-01', ['2026-12-01']);
+
+      expect(
+        screen.getByText('Ese día no había cultivos en este bancal.')
+      ).toBeInTheDocument();
+    });
+  });
 });

@@ -11,7 +11,8 @@ import {
 } from '../../utils/cultivationLogTexts';
 import {
   buildCropSetSections,
-  resolveCropSetPlants
+  resolveCropSetPlants,
+  withoutPlannedCrops
 } from '../../utils/cropSetGroups';
 import type { LogFormValues } from '../../utils/logForm';
 import type { LogFormErrorTexts } from '../../utils/logFormTexts';
@@ -34,6 +35,13 @@ const SCOPES: readonly {
   { scope: 'instance', key: 'scopeInstance' }
 ];
 
+function noCropsText(hasStartedCrops: boolean, hasPlannedCrops: boolean) {
+  if (hasStartedCrops) return t('cultivationLog.form.noCropsThatDay');
+  return hasPlannedCrops
+    ? t('cultivationLog.form.onlyPlannedCrops')
+    : t('cultivationLog.form.noCrops');
+}
+
 export default function LogPlaceFields({
   values,
   errors,
@@ -48,6 +56,8 @@ export default function LogPlaceFields({
   const retiredGroups = ofBed(garden.retiredGroups);
   const wantsCrop = values.scope === 'instance';
   const wantsCrops = values.scope === 'crops';
+  const startedGroups = withoutPlannedCrops(activeGroups, today);
+  const hasStartedCrops = startedGroups.length + retiredGroups.length > 0;
   const sections = buildCropSetSections(
     activeGroups,
     retiredGroups,
@@ -59,9 +69,7 @@ export default function LogPlaceFields({
     values.bedId !== '' &&
     !garden.isHistoryLoading &&
     !garden.historyError &&
-    (wantsCrops
-      ? sections.all.length === 0
-      : activeGroups.length + retiredGroups.length === 0);
+    (wantsCrops ? sections.all.length === 0 : !hasStartedCrops);
 
   return (
     <>
@@ -107,7 +115,7 @@ export default function LogPlaceFields({
         }}
         noCropsNotice={{
           show: hasNoCrops,
-          text: t('cultivationLog.form.noCrops'),
+          text: noCropsText(hasStartedCrops, activeGroups.length > 0),
           actionLabel: t('cultivationLog.form.recordForBed'),
           onAction: () => onChange({ scope: 'bed' })
         }}
@@ -159,7 +167,7 @@ export default function LogPlaceFields({
         plantField={
           wantsCrop && (
             <LogCropPicker
-              activeGroups={activeGroups}
+              activeGroups={startedGroups}
               retiredGroups={retiredGroups}
               value={values.plantInstanceId}
               today={today}
