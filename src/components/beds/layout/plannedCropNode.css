@@ -15,7 +15,7 @@
 }
 
 .planned-crop-node__mark {
-  fill: var(--color-bg-surface);
+  fill: var(--color-plan-bed-bg);
   stroke: var(--color-info-border);
   stroke-width: 1.4;
 }

@@ -55,6 +55,65 @@ describe('LayoutGreenhouseLayer', () => {
     ]);
   });
 
+  it('draws the floor pattern between the interior and the wall', () => {
+    const { container } = render(
+      <svg>
+        <LayoutGreenhouseLayer
+          greenhouses={GREENHOUSES}
+          interactive={false}
+          selectedId={null}
+          conflictingIds={[]}
+          floorFill="url(#dots)"
+        />
+      </svg>
+    );
+
+    const interior = container.querySelector('.layout-greenhouse__interior');
+    const floor = interior?.nextElementSibling;
+    expect(floor).toHaveAttribute('fill', 'url(#dots)');
+    expect(floor).toHaveAttribute(
+      'points',
+      interior?.getAttribute('points') ?? 'missing'
+    );
+    expect(floor?.nextElementSibling).toHaveClass('layout-greenhouse__wall');
+  });
+
+  it('draws no floor pattern without one', () => {
+    const { container } = renderLayer(false);
+
+    expect(container.querySelector('polygon[fill]')).toBeNull();
+    expect(
+      container.querySelector('.layout-greenhouse__interior')
+        ?.nextElementSibling
+    ).toHaveClass('layout-greenhouse__wall');
+  });
+
+  it('draws the floor pattern only in greenhouses without a conflict', () => {
+    const { container } = render(
+      <svg>
+        <LayoutGreenhouseLayer
+          greenhouses={[
+            ...GREENHOUSES,
+            { ...GREENHOUSES[0], id: 'gh-2', name: 'Sur' }
+          ]}
+          interactive={false}
+          selectedId={null}
+          conflictingIds={['gh-2']}
+          floorFill="url(#dots)"
+        />
+      </svg>
+    );
+
+    const withFloor = Array.from(
+      container.querySelectorAll('polygon[fill="url(#dots)"]'),
+      (floor) =>
+        floor
+          .closest('[data-greenhouse-id]')
+          ?.getAttribute('data-greenhouse-id')
+    );
+    expect(withFloor).toEqual(['gh-1']);
+  });
+
   it('keeps the read layer inert', () => {
     const { container } = renderLayer(false);
 

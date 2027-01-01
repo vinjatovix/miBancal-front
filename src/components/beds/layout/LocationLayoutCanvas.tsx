@@ -47,12 +47,17 @@ import TransplantPlacementLayer, {
 import LayoutGreenhouseLayer, {
   type GreenhouseLayerHandlers
 } from './LayoutGreenhouseLayer';
+import LayoutGreenhouseNames from './LayoutGreenhouseNames';
 import {
   canRotateBed,
   layoutBedLabel,
   layoutBedTransform
 } from './utils/layoutBedPresentation';
-import { pixelToCm, type Point } from './utils/layoutGeometry';
+import {
+  pixelToCm,
+  type BoundingBox,
+  type Point
+} from './utils/layoutGeometry';
 import { floorBounds, viewBoxCenter } from './utils/viewBoxBounds';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import {
@@ -187,6 +192,11 @@ const FINE_STEP_CM = 5;
 const COARSE_STEP_CM = 25;
 const ROTATE_STEP_DEGREES = 1;
 const FLOOR_DOT_PATTERN_ID = 'location-layout-floor-dots';
+const FLOOR_DOT_FILL = `url(#${FLOOR_DOT_PATTERN_ID})`;
+
+function floorDotFill(floor: BoundingBox | null): string | undefined {
+  return floor ? FLOOR_DOT_FILL : undefined;
+}
 
 function isItemDragged(
   itemDrag: ItemKind | undefined,
@@ -733,7 +743,7 @@ export default function LocationLayoutCanvas({
               y={floor.minY}
               width={floor.maxX - floor.minX}
               height={floor.maxY - floor.minY}
-              fill={`url(#${FLOOR_DOT_PATTERN_ID})`}
+              fill={FLOOR_DOT_FILL}
               pointerEvents="none"
             />
           )}
@@ -743,6 +753,7 @@ export default function LocationLayoutCanvas({
             selectedId={selectedGreenhouseId}
             conflictingIds={conflictingGreenhouseIds}
             pxPerCm={pxPerCm}
+            floorFill={floorDotFill(floor)}
             {...greenhouseHandlers}
           />
           {beds.map((bed) => {
@@ -791,6 +802,7 @@ export default function LocationLayoutCanvas({
               </g>
             );
           })}
+          <LayoutGreenhouseNames greenhouses={greenhouses} />
           {selectedBed && showDimensions && (
             <g
               className="location-layout-canvas__dimensions"
