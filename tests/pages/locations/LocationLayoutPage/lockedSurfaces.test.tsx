@@ -30,6 +30,7 @@ import {
   press,
   release,
   restoreLayoutPage,
+  restSowingTool,
   showCatalog,
   startPlacing,
   stubLayoutPage,
@@ -102,6 +103,7 @@ const ACTION_KEYS = ['e', 'd', 't', 'h', 'r', 'Delete'];
 const FREE_CONTROLS = new RegExp(
   `^(${[
     'Plano',
+    'Qué significa cada icono',
     'Clima',
     'Plagas y enfermedades.*',
     'Exportar a PDF',
@@ -152,7 +154,7 @@ const SITUATIONS: readonly Situation[] = [
     open: async () => {
       const user = await openSowing();
       await finishPlacing(user);
-      await user.click(namedButton(TOOL_NAMES.select));
+      await restSowingTool(user);
       await user.click(namedButton(/^Pimiento/));
       return user;
     }
@@ -163,7 +165,7 @@ const SITUATIONS: readonly Situation[] = [
     open: async () => {
       const user = await openSowing(SAVED_SEEDS);
       await finishPlacing(user);
-      await user.click(namedButton(TOOL_NAMES.select));
+      await restSowingTool(user);
       await user.click(namedButton(/^Golpe de/));
       return user;
     }

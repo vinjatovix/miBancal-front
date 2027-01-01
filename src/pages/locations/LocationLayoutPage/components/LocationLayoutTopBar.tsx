@@ -44,6 +44,7 @@ export interface LocationLayoutTopBarProps {
   readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
   readonly moreMenu?: ReactNode;
+  readonly helpButton?: ReactNode;
   readonly isTransplantPlacing?: boolean;
   readonly modesLocked?: boolean;
   readonly toolsLocked?: boolean;
@@ -88,6 +89,7 @@ export default function LocationLayoutTopBar({
   onSelectAddOption,
   isMobile = false,
   moreMenu,
+  helpButton,
   isTransplantPlacing = false,
   modesLocked = false,
   toolsLocked = false,
@@ -97,14 +99,17 @@ export default function LocationLayoutTopBar({
   return (
     <LayoutTopBar
       leftZone={
-        <LayoutModeSegmentedControl
-          mode={mode}
-          onChange={onModeChange}
-          disabled={isTransplantPlacing || modesLocked}
-        />
+        <>
+          {helpButton}
+          <LayoutModeSegmentedControl
+            mode={mode}
+            onChange={onModeChange}
+            disabled={isTransplantPlacing || modesLocked}
+          />
+        </>
       }
       centerZone={
-        isPlanting ? (
+        isPlanting && !isMobile ? (
           <PlantingToolSelector
             activeMode={toolMode}
             onSelectMode={onSelectToolMode}

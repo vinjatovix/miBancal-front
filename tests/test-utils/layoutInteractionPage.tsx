@@ -273,8 +273,13 @@ export function pepperCrop(): HTMLElement {
   return namedButton(/^Pimiento/);
 }
 
+export async function restSowingTool(user: User): Promise<void> {
+  const selectTool = screen.queryByRole('button', { name: TOOL_NAMES.select });
+  if (selectTool) await user.click(selectTool);
+}
+
 export async function selectPepper(user: User): Promise<void> {
-  await user.click(namedButton(TOOL_NAMES.select));
+  await restSowingTool(user);
   await user.click(pepperCrop());
   await waitFor(() => {
     const isLoading = namedButton(/^Duplicar/).hasAttribute('aria-disabled');

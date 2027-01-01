@@ -23,6 +23,7 @@ import {
 } from './contextPanelVariants';
 import LayoutContextPanel from './LayoutContextPanel';
 import NewCropSheet from './NewCropSheet';
+import TouchHelpSheet from './TouchHelpSheet';
 import TouchSelectionSheet from './TouchSelectionSheet';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
 
@@ -43,6 +44,7 @@ const SHEET_VARIANTS: Record<TouchSheet, ContextPanelVariant> = {
   [TOUCH_SHEETS.unplacedCrops]: CONTEXT_PANEL_VARIANTS.unplacedCrops,
   [TOUCH_SHEETS.unplacedItems]: CONTEXT_PANEL_VARIANTS.tray,
   [TOUCH_SHEETS.layers]: CONTEXT_PANEL_VARIANTS.layers,
+  [TOUCH_SHEETS.help]: CONTEXT_PANEL_VARIANTS.help,
   [TOUCH_SHEETS.selectionActions]: CONTEXT_PANEL_VARIANTS.selectionActions
 };
 
@@ -182,6 +184,19 @@ function sheetContent(
           </h2>
           <LayersSwitches {...layersProps} />
         </>
+      );
+    case TOUCH_SHEETS.help:
+      return (
+        <TouchHelpSheet
+          context={{
+            mode: editor.mode,
+            isPlacing: touch.isPlacing,
+            hasPatterns: touch.allowsPatterns,
+            hasUndo: touch.isPlacing
+              ? !viewSurfaces.transplant.isPlacing
+              : touch.surfaces.offersSave
+          }}
+        />
       );
     case TOUCH_SHEETS.selectionActions:
       return (

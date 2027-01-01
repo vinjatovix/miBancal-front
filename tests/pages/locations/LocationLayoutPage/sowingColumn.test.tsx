@@ -249,9 +249,8 @@ async function chooseTomato(user: User): Promise<void> {
 }
 
 async function pickSelectTool(user: User): Promise<void> {
-  await user.click(
-    screen.getByRole('button', { name: /^Seleccionar y mover/ })
-  );
+  const tool = screen.queryByRole('button', { name: /^Seleccionar y mover/ });
+  if (tool) await user.click(tool);
 }
 
 async function pickBrushTool(user: User): Promise<void> {
@@ -732,9 +731,15 @@ describe('sowing column', () => {
 
     it('is not shown on mobile with a seedbed', async () => {
       emulateCoarsePointer();
-      const user = await openPlanting([seedbed()]);
+      const user = await openPlanting([seedbed()], SELECTED_SEEDBED);
 
-      await pickBrushTool(user);
+      await user.click(screen.getByRole('button', { name: 'Catálogo' }));
+      await chooseTomato(user);
+      await user.click(screen.getByRole('button', { name: /^Colocar / }));
+
+      expect(
+        screen.getByRole('button', { name: 'Deshacer' })
+      ).toBeInTheDocument();
 
       expect(
         screen.queryByRole('toolbar', { name: PATTERNS })

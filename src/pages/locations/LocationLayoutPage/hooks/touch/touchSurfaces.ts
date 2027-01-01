@@ -90,6 +90,8 @@ export function isSheetOffered(
       return surfaces.unplacedItemCount > 0;
     case TOUCH_SHEETS.layers:
       return surfaces.topBar === TOUCH_BARS.rest;
+    case TOUCH_SHEETS.help:
+      return true;
     case TOUCH_SHEETS.selectionActions:
       return surfaces.bottomBar === TOUCH_BARS.selection;
   }

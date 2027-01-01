@@ -24,6 +24,7 @@ import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import { usePanelViewFocus } from '../hooks/usePanelViewFocus';
 import CropDetailsCardContainer from './CropDetailsCardContainer';
 import NewCropFields from './NewCropFields';
+import PendingCount from './PendingCount';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
@@ -162,9 +163,7 @@ export default function PlantingColumn({
                 content: (
                   <>
                     {t('bed.placement.tab_unplaced')}{' '}
-                    <span className="planting-column__count">
-                      {unplacedCount}
-                    </span>
+                    <PendingCount count={unplacedCount} />
                   </>
                 )
               }

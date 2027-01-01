@@ -203,16 +203,14 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
     expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
   });
 
-  it('changes neither the selection nor the tool on a touch screen', async () => {
+  it('does not change the selection on a touch screen', async () => {
     stubTouchScreen();
     const page = await openGardenWithCrops(PLACED_CROPS);
     await showCatalog(page.user);
-    await chooseBrush(page.user);
 
     dropBasil();
 
     expect(savePlantingButton()).toHaveTextContent('Guardar 1');
-    expectActiveTool(TOOL_NAMES.brush);
     expect(cropNode('Albahaca')).toHaveAttribute(PRESSED, 'false');
     expect(queryDetailsCard()).not.toBeInTheDocument();
   });

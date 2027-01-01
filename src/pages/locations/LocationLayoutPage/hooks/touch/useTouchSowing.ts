@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { ResolvedBed } from '../../../../../components/beds/layout/utils/layoutTypes';
+import { BRUSH_PATTERNS } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import { newCropSummary } from '../newCropSummary';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 
@@ -8,6 +9,7 @@ export interface UseTouchSowingParams {
   readonly placement: Pick<
     ReturnType<typeof useLayoutPlantPlacement>,
     | 'activePlantName'
+    | 'brushPattern'
     | 'pendingCount'
     | 'sowingDay'
     | 'origin'
@@ -23,6 +25,7 @@ export interface SowingView {
   readonly bedName: string | null;
   readonly summary: string;
   readonly placed: number;
+  readonly isRow: boolean;
 }
 
 export interface TouchSowing {
@@ -51,7 +54,8 @@ export function useTouchSowing({
           plantName: activePlantName,
           bedName: activeBed?.name ?? null,
           summary: newCropSummary(sowingDay, origin.control.value),
-          placed: pendingCount - (countAtStart ?? pendingCount)
+          placed: pendingCount - (countAtStart ?? pendingCount),
+          isRow: placement.brushPattern !== BRUSH_PATTERNS.individual
         }
       : null,
     finish: () => {

@@ -6,13 +6,14 @@ import {
   chooseBrush,
   finishPlacing,
   goToMode,
-  moveTo,
   isInactive,
+  moveTo,
   namedButton,
   openInteractionPage,
   press,
   release,
   restoreLayoutPage,
+  restSowingTool,
   showCatalog,
   showUnplacedCrops,
   startPlacing,
@@ -97,9 +98,28 @@ beforeEach(stubLayoutPage);
 
 afterEach(restoreLayoutPage);
 
-describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
+describe.each(SCREENS)('LocationLayoutPage - patterns on %s', (_name, stub) => {
   beforeEach(stub);
 
+  it('takes the brush with the last pattern when a plant is chosen', async () => {
+    const { user } = await openInteractionPage();
+    await chooseBasil(user);
+    await startPlacing(user);
+    await user.click(namedButton(PATTERN_NAMES.doubleRow));
+    await finishPlacing(user);
+    await restSowingTool(user);
+
+    await chooseBasil(user);
+    await startPlacing(user);
+
+    expect(namedButton(PATTERN_NAMES.doubleRow)).toHaveAttribute(
+      PRESSED,
+      'true'
+    );
+  });
+});
+
+describe('LocationLayoutPage - tool on a desktop screen', () => {
   it('starts with the select tool', async () => {
     await openInteractionPage();
 
@@ -115,23 +135,6 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
     await goToMode(user, MODE_NAMES.plants);
 
     expect(pressedTools()).toEqual([TOOLS.select]);
-  });
-
-  it('takes the brush with the last pattern when a plant is chosen', async () => {
-    const { user } = await openInteractionPage();
-    await chooseBasil(user);
-    await startPlacing(user);
-    await user.click(namedButton(PATTERN_NAMES.doubleRow));
-    await finishPlacing(user);
-    await user.click(namedButton(TOOL_NAMES.select));
-
-    await chooseBasil(user);
-    await startPlacing(user);
-
-    expect(namedButton(PATTERN_NAMES.doubleRow)).toHaveAttribute(
-      PRESSED,
-      'true'
-    );
   });
 
   it('places nothing after the select tool releases the plant', async () => {
@@ -168,15 +171,32 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
   });
 });
 
-describe('LocationLayoutPage - plant released on a touch screen', () => {
-  it('goes back to the select tool', async () => {
-    stubTouchScreen();
+describe('LocationLayoutPage - touch screen', () => {
+  beforeEach(() => stubTouchScreen());
+
+  it('offers no tools, as choosing a plant is enough', async () => {
+    const { user } = await openInteractionPage();
+
+    expect(
+      screen.queryByRole('button', { name: TOOL_NAMES.select })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: TOOL_NAMES.brush })).toBeNull();
+
+    await chooseBasil(user);
+    await startPlacing(user);
+    drawStroke();
+
+    expect(namedButton('Deshacer')).toBeEnabled();
+  });
+
+  it('places nothing after the plant is released', async () => {
     const { user } = await openInteractionPage();
     await chooseBasil(user);
     await startPlacing(user);
-
     await finishPlacing(user);
 
-    expect(pressedTools()).toEqual([TOOLS.select]);
+    drawStroke();
+
+    expect(offersSaving()).toBe(false);
   });
 });

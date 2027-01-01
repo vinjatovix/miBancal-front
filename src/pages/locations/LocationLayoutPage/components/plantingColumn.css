@@ -14,22 +14,3 @@
 .planting-column__tabs[hidden] {
   display: none;
 }
-
-.planting-column__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 var(--space-xs);
-  font: var(--type-label-md);
-  color: var(--color-on-danger);
-  background-color: var(--color-danger-bg);
-  border-radius: var(--radius-full);
-}
-
-[data-theme='dark'] .planting-column__count {
-  color: var(--color-on-error-container);
-  background-color: var(--color-error-container);
-}

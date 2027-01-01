@@ -22,11 +22,31 @@ export const touchPlanMessages = {
       label: 'Opciones del plano',
       fit: 'Ver todo'
     },
+    help: {
+      trigger: 'Qué significa cada icono',
+      title: 'Qué significa cada icono',
+      modes: 'Modos',
+      patterns: 'Brochas',
+      others: 'Otros botones',
+      view: 'Mirar el plano y sus datos, sin cambiar nada.',
+      position: 'Colocar, mover, girar y editar bancales e invernaderos.',
+      plants: 'Sembrar y trabajar con los cultivos.',
+      individual: 'Un cultivo en cada toque.',
+      single_row: 'Arrastra el dedo y sale una fila.',
+      double_row: 'Arrastra el dedo y salen dos filas paralelas.',
+      staggered:
+        'Arrastra el dedo y salen dos filas alternadas, que aprovechan mejor el sitio.',
+      add: 'Crear un bancal, un semillero, una maceta o un invernadero.',
+      undo: 'Quita el último cambio sin guardar.',
+      fullscreen: 'El plano ocupa toda la pantalla.',
+      more: 'Acercar, capas, exportar a PDF y otras opciones.'
+    },
     sowing: {
       sheet: 'Datos de la siembra',
       change_plant: 'Elegir otra',
-      start: 'Coloca {plant}',
+      start: 'Toca el bancal donde va: {plant}',
       start_in: 'Coloca {plant} en {bed}',
+      start_row: 'Arrastra el dedo por {bed}: {plant}',
       placed: '{plant}: {count} colocados',
       placed_one: '{plant}: 1 colocado'
     },

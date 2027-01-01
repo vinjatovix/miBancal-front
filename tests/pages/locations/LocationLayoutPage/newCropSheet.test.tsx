@@ -19,8 +19,7 @@ import {
   showCatalog,
   startPlacing,
   stubLayoutPage,
-  tapAt,
-  TOOL_NAMES
+  tapAt
 } from '../../../test-utils/layoutInteractionPage';
 import {
   dayField,
@@ -147,10 +146,6 @@ describe('LocationLayoutPage - data of a new crop on a mobile', () => {
 
     expect(querySheet()).toBeNull();
     expect(screen.queryByRole('region', { name: PLACING_BAR })).toBeNull();
-    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
     expect(namedButton('Catálogo')).toHaveFocus();
   });
 
@@ -193,6 +188,30 @@ describe('LocationLayoutPage - placing a new crop on a mobile', () => {
     expect(namedButton(UNDO)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Catálogo' })).toBeNull();
     await expectNoAxeViolations(placingBar());
+  });
+
+  it('asks for the bed first and offers the brushes once it is chosen', async () => {
+    const user = await chooseBasil(null);
+    await startPlacing(user);
+
+    expect(placingBar()).toHaveTextContent('Toca el bancal donde va: Albahaca');
+    expect(screen.queryByRole('toolbar', { name: PATTERNS })).toBeNull();
+
+    tapAt(FIRST_POINT);
+
+    expect(placingBar()).toHaveTextContent('Coloca Albahaca en Suelo');
+    expect(screen.getByRole('toolbar', { name: PATTERNS })).toBeVisible();
+  });
+
+  it('says that a row is drawn by dragging', async () => {
+    const user = await chooseBasil();
+    await startPlacing(user);
+
+    await user.click(namedButton('Hilera simple'));
+
+    expect(placingBar()).toHaveTextContent(
+      'Arrastra el dedo por Suelo: Albahaca'
+    );
   });
 
   it('counts what is placed and undoes it', async () => {

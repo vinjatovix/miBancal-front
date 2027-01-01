@@ -12,6 +12,7 @@ import LocationLayoutPageShell from './components/LocationLayoutPageShell';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutViewDialogs from './components/LocationLayoutViewDialogs';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
+import TouchHelpButton from './components/TouchHelpButton';
 import TouchPlacingHeader from './components/TouchPlacingHeader';
 import { TouchPlanBottom, TouchPlanMenu } from './components/TouchPlanChrome';
 import { isGestureInProgress } from './hooks/interaction/interactionView';
@@ -312,6 +313,7 @@ export default function LocationLayoutView(
               />
             )
           }
+          helpButton={touch && <TouchHelpButton touch={touch} />}
           moreMenu={
             touchChrome && (
               <TouchPlanMenu

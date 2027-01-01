@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
 import LayoutGlyph from '../../../../components/beds/layout/LayoutGlyph';
@@ -23,6 +23,7 @@ export interface PlacingUndo {
 export interface TouchPlacingToolsProps {
   readonly pattern: PlacingPattern | null;
   readonly undo: PlacingUndo | null;
+  readonly helpButton: ReactNode;
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
 }
@@ -30,12 +31,14 @@ export interface TouchPlacingToolsProps {
 export default function TouchPlacingTools({
   pattern,
   undo,
+  helpButton,
   isFullscreen,
   onToggleFullscreen
 }: TouchPlacingToolsProps): JSX.Element {
   return (
     <div className="touch-plan-bottom">
       <div className="touch-plan-bar touch-plan-bar--placing">
+        {helpButton}
         {pattern && (
           <LayoutBrushPatternBar
             activePattern={pattern.active}

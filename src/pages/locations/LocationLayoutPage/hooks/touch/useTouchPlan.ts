@@ -176,6 +176,10 @@ export function useTouchPlan({
     },
     closeSheet: sheet.close,
     dismissSheet: () => {
+      if (current === TOUCH_SHEETS.help) {
+        sheet.closeTowards(current);
+        return;
+      }
       if (current === TOUCH_SHEETS.newCrop) {
         placement.cancelPalettePlant();
         sheet.closeTowards(TOUCH_SHEETS.catalog);
@@ -191,8 +195,9 @@ export function useTouchPlan({
     placing,
     sowing,
     isPlacing,
-    allowsPatterns: plantingRulesFor(placingBed?.bedType ?? null)
-      .allowsBrushPatterns,
+    allowsPatterns:
+      placingBed !== undefined &&
+      plantingRulesFor(placingBed.bedType).allowsBrushPatterns,
     sowsHoles: activeBed?.bedType === SEEDBED_TYPE,
     changePlant: () => {
       placement.cancelPalettePlant();
