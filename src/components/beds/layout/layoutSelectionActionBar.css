@@ -86,3 +86,9 @@
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
+
+@media (pointer: coarse), (pointer: none) {
+  .layout-selection-action-bar__actions:empty {
+    display: none;
+  }
+}

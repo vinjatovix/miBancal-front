@@ -156,3 +156,12 @@ html:has(.journal--split) {
   background-color: var(--color-on-surface);
   border-radius: 1px;
 }
+
+.app-shell:has(.location-layout-page--placing) .app-bottom-nav,
+.app-shell:has(.location-layout-page--placing) .app-nav-rail {
+  display: none;
+}
+
+.app-body > .app-content:has(.location-layout-page--placing) {
+  padding-bottom: 0;
+}

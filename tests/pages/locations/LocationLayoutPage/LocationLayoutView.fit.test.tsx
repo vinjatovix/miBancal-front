@@ -7,6 +7,10 @@ import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPa
 import { getLocationLayout } from '../../../../src/services/locations.service';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import { buildLocationLayout } from '../../../fixtures/locations/buildLocationLayout';
+import {
+  chooseInMoreMenu,
+  MORE_MENU
+} from '../../../test-utils/layoutInteractionPage';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -57,7 +61,7 @@ describe('LocationLayoutView - fit control', () => {
     vi.restoreAllMocks();
   });
 
-  it('resolves contextual fit bounds for placed beds when clicking fit button', async () => {
+  it('resolves contextual fit bounds for placed beds from the menu of a touch screen', async () => {
     const spy = vi.spyOn(viewportFitTarget, 'resolveFitBounds');
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, {
@@ -66,12 +70,10 @@ describe('LocationLayoutView - fit control', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    const fitButton = await screen.findByRole('button', {
-      name: 'Centrar y restablecer el zoom'
-    });
+    await screen.findByRole('button', { name: MORE_MENU });
     spy.mockClear();
 
-    await user.click(fitButton);
+    await chooseInMoreMenu(user, 'Ver todo');
 
     expect(spy).toHaveBeenCalledWith(null, expect.any(Array));
   });

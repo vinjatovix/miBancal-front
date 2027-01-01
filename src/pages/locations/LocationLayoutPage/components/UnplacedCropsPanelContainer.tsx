@@ -10,12 +10,14 @@ export interface UnplacedCropsPanelContainerProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly surfaces: LayoutViewSurfaces;
   readonly isTitleHidden?: boolean;
+  readonly showsHint?: boolean;
 }
 
 export default function UnplacedCropsPanelContainer({
   placement,
   surfaces,
-  isTitleHidden
+  isTitleHidden,
+  showsHint = surfaces.unplacedStroke.isActive
 }: UnplacedCropsPanelContainerProps): JSX.Element | null {
   const { selectedCropIds, interaction } = placement;
   const toggle = (bedId: string, cropIds: readonly string[]): void => {
@@ -32,7 +34,7 @@ export default function UnplacedCropsPanelContainer({
       selectedIds={selectedCropIds}
       onToggle={toggle}
       selectDisabled={isCropSelectLocked(interaction.state)}
-      showsHint={surfaces.unplacedStroke.isActive}
+      showsHint={showsHint}
       isTitleHidden={isTitleHidden}
     />
   );

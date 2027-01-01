@@ -107,21 +107,23 @@ describe('LocationLayoutTopBar snap toggles', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('passes iconOnly to snap toggles when isMobile is true in position mode', () => {
+  it('leaves saving, snapping and exporting to other places on a touch screen', () => {
     render(
       <LocationLayoutTopBar
-        {...buildProps({ isPosition: true, isMobile: true })}
+        {...buildProps({
+          isPosition: true,
+          isMobile: true,
+          hasPositionChanges: true,
+          moreMenu: <button type="button">Más</button>
+        })}
       />
     );
 
-    expect(screen.queryByText('Rejilla')).not.toBeInTheDocument();
-    expect(screen.queryByText('Alinear')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('switch', { name: 'Ajustar a la rejilla' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('switch', { name: 'Alinear con los bancales vecinos' })
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: /Guardar|Descartar|Exportar/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Más' })).toBeVisible();
   });
 
   it('renders visible short labels for snap toggles when isMobile is false in position mode', () => {

@@ -2,11 +2,13 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import LayoutPlanNotice from '../../src/components/beds/layout/LayoutPlanNotice';
-import LayoutSaveBar from '../../src/components/beds/layout/LayoutSaveBar';
 import LocationLayoutCanvas from '../../src/components/beds/layout/LocationLayoutCanvas';
+import { touchSurfacesFor } from '../../src/pages/locations/LocationLayoutPage/hooks/touch/touchSurfaces';
+import { LAYOUT_MODES } from '../../src/components/beds/layout/utils/layoutTypes';
 import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutTypes';
 import type { BedViewportState } from '../../src/components/beds/visualizer/hooks/useBedViewport';
 import { t } from '../../src/i18n/core/t';
+import TouchBottomBar from '../../src/pages/locations/LocationLayoutPage/components/TouchBottomBar';
 import SavingLeavePrompt from '../../src/pages/locations/LocationLayoutPage/components/SavingLeavePrompt';
 import { ControlLockContext } from '../../src/shared/hooks/controlLock';
 import { expectNoAxeViolations } from '../test-utils/axe';
@@ -113,13 +115,32 @@ describe('LocationLayoutCanvas a11y', () => {
       it('has no axe violations in a plan that can only be looked at', async () => {
         const { container } = render(
           <ControlLockContext value>
-            <LayoutSaveBar
-              dirty
-              saving
-              canUndo
-              onUndo={vi.fn()}
-              onSave={vi.fn()}
-              onDiscard={vi.fn()}
+            <TouchBottomBar
+              touch={{
+                surfaces: touchSurfacesFor({
+                  mode: LAYOUT_MODES.plants,
+                  isPlacing: false,
+                  isTransplantPlacing: false,
+                  unplacedCropCount: 2,
+                  unplacedItemCount: 0,
+                  isDirty: true
+                }),
+                openerOf: () => () => undefined,
+                openSheet: vi.fn()
+              }}
+              actions={{
+                dirty: true,
+                saving: true,
+                isSaveBlocked: false,
+                canUndo: true,
+                canRedo: false,
+                onUndo: vi.fn(),
+                onRedo: vi.fn(),
+                onSave: vi.fn(),
+                onDiscard: vi.fn()
+              }}
+              pendingCount={2}
+              activePlant={null}
             />
             <LocationLayoutCanvas
               beds={BEDS}

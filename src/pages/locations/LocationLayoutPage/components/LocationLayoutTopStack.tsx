@@ -1,4 +1,4 @@
-import type { JSX, RefObject } from 'react';
+import type { JSX, ReactNode, RefObject } from 'react';
 
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
 import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
@@ -34,9 +34,10 @@ import NewCropFold from './NewCropFold';
 import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
-import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
+import TouchPlacingBar from './TouchPlacingBar';
 import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
+import type { PlacingBatchControls } from '../hooks/touch/usePlacingBatch';
 
 export interface LocationLayoutTopStackProps {
   readonly interaction?: LayoutInteraction;
@@ -60,6 +61,8 @@ export interface LocationLayoutTopStackProps {
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly selectionReminder: LayoutSelectionReminder;
   readonly detailsPanel?: CropDetailsPanel;
+  readonly moreMenu?: ReactNode;
+  readonly placing?: PlacingBatchControls;
 }
 
 export default function LocationLayoutTopStack({
@@ -83,7 +86,9 @@ export default function LocationLayoutTopStack({
   greenhouseDialogs,
   viewSurfaces,
   selectionReminder,
-  detailsPanel
+  detailsPanel,
+  moreMenu,
+  placing
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
   const isPlanting = editor.mode === LayoutTypes.LAYOUT_MODES.plants;
@@ -100,6 +105,8 @@ export default function LocationLayoutTopStack({
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
   const isTransplantPlacing = viewSurfaces?.transplant.isPlacing ?? false;
   const patternControl = patternControlOf(placement, viewSurfaces?.transplant);
+  const showsPatterns =
+    !isMobile || isTransplantPlacing || placement.activePlant !== null;
   const { greenhouseActions } = useGreenhouseCanvasProps(
     editor,
     isLocked,
@@ -108,6 +115,14 @@ export default function LocationLayoutTopStack({
   const selectedGreenhouse = editor.placedGreenhouses.find(
     (item) => item.id === editor.selectedGreenhouseId
   );
+
+  if (placing?.view) {
+    return (
+      <div className="location-layout-page__top-stack">
+        <TouchPlacingBar view={placing.view} onFinish={placing.finish} />
+      </div>
+    );
+  }
 
   return (
     <div className="location-layout-page__top-stack">
@@ -137,6 +152,7 @@ export default function LocationLayoutTopStack({
         addBlockedReasonKey={addBlockedReasonKey}
         onSelectAddOption={onSelectAddOption}
         isMobile={isMobile}
+        moreMenu={moreMenu}
         isTransplantPlacing={isTransplantPlacing}
         modesLocked={areModesLocked(interaction?.state)}
         toolsLocked={toolsLocked}
@@ -185,12 +201,6 @@ export default function LocationLayoutTopStack({
         />
       )}
 
-      {isPlanting && isMobile && viewSurfaces && (
-        <UnplacedCropsPanelContainer
-          {...{ placement, surfaces: viewSurfaces }}
-        />
-      )}
-
       {surfaces.sowingControls && isMobile && !isTransplantPlacing && (
         <SowingHoleBarContainer
           placement={placement}
@@ -215,7 +225,7 @@ export default function LocationLayoutTopStack({
         </>
       )}
 
-      {surfaces.patternBar && (
+      {surfaces.patternBar && showsPatterns && (
         <LayoutBrushPatternBar
           activePattern={patternControl.active}
           onSelectPattern={patternControl.choose}

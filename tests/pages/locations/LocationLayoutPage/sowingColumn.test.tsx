@@ -238,6 +238,10 @@ async function openPlanting(
   return user;
 }
 
+async function openTouchCatalog(user: User): Promise<void> {
+  await user.click(screen.getByRole('button', { name: 'Catálogo' }));
+}
+
 async function chooseTomato(user: User): Promise<void> {
   await user.type(
     screen.getByPlaceholderText('Busca por nombre o especie'),
@@ -699,9 +703,10 @@ describe('sowing column', () => {
     it('keeps the controls out of the reopened catalog', async () => {
       emulateCoarsePointer();
       const user = await openPlanting([seedbed()]);
+      await openTouchCatalog(user);
       await chooseTomato(user);
 
-      await user.click(screen.getByRole('button', { name: CATALOG }));
+      await openTouchCatalog(user);
 
       const [seeds, ...duplicates] = screen.getAllByRole('spinbutton', {
         name: SEEDS_PER_HOLE
@@ -715,6 +720,7 @@ describe('sowing column', () => {
     it('hides the controls with the select tool', async () => {
       emulateCoarsePointer();
       const user = await openPlanting([seedbed()]);
+      await openTouchCatalog(user);
       await chooseTomato(user);
       await screen.findByRole('spinbutton', { name: SEEDS_PER_HOLE });
 

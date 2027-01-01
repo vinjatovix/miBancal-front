@@ -65,7 +65,10 @@ export type PlanAction =
       readonly seedId?: string;
       readonly keepIds?: CropIds;
     }
-  | { readonly kind: typeof PLAN_ACTIONS.closeSheet }
+  | {
+      readonly kind: typeof PLAN_ACTIONS.closeSheet;
+      readonly onClosed?: () => void;
+    }
   | {
       readonly kind: typeof PLAN_ACTIONS.moveCrops;
       readonly move: () => void;
@@ -137,6 +140,10 @@ export function runPlanAction(
       return;
     case PLAN_ACTIONS.changeStatus:
       commands.changeStatus(action.status);
+      return;
+    case PLAN_ACTIONS.closeSheet:
+      commands.closeSheet();
+      action.onClosed?.();
       return;
     default:
       commands[action.kind]();

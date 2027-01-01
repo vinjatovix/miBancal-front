@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import useMediaQuery from '../../../../../shared/hooks/useMediaQuery';
+import { isModalDialogOpen } from '../../../../../shared/utils/modalDialog';
 
 export interface CropDetailsPanel {
   readonly isOpen: boolean;
@@ -28,7 +29,9 @@ export function useCropDetailsPanel(
 
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !isOpen) countButtonRef.current?.focus();
+    if (wasOpen.current && !isOpen && !isModalDialogOpen()) {
+      countButtonRef.current?.focus();
+    }
     wasOpen.current = isOpen;
   }, [isOpen]);
 

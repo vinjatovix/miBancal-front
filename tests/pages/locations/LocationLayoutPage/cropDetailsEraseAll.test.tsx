@@ -179,7 +179,6 @@ describe('LocationLayoutPage - text erased in every selected crop', () => {
   it('erases from the panel of a touch screen', async () => {
     stubTouchScreen();
     const page = await openGardenWithCrops(CROPS);
-    await page.user.click(namedButton('Cerrar catálogo de plantas'));
     await selectCrops(page, TOMATO_NAME, 'Pimiento');
     await page.user.click(namedButton(/^2 cultivos/));
     await loadedCardField(FIELD_LABELS.notes);

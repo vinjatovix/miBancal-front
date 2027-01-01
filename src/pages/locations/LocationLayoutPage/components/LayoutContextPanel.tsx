@@ -10,6 +10,7 @@ import {
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
+import '../../../../i18n/messages/transplant';
 import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
 import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import {
@@ -51,6 +52,10 @@ function getVariantTitle(variant: ContextPanelVariant): string {
     return t('bed.placement.palette_title');
   if (variant === CONTEXT_PANEL_VARIANTS.cropDetails)
     return t('cropDetails.title');
+  if (variant === CONTEXT_PANEL_VARIANTS.unplacedCrops)
+    return t('transplant.unplaced.title');
+  if (variant === CONTEXT_PANEL_VARIANTS.layers)
+    return t('bed.layout.layers_popover_title');
   if (variant === CONTEXT_PANEL_VARIANTS.tray)
     return t('bed.layout.tray_title');
   if (variant === CONTEXT_PANEL_VARIANTS.properties)
@@ -138,6 +143,11 @@ export default function LayoutContextPanel({
     };
   }, [open, isMobileSheet, closesOnEscape, onRequestClose]);
 
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (sheet && !sheet.contains(document.activeElement)) sheet.focus();
+  }, [open, isMobileSheet]);
+
   useEscapeLayer(open && !isMobileSheet, () => {
     if (!closesOnEscape || isModalDialogOpen()) return false;
     onRequestClose?.();
@@ -163,6 +173,7 @@ export default function LayoutContextPanel({
         <dialog
           ref={sheetRef}
           open
+          tabIndex={-1}
           className={`layout-context-panel layout-context-panel--sheet ${
             isDragging ? 'layout-context-panel--dragging' : ''
           }`}

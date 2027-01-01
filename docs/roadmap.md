@@ -1169,7 +1169,7 @@ completa:
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
 | 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
 | 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
-| 18  | Rediseño del plano en el móvil                     | Pendiente | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
+| 18  | Rediseño del plano en el móvil                     | En curso  | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
 | 19  | Colocar bancales desde el móvil                    | Hecha     | Botón «Sin colocar (N)» con la lista; el bancal cae en un hueco libre. Corrige la barra estirada a pantalla completa. Para la 1.5.0.                    |
 
 ## Objetivo final
@@ -1815,8 +1815,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   La pidió el propietario en lugar de plegar
   la lista «Cultivos sin sitio» al marcar.
 - **Valor entregado**: en el móvil se ve el bancal mientras se coloca, sin listas ni barras encima.
-- **Hoy**: la lista «Cultivos sin sitio» y las barras tapan más o menos la mitad del plano. Se elige y se
-  coloca en la misma pantalla.
+- **Antes**: la lista «Cultivos sin sitio» y las barras tapaban más o menos la mitad del plano. Se elegía
+  y se colocaba en la misma pantalla.
 - **Definition of Done**:
   - **Ver**: el plano tiene una barra arriba y otra abajo. «Sin sitio N» es un botón.
   - **Elegir**: la lista sube desde abajo, con un botón que dice qué va a pasar: «Colocar 2 en B1».
@@ -1825,7 +1825,8 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - El catálogo y el trasplante siguen los mismos pasos.
   - En escritorio no cambia nada y CI está en verde.
 - **Hecho (2027-01-01)**: el pellizco mantiene bajo los dedos el punto del plano y funciona también sobre
-  los bancales. Falta probarlo en un móvil real.
+  los bancales. Falta probarlo en un móvil real. Las barras, las hojas, «⋯» y la pantalla de colocar
+  cultivos sin sitio. Quedan el catálogo y el trasplante, y las acciones de la selección abajo.
 - **Decidido (2027-01-01)**: al colocar, «Cancelar» pasa a «Listo» tras el primero y conserva lo puesto; el
   día y el origen se dicen antes de colocar; las acciones de los cultivos plantados van abajo; «Descartar»
   va en «⋯»; en horizontal, las barras van a los lados.

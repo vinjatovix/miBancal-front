@@ -211,7 +211,7 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
 
     dropBasil();
 
-    expect(savePlantingButton()).toHaveTextContent('(1)');
+    expect(savePlantingButton()).toHaveTextContent('Guardar 1');
     expectActiveTool(TOOL_NAMES.brush);
     expect(cropNode('Albahaca')).toHaveAttribute(PRESSED, 'false');
     expect(queryDetailsCard()).not.toBeInTheDocument();

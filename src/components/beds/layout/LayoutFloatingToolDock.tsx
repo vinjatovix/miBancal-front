@@ -24,7 +24,6 @@ export interface LayoutFloatingToolDockProps {
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
   readonly layersTriggerRef?: RefObject<HTMLButtonElement | null>;
-  readonly className?: string;
 }
 
 export default function LayoutFloatingToolDock({
@@ -38,16 +37,11 @@ export default function LayoutFloatingToolDock({
   isFullscreen,
   onToggleFullscreen,
   layersProps,
-  layersTriggerRef,
-  className
+  layersTriggerRef
 }: LayoutFloatingToolDockProps): JSX.Element {
   return (
     <div
-      className={
-        className
-          ? `layout-floating-tool-dock ${className}`
-          : 'layout-floating-tool-dock'
-      }
+      className="layout-floating-tool-dock"
       role="toolbar"
       aria-label={t('bed.layout.floating_tools_label')}
     >

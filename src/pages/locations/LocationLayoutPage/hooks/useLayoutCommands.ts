@@ -70,7 +70,7 @@ export interface UseLayoutCommandsParams {
   readonly viewport: Pick<BedViewportState, 'zoomIn' | 'zoomOut'>;
   readonly onToggleFullscreen: () => void;
   readonly onExportPdf: () => void;
-  readonly layersTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly onOpenLayers: () => void;
   readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly cancelPendingPresses: () => void;
   readonly isSavingNorth: boolean;
@@ -161,7 +161,7 @@ function buttonCommands(
     viewport,
     onToggleFullscreen,
     onExportPdf,
-    layersTriggerRef,
+    onOpenLayers,
     addTriggerRef
   }: UseLayoutCommandsParams,
   isLocked: boolean
@@ -169,7 +169,7 @@ function buttonCommands(
   return {
     [IDS.zoomIn]: command(viewport.zoomIn),
     [IDS.zoomOut]: command(viewport.zoomOut),
-    [IDS.layers]: command(() => layersTriggerRef.current?.click()),
+    [IDS.layers]: command(onOpenLayers),
     [IDS.fullscreen]: command(onToggleFullscreen),
     [IDS.exportPdf]: command(onExportPdf, editor.placedBeds.length === 0),
     [IDS.addElement]: command(() => addTriggerRef.current?.click(), isLocked),

@@ -113,7 +113,6 @@ async function openGardenWithLog(notedIds: readonly string[] = []) {
 async function openSheetOfTomato() {
   stubTouchScreen();
   const page = await openGardenWithLog();
-  await page.user.click(namedButton('Cerrar catálogo de plantas'));
   await selectCrops(page, TOMATO_NAME);
   await page.user.click(namedButton(/^1 cultivo/));
   return page;

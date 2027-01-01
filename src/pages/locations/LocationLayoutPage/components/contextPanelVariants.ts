@@ -2,6 +2,8 @@ export const CONTEXT_PANEL_VARIANTS = {
   palette: 'palette',
   cropDetails: 'cropDetails',
   tray: 'tray',
+  unplacedCrops: 'unplacedCrops',
+  layers: 'layers',
   properties: 'properties',
   none: 'none'
 } as const;

@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import {
   LAYOUT_MODES,
   type LayoutMode
-} from '../../../../components/beds/layout/utils/layoutTypes';
-import type { LayoutEditor } from './useLayoutEditor';
-
-const TRAY_STATES = {
-  closed: 'closed',
-  open: 'open',
-  dismissed: 'dismissed'
-} as const;
-
-type TrayState = (typeof TRAY_STATES)[keyof typeof TRAY_STATES];
+} from '../../../../../components/beds/layout/utils/layoutTypes';
+import type { LayoutEditor } from '../useLayoutEditor';
 
 type TrayEditor = Pick<
   LayoutEditor,
@@ -24,14 +16,10 @@ export interface UseTouchTrayParams {
   readonly changeMode: (mode: LayoutMode) => void;
   readonly placeGreenhouse: (id: string) => void;
   readonly onFitToView: (ids: readonly string[]) => void;
+  readonly onPlace: () => void;
 }
 
 export interface TouchTray {
-  readonly isOpen: boolean;
-  readonly wasDismissed: boolean;
-  readonly open: () => void;
-  readonly close: () => void;
-  readonly dismiss: () => void;
   readonly placeBed: (id: string) => void;
   readonly placeGreenhouse: (id: string) => void;
 }
@@ -40,10 +28,10 @@ export function useTouchTray({
   editor,
   changeMode,
   placeGreenhouse,
-  onFitToView
+  onFitToView,
+  onPlace
 }: UseTouchTrayParams): TouchTray {
   const { mode, placeBed, placedBeds, placedGreenhouses } = editor;
-  const [state, setState] = useState<TrayState>(TRAY_STATES.closed);
   const pendingFrameRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -56,19 +44,14 @@ export function useTouchTray({
 
   const startPlacing = useCallback(
     (id: string) => {
-      setState(TRAY_STATES.closed);
+      onPlace();
       if (mode !== LAYOUT_MODES.position) changeMode(LAYOUT_MODES.position);
       pendingFrameRef.current = id;
     },
-    [mode, changeMode]
+    [mode, changeMode, onPlace]
   );
 
   return {
-    isOpen: state === TRAY_STATES.open,
-    wasDismissed: state === TRAY_STATES.dismissed,
-    open: useCallback(() => setState(TRAY_STATES.open), []),
-    close: useCallback(() => setState(TRAY_STATES.closed), []),
-    dismiss: useCallback(() => setState(TRAY_STATES.dismissed), []),
     placeBed: useCallback(
       (id) => {
         startPlacing(id);

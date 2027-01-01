@@ -113,6 +113,7 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
     await user.click(namedButton('Sembrar Pimiento'));
     expect(screen.getByText('Colocar Pimiento')).toBeVisible();
 
+    await showUnplacedCrops(user);
     await user.click(markButton());
 
     expect(screen.queryByText('Colocar Pimiento')).not.toBeInTheDocument();
