@@ -1,5 +1,5 @@
 const FOCUSABLE_SELECTOR =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  'button, a[href], area[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 export function focusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
