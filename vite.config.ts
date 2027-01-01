@@ -13,7 +13,21 @@ import {
   NAVIGATE_FALLBACK_DENYLIST
 } from './src/shared/sw/urlPatterns.ts';
 
+const COVERAGE_THRESHOLDS = {
+  perFile: false,
+  lines: 85,
+  statements: 85,
+  functions: 85,
+  branches: 80,
+  'src/services/**': { lines: 95 },
+  'src/shared/api/**': { lines: 95 },
+  'src/shared/utils/**': { lines: 95 },
+  'src/shared/errors/**': { lines: 95 },
+  'src/i18n/**': { lines: 95 }
+};
+
 export default defineVitestConfig(({ mode }) => {
+  const isPartialTestRun = process.env.PARTIAL_TEST_RUN === 'true';
   const env = loadEnv(mode, process.cwd(), '');
   const isDev = mode !== 'production' || env.VITE_SHOW_DEV_BANNER === 'true';
 
@@ -124,18 +138,7 @@ export default defineVitestConfig(({ mode }) => {
         reportsDirectory: './coverage',
         include: ['src/**'],
         exclude: ['src/main.tsx', 'src/**/*.d.ts'],
-        thresholds: {
-          perFile: false,
-          lines: 85,
-          statements: 85,
-          functions: 85,
-          branches: 80,
-          'src/services/**': { lines: 95 },
-          'src/shared/api/**': { lines: 95 },
-          'src/shared/utils/**': { lines: 95 },
-          'src/shared/errors/**': { lines: 95 },
-          'src/i18n/**': { lines: 95 }
-        }
+        thresholds: isPartialTestRun ? undefined : COVERAGE_THRESHOLDS
       }
     }
   };
