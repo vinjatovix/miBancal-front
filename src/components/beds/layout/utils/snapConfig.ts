@@ -1,4 +1,3 @@
-import { geometryForShape } from '../../../../shared/utils/bedShape/bedShapeGeometry';
 import type { BedPlacement } from '../../../../shared/utils/bedShape/bedShapeTypes';
 import { bedAabb } from '../../../../shared/utils/bedShape/footprintOverlap';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
@@ -17,11 +16,6 @@ export interface SnapOptions {
   readonly enabled: boolean;
   readonly threshold?: number;
   readonly gridSpacing?: number;
-}
-
-export interface SnapResult {
-  readonly position: BedPosition;
-  readonly rotation: number;
 }
 
 interface SnapShift {
@@ -81,60 +75,34 @@ function shiftFor(
   return null;
 }
 
-function snappedRotation(
-  dragged: BedPlacement,
-  neighbor: BedPlacement
-): number {
-  const bothRotate =
-    geometryForShape(dragged.shape).allowsRotation &&
-    geometryForShape(neighbor.shape).allowsRotation;
-  return bothRotate ? neighbor.rotation : dragged.rotation;
-}
-
-export function applySnap(
+export function snappedPosition(
   dragged: BedPlacement,
   neighbors: readonly BedPlacement[],
   options: SnapOptions
-): SnapResult {
-  const base: SnapResult = {
-    position: dragged.position,
-    rotation: dragged.rotation
-  };
+): BedPosition {
+  const { position } = dragged;
 
   if (options.enabled) {
     const threshold = options.threshold ?? SNAP_THRESHOLD_CM;
     const draggedBox = bedAabb(dragged);
 
-    let best: { shift: SnapShift; rotation: number } | null = null;
+    let best: SnapShift | null = null;
     for (const neighbor of neighbors) {
       const shift = shiftFor(draggedBox, bedAabb(neighbor), threshold);
-      if (shift && (!best || shift.gap < best.shift.gap)) {
-        best = { shift, rotation: snappedRotation(dragged, neighbor) };
-      }
+      if (shift && (!best || shift.gap < best.gap)) best = shift;
     }
 
-    if (best) {
-      return {
-        position: {
-          x: dragged.position.x + best.shift.dx,
-          y: dragged.position.y + best.shift.dy
-        },
-        rotation: best.rotation
-      };
-    }
+    if (best) return { x: position.x + best.dx, y: position.y + best.dy };
   }
 
   if (options.gridSpacing && options.gridSpacing > 0) {
     return {
-      position: {
-        x: snapToGrid(dragged.position.x, options.gridSpacing),
-        y: snapToGrid(dragged.position.y, options.gridSpacing)
-      },
-      rotation: dragged.rotation
+      x: snapToGrid(position.x, options.gridSpacing),
+      y: snapToGrid(position.y, options.gridSpacing)
     };
   }
 
-  return base;
+  return position;
 }
 
 function snapToGrid(value: number, spacing: number): number {
