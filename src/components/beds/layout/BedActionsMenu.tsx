@@ -11,7 +11,7 @@ import {
 } from 'react';
 
 import { t } from '../../../i18n/core/t';
-import Button from '../../../shared/components/Button/Button';
+import LockableActionButton from '../../../shared/components/LockableButton/LockableActionButton';
 import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
 import {
   focusFirstMenuItem,
@@ -19,6 +19,7 @@ import {
 } from './bedActionsMenuKeyboard';
 import type { BedAction } from './bedActionItems';
 import BedActionsMenuItem from './BedActionsMenuItem';
+import { useCloseOnLock } from './hooks/useCloseOnLock';
 import { useCloseOnOutsidePress } from './hooks/useCloseOnOutsidePress';
 import type { BoundingBox } from './utils/layoutGeometry';
 import {
@@ -91,6 +92,8 @@ export default function BedActionsMenu({
     }
   };
 
+  useCloseOnLock(menuRef, isOpen, close);
+
   useEscapeLayer(isOpen, () => {
     close(true);
     return true;
@@ -104,7 +107,7 @@ export default function BedActionsMenu({
 
   return (
     <div className="bed-actions-menu" ref={rootRef}>
-      <Button
+      <LockableActionButton
         icon="more_vert"
         variant="secondary"
         size="sm"

@@ -1,5 +1,6 @@
 import { ApiError } from '../../../../shared/errors/ApiError';
 import { BatchRequestError } from '../../../../shared/errors/BatchRequestError';
+import { NetworkError } from '../../../../shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../../shared/errors/PreconditionFailedError';
 import {
   parseSpatialConflict,
@@ -30,6 +31,7 @@ export interface SaveConflictMark {
 export const LAYOUT_SAVE_RESULTS = {
   ok: 'ok',
   noop: 'noop',
+  changedElsewhere: 'changedElsewhere',
   spatialConflict: 'spatialConflict',
   concurrentModification: 'concurrentModification',
   preconditionFailed: 'preconditionFailed',
@@ -39,12 +41,17 @@ export const LAYOUT_SAVE_RESULTS = {
   seedLotRejected: 'seedLotRejected',
   removalReasonRejected: 'removalReasonRejected',
   cropDataRejected: 'cropDataRejected',
+  offline: 'offline',
   error: 'error'
 } as const;
 
-export type LayoutSaveResult =
-  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.ok }
+type LayoutSaveOutcome =
+  | {
+      readonly kind: typeof LAYOUT_SAVE_RESULTS.ok;
+      readonly isPlanOutdated?: true;
+    }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.noop }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.changedElsewhere }
   | {
       readonly kind: typeof LAYOUT_SAVE_RESULTS.spatialConflict;
       readonly conflict: SpatialConflict;
@@ -65,15 +72,22 @@ export type LayoutSaveResult =
       readonly cropName: string;
       readonly field: RejectedField;
     }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.offline }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.error };
 
 export type LayoutSaveFailure = Exclude<
-  LayoutSaveResult,
+  LayoutSaveOutcome,
   {
     readonly kind:
-      typeof LAYOUT_SAVE_RESULTS.ok | typeof LAYOUT_SAVE_RESULTS.noop;
+      | typeof LAYOUT_SAVE_RESULTS.ok
+      | typeof LAYOUT_SAVE_RESULTS.noop
+      | typeof LAYOUT_SAVE_RESULTS.changedElsewhere;
   }
 >;
+
+export type LayoutSaveResult =
+  | Exclude<LayoutSaveOutcome, LayoutSaveFailure>
+  | (LayoutSaveFailure & { readonly remainingCount?: number });
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
 type SeedLotsByCrop = ReadonlyMap<string, string>;
@@ -231,6 +245,9 @@ export function classifyLayoutSaveError(
   const { cause, itemIds } = unwrap(error);
   if (cause instanceof PreconditionFailedError) {
     return { kind: LAYOUT_SAVE_RESULTS.preconditionFailed };
+  }
+  if (cause instanceof NetworkError) {
+    return { kind: LAYOUT_SAVE_RESULTS.offline };
   }
   if (!(cause instanceof ApiError)) return { kind: LAYOUT_SAVE_RESULTS.error };
   if (cause.status === PAYLOAD_TOO_LARGE_STATUS) {

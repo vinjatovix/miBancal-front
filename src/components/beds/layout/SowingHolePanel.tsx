@@ -1,7 +1,8 @@
 import { useId, type JSX, type ReactNode } from 'react';
 
 import { t } from '../../../i18n/core/t';
-import Button from '../../../shared/components/Button/Button';
+import LockableActionButton from '../../../shared/components/LockableButton/LockableActionButton';
+import { useIsControlLocked } from '../../../shared/hooks/controlLock';
 import { useSeedLot } from '../../../shared/hooks/useSeedLots';
 import { seedLotLabel } from '../../../shared/utils/seedLot/seedLotPresentation';
 import './sowingHolePanel.css';
@@ -55,6 +56,7 @@ export default function SowingHolePanel({
   onToggleSeed,
   disabled = false
 }: SowingHolePanelProps): JSX.Element {
+  const isLocked = useIsControlLocked();
   const lotQuery = useSeedLot(seedLotId);
   const thinDescriptionId = useId();
   const removeDescriptionId = useId();
@@ -106,9 +108,12 @@ export default function SowingHolePanel({
                     aria-label={t('transplant.hole.seed', {
                       n: String(seed.number)
                     })}
-                    disabled={disabled}
+                    disabled={disabled && !isLocked}
+                    aria-disabled={isLocked || undefined}
                     checked={markedSeedIds.has(seed.id)}
-                    onChange={() => onToggleSeed(seed.id)}
+                    onChange={() => {
+                      if (!isLocked) onToggleSeed(seed.id);
+                    }}
                   />
                 )}
                 <span className="sowing-hole-panel__seed-name">
@@ -116,7 +121,7 @@ export default function SowingHolePanel({
                 </span>
                 <div className="sowing-hole-panel__item-actions">
                   {seed.isSaved && (
-                    <Button
+                    <LockableActionButton
                       variant="neutral"
                       size="sm"
                       title={t('seeds.sowing.thin_description')}
@@ -125,9 +130,9 @@ export default function SowingHolePanel({
                       onClick={() => onThinSeed?.(seed.id)}
                     >
                       {t('seeds.sowing.thin')}
-                    </Button>
+                    </LockableActionButton>
                   )}
-                  <Button
+                  <LockableActionButton
                     variant="danger"
                     size="sm"
                     title={t('seeds.sowing.remove_mistake_description')}
@@ -136,7 +141,7 @@ export default function SowingHolePanel({
                     onClick={() => onRemoveSeed?.(seed.id)}
                   >
                     {t('seeds.sowing.remove_mistake')}
-                  </Button>
+                  </LockableActionButton>
                 </div>
               </li>
             ))}

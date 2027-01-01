@@ -31,6 +31,8 @@ const ROLES_WITH_NATIVE_ELEMENT = [
 
 const NATIVE_ROLE_PATTERN = `/^(${ROLES_WITH_NATIVE_ELEMENT.join('|')})$/`;
 const NATIVE_ROLE_SELECTOR = `JSXAttribute[name.name='role'][value.value=${NATIVE_ROLE_PATTERN}]`;
+const UNPAIRED_STATE_SETTER_SELECTOR =
+  'VariableDeclarator[init.callee.name="useState"] > ArrayPattern > Identifier:nth-child(2):not([name=/^set[A-Z]/])';
 const NATIVE_ROLE_EXPRESSION_SELECTOR = `JSXAttribute[name.name='role'] > JSXExpressionContainer Literal[value=${NATIVE_ROLE_PATTERN}]`;
 
 export default defineConfig([
@@ -82,6 +84,11 @@ export default defineConfig([
           selector: NATIVE_ROLE_EXPRESSION_SELECTOR,
           message:
             'Usa el elemento nativo (<fieldset>, <section>, <a>, <h2>…) en lugar del rol ARIA, también cuando el rol es condicional (Sonar S6819).'
+        },
+        {
+          selector: UNPAIRED_STATE_SETTER_SELECTOR,
+          message:
+            'El segundo valor de useState se llama set + el nombre del estado (Sonar S6754).'
         }
       ],
       'local/no-comments': 'error',

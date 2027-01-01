@@ -94,11 +94,27 @@ export interface PlacementMove {
   readonly to: DraftPlacement;
 }
 
-export type RedoHandler = () => void;
+export type RebasePlacement = (
+  id: string,
+  placement: DraftPlacement
+) => DraftPlacement;
+
+export interface HistoryRebase {
+  readonly placement: RebasePlacement;
+  readonly action: (action: EditAction) => EditAction | null;
+}
+
+export const UNCHANGED_PLACEMENT: RebasePlacement = (_id, placement) =>
+  placement;
+
+export type RedoHandler = (rebase?: RebasePlacement) => void;
 
 export interface UseLayoutEditHistoryParams {
   readonly onRevert: (action: EditAction) => RedoHandler | void;
+  readonly isLocked?: () => boolean;
 }
+
+export const NEVER_LOCKED = (): boolean => false;
 
 interface RedoEntry {
   readonly action: EditAction;
@@ -113,11 +129,32 @@ export interface LayoutEditHistory {
   readonly undo: () => void;
   readonly redo: () => void;
   readonly clear: () => void;
+  readonly rebase: (rebase: HistoryRebase) => void;
   readonly reset: () => void;
 }
 
+function rebaseRedo(
+  { action, reapply }: RedoEntry,
+  rebase: HistoryRebase
+): readonly RedoEntry[] {
+  const rebased = rebase.action(action);
+  if (!rebased) return [];
+  return [
+    {
+      action: rebased,
+      reapply:
+        reapply &&
+        ((later = UNCHANGED_PLACEMENT) =>
+          reapply((id, placement) =>
+            later(id, rebase.placement(id, placement))
+          ))
+    }
+  ];
+}
+
 export function useLayoutEditHistory({
-  onRevert
+  onRevert,
+  isLocked = NEVER_LOCKED
 }: UseLayoutEditHistoryParams): LayoutEditHistory {
   const onRevertRef = useRef(onRevert);
   useEffect(() => {
@@ -144,14 +181,16 @@ export function useLayoutEditHistory({
 
   const push = useCallback(
     (action: EditAction): void => {
+      if (isLocked()) return;
       entriesRef.current = [...entriesRef.current, action];
       setEntries(entriesRef.current);
       clearRedo();
     },
-    [clearRedo]
+    [clearRedo, isLocked]
   );
 
   const undo = useCallback((): void => {
+    if (isLocked()) return;
     const stack = entriesRef.current;
     const top = stack.at(-1);
     if (top === undefined) return;
@@ -160,9 +199,10 @@ export function useLayoutEditHistory({
     const reapply = onRevertRef.current(top) ?? undefined;
     redoStackRef.current = [...redoStackRef.current, { action: top, reapply }];
     setRedoStack(redoStackRef.current);
-  }, []);
+  }, [isLocked]);
 
   const redo = useCallback((): void => {
+    if (isLocked()) return;
     const stack = redoStackRef.current;
     const top = stack.at(-1);
     if (top === undefined) return;
@@ -171,7 +211,7 @@ export function useLayoutEditHistory({
     top.reapply?.();
     entriesRef.current = [...entriesRef.current, top.action];
     setEntries(entriesRef.current);
-  }, []);
+  }, [isLocked]);
 
   const clear = useCallback((): void => {
     clearRedo();
@@ -179,6 +219,17 @@ export function useLayoutEditHistory({
     entriesRef.current = [];
     setEntries(entriesRef.current);
   }, [clearRedo]);
+
+  const rebase = useCallback((change: HistoryRebase): void => {
+    entriesRef.current = entriesRef.current.flatMap(
+      (action) => change.action(action) ?? []
+    );
+    setEntries(entriesRef.current);
+    redoStackRef.current = redoStackRef.current.flatMap((entry) =>
+      rebaseRedo(entry, change)
+    );
+    setRedoStack(redoStackRef.current);
+  }, []);
 
   return {
     entries,
@@ -188,6 +239,7 @@ export function useLayoutEditHistory({
     undo,
     redo,
     clear,
+    rebase,
     reset: clear
   };
 }

@@ -20,7 +20,10 @@ import {
   originOption,
   originQuestion
 } from '../../../../test-utils/cropOriginField';
-import { expectReadOnly } from '../../../../test-utils/cropFieldLocks';
+import {
+  expectReadOnly,
+  SAVING_LOCK
+} from '../../../../test-utils/cropFieldLocks';
 
 const PLANTED_LABEL = 'Día en que se plantó';
 const ESTIMATED_LABEL = 'La fecha de siembra es estimada';
@@ -32,7 +35,7 @@ const SEVERAL = { value: null, hint: 'Varios valores' };
 
 function renderCard(
   origin: Partial<CropOriginControl>,
-  card: { readonly isSaving?: boolean } = {}
+  card: { readonly planLock?: typeof SAVING_LOCK } = {}
 ) {
   const control = buildOriginControl(origin);
   render(
@@ -125,7 +128,7 @@ describe('CropDetailsCard with a bought seedling', () => {
   });
 
   it('explains the saving instead of the block', () => {
-    renderCard({ blockReason: ARRIVAL_BLOCK }, { isSaving: true });
+    renderCard({ blockReason: ARRIVAL_BLOCK }, { planLock: SAVING_LOCK });
 
     expect(originQuestion()).toHaveAccessibleDescription(
       'Espera a que se guarde el plano'
@@ -135,7 +138,7 @@ describe('CropDetailsCard with a bought seedling', () => {
   it('locks every field of the seedling while the plan is saved', () => {
     renderCard(
       { ...MARKED, notices: { boughtSeedling: [ORIGIN_NOTICES.removesLot] } },
-      { isSaving: true }
+      { planLock: SAVING_LOCK }
     );
     expect(screen.queryByText(LOT_NOTICE)).not.toBeInTheDocument();
 

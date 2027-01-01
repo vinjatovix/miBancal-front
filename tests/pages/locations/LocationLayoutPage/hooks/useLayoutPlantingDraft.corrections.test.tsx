@@ -147,7 +147,9 @@ describe('useLayoutPlantingDraft - corrections', () => {
     const { result } = renderDraft();
     let newId = '';
     act(() => {
-      newId = result.current.addCrop(buildLayoutCreateInput({ bedId: BED_ID }));
+      newId = result.current.addCrops([
+        buildLayoutCreateInput({ bedId: BED_ID })
+      ])[0];
     });
 
     correct(result, newId);

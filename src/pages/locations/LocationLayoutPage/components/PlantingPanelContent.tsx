@@ -6,6 +6,7 @@ import {
   isCatalogLocked,
   isGestureInProgress
 } from '../hooks/interaction/interactionView';
+import { planFieldLock } from '../hooks/interaction/planFieldLock';
 import type { SowingSurfaces } from '../hooks/sowingSurfaces';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
@@ -49,7 +50,7 @@ export default function PlantingPanelContent({
         <CropDetailsCardContainer
           details={placement.cropDetails}
           form={cropDetails.form}
-          isSaving={placement.isSaving}
+          planLock={planFieldLock(placement.interaction?.state)}
           onUndo={placement.undo}
         />
       )}

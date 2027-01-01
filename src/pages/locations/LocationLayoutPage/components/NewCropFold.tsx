@@ -2,7 +2,7 @@ import { useId, type JSX } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
-import Button from '../../../../shared/components/Button/Button';
+import LockableActionButton from '../../../../shared/components/LockableButton/LockableActionButton';
 import { newCropSummary } from '../hooks/newCropSummary';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import NewCropFields from './NewCropFields';
@@ -11,7 +11,7 @@ import './newCropFold.css';
 interface NewCropFoldProps {
   readonly placement: Pick<
     ReturnType<typeof useLayoutPlantPlacement>,
-    'sowingDay' | 'origin' | 'fold'
+    'sowingDay' | 'origin' | 'fold' | 'interaction'
   >;
 }
 
@@ -32,7 +32,7 @@ export default function NewCropFold({
         <span className="new-crop-fold__summary">
           {newCropSummary(sowingDay, origin.control.value)}
         </span>
-        <Button
+        <LockableActionButton
           size="sm"
           className="new-crop-fold__toggle"
           aria-expanded={fold.isOpen}
@@ -50,7 +50,7 @@ export default function NewCropFold({
               </span>
             </>
           )}
-        </Button>
+        </LockableActionButton>
         {reason && (
           <p id={reasonId} className="new-crop-fold__reason">
             {reason}

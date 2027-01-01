@@ -9,7 +9,8 @@ import {
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
-import Button from '../../../shared/components/Button/Button';
+import LockableActionButton from '../../../shared/components/LockableButton/LockableActionButton';
+import { useIsControlLocked } from '../../../shared/hooks/controlLock';
 import { LAYOUT_MODES } from './utils/layoutTypes';
 import {
   getCardinalWind,
@@ -96,7 +97,9 @@ export default function BedCompassHud({
   const dialRef = useRef<HTMLInputElement>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const [dragTarget, setDragTarget] = useState<DialTarget | null>(null);
+  const isLocked = useIsControlLocked();
   const interactive = mode === LAYOUT_MODES.position;
+  const canTurn = interactive && !isLocked;
   const effectiveNorth = northAngle ?? 0;
   const isBedSelected = bedAzimuth !== null;
   const dialTarget = isBedSelected ? DIAL_TARGETS.bed : DIAL_TARGETS.north;
@@ -120,7 +123,7 @@ export default function BedCompassHud({
   const handleKeyDown = (
     event: KeyboardEvent<HTMLInputElement | HTMLDivElement>
   ): void => {
-    if (!interactive) return;
+    if (!canTurn) return;
 
     const isStepUp = event.key === 'ArrowUp' || event.key === 'ArrowRight';
     const isStepDown = event.key === 'ArrowDown' || event.key === 'ArrowLeft';
@@ -139,6 +142,7 @@ export default function BedCompassHud({
   };
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    if (isLocked) return;
     const parsed = Number(event.target.value);
     if (Number.isNaN(parsed)) return;
     const nextAngle = normalizeAngle(parsed);
@@ -167,7 +171,7 @@ export default function BedCompassHud({
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if (!interactive || event.button !== 0) return;
+    if (!canTurn || event.button !== 0) return;
     setDragTarget(dialTarget);
     dragStartRef.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -176,7 +180,7 @@ export default function BedCompassHud({
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     const isBedGestureOver = isBedSelected && isBedRotating === false;
-    if (dragTarget !== dialTarget || isBedGestureOver) return;
+    if (isLocked || dragTarget !== dialTarget || isBedGestureOver) return;
     const start = dragStartRef.current;
     if (start) {
       const distance = Math.hypot(
@@ -214,7 +218,7 @@ export default function BedCompassHud({
       )}
       <div
         className={`bed-compass-hud__dial ${
-          interactive ? 'bed-compass-hud__dial--interactive' : ''
+          canTurn ? 'bed-compass-hud__dial--interactive' : ''
         } ${dragTarget !== null ? 'bed-compass-hud__dial--dragging' : ''}`}
         tabIndex={-1}
         onPointerDown={interactive ? handlePointerDown : undefined}
@@ -228,7 +232,8 @@ export default function BedCompassHud({
           type="number"
           className="sr-only"
           tabIndex={interactive ? 0 : -1}
-          readOnly={!interactive}
+          readOnly={!canTurn}
+          aria-disabled={(interactive && isLocked) || undefined}
           value={currentAngle}
           min={0}
           max={360}
@@ -343,7 +348,7 @@ export default function BedCompassHud({
           </span>
         )}
         {interactive && !isBedSelected && onSaveNorthAngle && (
-          <Button
+          <LockableActionButton
             variant="primary"
             size="sm"
             onClick={onSaveNorthAngle}
@@ -352,7 +357,7 @@ export default function BedCompassHud({
             {isSavingNorth
               ? t('bed.cardinal.calibrating_north')
               : t('bed.cardinal.calibrate_north_action')}
-          </Button>
+          </LockableActionButton>
         )}
       </div>
     </section>

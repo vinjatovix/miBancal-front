@@ -7,6 +7,7 @@ import {
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import { duplicateBlockReason } from './cropDetails/duplicateBlockReason';
 import { isPatternLocked } from './interaction/interactionView';
+import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import { patternControlOf } from './patternControl';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
@@ -83,7 +84,7 @@ export function toolCommands(
   const tool = (mode: PlantingToolMode) =>
     command(() => placement.setToolMode(mode), isLocked);
   const isPatternBlocked =
-    placement.isSaving ||
+    isPlanLocked(interaction.state) ||
     isPatternLocked(interaction.state) ||
     !isPatternBarVisible;
   const { choose } = patternControlOf(placement, viewSurfaces.transplant);

@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { INTERACTION_EVENTS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { SAVE_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
+import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import type { LayoutSaveResult } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { useLayoutPlantingDraft } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingDraft';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
@@ -11,11 +14,17 @@ import {
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
 import type { CropPlacementItem } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { buildMarqueeGesture } from '../../../../fixtures/interactionGestureFixtures';
+import { buildSelectState } from '../../../../fixtures/layoutInteractionFixtures';
 import {
   buildCropPlacementItem,
   buildLayoutCreateInput
 } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildSpatialConflictError } from '../../../../fixtures/plantInstances/buildSpatialConflictError';
+import {
+  createDeferred,
+  type Deferred
+} from '../../../../test-utils/createDeferred';
 
 vi.mock('../../../../../src/services/plantInstances.service', () => ({
   batchPlacePlantInstances: vi.fn(),
@@ -204,7 +213,7 @@ describe('useLayoutPlantingDraft save results', () => {
       const { result } = renderDraft();
       const ids = addNewCrops(result, 1001);
 
-      expect(await save(result)).toEqual({ kind: 'error' });
+      expect(await save(result)).toEqual({ kind: 'error', remainingCount: 1 });
       expect(result.current.pendingCount).toBe(1);
       expect(
         result.current.effectiveCropsByBed
@@ -339,7 +348,10 @@ describe('useLayoutPlantingDraft save results', () => {
       const { result, invalidateBeds } = renderDraft();
       retireInBothBeds(result);
 
-      expect(await save(result)).toEqual({ kind: 'preconditionFailed' });
+      expect(await save(result)).toEqual({
+        kind: 'preconditionFailed',
+        remainingCount: 1
+      });
 
       expectSingleInvalidation(invalidateBeds, [BED_A, BED_B]);
       expect(result.current.pendingCount).toBe(1);
@@ -455,5 +467,143 @@ describe('useLayoutPlantingDraft save results', () => {
       expect(result.current.pendingCount).toBe(1);
       expect(result.current.effectiveCropsByBed.get(BED_A)).toEqual([]);
     });
+  });
+});
+
+function renderLockableDraft() {
+  const invalidateBeds = vi.fn().mockResolvedValue(undefined);
+  const clearHistory = vi.fn();
+  const cropsByBed = new Map([
+    [BED_A, [serverA]],
+    [BED_B, [serverB]]
+  ]);
+  const view = renderHook(() => {
+    const interaction = useLayoutInteraction(buildSelectState());
+    const draft = useLayoutPlantingDraft({
+      cropsByBed,
+      invalidateBeds,
+      today: '2026-12-25',
+      interaction
+    });
+    return { interaction, draft };
+  });
+  act(() => view.result.current.draft.moveCrop('srv-a', { x: 40, y: 40 }));
+  const phase = () => view.result.current.interaction.getState().saving;
+  return { ...view, invalidateBeds, clearHistory, phase };
+}
+
+const RESPONSES = [
+  {
+    name: 'succeeds',
+    answer: (response: Deferred<{ data: [] }>) =>
+      response.resolve({ data: [] }),
+    whileReloading: SAVE_PHASES.savedReloading,
+    pending: 0
+  },
+  {
+    name: 'fails',
+    answer: (response: Deferred<{ data: [] }>) =>
+      response.reject(new ApiError('Server error', 500)),
+    whileReloading: SAVE_PHASES.saving,
+    pending: 1
+  }
+];
+
+describe('useLayoutPlantingDraft - lock of the plan', () => {
+  it.each(RESPONSES)(
+    'locks the plan until the reload ends when the save $name',
+    async ({ answer, whileReloading, pending }) => {
+      const response = createDeferred<{ data: [] }>();
+      const reload = createDeferred<undefined>();
+      mockedBatchUpdate.mockReturnValueOnce(response.promise);
+      const { result, invalidateBeds, clearHistory, phase } =
+        renderLockableDraft();
+      invalidateBeds.mockReturnValue(reload.promise);
+
+      let saving: Promise<LayoutSaveResult> | undefined;
+      act(() => {
+        saving = result.current.draft.save(clearHistory);
+      });
+      expect(phase()).toBe(SAVE_PHASES.saving);
+
+      await act(async () => answer(response));
+      expect(invalidateBeds).toHaveBeenCalledOnce();
+      expect(phase()).toBe(whileReloading);
+      expect(result.current.draft.pendingCount).toBe(1);
+
+      await act(async () => {
+        reload.resolve(undefined);
+        await saving;
+      });
+      expect(phase()).toBe(SAVE_PHASES.idle);
+      expect(result.current.draft.pendingCount).toBe(pending);
+      expect(clearHistory).toHaveBeenCalledTimes(1 - pending);
+    }
+  );
+
+  it('sends the changes once when it is saved twice in the same turn', async () => {
+    const { result, clearHistory } = renderLockableDraft();
+
+    let results: readonly LayoutSaveResult[] = [];
+    await act(async () => {
+      const { save: saveNow } = result.current.draft;
+      results = await Promise.all([
+        saveNow(clearHistory),
+        saveNow(clearHistory)
+      ]);
+    });
+
+    expect(results.map(({ kind }) => kind)).toEqual(['ok', 'noop']);
+    expect(mockedBatchUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('sends nothing during a gesture', async () => {
+    const { result, clearHistory, phase } = renderLockableDraft();
+    act(() =>
+      result.current.interaction.dispatch({
+        type: INTERACTION_EVENTS.sowingGestureStarted,
+        gesture: buildMarqueeGesture()
+      })
+    );
+
+    let outcome: LayoutSaveResult | undefined;
+    await act(async () => {
+      outcome = await result.current.draft.save(clearHistory);
+    });
+
+    expect(outcome).toEqual({ kind: 'noop' });
+    expect(mockedBatchUpdate).not.toHaveBeenCalled();
+    expect(phase()).toBe(SAVE_PHASES.idle);
+  });
+
+  it('leaves nothing pending when the reload breaks after everything was saved', async () => {
+    const { result, invalidateBeds, clearHistory, phase } =
+      renderLockableDraft();
+    invalidateBeds.mockRejectedValue(new Error('No reload'));
+
+    let outcome: LayoutSaveResult | undefined;
+    await act(async () => {
+      outcome = await result.current.draft.save(clearHistory);
+    });
+
+    expect(outcome).toEqual({ kind: 'ok', isPlanOutdated: true });
+    expect(phase()).toBe(SAVE_PHASES.savedAwaitingReload);
+    expect(result.current.draft.pendingCount).toBe(0);
+    expect(clearHistory).toHaveBeenCalledOnce();
+  });
+
+  it('frees the plan with the changes when the save and the reload break', async () => {
+    mockedBatchUpdate.mockRejectedValueOnce(new ApiError('Server error', 500));
+    const { result, invalidateBeds, clearHistory, phase } =
+      renderLockableDraft();
+    invalidateBeds.mockRejectedValue(new Error('No reload'));
+
+    await act(async () => {
+      await result.current.draft.save(clearHistory);
+    });
+
+    expect(phase()).toBe(SAVE_PHASES.failedAwaitingReload);
+    expect(result.current.draft.pendingCount).toBe(1);
+    expect(clearHistory).not.toHaveBeenCalled();
   });
 });

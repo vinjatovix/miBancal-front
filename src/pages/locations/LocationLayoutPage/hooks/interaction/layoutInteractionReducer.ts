@@ -13,10 +13,13 @@ import {
   INTERACTION_EVENTS,
   SOWING_TASKS,
   type LayoutInteractionEvent,
-  type LayoutInteractionState
+  type LayoutInteractionState,
+  type LayoutPlanEvent
 } from './layoutInteractionTypes';
 import { reduceItem, withoutItemGesture } from './itemTransitions';
 import { withoutLostElements } from './lostElements';
+import { isPlanLocked } from './planSaving';
+import { SAVE_PHASES, type SavePhase } from './savePhases';
 import { reduceSowingGesture, withoutSowingGesture } from './sowingGestures';
 import { reduceSowing, restingSowing } from './sowingTransitions';
 import { toolOf } from './sowingWork';
@@ -59,7 +62,8 @@ export function restingState(
   return {
     item: { kind: ITEM_KINDS.none },
     brushPattern,
-    activity: restingActivity(mode, sowingTool)
+    activity: restingActivity(mode, sowingTool),
+    saving: SAVE_PHASES.idle
   };
 }
 
@@ -82,9 +86,16 @@ function withMode(
   return { ...state, activity: restingActivity(mode, sowingToolOf(state)) };
 }
 
-export function reduceInteraction(
+function withSavePhase(
   state: LayoutInteractionState,
-  event: LayoutInteractionEvent
+  saving: SavePhase
+): LayoutInteractionState {
+  return state.saving === saving ? state : { ...state, saving };
+}
+
+function reducePlan(
+  state: LayoutInteractionState,
+  event: LayoutPlanEvent
 ): LayoutInteractionState {
   switch (event.type) {
     case INTERACTION_EVENTS.modeChanged:
@@ -114,5 +125,19 @@ export function reduceInteraction(
     case INTERACTION_EVENTS.transplantStageChanged:
     case INTERACTION_EVENTS.transplantClosed:
       return reduceTask(state, event);
+  }
+}
+
+export function reduceInteraction(
+  state: LayoutInteractionState,
+  event: LayoutInteractionEvent
+): LayoutInteractionState {
+  switch (event.type) {
+    case INTERACTION_EVENTS.savingStarted:
+      return withSavePhase(state, SAVE_PHASES.saving);
+    case INTERACTION_EVENTS.savePhaseChanged:
+      return withSavePhase(state, event.phase);
+    default:
+      return isPlanLocked(state) ? state : reducePlan(state, event);
   }
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import Button from '../../../shared/components/Button/Button';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import { Loader } from '../../../shared/components/Loader/Loader';
 import ScientificName from '../../../shared/components/ScientificName/ScientificName';
 import { isRepeatedEscape } from '../../../shared/utils/isRepeatedEscape';
@@ -199,8 +200,7 @@ export default function PlantPlacementPalette({
             const isActive = activePlacingPlantId === plant.id;
             return (
               <li key={plant.id}>
-                <button
-                  type="button"
+                <LockableButton
                   className={`plant-placement-palette__card ${
                     isActive ? 'plant-placement-palette__card--active' : ''
                   }`}
@@ -234,7 +234,7 @@ export default function PlantPlacementPalette({
                       })}
                     </span>
                   </span>
-                </button>
+                </LockableButton>
               </li>
             );
           })}

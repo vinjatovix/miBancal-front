@@ -156,7 +156,7 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-.plant-placement-palette__card:disabled {
+.plant-placement-palette__card:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background-color: var(--color-disabled-bg);
   border-color: var(--color-disabled-border);
@@ -187,7 +187,7 @@
   color: var(--color-fg-muted);
 }
 
-.plant-placement-palette__card:disabled
+.plant-placement-palette__card:is(:disabled, [aria-disabled='true'])
   :is(
     .plant-placement-palette__card-icon,
     .plant-placement-palette__card-meta

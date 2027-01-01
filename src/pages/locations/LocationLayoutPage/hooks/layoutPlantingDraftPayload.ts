@@ -20,6 +20,11 @@ import type {
 } from './layoutPlantingDraftCorrections';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 
+export interface PersistedChanges {
+  readonly resolvedIds: ReadonlySet<string>;
+  readonly correctedIds: ReadonlySet<string>;
+}
+
 export interface CropStatusChange {
   readonly from: CropGrowthStatus;
   readonly to: CropGrowthStatus;
@@ -82,25 +87,29 @@ function sowingDataOf({
   };
 }
 
+export function creationItemOf(crop: NewCrop): BatchCreateCropItem {
+  return {
+    id: crop.id,
+    plantId: crop.plantId,
+    position: crop.position,
+    growthStatus: isKnownGrowthStatus(crop.growthStatus)
+      ? crop.growthStatus
+      : DEFAULT_CREATION_STATUS,
+    sownAt: crop.sownAt,
+    ...(crop.boughtSeedling
+      ? { boughtSeedling: crop.boughtSeedling }
+      : sowingDataOf(crop)),
+    ...(crop.variety && { variety: crop.variety }),
+    ...(crop.notes && { notes: crop.notes })
+  };
+}
+
 function groupCreations(
   created: readonly NewCrop[]
 ): Map<string, BatchCreateCropItem[]> {
   const creationsByBed = new Map<string, BatchCreateCropItem[]>();
   for (const crop of created) {
-    appendToBed(creationsByBed, crop.bedId, {
-      id: crop.id,
-      plantId: crop.plantId,
-      position: crop.position,
-      growthStatus: isKnownGrowthStatus(crop.growthStatus)
-        ? crop.growthStatus
-        : DEFAULT_CREATION_STATUS,
-      sownAt: crop.sownAt,
-      ...(crop.boughtSeedling
-        ? { boughtSeedling: crop.boughtSeedling }
-        : sowingDataOf(crop)),
-      ...(crop.variety && { variety: crop.variety }),
-      ...(crop.notes && { notes: crop.notes })
-    });
+    appendToBed(creationsByBed, crop.bedId, creationItemOf(crop));
   }
   return creationsByBed;
 }
@@ -194,6 +203,15 @@ function groupRemovals(
     if (crop) appendToBed(removalsByBed, crop.bedId, { id, crop, removal });
   }
   return removalsByBed;
+}
+
+export function hasChangesOutOfReach(
+  changes: readonly ReadonlyMap<string, unknown>[],
+  serverById: ReadonlyMap<string, UnplacedCrop>
+): boolean {
+  return changes.some((byId) =>
+    [...byId.keys()].some((id) => !serverById.has(id))
+  );
 }
 
 export function buildSavePayload(

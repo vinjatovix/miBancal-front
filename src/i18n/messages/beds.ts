@@ -220,8 +220,7 @@ export const bedsMessages = {
           greenhouse: 'Invernadero'
         },
         disabled_dirty:
-          'Guarda o descarta los cambios del plano antes de añadir.',
-        disabled_saving: 'Espera a que termine el guardado del plano.'
+          'Guarda o descarta los cambios del plano antes de añadir.'
       },
       not_found_title: 'Localización no encontrada',
       not_found_description:

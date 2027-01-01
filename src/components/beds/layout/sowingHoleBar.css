@@ -38,6 +38,13 @@
   box-sizing: border-box;
 }
 
+.sowing-hole-bar__input[aria-disabled='true'] {
+  color: var(--color-on-disabled);
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  cursor: not-allowed;
+}
+
 .sowing-hole-bar__input[aria-invalid='true'] {
   border-color: var(--color-error-border);
 }

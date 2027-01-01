@@ -10,6 +10,7 @@ import type { familyMessages } from '../messages/family';
 import type { gardenInputMessages } from '../messages/gardenInput';
 import type { glossaryMessages } from '../messages/glossary';
 import type { journalMessages } from '../messages/journal';
+import type { layoutSavingMessages } from '../messages/layoutSaving';
 import type { layoutShortcutsMessages } from '../messages/layoutShortcuts';
 import type { legalChangeMessages } from '../messages/legalChange';
 import type { locationSharingMessages } from '../messages/locationSharing';
@@ -48,6 +49,7 @@ export type Dictionary = typeof coreMessages &
   typeof cultivationLogMessages &
   typeof journalMessages &
   typeof transplantMessages &
+  typeof layoutSavingMessages &
   typeof layoutShortcutsMessages &
   typeof legalChangeMessages &
   typeof seoMessages &

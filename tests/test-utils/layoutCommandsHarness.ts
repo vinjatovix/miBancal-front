@@ -16,6 +16,7 @@ import {
   useSowingTool,
   type ChooseSowingTool
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useSowingTool';
+import { SAVE_PHASES } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import { useLayoutInteraction } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { useTransplantStage } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useTransplantStage';
 import {
@@ -83,7 +84,7 @@ export interface CommandOptions {
   readonly dirty?: boolean;
   readonly saving?: boolean;
   readonly isMobile?: boolean;
-  readonly isSavingPlanting?: boolean;
+  readonly isSavingNorth?: boolean;
   readonly detailsStatus?: CropDetailsStatus;
   readonly canRetire?: boolean;
   readonly reminderBlocked?: boolean;
@@ -99,7 +100,7 @@ function paramsFor(
   options: CommandOptions
 ): UseLayoutCommandsParams {
   const { state } = interaction;
-  const { bed, dirty = false, saving = false } = options;
+  const { bed, dirty = false } = options;
   const { session } = stage;
   return {
     interaction,
@@ -109,7 +110,6 @@ function paramsFor(
       selectedGreenhouseId: options.greenhouseId ?? null,
       greenhouse: { rotate: calls.rotateHouse, unplace: calls.unplaceHouse },
       dirty,
-      saving,
       rotateBedBy: calls.rotateBed,
       unplaceSelected: calls.unplaceBed,
       deselectBed: calls.deselect,
@@ -122,7 +122,6 @@ function paramsFor(
       holeSelection: null,
       selectedCrops: [],
       selectedCropCount: selectedCropIdsOf(state).size,
-      isSaving: options.isSavingPlanting ?? false,
       cropDetails: {
         status: options.detailsStatus ?? CROP_DETAILS_STATUSES.ready
       },
@@ -173,6 +172,7 @@ function paramsFor(
     workspaceActions: {
       dirty: true,
       saving: false,
+      isSaveBlocked: false,
       onSave: calls.save,
       onDiscard: vi.fn(),
       canUndo: true,
@@ -182,6 +182,7 @@ function paramsFor(
       ...options.workspace
     },
     isMobile: options.isMobile ?? false,
+    isSavingNorth: options.isSavingNorth ?? false,
     onViewAnomalies: calls.viewAnomalies,
     onModeChange: calls.changeMode,
     onFitToView: calls.fit,
@@ -194,7 +195,9 @@ export function commandsFor(
   options: CommandOptions = {}
 ) {
   const { result } = renderHook(() => {
-    const interaction = useLayoutInteraction(state);
+    const interaction = useLayoutInteraction(
+      options.saving ? { ...state, saving: SAVE_PHASES.saving } : state
+    );
     const { setToolMode } = useSowingTool(interaction);
     const stage = useTransplantStage(interaction);
     return {

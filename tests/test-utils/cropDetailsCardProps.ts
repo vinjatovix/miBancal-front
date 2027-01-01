@@ -76,7 +76,6 @@ export function buildCropDetailsCardProps(
     variety: buildFieldControl(),
     notes: buildFieldControl(),
     today: '2026-12-25',
-    isSaving: false,
     onUndo: vi.fn(),
     ...overrides
   };

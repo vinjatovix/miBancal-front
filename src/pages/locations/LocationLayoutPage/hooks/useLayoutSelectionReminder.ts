@@ -11,6 +11,7 @@ import {
 export interface UseLayoutSelectionReminderParams {
   readonly selectedCrops: readonly UnplacedCrop[];
   readonly beds: readonly ResolvedBed[];
+  readonly isLocked: () => boolean;
 }
 
 export interface LayoutSelectionReminder {
@@ -22,7 +23,8 @@ export interface LayoutSelectionReminder {
 
 export function useLayoutSelectionReminder({
   selectedCrops,
-  beds
+  beds,
+  isLocked
 }: UseLayoutSelectionReminderParams): LayoutSelectionReminder {
   const [selection, setSelection] = useState<ReminderSelectionTarget | null>(
     null
@@ -37,8 +39,8 @@ export function useLayoutSelectionReminder({
   );
 
   const open = useCallback(() => {
-    if (plan.ok) setSelection(plan.selection);
-  }, [plan]);
+    if (plan.ok && !isLocked()) setSelection(plan.selection);
+  }, [plan, isLocked]);
 
   const close = useCallback(() => setSelection(null), []);
 

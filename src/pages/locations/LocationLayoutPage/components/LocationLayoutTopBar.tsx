@@ -9,6 +9,7 @@ import type { LayoutMode } from '../../../../components/beds/layout/utils/layout
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import Button from '../../../../shared/components/Button/Button';
+import LockableActionButton from '../../../../shared/components/LockableButton/LockableActionButton';
 import type { PlantingToolMode } from '../../../../types/PlantInstance/brushSelectionTypes';
 import LayoutAddMenu from './LayoutAddMenu';
 import type { AddOption } from './layoutAddOptions';
@@ -45,6 +46,7 @@ export interface LocationLayoutTopBarProps {
   readonly isTransplantPlacing?: boolean;
   readonly modesLocked?: boolean;
   readonly toolsLocked?: boolean;
+  readonly isSaveBlocked?: boolean;
 }
 
 function resolveSavePlantingLabel(
@@ -86,7 +88,8 @@ export default function LocationLayoutTopBar({
   isMobile = false,
   isTransplantPlacing = false,
   modesLocked = false,
-  toolsLocked = false
+  toolsLocked = false,
+  isSaveBlocked = false
 }: LocationLayoutTopBarProps): JSX.Element {
   const isPlantingLocked = isSavingPlacement || isTransplantPlacing;
   return (
@@ -111,53 +114,55 @@ export default function LocationLayoutTopBar({
         <>
           {isPlanting && (
             <div className="location-layout-page__save-actions">
-              <Button
+              <LockableActionButton
                 variant="secondary"
                 size="sm"
                 onClick={onDiscardPlanting}
                 disabled={!hasPlantingChanges || isPlantingLocked}
               >
                 {t('bed.placement.discard_changes')}
-              </Button>
-              <Button
+              </LockableActionButton>
+              <LockableActionButton
                 variant="primary"
                 size="sm"
                 icon="save"
                 onClick={onSavePlanting}
                 aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
                 disabled={!hasPlantingChanges || isPlantingLocked}
+                isBlocked={isSaveBlocked}
               >
                 {resolveSavePlantingLabel(
                   isSavingPlacement,
                   pendingPlantingCount
                 )}
                 <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
-              </Button>
+              </LockableActionButton>
             </div>
           )}
           {!isPlanting && (isPosition || hasPositionChanges) && (
             <div className="location-layout-page__save-actions">
-              <Button
+              <LockableActionButton
                 variant="secondary"
                 size="sm"
                 onClick={onDiscardPosition}
                 disabled={!hasPositionChanges || isSavingPosition}
               >
                 {t('bed.layout.discard')}
-              </Button>
-              <Button
+              </LockableActionButton>
+              <LockableActionButton
                 variant="primary"
                 size="sm"
                 icon="save"
                 onClick={onSavePosition}
                 aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.save)}
                 disabled={!hasPositionChanges || isSavingPosition}
+                isBlocked={isSaveBlocked}
               >
                 {isSavingPosition
                   ? t('bed.layout.saving')
                   : t('bed.layout.save')}
                 <ShortcutKey id={LAYOUT_SHORTCUT_IDS.save} />
-              </Button>
+              </LockableActionButton>
             </div>
           )}
           {isPosition && (

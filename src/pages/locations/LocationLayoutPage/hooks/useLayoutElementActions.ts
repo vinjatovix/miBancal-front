@@ -1,6 +1,7 @@
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { useBedViewport } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
+import { usePlanLock } from './interaction/usePlanLock';
 import { useEditorGreenhouseCreation } from './useGreenhouseCreation';
 import { useGreenhouseManagement } from './useGreenhouseManagement';
 import { useLayoutBedDuplication } from './useLayoutBedDuplication';
@@ -28,11 +29,13 @@ export function useLayoutElementActions({
   selectedBed,
   onFitToView
 }: UseLayoutElementActionsParams) {
+  const isLocked = usePlanLock(placement.interaction);
   const bedActions = useLocationBedActions({
     locationId,
     selectedBed,
     onDeselectBed: editor.deselectBed,
-    onSelectBed: editor.selectBed
+    onSelectBed: editor.selectBed,
+    isLocked
   });
   const greenhouseCreation = useEditorGreenhouseCreation(
     locationId,
@@ -50,7 +53,12 @@ export function useLayoutElementActions({
     onFitToView
   });
 
-  const greenhouses = useGreenhouseManagement(locationId, layout, editor);
+  const greenhouses = useGreenhouseManagement(
+    locationId,
+    layout,
+    editor,
+    isLocked
+  );
 
   return {
     bedActions,

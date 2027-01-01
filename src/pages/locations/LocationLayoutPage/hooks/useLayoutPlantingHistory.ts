@@ -27,6 +27,7 @@ import {
 } from './plantingHistoryRecords';
 import {
   EDIT_ACTIONS,
+  NEVER_LOCKED,
   useLayoutEditHistory,
   type EditAction,
   type UnplacedPlacement
@@ -38,7 +39,6 @@ export type CropMoveInput = {
 };
 
 export interface PlantingDraftOps {
-  readonly addCrop: (input: LayoutCreateInput) => string;
   readonly addCrops: (
     inputs: readonly LayoutCreateInput[]
   ) => readonly string[];
@@ -55,7 +55,6 @@ export interface PlantingDraftOps {
 }
 
 export interface LayoutPlantingHistory {
-  readonly addCrop: (input: LayoutCreateInput) => string;
   readonly addCrops: (
     inputs: readonly LayoutCreateInput[]
   ) => readonly string[];
@@ -78,11 +77,13 @@ export interface LayoutPlantingHistory {
 
 const NO_UNPLACED: ReadonlyMap<string, readonly UnplacedCrop[]> = new Map();
 const NOTHING = (): void => undefined;
+const NOTHING_ADDED: readonly string[] = [];
 
 export function useLayoutPlantingHistory(
   draft: PlantingDraftOps,
   effectiveCropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  effectiveUnplacedByBed = NO_UNPLACED
+  effectiveUnplacedByBed = NO_UNPLACED,
+  isLocked: () => boolean = NEVER_LOCKED
 ): LayoutPlantingHistory {
   const {
     addCrops: draftAddCrops,
@@ -131,43 +132,48 @@ export function useLayoutPlantingHistory(
 
   const { push, canUndo, undo, canRedo, redo, clear, reset } =
     useLayoutEditHistory({
-      onRevert
+      onRevert,
+      isLocked
     });
 
   const moveCrops = useCallback(
     (moves: readonly CropMoveInput[]): void => {
+      if (isLocked()) return;
       const records = cropMoveRecords(moves, findCrop);
       draftMoveCrops(moves);
       for (const record of records) {
         push({ type: EDIT_ACTIONS.moveCrop, ...record });
       }
     },
-    [draftMoveCrops, findCrop, push]
+    [draftMoveCrops, findCrop, push, isLocked]
   );
 
   const moveHole = useCallback(
     (moves: readonly CropMoveInput[]): void => {
+      if (isLocked()) return;
       const records = cropMoveRecords(moves, findCrop);
       if (records.length === 0) return;
       draftMoveCrops(moves);
       push({ type: EDIT_ACTIONS.moveCrops, moves: records });
     },
-    [draftMoveCrops, findCrop, push]
+    [draftMoveCrops, findCrop, push, isLocked]
   );
 
   const placeUnplaced = useCallback(
     (placements: readonly UnplacedPlacement[]): void => {
+      if (isLocked()) return;
       if (placements.length === 0) return;
       draftMoveCrops(
         placements.map(({ cropId, position }) => ({ id: cropId, position }))
       );
       push({ type: EDIT_ACTIONS.placeUnplaced, placements });
     },
-    [draftMoveCrops, push]
+    [draftMoveCrops, push, isLocked]
   );
 
   const addCrops = useCallback(
     (inputs: readonly LayoutCreateInput[]): readonly string[] => {
+      if (isLocked()) return NOTHING_ADDED;
       const ids = draftAddCrops(inputs);
       if (ids.length > 0) {
         push({
@@ -178,46 +184,43 @@ export function useLayoutPlantingHistory(
       }
       return ids;
     },
-    [draftAddCrops, push]
-  );
-
-  const addCrop = useCallback(
-    (input: LayoutCreateInput): string => addCrops([input])[0],
-    [addCrops]
+    [draftAddCrops, push, isLocked]
   );
 
   const removeCrops = useCallback(
     (ids: readonly string[], removal: CropRemoval = MISTAKE_REMOVAL): void => {
+      if (isLocked()) return;
       const record = removalRecord(ids, removal, findAnyCrop);
       draftRemoveCrops(ids, removal);
       if (record) push(record);
     },
-    [draftRemoveCrops, findAnyCrop, push]
+    [draftRemoveCrops, findAnyCrop, push, isLocked]
   );
 
   const changeCropsStatus = useCallback(
     (ids: readonly string[], status: CropGrowthStatus): void => {
+      if (isLocked()) return;
       const record = statusRecord(ids, status, findAnyCrop);
       if (!record) return;
       draftSetCropStatuses(toStatusUpdates(record.changes, 'to'));
       push(record);
     },
-    [draftSetCropStatuses, findAnyCrop, push]
+    [draftSetCropStatuses, findAnyCrop, push, isLocked]
   );
 
   const correctCrops = useCallback(
     (crops: readonly CropToCorrect[]): void => {
+      if (isLocked()) return;
       const record = correctionRecord(crops);
       if (!record) return;
       draftCorrectCrops(record.corrections, CORRECTION_SIDES.to);
       push(record);
     },
-    [draftCorrectCrops, push]
+    [draftCorrectCrops, push, isLocked]
   );
 
   return useMemo(
     () => ({
-      addCrop,
       addCrops,
       moveCrops,
       moveHole,
@@ -233,7 +236,6 @@ export function useLayoutPlantingHistory(
       reset
     }),
     [
-      addCrop,
       addCrops,
       moveCrops,
       moveHole,

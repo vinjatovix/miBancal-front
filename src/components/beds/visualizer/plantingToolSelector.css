@@ -24,7 +24,7 @@
     color var(--motion-fade) ease;
 }
 
-.planting-tool-selector__button:hover:not(:disabled) {
+.planting-tool-selector__button:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--color-fg);
   background-color: var(--color-bg-hover);
 }
@@ -35,7 +35,7 @@
   font-weight: 600;
 }
 
-.planting-tool-selector__button:disabled {
+.planting-tool-selector__button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }

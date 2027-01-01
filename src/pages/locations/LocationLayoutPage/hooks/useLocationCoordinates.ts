@@ -12,7 +12,8 @@ export interface UseLocationCoordinatesReturn {
 export function useLocationCoordinates(
   id: string
 ): UseLocationCoordinatesReturn {
-  const { location, isLoading, isError } = useLocationForEdit(id || null);
+  const { location, isLoading, isFetchedAfterMount, isError } =
+    useLocationForEdit(id || null);
 
   const latitude = location?.latitude;
   const longitude = location?.longitude;
@@ -23,5 +24,10 @@ export function useLocationCoordinates(
 
   const isShared = location !== undefined && isSharedWithMe(location);
 
-  return { coordinates, isShared, isLoading, isError };
+  return {
+    coordinates,
+    isShared,
+    isLoading: isLoading && !isFetchedAfterMount,
+    isError
+  };
 }

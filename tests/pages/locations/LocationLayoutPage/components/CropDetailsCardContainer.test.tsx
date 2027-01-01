@@ -81,7 +81,7 @@ function renderCard(
         apply: vi.fn(),
         discard: vi.fn()
       }}
-      isSaving={false}
+      planLock={undefined}
       onUndo={vi.fn()}
     />,
     { initialToken: VALID_TEST_TOKEN }

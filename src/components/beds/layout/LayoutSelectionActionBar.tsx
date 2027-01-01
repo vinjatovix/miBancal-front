@@ -2,8 +2,9 @@ import { useId, type JSX, type Ref } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import '../../../i18n/messages/transplant';
-import Button from '../../../shared/components/Button/Button';
 import Icon from '../../../shared/components/Icon/Icon';
+import LockableActionButton from '../../../shared/components/LockableButton/LockableActionButton';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import type { CropGrowthStatus } from '../../../types/PlantInstance/PlantInstance';
 import { selectedCropCountText } from '../visualizer/utils/selectedCropCountText';
 import BlockableActionButton from './BlockableActionButton';
@@ -59,7 +60,7 @@ function SelectionCount({
     );
   }
   return (
-    <Button
+    <LockableActionButton
       ref={countButtonRef}
       size="sm"
       className="layout-selection-action-bar__details"
@@ -69,7 +70,7 @@ function SelectionCount({
     >
       {cropCountText(count)}{' '}
       <span className="sr-only">{t('cropDetails.open_hint')}</span>
-    </Button>
+    </LockableActionButton>
   );
 }
 
@@ -158,8 +159,7 @@ export default function LayoutSelectionActionBar({
             )}
 
             {retire && (
-              <button
-                type="button"
+              <LockableButton
                 className="layout-selection-action-bar__button"
                 disabled={disabled}
                 onClick={retire}
@@ -170,7 +170,7 @@ export default function LayoutSelectionActionBar({
                 <Icon name="sheaf_of_rice" decorative />
                 <span>{t('bed.layout.retire_selection')}</span>
                 <ShortcutKey id={LAYOUT_SHORTCUT_IDS.retireCrops} />
-              </button>
+              </LockableButton>
             )}
 
             <BlockableActionButton
@@ -182,8 +182,7 @@ export default function LayoutSelectionActionBar({
               shortcut={LAYOUT_SHORTCUT_IDS.duplicateCrops}
             />
 
-            <button
-              type="button"
+            <LockableButton
               className="layout-selection-action-bar__button layout-selection-action-bar__button--danger"
               disabled={disabled}
               onClick={onDelete}
@@ -196,13 +195,12 @@ export default function LayoutSelectionActionBar({
               <Icon name="delete" decorative />
               <span>{t('bed.layout.delete_selection')}</span>
               <ShortcutKey id={LAYOUT_SHORTCUT_IDS.deleteCrops} />
-            </button>
+            </LockableButton>
             <span id={deleteDescriptionId} className="sr-only">
               {t('bed.layout.delete_selection_description')}
             </span>
 
-            <button
-              type="button"
+            <LockableButton
               className="layout-selection-action-bar__button"
               disabled={disabled}
               onClick={onClear}
@@ -211,7 +209,7 @@ export default function LayoutSelectionActionBar({
               <Icon name="close" decorative />
               <span>{t('bed.layout.clear_selection')}</span>
               <ShortcutKey id={LAYOUT_SHORTCUT_IDS.escape} />
-            </button>
+            </LockableButton>
           </>
         )}
       </div>

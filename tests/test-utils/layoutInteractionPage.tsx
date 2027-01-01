@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 
@@ -86,12 +87,14 @@ export async function openInteractionPage({
   layout = buildInteractionGarden(),
   mode = MODE_NAMES.plants,
   bedId = GARDEN_IDS.ground,
-  exits
+  exits,
+  page = <LocationLayoutPage />
 }: {
   readonly layout?: LocationLayoutResponse;
   readonly mode?: ModeName;
   readonly bedId?: string | null;
   readonly exits?: readonly RouteObject[];
+  readonly page?: ReactElement;
 } = {}) {
   let version = 1;
   const serve = (next: LocationLayoutResponse) =>
@@ -100,7 +103,7 @@ export async function openInteractionPage({
       etag: `"${version++}"`
     });
   serve(layout);
-  const { queryClient, router } = renderWithProviders(<LocationLayoutPage />, {
+  const { queryClient, router } = renderWithProviders(page, {
     path: '/locations/:id/layout',
     route: `${ROUTE}?${new URLSearchParams(bedId ? { bed: bedId } : {})}`,
     initialToken: VALID_TEST_TOKEN,
@@ -190,6 +193,13 @@ export function dropPlantAt(point: CanvasPoint, plantId: string): void {
 
 export function savePlantingButton(): HTMLElement {
   return screen.getByRole('button', { name: /^Guardar cambios/ });
+}
+
+export function isInactive(button: HTMLElement): boolean {
+  return (
+    button.matches(':disabled') ||
+    button.getAttribute('aria-disabled') === 'true'
+  );
 }
 
 export function placementPreviews(): NodeListOf<Element> {

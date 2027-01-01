@@ -15,10 +15,11 @@ import {
   focusFirstMenuItem,
   handleBedActionsMenuKeyDown
 } from '../../../../components/beds/layout/bedActionsMenuKeyboard';
+import { useCloseOnLock } from '../../../../components/beds/layout/hooks/useCloseOnLock';
 import { useCloseOnOutsidePress } from '../../../../components/beds/layout/hooks/useCloseOnOutsidePress';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
-import Button from '../../../../shared/components/Button/Button';
+import LockableActionButton from '../../../../shared/components/LockableButton/LockableActionButton';
 import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import {
@@ -83,6 +84,8 @@ export default function LayoutAddMenu({
   const closeOnOutsidePress = useCallback(() => close(false), [close]);
   useCloseOnOutsidePress(rootRef, isOpen, closeOnOutsidePress);
 
+  useCloseOnLock(menuRef, isOpen, close);
+
   useEscapeLayer(isOpen, () => {
     close(true);
     return true;
@@ -126,7 +129,7 @@ export default function LayoutAddMenu({
 
   return (
     <div ref={rootRef} className="layout-add-menu">
-      <Button
+      <LockableActionButton
         variant="primary"
         size="sm"
         icon="add"
@@ -138,7 +141,7 @@ export default function LayoutAddMenu({
         onKeyDown={handleTriggerKeyDown}
       >
         {iconOnly ? null : triggerLabel}
-      </Button>
+      </LockableActionButton>
 
       {isOpen ? (
         <div

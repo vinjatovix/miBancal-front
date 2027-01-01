@@ -68,7 +68,10 @@
   color: var(--color-primary);
 }
 
-.layout-selection-action-bar__button--danger:hover:not(:disabled) {
+.layout-selection-action-bar__button--danger:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-bg-surface);
   color: var(--color-error-text);
 }

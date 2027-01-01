@@ -11,7 +11,7 @@ import { useLayoutSaveConflict } from './useLayoutSaveConflict';
 
 export interface UseLayoutSaveActionsParams {
   readonly draft: {
-    readonly save: () => Promise<LayoutSaveResult>;
+    readonly save: (clearHistory: () => void) => Promise<LayoutSaveResult>;
     readonly discardChanges: () => void;
   };
   readonly history: {
@@ -23,13 +23,15 @@ export interface UseLayoutSaveActionsParams {
     readonly CropPlacementItem[]
   >;
   readonly onSeedLotRejected?: (rejectedLotIds: readonly string[]) => void;
+  readonly isLocked: () => boolean;
 }
 
 export function useLayoutSaveActions({
   draft,
   history,
   effectiveCropsByBed,
-  onSeedLotRejected
+  onSeedLotRejected,
+  isLocked
 }: UseLayoutSaveActionsParams) {
   const { showErrorToast, showSuccessToast } = useToast();
   const { save: draftSave, discardChanges: draftDiscardChanges } = draft;
@@ -38,8 +40,9 @@ export function useLayoutSaveActions({
     useLayoutSaveConflict(effectiveCropsByBed);
 
   const save = useCallback(async () => {
+    if (isLocked()) return;
     clear();
-    const result = await draftSave();
+    const result = await draftSave(clearHistory);
     if (result.kind === LAYOUT_SAVE_RESULTS.spatialConflict)
       report(result.mark);
     if (result.kind === LAYOUT_SAVE_RESULTS.seedLotRejected) {
@@ -51,6 +54,7 @@ export function useLayoutSaveActions({
       clearHistory
     });
   }, [
+    isLocked,
     draftSave,
     clear,
     report,
@@ -61,10 +65,11 @@ export function useLayoutSaveActions({
   ]);
 
   const discardChanges = useCallback(() => {
+    if (isLocked()) return;
     clear();
     draftDiscardChanges();
     resetHistory();
-  }, [clear, draftDiscardChanges, resetHistory]);
+  }, [isLocked, clear, draftDiscardChanges, resetHistory]);
 
   return { save, discardChanges, markedCropsByBed, reportSaveConflict: report };
 }

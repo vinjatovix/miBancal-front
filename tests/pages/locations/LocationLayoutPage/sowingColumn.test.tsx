@@ -32,6 +32,7 @@ import {
   stubPointerCapture
 } from '../../../test-utils/pointerCapture';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+import { isInactive } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', () => ({
   getLocationLayout: vi.fn(),
@@ -399,8 +400,8 @@ describe('sowing column', () => {
       );
       await waitFor(() =>
         expect(
-          screen.getByRole('button', { name: 'Guardar cambios' })
-        ).toBeDisabled()
+          isInactive(screen.getByRole('button', { name: 'Guardar cambios' }))
+        ).toBe(true)
       );
     });
 
@@ -493,8 +494,8 @@ describe('sowing column', () => {
       expect(mockedBatchRemove).toHaveBeenCalledTimes(2);
       await waitFor(() =>
         expect(
-          screen.getByRole('button', { name: 'Guardar cambios' })
-        ).toBeDisabled()
+          isInactive(screen.getByRole('button', { name: 'Guardar cambios' }))
+        ).toBe(true)
       );
     });
 

@@ -52,10 +52,12 @@ export default function LocationLayoutPage(): JSX.Element {
     );
   }
 
-  if (query.isError) {
-    if (query.error instanceof ApiError && query.error.status === 404) {
-      return <LayoutNotFound />;
-    }
+  const isGone = query.error instanceof ApiError && query.error.status === 404;
+  if (isGone) {
+    return <LayoutNotFound />;
+  }
+
+  if (query.isError && !query.data) {
     return (
       <main className="location-layout-page">
         <ErrorResponse error={query.error} onRetry={() => query.refetch()} />
@@ -71,10 +73,15 @@ export default function LocationLayoutPage(): JSX.Element {
   return (
     <SharedLocationContext value={sharedLocation}>
       <LocationLayoutView
+        key={id}
         id={id}
         etag={etag}
         layout={layout}
         coordinates={location.coordinates}
+        reload={{
+          hasFailed: query.isError,
+          retry: () => void query.refetch()
+        }}
       />
     </SharedLocationContext>
   );

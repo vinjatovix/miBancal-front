@@ -65,7 +65,8 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas y los nombres de los modos (10). También incluye compartir las
+(13), y la barra lateral, las teclas y los nombres de los modos (10). La 12 y la 13 están hechas, sin
+publicar; queda la 10. También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
@@ -306,9 +307,6 @@ las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hac
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
-- **Trazar en el plano mientras se guarda (sin reproducir)**: al terminar el guardado se vaciarían
-  todos los cambios pendientes, también los nuevos. Visto leyendo el código; hay que reproducirlo con
-  un test antes de arreglarlo.
 - **Contador de «me gusta» (sin reproducir)**: el servidor lo actualiza unos segundos después, pero
   `useTogglePlantLike` lo vuelve a pedir enseguida. Podría verse 12, 13 y otra vez 12.
 - **Diálogo de borrar o exportar una planta (sin reproducir, desde la feature 091)**: si se abre
@@ -1128,6 +1126,7 @@ completa:
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
 > - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
 > - **Feature 088**: colocar varios cultivos sin sitio con un trazo de la Brocha (PR 182), en `develop`, sin publicar.
+> - **Feature 105**: el plano se bloquea mientras se guarda y conserva lo pendiente si falla la red, sin publicar.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
 > - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 10 (teclas, nombres de los modos y etiquetas del plano).
@@ -1145,10 +1144,12 @@ completa:
 | 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
 | 10  | Teclas, modos, barra lateral y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
-| 12  | Plano bloqueado mientras se guarda                 | Pendiente | Con mala cobertura, lo que se coloca o se mueve durante el guardado se pierde. Para la 1.5.0.                                                           |
+| 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
 | 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
+| 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
+| 17  | Zoom del plano con la rueda del ratón              | Propuesta | La rueda no hace zoom en ningún modo; solo los botones y el pellizco. Pequeña, sin fecha.                                                               |
 
 ## Objetivo final
 
@@ -1671,15 +1672,21 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 12: Plano bloqueado mientras se guarda
 
-- **Estado (2026-12-31)**: pendiente, para la 1.5.0. Es la primera después de los tipos de labor.
+- **Estado (2027-01-01)**: hecha en la spec 105, sin publicar, para la 1.5.0.
 - **Valor entregado**: con mala cobertura no se pierde nada de lo que se hace en el plano.
-- **Hoy**: si se coloca una planta o se mueve otra mientras el plano se guarda, sale «Cambios guardados»
-  y esos cambios desaparecen, porque al terminar se vacía todo lo pendiente.
+- **Antes**: si se colocaba una planta o se movía otra mientras el plano se guardaba, salía «Cambios
+  guardados» y esos cambios desaparecían, porque al terminar se vaciaba todo lo pendiente.
 - **Definition of Done**:
   - Mientras se guarda no se puede colocar, mover, borrar ni cambiar nada, y se ve que está guardando.
   - Se puede seguir mirando el plano: acercar, alejar y desplazarse.
   - Si el guardado falla, el plano se desbloquea con todos los cambios pendientes.
   - CI en verde.
+- **Añadido en la spec 105**:
+  - Si falla también la recarga, el plano sigue a la vista con «Reintentar».
+  - Lo que llegó al servidor sin que llegara su respuesta deja de estar pendiente y no se duplica.
+  - Si otra persona movió los bancales, se conservan los movimientos propios. Deshacer deja el bancal
+    donde lo puso la otra persona.
+  - Al salir durante el guardado, la app pregunta si se espera o se sale.
 - **Descartado**: dejar trabajar mientras se guarda y conservar lo nuevo. Es más cómodo, pero mucho más
   código en la parte más delicada del plano.
 
@@ -1742,6 +1749,27 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Por decidir**: si se guarda también qué bancales van, porque cambian y son distintos en cada
   ubicación.
 - **Dependencias**: la 14, y una petición a `agro-back` para guardar las configuraciones.
+
+## Iteración 16 (propuesta): Deshacer el giro y las flechas de un bancal
+
+- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
+- **Valor entregado**: todo lo que se hace con un bancal se puede deshacer.
+- **Hoy**: deshacer funciona al arrastrar un bancal, colocarlo o quitarlo del plano. Girar un bancal
+  suelto y moverlo con las flechas quedan pendientes de guardar, pero sin paso de deshacer.
+- **Definition of Done**:
+  - Girar un bancal y moverlo con las flechas se deshacen y se rehacen.
+  - CI en verde.
+- **Por decidir**: si varias flechas seguidas sobre el mismo bancal son un solo paso.
+
+## Iteración 17 (propuesta): Zoom del plano con la rueda del ratón
+
+- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
+- **Valor entregado**: con ratón, acercar y alejar el plano sin ir a los botones.
+- **Hoy**: la rueda no hace zoom en ningún modo. Solo lo hacen los botones y el pellizco.
+- **Definition of Done**:
+  - La rueda acerca y aleja hacia el puntero en los tres modos, también mientras se guarda.
+  - CI en verde.
+- **Por decidir**: si hace falta pulsar Ctrl, para que la rueda siga desplazando la página.
 
 ---
 

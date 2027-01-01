@@ -49,7 +49,7 @@
     color var(--motion-fade) ease;
 }
 
-.layout-brush-pattern-bar__option:hover:not(:disabled) {
+.layout-brush-pattern-bar__option:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--color-fg);
   background-color: var(--color-bg-surface);
 }
@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 
-.layout-brush-pattern-bar__option:disabled {
+.layout-brush-pattern-bar__option:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }

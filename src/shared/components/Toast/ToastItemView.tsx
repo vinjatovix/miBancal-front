@@ -146,7 +146,9 @@ export const ToastItemView: React.FC<ToastItemViewProps> = ({
         {toast.title ? (
           <span className="toast-item__title">{toast.title}</span>
         ) : null}
-        <span className="toast-item__message">{toast.message}</span>
+        {toast.message ? (
+          <span className="toast-item__message">{toast.message}</span>
+        ) : null}
       </div>
       <button
         type="button"

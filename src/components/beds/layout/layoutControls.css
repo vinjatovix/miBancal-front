@@ -133,6 +133,13 @@
   color: var(--color-on-selected);
 }
 
+.layout-snap-icon-toggle[aria-checked][aria-disabled='true'] {
+  color: var(--color-on-disabled);
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  cursor: not-allowed;
+}
+
 .layout-snap-icon-toggle:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--color-focus);
   outline-offset: calc(-1 * var(--focus-ring-width, 2px));

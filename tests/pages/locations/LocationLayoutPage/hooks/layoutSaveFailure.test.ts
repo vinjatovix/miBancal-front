@@ -8,6 +8,7 @@ import {
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { BatchRequestError } from '../../../../../src/shared/errors/BatchRequestError';
+import { NetworkError } from '../../../../../src/shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
 import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { SpatialConflictErrorDetail } from '../../../../../src/types/PlantInstance/PlantInstance';
@@ -84,6 +85,14 @@ function inBatch(cause: unknown, itemIds: readonly string[] = ['a', 'b']) {
 }
 
 describe('classifyLayoutSaveError', () => {
+  it('recognizes a lost connection in a batch', () => {
+    const lost = new NetworkError(new TypeError('Failed to fetch'));
+
+    expect(classify(new BatchRequestError(lost, ['crop-1']))).toEqual({
+      kind: 'offline'
+    });
+  });
+
   it.each([
     ['direct', new PreconditionFailedError()],
     ['wrapped', inBatch(new PreconditionFailedError())]

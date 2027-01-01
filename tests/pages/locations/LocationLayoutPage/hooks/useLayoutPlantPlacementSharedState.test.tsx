@@ -62,6 +62,7 @@ function setup() {
     () => {
       const interaction = useLayoutInteraction(SOWING);
       const placement = useLayoutPlantPlacement({
+        locationId: 'loc-1',
         beds: [bed],
         cropsByBed,
         activeBedId: 'bed-a',

@@ -24,11 +24,17 @@ export interface LayoutGreenhouseLayerProps {
   readonly onDragStart?: (id: string, pointerType: string) => void;
   readonly onDragMove?: (deltaCmX: number, deltaCmY: number) => void;
   readonly onDragEnd?: () => void;
+  readonly arePressesLocked?: boolean;
 }
 
 export type GreenhouseLayerHandlers = Pick<
   LayoutGreenhouseLayerProps,
-  'onSelect' | 'onRotate' | 'onDragStart' | 'onDragMove' | 'onDragEnd'
+  | 'onSelect'
+  | 'onRotate'
+  | 'onDragStart'
+  | 'onDragMove'
+  | 'onDragEnd'
+  | 'arePressesLocked'
 >;
 
 const QUARTER_TURN_DEGREES = 90;
@@ -71,12 +77,14 @@ export default function LayoutGreenhouseLayer({
   onRotate,
   onDragStart,
   onDragMove,
-  onDragEnd
+  onDragEnd,
+  arePressesLocked = false
 }: LayoutGreenhouseLayerProps): JSX.Element {
   const clipPrefix = useId();
   const grabCm = grabSizeCm(pxPerCm);
   const pointer = useGreenhousePointer({
     pxPerCm,
+    isLocked: arePressesLocked,
     onSelect: (id) => onSelect?.(id),
     onDragStart: (id, pointerType) => onDragStart?.(id, pointerType),
     onDragMove: (dx, dy) => onDragMove?.(dx, dy),

@@ -49,7 +49,6 @@ export function useInteractionCancel({
 
 export interface UseInteractionEscapeParams {
   readonly interaction: LayoutInteraction;
-  readonly isSaving: boolean;
   readonly cancelPendingPresses: () => void;
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly escapeTransplant: () => void;
@@ -65,7 +64,6 @@ function placementsBefore(gesture: ItemGesture): readonly PlacementEntry[] {
 
 export function useInteractionEscape({
   interaction,
-  isSaving,
   cancelPendingPresses,
   placeMany,
   escapeTransplant,
@@ -108,7 +106,7 @@ export function useInteractionEscape({
   };
 
   return () => {
-    run(escapeStep(getState(), { isSaving }));
+    run(escapeStep(getState()));
     cancelPendingPresses();
   };
 }

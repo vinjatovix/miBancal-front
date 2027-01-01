@@ -1,6 +1,12 @@
 import type { DraftPlacement } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { PlacementEntry } from './useLayoutDraft';
-import type { EditAction, PlacementMove } from './useLayoutEditHistory';
+import {
+  UNCHANGED_PLACEMENT,
+  type EditAction,
+  type PlacementMove,
+  type RebasePlacement,
+  type RedoHandler
+} from './useLayoutEditHistory';
 
 export interface PlacementRevertOps {
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
@@ -18,17 +24,21 @@ function placementMoves(
 
 function entries(
   moves: readonly PlacementMove[],
-  side: 'from' | 'to'
+  side: 'from' | 'to',
+  rebase: RebasePlacement = UNCHANGED_PLACEMENT
 ): readonly PlacementEntry[] {
-  return moves.map((move) => ({ id: move.id, placement: move[side] }));
+  return moves.map((move) => ({
+    id: move.id,
+    placement: rebase(move.id, move[side])
+  }));
 }
 
 export function revertPlacementAction(
   action: EditAction,
   ops: PlacementRevertOps
-): (() => void) | void {
+): RedoHandler | void {
   const moves = placementMoves(action, ops.current);
   if (!moves) return undefined;
   ops.placeMany(entries(moves, 'from'));
-  return () => ops.placeMany(entries(moves, 'to'));
+  return (rebase) => ops.placeMany(entries(moves, 'to', rebase));
 }

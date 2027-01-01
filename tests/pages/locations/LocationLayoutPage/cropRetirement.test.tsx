@@ -22,6 +22,7 @@ import {
   stubPointerCapture
 } from '../../../test-utils/pointerCapture';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+import { isInactive } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', () => ({
   getLocationLayout: vi.fn(),
@@ -217,8 +218,8 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Guardar cambios' })
-      ).toBeDisabled()
+        isInactive(screen.getByRole('button', { name: 'Guardar cambios' }))
+      ).toBe(true)
     );
     expect(
       screen.queryByRole('button', { name: /^Tomate/ })

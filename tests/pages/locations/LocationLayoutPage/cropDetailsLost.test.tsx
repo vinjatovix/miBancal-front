@@ -19,6 +19,7 @@ import {
   originOption
 } from '../../../test-utils/cropOriginField';
 import {
+  isInactive,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -137,7 +138,7 @@ describe('LocationLayoutPage - correction of data that changed elsewhere', () =>
     expect(await screen.findAllByText(LOST_NOTICE)).not.toHaveLength(0);
     expect(cardDay()).toHaveValue(SAVED_TOMATO.sownAt);
     expect(originOption(ORIGIN_NAMES.seed)).toBeChecked();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(isInactive(savePlantingButton())).toBe(true);
   });
 
   it('keeps the correction with the new version when another data changed', async () => {

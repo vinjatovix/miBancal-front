@@ -73,7 +73,8 @@ function keepsDialogOpen(
 export function useGreenhouseManagement(
   locationId: string,
   layout: LocationLayoutResponse,
-  editor: Pick<LayoutEditor, 'nameOf'>
+  editor: Pick<LayoutEditor, 'nameOf'>,
+  isLocked: () => boolean
 ): GreenhouseManagement {
   const toast = useToastActions();
   const mutations = useGreenhouseMutations({
@@ -93,11 +94,15 @@ export function useGreenhouseManagement(
   const editing = request?.kind === 'edit' ? target : null;
   const deleting = request?.kind === 'delete' ? target : null;
 
-  const open = useCallback((kind: Request['kind'], id: string) => {
-    setError(null);
-    setInvalidFields([]);
-    setRequest({ kind, id });
-  }, []);
+  const open = useCallback(
+    (kind: Request['kind'], id: string) => {
+      if (isLocked()) return;
+      setError(null);
+      setInvalidFields([]);
+      setRequest({ kind, id });
+    },
+    [isLocked]
+  );
 
   const close = useCallback(() => setRequest(null), []);
 

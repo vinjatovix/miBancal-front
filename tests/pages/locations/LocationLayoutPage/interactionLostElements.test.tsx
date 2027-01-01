@@ -18,6 +18,7 @@ import {
   transplantBar
 } from '../../../test-utils/interactionTransplantPage';
 import {
+  isInactive,
   MODE_NAMES,
   moveTo,
   namedButton,
@@ -176,7 +177,7 @@ describe('LocationLayoutPage - elements removed by a refresh', () => {
     await selectPepperAndTomato(page);
 
     await page.user.click(savePlantingButton());
-    await waitFor(() => expect(savePlantingButton()).toBeDisabled());
+    await waitFor(() => expect(isInactive(savePlantingButton())).toBe(true));
 
     expect(namedButton(/^Pimiento/)).toHaveAttribute(PRESSED, 'true');
     expect(namedButton(/^Tomate/)).toHaveAttribute(PRESSED, 'true');

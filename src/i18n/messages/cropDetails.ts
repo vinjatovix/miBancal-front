@@ -9,6 +9,7 @@ export const cropDetailsMessages = {
     mixed: 'Varios valores',
     loading: 'Cargando los datos del cultivo…',
     saving: 'Espera a que se guarde el plano',
+    saved_outdated: 'El plano está guardado. Falta actualizarlo',
     error: 'No se han podido cargar los datos del cultivo.',
     limit: {
       sown_transplant:
@@ -110,6 +111,8 @@ export const cropDetailsMessages = {
     lost: {
       message:
         'Se ha descartado tu corrección porque el dato cambió en otro sitio. {items}',
+      already_saved:
+        'La planta ya estaba guardada, aunque no nos llegó la confirmación, y este cambio posterior no se guardó. Vuelve a hacerlo: {items}',
       item: '{name}: {field}'
     },
     rejected: {

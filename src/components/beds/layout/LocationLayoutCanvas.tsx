@@ -19,6 +19,7 @@ import LocationPlacementLayer, {
 } from './LocationPlacementLayer';
 import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
 import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
+import { useViewOnlyGestures } from './hooks/useViewOnlyGestures';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
 import { findBedAtPoint } from './utils/plantPlacementGeometry';
 import {
@@ -171,6 +172,7 @@ export interface LocationLayoutCanvasProps {
   readonly bedActionsDisabled?: boolean;
   readonly isMobile?: boolean;
   readonly itemDrag?: ItemKind;
+  readonly isViewOnly?: boolean;
 }
 
 const SURFACE_GESTURES = {
@@ -194,11 +196,22 @@ function isItemDragged(
   return isDraggingBed && itemDrag !== ITEM_KINDS.none;
 }
 
-function surfaceClassName(isPanning: boolean, isBrushing: boolean): string {
+function cursorWhile(
+  isViewOnly: boolean,
+  preview: CursorPreview | null
+): CursorPreview | null {
+  return isViewOnly ? null : preview;
+}
+
+function surfaceClassName(
+  isPanning: boolean,
+  isBrushing: boolean,
+  isViewOnly: boolean
+): string {
   return [
     'location-layout-canvas__svg',
     isPanning && 'location-layout-canvas__svg--dragging',
-    isBrushing && 'location-layout-canvas__svg--brushing'
+    isBrushing && !isViewOnly && 'location-layout-canvas__svg--brushing'
   ]
     .filter(Boolean)
     .join(' ');
@@ -279,7 +292,8 @@ export default function LocationLayoutCanvas({
   bedDuplicateDisabledReason,
   bedActionsDisabled = false,
   isMobile = false,
-  itemDrag
+  itemDrag,
+  isViewOnly = false
 }: LocationLayoutCanvasProps): JSX.Element {
   const interactive = mode === LAYOUT_MODES.position;
   const showBedActions =
@@ -291,7 +305,9 @@ export default function LocationLayoutCanvas({
     mode === LAYOUT_MODES.read && showPlants && cropsByBed !== undefined;
   const showOccupancyHint = interactive && cropsByBed !== undefined;
   const showPlacementLayer = isPlanting && cropsByBed !== undefined;
-  const shownCursor = isPlanting ? cursorPreview : null;
+  const shownCursor = isPlanting
+    ? cursorWhile(isViewOnly, cursorPreview)
+    : null;
   const showAssociationsLayer =
     showAssociations && !interactive && associationLinks.length > 0;
   const floor = floorBounds(viewBox, floorWidth, floorHeight);
@@ -433,6 +449,11 @@ export default function LocationLayoutCanvas({
     clientToGlobal,
     isPlanting ? onPointerHover : undefined
   );
+  const viewOnlyGestures = useViewOnlyGestures({
+    isViewOnly,
+    viewport,
+    onPress: hover.leave
+  });
 
   const handlePlacementDragOver = (event: DragEvent<SVGSVGElement>): void => {
     event.preventDefault();
@@ -530,6 +551,7 @@ export default function LocationLayoutCanvas({
         viewport.onPointerMove(event);
         return;
       }
+      if (isViewOnly) return;
       if (
         surfaceGestureRef.current === SURFACE_GESTURES.select &&
         !hasLeftPress(event)
@@ -705,11 +727,16 @@ export default function LocationLayoutCanvas({
     >
       <svg
         ref={svgRef}
-        className={surfaceClassName(viewport.isDragging, isBrushing)}
+        className={surfaceClassName(
+          viewport.isDragging,
+          isBrushing,
+          isViewOnly
+        )}
         role="graphics-document"
         aria-label={label}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
+        {...viewOnlyGestures}
         onPointerDown={handleSurfacePointerDown}
         onPointerMove={handleSurfacePointerMove}
         onPointerUp={handleSurfacePointerUp}

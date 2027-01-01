@@ -10,6 +10,7 @@ import {
   PLACED_PEPPER
 } from '../../../fixtures/locations/buildUnplacedGarden';
 import {
+  isInactive,
   restoreLayoutPage,
   savePlantingButton,
   stubLayoutPage,
@@ -102,7 +103,7 @@ describe('LocationLayoutPage - placing marked crops in several strokes', () => {
     serveFirstThreePlaced();
 
     await user.click(savePlantingButton());
-    await waitFor(() => expect(savePlantingButton()).toBeDisabled());
+    await waitFor(() => expect(isInactive(savePlantingButton())).toBe(true));
     await waitFor(() =>
       expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios')
     );

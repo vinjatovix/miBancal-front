@@ -39,6 +39,27 @@ beforeEach(() => {
 });
 
 describe('notifyLayoutSaveResult', () => {
+  it.each([
+    { remainingCount: undefined, title: 'Sin conexión' },
+    {
+      remainingCount: 2,
+      title: 'Se ha guardado una parte. Quedan 2 cambios sin guardar'
+    }
+  ])(
+    'blames the connection with the title $title',
+    ({ remainingCount, title }) => {
+      notify({
+        kind: LAYOUT_SAVE_RESULTS.offline,
+        ...(remainingCount !== undefined && { remainingCount })
+      });
+
+      expect(showErrorToast).toHaveBeenCalledWith({
+        title,
+        message: t('errors.offline.message')
+      });
+    }
+  );
+
   it('clears the history and announces a successful save', () => {
     notify({ kind: LAYOUT_SAVE_RESULTS.ok });
 
@@ -195,6 +216,61 @@ describe('notifyLayoutSaveResult', () => {
       expect(clearHistory).not.toHaveBeenCalled();
     }
   );
+
+  it('tells which plants changed elsewhere without claiming that they were saved', () => {
+    notify({ kind: LAYOUT_SAVE_RESULTS.changedElsewhere });
+
+    expect(showErrorToast).toHaveBeenCalledExactlyOnceWith(
+      conflictToast(
+        'Alguna planta cambió en otro sitio y tu cambio en ella no se ha guardado.'
+      )
+    );
+    expect(showSuccessToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [5, 'Se ha guardado una parte. Quedan 5 cambios sin guardar'],
+    [1, 'Se ha guardado una parte. Queda 1 cambio sin guardar']
+  ])(
+    'tells that a part was saved and the reason when %i changes remain',
+    (remainingCount, title) => {
+      notify({ kind: LAYOUT_SAVE_RESULTS.error, remainingCount });
+      notify({
+        kind: LAYOUT_SAVE_RESULTS.payloadTooLarge,
+        remainingCount
+      });
+      notify({ kind: LAYOUT_SAVE_RESULTS.preconditionFailed, remainingCount });
+
+      expect(showErrorToast.mock.calls).toEqual([
+        [{ title, message: t('bed.placement.save_error') }],
+        [
+          {
+            title,
+            message: t('bed.placement.save_failure.payload_too_large')
+          }
+        ],
+        [
+          {
+            title,
+            message: t('bed.placement.save_failure.precondition_failed')
+          }
+        ]
+      ]);
+    }
+  );
+
+  it('only tells what remains when the lot is rejected after saving a part', () => {
+    notify({
+      kind: LAYOUT_SAVE_RESULTS.seedLotRejected,
+      rejectedLotIds: ['lot-1'],
+      remainingCount: 2
+    });
+
+    expect(showErrorToast).toHaveBeenCalledExactlyOnceWith({
+      title: 'Se ha guardado una parte. Quedan 2 cambios sin guardar',
+      message: ''
+    });
+  });
 
   it('does not show generic error toast nor clear history on seedLotRejected', () => {
     notify({

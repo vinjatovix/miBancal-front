@@ -11,6 +11,7 @@ import Button from '../../../shared/components/Button/Button';
 import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';
+import { useIsControlLocked } from '../../../shared/hooks/controlLock';
 import {
   seedLotExpiryText,
   seedLotOptions
@@ -52,6 +53,7 @@ export default function SowingHoleBar({
   variant = SOWING_HOLE_BAR_VARIANTS.bar,
   dayField
 }: SowingHoleBarProps): JSX.Element {
+  const isLocked = useIsControlLocked();
   const inputId = useId();
   const errorId = useId();
   const lotSelectId = useId();
@@ -99,6 +101,8 @@ export default function SowingHoleBar({
           value={isLoading ? '' : seedsText}
           placeholder={isLoading ? t('seeds.sowing.calculating') : undefined}
           disabled={isLoading}
+          readOnly={isLocked}
+          aria-disabled={isLocked || undefined}
           onChange={handleChange}
           aria-invalid={!isValid && !isLoading}
           aria-describedby={!isValid && !isLoading ? errorId : undefined}
@@ -148,9 +152,10 @@ export default function SowingHoleBar({
               id={lotSelectId}
               selectSize="sm"
               value={seedLotId ?? ''}
-              onChange={(e) =>
-                onSeedLotChange?.(e.target.value ? e.target.value : null)
-              }
+              aria-disabled={isLocked || undefined}
+              onChange={(e) => {
+                if (!isLocked) onSeedLotChange?.(e.target.value || null);
+              }}
               options={lotOptions}
               aria-describedby={lotExpiry ? lotExpiryId : undefined}
             />

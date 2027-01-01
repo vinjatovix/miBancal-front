@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import { cropArrivalSummary } from '../../../../components/beds/layout/CropDetailsCard/cropArrivalSummary';
 import CropDetailsCard from '../../../../components/beds/layout/CropDetailsCard/CropDetailsCard';
+import type { CropFieldLock } from '../../../../components/beds/layout/CropDetailsCard/cropFieldLock';
 import {
   originBlockReason,
   seedLotBlockReason
@@ -15,7 +16,7 @@ import { useSharedLocationId } from '../hooks/sharedLocation';
 interface CropDetailsCardContainerProps {
   readonly details: SelectedCropDetails;
   readonly form: CropDetailsForm;
-  readonly isSaving: boolean;
+  readonly planLock: CropFieldLock | undefined;
   readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
@@ -23,7 +24,7 @@ interface CropDetailsCardContainerProps {
 export default function CropDetailsCardContainer({
   details,
   form,
-  isSaving,
+  planLock,
   onUndo,
   onClose
 }: CropDetailsCardContainerProps): JSX.Element {
@@ -62,7 +63,7 @@ export default function CropDetailsCardContainer({
       variety={form.variety}
       notes={form.notes}
       today={form.today}
-      isSaving={isSaving}
+      planLock={planLock}
       onUndo={onUndo}
       onClose={onClose}
     />

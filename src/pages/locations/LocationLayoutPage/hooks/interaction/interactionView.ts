@@ -26,6 +26,7 @@ import {
   type SowingWork,
   type TransplantStage
 } from './layoutInteractionTypes';
+import { isPlanLocked } from './planSaving';
 import { gestureOf, NO_SELECTED_CROPS, plantOf, toolOf } from './sowingWork';
 
 type MaybeState = LayoutInteractionState | undefined;
@@ -212,28 +213,15 @@ export const ESCAPE_STEPS = {
 
 export type EscapeStep = (typeof ESCAPE_STEPS)[keyof typeof ESCAPE_STEPS];
 
-export interface EscapeConditions {
-  readonly isSaving: boolean;
-}
-
-function toolEscapeStep(
-  { work, selectedCropIds }: PlantsActivity,
-  { isSaving }: EscapeConditions
-): EscapeStep {
+function toolEscapeStep({ work, selectedCropIds }: PlantsActivity): EscapeStep {
   const hasSelection = selectedCropIds.size > 0;
-  const clearSelection = isSaving
-    ? ESCAPE_STEPS.none
-    : ESCAPE_STEPS.clearSelection;
   if (work.kind === PLANTING_TOOLS.select && hasSelection)
-    return clearSelection;
+    return ESCAPE_STEPS.clearSelection;
   if (plantOf(work)) return ESCAPE_STEPS.releasePlant;
-  return hasSelection ? clearSelection : ESCAPE_STEPS.none;
+  return hasSelection ? ESCAPE_STEPS.clearSelection : ESCAPE_STEPS.none;
 }
 
-function sowingEscapeStep(
-  activity: PlantsActivity,
-  conditions: EscapeConditions
-): EscapeStep {
+function sowingEscapeStep(activity: PlantsActivity): EscapeStep {
   const { work } = activity;
   switch (work.kind) {
     case SOWING_TASKS.catalogDrag:
@@ -244,14 +232,12 @@ function sowingEscapeStep(
         : ESCAPE_STEPS.none;
     case PLANTING_TOOLS.select:
     case PLANTING_TOOLS.brush:
-      return toolEscapeStep(activity, conditions);
+      return toolEscapeStep(activity);
   }
 }
 
-export function escapeStep(
-  state: LayoutInteractionState,
-  conditions: EscapeConditions
-): EscapeStep {
+export function escapeStep(state: LayoutInteractionState): EscapeStep {
+  if (isPlanLocked(state)) return ESCAPE_STEPS.none;
   if (isGestureInProgress(state)) return ESCAPE_STEPS.cancelGesture;
   const { activity, item } = state;
   switch (activity.mode) {
@@ -262,6 +248,6 @@ export function escapeStep(
         ? ESCAPE_STEPS.none
         : ESCAPE_STEPS.deselectItem;
     case LAYOUT_MODES.plants:
-      return sowingEscapeStep(activity, conditions);
+      return sowingEscapeStep(activity);
   }
 }

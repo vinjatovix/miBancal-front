@@ -60,7 +60,6 @@ function buildProps(
     },
     selectGreenhouse: vi.fn(),
     dirty: false,
-    saving: false,
     canUndo: false,
     canRedo: false,
     save: vi.fn(),

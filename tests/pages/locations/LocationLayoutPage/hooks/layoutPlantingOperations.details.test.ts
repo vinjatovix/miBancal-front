@@ -28,6 +28,7 @@ describe('crop operations with the seed lot, the variety and the notes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(batchUpdatePlantInstances).mockResolvedValue({ data: [] });
+    vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
   });
 
   it('creates crops with the three values and without them', async () => {

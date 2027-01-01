@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import LayersPopoverButton, {
   type LayersPopoverButtonProps
 } from '../visualizer/LayersPopoverButton';
@@ -80,8 +81,7 @@ export default function LayoutFloatingToolDock({
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />
 
-      <button
-        type="button"
+      <LockableButton
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.undo')}
         aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.undo)}
@@ -91,9 +91,8 @@ export default function LayoutFloatingToolDock({
       >
         <LayoutGlyph name="undo" />
         <ShortcutKey id={LAYOUT_SHORTCUT_IDS.undo} />
-      </button>
-      <button
-        type="button"
+      </LockableButton>
+      <LockableButton
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.redo')}
         aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.redo)}
@@ -103,7 +102,7 @@ export default function LayoutFloatingToolDock({
       >
         <LayoutGlyph name="redo" />
         <ShortcutKey id={LAYOUT_SHORTCUT_IDS.redo} />
-      </button>
+      </LockableButton>
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />
 

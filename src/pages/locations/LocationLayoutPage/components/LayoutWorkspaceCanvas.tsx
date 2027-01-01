@@ -16,6 +16,7 @@ import {
   isGestureInProgress,
   resolveItemDrag
 } from '../hooks/interaction/interactionView';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import {
   useGreenhouseCanvasProps,
@@ -76,9 +77,14 @@ export default function LayoutWorkspaceCanvas({
   greenhouseDialogs,
   viewSurfaces
 }: LayoutWorkspaceCanvasProps): JSX.Element {
+  const isViewOnly = isPlanLocked(interaction?.state);
   const isPosition = editor.mode === LAYOUT_MODES.position;
   const isRead = editor.mode === LAYOUT_MODES.read;
-  const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
+  const greenhouseCanvas = useGreenhouseCanvasProps(
+    editor,
+    isViewOnly,
+    greenhouseDialogs
+  );
   const gestureOverrides = useLayoutCanvasGestures(
     viewSurfaces,
     cropsByBed,
@@ -171,6 +177,7 @@ export default function LayoutWorkspaceCanvas({
       unplacedCountByBed={isRead ? viewSurfaces?.unplacedCountByBed : undefined}
       cursorPreview={placement.cursor.preview}
       onPointerHover={placement.cursor.hoverAt}
+      isViewOnly={isViewOnly}
       {...gestureOverrides}
     />
   );

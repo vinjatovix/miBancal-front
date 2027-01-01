@@ -305,8 +305,7 @@ describe('useLocationLayoutShortcuts with a greenhouse selected', () => {
       unplaceSelected: vi.fn(),
       deselectBed: vi.fn(),
       save: vi.fn(),
-      dirty: false,
-      saving: false
+      dirty: false
     };
     renderHook(() =>
       useLocationLayoutShortcuts({

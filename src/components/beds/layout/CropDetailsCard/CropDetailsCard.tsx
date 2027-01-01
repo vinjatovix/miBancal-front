@@ -40,7 +40,7 @@ export interface CropDetailsCardProps {
   readonly variety: CropTextControl;
   readonly notes: CropTextControl;
   readonly today: string;
-  readonly isSaving: boolean;
+  readonly planLock?: CropFieldLock;
   readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
@@ -54,10 +54,14 @@ interface FieldsProps extends Pick<
   | 'variety'
   | 'notes'
   | 'today'
-  | 'isSaving'
+  | 'planLock'
 > {
   readonly isLoading: boolean;
   readonly undoFor: UndoFor;
+}
+
+function loadingLock(): CropFieldLock {
+  return { reason: t('cropDetails.loading'), keepsFocus: false };
 }
 
 function CropDetailsFields({
@@ -68,14 +72,14 @@ function CropDetailsFields({
   variety,
   notes,
   today,
-  isSaving,
+  planLock,
   isLoading,
   undoFor
 }: FieldsProps): JSX.Element {
   const { value, isMixed, error, onChange } = sowingDay;
   const dayRef = useErrorFocus<HTMLInputElement>(error);
 
-  const lock = lockOf(isSaving, isLoading);
+  const lock = planLock ?? (isLoading ? loadingLock() : undefined);
   const mixedHint = isMixed ? t('cropDetails.mixed') : undefined;
 
   return (
@@ -113,16 +117,6 @@ function CropDetailsFields({
       {isLoading && <Spinner labelKey="cropDetails.loading" />}
     </>
   );
-}
-
-function lockOf(
-  isSaving: boolean,
-  isLoading: boolean
-): CropFieldLock | undefined {
-  if (isSaving) return { reason: t('cropDetails.saving'), keepsFocus: true };
-  return isLoading
-    ? { reason: t('cropDetails.loading'), keepsFocus: false }
-    : undefined;
 }
 
 export default function CropDetailsCard({

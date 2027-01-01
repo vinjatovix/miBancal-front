@@ -20,6 +20,8 @@ import {
   lostNotices,
   reconnect,
   reloadWithTomatoChange,
+  saveTomatoWithoutReload,
+  sowBasilBesideTomato,
   VERSION_ELSEWHERE
 } from '../../../test-utils/changedElsewherePage';
 import {
@@ -45,6 +47,7 @@ import {
   TOMATO_WITH_TEXTS
 } from '../../../test-utils/cropTextsPage';
 import {
+  isInactive,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -132,20 +135,6 @@ function rejectOldVersions({ server }: GardenPage): void {
     if (isOld || !save) throw new PreconditionFailedError();
     return save(request);
   });
-}
-
-async function saveAndLoseConnection(page: GardenPage): Promise<void> {
-  const save = vi.mocked(batchUpdatePlantInstances).getMockImplementation();
-  vi.mocked(batchUpdatePlantInstances).mockImplementationOnce(
-    async (request) => {
-      if (!save) throw new Error('The garden is not served');
-      const saved = await save(request);
-      onlineManager.setOnline(false);
-      return saved;
-    }
-  );
-  await saveSuccessfully(page);
-  vi.mocked(batchUpdatePlantInstances).mockClear();
 }
 
 describe('LocationLayoutPage - unapplied data that changed elsewhere', () => {
@@ -336,8 +325,9 @@ describe('LocationLayoutPage - unapplied data that changed elsewhere', () => {
 
   it('does not take its own save for a change elsewhere when the reload did not arrive', async () => {
     const page = await openTomato();
+    await sowBasilBesideTomato(page);
     await correctDay(page, threeWeeksAgo);
-    await saveAndLoseConnection(page);
+    await saveTomatoWithoutReload(page);
     expect(cardDay()).toHaveValue(threeWeeksAgo);
     await changeCardDay(today);
     await reloadWithTomatoChange(page, {});
@@ -354,7 +344,7 @@ describe('LocationLayoutPage - unapplied data that changed elsewhere', () => {
   it('discards the change made after its own save when the other device changes it too', async () => {
     const page = await openTomato();
     await correctDay(page, threeWeeksAgo);
-    await saveAndLoseConnection(page);
+    await saveSuccessfully(page);
     await changeCardDay(today);
     await reloadWithTomatoChange(page, { sownAt: yesterday });
 
@@ -491,6 +481,6 @@ describe('LocationLayoutPage - unapplied data that changed elsewhere', () => {
     await waitFor(() => expect(lostNotices()).toEqual([DAY_LOST]));
     await waitFor(() => expect(cardDay()).toHaveValue(today));
     expect(page.server.get(GARDEN_IDS.tomato)?.sownAt).toBe(today);
-    expect(savePlantingButton()).toBeDisabled();
+    expect(isInactive(savePlantingButton())).toBe(true);
   });
 });

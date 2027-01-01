@@ -1,0 +1,32 @@
+.layout-plan-notice {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: calc(var(--space-sm) * 2 + var(--space-lg));
+  left: var(--space-sm);
+  z-index: 11;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.layout-plan-notice .app-notice {
+  max-width: 100%;
+  box-shadow: var(--elevation-1);
+}
+
+.layout-plan-notice .app-button {
+  pointer-events: auto;
+}
+
+@media (max-width: 768px), (pointer: coarse), (pointer: none) {
+  .layout-plan-notice {
+    bottom: calc(var(--space-xs) + 9.75rem);
+    z-index: 30;
+  }
+
+  @media (orientation: landscape) and (max-height: 430px) {
+    .layout-plan-notice {
+      bottom: calc(var(--space-xs) + 6.75rem);
+    }
+  }
+}

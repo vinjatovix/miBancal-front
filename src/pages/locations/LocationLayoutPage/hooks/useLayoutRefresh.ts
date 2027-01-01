@@ -8,12 +8,15 @@ import {
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
 import { locationKeys } from '../../../../shared/reactQuery/locationKeys';
+import { refreshedDataReachesComponents } from './layoutBedInvalidation';
+import { waitForLayoutReload, type LayoutReload } from './layoutReload';
 
 export interface LayoutRefresh {
   readonly cached: () => LocationLayoutWithMeta | undefined;
   readonly invalidateRelated: () => Promise<unknown>;
   readonly reload: () => Promise<LocationLayoutWithMeta>;
-  readonly write: (saved: LocationLayoutWithMeta) => void;
+  readonly waitForReload: () => Promise<LayoutReload>;
+  readonly write: (saved: LocationLayoutWithMeta) => Promise<void>;
 }
 
 export function useLayoutRefresh(locationId: string): LayoutRefresh {
@@ -50,14 +53,28 @@ export function useLayoutRefresh(locationId: string): LayoutRefresh {
     [queryClient, layoutKey, locationId]
   );
 
+  const waitForReload = useCallback(
+    () =>
+      waitForLayoutReload(queryClient, locationId, () =>
+        queryClient.invalidateQueries({ queryKey: layoutKey })
+      ),
+    [queryClient, layoutKey, locationId]
+  );
+
   const write = useCallback(
-    (saved: LocationLayoutWithMeta) =>
-      queryClient.setQueryData(layoutKey, saved),
+    async (saved: LocationLayoutWithMeta) => {
+      await queryClient.cancelQueries({ queryKey: layoutKey });
+      queryClient.setQueryData<LocationLayoutWithMeta>(
+        layoutKey,
+        (current) => current && saved
+      );
+      await refreshedDataReachesComponents();
+    },
     [queryClient, layoutKey]
   );
 
   return useMemo(
-    () => ({ cached, invalidateRelated, reload, write }),
-    [cached, invalidateRelated, reload, write]
+    () => ({ cached, invalidateRelated, reload, waitForReload, write }),
+    [cached, invalidateRelated, reload, waitForReload, write]
   );
 }
