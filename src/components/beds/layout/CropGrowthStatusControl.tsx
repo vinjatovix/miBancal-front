@@ -4,6 +4,7 @@ import { t } from '../../../i18n/core/t';
 import { tValue } from '../../../i18n/core/tValue';
 import { ConfirmModal } from '../../../shared/components/Modal/ConfirmModal';
 import Select from '../../../shared/components/Select/Select';
+import { useIsControlLocked } from '../../../shared/hooks/controlLock';
 import {
   CROP_GROWTH_STATUSES,
   isFinalGrowthStatus,
@@ -110,6 +111,7 @@ export default function CropGrowthStatusControl({
   onChange,
   disabled = false
 }: CropGrowthStatusControlProps): JSX.Element {
+  const isLocked = useIsControlLocked();
   const [pending, setPending] = useState<CropGrowthStatus | null>(null);
 
   const { editable, shared, hasUnknown } = summarizeCropGrowthStatuses(
@@ -118,7 +120,7 @@ export default function CropGrowthStatusControl({
   if (editable.length === 0) return <UnknownGrowthStatus />;
 
   const handleSelect = (value: string) => {
-    if (!isKnownGrowthStatus(value)) return;
+    if (isLocked || !isKnownGrowthStatus(value)) return;
     const selection = resolveCropGrowthStatusSelection(editable, value);
     if (selection === 'confirm') setPending(value);
     if (selection === 'apply') onChange(value);
@@ -143,7 +145,8 @@ export default function CropGrowthStatusControl({
           label: statusLabel(option)
         }))}
         value={pending ?? shared ?? ''}
-        disabled={disabled}
+        disabled={disabled && !isLocked}
+        aria-disabled={isLocked || undefined}
         onChange={(event) => handleSelect(event.target.value)}
       />
       <StatusHint shared={shared} hasUnknown={hasUnknown} />

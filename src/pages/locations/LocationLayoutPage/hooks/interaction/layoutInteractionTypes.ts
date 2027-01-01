@@ -25,6 +25,7 @@ import type {
   StrokeGesture,
   UnplacedStrokeGesture
 } from './gestureTypes';
+import type { SavePhase } from './savePhases';
 
 export const SOWING_TASKS = {
   catalogDrag: 'catalogDrag',
@@ -51,7 +52,9 @@ export const INTERACTION_EVENTS = {
   catalogDragEnded: 'catalogDragEnded',
   transplantStageChanged: 'transplantStageChanged',
   transplantClosed: 'transplantClosed',
-  elementsLost: 'elementsLost'
+  elementsLost: 'elementsLost',
+  savingStarted: 'savingStarted',
+  savePhaseChanged: 'savePhaseChanged'
 } as const;
 
 export type LayoutItem =
@@ -146,6 +149,7 @@ export interface LayoutInteractionState {
   readonly item: ItemSelection;
   readonly brushPattern: BrushPatternType;
   readonly activity: ReadActivity | PositionActivity | PlantsActivity;
+  readonly saving: SavePhase;
 }
 
 export type SowingEvent =
@@ -239,7 +243,14 @@ export interface LostElements {
   readonly cropIds: ReadonlySet<string>;
 }
 
-export type LayoutInteractionEvent =
+export type SavingEvent =
+  | { readonly type: typeof INTERACTION_EVENTS.savingStarted }
+  | {
+      readonly type: typeof INTERACTION_EVENTS.savePhaseChanged;
+      readonly phase: SavePhase;
+    };
+
+export type LayoutPlanEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.modeChanged;
       readonly mode: LayoutMode;
@@ -252,3 +263,5 @@ export type LayoutInteractionEvent =
   | SowingEvent
   | SowingGestureEvent
   | TaskEvent;
+
+export type LayoutInteractionEvent = LayoutPlanEvent | SavingEvent;

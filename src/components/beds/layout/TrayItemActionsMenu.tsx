@@ -8,7 +8,7 @@ import {
   type KeyboardEvent
 } from 'react';
 
-import Button from '../../../shared/components/Button/Button';
+import LockableActionButton from '../../../shared/components/LockableButton/LockableActionButton';
 import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
 import type { BedAction } from './bedActionItems';
 import BedActionsMenuItem from './BedActionsMenuItem';
@@ -16,6 +16,7 @@ import {
   focusFirstMenuItem,
   handleBedActionsMenuKeyDown
 } from './bedActionsMenuKeyboard';
+import { useCloseOnLock } from './hooks/useCloseOnLock';
 import { useCloseOnOutsidePress } from './hooks/useCloseOnOutsidePress';
 
 import './bedActionsMenu.css';
@@ -49,6 +50,8 @@ export default function TrayItemActionsMenu({
     }
   };
 
+  useCloseOnLock(menuRef, isOpen, close);
+
   useEscapeLayer(isOpen, () => {
     close(true);
     return true;
@@ -62,7 +65,7 @@ export default function TrayItemActionsMenu({
 
   return (
     <div className="tray-item-actions" ref={rootRef}>
-      <Button
+      <LockableActionButton
         icon="more_vert"
         variant="neutral"
         size="sm"

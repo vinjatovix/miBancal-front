@@ -1,6 +1,7 @@
 import { t } from '../../../../i18n/core/t';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
+import { isPlanLocked } from './interaction/planSaving';
 import { duplicationBlockedKey } from './bedDuplicationBlock';
 import {
   useBedDuplication,
@@ -37,7 +38,7 @@ export function useLayoutBedDuplication({
     ? duplicationBlockedKey({
         hasPositionChanges: editor.dirty,
         hasPlantingChanges: placement.hasChanges,
-        isSaving: editor.saving || placement.isSaving,
+        isSaving: isPlanLocked(placement.interaction.state),
         shapeKind: selectedBed.shape.kind,
         isPlaced: layout.placedBeds.some((bed) => bed.id === selectedBed.id)
       })

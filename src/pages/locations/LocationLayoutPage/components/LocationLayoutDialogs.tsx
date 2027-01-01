@@ -8,9 +8,10 @@ import {
   type BlockedNavigation
 } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import { t } from '../../../../i18n/core/t';
-import { isLocationViewChange } from '../hooks/locationTabNavigation';
+import type { LayoutLeaveGuard } from '../hooks/useLayoutLeaveGuard';
 import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
 import GreenhouseManagementDialogs from './GreenhouseManagementDialogs';
+import PendingLeavePrompt from './PendingLeavePrompt';
 
 export interface LocationLayoutDialogsProps {
   readonly selectedBedId: string | null;
@@ -19,7 +20,7 @@ export interface LocationLayoutDialogsProps {
   readonly isDeleteOpen: boolean;
   readonly isDeleting: boolean;
   readonly discardOpen: boolean;
-  readonly hasPendingChanges: boolean;
+  readonly leaveGuard: LayoutLeaveGuard;
   readonly pendingPrompt: string;
   readonly renderLeavePrompt?: (navigation: BlockedNavigation) => ReactNode;
   readonly onDiscardPendingChanges: () => void;
@@ -39,7 +40,7 @@ export default function LocationLayoutDialogs({
   isDeleteOpen,
   isDeleting,
   discardOpen,
-  hasPendingChanges,
+  leaveGuard,
   pendingPrompt,
   renderLeavePrompt,
   onDiscardPendingChanges,
@@ -81,11 +82,22 @@ export default function LocationLayoutDialogs({
       />
 
       <UnsavedChangesGuard
-        when={hasPendingChanges}
+        when={leaveGuard.when}
         prompt={pendingPrompt}
-        onConfirm={onDiscardPendingChanges}
-        shouldBlock={isLocationViewChange}
-        renderPrompt={renderLeavePrompt}
+        shouldBlock={leaveGuard.shouldBlock}
+        renderPrompt={
+          renderLeavePrompt ??
+          (({ proceed, reset }) => (
+            <PendingLeavePrompt
+              prompt={pendingPrompt}
+              isNothingLeft={leaveGuard.isNothingLeft}
+              onDiscard={onDiscardPendingChanges}
+              proceed={proceed}
+              reset={reset}
+            />
+          ))
+        }
+        onAskingChange={leaveGuard.onAskingChange}
       />
     </>
   );

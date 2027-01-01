@@ -36,6 +36,12 @@ describe('duplicationBlockedKey', () => {
     );
   });
 
+  it('explains the save before the changes that it is sending', () => {
+    expect(
+      duplicationBlockedKey(input({ isSaving: true, hasPositionChanges: true }))
+    ).toBe('bed.duplicate.blocked_saving');
+  });
+
   it('blocks with unsaved position or planting changes', () => {
     expect(duplicationBlockedKey(input({ hasPositionChanges: true }))).toBe(
       'bed.duplicate.blocked_unsaved'

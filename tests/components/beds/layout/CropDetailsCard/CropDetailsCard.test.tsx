@@ -12,7 +12,10 @@ import {
   buildFieldControl
 } from '../../../../test-utils/cropDetailsCardProps';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
-import { expectReadOnly } from '../../../../test-utils/cropFieldLocks';
+import {
+  expectReadOnly,
+  SAVING_LOCK
+} from '../../../../test-utils/cropFieldLocks';
 
 const SPINNER_DELAY_MS = 400;
 const LOADING = 'Cargando los datos del cultivo…';
@@ -115,7 +118,7 @@ describe('CropDetailsCard', () => {
   });
 
   it('locks the fields while the plan is saved', () => {
-    renderCard({ isSaving: true, sowingDay: { value: '2027-01-04' } });
+    renderCard({ planLock: SAVING_LOCK, sowingDay: { value: '2027-01-04' } });
 
     expectReadOnly(dayField());
     expect(dayField()).toHaveAccessibleDescription(

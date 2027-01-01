@@ -250,4 +250,32 @@ describe('useLayoutEditHistory move-group', () => {
     act(() => result.current.redo());
     expect(reapply).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps both stacks while the plan is locked and still empties them', () => {
+    let locked = false;
+    const onRevert = vi.fn();
+    const { result } = renderHook(() =>
+      useLayoutEditHistory({ onRevert, isLocked: () => locked })
+    );
+    act(() => result.current.push(moveCrop));
+    act(() => result.current.push(plant));
+    act(() => result.current.undo());
+    onRevert.mockClear();
+    locked = true;
+
+    act(() => {
+      result.current.push(removeCrop);
+      result.current.undo();
+      result.current.redo();
+    });
+
+    expect(result.current.entries).toEqual([moveCrop]);
+    expect(result.current.canRedo).toBe(true);
+    expect(onRevert).not.toHaveBeenCalled();
+
+    act(() => result.current.clear());
+
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(false);
+  });
 });

@@ -49,17 +49,23 @@
     color 0.12s ease;
 }
 
-.layout-selected-bed-action-bar__button:hover:not(:disabled) {
+.layout-selected-bed-action-bar__button:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-bg-hover);
   color: var(--color-primary);
 }
 
-.layout-selected-bed-action-bar__button--danger:hover:not(:disabled) {
+.layout-selected-bed-action-bar__button--danger:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-danger-container);
   color: var(--color-on-danger-container);
 }
 
-.layout-selected-bed-action-bar__button:disabled {
+.layout-selected-bed-action-bar__button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }

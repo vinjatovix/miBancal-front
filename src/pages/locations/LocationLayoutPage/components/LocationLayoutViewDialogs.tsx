@@ -1,8 +1,9 @@
-import type { ComponentProps, JSX } from 'react';
+import type { ComponentProps, JSX, ReactNode } from 'react';
 
 import BedDuplicationDialog from '../../../../components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
+import type { BlockedNavigation } from '../../../../shared/components/UnsavedChangesGuard/UnsavedChangesGuard';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
 import { buildDuplicationDialogProps } from '../hooks/layoutWorkspaceActions';
 import type { CropDetailsView } from '../hooks/cropDetails/cropDetailsView';
@@ -10,11 +11,16 @@ import type { GreenhouseManagement } from '../hooks/useGreenhouseManagement';
 import type { useLayoutAddPanel } from '../hooks/useLayoutAddPanel';
 import type { useLayoutBedDuplication } from '../hooks/useLayoutBedDuplication';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
+import {
+  LEAVE_PROMPTS,
+  type LayoutLeaveGuard
+} from '../hooks/useLayoutLeaveGuard';
 import type { useLayoutVisibilityControls } from '../hooks/useLayoutVisibilityControls';
 import type { useLocationBedActions } from '../hooks/useLocationBedActions';
 import BedPdfExportModal from './BedPdfExportModal/BedPdfExportModal';
 import LayoutAddPanel from './LayoutAddPanel';
 import LocationLayoutDialogs from './LocationLayoutDialogs';
+import SavingLeavePrompt from './SavingLeavePrompt';
 import UnappliedDetailsLeavePrompt from './UnappliedDetailsLeavePrompt';
 import LocationLayoutPlantingDialogs, {
   type LocationLayoutPlantingDialogsProps
@@ -26,9 +32,8 @@ export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDi
   readonly editor: LayoutEditor;
   readonly selectedBed: ResolvedBed | undefined;
   readonly hasPendingPlanting: boolean;
-  readonly hasPlanChanges: boolean;
+  readonly leaveGuard: LayoutLeaveGuard;
   readonly cropDetails: CropDetailsView;
-  readonly isSaving: boolean;
   readonly bedActions: ReturnType<typeof useLocationBedActions>;
   readonly bedDuplication: ReturnType<typeof useLayoutBedDuplication>;
   readonly greenhouses: GreenhouseManagement;
@@ -42,15 +47,39 @@ export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDi
   readonly onCloseExport: () => void;
 }
 
+function leavePromptOf(
+  { prompt, isSaving }: LayoutLeaveGuard,
+  cropDetails: CropDetailsView
+): ((navigation: BlockedNavigation) => ReactNode) | undefined {
+  switch (prompt) {
+    case LEAVE_PROMPTS.saving:
+      return ({ proceed, reset }) => (
+        <SavingLeavePrompt
+          isSaving={isSaving}
+          proceed={proceed}
+          reset={reset}
+        />
+      );
+    case LEAVE_PROMPTS.unapplied:
+      return (navigation) => (
+        <UnappliedDetailsLeavePrompt
+          cropDetails={cropDetails}
+          {...navigation}
+        />
+      );
+    default:
+      return undefined;
+  }
+}
+
 export default function LocationLayoutViewDialogs({
   locationId,
   layout,
   editor,
   selectedBed,
   hasPendingPlanting,
-  hasPlanChanges,
+  leaveGuard,
   cropDetails,
-  isSaving,
   bedActions,
   bedDuplication,
   greenhouses,
@@ -64,7 +93,6 @@ export default function LocationLayoutViewDialogs({
   isExportOpen,
   onCloseExport
 }: LocationLayoutViewDialogsProps): JSX.Element {
-  const isDraftDirty = editor.dirty || hasPlanChanges;
   return (
     <>
       <LayoutAddPanel
@@ -78,22 +106,13 @@ export default function LocationLayoutViewDialogs({
         selectedBedId={selectedBed?.id ?? null}
         selectedBedName={selectedBed?.name ?? ''}
         discardOpen={editor.dirty && editor.discardOpen}
-        hasPendingChanges={(editor.dirty || hasPendingPlanting) && !isSaving}
+        leaveGuard={leaveGuard}
         pendingPrompt={t(
           hasPendingPlanting
             ? 'bed.placement.unsaved_message'
             : 'bed.layout.discard_message'
         )}
-        renderLeavePrompt={
-          cropDetails.form.hasUnapplied || !isDraftDirty
-            ? (navigation) => (
-                <UnappliedDetailsLeavePrompt
-                  cropDetails={cropDetails}
-                  {...navigation}
-                />
-              )
-            : undefined
-        }
+        renderLeavePrompt={leavePromptOf(leaveGuard, cropDetails)}
         onDiscardPendingChanges={transitions.discardPendingChanges}
         onUpdated={bedActions.refreshLayout}
         onConfirmDiscard={transitions.confirmDiscardPosition}

@@ -30,14 +30,14 @@ function setup(
   }
 ) {
   const evaluateStored = vi.fn(() => evaluation);
-  const addCrop = vi.fn();
+  const addCrops = vi.fn(() => ['new-crop']);
   const onAnnounceError = vi.fn();
   const onClearSelection = vi.fn();
   const utils = renderHook(() =>
     useLayoutPalettePlacement({
       beds: [bed],
       evaluateStored,
-      addCrop,
+      addCrops,
       onAnnounceError,
       onClearSelection,
       sowingDay: '2026-12-04'
@@ -46,7 +46,7 @@ function setup(
   return {
     ...utils,
     evaluateStored,
-    addCrop,
+    addCrops,
     onAnnounceError,
     onClearSelection
   };
@@ -84,50 +84,50 @@ describe('useLayoutPalettePlacement', () => {
   });
 
   it('drops the active plant on a bed', () => {
-    const { result, addCrop } = setup();
+    const { result, addCrops } = setup();
     act(() => result.current.selectPalettePlant(plant));
     act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
-    expect(addCrop).toHaveBeenCalledWith(
+    expect(addCrops).toHaveBeenCalledWith([
       expect.objectContaining({ bedId: 'bed-a', plantId: 'plant-1' })
-    );
+    ]);
   });
 
   it('places nothing without an active plant', () => {
-    const { result, addCrop } = setup();
+    const { result, addCrops } = setup();
     act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
   });
 
   it('does not place outside any bed', () => {
-    const { result, addCrop } = setup();
+    const { result, addCrops } = setup();
     act(() => result.current.selectPalettePlant(plant));
     act(() => result.current.dropPlant({ x: 500, y: 500 }, plant.id));
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
   });
 
   it('announces out-of-bounds and collision placements', () => {
     const outside = setup({ hasCollision: false, isOutOfBounds: true });
     act(() => outside.result.current.selectPalettePlant(plant));
     act(() => outside.result.current.dropPlant({ x: 50, y: 50 }, plant.id));
-    expect(outside.addCrop).not.toHaveBeenCalled();
+    expect(outside.addCrops).not.toHaveBeenCalled();
     expect(outside.onAnnounceError).toHaveBeenCalledTimes(1);
 
     const colliding = setup({ hasCollision: true, isOutOfBounds: false });
     act(() => colliding.result.current.selectPalettePlant(plant));
     act(() => colliding.result.current.dropPlant({ x: 50, y: 50 }, plant.id));
-    expect(colliding.addCrop).not.toHaveBeenCalled();
+    expect(colliding.addCrops).not.toHaveBeenCalled();
     expect(colliding.onAnnounceError).toHaveBeenCalledTimes(1);
   });
 
   it('drops a dragged plant and updates the drop preview', () => {
-    const { result, addCrop } = setup();
+    const { result, addCrops } = setup();
     act(() => result.current.dragPalettePlant(plant));
     act(() => result.current.updateDropPreview({ x: 50, y: 50 }));
     expect(result.current.preview).toMatchObject({ bedId: 'bed-a' });
     act(() => result.current.updateDropPreview({ x: 500, y: 500 }));
     expect(result.current.preview).toBeNull();
     act(() => result.current.dropPlant({ x: 50, y: 50 }, 'plant-1'));
-    expect(addCrop).toHaveBeenCalled();
+    expect(addCrops).toHaveBeenCalled();
   });
 
   it('ignores drop preview updates without a dragging plant', () => {
@@ -137,9 +137,9 @@ describe('useLayoutPalettePlacement', () => {
   });
 
   it('ignores dropping an unknown plant id', () => {
-    const { result, addCrop } = setup();
+    const { result, addCrops } = setup();
     act(() => result.current.dropPlant({ x: 50, y: 50 }, 'unknown'));
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
   });
 
   it('clears the preview and resets the palette', () => {
@@ -165,21 +165,21 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
   });
 
   function setupSeedbed() {
-    const addCrop = vi.fn();
+    const addCrops = vi.fn(() => ['new-crop']);
     const onAnnounceError = vi.fn();
     const utils = renderHook(() =>
       useLayoutPalettePlacement({
         beds: [seedbed],
         evaluateStored: (target, stored, vitalRadius) =>
           evaluateStoredPlacement(target, stored, vitalRadius, [sown]),
-        addCrop,
+        addCrops,
         onAnnounceError,
         onClearSelection: vi.fn(),
         sowingDay: '2026-12-04'
       })
     );
     act(() => utils.result.current.dragPalettePlant(plant));
-    return { ...utils, addCrop, onAnnounceError };
+    return { ...utils, addCrops, onAnnounceError };
   }
 
   it('previews a position inside the spacing of another plant as valid', () => {
@@ -194,14 +194,14 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
   });
 
   it('refuses the exact point of another plant', () => {
-    const { result, addCrop, onAnnounceError } = setupSeedbed();
+    const { result, addCrops, onAnnounceError } = setupSeedbed();
 
     act(() => result.current.updateDropPreview({ x: 50, y: 50 }));
     expect(result.current.preview?.hasCollision).toBe(true);
 
     act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
 
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
     expect(onAnnounceError).toHaveBeenCalledWith(
       'Ya hay un cultivo en ese punto.'
     );
@@ -209,7 +209,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
 
   it('delegates to placeHole in a seedbed on every drop', () => {
     const placeHole = vi.fn();
-    const addCrop = vi.fn();
+    const addCrops = vi.fn(() => ['new-crop']);
     const seedbedBed: ResolvedBed = {
       ...bed,
       id: 'seedbed-1',
@@ -219,7 +219,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
       useLayoutPalettePlacement({
         beds: [seedbedBed],
         evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
-        addCrop,
+        addCrops,
         placeHole,
         onAnnounceError: vi.fn(),
         onClearSelection: vi.fn(),
@@ -231,17 +231,17 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
 
     expect(placeHole).toHaveBeenCalledTimes(1);
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
 
     act(() => result.current.dropPlant({ x: 60, y: 60 }, plant.id));
 
     expect(placeHole).toHaveBeenCalledTimes(2);
-    expect(addCrop).not.toHaveBeenCalled();
+    expect(addCrops).not.toHaveBeenCalled();
   });
 
-  it('calls addCrop in a normal bed on every drop', () => {
+  it('calls addCrops in a normal bed on every drop', () => {
     const placeHole = vi.fn();
-    const addCrop = vi.fn();
+    const addCrops = vi.fn(() => ['new-crop']);
     const inGroundBed: ResolvedBed = {
       ...bed,
       id: 'ground-1',
@@ -251,7 +251,7 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
       useLayoutPalettePlacement({
         beds: [inGroundBed],
         evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
-        addCrop,
+        addCrops,
         placeHole,
         onAnnounceError: vi.fn(),
         onClearSelection: vi.fn(),
@@ -262,12 +262,12 @@ describe('useLayoutPalettePlacement in a seedbed', () => {
     act(() => result.current.selectPalettePlant(plant));
     act(() => result.current.dropPlant({ x: 50, y: 50 }, plant.id));
 
-    expect(addCrop).toHaveBeenCalledTimes(1);
+    expect(addCrops).toHaveBeenCalledTimes(1);
     expect(placeHole).not.toHaveBeenCalled();
 
     act(() => result.current.dropPlant({ x: 60, y: 60 }, plant.id));
 
-    expect(addCrop).toHaveBeenCalledTimes(2);
+    expect(addCrops).toHaveBeenCalledTimes(2);
     expect(placeHole).not.toHaveBeenCalled();
   });
 });

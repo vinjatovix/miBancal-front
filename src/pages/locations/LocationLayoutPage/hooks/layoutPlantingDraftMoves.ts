@@ -4,7 +4,7 @@ import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacemen
 
 export type MovedPositions = ReadonlyMap<string, Coordinates>;
 
-function isSamePosition(a: Coordinates, b: Coordinates): boolean {
+export function isSamePosition(a: Coordinates, b: Coordinates): boolean {
   return a.x === b.x && a.y === b.y;
 }
 

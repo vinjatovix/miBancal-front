@@ -19,6 +19,7 @@ import {
   type SelectWork
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 
+import { SAVE_PHASES } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import type {
   ItemGesture,
   StrokeGesture,
@@ -36,7 +37,7 @@ import { buildPlantListItem } from './plants/buildPlantListItem';
 import { TRANSPLANT_STAGES } from './transplantStageFixtures';
 
 type ContextOverrides = Partial<
-  Pick<LayoutInteractionState, 'item' | 'brushPattern'>
+  Pick<LayoutInteractionState, 'item' | 'brushPattern' | 'saving'>
 >;
 
 type SowingOverrides<Work> = ContextOverrides &
@@ -47,10 +48,11 @@ function withContext(
   activity: LayoutInteractionState['activity'],
   {
     item = { kind: ITEM_KINDS.none },
-    brushPattern = BRUSH_PATTERNS.individual
+    brushPattern = BRUSH_PATTERNS.individual,
+    saving = SAVE_PHASES.idle
   }: ContextOverrides
 ): LayoutInteractionState {
-  return { item, brushPattern, activity };
+  return { item, brushPattern, activity, saving };
 }
 
 export function buildReadState({

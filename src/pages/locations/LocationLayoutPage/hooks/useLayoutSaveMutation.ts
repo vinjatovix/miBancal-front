@@ -5,6 +5,7 @@ import {
   diffAdjustedBedIds,
   type PlacementSnapshot
 } from '../../../../components/beds/layout/utils/layoutGeometry';
+import '../../../../i18n/messages/layoutSaving';
 import { t } from '../../../../i18n/core/t';
 import {
   updateLocationLayout,
@@ -31,6 +32,7 @@ import {
   ruleConflictMessage,
   type NameOf
 } from './layoutConflictMessages';
+import { LAYOUT_RELOADS, type LayoutReload } from './layoutReload';
 import { useLayoutFeedbackToasts } from './useLayoutFeedbackToasts';
 import { useLayoutRefresh } from './useLayoutRefresh';
 
@@ -69,12 +71,13 @@ export interface UseLayoutSaveMutationParams {
   readonly etag: string;
   readonly layout: LocationLayoutResponse;
   readonly nameOf: NameOf;
-  readonly onConcurrent: () => void;
+  readonly hasPendingIn: (layout: LocationLayoutResponse) => boolean;
+  readonly onReloaded: (reload: LayoutReload) => void;
+  readonly onSaved?: () => void;
 }
 
 export interface UseLayoutSaveMutationReturn {
   readonly save: (request: LayoutSaveRequest) => Promise<LayoutSaveOutcome>;
-  readonly saving: boolean;
   readonly serverMarks: ServerConflictMarks;
   readonly clearServerMarks: () => void;
   readonly showConflict: (message: string) => void;
@@ -109,6 +112,14 @@ function serverSnapshots(
   ];
 }
 
+function areAllPresent(
+  sent: readonly PlacementSnapshot[],
+  layout: LocationLayoutResponse
+): boolean {
+  const presentIds = new Set(serverSnapshots(layout).map(({ id }) => id));
+  return sent.every(({ id }) => presentIds.has(id));
+}
+
 function marksOf(conflict: LayoutConflict): ServerConflictMarks {
   const present = (ids: readonly (string | undefined)[]) =>
     new Set(ids.filter((id): id is string => Boolean(id)));
@@ -129,7 +140,9 @@ export function useLayoutSaveMutation({
   etag,
   layout,
   nameOf,
-  onConcurrent
+  hasPendingIn,
+  onReloaded,
+  onSaved
 }: UseLayoutSaveMutationParams): UseLayoutSaveMutationReturn {
   const toast = useToastActions();
   const feedback = useLayoutFeedbackToasts();
@@ -145,9 +158,19 @@ export function useLayoutSaveMutation({
       updateLocationLayout(locationId, body, refresh.cached()?.etag ?? etag)
   });
 
-  const announceSaved = useCallback(
+  const announceSaved = useCallback(() => {
+    toast.showSuccessToast(t('bed.layout.save_success'));
+  }, [toast]);
+
+  const announceChangedElsewhere = useCallback(() => {
+    toast.showToast({
+      message: t('layoutSaving.changed_elsewhere'),
+      variant: TOAST_VARIANTS.warning
+    });
+  }, [toast]);
+
+  const announceEffects = useCallback(
     (adjustedIds: readonly string[], changes: readonly EnvironmentChange[]) => {
-      toast.showSuccessToast(t('bed.layout.save_success'));
       if (adjustedIds.length > 0) {
         toast.showToast({
           message: t('bed.layout.adjusted_notice', {
@@ -163,41 +186,70 @@ export function useLayoutSaveMutation({
     [toast, nameOf]
   );
 
-  const succeed = useCallback(
-    async (
-      request: LayoutSaveRequest,
-      saved: LocationLayoutWithMeta
-    ): Promise<LayoutSaveOutcome> => {
-      const previous = refresh.cached()?.layout ?? layout;
-      refresh.write(saved);
+  const finish = useCallback(
+    (
+      adjustedIds: readonly string[],
+      changes: readonly EnvironmentChange[],
+      announce: () => void
+    ): LayoutSaveOutcome => {
       setServerMarks(NO_MARKS);
       feedback.dismissAll();
-      await refresh.invalidateRelated();
-      const adjustedIds = diffAdjustedBedIds(
-        request.snapshots,
-        serverSnapshots(saved.layout)
-      );
-      const changes = environmentChanges(previous, saved.layout);
-      announceSaved(adjustedIds, changes);
+      onSaved?.();
+      void refresh.invalidateRelated();
+      announce();
+      announceEffects(adjustedIds, changes);
       return {
         kind: LAYOUT_SAVE_OUTCOMES.saved,
         adjustedIds,
         environmentChanges: changes
       };
     },
-    [refresh, layout, announceSaved, feedback]
+    [refresh, onSaved, announceEffects, feedback]
+  );
+
+  const succeed = useCallback(
+    async (
+      request: LayoutSaveRequest,
+      saved: LocationLayoutWithMeta
+    ): Promise<LayoutSaveOutcome> => {
+      const previous = refresh.cached()?.layout ?? layout;
+      await refresh.write(saved);
+      return finish(
+        diffAdjustedBedIds(request.snapshots, serverSnapshots(saved.layout)),
+        environmentChanges(previous, saved.layout),
+        announceSaved
+      );
+    },
+    [refresh, layout, finish, announceSaved]
   );
 
   const fail = useCallback(
-    async (error: unknown): Promise<LayoutSaveOutcome> => {
+    async (
+      request: LayoutSaveRequest,
+      error: unknown
+    ): Promise<LayoutSaveOutcome> => {
       const conflict = classify(error);
-      if (conflict?.cause === 'concurrentModification') {
-        await refresh.reload().catch(() => undefined);
-        onConcurrent();
-        toast.showToast({
-          message: t('bed.layout.concurrency_warning'),
-          variant: TOAST_VARIANTS.warning
-        });
+      const reload =
+        conflict?.cause === 'concurrentModification'
+          ? await refresh.waitForReload()
+          : null;
+      const current = refresh.cached()?.layout;
+      if (current && !hasPendingIn(current))
+        return finish(
+          [],
+          environmentChanges(layout, current),
+          areAllPresent(request.snapshots, current)
+            ? announceSaved
+            : announceChangedElsewhere
+        );
+      if (reload) {
+        onReloaded(reload);
+        if (reload === LAYOUT_RELOADS.refreshed)
+          toast.showToast({
+            message: t('bed.layout.concurrency_warning'),
+            variant: TOAST_VARIANTS.warning
+          });
+        else announceChangedElsewhere();
         return { kind: LAYOUT_SAVE_OUTCOMES.concurrent };
       }
       if (conflict && RULE_CAUSES.has(conflict.cause)) {
@@ -208,13 +260,27 @@ export function useLayoutSaveMutation({
       feedback.showError(error);
       return { kind: LAYOUT_SAVE_OUTCOMES.error };
     },
-    [refresh, onConcurrent, toast, nameOf, feedback]
+    [
+      refresh,
+      hasPendingIn,
+      finish,
+      layout,
+      announceSaved,
+      announceChangedElsewhere,
+      onReloaded,
+      toast,
+      nameOf,
+      feedback
+    ]
   );
 
   const { mutateAsync } = mutation;
   const save = useCallback(
     (request: LayoutSaveRequest) =>
-      mutateAsync(request.body).then((saved) => succeed(request, saved), fail),
+      mutateAsync(request.body).then(
+        (saved) => succeed(request, saved),
+        (error: unknown) => fail(request, error)
+      ),
     [mutateAsync, succeed, fail]
   );
 
@@ -229,12 +295,11 @@ export function useLayoutSaveMutation({
   return useMemo(
     () => ({
       save,
-      saving: mutation.isPending,
       serverMarks,
       clearServerMarks,
       showConflict: feedback.showConflict,
       dismissConflict: feedback.dismissConflict
     }),
-    [save, mutation.isPending, serverMarks, clearServerMarks, feedback]
+    [save, serverMarks, clearServerMarks, feedback]
   );
 }

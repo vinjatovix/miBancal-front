@@ -3,6 +3,7 @@ import { useId, type JSX } from 'react';
 import { t } from '../../../i18n/core/t';
 import '../../../i18n/messages/transplant';
 import Icon from '../../../shared/components/Icon/Icon';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 
 import './unplacedCropsPanel.css';
 
@@ -62,8 +63,7 @@ function ToggleButton({
   onClick
 }: ToggleButtonProps): JSX.Element {
   return (
-    <button
-      type="button"
+    <LockableButton
       className="unplaced-crops-panel__button"
       aria-label={label}
       aria-pressed={isPressed}
@@ -72,7 +72,7 @@ function ToggleButton({
     >
       <Icon name="check" className="unplaced-crops-panel__check" decorative />
       <span className="unplaced-crops-panel__name">{text}</span>
-    </button>
+    </LockableButton>
   );
 }
 

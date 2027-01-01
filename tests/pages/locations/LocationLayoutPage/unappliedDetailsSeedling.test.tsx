@@ -2,7 +2,6 @@ import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
 import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
@@ -12,6 +11,8 @@ import {
 import {
   lostNotices,
   reloadWithTomatoChange,
+  saveTomatoWithoutReload,
+  sowBasilBesideTomato,
   VERSION_ELSEWHERE
 } from '../../../test-utils/changedElsewherePage';
 import {
@@ -209,19 +210,10 @@ describe('LocationLayoutPage - unapplied data of a bought seedling', () => {
 
   it('does not take its own saved mark for a change elsewhere', async () => {
     const page = await openTomato(TOMATO_WITH_LOT);
+    await sowBasilBesideTomato(page);
     await markPlantedOn(page, today);
     await applyDetails(page);
-    const save = vi.mocked(batchUpdatePlantInstances).getMockImplementation();
-    if (!save) throw new Error('The garden is not served');
-    vi.mocked(batchUpdatePlantInstances).mockImplementationOnce(
-      async (request) => {
-        const saved = await save(request);
-        onlineManager.setOnline(false);
-        return saved;
-      }
-    );
-    await saveSuccessfully(page);
-    vi.mocked(batchUpdatePlantInstances).mockClear();
+    await saveTomatoWithoutReload(page);
     await waitFor(() => expect(markBox()).toBeEnabled());
     expect(markBox()).toBeChecked();
     expect(plantedField()).toHaveValue(today);

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { Point } from '../../../../../src/components/beds/layout/utils/layoutGeometry';
+import { INTERACTION_EVENTS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import { destinationsOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantDestinations';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import { PENDING_CHOICES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantPending';
@@ -111,6 +112,7 @@ const fitToView = vi.fn();
 
 function useHarness() {
   const placement = useLayoutPlantPlacement({
+    locationId: 'loc-1',
     beds: BEDS,
     cropsByBed: CROPS,
     activeBedId: null
@@ -204,6 +206,20 @@ afterEach(() => {
 });
 
 describe('useLayoutTransplant phases', () => {
+  it('does not open while the plan is saved', () => {
+    const result = setup();
+    act(() => result.current.placement.selectCropIds(new Set(['lettuce'])));
+    act(() =>
+      result.current.placement.interaction.dispatch({
+        type: INTERACTION_EVENTS.savingStarted
+      })
+    );
+
+    act(() => result.current.transplant.open());
+
+    expect(result.current.transplant.phase).toBe(TRANSPLANT_PHASES.idle);
+  });
+
   it('opens with the day of today', async () => {
     const result = setup();
 

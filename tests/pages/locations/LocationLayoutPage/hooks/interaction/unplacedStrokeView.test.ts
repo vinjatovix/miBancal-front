@@ -42,9 +42,7 @@ describe('the stroke of marked crops', () => {
   });
 
   it('gives Escape the gesture first and then the marks', () => {
-    const steps = [stroking, marked].map((state) =>
-      escapeStep(state, { isSaving: false })
-    );
+    const steps = [stroking, marked].map((state) => escapeStep(state));
 
     expect(steps).toEqual([
       ESCAPE_STEPS.cancelGesture,

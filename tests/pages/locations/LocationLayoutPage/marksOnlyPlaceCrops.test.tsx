@@ -10,6 +10,7 @@ import {
   PLACED_PEPPER
 } from '../../../fixtures/locations/buildUnplacedGarden';
 import {
+  isInactive,
   MODE_NAMES,
   goToMode,
   namedButton,
@@ -266,7 +267,7 @@ describe('LocationLayoutPage - shortcuts with marked crops', () => {
     await user.keyboard('{Escape}');
 
     expect(markedCount()).toBe(3);
-    expect(namedButton(PATTERN_NAMES.doubleRow)).toBeDisabled();
+    expect(isInactive(namedButton(PATTERN_NAMES.doubleRow))).toBe(true);
   });
 
   it('keeps the crops of the stroke selected after saving with the select tool', async () => {
@@ -288,7 +289,7 @@ describe('LocationLayoutPage - shortcuts with marked crops', () => {
 
     await user.click(savePlantingButton());
 
-    await waitFor(() => expect(savePlantingButton()).toBeDisabled());
+    await waitFor(() => expect(isInactive(savePlantingButton())).toBe(true));
     await waitFor(() =>
       expect(screen.queryByText('Guardando...')).not.toBeInTheDocument()
     );

@@ -4,11 +4,14 @@ import {
   LAYOUT_MODES,
   type LayoutMode
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutModeController } from './useLayoutModeController';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 
 export interface UseLayoutModeTransitionsParams {
+  readonly interaction: Pick<LayoutInteraction, 'getState'>;
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly modeController: ReturnType<typeof useLayoutModeController>;
@@ -18,6 +21,7 @@ export interface UseLayoutModeTransitionsParams {
 }
 
 export function useLayoutModeTransitions({
+  interaction,
   editor,
   placement,
   modeController,
@@ -25,6 +29,7 @@ export function useLayoutModeTransitions({
   cancelGesture,
   discardUnappliedDetails
 }: UseLayoutModeTransitionsParams) {
+  const isLocked = usePlanLock(interaction);
   const [pendingLeaveMode, setPendingLeaveMode] = useState<LayoutMode | null>(
     null
   );
@@ -53,7 +58,7 @@ export function useLayoutModeTransitions({
 
   const handleModeChange = useCallback(
     (nextMode: LayoutMode) => {
-      if (nextMode === editor.mode) return;
+      if (isLocked() || nextMode === editor.mode) return;
       cancelGesture?.();
       const isLeavingPlanting =
         editor.mode === LAYOUT_MODES.plants && nextMode !== LAYOUT_MODES.plants;
@@ -71,7 +76,7 @@ export function useLayoutModeTransitions({
       }
       performModeChange(nextMode);
     },
-    [editor, placement.hasChanges, performModeChange, cancelGesture]
+    [isLocked, editor, placement.hasChanges, performModeChange, cancelGesture]
   );
 
   const confirmLeavePlanting = useCallback(() => {
@@ -104,10 +109,9 @@ export function useLayoutModeTransitions({
     setPendingLeaveMode(null);
   }, [editor, discardPlantingChanges]);
 
-  const openDiscardPlanting = useCallback(
-    () => setIsDiscardPlantingOpen(true),
-    []
-  );
+  const openDiscardPlanting = useCallback(() => {
+    if (!isLocked()) setIsDiscardPlantingOpen(true);
+  }, [isLocked]);
 
   const confirmDiscardPlanting = useCallback(() => {
     setIsDiscardPlantingOpen(false);

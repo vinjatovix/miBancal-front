@@ -128,6 +128,7 @@ function serveLayout(crops: readonly LayoutCrop[] = []) {
 function selectBed(name: RegExp) {
   const bed = screen.getByRole('button', { name });
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+  fireEvent.pointerUp(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 }
 
 const BED_MENU = /^Acciones del bancal/;

@@ -9,6 +9,7 @@ import { useCropDetailsForm } from './cropDetails/useCropDetailsForm';
 import { useCropDetailsPanel } from './cropDetails/useCropDetailsPanel';
 import { useGuardedPlanActions } from './cropDetails/useGuardedPlanActions';
 import type { UnappliedDetails } from './cropDetails/useUnappliedDetails';
+import { usePlanLock } from './interaction/usePlanLock';
 import { resolveWorkspaceActions } from './layoutWorkspaceActions';
 import {
   useLayoutCommands,
@@ -41,6 +42,7 @@ export function useLayoutPlanActions({
 }: UseLayoutPlanActionsParams) {
   const { interaction, editor, selectedBed, viewSurfaces } = sources;
   const transitions = useLayoutModeTransitions({
+    interaction,
     cancelGesture,
     editor,
     placement: sources.placement,
@@ -86,6 +88,8 @@ export function useLayoutPlanActions({
     if (mode !== editor.mode) request({ kind: PLAN_ACTIONS.changeMode, mode });
   };
   const workspaceActions = resolveWorkspaceActions({
+    interaction,
+    isSavingNorth: sources.isSavingNorth,
     editor,
     placement,
     onSavePlanting: () => request({ kind: PLAN_ACTIONS.save }),
@@ -93,7 +97,8 @@ export function useLayoutPlanActions({
   });
   const selectionReminder = useLayoutSelectionReminder({
     selectedCrops: placement.selectedCrops,
-    beds: editor.placedBeds
+    beds: editor.placedBeds,
+    isLocked: usePlanLock(interaction)
   });
   const commands = useLayoutCommands({
     ...sources,

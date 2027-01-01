@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { SAVE_PHASES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import { ITEM_KINDS } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
   chosenPlantOf,
@@ -130,7 +131,7 @@ function factsOf(state: LayoutInteractionState) {
 }
 
 function changedFacts(state: LayoutInteractionState): readonly string[] {
-  const step = escapeStep(state, { isSaving: false });
+  const step = escapeStep(state);
   const event = STEP_EVENTS.find(([name]) => name === step)?.[1];
   const before = factsOf(state);
   const after = factsOf(event ? reduceInteraction(state, event) : state);
@@ -141,7 +142,7 @@ function changedFacts(state: LayoutInteractionState): readonly string[] {
 
 describe('escapeStep', () => {
   it.each(ROWS)('finds the step for %s', (_name, state, step) => {
-    expect(escapeStep(state, { isSaving: false })).toBe(step);
+    expect(escapeStep(state)).toBe(step);
   });
 
   it.each<readonly [string, LayoutInteractionState, string]>([
@@ -166,15 +167,19 @@ describe('escapeStep', () => {
   });
 
   it.each([
-    ['the select tool', buildSelectState(FULL)],
-    ['the brush', buildBrushState({ selectedCropIds })]
-  ])('keeps the selection of %s while saving', (_tool, state) => {
-    expect(escapeStep(state, { isSaving: true })).toBe(ESCAPE_STEPS.none);
-  });
-
-  it('still releases the plant of the brush while saving', () => {
-    expect(escapeStep(buildBrushState(FULL), { isSaving: true })).toBe(
-      ESCAPE_STEPS.releasePlant
-    );
+    [
+      'the selection of the select tool',
+      buildSelectState({ ...FULL, saving: SAVE_PHASES.saving })
+    ],
+    [
+      'the selection of the brush',
+      buildBrushState({ selectedCropIds, saving: SAVE_PHASES.saving })
+    ],
+    [
+      'the plant of the brush',
+      buildBrushState({ ...FULL, saving: SAVE_PHASES.saving })
+    ]
+  ])('keeps %s while saving', (_kept, state) => {
+    expect(escapeStep(state)).toBe(ESCAPE_STEPS.none);
   });
 });

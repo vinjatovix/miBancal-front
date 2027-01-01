@@ -39,6 +39,7 @@ import {
   gestureAfterTurn,
   type RotationGesture
 } from './rotationGesture';
+import { usePlanLock } from './interaction/usePlanLock';
 import { GREENHOUSE_SHAPE } from './layoutDraftOverlaps';
 import type { PlacementEntry } from './useLayoutDraft';
 import {
@@ -84,10 +85,9 @@ export function useGreenhouseEditing(
   params: UseGreenhouseEditingParams
 ): GreenhouseEditing {
   const toast = useToastActions();
-  const { getState, dispatch } = useSharedInteraction(
-    params.interaction,
-    POSITIONING
-  );
+  const interaction = useSharedInteraction(params.interaction, POSITIONING);
+  const { getState, dispatch } = interaction;
+  const isLocked = usePlanLock(interaction);
   const paramsRef = useRef(params);
   useEffect(() => {
     paramsRef.current = params;
@@ -107,6 +107,7 @@ export function useGreenhouseEditing(
 
   const startDrag = useCallback(
     (id: string) => {
+      if (isLocked()) return;
       const { placedGreenhouses, placedBeds } = paramsRef.current;
       const greenhouse = placedGreenhouses.find((item) => item.id === id);
       if (!greenhouse) return;
@@ -127,7 +128,7 @@ export function useGreenhouseEditing(
       });
       paramsRef.current.selectGreenhouse(id);
     },
-    [dispatch]
+    [isLocked, dispatch]
   );
 
   const dragTo = useCallback(
@@ -171,6 +172,7 @@ export function useGreenhouseEditing(
 
   const rotate = useCallback(
     (delta: number, id?: string) => {
+      if (isLocked()) return;
       const { placedGreenhouses, placedBeds, selectedGreenhouseId } =
         paramsRef.current;
       const greenhouse = placedGreenhouses.find(
@@ -198,10 +200,11 @@ export function useGreenhouseEditing(
       );
       commit(toMoves(from, to));
     },
-    [commit]
+    [isLocked, commit]
   );
 
   const unplace = useCallback(() => {
+    if (isLocked()) return;
     const { selectedGreenhouseId, currentPlacement, selectGreenhouse } =
       paramsRef.current;
     if (!selectedGreenhouseId) return;
@@ -214,10 +217,11 @@ export function useGreenhouseEditing(
       }
     ]);
     selectGreenhouse(null);
-  }, [commit]);
+  }, [isLocked, commit]);
 
   const place = useCallback(
     (id: string, visibleViewBox?: string) => {
+      if (isLocked()) return;
       const current = paramsRef.current;
       const meta = current.greenhouseMetas.get(id);
       if (!meta) return;
@@ -240,7 +244,7 @@ export function useGreenhouseEditing(
       commit([{ id, from, to: { position, rotation: from.rotation } }]);
       current.selectGreenhouse(id);
     },
-    [commit, toast]
+    [isLocked, commit, toast]
   );
 
   const surfaceTap = useCallback((point: Point) => {

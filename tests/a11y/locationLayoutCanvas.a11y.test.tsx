@@ -1,11 +1,24 @@
-import { render } from '@testing-library/react';
-import { describe, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
+import LayoutPlanNotice from '../../src/components/beds/layout/LayoutPlanNotice';
+import LayoutSaveBar from '../../src/components/beds/layout/LayoutSaveBar';
 import LocationLayoutCanvas from '../../src/components/beds/layout/LocationLayoutCanvas';
 import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutTypes';
 import type { BedViewportState } from '../../src/components/beds/visualizer/hooks/useBedViewport';
+import { t } from '../../src/i18n/core/t';
+import SavingLeavePrompt from '../../src/pages/locations/LocationLayoutPage/components/SavingLeavePrompt';
+import { ControlLockContext } from '../../src/shared/hooks/controlLock';
 import { expectNoAxeViolations } from '../test-utils/axe';
 import '../../src/i18n/messages/beds';
+import '../../src/i18n/messages/layoutSaving';
+
+const NOTICES = [
+  { text: t('layoutSaving.in_progress') },
+  { text: t('layoutSaving.slow') },
+  { text: t('layoutSaving.saved_outdated'), onRetry: vi.fn() },
+  { text: t('layoutSaving.pending_outdated'), onRetry: vi.fn() }
+];
 
 const BEDS: readonly ResolvedBed[] = [
   {
@@ -92,4 +105,56 @@ describe('LocationLayoutCanvas a11y', () => {
     expect(container.querySelector('circle')).not.toBeNull();
     await expectNoAxeViolations(container);
   });
+
+  describe.each(['light', 'dark'] as const)(
+    'while the plan is saved in the %s theme',
+    (theme) => {
+      it('has no axe violations in a plan that can only be looked at', async () => {
+        const { container } = render(
+          <ControlLockContext value>
+            <LayoutSaveBar
+              dirty
+              saving
+              canUndo
+              onUndo={vi.fn()}
+              onSave={vi.fn()}
+              onDiscard={vi.fn()}
+            />
+            <LocationLayoutCanvas
+              beds={BEDS}
+              viewBox="0 0 400 400"
+              label="Plano de Huerto"
+              mode="position"
+              selectedId="bed-1"
+              viewport={buildViewport()}
+              isViewOnly
+            />
+          </ControlLockContext>
+        );
+
+        expect(
+          screen.getByRole('button', { name: 'Guardando...' })
+        ).toHaveAttribute('aria-disabled', 'true');
+        await expectNoAxeViolations(container, { theme });
+      });
+
+      it.each(NOTICES)(
+        'has no axe violations with the notice «$text»',
+        async (content) => {
+          const { container } = render(<LayoutPlanNotice content={content} />);
+
+          await expectNoAxeViolations(container, { theme });
+        }
+      );
+
+      it('has no axe violations in the question before leaving', async () => {
+        const { container } = render(
+          <SavingLeavePrompt isSaving proceed={vi.fn()} reset={vi.fn()} />
+        );
+
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        await expectNoAxeViolations(container, { theme });
+      });
+    }
+  );
 });

@@ -287,10 +287,11 @@
   background-color: var(--color-bg-hover);
 }
 
-.layout-catalog-reopen__cancel:disabled {
+.layout-catalog-reopen__cancel:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background-color: transparent;
-  color: var(--color-on-disabled);
+  color: var(--color-fg-muted);
+  opacity: 0.5;
 }
 
 .location-layout-page__toolbar {

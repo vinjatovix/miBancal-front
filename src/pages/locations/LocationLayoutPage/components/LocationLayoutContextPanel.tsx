@@ -3,6 +3,7 @@ import { useState, type JSX } from 'react';
 import { greenhouseWriteBlockedReason } from '../../../../components/beds/layout/greenhouseActionItems';
 import UnplacedBedsTray from '../../../../components/beds/layout/UnplacedBedsTray';
 import Button from '../../../../shared/components/Button/Button';
+import LockableButton from '../../../../shared/components/LockableButton/LockableButton';
 import Icon from '../../../../shared/components/Icon/Icon';
 import { t } from '../../../../i18n/core/t';
 import useMediaQuery from '../../../../shared/hooks/useMediaQuery';
@@ -11,6 +12,8 @@ import {
   isCatalogLocked,
   isGestureInProgress
 } from '../hooks/interaction/interactionView';
+import { planFieldLock } from '../hooks/interaction/planFieldLock';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
 import { sowingSurfacesFor } from '../hooks/sowingSurfaces';
 import type { GreenhouseDialogOpeners } from '../hooks/useGreenhouseCanvasProps';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
@@ -54,6 +57,7 @@ export default function LocationLayoutContextPanel({
   const isMobileSheet = isMobile && !isLandscape;
   const [catalogDismissed, setCatalogDismissed] = useState(false);
   const catalogLocked = isCatalogLocked(placement.interaction?.state);
+  const isLocked = isPlanLocked(placement.interaction?.state);
   const isGestureActive = isGestureInProgress(placement.interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
 
@@ -67,7 +71,7 @@ export default function LocationLayoutContextPanel({
       <CropDetailsCardContainer
         details={placement.cropDetails}
         form={cropDetails.form}
-        isSaving={placement.isSaving}
+        planLock={planFieldLock(placement.interaction?.state)}
         onUndo={placement.undo}
         onClose={detailsPanel.close}
       />
@@ -100,7 +104,7 @@ export default function LocationLayoutContextPanel({
         onDeleteGreenhouse={greenhouseDialogs?.openDelete}
         greenhouseWriteDisabledReason={greenhouseWriteBlockedReason(
           editor.dirty,
-          editor.saving
+          isLocked
         )}
         selectedId={editor.selectedId}
       />
@@ -148,15 +152,14 @@ export default function LocationLayoutContextPanel({
                   name: placement.activePlantName ?? ''
                 })}
               </span>
-              <button
-                type="button"
+              <LockableButton
                 className="layout-catalog-reopen__cancel"
                 disabled={catalogLocked}
                 onClick={placement.cancelPalettePlant}
                 aria-label={t('bed.placement.placing_cancel')}
               >
                 <Icon name="close" decorative />
-              </button>
+              </LockableButton>
             </span>
           )}
           <Button

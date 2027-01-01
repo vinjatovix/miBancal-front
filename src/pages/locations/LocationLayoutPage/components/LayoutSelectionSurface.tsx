@@ -10,6 +10,7 @@ import {
 import { transplantBlockReason } from '../hooks/transplantBlockReason';
 import { duplicateBlockReason } from '../hooks/cropDetails/duplicateBlockReason';
 import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
@@ -73,7 +74,7 @@ export default function LayoutSelectionSurface({
           )}
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
-          disabled={placement.isSaving || locked}
+          disabled={isPlanLocked(placement.interaction?.state) || locked}
           selectedCrops={placement.selectedCrops.map((crop) => ({
             name: crop.commonName,
             status: crop.growthStatus

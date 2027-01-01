@@ -154,7 +154,7 @@ describe('CropDetailsCard with the seed lot, the variety and the notes', () => {
     ],
     [
       'the plan is saved',
-      { isSaving: true },
+      { planLock: SAVING_LOCK },
       SAVING_LOCK.reason,
       expectReadOnly
     ]

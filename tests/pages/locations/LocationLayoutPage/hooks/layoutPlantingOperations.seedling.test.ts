@@ -27,6 +27,7 @@ describe('crop operations with bought seedlings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(batchUpdatePlantInstances).mockResolvedValue({ data: [] });
+    vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
   });
 
   it('creates crops with the data of the seedling and without it', async () => {

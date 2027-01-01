@@ -13,6 +13,8 @@ import {
 } from '../hooks/interaction/interactionView';
 import { ITEM_KINDS } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
+import { isSaveInProgress } from '../hooks/interaction/savePhases';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import { patternControlOf } from '../hooks/patternControl';
 import { selectedBedActions } from '../hooks/selectedBedActions';
@@ -45,6 +47,7 @@ export interface LocationLayoutTopStackProps {
   readonly isMobile: boolean;
   readonly onModeChange: (mode: LayoutTypes.LayoutMode) => void;
   readonly workspaceActions: WorkspaceActionProps;
+  readonly isAskingToLeave?: boolean;
   readonly onExportPdf: () => void;
   readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly addBlockedReasonKey: I18nKey | null;
@@ -68,6 +71,7 @@ export default function LocationLayoutTopStack({
   isMobile,
   onModeChange,
   workspaceActions,
+  isAskingToLeave = false,
   onExportPdf,
   addTriggerRef,
   addBlockedReasonKey,
@@ -89,12 +93,16 @@ export default function LocationLayoutTopStack({
       (editor.mode === LayoutTypes.LAYOUT_MODES.read &&
         Boolean(onViewAnomalies)));
 
+  const isLocked = isPlanLocked(interaction?.state);
+  const isSaving =
+    interaction !== undefined && isSaveInProgress(interaction.state.saving);
   const toolsLocked = areToolsLocked(interaction?.state);
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
   const isTransplantPlacing = viewSurfaces?.transplant.isPlacing ?? false;
   const patternControl = patternControlOf(placement, viewSurfaces?.transplant);
   const { greenhouseActions } = useGreenhouseCanvasProps(
     editor,
+    isLocked,
     greenhouseDialogs
   );
   const selectedGreenhouse = editor.placedGreenhouses.find(
@@ -110,15 +118,15 @@ export default function LocationLayoutTopStack({
         isPosition={isPosition}
         toolMode={placement.toolMode}
         onSelectToolMode={placement.setToolMode}
-        isSavingPlacement={placement.isSaving}
+        isSavingPlacement={isSaving}
         hasPlantingChanges={workspaceActions.dirty}
         pendingPlantingCount={placement.pendingCount}
         onSavePlanting={workspaceActions.onSave}
         onDiscardPlanting={workspaceActions.onDiscard}
         hasPositionChanges={editor.dirty}
-        isSavingPosition={editor.saving}
-        onSavePosition={editor.save}
-        onDiscardPosition={editor.promptDiscard}
+        isSavingPosition={isSaving}
+        onSavePosition={workspaceActions.onSave}
+        onDiscardPosition={workspaceActions.onDiscard}
         gridSnapEnabled={editor.gridSnapEnabled}
         onToggleGridSnap={editor.toggleGridSnap}
         neighborSnapEnabled={editor.neighborSnapEnabled}
@@ -132,6 +140,7 @@ export default function LocationLayoutTopStack({
         isTransplantPlacing={isTransplantPlacing}
         modesLocked={areModesLocked(interaction?.state)}
         toolsLocked={toolsLocked}
+        isSaveBlocked={workspaceActions.isSaveBlocked}
       />
 
       {showSelectedBedBar && selectedBed && (
@@ -146,7 +155,7 @@ export default function LocationLayoutTopStack({
             duplicateDisabledReason
           })}
           onDeselect={bedActions.handleDeselectBed}
-          disabled={editor.saving || duplicating}
+          disabled={isLocked || duplicating}
         />
       )}
 
@@ -156,7 +165,7 @@ export default function LocationLayoutTopStack({
           kind={ITEM_KINDS.greenhouse}
           actions={greenhouseActions}
           onDeselect={editor.deselectBed}
-          disabled={editor.saving}
+          disabled={isLocked}
         />
       )}
 
@@ -198,7 +207,7 @@ export default function LocationLayoutTopStack({
             onCancel={placement.retirement.cancel}
           />
           <SeedLotRejectedDialogContainer
-            isOpen={placement.seedLotCorrection.isOpen}
+            isOpen={placement.seedLotCorrection.isOpen && !isAskingToLeave}
             items={placement.seedLotCorrection.items}
             onConfirm={placement.seedLotCorrection.confirm}
             onCancel={placement.seedLotCorrection.close}
@@ -210,7 +219,7 @@ export default function LocationLayoutTopStack({
         <LayoutBrushPatternBar
           activePattern={patternControl.active}
           onSelectPattern={patternControl.choose}
-          disabled={placement.isSaving || isPatternLocked(interaction?.state)}
+          disabled={isLocked || isPatternLocked(interaction?.state)}
           isMobile={isMobile}
           dayField={
             isMobile &&

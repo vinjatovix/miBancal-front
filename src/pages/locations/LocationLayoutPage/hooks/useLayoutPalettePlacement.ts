@@ -65,7 +65,9 @@ export interface UseLayoutPalettePlacementParams {
     stored: Coordinates,
     vitalRadius: number
   ) => StoredPlacementEvaluation;
-  readonly addCrop: (input: LayoutCreateInput) => string;
+  readonly addCrops: (
+    inputs: readonly LayoutCreateInput[]
+  ) => readonly string[];
   readonly placeHole?: PlaceHole;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
@@ -76,7 +78,7 @@ export interface UseLayoutPalettePlacementParams {
 export function useLayoutPalettePlacement({
   beds,
   evaluateStored,
-  addCrop,
+  addCrops,
   placeHole,
   onAnnounceError,
   onClearSelection,
@@ -121,17 +123,18 @@ export function useLayoutPalettePlacement({
         onAnnounceError(t(collisionAnnouncementKey(target)));
         return NOTHING_PLACED;
       }
-      const cropId = addCrop({
-        bedId: target.bed.id,
-        plantId: plant.plantId,
-        commonName: plant.commonName,
-        vitalRadius: plant.vitalRadius,
-        position: target.stored,
-        sownAt: sowingDay
-      });
-      return [cropId];
+      return addCrops([
+        {
+          bedId: target.bed.id,
+          plantId: plant.plantId,
+          commonName: plant.commonName,
+          vitalRadius: plant.vitalRadius,
+          position: target.stored,
+          sownAt: sowingDay
+        }
+      ]);
     },
-    [resolveTarget, placeHole, addCrop, onAnnounceError, sowingDay]
+    [resolveTarget, placeHole, addCrops, onAnnounceError, sowingDay]
   );
 
   const endPaletteDrag = useCallback(() => {

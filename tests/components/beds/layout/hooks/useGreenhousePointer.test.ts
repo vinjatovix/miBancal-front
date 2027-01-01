@@ -32,10 +32,15 @@ function setup(pxPerCm = 1) {
     onDragMove: vi.fn(),
     onDragEnd: vi.fn()
   };
-  const { result } = renderHook(() =>
-    useGreenhousePointer({ pxPerCm, ...handlers })
+  const { result, rerender } = renderHook(
+    ({ isLocked }) => useGreenhousePointer({ pxPerCm, isLocked, ...handlers }),
+    { initialProps: { isLocked: false } }
   );
-  return { pointer: result, ...handlers };
+  return {
+    pointer: result,
+    setLocked: (isLocked: boolean) => rerender({ isLocked }),
+    ...handlers
+  };
 }
 
 describe('useGreenhousePointer', () => {
@@ -61,6 +66,29 @@ describe('useGreenhousePointer', () => {
     expect(onDragMove).toHaveBeenLastCalledWith(10, 2);
     act(() => hook.current.onPointerMove(pointer(34, 14)));
     expect(onDragMove).toHaveBeenLastCalledWith(2, 0);
+  });
+
+  it.each([
+    ['held', () => vi.advanceTimersByTime(1000)],
+    ['moved', () => undefined]
+  ])('forgets a press %s after the plan was locked', (_how, wait) => {
+    const { pointer: hook, onDragStart, setLocked } = setup();
+    act(() => hook.current.onPointerDown('gh', pointer(0, 0, 'touch')));
+    setLocked(true);
+    act(wait);
+    setLocked(false);
+    act(() => hook.current.onPointerMove(pointer(40, 0, 'touch')));
+    expect(onDragStart).not.toHaveBeenCalled();
+  });
+
+  it('ignores a press while the plan is locked', () => {
+    const { pointer: hook, onSelect, onDragStart, setLocked } = setup();
+    setLocked(true);
+    act(() => hook.current.onPointerDown('gh', pointer(0, 0)));
+    setLocked(false);
+    act(() => hook.current.onPointerMove(pointer(40, 0)));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
   });
 
   it('ends the drag on release', () => {

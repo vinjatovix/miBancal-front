@@ -11,6 +11,7 @@ import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPla
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import { chosenPlantOf, draggedPlantOf } from './interaction/interactionView';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import { offersSowingDay, resolveActiveBed } from './sowingSurfaces';
 import { useHoleSowing } from './useHoleSowing';
 import { useLayoutBrushPlacement } from './useLayoutBrushPlacement';
@@ -38,7 +39,7 @@ interface UsePlantSowingParams {
   readonly activeBedId: string | null;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly evaluateStored: UseLayoutPalettePlacementParams['evaluateStored'];
-  readonly history: Pick<LayoutPlantingHistory, 'addCrop' | 'addCrops'>;
+  readonly history: Pick<LayoutPlantingHistory, 'addCrops'>;
   readonly sowingDay: SowingDay;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
@@ -51,12 +52,13 @@ export function usePlantSowing({
   activeBedId,
   cropsByBed,
   evaluateStored,
-  history: { addCrop, addCrops },
+  history: { addCrops },
   sowingDay,
   onAnnounceError,
   onClearSelection
 }: UsePlantSowingParams) {
   const { showSuccessToast, showToast } = useToast();
+  const isLocked = usePlanLock(interaction);
 
   const chosenPlant = chosenPlantOf(interaction.state);
   const origin = useNewCropOrigin({
@@ -85,7 +87,7 @@ export function usePlantSowing({
   const palette = useLayoutPalettePlacement({
     beds,
     evaluateStored,
-    addCrop,
+    addCrops,
     placeHole: holeSowing.placeHole,
     onAnnounceError,
     onClearSelection,
@@ -112,11 +114,12 @@ export function usePlantSowing({
 
   const selectPalettePlant = useCallback(
     (plant: PlantListItem | null) => {
+      if (isLocked()) return;
       if (plant) palette.selectPalettePlant(plant);
       else palette.cancelPalettePlant();
       holeSowing.choosePlant(plant?.id ?? null);
     },
-    [palette, holeSowing]
+    [isLocked, palette, holeSowing]
   );
 
   return {

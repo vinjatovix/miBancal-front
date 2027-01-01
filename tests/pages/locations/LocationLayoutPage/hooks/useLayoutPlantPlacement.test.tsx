@@ -17,6 +17,7 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
+import type { LocationLayoutWithMeta } from '../../../../../src/services/locations.service';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../../../src/shared/reactQuery/cultivationLogKeys';
@@ -24,6 +25,7 @@ import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCa
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { buildLocationLayout } from '../../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -67,6 +69,11 @@ const crop = buildCropPlacementItem({
 
 const plant = buildPlantListItem({ id: 'plant-1' });
 
+const PLAN: LocationLayoutWithMeta = {
+  layout: buildLocationLayout(),
+  etag: '"1"'
+};
+
 function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   const cropsByBed = new Map<string, readonly CropPlacementItem[]>([
     ['bed-a', crops]
@@ -75,6 +82,7 @@ function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   return renderHook(
     () =>
       useLayoutPlantPlacement({
+        locationId: 'loc-1',
         beds: [bed],
         cropsByBed,
         activeBedId: 'bed-a'
@@ -196,6 +204,7 @@ describe('useLayoutPlantPlacement', () => {
     const { result } = renderHook(
       () =>
         useLayoutPlantPlacement({
+          locationId: 'loc-1',
           beds: [bed],
           cropsByBed: new Map([['bed-a', [crop]]]),
           unplacedByBed: new Map([['bed-a', [unplaced]]]),
@@ -239,10 +248,10 @@ describe('useLayoutPlantPlacement', () => {
         bedKeys.detail('user-1', 'bed-a'),
         bedKeys.detail('user-1', 'bed-b'),
         layoutCatalogKeys.plant('plant-1', 'public'),
-        layoutCatalogKeys.relations('plant-1', 'public'),
-        locationKeys.layout('loc-1')
+        layoutCatalogKeys.relations('plant-1', 'public')
       ];
       for (const key of keys) queryClient.setQueryData(key, { data: [] });
+      queryClient.setQueryData(locationKeys.layout('loc-1'), PLAN);
       return queryClient;
     }
 
@@ -259,6 +268,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed, bedB],
             cropsByBed: new Map([
               ['bed-a', []],
@@ -348,6 +358,7 @@ describe('useLayoutPlantPlacement', () => {
         const { result } = renderHook(
           () =>
             useLayoutPlantPlacement({
+              locationId: 'loc-1',
               beds: [bed, bedB],
               cropsByBed,
               activeBedId: null
@@ -382,6 +393,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed, bedB],
             cropsByBed: new Map([
               ['bed-a', []],
@@ -416,12 +428,12 @@ describe('useLayoutPlantPlacement', () => {
       const queryClient = createTestQueryClient();
       let releaseLayout: () => void = () => {};
       const readLayout = vi
-        .fn<() => Promise<{ placedBeds: [] }>>()
-        .mockResolvedValueOnce({ placedBeds: [] })
+        .fn<() => Promise<LocationLayoutWithMeta>>()
+        .mockResolvedValueOnce(PLAN)
         .mockImplementation(
           () =>
             new Promise((resolve) => {
-              releaseLayout = () => resolve({ placedBeds: [] });
+              releaseLayout = () => resolve(PLAN);
             })
         );
       const { result } = renderHook(
@@ -431,6 +443,7 @@ describe('useLayoutPlantPlacement', () => {
             queryFn: readLayout
           });
           const placement = useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed],
             cropsByBed: new Map([['bed-a', []]]),
             activeBedId: null
@@ -481,6 +494,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [seedbedBed],
             cropsByBed,
             activeBedId: 'seedbed-a'

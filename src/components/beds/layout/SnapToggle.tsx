@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import LayoutGlyph, { type LayoutGlyphName } from './LayoutGlyph';
 
 import './layoutControls.css';
@@ -27,8 +28,7 @@ export default function SnapToggle({
   const resolvedLabel = label ?? t('bed.layout.snap_label');
 
   return (
-    <button
-      type="button"
+    <LockableButton
       className={
         iconOnly
           ? 'layout-snap-icon-toggle layout-snap-icon-toggle--icon-only'
@@ -47,6 +47,6 @@ export default function SnapToggle({
       {shortLabel && !iconOnly && (
         <span className="layout-snap-icon-toggle__label">{shortLabel}</span>
       )}
-    </button>
+    </LockableButton>
   );
 }

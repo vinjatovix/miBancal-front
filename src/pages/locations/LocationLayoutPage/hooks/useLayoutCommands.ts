@@ -9,10 +9,8 @@ import {
   type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
-import {
-  areToolsLocked,
-  isGestureInProgress
-} from './interaction/interactionView';
+import { areToolsLocked } from './interaction/interactionView';
+import { canStartSaving, isPlanLocked } from './interaction/planSaving';
 import { useInteractionEscape } from './interaction/useInteractionCancel';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import {
@@ -67,6 +65,7 @@ export interface UseLayoutCommandsParams {
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onFitToView: () => void;
   readonly cancelPendingPresses: () => void;
+  readonly isSavingNorth: boolean;
 }
 
 const NOTHING = (): void => undefined;
@@ -85,6 +84,7 @@ function actionCommand(
 
 function itemCommands(
   {
+    interaction,
     editor,
     selectedBed,
     bedActions,
@@ -94,7 +94,7 @@ function itemCommands(
   }: UseLayoutCommandsParams,
   greenhouseActions: readonly BedAction[]
 ) {
-  const isSavingBar = isMobile && editor.saving;
+  const isSavingBar = isMobile && isPlanLocked(interaction.state);
   const actions = selectedBedActions({
     editor,
     bedActions,
@@ -125,6 +125,7 @@ function itemCommands(
 function planCommands({
   interaction,
   workspaceActions: actions,
+  isSavingNorth,
   onModeChange,
   onFitToView
 }: UseLayoutCommandsParams) {
@@ -136,7 +137,10 @@ function planCommands({
     [IDS.fitToView]: command(onFitToView),
     [IDS.save]: command(
       actions.onSave,
-      !actions.dirty || actions.saving || isGestureInProgress(interaction.state)
+      !actions.dirty ||
+        actions.saving ||
+        isSavingNorth ||
+        !canStartSaving(interaction.state)
     ),
     [IDS.undo]: command(actions.onUndo ?? NOTHING, !actions.canUndo),
     [IDS.redo]: command(actions.onRedo ?? NOTHING, !actions.canRedo)
@@ -147,13 +151,14 @@ export function useLayoutCommands(
   params: UseLayoutCommandsParams
 ): LayoutCommands {
   const { interaction, editor, placement, selectedBed, viewSurfaces } = params;
+  const isLocked = isPlanLocked(interaction.state);
   const { greenhouseActions = [] } = useGreenhouseCanvasProps(
     editor,
+    isLocked,
     params.greenhouseDialogs
   );
   const escape = useInteractionEscape({
     interaction,
-    isSaving: placement.isSaving,
     cancelPendingPresses: params.cancelPendingPresses,
     placeMany: editor.placeMany,
     escapeTransplant: viewSurfaces.transplant.escape,
@@ -167,13 +172,18 @@ export function useLayoutCommands(
   });
   const surfaces = resolveSowingSurfaces(surfaceInput);
   const { allowsBrushPatterns } = plantingRulesFor(surfaceInput.activeBedType);
-  const isLocked = placement.isSaving || areToolsLocked(interaction.state);
+  const areToolsBlocked = isLocked || areToolsLocked(interaction.state);
 
   return {
     ...planCommands(params),
     ...itemCommands(params, greenhouseActions),
-    ...selectionCommands(params, surfaces.selectionBar, isLocked),
-    ...toolCommands(params, surfaces.patternBar, allowsBrushPatterns, isLocked),
+    ...selectionCommands(params, surfaces.selectionBar, areToolsBlocked),
+    ...toolCommands(
+      params,
+      surfaces.patternBar,
+      allowsBrushPatterns,
+      areToolsBlocked
+    ),
     [IDS.escape]: command(escape)
   };
 }

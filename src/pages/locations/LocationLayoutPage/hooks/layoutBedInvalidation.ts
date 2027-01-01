@@ -4,7 +4,7 @@ import { bedKeys } from '../../../../shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../../shared/reactQuery/cultivationLogKeys';
 import { invalidateBedCrops } from '../../../../shared/reactQuery/plantInstanceKeys';
 
-function refreshedDataReachesComponents(): Promise<void> {
+export function refreshedDataReachesComponents(): Promise<void> {
   return new Promise((resolve) => notifyManager.schedule(resolve));
 }
 

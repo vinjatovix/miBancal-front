@@ -193,7 +193,7 @@ describe('useLayoutCommands', () => {
   });
 
   it('blocks the sowing commands while the planting is being saved', () => {
-    const saving = { ...WITH_BED, isSavingPlanting: true };
+    const saving = { ...WITH_BED, saving: true };
     const selection = [...BAR_IDS, IDS.deleteCrops, ...TOOL_IDS];
 
     expect(blockedAmong(selection, SELECTION, saving)).toEqual(selection);
@@ -264,6 +264,13 @@ describe('useLayoutCommands', () => {
     expect(blockedAmong([IDS.save], state, { workspace })).toEqual([IDS.save]);
   });
 
+  it.each([
+    ['the plan is being saved', { saving: true }],
+    ['the north is being saved', { isSavingNorth: true }]
+  ])('blocks saving while %s', (_when, options) => {
+    expect(blockedAmong([IDS.save], SELECTION, options)).toEqual([IDS.save]);
+  });
+
   it('blocks undoing and redoing without history', () => {
     const history = [IDS.undo, IDS.redo] as const;
 
@@ -304,7 +311,7 @@ describe('useLayoutCommands', () => {
     expect(itemGestureOf(dragging.current.interaction.state)).toBeNull();
     expect(calls.placeMany).toHaveBeenCalledOnce();
 
-    const saving = commandsFor(SELECTION, { isSavingPlanting: true });
+    const saving = commandsFor(SELECTION, { saving: true });
     act(() => saving.current.commands[IDS.escape].run());
     expect(selectedCropIdsOf(saving.current.interaction.state)).toEqual(
       selectedCropIds

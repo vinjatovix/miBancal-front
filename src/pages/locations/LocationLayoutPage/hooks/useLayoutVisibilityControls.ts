@@ -12,6 +12,7 @@ import {
 import { ITEM_GESTURES } from './interaction/gestureTypes';
 import { itemGestureOf } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import {
   ITEM_KINDS,
@@ -49,6 +50,7 @@ export function useLayoutVisibilityControls({
   const [showCardinalOrientation, setShowCardinalOrientation] = useState(false);
   const [showPlants, setShowPlants] = useState(true);
   const [calibratedNorth, setCalibratedNorth] = useState<number | null>(null);
+  const isLocked = () => isPlanLocked(interaction?.getState());
 
   const effectiveNorthAngle = calibratedNorth ?? locationNorthAngle;
   const bedAzimuth = hasSelectedBed
@@ -98,8 +100,12 @@ export function useLayoutVisibilityControls({
     });
   }, []);
 
+  const calibrateNorth = (angle: number | null): void => {
+    if (!isLocked()) setCalibratedNorth(angle);
+  };
+
   const handleSaveNorth = (): void => {
-    if (effectiveNorthAngle === null) return;
+    if (effectiveNorthAngle === null || isLocked()) return;
     northAngleMutation.mutate(effectiveNorthAngle, {
       onSuccess: () => setCalibratedNorth(null)
     });
@@ -130,7 +136,7 @@ export function useLayoutVisibilityControls({
     isBedRotating:
       interaction &&
       itemGestureOf(interaction.state)?.kind === ITEM_GESTURES.bedRotation,
-    setCalibratedNorth,
+    setCalibratedNorth: calibrateNorth,
     handleSaveNorth,
     toolbarProps: {
       activeGridLayers,

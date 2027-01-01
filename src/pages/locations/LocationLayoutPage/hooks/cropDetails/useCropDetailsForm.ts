@@ -23,7 +23,10 @@ import {
   hasTouchedFields,
   type CropDetailsFormState
 } from './useCropDetailsFormState';
-import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
+import {
+  LOSS_CAUSES,
+  useLostCorrectionsNotice
+} from './useLostCorrectionsNotice';
 
 interface UseCropDetailsFormParams {
   readonly state: CropDetailsFormState;
@@ -60,7 +63,7 @@ export function useCropDetailsForm({
   today,
   correctCrops
 }: UseCropDetailsFormParams): CropDetailsForm {
-  const notifyLost = useLostCorrectionsNotice();
+  const notifyLost = useLostCorrectionsNotice(LOSS_CAUSES.changedElsewhere);
   const isCurrent =
     cropIds.size > 0 && [...cropIds].every((id) => form.targetIds.has(id));
   if (!isCurrent && form !== EMPTY_FORM) setForm(EMPTY_FORM);

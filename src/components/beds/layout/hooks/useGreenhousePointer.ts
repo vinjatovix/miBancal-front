@@ -10,6 +10,7 @@ export const GREENHOUSE_LONG_PRESS_MS = 300;
 
 export interface UseGreenhousePointerParams {
   readonly pxPerCm: number;
+  readonly isLocked?: boolean;
   readonly onSelect: (id: string) => void;
   readonly onDragStart: (id: string, pointerType: string) => void;
   readonly onDragMove: (dxCm: number, dyCm: number) => void;
@@ -52,12 +53,20 @@ export function useGreenhousePointer(
 
   useEffect(() => clearTimer, [clearTimer]);
 
+  const { isLocked = false } = params;
+  useEffect(() => {
+    if (!isLocked) return;
+    pressRef.current = null;
+    clearTimer();
+  }, [isLocked, clearTimer]);
+
   const onPointerDown = useCallback(
     (id: string, event: PointerEvent<SVGElement>) => {
       if (pointerKind(event.pointerType) === 'mouse' && event.button > 0) {
         return;
       }
       event.stopPropagation();
+      if (paramsRef.current.isLocked) return;
       paramsRef.current.onSelect(id);
       event.currentTarget.setPointerCapture?.(event.pointerId);
       const press: Press = {

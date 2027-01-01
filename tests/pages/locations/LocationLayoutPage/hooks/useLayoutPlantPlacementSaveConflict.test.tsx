@@ -6,6 +6,7 @@ import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSele
 import '../../../../../src/i18n/messages/beds';
 import { t } from '../../../../../src/i18n/core/t';
 import type { ResolvedBed } from '../../../../../src/components/beds/layout/utils/layoutTypes';
+import { isPlanLocked } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/planSaving';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import {
   batchPlacePlantInstances,
@@ -70,6 +71,7 @@ function renderPlacement() {
   return renderHook(
     () =>
       useLayoutPlantPlacement({
+        locationId: 'loc-1',
         beds: [bed],
         cropsByBed,
         activeBedId: 'bed-a'
@@ -259,7 +261,7 @@ describe('useLayoutPlantPlacement save conflicts', () => {
       t('bed.placement.save_failure.precondition_failed')
     );
     expect(result.current.hasChanges).toBe(true);
-    expect(result.current.isSaving).toBe(false);
+    expect(isPlanLocked(result.current.interaction.state)).toBe(false);
     expect(marks(result)).toEqual([]);
   });
 

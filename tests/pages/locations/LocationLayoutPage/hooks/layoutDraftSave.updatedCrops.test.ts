@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runLayoutDraftSave } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutDraftSave';
+import { LAYOUT_RELOADS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutReload';
 import { LAYOUT_SAVE_RESULTS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { batchUpdatePlantInstances } from '../../../../../src/services/plantInstances.service';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
@@ -38,12 +39,22 @@ describe('runLayoutDraftSave with updated crops', () => {
       },
       {
         effectiveCropsByBed: new Map(),
+        isAnyLeftOut: false,
         storeUpdatedCrops: (crops) => steps.push(crops),
-        invalidateBeds: async () => {
+        storeConfirmed: vi.fn(),
+        reloadBeds: async () => {
           steps.push('reload');
+          return LAYOUT_RELOADS.refreshed;
         },
+        onConfirmed: vi.fn(),
         onSaved: vi.fn(),
-        onFailed: vi.fn(),
+        onCreationsSent: vi.fn(),
+        onFailed: () => ({
+          isSettled: false,
+          isAnyOverruled: false,
+          isPartlySaved: false,
+          remainingCount: 1
+        }),
         findCropName: () => undefined
       }
     );

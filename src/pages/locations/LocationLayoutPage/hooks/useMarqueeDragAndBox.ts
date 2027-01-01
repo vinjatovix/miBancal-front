@@ -12,6 +12,7 @@ import { SOWING_GESTURES } from './interaction/gestureTypes';
 import { sowingGestureOf } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import {
   commitGroupDrag,
   computeDragDisplacement,
@@ -67,6 +68,7 @@ export function useMarqueeDragAndBox({
 }: UseMarqueeDragAndBoxParams) {
   const { state, getState, dispatch } = interaction;
   const gesture = sowingGestureOf(state);
+  const isLocked = usePlanLock(interaction);
 
   const resetDragAndMarquee = useCallback(() => {
     const current = sowingGestureOf(getState());
@@ -134,6 +136,7 @@ export function useMarqueeDragAndBox({
 
   const handlePointerDown = useCallback(
     (global: Point, shiftKey = false, pressedCropId: string | null = null) => {
+      if (isLocked()) return;
       const pressesCrop = isEnabled && !shiftKey && pressedCropId !== null;
       if (pressesCrop && startPressedDrag(global, pressedCropId)) return;
       const target = evaluatePointerDownTarget({
@@ -158,6 +161,7 @@ export function useMarqueeDragAndBox({
       }
     },
     [
+      isLocked,
       isEnabled,
       baseBoundingBox,
       selectionBed,

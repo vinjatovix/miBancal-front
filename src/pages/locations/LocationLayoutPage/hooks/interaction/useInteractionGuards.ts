@@ -4,12 +4,13 @@ import type { LocationLayoutResponse } from '../../../../../types/Location/Locat
 import type { LayoutEditor } from '../useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LocationBedCropsResult } from '../useLocationBedCrops';
+import { isPlanLocked } from './planSaving';
 import { useInteractionCancel } from './useInteractionCancel';
 import { useLostElements } from './useLostElements';
 import { useUnplacedMarks } from './useUnplacedMarks';
 
 export interface InteractionGuards {
-  readonly isSaving: boolean;
+  readonly isLocked: boolean;
   readonly cancelGesture: () => void;
   readonly cancelPendingPresses: () => void;
 }
@@ -48,8 +49,8 @@ export function useInteractionGuards(
     [layout, effectiveCropsByBed, effectiveUnplacedByBed]
   );
 
-  const isSaving = editor.saving || placement.isSaving;
-  const isSettled = !isSaving && !isLoading;
+  const isLocked = isPlanLocked(interaction.state);
+  const isSettled = !isLocked && !isLoading;
   useLostElements({ interaction, isSettled, present, onBedLost });
   useUnplacedMarks({
     interaction,
@@ -64,5 +65,5 @@ export function useInteractionGuards(
     endGreenhouseDrag: greenhouse.endDrag
   });
 
-  return { isSaving, cancelGesture, cancelPendingPresses: cancelBedPress };
+  return { isLocked, cancelGesture, cancelPendingPresses: cancelBedPress };
 }

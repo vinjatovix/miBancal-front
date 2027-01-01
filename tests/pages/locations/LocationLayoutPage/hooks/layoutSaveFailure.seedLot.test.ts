@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runLayoutDraftSave } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutDraftSave';
 import type { CorrectedValues } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import { buildSavePayload } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftPayload';
+import { LAYOUT_RELOADS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutReload';
 import { LAYOUT_SAVE_RESULTS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import {
   batchRemovePlantInstances,
@@ -53,10 +54,19 @@ function saveRejected(
     ),
     {
       effectiveCropsByBed: new Map(),
+      isAnyLeftOut: false,
       storeUpdatedCrops: vi.fn(),
-      invalidateBeds: async () => undefined,
+      storeConfirmed: vi.fn(),
+      reloadBeds: async () => LAYOUT_RELOADS.refreshed,
+      onConfirmed: vi.fn(),
       onSaved: vi.fn(),
-      onFailed: vi.fn(),
+      onCreationsSent: vi.fn(),
+      onFailed: () => ({
+        isSettled: false,
+        isAnyOverruled: false,
+        isPartlySaved: false,
+        remainingCount: 1
+      }),
       findCropName: () => 'Tomate'
     }
   );

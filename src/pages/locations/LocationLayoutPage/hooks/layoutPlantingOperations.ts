@@ -129,11 +129,9 @@ export function evaluateStoredPlacement(
 export async function batchCreateCrops(
   bedId: string,
   items: readonly BatchCreateCropItem[]
-): Promise<void> {
-  if (items.length === 0) {
-    return;
-  }
-  await batchPlacePlantInstances({
+): Promise<readonly PlantInstanceResponse[]> {
+  if (items.length === 0) return [];
+  const { data } = await batchPlacePlantInstances({
     bedId,
     items: items.map((item) => ({
       id: item.id,
@@ -149,6 +147,7 @@ export async function batchCreateCrops(
       ...(item.boughtSeedling && { boughtSeedling: item.boughtSeedling })
     }))
   });
+  return data;
 }
 
 export async function batchRemoveCrops(

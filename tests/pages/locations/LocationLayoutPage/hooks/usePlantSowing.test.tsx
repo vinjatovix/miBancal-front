@@ -68,7 +68,7 @@ async function renderSowing(
         activeBedId: null,
         cropsByBed,
         evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
-        history: { addCrop: vi.fn(), addCrops },
+        history: { addCrops },
         sowingDay: useSowingDay(),
         onAnnounceError: vi.fn(),
         onClearSelection: vi.fn()

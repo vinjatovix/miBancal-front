@@ -42,9 +42,9 @@ const getServer = (id: string): DraftPlacement =>
 
 function useHarness(options: { readonly blocked?: boolean } = {}) {
   const draft = useLayoutDraft(getServer);
-  const [selectedGreenhouseId, selectGreenhouse] = useState<string | null>(
-    null
-  );
+  const [selectedGreenhouseId, setSelectedGreenhouseId] = useState<
+    string | null
+  >(null);
   const current = useCallback(
     (id: string) => draft.placements.get(id) ?? getServer(id),
     [draft.placements]
@@ -107,7 +107,7 @@ function useHarness(options: { readonly blocked?: boolean } = {}) {
     viewBox: '0 0 1000 800',
     gridSnapEnabled: true,
     selectedGreenhouseId,
-    selectGreenhouse,
+    selectGreenhouse: setSelectedGreenhouseId,
     currentPlacement: current,
     placeMany: draft.placeMany,
     pushHistory: history.push

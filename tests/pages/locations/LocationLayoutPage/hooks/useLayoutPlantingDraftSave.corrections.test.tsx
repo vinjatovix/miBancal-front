@@ -61,7 +61,7 @@ describe('useLayoutPlantingDraft - saving corrections', () => {
     retire(result, 'a1');
     act(() => result.current.moveCrop('b1', { x: 9, y: 9 }));
     act(() => {
-      result.current.addCrop(buildLayoutCreateInput({ bedId: BED_A }));
+      result.current.addCrops([buildLayoutCreateInput({ bedId: BED_A })]);
     });
 
     expect(await save(result)).toEqual({ kind: LAYOUT_SAVE_RESULTS.ok });

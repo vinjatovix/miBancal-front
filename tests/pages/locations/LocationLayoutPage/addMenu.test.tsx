@@ -173,7 +173,7 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows the saving notice and opens no dialog when choosing an option while the layout saves', async () => {
+  it('does not open the menu while the layout saves', async () => {
     vi.mocked(updateLocationLayout).mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
@@ -187,13 +187,12 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     await user.click(
       screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
     );
-    await user.click(screen.getByRole('button', { name: 'Añadir' }));
+    const addButton = screen.getByRole('button', { name: 'Añadir' });
 
-    await user.click(screen.getByRole('menuitem', { name: 'Invernadero' }));
+    await user.click(addButton);
 
-    expect(
-      await screen.findByText('Espera a que termine el guardado del plano.')
-    ).toBeInTheDocument();
+    expect(addButton).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

@@ -10,6 +10,7 @@ import type { CropOriginControl } from '../../src/components/beds/layout/CropOri
 import { CROP_ORIGINS } from '../../src/shared/utils/cropOrigin';
 import { buildSeedLot, SEED_LOT_ID } from '../fixtures/seedLots/buildSeedLot';
 import { expectNoAxeViolations } from '../test-utils/axe';
+import { SAVING_LOCK } from '../test-utils/cropFieldLocks';
 import {
   buildCropDetailsCardProps,
   buildFieldControl,
@@ -69,7 +70,7 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
   });
 
   it('has no violations with the field locked by a save', async () => {
-    renderCard({ isSaving: true });
+    renderCard({ planLock: SAVING_LOCK });
 
     expect(screen.getByLabelText(DAY_LABEL)).toHaveAccessibleDescription(
       'Espera a que se guarde el plano'

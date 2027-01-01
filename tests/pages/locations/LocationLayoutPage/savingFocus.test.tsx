@@ -7,7 +7,10 @@ import {
 } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildPlantInstance } from '../../../fixtures/plantInstances/buildPlantInstance';
-import { createDeferred } from '../../../test-utils/createDeferred';
+import {
+  createDeferred,
+  type Deferred
+} from '../../../test-utils/createDeferred';
 import {
   cardDay,
   cropNode,
@@ -38,6 +41,7 @@ import {
   TOMATO_WITH_TEXTS
 } from '../../../test-utils/cropTextsPage';
 import {
+  groundBed,
   namedButton,
   restoreLayoutPage,
   showCatalog,
@@ -45,6 +49,7 @@ import {
   tapAt
 } from '../../../test-utils/layoutInteractionPage';
 import { pressKey } from '../../../test-utils/layoutOutcome';
+import { sowBasil } from '../../../test-utils/planChangeWays';
 import {
   freezeToday,
   setDay,
@@ -109,11 +114,10 @@ const SEEDLING_CONTROLS: readonly Control[] = [
   ['the estimated mark', estimatedBox]
 ];
 
-function delay(request: typeof batchUpdatePlantInstances): () => void;
-function delay(request: typeof batchPlacePlantInstances): () => void;
-function delay(
-  request: typeof batchUpdatePlantInstances | typeof batchPlacePlantInstances
-): () => void {
+type SaveRequest =
+  typeof batchUpdatePlantInstances | typeof batchPlacePlantInstances;
+
+function holdRequest(request: SaveRequest): Deferred<void> {
   const answer = vi.mocked(request).getMockImplementation() as (
     payload: unknown
   ) => ReturnType<typeof request>;
@@ -122,6 +126,11 @@ function delay(
     await gate.promise;
     return answer(payload);
   });
+  return gate;
+}
+
+function delay(request: SaveRequest): () => void {
+  const gate = holdRequest(request);
   return () => gate.resolve();
 }
 
@@ -187,6 +196,58 @@ async function placeCrop(page: GardenPage): Promise<void> {
   tapAt({ x: 50, y: 100 });
   await selectCrops(page, NEW_CROP_NAME);
 }
+
+const PLAN_CONTROLS: readonly Control[] = [
+  ['the save button', () => namedButton(/^(Guardar cambios|Guardando)/)],
+  ['the undo button', () => namedButton('Deshacer')],
+  ['a bed', groundBed]
+];
+
+const OUTCOMES = [
+  {
+    outcome: 'a successful save',
+    end: (gate: Deferred<void>) => gate.resolve(),
+    notice: () => screen.findByText(SAVED_NOTICE)
+  },
+  {
+    outcome: 'a failed save',
+    end: (gate: Deferred<void>) =>
+      gate.reject(new TypeError('Failed to fetch')),
+    notice: () => screen.findByRole('alert')
+  }
+];
+
+describe.each(OUTCOMES)(
+  'LocationLayoutPage - focus of the plan after $outcome',
+  ({ end, notice }) => {
+    beforeEach(() => {
+      stubLayoutPage();
+      freezeToday();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      restoreLayoutPage();
+    });
+
+    it.each(PLAN_CONTROLS)('stays on %s', async (_name, find) => {
+      const page = await openGardenWithCrops();
+      servePlacedCrops(page);
+      await sowBasil(page.user);
+      const gate = holdRequest(batchPlacePlantInstances);
+      const control = find();
+      act(() => control.focus());
+
+      pressKey('s', { metaKey: true }, control);
+      await waitFor(() => expect(batchPlacePlantInstances).toHaveBeenCalled());
+      expectWorkingFocusOn(control);
+      end(gate);
+      await notice();
+
+      expectWorkingFocusOn(control);
+    });
+  }
+);
 
 describe('LocationLayoutPage - focus of the card while the plan is saved', () => {
   beforeEach(() => {
