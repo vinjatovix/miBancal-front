@@ -3,14 +3,17 @@
 }
 
 .layout-greenhouse__interior {
-  fill: var(--color-tertiary-container);
-  fill-opacity: 0.35;
+  fill: var(--color-plan-greenhouse-bg);
+  pointer-events: none;
+}
+
+.layout-greenhouse__floor {
   pointer-events: none;
 }
 
 .layout-greenhouse__wall {
   fill: none;
-  stroke: var(--color-tertiary);
+  stroke: var(--color-plan-greenhouse-wall);
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -39,10 +42,13 @@
 }
 
 .layout-greenhouse__label {
-  fill: var(--color-on-tertiary-container);
-  font-family: var(--font-ui);
-  font-weight: 600;
   cursor: grab;
+}
+
+.layout-greenhouse__name {
+  fill: var(--color-plan-on-greenhouse);
+  font-family: var(--font-ui);
+  font-weight: 700;
 }
 
 .layout-greenhouse__label-hit {
@@ -64,6 +70,7 @@
 
 .layout-greenhouse--conflict .layout-greenhouse__interior {
   fill: var(--color-error-bg);
+  fill-opacity: 0.35;
 }
 
 .layout-greenhouse--conflict .layout-greenhouse__wall {

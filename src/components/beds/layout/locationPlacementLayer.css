@@ -13,7 +13,7 @@
 .location-placement-layer__radius {
   fill: var(--color-primary);
   fill-opacity: 0.1;
-  stroke: var(--color-border-decor);
+  stroke: var(--color-plan-guide);
   stroke-width: 0.8;
   stroke-dasharray: 2 2;
 }
@@ -39,7 +39,7 @@
 }
 
 .location-placement-layer__harvested-mark {
-  fill: var(--color-bg-surface);
+  fill: var(--color-plan-bed-bg);
   stroke: var(--color-success-border);
   stroke-width: 1.4;
 }
@@ -65,7 +65,7 @@
 
 .location-placement-layer__node--selected .location-placement-layer__center {
   fill: var(--color-focus);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 
@@ -89,7 +89,7 @@
 
 .location-placement-layer__node--group .location-placement-layer__center {
   fill: var(--color-primary);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 
@@ -104,7 +104,7 @@
 
 .location-placement-layer__node--conflict .location-placement-layer__center {
   fill: var(--color-error-border);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 

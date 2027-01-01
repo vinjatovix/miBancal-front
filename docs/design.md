@@ -21,54 +21,61 @@ Las variables `--palette-*` son privadas de `src/styles/tokens.css` y no se cons
 
 ### Roles semánticos (ambos temas)
 
-| Rol                  | Claro     | Oscuro    | Uso                                                 |
-| -------------------- | --------- | --------- | --------------------------------------------------- |
-| `bg-page`            | `#f3f8f4` | `#0f1714` | Fondo de página y barra del navegador               |
-| `bg-surface`         | `#ffffff` | `#16201b` | Tarjetas, cabecera, menús, diálogos, toasts, campos |
-| `bg-sunken`          | `#e9f1eb` | `#121b17` | Listas, zonas agrupadas, carril de medidores        |
-| `bg-hover`           | `#dfe9e2` | `#1f2b25` | Hover de filas, chips y botones planos              |
-| `bg-inverse`         | `#1e2a24` | `#e2ebe5` | Fondos de tooltips e invertidos                     |
-| `bg-scrim`           | `fg` 40%  | negro 65% | Velo de modales y cajones vía `color-mix`           |
-| `fg`                 | `#13201a` | `#e2ebe5` | Texto principal (≥ 7:1)                             |
-| `fg-muted`           | `#35443c` | `#b8c7be` | Texto secundario y auxiliar (≥ 7:1)                 |
-| `fg-placeholder`     | `#55635b` | `#97a69d` | Placeholders en campos de formulario (≥ 4.5:1)      |
-| `fg-link`            | `#1c5236` | `#9fd8b5` | Enlaces en texto y navegación (≥ 7:1)               |
-| `fg-on-inverse`      | `#eef5f0` | `#14201a` | Texto sobre superficies invertidas (≥ 7:1)          |
-| `border-decor`       | `#c4d0c7` | `#34443b` | Separadores y divisores decorativos                 |
-| `border-control`     | `#62726a` | `#8a9b91` | Bordes de campos y controles (≥ 3:1)                |
-| `border-strong`      | `#3f4e46` | `#aebdb4` | Bordes activos y destacados (≥ 3:1)                 |
-| `focus`              | `#1f5038` | `#9fe0b8` | Anillo global de foco accesible (≥ 3:1)             |
-| `action-bg`          | `#1f5038` | `#8fd0a9` | Fondo de acción principal                           |
-| `action-bg-hover`    | `#163d2a` | `#a6dcbb` | Hover de acción principal                           |
-| `action-bg-active`   | `#0e2c1e` | `#bde7cc` | Active de acción principal                          |
-| `on-action`          | `#ffffff` | `#0a2116` | Texto e icono sobre acción principal (≥ 7:1)        |
-| `secondary-fg`       | `#1f5038` | `#9fd8b5` | Texto de acción secundaria (≥ 7:1)                  |
-| `secondary-border`   | `#1f5038` | `#8fd0a9` | Borde de acción secundaria (≥ 3:1)                  |
-| `selected-bg`        | `#d2e8d8` | `#24402f` | Fondo de selección activa                           |
-| `on-selected`        | `#10301e` | `#d4efdc` | Texto de selección activa (≥ 7:1)                   |
-| `selected-indicator` | `#2c6a48` | `#8fd0a9` | Indicador visual de selección (≥ 3:1)               |
-| `earth-bg`           | `#f5e8da` | `#3a2a1b` | Fondo tierra / acento cálido                        |
-| `on-earth`           | `#4f2e10` | `#f3dcc3` | Texto sobre fondo tierra (≥ 7:1)                    |
-| `earth-accent`       | `#8a5a2e` | `#d9a876` | Borde o icono sobre tierra (≥ 3:1)                  |
-| `success-bg`         | `#ddf0e2` | `#183526` | Fondo de éxito                                      |
-| `on-success`         | `#0f3d22` | `#c9ecd5` | Texto sobre fondo de éxito (≥ 7:1)                  |
-| `success-icon`       | `#3a8657` | `#93e0ae` | Icono y borde de éxito (≥ 3:1)                      |
-| `warning-bg`         | `#fcecc7` | `#3a2e10` | Fondo de aviso                                      |
-| `on-warning`         | `#4a3200` | `#f8e2a8` | Texto sobre fondo de aviso (≥ 7:1)                  |
-| `warning-icon`       | `#8a5b00` | `#e7b54a` | Icono y borde de aviso (≥ 3:1)                      |
-| `error-bg`           | `#fbe3dc` | `#3d1d17` | Fondo de error                                      |
-| `on-error`           | `#6e1a0c` | `#ffd9cf` | Texto sobre fondo de error (≥ 7:1)                  |
-| `error-icon`         | `#8e2513` | `#e8806a` | Icono y borde de error (≥ 3:1)                      |
-| `error-text`         | `#8c2412` | `#ffb3a3` | Texto de error inline junto a campo (≥ 7:1)         |
-| `danger-bg`          | `#9e2c17` | `#ffab98` | Fondo de acción destructiva                         |
-| `danger-bg-hover`    | `#82220f` | `#ffc2b3` | Hover destructivo                                   |
-| `on-danger`          | `#ffffff` | `#3d0c03` | Texto sobre fondo destructivo (≥ 7:1)               |
-| `info-bg`            | `#dcebf4` | `#132d3d` | Fondo informativo                                   |
-| `on-info`            | `#0b3550` | `#cfe6f5` | Texto sobre fondo informativo (≥ 7:1)               |
-| `info-icon`          | `#1d6390` | `#86c3ea` | Icono y borde informativo (≥ 3:1)                   |
-| `disabled-bg`        | `#e4e9e6` | `#222c27` | Fondo de control deshabilitado                      |
-| `on-disabled`        | `#56635c` | `#94a299` | Texto de control deshabilitado (≥ 4.5:1)            |
-| `disabled-border`    | `#6c7a72` | `#6f8077` | Borde de control deshabilitado (≥ 3:1)              |
+| Rol                    | Claro     | Oscuro    | Uso                                                 |
+| ---------------------- | --------- | --------- | --------------------------------------------------- |
+| `bg-page`              | `#f3f8f4` | `#0f1714` | Fondo de página y barra del navegador               |
+| `bg-surface`           | `#ffffff` | `#16201b` | Tarjetas, cabecera, menús, diálogos, toasts, campos |
+| `bg-sunken`            | `#e9f1eb` | `#121b17` | Listas, zonas agrupadas, carril de medidores        |
+| `bg-hover`             | `#dfe9e2` | `#1f2b25` | Hover de filas, chips y botones planos              |
+| `bg-inverse`           | `#1e2a24` | `#e2ebe5` | Fondos de tooltips e invertidos                     |
+| `bg-scrim`             | `fg` 40%  | negro 65% | Velo de modales y cajones vía `color-mix`           |
+| `fg`                   | `#13201a` | `#e2ebe5` | Texto principal (≥ 7:1)                             |
+| `fg-muted`             | `#35443c` | `#b8c7be` | Texto secundario y auxiliar (≥ 7:1)                 |
+| `fg-placeholder`       | `#55635b` | `#97a69d` | Placeholders en campos de formulario (≥ 4.5:1)      |
+| `fg-link`              | `#1c5236` | `#9fd8b5` | Enlaces en texto y navegación (≥ 7:1)               |
+| `fg-on-inverse`        | `#eef5f0` | `#14201a` | Texto sobre superficies invertidas (≥ 7:1)          |
+| `border-decor`         | `#c4d0c7` | `#34443b` | Separadores y divisores decorativos                 |
+| `border-control`       | `#62726a` | `#8a9b91` | Bordes de campos y controles (≥ 3:1)                |
+| `border-strong`        | `#3f4e46` | `#aebdb4` | Bordes activos y destacados (≥ 3:1)                 |
+| `focus`                | `#1f5038` | `#9fe0b8` | Anillo global de foco accesible (≥ 3:1)             |
+| `action-bg`            | `#1f5038` | `#8fd0a9` | Fondo de acción principal                           |
+| `action-bg-hover`      | `#163d2a` | `#a6dcbb` | Hover de acción principal                           |
+| `action-bg-active`     | `#0e2c1e` | `#bde7cc` | Active de acción principal                          |
+| `on-action`            | `#ffffff` | `#0a2116` | Texto e icono sobre acción principal (≥ 7:1)        |
+| `secondary-fg`         | `#1f5038` | `#9fd8b5` | Texto de acción secundaria (≥ 7:1)                  |
+| `secondary-border`     | `#1f5038` | `#8fd0a9` | Borde de acción secundaria (≥ 3:1)                  |
+| `selected-bg`          | `#d2e8d8` | `#24402f` | Fondo de selección activa                           |
+| `on-selected`          | `#10301e` | `#d4efdc` | Texto de selección activa (≥ 7:1)                   |
+| `selected-indicator`   | `#2c6a48` | `#8fd0a9` | Indicador visual de selección (≥ 3:1)               |
+| `plan-bed-bg`          | `#f5eadc` | `#443626` | Bancal en el plano                                  |
+| `plan-bed-selected-bg` | `#d2e8d8` | `#24523b` | Bancal seleccionado en el plano                     |
+| `plan-bed-conflict-bg` | `#ffcfc4` | `#3d1d17` | Bancal en conflicto en el plano                     |
+| `plan-greenhouse-bg`   | `#cfe8f7` | `#173a50` | Fondo del invernadero                               |
+| `plan-greenhouse-wall` | `#1d6390` | `#86c3ea` | Pared del invernadero (≥ 3:1)                       |
+| `plan-on-greenhouse`   | `#0f3d5c` | `#cfe8f7` | Nombre del invernadero (≥ 7:1)                      |
+| `plan-guide`           | `#a3b0a7` | `#89938c` | Espacio de cada planta y guías de cota (≥ 1,4:1)    |
+| `earth-bg`             | `#f5e8da` | `#3a2a1b` | Fondo tierra / acento cálido                        |
+| `on-earth`             | `#4f2e10` | `#f3dcc3` | Texto sobre fondo tierra (≥ 7:1)                    |
+| `earth-accent`         | `#8a5a2e` | `#d9a876` | Borde o icono sobre tierra (≥ 3:1)                  |
+| `success-bg`           | `#ddf0e2` | `#183526` | Fondo de éxito                                      |
+| `on-success`           | `#0f3d22` | `#c9ecd5` | Texto sobre fondo de éxito (≥ 7:1)                  |
+| `success-icon`         | `#3a8657` | `#93e0ae` | Icono y borde de éxito (≥ 3:1)                      |
+| `warning-bg`           | `#fcecc7` | `#3a2e10` | Fondo de aviso                                      |
+| `on-warning`           | `#4a3200` | `#f8e2a8` | Texto sobre fondo de aviso (≥ 7:1)                  |
+| `warning-icon`         | `#8a5b00` | `#e7b54a` | Icono y borde de aviso (≥ 3:1)                      |
+| `error-bg`             | `#fbe3dc` | `#3d1d17` | Fondo de error                                      |
+| `on-error`             | `#6e1a0c` | `#ffd9cf` | Texto sobre fondo de error (≥ 7:1)                  |
+| `error-icon`           | `#8e2513` | `#e8806a` | Icono y borde de error (≥ 3:1)                      |
+| `error-text`           | `#8c2412` | `#ffb3a3` | Texto de error inline junto a campo (≥ 7:1)         |
+| `danger-bg`            | `#9e2c17` | `#ffab98` | Fondo de acción destructiva                         |
+| `danger-bg-hover`      | `#82220f` | `#ffc2b3` | Hover destructivo                                   |
+| `on-danger`            | `#ffffff` | `#3d0c03` | Texto sobre fondo destructivo (≥ 7:1)               |
+| `info-bg`              | `#dcebf4` | `#132d3d` | Fondo informativo                                   |
+| `on-info`              | `#0b3550` | `#cfe6f5` | Texto sobre fondo informativo (≥ 7:1)               |
+| `info-icon`            | `#1d6390` | `#86c3ea` | Icono y borde informativo (≥ 3:1)                   |
+| `disabled-bg`          | `#e4e9e6` | `#222c27` | Fondo de control deshabilitado                      |
+| `on-disabled`          | `#56635c` | `#94a299` | Texto de control deshabilitado (≥ 4.5:1)            |
+| `disabled-border`      | `#6c7a72` | `#6f8077` | Borde de control deshabilitado (≥ 3:1)              |
 
 ### Foco, objetivo táctil y movimiento
 
@@ -188,7 +195,8 @@ Coincidencias con el front actual: el `Drawer` ya mide 320px por defecto y `Plan
 - **Campo de texto** (`TextField`, catálogo compartido): etiqueta visible encima, ancho completo del contenedor, borde `border-control` y altura mínima `target-min`. La ayuda va debajo en `fg-muted`; el error, en `error-text` con borde `error-border` de 2 px, y se anuncia (`role="alert"`). Deshabilitado y solo lectura (`readOnly`) usan `--color-on-disabled` sobre `--color-disabled-bg`. Admite fechas, con `min` y `max` si hay un intervalo, y texto de una línea. `TextArea` es el mismo campo en varias líneas y solo cambia de alto. `SelectField` es la misma envoltura con un `Select`. Los tres usan `FieldFrame`, que une etiqueta, ayuda y error con cualquier control y admite algo debajo (`footer`) o junto a la etiqueta (`labelAside`). Con `density="compact"` (formularios y filtros del Diario) la etiqueta y los mensajes son más pequeños y todos los campos miden 2,5 rem, como los desplegables. Si dos controles comparten ayuda y error, se montan con las piezas de `FieldParts`. No se crean etiquetas, ayudas ni errores propios de una pantalla.
 - **Grupo de opciones** (`RadioField`: en fila o, con `direction="column"`, una opción por línea; una opción desactivada dice su motivo debajo, el error del grupo se anuncia y su `ref` es la primera opción activa, para llevarle el foco), **avisos** (`Notice` y `LoadErrorNotice`, este con «Reintentar») y **ventana de formulario** (`FormDialog`: cancelar, guardar, foco en el primer campo con error y pantalla completa hasta 600 px): catálogo compartido. El texto y el botón de un aviso van en la misma línea si caben.
 - **Casilla** (`Checkbox`, catálogo compartido): casilla nativa con la etiqueta a la derecha, y toda la fila se puede pulsar, con alto mínimo `--target-min` (44 px en táctil). Tiene tres estados: marcada, sin marcar e intermedia, para una selección con valores distintos. La ayuda o el motivo del bloqueo va debajo en `fg-muted`, unido con `aria-describedby`.
-- **Plano de ubicación, estado de un cultivo**: el borde y el centro dicen el estado, también sin color. Plantado: relleno `--color-primary` tenue y punto. Previsto (día futuro): sin relleno, borde de puntos finos y anillo hueco, en `--color-info-border`. Cosechado: borde de rayas largas y anillo hueco, en `--color-success-border`. Muerto: borde de puntos y aspa, en `--color-fg-muted`. Los dos anillos miden lo mismo (radio 2,8 y trazo 1,4, en unidades del plano) y van rellenos de `--color-bg-surface`. Un golpe previsto no tiene centro: conserva el fondo `--color-bg-surface` de uno plantado, para que su número se lea sobre la cuadrícula, y lleva un borde de puntos azules medido en píxeles (2 px de grosor), porque su trazo no escala con el plano. El verde y el azul llegan a 3:1 sobre el bancal, también seleccionado. La selección (`--color-focus`), el grupo (`--color-primary`) y los choques (`--color-error-border`) mandan sobre esos colores; la marca de un golpe solo cambia con la selección y el grupo, no con un choque.
+- **Plano de ubicación, colores**: bancales, semilleros y macetas van en `--color-plan-bed-bg`, un tono de tierra. Seleccionado, en `--color-plan-bed-selected-bg`, un verde propio del plano, más vivo en el tema oscuro; en conflicto, en `--color-plan-bed-conflict-bg` con borde `--color-error`, que manda sobre la selección. El invernadero es azul celeste (`--color-plan-greenhouse-bg` y `--color-plan-greenhouse-wall`) y los puntos del suelo siguen por dentro. Su nombre (`--color-plan-on-greenhouse`, en negrita) se ve encima de los bancales y debajo de las plantas, sin recibir pulsaciones ahí. En conflicto pasa a `--color-error-bg` translúcido, para ver los dos que se solapan. Las cuadrículas (`--bed-grid-*`) tienen valores propios en el tema oscuro. Con la preferencia de más contraste, las cuadrículas y el espacio de cada planta (`--color-plan-guide`) llegan a 3:1. El PDF usa su propia paleta.
+- **Plano de ubicación, estado de un cultivo**: el borde y el centro dicen el estado, también sin color. Plantado: relleno `--color-primary` tenue y punto. Previsto (día futuro): sin relleno, borde de puntos finos y anillo hueco, en `--color-info-border`. Cosechado: borde de rayas largas y anillo hueco, en `--color-success-border`. Muerto: borde de puntos y aspa, en `--color-fg-muted`. Los dos anillos miden lo mismo (radio 2,8 y trazo 1,4, en unidades del plano) y van rellenos de `--color-plan-bed-bg`. Un golpe previsto no tiene centro: conserva el fondo `--color-plan-bed-bg` de uno plantado, para que su número se lea sobre la cuadrícula, y lleva un borde de puntos azules medido en píxeles (2 px de grosor), porque su trazo no escala con el plano. El verde y el azul llegan a 3:1 sobre el bancal, también seleccionado. La selección (`--color-focus`), el grupo (`--color-primary`) y los choques (`--color-error-border`) mandan sobre esos colores; la marca de un golpe solo cambia con la selección y el grupo, no con un choque.
 - **Pestañas** (`TabList`, catálogo compartido): grupo en forma de píldora sobre `--color-bg-sunken`, con la elegida en `--color-bg-surface` y texto `--color-primary`. Las flechas cambian de pestaña y llevan el foco; solo la elegida está en el orden de tabulación. Lo usan el diario, la ubicación y la columna del plano.
 - **Plano de ubicación, columna de los cultivos**: con puntero fino enseña una sola cosa a la vez: las pestañas «Catálogo» y «Sin sitio», «Colocar {planta}» o «Datos del cultivo». El número de «Sin sitio» va en un círculo rojo lleno, sin borde, como un aviso de pendientes, para que no se confunda con una tecla; con dos cifras se alarga a píldora. En claro usa `--color-danger-bg` con `--color-on-danger` y en oscuro `--color-error-container` con `--color-on-error-container`, porque el fondo de peligro oscuro es salmón y pide un número oscuro. No cambia con la pestaña activa ni con el ratón encima, y forma parte de su nombre accesible. Sin cultivos sin sitio no hay pestañas y el catálogo muestra su título. «Colocar {planta}» lleva a la derecha del título el botón «Cambiar planta» (`secondary`, pequeño), que vuelve al catálogo con la búsqueda intacta y se ve desactivado durante el guardado. **Foco**: si estaba en la columna, al elegir una planta pasa al título y al volver a las pestañas pasa al buscador o a la pestaña «Sin sitio»; un cambio iniciado en el plano no lo mueve. La región fija se llama «Panel de cultivos», para no repetir el nombre del catálogo. En táctil la disposición es la de siempre, con el rótulo «Colocar {planta}».
 - **Plano de ubicación, día de siembra**: con la Brocha y una planta elegida, el campo «Día de siembra» va con puntero fino en la columna derecha, primero dentro del bloque «Colocar {planta}» y encima de «Semillas por golpe». Con puntero táctil va en la barra superior: junto a los patrones o, en un semillero, junto a «Semillas por golpe»; si no cabe, baja de línea. Un día futuro se explica con la ayuda del campo, no con un error.

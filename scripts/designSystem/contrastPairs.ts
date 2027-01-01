@@ -295,7 +295,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   },
   {
     fg: 'success-border',
-    bg: 'selected-bg',
+    bg: 'plan-bed-selected-bg',
     threshold: 'non-text',
     usage: 'Cultivo cosechado en un bancal seleccionado'
   },
@@ -463,7 +463,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   },
   {
     fg: 'info-border',
-    bg: 'selected-bg',
+    bg: 'plan-bed-selected-bg',
     threshold: 'non-text',
     usage: 'Cultivo previsto en un bancal seleccionado'
   },
@@ -550,5 +550,383 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     bg: 'info-icon',
     threshold: 'non-text',
     usage: 'Símbolo de criterios sobre día en temporada de la franja de riesgos'
+  },
+  {
+    fg: 'on-surface',
+    bg: 'plan-bed-bg',
+    threshold: 'text',
+    usage: 'Nombre sobre un bancal'
+  },
+  {
+    fg: 'fg',
+    bg: 'plan-bed-bg',
+    threshold: 'text',
+    usage: 'Número de un golpe y cotas sobre un bancal vecino'
+  },
+  {
+    fg: 'on-surface',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'text',
+    usage: 'Nombre sobre un bancal en conflicto'
+  },
+  {
+    fg: 'fg',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'text',
+    usage: 'Cotas sobre un bancal vecino en conflicto'
+  },
+  {
+    fg: 'on-selected',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'text',
+    usage: 'Nombre sobre un bancal seleccionado'
+  },
+  {
+    fg: 'plan-on-greenhouse',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'text',
+    usage: 'Nombre del invernadero sobre un invernadero'
+  },
+  {
+    fg: 'plan-on-greenhouse',
+    bg: 'plan-bed-bg',
+    threshold: 'text',
+    usage: 'Nombre del invernadero sobre un bancal'
+  },
+  {
+    fg: 'plan-on-greenhouse',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'text',
+    usage: 'Nombre del invernadero sobre un bancal en conflicto'
+  },
+  {
+    fg: 'plan-on-greenhouse',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'text',
+    usage: 'Nombre del invernadero sobre un bancal seleccionado'
+  },
+  {
+    fg: 'plan-on-greenhouse',
+    bg: 'error-bg',
+    threshold: 'text',
+    usage: 'Nombre del invernadero sobre un invernadero en conflicto'
+  },
+  {
+    fg: 'success-border',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo cosechado y asociación buena en un bancal'
+  },
+  {
+    fg: 'info-border',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo previsto en un bancal'
+  },
+  {
+    fg: 'fg-muted',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo muerto en un bancal'
+  },
+  {
+    fg: 'primary',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo plantado y borde de un bancal'
+  },
+  {
+    fg: 'focus',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Foco y cultivo seleccionado en un bancal'
+  },
+  {
+    fg: 'error-border',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Choque y asociación mala en un bancal'
+  },
+  {
+    fg: 'error',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Borde de conflicto en un bancal'
+  },
+  {
+    fg: 'success-border',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo cosechado y asociación buena en un bancal en conflicto'
+  },
+  {
+    fg: 'info-border',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo previsto en un bancal en conflicto'
+  },
+  {
+    fg: 'fg-muted',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo muerto en un bancal en conflicto'
+  },
+  {
+    fg: 'primary',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo plantado en un bancal en conflicto'
+  },
+  {
+    fg: 'focus',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Foco y cultivo seleccionado en un bancal en conflicto'
+  },
+  {
+    fg: 'error-border',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Choque y asociación mala en un bancal en conflicto'
+  },
+  {
+    fg: 'error',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Borde de conflicto en un bancal en conflicto'
+  },
+  {
+    fg: 'fg-muted',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo muerto en un bancal seleccionado'
+  },
+  {
+    fg: 'primary',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'non-text',
+    usage: 'Cultivo plantado y borde de un bancal seleccionado'
+  },
+  {
+    fg: 'focus',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'non-text',
+    usage: 'Foco y cultivo seleccionado en un bancal seleccionado'
+  },
+  {
+    fg: 'error-border',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'non-text',
+    usage: 'Choque y asociación mala en un bancal seleccionado'
+  },
+  {
+    fg: 'success-border',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Asociación buena sobre un invernadero'
+  },
+  {
+    fg: 'error-border',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Asociación mala sobre un invernadero'
+  },
+  {
+    fg: 'primary',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Borde de un bancal dentro de un invernadero'
+  },
+  {
+    fg: 'focus',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Pared seleccionada de un invernadero'
+  },
+  {
+    fg: 'plan-greenhouse-wall',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Pared de un invernadero'
+  },
+  {
+    fg: 'border-strong',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Cotas de un bancal dentro de un invernadero'
+  },
+  {
+    fg: 'plan-greenhouse-wall',
+    bg: 'bg-sunken',
+    threshold: 'non-text',
+    usage: 'Pared del invernadero sobre el suelo del plano'
+  },
+  {
+    fg: '--bed-grid-sfg',
+    bg: 'bg-surface',
+    threshold: 'non-text',
+    usage: 'Cuadrícula SFG en el menú de capas'
+  },
+  {
+    fg: '--bed-grid-intermediate',
+    bg: 'bg-surface',
+    threshold: 'non-text',
+    usage: 'Cuadrícula intermedia en el menú de capas'
+  },
+  {
+    fg: '--bed-grid-decimeters',
+    bg: 'bg-surface',
+    threshold: 'non-text',
+    usage: 'Cuadrícula de decímetros en el menú de capas'
+  },
+  {
+    fg: '--bed-grid-fine',
+    bg: 'bg-surface',
+    threshold: 'non-text',
+    usage: 'Cuadrícula fina en el menú de capas'
+  },
+  {
+    fg: 'plan-guide',
+    bg: 'plan-bed-bg',
+    threshold: 'decor',
+    usage: 'Círculo de espacio en un bancal'
+  },
+  {
+    fg: '--bed-grid-sfg',
+    bg: 'plan-bed-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula SFG en un bancal'
+  },
+  {
+    fg: '--bed-grid-intermediate',
+    bg: 'plan-bed-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula intermedia en un bancal'
+  },
+  {
+    fg: '--bed-grid-decimeters',
+    bg: 'plan-bed-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula de decímetros en un bancal'
+  },
+  {
+    fg: '--bed-grid-fine',
+    bg: 'plan-bed-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula fina en un bancal'
+  },
+  {
+    fg: 'plan-guide',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'decor',
+    usage: 'Círculo de espacio en un bancal en conflicto'
+  },
+  {
+    fg: '--bed-grid-sfg',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula SFG en un bancal en conflicto'
+  },
+  {
+    fg: '--bed-grid-intermediate',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula intermedia en un bancal en conflicto'
+  },
+  {
+    fg: '--bed-grid-decimeters',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula de decímetros en un bancal en conflicto'
+  },
+  {
+    fg: '--bed-grid-fine',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula fina en un bancal en conflicto'
+  },
+  {
+    fg: 'plan-guide',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'decor',
+    usage: 'Círculo de espacio en un bancal seleccionado'
+  },
+  {
+    fg: '--bed-grid-sfg',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula SFG en un bancal seleccionado'
+  },
+  {
+    fg: '--bed-grid-intermediate',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula intermedia en un bancal seleccionado'
+  },
+  {
+    fg: '--bed-grid-decimeters',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula de decímetros en un bancal seleccionado'
+  },
+  {
+    fg: '--bed-grid-fine',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'decor',
+    usage: 'Cuadrícula fina en un bancal seleccionado'
+  },
+  {
+    fg: 'plan-guide',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'decor',
+    usage: 'Líneas de puntos de las cotas sobre un invernadero'
+  },
+  {
+    fg: 'on-selected',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'text',
+    usage: 'Nombre sobre un bancal seleccionado y en conflicto'
+  },
+  {
+    fg: 'fg',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'text',
+    usage: 'Cotas de un bancal dentro de un invernadero'
+  },
+  {
+    fg: 'bg-surface',
+    bg: 'primary',
+    threshold: 'text',
+    usage: 'Número de un golpe seleccionado'
+  },
+  {
+    fg: 'error',
+    bg: 'plan-greenhouse-bg',
+    threshold: 'non-text',
+    usage: 'Borde de un bancal en conflicto dentro de un invernadero'
+  },
+  {
+    fg: 'error',
+    bg: 'plan-bed-selected-bg',
+    threshold: 'non-text',
+    usage: 'Trasplante que no cabe en un bancal seleccionado'
+  },
+  {
+    fg: 'border-strong',
+    bg: 'plan-bed-bg',
+    threshold: 'non-text',
+    usage: 'Líneas de cota sobre un bancal vecino'
+  },
+  {
+    fg: 'border-strong',
+    bg: 'plan-bed-conflict-bg',
+    threshold: 'non-text',
+    usage: 'Líneas de cota sobre un bancal vecino en conflicto'
+  },
+  {
+    fg: 'plan-guide',
+    bg: 'bg-sunken',
+    threshold: 'decor',
+    usage: 'Líneas de puntos de las cotas sobre el suelo del plano'
   }
 ];

@@ -1,13 +1,18 @@
-import { readFileSync } from 'node:fs';
-
 import { afterEach, describe, expect, it } from 'vitest';
 
-const STYLES = [
+import {
+  clearPlanStyles,
+  property,
+  readPlanStyles,
+  styleOf
+} from '../../../test-utils/planStyles';
+
+const STYLES = readPlanStyles([
   'plannedCropNode.css',
   'holeMarkNode.css',
   'locationPlacementLayer.css',
   'locationCropsLayer.css'
-].map((name) => readFileSync(`src/components/beds/layout/${name}`, 'utf8'));
+]);
 
 const LOAD_ORDERS = [
   ['first', STYLES],
@@ -17,29 +22,10 @@ const LOAD_ORDERS = [
 const PLACEMENT = 'location-placement-layer';
 const PLANNED = 'planned-crop-node';
 
-function styleOf(
-  styles: readonly string[],
-  nodeClasses: readonly string[],
-  circleClass: string
-): CSSStyleDeclaration {
-  const sheet = document.createElement('style');
-  sheet.textContent = styles.join('\n');
-  document.head.append(sheet);
-  document.body.innerHTML = `<svg><g class="${nodeClasses.join(' ')}"><circle class="${circleClass}" /></g></svg>`;
-  return getComputedStyle(document.querySelector('circle')!);
-}
-
-function property(style: CSSStyleDeclaration, name: string): string {
-  return style.getPropertyValue(name);
-}
-
 describe.each(LOAD_ORDERS)(
   'styles of a planned crop when they load %s',
   (_order, styles) => {
-    afterEach(() => {
-      document.head.innerHTML = '';
-      document.body.innerHTML = '';
-    });
+    afterEach(clearPlanStyles);
 
     it('keeps the background of a planted hole under the number', () => {
       const style = styleOf(
@@ -48,7 +34,7 @@ describe.each(LOAD_ORDERS)(
         'hole-mark-node__circle'
       );
 
-      expect(property(style, 'fill')).toBe('var(--color-bg-surface)');
+      expect(property(style, 'fill')).toBe('var(--color-plan-bed-bg)');
       expect(property(style, 'stroke')).toBe('var(--color-info-border)');
       expect(property(style, 'stroke-dasharray')).toBe('0.1 3.2');
     });
