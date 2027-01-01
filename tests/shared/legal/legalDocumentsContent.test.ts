@@ -242,6 +242,21 @@ describe('actual legal documents content validation', () => {
       '7.',
       'that the copy has nurseries of the gardens of others',
       'En huertos de otras personas: el de las plantaciones del cuaderno anotadas a tu nombre. Puede haberlo escrito otra persona, y la plantación puede ser de una ubicación que ya no puedes abrir.'
+    ],
+    [
+      '2.2',
+      'who sees the work done in the gardens of others',
+      'Esa persona los ve con tu nombre de usuario y puede borrarlos. También los ven las demás personas que la editan.'
+    ],
+    [
+      '6.1',
+      'that the work stays without the name after erasure',
+      'Si borras tu cuenta, lo que quede se conserva sin tu nombre.'
+    ],
+    [
+      '7.',
+      'that the copy has the work done in the gardens of others',
+      'las labores que anotaste y los recordatorios que creaste en huertos de otras personas, aunque ya no puedas abrirlos.'
     ]
   ])(
     'section %s of the privacy policy says %s',

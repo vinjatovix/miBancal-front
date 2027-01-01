@@ -2999,12 +2999,14 @@ Sembrar en la app se parece a sembrar de verdad: por alveolos en una bandeja y p
 `develop` pasa entero a producción en cada release. Retiene toda release de `develop`: ninguna release puede salir hasta que se cumplan todas:
 
 1. `agro-back` 2.4.0 está en producción. El back se publica primero: la app necesita sus datos, y la versión de la app que está hoy en producción funciona con la 2.4.0. Esa versión muestra las labores de entrega como «Labor no disponible».
-2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios.
-3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas.
-4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas.
+2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios. Hecho.
+3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas. Hecho (2027-01-01).
+4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas. Hecho (2027-01-01).
 5. El usuario ha terminado la validación manual de esta entrega.
 
-**Por decidir**: `agro-back` pide mantener la función oculta hasta que avise. Su roadmap pide no anunciarla hasta publicar las iteraciones 94e y 94c. Las dos están en su `develop` y salen con la 2.4.0. Mientras el usuario no decida lo contrario, la publicación también espera ese aviso.
+**Anuncio (decidido el 2027-01-01)**: compartir se anuncia con la 2.4.0 de `agro-back` y la 1.5.0. Antes de publicar, la fecha de la política (1 de enero de 2027) se ajusta si la publicación pasa a otro día.
+
+**Propuesta para `agro-back`, sin fecha**: quien crea su cuenta después de que le inviten no ve esa invitación y hay que repetirla. Al activar la cuenta, debería ver las que sigan vigentes.
 
 ### Después de la spec 095 (2026-12-30)
 
