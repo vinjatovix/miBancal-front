@@ -15,18 +15,21 @@ export interface PlacingPattern {
   readonly onChoose: (pattern: BrushPatternType) => void;
 }
 
+export interface PlacingUndo {
+  readonly isEnabled: boolean;
+  readonly onUndo?: () => void;
+}
+
 export interface TouchPlacingToolsProps {
   readonly pattern: PlacingPattern | null;
-  readonly canUndo: boolean;
-  readonly onUndo?: () => void;
+  readonly undo: PlacingUndo | null;
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
 }
 
 export default function TouchPlacingTools({
   pattern,
-  canUndo,
-  onUndo,
+  undo,
   isFullscreen,
   onToggleFullscreen
 }: TouchPlacingToolsProps): JSX.Element {
@@ -41,14 +44,16 @@ export default function TouchPlacingTools({
             isMobile
           />
         )}
-        <LockableButton
-          className="touch-plan-bar__button"
-          aria-label={t('location.layout.touch.undo')}
-          disabled={!canUndo}
-          onClick={onUndo}
-        >
-          <LayoutGlyph name="undo" />
-        </LockableButton>
+        {undo && (
+          <LockableButton
+            className="touch-plan-bar__button"
+            aria-label={t('location.layout.touch.undo')}
+            disabled={!undo.isEnabled}
+            onClick={undo.onUndo}
+          >
+            <LayoutGlyph name="undo" />
+          </LockableButton>
+        )}
         <button
           type="button"
           className="touch-plan-bar__button"

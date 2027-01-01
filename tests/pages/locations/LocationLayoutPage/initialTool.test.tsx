@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
   chooseBrush,
+  finishPlacing,
   goToMode,
   moveTo,
   isInactive,
@@ -14,6 +15,7 @@ import {
   restoreLayoutPage,
   showCatalog,
   showUnplacedCrops,
+  startPlacing,
   stubLayoutPage,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
@@ -118,12 +120,14 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
   it('takes the brush with the last pattern when a plant is chosen', async () => {
     const { user } = await openInteractionPage();
     await chooseBasil(user);
+    await startPlacing(user);
     await user.click(namedButton(PATTERN_NAMES.doubleRow));
+    await finishPlacing(user);
     await user.click(namedButton(TOOL_NAMES.select));
 
     await chooseBasil(user);
+    await startPlacing(user);
 
-    expect(pressedTools()).toEqual([TOOLS.brush]);
     expect(namedButton(PATTERN_NAMES.doubleRow)).toHaveAttribute(
       PRESSED,
       'true'
@@ -164,18 +168,15 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
   });
 });
 
-describe('LocationLayoutPage - plant released from the collapsed catalog', () => {
+describe('LocationLayoutPage - plant released on a touch screen', () => {
   it('goes back to the select tool', async () => {
     stubTouchScreen();
     const { user } = await openInteractionPage();
     await chooseBasil(user);
-    expect(pressedTools()).toEqual([TOOLS.brush]);
+    await startPlacing(user);
 
-    await user.click(namedButton('Cancelar siembra'));
+    await finishPlacing(user);
 
     expect(pressedTools()).toEqual([TOOLS.select]);
-    expect(
-      screen.queryByRole('button', { name: 'Cancelar siembra' })
-    ).not.toBeInTheDocument();
   });
 });

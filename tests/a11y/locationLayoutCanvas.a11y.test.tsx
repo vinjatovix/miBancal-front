@@ -120,7 +120,7 @@ describe('LocationLayoutCanvas a11y', () => {
                 surfaces: touchSurfacesFor({
                   mode: LAYOUT_MODES.plants,
                   isPlacing: false,
-                  isTransplantPlacing: false,
+                  hasPlant: false,
                   hasSelection: false,
                   unplacedCropCount: 2,
                   unplacedItemCount: 0,
@@ -141,7 +141,6 @@ describe('LocationLayoutCanvas a11y', () => {
                 onDiscard: vi.fn()
               }}
               pendingCount={2}
-              activePlant={null}
               barRef={null}
             />
             <LocationLayoutCanvas

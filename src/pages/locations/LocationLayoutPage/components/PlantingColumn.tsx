@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type JSX } from 'react';
 
 import SowingPlantBlock from '../../../../components/beds/layout/SowingPlantBlock';
-import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import PlantPlacementPalette from '../../../../components/beds/visualizer/PlantPlacementPalette';
 import { t } from '../../../../i18n/core/t';
 import TabList from '../../../../shared/components/TabList/TabList';
@@ -121,10 +120,7 @@ export default function PlantingColumn({
           dayField={<NewCropFields placement={placement} />}
         >
           {surfaces.sowingControls && (
-            <SowingHoleBarContainer
-              placement={placement}
-              variant={SOWING_HOLE_BAR_VARIANTS.column}
-            />
+            <SowingHoleBarContainer placement={placement} />
           )}
         </SowingPlantBlock>
       )}

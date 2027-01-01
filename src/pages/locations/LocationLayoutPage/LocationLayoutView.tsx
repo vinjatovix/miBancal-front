@@ -12,6 +12,7 @@ import LocationLayoutPageShell from './components/LocationLayoutPageShell';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutViewDialogs from './components/LocationLayoutViewDialogs';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
+import TouchPlacingHeader from './components/TouchPlacingHeader';
 import { TouchPlanBottom, TouchPlanMenu } from './components/TouchPlanChrome';
 import { isGestureInProgress } from './hooks/interaction/interactionView';
 import { useInteractionGuards } from './hooks/interaction/useInteractionGuards';
@@ -258,7 +259,7 @@ export default function LocationLayoutView(
       <LocationLayoutPageShell
         pageRef={pageRef}
         isFullscreen={fullscreen.isFullscreen}
-        isPlacing={Boolean(touch?.placing.view)}
+        isPlacing={Boolean(touch?.isPlacing)}
         locationId={id}
         layout={layout}
         coordinates={coordinates}
@@ -302,7 +303,15 @@ export default function LocationLayoutView(
           viewSurfaces={viewSurfaces}
           selectionReminder={selectionReminder}
           isAskingToLeave={leaveGuard.isAsking}
-          placing={touch?.placing}
+          placingHeader={
+            touch?.isPlacing && (
+              <TouchPlacingHeader
+                touch={touch}
+                placement={placement}
+                transplant={viewSurfaces.transplant}
+              />
+            )
+          }
           moreMenu={
             touchChrome && (
               <TouchPlanMenu
@@ -346,7 +355,7 @@ export default function LocationLayoutView(
               touchChrome && (
                 <TouchPlanBottom
                   {...touchChrome}
-                  barRef={viewSurfaces.transplant.selectionBarRef}
+                  transplant={viewSurfaces.transplant}
                 />
               )
             }

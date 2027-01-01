@@ -12,7 +12,6 @@ import {
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
-  showCatalog,
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 
@@ -50,13 +49,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-type User = Awaited<ReturnType<typeof openInteractionPage>>['user'];
-
-async function chooseBasil(user: User): Promise<void> {
-  await showCatalog(user);
-  await user.click(namedButton('Sembrar Albahaca'));
-}
-
 function columnTabs(): readonly HTMLElement[] {
   return screen.queryAllByRole('tab', { name: /^(Catálogo|Sin sitio)/ });
 }
@@ -76,18 +68,6 @@ describe('LocationLayoutPage - planting on a touch screen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Cultivos sin sitio' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('closes the catalog and names the plant to place', async () => {
-    const { user } = await openInteractionPage();
-
-    await chooseBasil(user);
-
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Colocar Albahaca')).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Cambiar planta' })
     ).not.toBeInTheDocument();
   });
 

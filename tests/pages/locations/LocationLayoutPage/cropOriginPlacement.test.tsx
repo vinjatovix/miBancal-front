@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
@@ -7,10 +7,8 @@ import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   chooseOrigin,
   ORIGIN_NAMES,
-  originOption,
-  originQuestion
+  originOption
 } from '../../../test-utils/cropOriginField';
-import { emulateMobile } from '../../../test-utils/emulateMobile';
 import {
   goToMode,
   namedButton,
@@ -166,18 +164,5 @@ describe('LocationLayoutPage - origin of the crops being placed', () => {
     await user.click(namedButton('Sembrar Albahaca'));
 
     expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
-  });
-
-  it('asks in the bar on a mobile', async () => {
-    emulateMobile();
-
-    const user = await sowBasil();
-    await user.click(namedButton('Cambiar el día y el origen'));
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole('toolbar', { name: 'Brochas de siembra' })
-      ).toContainElement(originQuestion())
-    );
   });
 });

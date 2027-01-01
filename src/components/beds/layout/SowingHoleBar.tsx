@@ -1,10 +1,4 @@
-import {
-  useId,
-  useMemo,
-  type ChangeEvent,
-  type JSX,
-  type ReactNode
-} from 'react';
+import { useId, useMemo, type ChangeEvent, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Button from '../../../shared/components/Button/Button';
@@ -18,10 +12,6 @@ import {
 } from '../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
-import {
-  SOWING_HOLE_BAR_VARIANTS,
-  type SowingHoleBarVariant
-} from './sowingHoleBarVariants';
 import './sowingHoleBar.css';
 
 export interface SowingHoleBarProps {
@@ -35,8 +25,6 @@ export interface SowingHoleBarProps {
   readonly isSeedLotsLoading?: boolean;
   readonly isSeedLotsError?: boolean;
   readonly onRetrySeedLots?: () => void;
-  readonly variant?: SowingHoleBarVariant;
-  readonly dayField?: ReactNode;
 }
 
 export default function SowingHoleBar({
@@ -49,9 +37,7 @@ export default function SowingHoleBar({
   seedLots,
   isSeedLotsLoading = false,
   isSeedLotsError = false,
-  onRetrySeedLots,
-  variant = SOWING_HOLE_BAR_VARIANTS.bar,
-  dayField
+  onRetrySeedLots
 }: SowingHoleBarProps): JSX.Element {
   const isLocked = useIsControlLocked();
   const inputId = useId();
@@ -79,14 +65,7 @@ export default function SowingHoleBar({
   );
 
   return (
-    <div
-      className={
-        variant === SOWING_HOLE_BAR_VARIANTS.column
-          ? 'sowing-hole-bar sowing-hole-bar--column'
-          : 'sowing-hole-bar'
-      }
-    >
-      {dayField}
+    <div className="sowing-hole-bar">
       <div className="sowing-hole-bar__field">
         <label htmlFor={inputId} className="sowing-hole-bar__label">
           {t('seeds.sowing.seeds_per_hole')}

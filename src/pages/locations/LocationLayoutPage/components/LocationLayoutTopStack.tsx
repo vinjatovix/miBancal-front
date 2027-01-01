@@ -1,7 +1,6 @@
 import type { JSX, ReactNode, RefObject } from 'react';
 
 import CropRetirementDialog from '../../../../components/beds/layout/CropRetirementDialog';
-import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import LayoutBrushPatternBar from '../../../../components/beds/layout/LayoutBrushPatternBar';
 import * as LayoutTypes from '../../../../components/beds/layout/utils/layoutTypes';
 import type { I18nKey } from '../../../../i18n/core/types';
@@ -21,14 +20,10 @@ import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminde
 import type { AddOption } from './layoutAddOptions';
 import LayoutSelectionSurface from './LayoutSelectionSurface';
 import LocationLayoutTopBar from './LocationLayoutTopBar';
-import NewCropFold from './NewCropFold';
 import SeedLotRejectedDialogContainer from './SeedLotRejectedDialogContainer';
-import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
-import TouchPlacingBar from './TouchPlacingBar';
 import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
 import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
-import type { PlacingBatchControls } from '../hooks/touch/usePlacingBatch';
 
 export interface LocationLayoutTopStackProps {
   readonly interaction?: LayoutInteraction;
@@ -46,7 +41,7 @@ export interface LocationLayoutTopStackProps {
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly selectionReminder: LayoutSelectionReminder;
   readonly moreMenu?: ReactNode;
-  readonly placing?: PlacingBatchControls;
+  readonly placingHeader?: ReactNode;
 }
 
 export default function LocationLayoutTopStack({
@@ -65,7 +60,7 @@ export default function LocationLayoutTopStack({
   viewSurfaces,
   selectionReminder,
   moreMenu,
-  placing
+  placingHeader
 }: LocationLayoutTopStackProps): JSX.Element {
   const isPosition = editor.mode === LayoutTypes.LAYOUT_MODES.position;
   const isPlanting = editor.mode === LayoutTypes.LAYOUT_MODES.plants;
@@ -76,13 +71,9 @@ export default function LocationLayoutTopStack({
   const surfaces = sowingSurfacesFor({ editor, placement, selectedBed });
   const isTransplantPlacing = viewSurfaces?.transplant.isPlacing ?? false;
   const patternControl = patternControlOf(placement, viewSurfaces?.transplant);
-  const showsPatterns =
-    !isMobile || isTransplantPlacing || placement.activePlant !== null;
-  if (placing?.view) {
+  if (placingHeader) {
     return (
-      <div className="location-layout-page__top-stack">
-        <TouchPlacingBar view={placing.view} onFinish={placing.finish} />
-      </div>
+      <div className="location-layout-page__top-stack">{placingHeader}</div>
     );
   }
 
@@ -136,13 +127,6 @@ export default function LocationLayoutTopStack({
         />
       )}
 
-      {surfaces.sowingControls && isMobile && !isTransplantPlacing && (
-        <SowingHoleBarContainer
-          placement={placement}
-          variant={SOWING_HOLE_BAR_VARIANTS.bar}
-        />
-      )}
-
       {isPlanting && (
         <>
           <CropRetirementDialog
@@ -160,16 +144,11 @@ export default function LocationLayoutTopStack({
         </>
       )}
 
-      {surfaces.patternBar && showsPatterns && (
+      {surfaces.patternBar && !isMobile && (
         <LayoutBrushPatternBar
           activePattern={patternControl.active}
           onSelectPattern={patternControl.choose}
           disabled={isLocked || isPatternLocked(interaction?.state)}
-          isMobile={isMobile}
-          dayField={
-            isMobile &&
-            surfaces.sowingDay && <NewCropFold placement={placement} />
-          }
         />
       )}
     </div>

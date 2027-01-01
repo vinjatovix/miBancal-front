@@ -44,7 +44,6 @@ export interface SowingSurfaceInput {
   readonly hasActivePlant: boolean;
   readonly hasHoleSelection: boolean;
   readonly isSingleCropWithLot: boolean;
-  readonly offersSowingDay: boolean;
   readonly placingDestination: PlacingDestination | null;
 }
 
@@ -53,7 +52,6 @@ export interface SowingSurfaces {
   readonly patternBar: boolean;
   readonly holeCard: boolean;
   readonly sowingControls: boolean;
-  readonly sowingDay: boolean;
 }
 
 function showsSelectionBar(input: SowingSurfaceInput): boolean {
@@ -95,8 +93,7 @@ export function resolveSowingSurfaces(
     selectionBar: showsSelectionBar(input),
     patternBar: showsPatternBar(input),
     holeCard: showsHoleCard(input),
-    sowingControls: showsSowingControls(input),
-    sowingDay: input.isPlanting && input.offersSowingDay
+    sowingControls: showsSowingControls(input)
   };
 }
 
@@ -134,7 +131,6 @@ export function sowingSurfaceInputFor({
     hasHoleSelection: placement.holeSelection !== null,
     isSingleCropWithLot:
       selectedCrops.length === 1 && Boolean(selectedCrops[0].seedLotId),
-    offersSowingDay: offersSowingDay(interaction?.state),
     placingDestination: destination ? { bedType: destination.bedType } : null
   };
 }

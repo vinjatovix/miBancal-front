@@ -22,6 +22,7 @@ import {
   type ContextPanelVariant
 } from './contextPanelVariants';
 import LayoutContextPanel from './LayoutContextPanel';
+import NewCropSheet from './NewCropSheet';
 import TouchSelectionSheet from './TouchSelectionSheet';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
 
@@ -38,6 +39,7 @@ export interface TouchSheetPanelProps {
 
 const SHEET_VARIANTS: Record<TouchSheet, ContextPanelVariant> = {
   [TOUCH_SHEETS.catalog]: CONTEXT_PANEL_VARIANTS.palette,
+  [TOUCH_SHEETS.newCrop]: CONTEXT_PANEL_VARIANTS.newCrop,
   [TOUCH_SHEETS.unplacedCrops]: CONTEXT_PANEL_VARIANTS.unplacedCrops,
   [TOUCH_SHEETS.unplacedItems]: CONTEXT_PANEL_VARIANTS.tray,
   [TOUCH_SHEETS.layers]: CONTEXT_PANEL_VARIANTS.layers,
@@ -53,8 +55,8 @@ function CatalogSheet({
       isOpen
       onClose={touch.dismissSheet}
       onSelectPlant={(plant) => {
-        touch.closeSheet();
         placement.selectPalettePlant(plant);
+        touch.openSheet(TOUCH_SHEETS.newCrop);
       }}
       onDragPlant={placement.dragPalettePlant}
       onDragEnd={placement.endPaletteDrag}
@@ -146,6 +148,15 @@ function sheetContent(
   switch (sheet) {
     case TOUCH_SHEETS.catalog:
       return <CatalogSheet touch={touch} placement={placement} />;
+    case TOUCH_SHEETS.newCrop:
+      return (
+        <NewCropSheet
+          placement={placement}
+          showsSeeds={touch.sowsHoles}
+          onChangePlant={touch.changePlant}
+          onPlace={touch.closeSheet}
+        />
+      );
     case TOUCH_SHEETS.unplacedCrops:
       return (
         <UnplacedCropsSheet

@@ -2,7 +2,10 @@ import { useMemo, type RefObject } from 'react';
 
 import type { LayoutMode } from '../../../../../components/beds/layout/utils/layoutTypes';
 import type { BedViewportState } from '../../../../../components/beds/visualizer/hooks/useBedViewport';
+import { plantingRulesFor } from '../../../../../shared/utils/bedPlantingRules';
+import { SEEDBED_TYPE } from '../../../../../types/Bed/Bed';
 import type { CropDetailsView } from '../cropDetails/cropDetailsView';
+import { resolveActiveBed } from '../sowingSurfaces';
 import type { LayoutEditor } from '../useLayoutEditor';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LayoutViewSurfaces } from '../useLayoutViewSurfaces';
@@ -17,6 +20,7 @@ import { useFramePlacingBed } from './useFramePlacingBed';
 import { usePlacingBatch, type PlacingBatchControls } from './usePlacingBatch';
 import type { TouchSelection } from './useTouchSelection';
 import type { TouchSheetControls } from './useTouchSheet';
+import { useTouchSowing, type TouchSowing } from './useTouchSowing';
 import { useTouchTray, type TouchTray } from './useTouchTray';
 
 export interface UseTouchPlanParams {
@@ -46,7 +50,22 @@ export interface TouchPlan {
   readonly dismissSheet: () => void;
   readonly leaveSelectionSheet: () => void;
   readonly placing: PlacingBatchControls;
+  readonly sowing: TouchSowing;
+  readonly isPlacing: boolean;
+  readonly changePlant: () => void;
+  readonly sowsHoles: boolean;
+  readonly allowsPatterns: boolean;
   readonly tray: TouchTray;
+}
+
+interface PlacingBedIds {
+  readonly batch: string | undefined;
+  readonly transplant: string | undefined;
+  readonly sowing: string | undefined;
+}
+
+function placingBedIdOf(ids: PlacingBedIds): string | null {
+  return ids.batch ?? ids.transplant ?? ids.sowing ?? null;
 }
 
 export function useTouchPlan({
@@ -74,8 +93,26 @@ export function useTouchPlan({
       sheet.current !== TOUCH_SHEETS.unplacedCrops,
     onFinish: () => sheet.closeTowards(TOUCH_SHEETS.unplacedCrops)
   });
+  const { transplant } = viewSurfaces;
+  const activeBed = resolveActiveBed(editor.placedBeds, editor.selectedId);
+  const sowing = useTouchSowing({
+    placement,
+    activeBed,
+    isReadyToSow:
+      isMobile &&
+      sheet.current !== TOUCH_SHEETS.newCrop &&
+      sheet.current !== TOUCH_SHEETS.catalog,
+    onFinish: () => sheet.closeTowards(TOUCH_SHEETS.catalog)
+  });
+  const placingBedId = placingBedIdOf({
+    batch: placing.view?.bedId,
+    transplant: transplant.isPlacing
+      ? transplant.draft?.destination?.id
+      : undefined,
+    sowing: sowing.view ? activeBed?.id : undefined
+  });
   useFramePlacingBed({
-    bedId: placing.view?.bedId ?? null,
+    bedId: isMobile ? placingBedId : null,
     beds: editor.placedBeds,
     viewBox: editor.viewBox,
     viewport,
@@ -90,15 +127,18 @@ export function useTouchPlan({
     onPlace: sheet.close
   });
 
-  const isPlacing = placing.view !== null;
+  const placingBed = editor.placedBeds.find(({ id }) => id === placingBedId);
+  const isPlacing =
+    placing.view !== null || sowing.view !== null || transplant.isPlacing;
+  const hasPlant = placement.activePlantId !== null;
   const hasSelection = selection !== null;
   const surfaces = useMemo(
     () =>
       touchSurfacesFor({
         mode: editor.mode,
         isPlacing,
-        isTransplantPlacing: viewSurfaces.transplant.isPlacing,
         hasSelection,
+        hasPlant,
         unplacedCropCount: unplacedTotal(viewSurfaces.unplacedGroups),
         unplacedItemCount:
           editor.unplacedBeds.length + editor.unplacedGreenhouses.length,
@@ -108,7 +148,7 @@ export function useTouchPlan({
       editor.mode,
       isPlacing,
       hasSelection,
-      viewSurfaces.transplant.isPlacing,
+      hasPlant,
       viewSurfaces.unplacedGroups,
       editor.unplacedBeds,
       editor.unplacedGreenhouses,
@@ -122,9 +162,7 @@ export function useTouchPlan({
     sheet.current && isSheetOffered(sheet.current, surfaces)
       ? sheet.current
       : null;
-  if (sheet.current === TOUCH_SHEETS.selectionActions && !current) {
-    sheet.close();
-  }
+  if (sheet.current && !current) sheet.close();
 
   return {
     surfaces,
@@ -138,6 +176,11 @@ export function useTouchPlan({
     },
     closeSheet: sheet.close,
     dismissSheet: () => {
+      if (current === TOUCH_SHEETS.newCrop) {
+        placement.cancelPalettePlant();
+        sheet.closeTowards(TOUCH_SHEETS.catalog);
+        return;
+      }
       if (placement.selectedUnplacedCrops.length > 0) {
         placement.clearSelection();
       }
@@ -146,6 +189,15 @@ export function useTouchPlan({
     leaveSelectionSheet: () =>
       sheet.closeAtOpener(TOUCH_SHEETS.selectionActions),
     placing,
+    sowing,
+    isPlacing,
+    allowsPatterns: plantingRulesFor(placingBed?.bedType ?? null)
+      .allowsBrushPatterns,
+    sowsHoles: activeBed?.bedType === SEEDBED_TYPE,
+    changePlant: () => {
+      placement.cancelPalettePlant();
+      sheet.open(TOUCH_SHEETS.catalog);
+    },
     tray
   };
 }

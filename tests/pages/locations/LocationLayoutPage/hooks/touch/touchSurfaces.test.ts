@@ -15,8 +15,8 @@ function surfacesOf(overrides: Partial<TouchSurfaceInput> = {}) {
   return touchSurfacesFor({
     mode: LAYOUT_MODES.plants,
     isPlacing: false,
-    isTransplantPlacing: false,
     hasSelection: false,
+    hasPlant: false,
     unplacedCropCount: 4,
     unplacedItemCount: 2,
     isDirty: false,
@@ -94,15 +94,14 @@ describe('touchSurfacesFor', () => {
       TOUCH_BARS.placing
     );
   });
-
-  it('hides the bottom bar and locks the history while transplanting', () => {
-    expect(
-      surfacesOf({ isTransplantPlacing: true, isDirty: true })
-    ).toMatchObject({ bottomBar: TOUCH_BARS.none, locksHistory: true });
-  });
 });
 
 describe('isSheetOffered', () => {
+  it('offers the data of a new crop only with a plant', () => {
+    expect(offeredSheets()).not.toContain(TOUCH_SHEETS.newCrop);
+    expect(offeredSheets({ hasPlant: true })).toContain(TOUCH_SHEETS.newCrop);
+  });
+
   it.each([
     {
       situation: 'planting',
