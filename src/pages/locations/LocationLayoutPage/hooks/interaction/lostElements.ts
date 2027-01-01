@@ -12,7 +12,18 @@ import { withoutLostTask } from './taskTransitions';
 export interface PresentElements {
   readonly bedIds: ReadonlySet<string>;
   readonly greenhouseIds: ReadonlySet<string>;
-  readonly cropIds: ReadonlySet<string>;
+  readonly bedIdByCrop: ReadonlyMap<string, string>;
+}
+
+function cropsOutOfTheirBed(
+  before: PresentElements,
+  after: PresentElements
+): ReadonlySet<string> {
+  return new Set(
+    [...before.bedIdByCrop]
+      .filter(([cropId, bedId]) => after.bedIdByCrop.get(cropId) !== bedId)
+      .map(([cropId]) => cropId)
+  );
 }
 
 export function lostBetween(
@@ -22,7 +33,7 @@ export function lostBetween(
   const lost = {
     bedIds: withoutIds(before.bedIds, after.bedIds),
     greenhouseIds: withoutIds(before.greenhouseIds, after.greenhouseIds),
-    cropIds: withoutIds(before.cropIds, after.cropIds)
+    cropIds: cropsOutOfTheirBed(before, after)
   };
   const hasLost = Object.values(lost).some((ids) => ids.size > 0);
   return hasLost ? lost : null;

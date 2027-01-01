@@ -28,6 +28,7 @@ import {
 import { ApiError } from '../../../../../../src/shared/errors/ApiError';
 import {
   buildBrushState,
+  buildCropsSelected,
   buildPositionState,
   buildStrokeState,
   buildTransplantState
@@ -88,10 +89,7 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
         cancelPendingPresses: editor.cancelBedPress,
         placeMany: editor.placeMany,
         clearSelection: () =>
-          interaction.dispatch({
-            type: INTERACTION_EVENTS.cropsSelected,
-            ids: new Set()
-          }),
+          interaction.dispatch(buildCropsSelected(new Set())),
         deselectItem: editor.deselectBed,
         ...actions
       });

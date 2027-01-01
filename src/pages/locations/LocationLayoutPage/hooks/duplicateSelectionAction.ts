@@ -50,20 +50,9 @@ export function duplicateSelectedCropsAction({
   if (selectedCropIds.size === 0) return [];
   const targetCrops = activeCrops.filter((c) => selectedCropIds.has(c.id));
   if (targetCrops.length === 0) return [];
-  const affectedBeds = new Set(targetCrops.map((c) => c.bedId));
-  const newIds: string[] = [];
-  for (const bedId of affectedBeds) {
-    const bed = beds.find((b) => b.id === bedId);
-    if (!bed) continue;
-    const bedTargets = targetCrops.filter((c) => c.bedId === bedId);
-    const existing = cropsByBed.get(bedId) ?? [];
-    const placements = duplicatesInBed(
-      bedTargets,
-      bed,
-      existing,
-      deletedLotIds
-    );
-    newIds.push(...addCrops(placements));
-  }
-  return newIds;
+  const [{ bedId }] = targetCrops;
+  const bed = beds.find(({ id }) => id === bedId);
+  if (!bed) return [];
+  const existing = cropsByBed.get(bedId) ?? [];
+  return addCrops(duplicatesInBed(targetCrops, bed, existing, deletedLotIds));
 }

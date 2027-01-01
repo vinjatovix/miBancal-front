@@ -76,8 +76,6 @@ export interface GroupBoundingBox {
   readonly center: Coordinates;
 }
 
-export type SelectionBoxes = ReadonlyMap<string, GroupBoundingBox>;
-
 export interface GroupMovePreviewItem {
   readonly id: string;
   readonly local: Coordinates;

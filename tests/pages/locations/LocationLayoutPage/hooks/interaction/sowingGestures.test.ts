@@ -5,6 +5,7 @@ import { SOWING_GESTURES } from '../../../../../../src/pages/locations/LocationL
 import { INTERACTION_EVENTS } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   buildBrushState,
+  buildCropsSelected,
   buildGroupDragState,
   buildMarqueeState,
   buildReadState,
@@ -129,7 +130,7 @@ describe('during a sowing gesture', () => {
   });
 
   it('changes the selection and keeps the marquee', () => {
-    const event = { type: INTERACTION_EVENTS.cropsSelected, ids: during };
+    const event = buildCropsSelected(during);
 
     expect(reduceInteraction(buildMarqueeState(), event)).toEqual(
       buildMarqueeState({ selectedCropIds: during })

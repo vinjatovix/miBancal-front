@@ -6,11 +6,10 @@ import type { LayoutInteraction } from './useLayoutInteraction';
 
 type SelectedCropIds = ReadonlySet<string>;
 
-export function useSelectedCropIds({
-  state,
-  getState,
-  dispatch
-}: LayoutInteraction) {
+export function useSelectedCropIds(
+  { state, getState, dispatch }: LayoutInteraction,
+  bedIdByCrop: ReadonlyMap<string, string>
+) {
   const setSelectedCropIds = useCallback(
     (update: SetStateAction<SelectedCropIds>) =>
       dispatch({
@@ -18,9 +17,10 @@ export function useSelectedCropIds({
         ids:
           typeof update === 'function'
             ? update(selectedCropIdsOf(getState()))
-            : update
+            : update,
+        bedIdByCrop
       }),
-    [getState, dispatch]
+    [getState, dispatch, bedIdByCrop]
   );
   return { selectedCropIds: selectedCropIdsOf(state), setSelectedCropIds };
 }

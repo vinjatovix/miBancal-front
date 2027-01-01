@@ -5,9 +5,9 @@ import { useLocalToday } from '../../../shared/hooks/useLocalToday';
 import type {
   BrushCandidatePosition,
   BrushDirectrix,
+  GroupBoundingBox,
   GroupMovePreview,
-  MarqueeBox,
-  SelectionBoxes
+  MarqueeBox
 } from '../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { BedBrushPreviewLayer } from '../visualizer/BedBrushPreviewLayer';
@@ -45,7 +45,8 @@ export interface LocationPlacementLayerProps {
   readonly brushCandidates?: readonly BrushCandidatePosition[];
   readonly isBrushDrawing?: boolean;
   readonly brushBedId?: string | null;
-  readonly selectionBoxes?: SelectionBoxes;
+  readonly selectionBox?: GroupBoundingBox | null;
+  readonly selectionBedId?: string | null;
   readonly marqueeBox?: MarqueeBox | null;
   readonly marqueeBedId?: string | null;
   readonly groupMovePreview?: GroupMovePreview | null;
@@ -92,7 +93,8 @@ export default function LocationPlacementLayer({
   brushCandidates = [],
   isBrushDrawing = false,
   brushBedId = null,
-  selectionBoxes,
+  selectionBox = null,
+  selectionBedId = null,
   marqueeBox = null,
   marqueeBedId = null,
   groupMovePreview = null,
@@ -115,16 +117,15 @@ export default function LocationPlacementLayer({
         const showBrush = isBrushDrawing && brushBedId === bed.id;
         const groupMove =
           groupMovePreview?.bedId === bed.id ? groupMovePreview : null;
-        const selectionBox = groupMove
-          ? undefined
-          : selectionBoxes?.get(bed.id);
+        const showSelection =
+          selectionBox && selectionBedId === bed.id && !groupMove;
         const showMarquee = marqueeBox && marqueeBedId === bed.id;
 
         if (
           crops.length === 0 &&
           !showPreview &&
           !showBrush &&
-          !selectionBox &&
+          !showSelection &&
           !showMarquee &&
           !groupMove
         ) {
@@ -202,7 +203,7 @@ export default function LocationPlacementLayer({
                 title={item.commonName}
               />
             ))}
-            {selectionBox && (
+            {showSelection && (
               <BedSelectionBoundingBox boundingBox={selectionBox} />
             )}
             {showMarquee && marqueeBox && (

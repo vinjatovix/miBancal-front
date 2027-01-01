@@ -2,8 +2,7 @@ import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance'
 import type {
   BatchCropMoveItem,
   GroupBoundingBox,
-  MarqueeBox,
-  SelectionBoxes
+  MarqueeBox
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import { calculateDistance, violatesSpacing } from './spatialCollisions';
@@ -99,18 +98,6 @@ export function computeGroupBoundingBox(
       y: (minY + maxY) / 2
     }
   };
-}
-
-export function computeGroupBoundingBoxes(
-  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  selectedIds: ReadonlySet<string>
-): SelectionBoxes {
-  const boxes = new Map<string, GroupBoundingBox>();
-  for (const [bedId, crops] of cropsByBed) {
-    const box = computeGroupBoundingBox(crops, selectedIds);
-    if (box) boxes.set(bedId, box);
-  }
-  return boxes;
 }
 
 export interface EvaluateGroupMovementParams {

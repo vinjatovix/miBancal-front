@@ -424,14 +424,18 @@ describe('LocationLayoutPage - transplant button and dialog', () => {
   });
 
   it('offers only placed beds without selected crops, also with a dead one', async () => {
-    const { user } = await openSelection();
+    const { user } = await openSelection({
+      seedbed: [lettuce, deadTomato],
+      deadBed: []
+    });
     await select(user, 'Lechuga', 'Tomate');
 
     const dialog = await openDialog(user);
 
     const radios = within(dialog).getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('value'))).toEqual([
-      TARGET_ID
+      TARGET_ID,
+      DEAD_BED_ID
     ]);
   });
 

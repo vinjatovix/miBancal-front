@@ -3,8 +3,7 @@ import type { Point } from '../../../../components/beds/layout/utils/layoutGeome
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type {
   GroupBoundingBox,
-  GroupMovePreview,
-  SelectionBoxes
+  GroupMovePreview
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -70,7 +69,7 @@ export function resolveTargetBed(
 export function evaluatePointerDownTarget({
   isEnabled,
   shiftKey,
-  selectionBoxes,
+  selectionBox,
   selectionBed,
   beds,
   activeBedId,
@@ -78,7 +77,7 @@ export function evaluatePointerDownTarget({
 }: {
   readonly isEnabled: boolean;
   readonly shiftKey: boolean;
-  readonly selectionBoxes: SelectionBoxes;
+  readonly selectionBox: GroupBoundingBox | null;
   readonly selectionBed: ResolvedBed | null;
   readonly beds: readonly ResolvedBed[];
   readonly activeBedId: string | null;
@@ -87,7 +86,7 @@ export function evaluatePointerDownTarget({
   if (!isEnabled) return null;
   if (!shiftKey && selectionBed) {
     const local = globalToBedLocal(selectionBed, global);
-    if (isPointInsideBoundingBox(local, selectionBoxes.get(selectionBed.id))) {
+    if (isPointInsideBoundingBox(local, selectionBox)) {
       return { kind: PRESS_TARGETS.drag, bed: selectionBed, local };
     }
   }
@@ -101,7 +100,7 @@ export function evaluatePointerDownTarget({
 
 export function isPointInsideBoundingBox(
   point: Point,
-  box: GroupBoundingBox | undefined
+  box: GroupBoundingBox | null
 ): boolean {
   if (!box) return false;
   return (

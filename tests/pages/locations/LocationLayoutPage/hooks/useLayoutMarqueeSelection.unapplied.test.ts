@@ -22,21 +22,33 @@ const BED: ResolvedBed = {
   position: { x: 0, y: 0 },
   rotation: 0
 };
-const crop = (id: string, x: number) =>
-  buildCropPlacementItem({ id, bedId: BED.id, position: { x, y: 50 } });
+const OTHER_BED: ResolvedBed = {
+  ...BED,
+  id: 'bed-2',
+  name: 'Arriate',
+  position: { x: 300, y: 0 }
+};
+const crop = (id: string, x: number, bedId = BED.id) =>
+  buildCropPlacementItem({ id, bedId, position: { x, y: 50 } });
 const CROPS = [crop('first', 20), crop('second', 100), crop('third', 180)];
 const OUTSIDE = { x: 500, y: 500 };
 
 const request = vi.fn<RequestPlanAction>();
 const moveCrops = vi.fn();
 
-function setUp() {
+function setUp(activeBedId: string | null = null) {
   const base: UseLayoutMarqueeSelectionParams = {
     isEnabled: true,
-    beds: [BED],
-    bedsById: new Map([[BED.id, BED]]),
-    cropsByBed: new Map([[BED.id, CROPS]]),
-    activeBedId: null,
+    beds: [BED, OTHER_BED],
+    bedsById: new Map([
+      [BED.id, BED],
+      [OTHER_BED.id, OTHER_BED]
+    ]),
+    cropsByBed: new Map([
+      [BED.id, CROPS],
+      [OTHER_BED.id, [crop('other', 100, OTHER_BED.id)]]
+    ]),
+    activeBedId,
     addCrops: vi.fn(() => []),
     moveCrops,
     removeCrops: vi.fn(),
@@ -89,6 +101,25 @@ describe('useLayoutMarqueeSelection with unapplied data', () => {
 
     expect([...result.current.selectedCropIds]).toEqual(['first']);
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: 'asks only for the crop of another bed',
+      x: 450,
+      asked: [['other']]
+    },
+    { name: 'asks for nothing in another bed without crops', x: 350, asked: [] }
+  ])('$name boxed with shift', ({ x, asked }) => {
+    const result = setUp(OTHER_BED.id);
+    act(() => result.current.handlePointerDown({ x: 310, y: 10 }, true));
+    act(() => result.current.handlePointerMove({ x, y: 90 }, true));
+    expect(request).not.toHaveBeenCalled();
+
+    act(() => result.current.handlePointerUp());
+
+    expect([...result.current.selectedCropIds]).toEqual(['first']);
+    expect(requestedIds()).toEqual(asked);
   });
 
   it('asks for the selection of another crop and for its move on release', () => {

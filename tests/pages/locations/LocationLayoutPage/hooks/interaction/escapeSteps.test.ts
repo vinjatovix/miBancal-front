@@ -23,6 +23,7 @@ import {
   buildBedRotationState,
   buildBrushState,
   buildCatalogDragState,
+  buildCropsSelected,
   buildGroupDragState,
   buildItemDragState,
   buildMarqueeState,
@@ -129,10 +130,7 @@ const STEP_EVENTS: readonly (readonly [EscapeStep, LayoutInteractionEvent])[] =
   [
     [ESCAPE_STEPS.cancelGesture, { type: INTERACTION_EVENTS.gestureCancelled }],
     [ESCAPE_STEPS.releasePlant, { type: INTERACTION_EVENTS.plantReleased }],
-    [
-      ESCAPE_STEPS.clearSelection,
-      { type: INTERACTION_EVENTS.cropsSelected, ids: new Set() }
-    ]
+    [ESCAPE_STEPS.clearSelection, buildCropsSelected(new Set())]
   ];
 
 function factsOf(state: LayoutInteractionState) {

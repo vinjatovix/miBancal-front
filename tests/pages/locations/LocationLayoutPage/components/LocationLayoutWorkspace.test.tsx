@@ -108,7 +108,8 @@ function buildProps(
         handlePointerUp: vi.fn()
       },
       marquee: {
-        selectionBoxes: new Map(),
+        selectionBox: null,
+        selectionBedId: null,
         marqueeBox: null,
         marqueeBedId: null,
         groupMovePreview: null,

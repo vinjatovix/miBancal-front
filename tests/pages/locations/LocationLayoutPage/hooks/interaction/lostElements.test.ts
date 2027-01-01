@@ -8,16 +8,16 @@ import {
 function present({
   beds = [],
   greenhouses = [],
-  crops = []
+  crops = {}
 }: {
   readonly beds?: readonly string[];
   readonly greenhouses?: readonly string[];
-  readonly crops?: readonly string[];
+  readonly crops?: Readonly<Record<string, string>>;
 }): PresentElements {
   return {
     bedIds: new Set(beds),
     greenhouseIds: new Set(greenhouses),
-    cropIds: new Set(crops)
+    bedIdByCrop: new Map(Object.entries(crops))
   };
 }
 
@@ -28,9 +28,9 @@ describe('lostBetween', () => {
         present({
           beds: ['bed-1', 'bed-2'],
           greenhouses: ['greenhouse-1'],
-          crops: ['crop-1', 'crop-2']
+          crops: { 'crop-1': 'bed-2', 'crop-2': 'bed-2' }
         }),
-        present({ beds: ['bed-2'], crops: ['crop-1'] })
+        present({ beds: ['bed-2'], crops: { 'crop-1': 'bed-2' } })
       )
     ).toEqual({
       bedIds: new Set(['bed-1']),
@@ -39,9 +39,27 @@ describe('lostBetween', () => {
     });
   });
 
+  it('loses a crop that is now in another bed', () => {
+    const beds = ['bed-1', 'bed-2'];
+
+    expect(
+      lostBetween(
+        present({ beds, crops: { 'crop-1': 'bed-1', 'crop-2': 'bed-1' } }),
+        present({ beds, crops: { 'crop-1': 'bed-2', 'crop-2': 'bed-1' } })
+      )
+    ).toEqual({
+      bedIds: new Set(),
+      greenhouseIds: new Set(),
+      cropIds: new Set(['crop-1'])
+    });
+  });
+
   it('does not lose what was never present', () => {
     expect(
-      lostBetween(present({}), present({ beds: ['bed-1'], crops: ['crop-1'] }))
+      lostBetween(
+        present({}),
+        present({ beds: ['bed-1'], crops: { 'crop-1': 'bed-1' } })
+      )
     ).toBeNull();
   });
 
@@ -49,7 +67,7 @@ describe('lostBetween', () => {
     const elements = {
       beds: ['bed-1'],
       greenhouses: ['greenhouse-1'],
-      crops: ['crop-1']
+      crops: { 'crop-1': 'bed-1' }
     };
 
     expect(lostBetween(present(elements), present(elements))).toBeNull();

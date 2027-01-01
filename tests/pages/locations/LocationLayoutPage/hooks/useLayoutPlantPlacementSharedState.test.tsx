@@ -10,7 +10,10 @@ import { INTERACTION_EVENTS } from '../../../../../src/pages/locations/LocationL
 import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
-import { buildBrushState } from '../../../../fixtures/layoutInteractionFixtures';
+import {
+  buildBrushState,
+  buildCropsSelected
+} from '../../../../fixtures/layoutInteractionFixtures';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -109,10 +112,7 @@ describe('useLayoutPlantPlacement with the state of the layout', () => {
         type: INTERACTION_EVENTS.patternChosen,
         pattern: BRUSH_PATTERNS.doubleRow
       });
-      dispatch({
-        type: INTERACTION_EVENTS.cropsSelected,
-        ids: new Set(['crop-a1'])
-      });
+      dispatch(buildCropsSelected(new Set(['crop-a1'])));
     });
 
     expect(result.current.placement).toMatchObject({

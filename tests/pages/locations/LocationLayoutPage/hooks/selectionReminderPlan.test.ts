@@ -41,15 +41,6 @@ describe('planSelectionReminder', () => {
     });
   });
 
-  it('blocks plants of several beds', () => {
-    expect(
-      planSelectionReminder(
-        [carrotLeft, buildCropPlacementItem({ id: 'b2', bedId: OTHER_BED_ID })],
-        BEDS
-      )
-    ).toEqual({ ok: false, reason: 'severalBeds' });
-  });
-
   it('asks to save first when only unsaved plants are left', () => {
     expect(planSelectionReminder([unsaved, harvested], BEDS)).toEqual({
       ok: false,
@@ -79,6 +70,18 @@ describe('planSelectionReminder', () => {
         plantNames: ['cebolla', 'zanahoria', 'zanahoria'],
         skippedCount: 2
       }
+    });
+  });
+
+  it('names the bed of the selected plants', () => {
+    expect(
+      planSelectionReminder(
+        [buildCropPlacementItem({ id: 'leek', bedId: OTHER_BED_ID })],
+        BEDS
+      )
+    ).toMatchObject({
+      ok: true,
+      selection: { bedId: OTHER_BED_ID, bedName: 'B2' }
     });
   });
 });
