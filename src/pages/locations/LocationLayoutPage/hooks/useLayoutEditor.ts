@@ -10,6 +10,7 @@ import {
   type ResolvedGreenhouse
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
+import { findFreeBedPosition } from '../../../../shared/utils/bedDuplication/findFreeBedPosition';
 import type {
   LocationLayoutResponse,
   UnplacedBedSummary
@@ -310,15 +311,27 @@ export function useLayoutEditor(
   const placeBed = useCallback(
     (bedId: string) => {
       if (isLocked()) return;
+      const bed = metas.get(bedId);
+      if (!bed) return;
       const from = currentPlacement(bedId);
+      const position = findFreeBedPosition({
+        bed,
+        placedBeds,
+        placedGreenhouses,
+        frame: layout.location
+      });
       resetDragPositions();
-      draft.placeBed(bedId, { position: { x: 0, y: 0 }, rotation: 0 });
+      draft.placeBed(bedId, { position, rotation: 0 });
       setSelectedId(bedId);
       history.push({ type: EDIT_ACTIONS.placeBed, bedId, from });
     },
     [
       isLocked,
       draft,
+      metas,
+      placedBeds,
+      placedGreenhouses,
+      layout.location,
       resetDragPositions,
       currentPlacement,
       history,

@@ -277,6 +277,7 @@ export const bedsMessages = {
       fit_to_view: 'Encajar en la vista',
       scale_bar_label: 'Escala: {meters} m',
       tray_title: 'Elementos sin colocar',
+      tray_open: 'Sin colocar ({count})',
       tray_empty: 'No hay elementos sin colocar.',
       tray_place_action: 'Colocar el bancal {name} en el plano',
       unplace_action: 'Devolver {name} a sin colocar',
