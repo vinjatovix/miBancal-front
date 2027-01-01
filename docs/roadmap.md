@@ -65,8 +65,9 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas, los nombres de los modos y la selección de plantas de un solo
-bancal (10). Las tres están hechas, sin publicar.
+(13), la barra lateral, las teclas, los nombres de los modos y la selección de plantas de un solo
+bancal (10), y mover y acercar el plano con el touchpad y la rueda (17). Las cuatro están hechas, sin
+publicar.
 También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
@@ -1146,6 +1147,7 @@ completa:
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
 > - **Features 106 a 109**: barra lateral, teclas, nombres de los modos, etiquetas, colores y selección de un solo bancal (10), sin publicar.
+> - **Feature 112**: mover y acercar el plano con el touchpad y la rueda (17), sin publicar.
 > - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 18 (rediseño del plano en el móvil), para la 1.6.0.
 
 | It. | Título                                             | Estado    | Especificaciones / Evidencia                                                                                                                            |
@@ -1166,7 +1168,7 @@ completa:
 | 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
 | 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
-| 17  | Zoom del plano con la rueda del ratón              | Propuesta | La rueda no hace zoom en ningún modo; solo los botones y el pellizco. Pequeña, sin fecha.                                                               |
+| 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
 | 18  | Rediseño del plano en el móvil                     | Pendiente | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
 
 ## Objetivo final
@@ -1791,15 +1793,20 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - CI en verde.
 - **Por decidir**: si varias flechas seguidas sobre el mismo bancal son un solo paso.
 
-## Iteración 17 (propuesta): Zoom del plano con la rueda del ratón
+## Iteración 17: Mover y acercar el plano con el touchpad y la rueda
 
-- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
-- **Valor entregado**: con ratón, acercar y alejar el plano sin ir a los botones.
-- **Hoy**: la rueda no hace zoom en ningún modo. Solo lo hacen los botones y el pellizco.
+- **Estado (2027-01-01)**: hecha en la spec 112, sin publicar, para la 1.5.0. Surge en la spec 105 como
+  zoom con la rueda; el propietario pidió además mover el plano con dos dedos.
+- **Valor entregado**: mirar cualquier zona del plano, de cerca o de lejos, sin hacer clic ni ir a los
+  botones.
 - **Definition of Done**:
-  - La rueda acerca y aleja hacia el puntero en los tres modos, también mientras se guarda.
+  - Deslizar dos dedos en el touchpad mueve el plano. La rueda lo mueve arriba y abajo y, con Mayús, a los
+    lados.
+  - Pellizcar en el touchpad, o girar la rueda con Ctrl o ⌘, acerca y aleja hacia el puntero.
+  - Funciona en los tres modos, también mientras se guarda. A mitad de un arrastre no hace nada.
   - CI en verde.
-- **Por decidir**: si hace falta pulsar Ctrl, para que la rueda siga desplazando la página.
+- **Decidido**: la rueda sola mueve y no acerca, porque el navegador no distingue bien la rueda del
+  touchpad.
 
 ## Iteración 18: Rediseño del plano en el móvil
 
@@ -1815,6 +1822,9 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - **Terminar**: vuelven las dos barras. «Guardar» sale solo si hay cambios.
   - El catálogo y el trasplante siguen los mismos pasos.
   - En escritorio no cambia nada y CI está en verde.
+- **Por revisar**: el pellizco en la pantalla usa píxeles como si fueran unidades del plano, así que el
+  punto entre los dedos puede desplazarse al acercar. Visto en el código en la spec 112, sin comprobar en
+  un móvil.
 - **Por decidir en la especificación**: qué se ve a 320 px de ancho y con el móvil en horizontal.
 - **Dependencias**: la 10. La 9 trata las ventanas estrechas con ratón y va aparte.
 - **Prompt para /speckit.specify**:

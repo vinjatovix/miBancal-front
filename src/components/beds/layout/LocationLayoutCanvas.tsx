@@ -21,6 +21,7 @@ import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
 import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
 import { useCropTooltip, type CropTooltip } from './hooks/useCropTooltip';
 import { useViewOnlyGestures } from './hooks/useViewOnlyGestures';
+import { useWheelNavigation } from './hooks/useWheelNavigation';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
 import { findBedAtPoint } from './utils/plantPlacementGeometry';
 import {
@@ -353,14 +354,20 @@ export default function LocationLayoutCanvas({
     isPlacingCrops,
     Boolean(transplantPlacement)
   ].includes(true);
-  const { tooltip, hoveredCropId, hoverHandlers, hideOnPress } = useCropTooltip(
-    {
+  const { tooltip, hoveredCropId, hoverHandlers, hide, hideOnPress } =
+    useCropTooltip({
       containerRef: rootRef,
       isActive: showCrops || !isPointingBlocked,
       mode,
       cropsByBed
-    }
-  );
+    });
+  useWheelNavigation({
+    rootRef,
+    svgRef,
+    viewport,
+    isGestureActive,
+    onNavigate: hide
+  });
 
   const [containerSize, setContainerSize] = useState<{
     readonly width: number;
