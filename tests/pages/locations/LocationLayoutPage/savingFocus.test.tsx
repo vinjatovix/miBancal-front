@@ -71,6 +71,11 @@ vi.mock('../../../../src/services/plants.service', async () => {
   return mocks.buildPlantsServiceMock();
 });
 
+vi.mock('../../../../src/services/cultivationLog.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildCultivationLogServiceMock();
+});
+
 vi.mock(
   '../../../../src/services/plantInstances.service',
   async (importOriginal) => {

@@ -12,6 +12,7 @@ import {
   isTransplanting
 } from '../hooks/interaction/interactionView';
 import { planFieldLock } from '../hooks/interaction/planFieldLock';
+import type { NameOf } from '../hooks/layoutConflictMessages';
 import {
   PLANTING_PANEL_VIEWS,
   plantingPanelViewOf
@@ -44,6 +45,7 @@ export interface PlantingColumnProps {
   readonly placement: Placement;
   readonly viewSurfaces?: LayoutViewSurfaces;
   readonly cropDetails?: CropDetailsView;
+  readonly nameOfBed: NameOf;
 }
 
 function visibleHole(
@@ -64,7 +66,8 @@ export default function PlantingColumn({
   surfaces,
   placement,
   viewSurfaces,
-  cropDetails
+  cropDetails,
+  nameOfBed
 }: PlantingColumnProps): JSX.Element {
   const idPrefix = useId();
   const [openTab, setOpenTab] = useState<ColumnTab>(COLUMN_TABS.catalog);
@@ -139,6 +142,8 @@ export default function PlantingColumn({
               details={placement.cropDetails}
               form={cropDetails.form}
               planLock={planFieldLock(state)}
+              hasUnsavedChanges={placement.hasChanges}
+              nameOfBed={nameOfBed}
               onUndo={placement.undo}
             />
           )}

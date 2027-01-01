@@ -19,6 +19,8 @@ export const ORIGIN_TEXTS = {
   leavesLog: 'Al guardar, su siembra saldrá del cuaderno.',
   leavesPlantingLog:
     'Si su plantación ya está en el cuaderno, saldrá de él al guardar.',
+  waitsPlanting:
+    'Cuando llegue el día, pulsa «Ya lo he plantado» para anotarlo en el cuaderno.',
   removesLot: 'Al guardar se quitará el lote de semillas.',
   blockedFuture: 'No disponible: el día de siembra aún no ha llegado.',
   blockedHole: 'No disponible: se sembró en un golpe.',
@@ -50,6 +52,10 @@ export const ORIGIN_NOTICES = {
   leavesPlantingLog: {
     kind: ORIGIN_NOTICE_KINDS.leavesPlantingLog,
     text: ORIGIN_TEXTS.leavesPlantingLog
+  },
+  waitsPlanting: {
+    kind: ORIGIN_NOTICE_KINDS.waitsPlanting,
+    text: ORIGIN_TEXTS.waitsPlanting
   },
   removesLot: {
     kind: ORIGIN_NOTICE_KINDS.removesLot,

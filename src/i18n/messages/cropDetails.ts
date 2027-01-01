@@ -52,6 +52,8 @@ export const cropDetailsMessages = {
       leaves_log_notice: 'Al guardar, su siembra saldrá del cuaderno.',
       leaves_planting_log_notice:
         'Si su plantación ya está en el cuaderno, saldrá de él al guardar.',
+      waits_planting_notice:
+        'Cuando llegue el día, pulsa «Ya lo he plantado» para anotarlo en el cuaderno.',
       by_bed:
         'Si no eliges: «Semilla» en los semilleros y «Otro» en los demás bancales',
       blocked_future: 'No disponible: el día de siembra aún no ha llegado.',

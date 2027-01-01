@@ -97,6 +97,7 @@ describe('CropOriginFields', () => {
 
   it.each([
     ['logsPlanting', true, false],
+    ['waitsPlanting', true, false],
     ['leavesLog', true, true],
     ['leavesPlantingLog', true, true],
     ['removesLot', false, false]

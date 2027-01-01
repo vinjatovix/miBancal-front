@@ -57,24 +57,50 @@ function hasStarted(seedling: BoughtSeedling | null | undefined): boolean {
   return Boolean(seedling && hasDayStartedOnEarth(seedling.plantedAt));
 }
 
+function isPlanned(seedling: BoughtSeedling | null | undefined): boolean {
+  return Boolean(
+    seedling && isCalendarDate(seedling.plantedAt) && !hasStarted(seedling)
+  );
+}
+
+function isSeedlingChanged({
+  seedling,
+  details,
+  saved
+}: CropWithOrigin): boolean {
+  return (
+    !isSameValue(seedling, details.boughtSeedling) &&
+    !isSameValue(seedling, saved?.boughtSeedling)
+  );
+}
+
 function plantingNotice(
   crops: readonly CropWithOrigin[]
 ): readonly CropOriginNotice[] {
   return loggedNotice(
     ORIGIN_NOTICE_KINDS.logsPlanting,
-    crops.filter(
-      ({ seedling, details, saved }) =>
-        hasStarted(seedling) &&
-        !isSameValue(seedling, details.boughtSeedling) &&
-        !isSameValue(seedling, saved?.boughtSeedling)
-    )
+    crops.filter((crop) => hasStarted(crop.seedling) && isSeedlingChanged(crop))
   );
 }
 
+function waitsPlantingNotice(
+  crops: readonly CropWithOrigin[]
+): readonly CropOriginNotice[] {
+  return crops.some(
+    (crop) => isPlanned(crop.seedling) && isSeedlingChanged(crop)
+  )
+    ? [
+        {
+          kind: ORIGIN_NOTICE_KINDS.waitsPlanting,
+          text: t('cropDetails.origin.waits_planting_notice')
+        }
+      ]
+    : [];
+}
+
 function leavesPlantingLog({ seedling, saved }: CropWithOrigin): boolean {
-  if (!hasStarted(saved?.boughtSeedling)) return false;
   return (
-    !seedling || (isCalendarDate(seedling.plantedAt) && !hasStarted(seedling))
+    hasStarted(saved?.boughtSeedling) && (!seedling || isPlanned(seedling))
   );
 }
 
@@ -134,6 +160,7 @@ export function originNotices(
     [CROP_ORIGINS.seed]: sowingNotice(crops),
     [CROP_ORIGINS.boughtSeedling]: [
       ...plantingNotice(crops),
+      ...waitsPlantingNotice(crops),
       ...lotNotice(crops, edit)
     ],
     [CROP_ORIGINS.other]: []

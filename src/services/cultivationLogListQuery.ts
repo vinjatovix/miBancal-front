@@ -19,6 +19,7 @@ export const CULTIVATION_LOG_QUERY_KEYS = {
 } as const;
 
 export const CULTIVATION_LOG_PAGE_LIMIT = 25;
+export const CULTIVATION_LOG_MAX_PAGE_LIMIT = 100;
 
 const NEWEST_FIRST: SortDirection = 'desc';
 
@@ -32,6 +33,7 @@ export interface CultivationLogListRequest {
   readonly to?: string;
   readonly sort?: SortDirection;
   readonly cursor?: string;
+  readonly limit?: number;
 }
 
 export function buildCultivationLogListQuery(
@@ -46,7 +48,10 @@ export function buildCultivationLogListQuery(
     .add(CULTIVATION_LOG_QUERY_KEYS.dateGte, request.from)
     .add(CULTIVATION_LOG_QUERY_KEYS.dateLte, request.to)
     .add(CULTIVATION_LOG_QUERY_KEYS.sort, request.sort ?? NEWEST_FIRST)
-    .add(PAGINATION_QUERY_KEYS.limit, CULTIVATION_LOG_PAGE_LIMIT)
+    .add(
+      PAGINATION_QUERY_KEYS.limit,
+      request.limit ?? CULTIVATION_LOG_PAGE_LIMIT
+    )
     .add(CULTIVATION_LOG_QUERY_KEYS.cursor, request.cursor)
     .build();
 }

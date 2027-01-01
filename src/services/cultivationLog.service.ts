@@ -23,6 +23,19 @@ export function getCultivationLogPage(
   );
 }
 
+export async function getEveryCultivationLogPage(
+  request: CultivationLogListRequest
+): Promise<readonly CultivationLogPage[]> {
+  const page = await getCultivationLogPage(request);
+  const { nextCursor } = page.pagination;
+  if (!nextCursor) return [page];
+  const nextPages = await getEveryCultivationLogPage({
+    ...request,
+    cursor: nextCursor
+  });
+  return [page, ...nextPages];
+}
+
 export function getCultivationLogEntry(
   id: string
 ): Promise<CultivationLogEntry> {

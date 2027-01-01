@@ -5,6 +5,7 @@ export const ORIGIN_NOTICE_KINDS = {
   leavesLog: 'leavesLog',
   logsPlanting: 'logsPlanting',
   leavesPlantingLog: 'leavesPlantingLog',
+  waitsPlanting: 'waitsPlanting',
   removesLot: 'removesLot'
 } as const;
 

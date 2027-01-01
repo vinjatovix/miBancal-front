@@ -22,4 +22,13 @@ describe('cultivationLogKeys', () => {
       cultivationLogKeys.lists(USER_ID)
     );
   });
+
+  it('keeps the plantings under the lists and apart from a list with the same filters', () => {
+    const range = { from: '2026-05-01', to: '2026-05-10' };
+    const plantings = cultivationLogKeys.plantings(USER_ID, range);
+
+    expect(plantings.slice(0, 3)).toEqual(cultivationLogKeys.lists(USER_ID));
+    expect(plantings).toContainEqual(range);
+    expect(plantings).not.toEqual(cultivationLogKeys.list(USER_ID, range));
+  });
 });

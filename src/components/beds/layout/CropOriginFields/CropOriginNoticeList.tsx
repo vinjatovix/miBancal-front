@@ -17,6 +17,7 @@ const WARNING_ICON: IconName = 'warning';
 const NOTICE_ICONS: Partial<Record<OriginNoticeKind, IconName>> = {
   [ORIGIN_NOTICE_KINDS.logsSowing]: 'menu_book',
   [ORIGIN_NOTICE_KINDS.logsPlanting]: 'menu_book',
+  [ORIGIN_NOTICE_KINDS.waitsPlanting]: 'menu_book',
   [ORIGIN_NOTICE_KINDS.leavesLog]: WARNING_ICON,
   [ORIGIN_NOTICE_KINDS.leavesPlantingLog]: WARNING_ICON
 };
