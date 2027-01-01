@@ -20,6 +20,7 @@ import {
 import { emulateMobile, ORIENTATIONS } from '../../../test-utils/emulateMobile';
 import {
   chooseInMoreMenu,
+  finishPlacing,
   groundBed,
   isInactive,
   MORE_MENU,
@@ -30,6 +31,7 @@ import {
   release,
   restoreLayoutPage,
   showCatalog,
+  startPlacing,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -149,6 +151,7 @@ const SITUATIONS: readonly Situation[] = [
     request: batchPlacePlantInstances,
     open: async () => {
       const user = await openSowing();
+      await finishPlacing(user);
       await user.click(namedButton(TOOL_NAMES.select));
       await user.click(namedButton(/^Pimiento/));
       return user;
@@ -159,6 +162,7 @@ const SITUATIONS: readonly Situation[] = [
     request: batchPlacePlantInstances,
     open: async () => {
       const user = await openSowing(SAVED_SEEDS);
+      await finishPlacing(user);
       await user.click(namedButton(TOOL_NAMES.select));
       await user.click(namedButton(/^Golpe de/));
       return user;
@@ -176,6 +180,7 @@ const SITUATIONS: readonly Situation[] = [
       await waitFor(() =>
         expect(screen.getByLabelText(SEEDS_LABEL)).toBeEnabled()
       );
+      await startPlacing(user);
       tapAt(SEEDBED_POINT);
       return user;
     }
@@ -357,6 +362,7 @@ describe.each(SCREENS)(
       'keeps the view and the tabs working when $name',
       async ({ open, request }) => {
         const user = await open();
+        await finishPlacing(user);
         await startSaving(request);
         const transform = planTransform();
 

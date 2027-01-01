@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router-dom';
@@ -194,6 +200,20 @@ export async function showCatalog(user: User): Promise<void> {
   await openTabIfShown(user, /^Catálogo$/);
   await user.click(namedButton('Mis favoritas'));
   await screen.findByRole('button', { name: 'Sembrar Albahaca' });
+}
+
+export const NEW_CROP_SHEET = 'Datos de la siembra';
+export const PLACING_BAR = 'Colocar cultivos';
+
+export async function startPlacing(user: User): Promise<void> {
+  const sheet = screen.queryByRole('dialog', { name: NEW_CROP_SHEET });
+  if (!sheet) return;
+  await user.click(within(sheet).getByRole('button', { name: /^Colocar / }));
+}
+
+export async function finishPlacing(user: User): Promise<void> {
+  const bar = screen.queryByRole('region', { name: PLACING_BAR });
+  if (bar) await user.click(within(bar).getByRole('button'));
 }
 
 function dragEvent(type: string, { x, y }: CanvasPoint, plantId: string) {

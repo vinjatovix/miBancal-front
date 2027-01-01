@@ -409,3 +409,117 @@
     inset-inline-end: calc(min(22rem, 38vw) + var(--space-xs));
   }
 }
+
+.touch-new-crop__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.touch-new-crop__header .touch-plan-sheet__title {
+  margin: 0;
+}
+
+.touch-new-crop__reason {
+  margin: 0 0 var(--space-xs);
+  font: var(--type-body-md);
+  color: var(--color-error-text);
+}
+
+.touch-plan-placing:has(.sowing-hole-bar) {
+  flex-wrap: wrap;
+}
+
+.touch-plan-placing .touch-plan-placing__text {
+  flex: 1 1 0;
+}
+
+.touch-plan-placing .sowing-hole-bar {
+  flex: 1 0 100%;
+  flex-flow: row wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.touch-plan-placing .sowing-hole-bar__field {
+  flex-direction: row;
+  align-items: center;
+}
+
+.touch-plan-placing .sowing-hole-bar__input {
+  min-height: var(--target-min);
+}
+
+body:has(.location-layout-page--placing) .toast-item {
+  pointer-events: none;
+}
+
+body:has(.location-layout-page--placing) .toast-item__close {
+  pointer-events: auto;
+}
+
+body:has(.location-layout-page--placing) .toast-container {
+  bottom: calc(
+    var(--bottom-nav-height, 0px) + var(--dev-banner-height, 0px) + 4.25rem
+  );
+}
+
+.location-layout-page--placing .transplant-placement-bar {
+  max-height: 40dvh;
+  overflow-y: auto;
+  background-color: var(--color-bg-surface);
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .location-layout-page--placing
+    .location-layout-page__top-stack:has(.transplant-placement-bar) {
+    flex-basis: 12rem;
+  }
+
+  .location-layout-page--placing .transplant-placement-bar {
+    height: 100%;
+    max-height: none;
+    align-content: flex-start;
+  }
+
+  .location-layout-page--placing .transplant-placement-bar__actions {
+    flex-direction: column;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .touch-plan-placing:has(.sowing-hole-bar) {
+    flex-wrap: nowrap;
+    overflow-y: auto;
+  }
+
+  .touch-plan-placing .touch-plan-placing__text {
+    flex: 0 0 auto;
+  }
+
+  .touch-plan-placing .sowing-hole-bar {
+    flex: 0 0 auto;
+    flex-flow: column;
+  }
+
+  .touch-plan-placing .sowing-hole-bar__field {
+    flex-direction: column;
+  }
+
+  .touch-plan-placing .sowing-hole-bar__label {
+    white-space: normal;
+  }
+
+  .touch-plan-placing .sowing-hole-bar__input {
+    align-self: center;
+  }
+
+  body:has(.location-layout-page--placing) .toast-container {
+    right: 7rem;
+    bottom: calc(var(--dev-banner-height, 0px) + var(--space-sm));
+  }
+
+  body:has(.location-layout-page--placing .transplant-placement-bar)
+    .toast-container {
+    right: 13rem;
+  }
+}

@@ -22,6 +22,14 @@ export const touchPlanMessages = {
       label: 'Opciones del plano',
       fit: 'Ver todo'
     },
+    sowing: {
+      sheet: 'Datos de la siembra',
+      change_plant: 'Elegir otra',
+      start: 'Coloca {plant}',
+      start_in: 'Coloca {plant} en {bed}',
+      placed: '{plant}: {count} colocados',
+      placed_one: '{plant}: 1 colocado'
+    },
     placing: {
       label: 'Colocar cultivos',
       start: 'Colocar {count} en {bed}',

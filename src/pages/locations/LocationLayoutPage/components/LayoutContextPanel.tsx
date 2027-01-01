@@ -10,6 +10,7 @@ import {
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
+import '../../../../i18n/messages/touchPlan';
 import '../../../../i18n/messages/transplant';
 import { focusableElements } from '../../../../shared/hooks/focusableElements';
 import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
@@ -52,6 +53,8 @@ function getVariantTitle(variant: ContextPanelVariant): string {
     return t('transplant.unplaced.title');
   if (variant === CONTEXT_PANEL_VARIANTS.layers)
     return t('bed.layout.layers_popover_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.newCrop)
+    return t('touchPlan.sowing.sheet');
   if (variant === CONTEXT_PANEL_VARIANTS.selectionActions)
     return t('bed.layout.floating_actions_label');
   if (variant === CONTEXT_PANEL_VARIANTS.tray)

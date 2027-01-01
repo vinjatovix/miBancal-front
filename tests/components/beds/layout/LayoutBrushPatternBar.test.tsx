@@ -118,19 +118,4 @@ describe('LayoutBrushPatternBar', () => {
       expect(span).not.toHaveClass('sr-only');
     }
   });
-
-  it('shows the day field in the same toolbar as the patterns', () => {
-    render(
-      <LayoutBrushPatternBar
-        activePattern={BRUSH_PATTERNS.singleRow}
-        onSelectPattern={vi.fn()}
-        isMobile
-        dayField={<input aria-label="Día de siembra" />}
-      />
-    );
-
-    const toolbar = screen.getByRole('toolbar', { name: 'Brochas de siembra' });
-    expect(within(toolbar).getByLabelText('Día de siembra')).toBeVisible();
-    expect(within(toolbar).getAllByRole('button')).toHaveLength(4);
-  });
 });

@@ -61,17 +61,14 @@ export const cropDetailsMessages = {
         'Una semilla de un golpe no puede ser un plantón de vivero',
       blocked_arrival: 'No disponible: un cultivo recibido conserva su origen.'
     },
-    fold: {
-      summary: '{day} · {origin}',
+    summary: {
+      text: '{day} · {origin}',
       today: 'Hoy',
       no_day: 'Sin día',
       seed: 'Semilla',
       boughtSeedling: 'Plantón',
       other: 'Otro',
-      by_bed: 'Según el bancal',
-      change: 'Cambiar',
-      change_what: 'el día y el origen',
-      done: 'Listo'
+      by_bed: 'Según el bancal'
     },
     plantedDay: {
       label: 'Día en que se plantó',

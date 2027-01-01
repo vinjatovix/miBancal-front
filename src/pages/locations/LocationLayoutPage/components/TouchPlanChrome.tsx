@@ -1,10 +1,8 @@
-import type { JSX, Ref } from 'react';
+import type { JSX } from 'react';
 
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
-import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import {
-  isCatalogLocked,
   isPatternLocked,
   isUnplacedStrokeInProgress
 } from '../hooks/interaction/interactionView';
@@ -12,7 +10,10 @@ import type { WorkspaceActionProps } from '../hooks/layoutWorkspaceActions';
 import { TOUCH_SHEETS } from '../hooks/touch/touchSheets';
 import { TOUCH_BARS } from '../hooks/touch/touchSurfaces';
 import type { TouchPlan } from '../hooks/touch/useTouchPlan';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
+import { patternControlOf } from '../hooks/patternControl';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
+import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import TouchBottomBar from './TouchBottomBar';
 import TouchMoreMenu from './TouchMoreMenu';
@@ -30,12 +31,11 @@ interface TouchChromeProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly actions: WorkspaceActionProps;
   readonly fullscreen: TouchFullscreen;
-  readonly barRef: Ref<HTMLDivElement>;
 }
 
 export interface TouchPlanMenuProps extends Omit<
   TouchChromeProps,
-  'placement' | 'barRef'
+  'placement'
 > {
   readonly viewport: Pick<BedViewportState, 'zoomIn' | 'zoomOut'>;
   readonly onFitToView: () => void;
@@ -86,43 +86,52 @@ export function TouchPlanMenu({
   );
 }
 
+export interface TouchPlanBottomProps extends TouchChromeProps {
+  readonly transplant: LayoutTransplant;
+}
+
 export function TouchPlanBottom({
   touch,
   editor,
   placement,
   actions,
   fullscreen,
-  barRef
-}: TouchChromeProps): JSX.Element | null {
-  const { surfaces, placing } = touch;
-  const state = placement.interaction?.state;
-  if (placing.view) {
-    const { bedId, placed } = placing.view;
-    const bed = editor.placedBeds.find(({ id }) => id === bedId);
-    const hasPatterns = plantingRulesFor(
-      bed?.bedType ?? null
-    ).allowsBrushPatterns;
+  transplant
+}: TouchPlanBottomProps): JSX.Element | null {
+  const { surfaces, placing, sowing } = touch;
+  if (touch.isPlacing) {
+    const state = placement.interaction?.state;
+    const pattern = patternControlOf(placement, transplant);
+    const placed = placing.view?.placed ?? sowing.view?.placed ?? 0;
     return (
       <TouchPlacingTools
         pattern={
-          hasPatterns
+          touch.allowsPatterns
             ? {
-                active: placement.brushPattern,
-                isLocked: isPatternLocked(state),
-                onChoose: placement.setBrushPattern
+                active: pattern.active,
+                isLocked: isPlanLocked(state) || isPatternLocked(state),
+                onChoose: pattern.choose
               }
             : null
         }
-        canUndo={
-          placed > 0 && actions.canUndo && !isUnplacedStrokeInProgress(state)
+        undo={
+          transplant.isPlacing
+            ? null
+            : {
+                isEnabled:
+                  placed > 0 &&
+                  actions.canUndo &&
+                  !isUnplacedStrokeInProgress(state),
+                onUndo: actions.onUndo
+              }
         }
-        onUndo={actions.onUndo}
         isFullscreen={fullscreen.isFullscreen}
         onToggleFullscreen={fullscreen.toggleFullscreen}
       />
     );
   }
   if (surfaces.bottomBar === TOUCH_BARS.none) return null;
+  const barRef = transplant.selectionBarRef;
   const pendingCount =
     editor.mode === LAYOUT_MODES.plants ? placement.pendingCount : 0;
   if (touch.selection && surfaces.bottomBar === TOUCH_BARS.selection) {
@@ -142,15 +151,6 @@ export function TouchPlanBottom({
       actions={actions}
       pendingCount={pendingCount}
       barRef={barRef}
-      activePlant={
-        placement.activePlantId
-          ? {
-              name: placement.activePlantName ?? '',
-              isLocked: isCatalogLocked(state),
-              onCancel: placement.cancelPalettePlant
-            }
-          : null
-      }
     />
   );
 }

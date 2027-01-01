@@ -14,6 +14,7 @@ import {
   release,
   selectPepper,
   showCatalog,
+  startPlacing,
   showUnplacedCrops,
   startCatalogDrag,
   tapAt,
@@ -78,6 +79,7 @@ async function chooseSelect(user: User): Promise<void> {
 export async function sowBasil(user: User): Promise<void> {
   await showCatalog(user);
   await user.click(namedButton(`Sembrar ${BASIL.name}`));
+  await startPlacing(user);
   await user.click(namedButton('Individual'));
   tapAt(FIRST_HOLE);
 }

@@ -238,10 +238,6 @@ async function openPlanting(
   return user;
 }
 
-async function openTouchCatalog(user: User): Promise<void> {
-  await user.click(screen.getByRole('button', { name: 'Catálogo' }));
-}
-
 async function chooseTomato(user: User): Promise<void> {
   await user.type(
     screen.getByPlaceholderText('Busca por nombre o especie'),
@@ -696,39 +692,6 @@ describe('sowing column', () => {
       const items = mockedBatchPlace.mock.calls[0][0].items;
       expect(items).toHaveLength(4);
       expect(items.every((item) => item.seedLotId === 'lot-1')).toBe(true);
-    });
-  });
-
-  describe('sowing controls on mobile', () => {
-    it('keeps the controls out of the reopened catalog', async () => {
-      emulateCoarsePointer();
-      const user = await openPlanting([seedbed()]);
-      await openTouchCatalog(user);
-      await chooseTomato(user);
-
-      await openTouchCatalog(user);
-
-      const [seeds, ...duplicates] = screen.getAllByRole('spinbutton', {
-        name: SEEDS_PER_HOLE
-      });
-      expect(duplicates).toHaveLength(0);
-      expect(
-        screen.getByRole('dialog', { name: CATALOG })
-      ).not.toContainElement(seeds);
-    });
-
-    it('hides the controls with the select tool', async () => {
-      emulateCoarsePointer();
-      const user = await openPlanting([seedbed()]);
-      await openTouchCatalog(user);
-      await chooseTomato(user);
-      await screen.findByRole('spinbutton', { name: SEEDS_PER_HOLE });
-
-      await pickSelectTool(user);
-
-      expect(
-        screen.queryByRole('spinbutton', { name: SEEDS_PER_HOLE })
-      ).not.toBeInTheDocument();
     });
   });
 

@@ -6,10 +6,6 @@ const ACTIVE_OPACITY = '1';
 const LOCKED_OPACITY = '0.5';
 const ICON_BUTTONS = [
   {
-    className: 'touch-active-plant__cancel',
-    path: 'src/pages/locations/LocationLayoutPage/locationLayoutPage.css'
-  },
-  {
     className: 'touch-plan-bar__button',
     path: 'src/pages/locations/LocationLayoutPage/components/touchPlan.css'
   },

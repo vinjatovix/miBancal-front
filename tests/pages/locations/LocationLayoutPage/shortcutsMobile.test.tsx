@@ -11,10 +11,12 @@ import {
   namedButton,
   openInteractionPage,
   openMoreMenu,
+  PLACING_BAR,
   press,
   release,
   restoreLayoutPage,
   showCatalog,
+  startPlacing,
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { pressKey, strokeLine } from '../../../test-utils/layoutOutcome';
@@ -57,8 +59,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const RELEASE_PLANT = 'Cancelar siembra';
-
 beforeEach(() => {
   stubLayoutPage();
   emulateMobile(ORIENTATIONS.landscape);
@@ -78,30 +78,30 @@ async function chooseBasil() {
 
 describe('LocationLayoutPage - keyboard on a mobile', () => {
   it('cancels a stroke before releasing the plant', async () => {
-    await chooseBasil();
+    const user = await chooseBasil();
+    await startPlacing(user);
     press({ x: 20, y: 100 });
     moveTo({ x: 20, y: 190 });
     expect(strokeLine()).not.toBeNull();
 
     pressKey('Escape');
     expect(strokeLine()).toBeNull();
-    expect(namedButton(RELEASE_PLANT)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: PLACING_BAR })).toBeVisible();
 
     pressKey('Escape');
-    expect(screen.queryByRole('button', { name: RELEASE_PLANT })).toBeNull();
+    expect(screen.queryByRole('region', { name: PLACING_BAR })).toBeNull();
   });
 
   it.each(Object.values(ORIENTATIONS))(
-    'folds the %s catalog and keeps the plant on Escape in its search',
+    'folds the %s catalog on Escape in its search',
     async (orientation) => {
       emulateMobile(orientation);
-      const user = await chooseBasil();
+      const { user } = await openInteractionPage();
       await showCatalog(user);
 
       pressKey('Escape', {}, screen.getByRole('searchbox'));
 
       expect(screen.queryByRole('searchbox')).toBeNull();
-      expect(namedButton(RELEASE_PLANT)).toBeInTheDocument();
     }
   );
 

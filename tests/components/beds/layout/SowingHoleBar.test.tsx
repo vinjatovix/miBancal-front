@@ -2,21 +2,17 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import SowingHoleBar from '../../../../src/components/beds/layout/SowingHoleBar';
-import { SOWING_HOLE_BAR_VARIANTS } from '../../../../src/components/beds/layout/sowingHoleBarVariants';
 import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
 import { ControlLockContext } from '../../../../src/shared/hooks/controlLock';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
-const VARIANTS = Object.values(SOWING_HOLE_BAR_VARIANTS);
-
-describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
+describe('SowingHoleBar', () => {
   it('renders input with current value and calls onSeedsTextChange', () => {
     const onSeedsTextChange = vi.fn();
 
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="4"
         onSeedsTextChange={onSeedsTextChange}
         isValid={true}
@@ -34,7 +30,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
   it('disables input and shows placeholder while loading', () => {
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText=""
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -50,7 +45,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
   it('shows validation error when value is invalid and not loading', () => {
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="0"
         onSeedsTextChange={vi.fn()}
         isValid={false}
@@ -69,7 +63,6 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
     render(
       <ControlLockContext value>
         <SowingHoleBar
-          variant={variant}
           seedsText="4"
           onSeedsTextChange={vi.fn()}
           isValid={true}
@@ -84,14 +77,13 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
   });
 });
 
-describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
+describe('SowingHoleBar seed lots', () => {
   it('renders seed lot selector with Ninguno and options', () => {
     const lot1 = buildSeedLot({ id: 'lot-1', variety: 'Cherry' });
     const onSeedLotChange = vi.fn();
 
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -120,7 +112,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
 
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -140,7 +131,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
   ])('describes the chosen lot %s with its expiry', (seedLotId, text) => {
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid
@@ -158,7 +148,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
   it('displays Sin lotes when list is empty and not loading', () => {
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -173,7 +162,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
   it('displays loading state for seed lots', () => {
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -190,7 +178,6 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
 
     render(
       <SowingHoleBar
-        variant={variant}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -211,29 +198,9 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
 });
 
 describe('SowingHoleBar around its fields', () => {
-  it.each(VARIANTS)(
-    'has no group nor heading of its own as a %s',
-    (variant) => {
-      render(
-        <SowingHoleBar
-          variant={variant}
-          seedsText="3"
-          onSeedsTextChange={vi.fn()}
-          isValid={true}
-          isLoading={false}
-        />
-      );
-
-      expect(screen.queryByRole('group')).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    }
-  );
-
-  it('shows the day field before the seeds per hole as a bar', () => {
+  it('has no group nor heading of its own', () => {
     render(
       <SowingHoleBar
-        variant={SOWING_HOLE_BAR_VARIANTS.bar}
-        dayField={<input type="number" aria-label="Día de siembra" />}
         seedsText="3"
         onSeedsTextChange={vi.fn()}
         isValid={true}
@@ -241,8 +208,7 @@ describe('SowingHoleBar around its fields', () => {
       />
     );
 
-    const [day, seeds] = screen.getAllByRole('spinbutton');
-    expect(day).toHaveAccessibleName('Día de siembra');
-    expect(seeds).toHaveAccessibleName('Semillas por golpe');
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

@@ -170,17 +170,4 @@ describe('usePlantSowing', () => {
     painted.forEach((seed) => expect(seed.sownHere).toBe(true));
     dragged.forEach((seed) => expect(seed).not.toHaveProperty('sownHere'));
   });
-
-  it('keeps the fields open for the same plant and folds them for another', async () => {
-    const result = await renderSowing();
-    expect(result.current.fold.isOpen).toBe(false);
-
-    act(() => result.current.fold.toggle());
-    act(() => result.current.selectPalettePlant(TOMATO));
-    act(() => result.current.selectPalettePlant(TOMATO));
-    expect(result.current.fold.isOpen).toBe(true);
-
-    act(() => result.current.selectPalettePlant(PEPPER));
-    expect(result.current.fold.isOpen).toBe(false);
-  });
 });

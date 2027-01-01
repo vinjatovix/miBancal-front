@@ -10,17 +10,17 @@ import { formatCivilDate } from '../../../../shared/utils/formatCivilDate';
 import type { SowingDay } from './useSowingDay';
 
 const SHORT_ORIGINS: Record<CropOrigin, I18nKey> = {
-  [CROP_ORIGINS.seed]: 'cropDetails.fold.seed',
-  [CROP_ORIGINS.boughtSeedling]: 'cropDetails.fold.boughtSeedling',
-  [CROP_ORIGINS.other]: 'cropDetails.fold.other'
+  [CROP_ORIGINS.seed]: 'cropDetails.summary.seed',
+  [CROP_ORIGINS.boughtSeedling]: 'cropDetails.summary.boughtSeedling',
+  [CROP_ORIGINS.other]: 'cropDetails.summary.other'
 };
 
 type SummaryDay = Pick<SowingDay, 'sowingDay' | 'today'>;
 
 function shortDay({ sowingDay, today }: SummaryDay): string {
-  if (!isCalendarDate(sowingDay)) return t('cropDetails.fold.no_day');
+  if (!isCalendarDate(sowingDay)) return t('cropDetails.summary.no_day');
   return sowingDay === today
-    ? t('cropDetails.fold.today')
+    ? t('cropDetails.summary.today')
     : formatCivilDate(sowingDay);
 }
 
@@ -28,8 +28,8 @@ export function newCropSummary(
   day: SummaryDay,
   origin: CropOrigin | null
 ): string {
-  return t('cropDetails.fold.summary', {
+  return t('cropDetails.summary.text', {
     day: shortDay(day),
-    origin: t(origin ? SHORT_ORIGINS[origin] : 'cropDetails.fold.by_bed')
+    origin: t(origin ? SHORT_ORIGINS[origin] : 'cropDetails.summary.by_bed')
   });
 }

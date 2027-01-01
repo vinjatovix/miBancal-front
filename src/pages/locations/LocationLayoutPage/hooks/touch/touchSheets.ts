@@ -1,5 +1,6 @@
 export const TOUCH_SHEETS = {
   catalog: 'catalog',
+  newCrop: 'newCrop',
   unplacedCrops: 'unplacedCrops',
   unplacedItems: 'unplacedItems',
   layers: 'layers',

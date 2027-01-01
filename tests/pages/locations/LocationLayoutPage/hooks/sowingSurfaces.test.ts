@@ -46,8 +46,7 @@ const NONE: SowingSurfaces = {
   selectionBar: false,
   patternBar: false,
   holeCard: false,
-  sowingControls: false,
-  sowingDay: false
+  sowingControls: false
 };
 
 const baseInput: SowingSurfaceInput = {
@@ -57,7 +56,6 @@ const baseInput: SowingSurfaceInput = {
   hasActivePlant: false,
   hasHoleSelection: false,
   isSingleCropWithLot: false,
-  offersSowingDay: false,
   placingDestination: null
 };
 
@@ -240,7 +238,6 @@ describe('sowingSurfaceInputFor', () => {
       hasActivePlant: true,
       hasHoleSelection: false,
       isSingleCropWithLot: false,
-      offersSowingDay: false,
       placingDestination: null
     });
   });

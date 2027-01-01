@@ -16,8 +16,8 @@ export type TouchBar = (typeof TOUCH_BARS)[keyof typeof TOUCH_BARS];
 export interface TouchSurfaceInput {
   readonly mode: LayoutMode;
   readonly isPlacing: boolean;
-  readonly isTransplantPlacing: boolean;
   readonly hasSelection: boolean;
+  readonly hasPlant: boolean;
   readonly unplacedCropCount: number;
   readonly unplacedItemCount: number;
   readonly isDirty: boolean;
@@ -27,6 +27,7 @@ export interface TouchSurfaces {
   readonly topBar: TouchBar;
   readonly bottomBar: TouchBar;
   readonly offersCatalog: boolean;
+  readonly offersNewCrop: boolean;
   readonly unplacedCropCount: number;
   readonly unplacedItemCount: number;
   readonly offersSave: boolean;
@@ -35,6 +36,7 @@ export interface TouchSurfaces {
 
 const HIDDEN_ACTIONS = {
   offersCatalog: false,
+  offersNewCrop: false,
   unplacedCropCount: 0,
   unplacedItemCount: 0,
   offersSave: false,
@@ -47,13 +49,6 @@ export function touchSurfacesFor(input: TouchSurfaceInput): TouchSurfaces {
       ...HIDDEN_ACTIONS,
       topBar: TOUCH_BARS.placing,
       bottomBar: TOUCH_BARS.placing
-    };
-  }
-  if (input.isTransplantPlacing) {
-    return {
-      ...HIDDEN_ACTIONS,
-      topBar: TOUCH_BARS.rest,
-      bottomBar: TOUCH_BARS.none
     };
   }
   if (input.hasSelection) {
@@ -72,6 +67,7 @@ export function touchSurfacesFor(input: TouchSurfaceInput): TouchSurfaces {
     topBar: TOUCH_BARS.rest,
     bottomBar: hasActions ? TOUCH_BARS.rest : TOUCH_BARS.none,
     offersCatalog: isPlanting,
+    offersNewCrop: isPlanting && input.hasPlant,
     unplacedCropCount: isPlanting ? input.unplacedCropCount : 0,
     unplacedItemCount,
     offersSave: input.isDirty,
@@ -86,6 +82,8 @@ export function isSheetOffered(
   switch (sheet) {
     case TOUCH_SHEETS.catalog:
       return surfaces.offersCatalog;
+    case TOUCH_SHEETS.newCrop:
+      return surfaces.offersNewCrop;
     case TOUCH_SHEETS.unplacedCrops:
       return surfaces.unplacedCropCount > 0;
     case TOUCH_SHEETS.unplacedItems:

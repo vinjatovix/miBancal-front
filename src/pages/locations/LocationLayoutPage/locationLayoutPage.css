@@ -261,52 +261,6 @@
   }
 }
 
-.touch-active-plant {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  max-width: 60vw;
-  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-sm);
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-decor);
-  border-radius: var(--radius-full);
-  box-shadow: var(--elevation-2);
-  font-size: var(--font-size-xs);
-  color: var(--color-fg);
-}
-
-.touch-active-plant__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.touch-active-plant__cancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  color: var(--color-fg-muted);
-  background-color: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.touch-active-plant__cancel:hover {
-  color: var(--color-fg);
-  background-color: var(--color-bg-hover);
-}
-
-.touch-active-plant__cancel:is(:disabled, [aria-disabled='true']) {
-  cursor: not-allowed;
-  background-color: transparent;
-  color: var(--color-fg-muted);
-  opacity: 0.5;
-}
-
 .location-layout-page__toolbar {
   position: sticky;
   top: var(--app-header-height);
@@ -555,25 +509,6 @@
     box-shadow: var(--elevation-2);
   }
 
-  .location-layout-page__top-stack .layout-brush-pattern-bar {
-    align-self: flex-start;
-    max-width: 100%;
-    background-color: var(--color-bg-surface);
-    box-shadow: var(--elevation-2);
-  }
-
-  .location-layout-page__top-stack:has(.new-crop-fold__fields:not([hidden])) {
-    max-height: calc(100% - 9.75rem);
-  }
-
-  .layout-brush-pattern-bar:has(.new-crop-fold__fields:not([hidden])),
-  .sowing-hole-bar:has(.new-crop-fold__fields:not([hidden])) {
-    flex-shrink: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
   .location-layout-page__hud {
     display: none;
   }
@@ -606,18 +541,6 @@
   .layout-mode-segmented-control__item {
     min-width: 0;
     padding: var(--space-2xs) var(--space-sm);
-  }
-
-  @media (orientation: landscape) and (max-height: 430px) {
-    .location-layout-page__top-stack > :has(.new-crop-fold) {
-      align-self: flex-end;
-      max-width: 19.5rem;
-    }
-
-    .location-layout-page__top-stack:has(.new-crop-fold__fields:not([hidden])) {
-      z-index: 45;
-      max-height: calc(100% - 3.5rem);
-    }
   }
 }
 

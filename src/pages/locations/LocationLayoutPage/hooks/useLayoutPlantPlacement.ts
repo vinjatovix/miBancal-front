@@ -169,7 +169,7 @@ export function useLayoutPlantPlacement({
     cropDetails
   });
 
-  const { palette, brush, holeSowing, origin, fold, selectPalettePlant } =
+  const { palette, brush, holeSowing, origin, selectPalettePlant } =
     usePlantSowing({
       interaction,
       toolMode,
@@ -220,9 +220,8 @@ export function useLayoutPlantPlacement({
     holeSowing.reset();
     sowingDay.reset();
     origin.reset();
-    fold.reset();
     cursor.clear();
-  }, [endTasks, palette, marquee, holeSowing, sowingDay, origin, fold, cursor]);
+  }, [endTasks, palette, marquee, holeSowing, sowingDay, origin, cursor]);
 
   const seedAndMarkCommands = useSeedAndMarkCommands({
     interaction,
@@ -291,7 +290,6 @@ export function useLayoutPlantPlacement({
     holeSowing,
     sowingDay,
     origin,
-    fold,
     selectCrop: marquee.selectSingleCrop,
     selectCropIds: marquee.selectCropIds,
     clearSelection: marquee.clearSelection,

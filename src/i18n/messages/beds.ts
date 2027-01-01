@@ -514,7 +514,6 @@ export const bedsMessages = {
       tabs_label: 'Plantas para colocar',
       tab_catalog: 'Catálogo',
       tab_unplaced: 'Sin sitio',
-      placing_cancel: 'Cancelar siembra',
       manual_action: 'Introducir coordenadas',
       crop_label: '{name} en {x}, {y} centímetros',
       crop_label_conflict: '{name}, en {x}, {y} centímetros, impide guardar',
