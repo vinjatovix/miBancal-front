@@ -38,6 +38,7 @@ import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
 import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
+import { useTouchTray } from './hooks/useTouchTray';
 import { useTransplantView } from './hooks/useTransplantView';
 import { useWeatherViewState } from './hooks/useWeatherViewState';
 
@@ -186,6 +187,13 @@ export default function LocationLayoutView(
     isSavingNorth: visibility.isSavingNorth
   });
 
+  const touchTray = useTouchTray({
+    editor,
+    changeMode,
+    placeGreenhouse: greenhouseCreation.place,
+    onFitToView: handleFitToView
+  });
+
   const planNotice = useLayoutPlanNotice({
     phase: interaction.state.saving,
     hasPendingChanges: hasPlanChanges || editor.dirty,
@@ -304,6 +312,7 @@ export default function LocationLayoutView(
             greenhouseDialogs={greenhouses}
             viewSurfaces={viewSurfaces}
             cropDetails={cropDetails}
+            touchTray={touchTray}
           />
         </div>
       </LocationLayoutPageShell>
