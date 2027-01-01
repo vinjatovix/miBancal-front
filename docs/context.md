@@ -348,9 +348,10 @@ No hay analítica, Sentry, feature flags, CDN de fuentes ni service worker. Las 
 **Jobs de `ci.yml`**: los tests se ejecutan una vez en cada PR y una vez en cada cambio de `develop`. No se repiten al fusionar en `main`, cuyo PR los acaba de pasar. Un push nuevo cancela la ejecución anterior del mismo PR.
 
 - `static-checks`: lint, check:ui-text-bypass, format:check, check:colors, check:csp-hash, check:security-txt, check:caddy-routes, typecheck, check-circular, check:contrast, check:readability, build y check:bundle, entre otros.
-- `unit-tests`: test:coverage, en paralelo con el anterior. Guarda la cobertura para SonarCloud.
-- `ci`: check obligatorio. Falla si no han pasado `static-checks` y `unit-tests`.
-- `SonarQube`: check obligatorio. Analiza con la cobertura de `unit-tests`, espera el quality gate y falla con él.
+- `unit-tests`: los tests, repartidos entre cuatro máquinas (`test:part -- --shard=<parte>/4`), en paralelo con el anterior. Cada parte guarda sus resultados y no comprueba los umbrales de cobertura (`PARTIAL_TEST_RUN`), porque solo ve una parte del código.
+- `coverage`: espera a las cuatro partes, junta sus resultados (`test:merge`), comprueba los umbrales sobre el total y guarda la cobertura para SonarCloud.
+- `ci`: check obligatorio. Falla si no han pasado `static-checks`, `unit-tests` y `coverage`.
+- `SonarQube`: check obligatorio. Analiza con la cobertura de `coverage`, espera el quality gate y falla con él.
 
 **Colores literales** (feature 009): `npm run check:colors` ejecuta `scripts/checkColorLiterals.ts` con Node (type stripping, sin compilar) y recorre `src/**/*.{css,ts,tsx}` e `index.html`, excepto `src/styles/tokens.css`. Señala hex de 3/4/6/8 dígitos, `rgb()`/`rgba()`/`hsl()`/`hsla()` y los 148 nombres de color CSS: en CSS solo en valores de declaraciones (no en selectores, comentarios, cadenas ni `url()`); en TS/TSX recorre los literales de cadena y de plantilla con la API de `typescript` (ignora el texto JSX, los comentarios y las anclas de `href`/`to`/`src`), y los nombres solo cuando son el literal completo o el valor de un objeto `style`/`CSSProperties`; en `index.html`, los atributos `style`, los bloques `<style>` y `<meta name="theme-color">`. Imprime `ruta:línea:columna  literal` por `stderr` y sale con 1. Las reglas son puras (`scripts/colorLiterals.ts`, `scripts/colorCheckFiles.ts`) y tienen tests en `tests/scripts/`. El paso "Color literals" del CI va justo después de "Format check".
 

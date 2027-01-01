@@ -42,7 +42,9 @@
     "prepare": "husky",
     "test": "vitest run",
     "test:watch": "vitest --watch",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:part": "PARTIAL_TEST_RUN=true vitest run --coverage --coverage.reporter=json --reporter=default --reporter=blob",
+    "test:merge": "vitest run --merge-reports --coverage"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

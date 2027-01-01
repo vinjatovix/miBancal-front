@@ -80,6 +80,10 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
 
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +99,44 @@ jobs:
         run: npm ci
 
       - name: Test
-        run: npm run test:coverage
+        run: npm run test:part -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+      - name: Keep the results of this part
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.part }}
+          path: .vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  coverage:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          check-latest: true
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Get the results of every part
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-*
+          path: .vitest/blob
+          merge-multiple: true
+
+      - name: Merge the results and check the coverage
+        run: npm run test:merge
 
       - name: Keep the coverage for SonarCloud
         uses: actions/upload-artifact@v4
@@ -110,7 +151,7 @@ jobs:
   # and fails unless every job it waits for succeeded.
   ci:
     if: always()
-    needs: [static-checks, unit-tests]
+    needs: [static-checks, unit-tests, coverage]
     runs-on: ubuntu-latest
 
     steps:
@@ -125,7 +166,7 @@ jobs:
 
   sonarqube:
     name: SonarQube
-    needs: unit-tests
+    needs: coverage
     runs-on: ubuntu-latest
 
     steps:
