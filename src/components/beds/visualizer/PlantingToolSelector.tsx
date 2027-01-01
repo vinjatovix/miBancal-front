@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import LayoutGlyph, { type LayoutGlyphName } from '../layout/LayoutGlyph';
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import {
   PLANTING_TOOLS,
   type PlantingToolMode
@@ -65,9 +66,8 @@ export default function PlantingToolSelector({
         const isActive = activeMode === tool.key;
         const name = `${t(tool.fullLabelKey)} (${shortcutLabel(tool.shortcut)})`;
         return (
-          <button
+          <LockableButton
             key={tool.key}
-            type="button"
             className={`planting-tool-selector__button ${
               isActive ? 'is-active' : ''
             }`}
@@ -83,7 +83,7 @@ export default function PlantingToolSelector({
               {t(tool.labelKey)}
             </span>
             <ShortcutKey id={tool.shortcut} />
-          </button>
+          </LockableButton>
         );
       })}
     </div>

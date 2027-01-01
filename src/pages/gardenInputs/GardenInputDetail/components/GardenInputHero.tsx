@@ -10,6 +10,8 @@ import {
 } from '../../../../shared/components/ActionButtons';
 import Badge from '../../../../shared/components/Badge/Badge';
 import Icon from '../../../../shared/components/Icon/Icon';
+import { ShareButton } from '../../../../shared/components/ShareButton/ShareButton';
+import { gardenInputPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { GardenInput } from '../../../../types/GardenInput/GardenInput';
 
@@ -39,16 +41,22 @@ export default function GardenInputHero({
           {capitalizeFirstLetter(gardenInput.name)}
         </h1>
 
-        {isEditor && !isEditing && (
+        {!isEditing && (
           <div className="garden-input-hero__actions">
-            {onEdit && (
+            {!isDeleted && (
+              <ShareButton
+                name={capitalizeFirstLetter(gardenInput.name)}
+                path={gardenInputPath(gardenInput.slug)}
+              />
+            )}
+            {isEditor && onEdit && (
               <EditButton
                 onClick={onEdit}
                 ariaLabel={t('gardenInput.detail.edit')}
                 label={t('gardenInput.detail.edit')}
               />
             )}
-            {onDelete && !isDeleted && (
+            {isEditor && onDelete && !isDeleted && (
               <DeleteButton
                 onClick={onDelete}
                 ariaLabel={t('gardenInput.detail.delete')}

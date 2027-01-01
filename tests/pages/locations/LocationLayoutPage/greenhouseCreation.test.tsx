@@ -16,6 +16,7 @@ import {
   buildLocationLayout,
   buildLocationLayoutSummary
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -89,7 +90,9 @@ function serveLayout(layout: LocationLayoutResponse) {
 async function openGreenhousePanel() {
   const user = userEvent.setup();
   renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-  await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.position })
+  );
   await user.click(await screen.findByRole('button', { name: 'Añadir' }));
   await user.click(
     await screen.findByRole('menuitem', { name: 'Invernadero' })

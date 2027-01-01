@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RECORDABLE_LOG_TYPES,
+  isHandoverDirection,
   isLogAmountUnit,
   isLogConcentrationUnit,
   isLogFertilizationMethod,
+  isLogMulchMaterial,
   isLogPruningIntensity,
   isLogPruningKind,
   isLogScope,
+  isLogSoilMethod,
   isLogTreatmentTarget,
-  isLogType,
-  isRecordableLogType
+  isLogType
 } from '../../../src/types/CultivationLog/cultivationLogValues';
 
 const GUARDS = [
@@ -23,22 +26,28 @@ const GUARDS = [
       'harvest',
       'treatment',
       'transplant',
-      'recovery'
+      'recovery',
+      'handover',
+      'weeding',
+      'mulching',
+      'staking',
+      'soilPreparation',
+      'thinning',
+      'prickingOut',
+      'sowing',
+      'seedlingPlanting'
     ]
   },
   {
-    name: 'isRecordableLogType',
-    guard: isRecordableLogType,
-    values: [
-      'watering',
-      'fertilization',
-      'pruning',
-      'harvest',
-      'treatment',
-      'recovery'
-    ]
+    name: 'isLogScope',
+    guard: isLogScope,
+    values: ['bed', 'instance', 'crops']
   },
-  { name: 'isLogScope', guard: isLogScope, values: ['bed', 'instance'] },
+  {
+    name: 'isHandoverDirection',
+    guard: isHandoverDirection,
+    values: ['departure', 'arrival']
+  },
   {
     name: 'isLogFertilizationMethod',
     guard: isLogFertilizationMethod,
@@ -58,6 +67,25 @@ const GUARDS = [
     name: 'isLogTreatmentTarget',
     guard: isLogTreatmentTarget,
     values: ['pest', 'fungus', 'disease']
+  },
+  {
+    name: 'isLogMulchMaterial',
+    guard: isLogMulchMaterial,
+    values: [
+      'straw',
+      'leaves',
+      'grassClippings',
+      'woodChips',
+      'compost',
+      'cardboard',
+      'film',
+      'other'
+    ]
+  },
+  {
+    name: 'isLogSoilMethod',
+    guard: isLogSoilMethod,
+    values: ['digging', 'ploughing', 'tilling', 'loosening', 'raking', 'other']
   },
   {
     name: 'isLogAmountUnit',
@@ -81,11 +109,18 @@ describe('cultivation log guards', () => {
 
   it.each(GUARDS)('$name rejects anything else', ({ guard }) => {
     expect(
-      ['pollination', '', 7, null].filter((value) => guard(value))
+      ['pestCheck', 'pollination', '', 7, null].filter((value) => guard(value))
     ).toEqual([]);
   });
 
-  it('does not let a transplant be recorded', () => {
-    expect(isRecordableLogType('transplant')).toBe(false);
+  it.each([
+    'transplant',
+    'handover',
+    'sowing',
+    'thinning',
+    'prickingOut',
+    'seedlingPlanting'
+  ])('does not let a %s be recorded', (type) => {
+    expect(RECORDABLE_LOG_TYPES).not.toContain(type);
   });
 });

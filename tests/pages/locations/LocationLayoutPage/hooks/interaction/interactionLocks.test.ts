@@ -100,9 +100,16 @@ describe('interaction locks', () => {
     }
   );
 
+  it('leaves only the patterns free while placing a transplant', () => {
+    expect(
+      locksOf(buildTransplantState({ stage: TRANSPLANT_STAGES.placing() }))
+    ).toEqual({ ...EVERYTHING_LOCKED, patterns: false });
+  });
+
   it.each([
-    [TRANSPLANT_PHASES.placing, TRANSPLANT_STAGES.placing()],
-    [TRANSPLANT_PHASES.submitting, TRANSPLANT_STAGES.submitting()]
+    ['drawing a stroke of', TRANSPLANT_STAGES.drawing()],
+    [TRANSPLANT_PHASES.submitting, TRANSPLANT_STAGES.submitting()],
+    ['asking about the crops left of', TRANSPLANT_STAGES.resolvingPending()]
   ])('locks everything while %s a transplant', (_phase, stage) => {
     expect(locksOf(buildTransplantState({ stage }))).toEqual(EVERYTHING_LOCKED);
   });

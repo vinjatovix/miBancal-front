@@ -1,5 +1,6 @@
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
+import { isApplePlatform } from '../../../../shared/utils/applePlatform';
 import {
   LAYOUT_SHORTCUTS,
   RESERVED_KEYS,
@@ -25,6 +26,7 @@ export interface ShortcutSection {
 }
 
 const KEY_LABELS: Readonly<Record<string, I18nKey>> = {
+  '-': 'layout_shortcuts.keys.minus',
   Delete: 'layout_shortcuts.keys.delete',
   Escape: 'layout_shortcuts.keys.escape',
   ArrowUp: 'layout_shortcuts.keys.arrows',
@@ -32,6 +34,23 @@ const KEY_LABELS: Readonly<Record<string, I18nKey>> = {
   ArrowLeft: 'layout_shortcuts.keys.arrows',
   ArrowRight: 'layout_shortcuts.keys.arrows'
 };
+
+interface SystemKeys {
+  readonly modKey: I18nKey;
+  readonly separator: string;
+}
+
+const APPLE_KEYS: SystemKeys = {
+  modKey: 'layout_shortcuts.keys.command',
+  separator: ' '
+};
+
+const DEFAULT_KEYS: SystemKeys = {
+  modKey: 'layout_shortcuts.keys.mod',
+  separator: ' + '
+};
+
+const ANNOUNCED_KEYS: Readonly<Record<string, string>> = { '+': 'Plus' };
 
 const DELETE_SYNONYM = 'Backspace';
 
@@ -92,11 +111,12 @@ function keyLabel(key: string): string {
 }
 
 function comboLabel({ key, mod, shift }: KeyCombo): string {
+  const system = isApplePlatform() ? APPLE_KEYS : DEFAULT_KEYS;
   return [
-    ...(mod ? [t('layout_shortcuts.keys.mod')] : []),
+    ...(mod ? [t(system.modKey)] : []),
     ...(shift ? [t('layout_shortcuts.keys.shift')] : []),
     keyLabel(key)
-  ].join(' + ');
+  ].join(system.separator);
 }
 
 function presentedCombos(id: LayoutShortcutId): readonly KeyCombo[] {
@@ -111,8 +131,12 @@ export function shortcutLabel(id: LayoutShortcutId): string {
   return shortcutLabels(id)[0] ?? '';
 }
 
+function announcedKey(key: string): string {
+  return ANNOUNCED_KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+}
+
 function announcedCombos({ key, mod, shift }: KeyCombo): readonly string[] {
-  const name = key.length === 1 ? key.toUpperCase() : key;
+  const name = announcedKey(key);
   const suffix = shift ? `Shift+${name}` : name;
   return mod ? [`Control+${suffix}`, `Meta+${suffix}`] : [suffix];
 }
@@ -125,6 +149,8 @@ export function shortcutsByGroup(): readonly ShortcutSection[] {
   return Object.values(SHORTCUT_GROUPS).map((group) => ({
     group,
     labelKey: `layout_shortcuts.groups.${group}`,
-    shortcuts: LAYOUT_SHORTCUTS.filter((shortcut) => shortcut.group === group)
+    shortcuts: LAYOUT_SHORTCUTS.filter(
+      ({ group: ownGroup }) => ownGroup === group
+    )
   }));
 }

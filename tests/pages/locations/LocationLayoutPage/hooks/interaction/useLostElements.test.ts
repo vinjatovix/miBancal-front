@@ -18,7 +18,10 @@ function present(overrides: Partial<PresentElements> = {}): PresentElements {
   return {
     bedIds: new Set(['bed-1']),
     greenhouseIds: new Set(['greenhouse-1']),
-    cropIds: new Set(['crop-1', 'crop-2']),
+    bedIdByCrop: new Map([
+      ['crop-1', 'bed-1'],
+      ['crop-2', 'bed-1']
+    ]),
     ...overrides
   };
 }
@@ -46,7 +49,9 @@ const bedSelected = buildPositionState({
 const cropsSelected = buildSelectState({
   selectedCropIds: new Set(['crop-1', 'crop-2'])
 });
-const WITHOUT_FIRST_CROP = present({ cropIds: new Set(['crop-2']) });
+const WITHOUT_FIRST_CROP = present({
+  bedIdByCrop: new Map([['crop-2', 'bed-1']])
+});
 
 describe('useLostElements', () => {
   it('drops a bed removed by a refresh', () => {
@@ -79,6 +84,23 @@ describe('useLostElements', () => {
     );
   });
 
+  it('drops a crop that a refresh brings in another bed', () => {
+    const { result, rerender } = setUp(cropsSelected);
+
+    rerender({
+      present: present({
+        bedIdByCrop: new Map([
+          ['crop-1', 'bed-2'],
+          ['crop-2', 'bed-1']
+        ])
+      })
+    });
+
+    expect(selectedCropIdsOf(result.current.state)).toEqual(
+      new Set(['crop-2'])
+    );
+  });
+
   it('ignores missing elements until the data settles', () => {
     const { result, rerender } = setUp(cropsSelected);
 
@@ -92,7 +114,10 @@ describe('useLostElements', () => {
   it('compares with the last settled elements after a save', () => {
     const { result, rerender } = setUp(cropsSelected);
 
-    rerender({ present: present({ cropIds: new Set() }), isSettled: false });
+    rerender({
+      present: present({ bedIdByCrop: new Map() }),
+      isSettled: false
+    });
     rerender({ present: WITHOUT_FIRST_CROP });
 
     expect(selectedCropIdsOf(result.current.state)).toEqual(

@@ -7,11 +7,13 @@ import type {
 import {
   cropErrorField,
   type ReminderFormErrors,
-  type ReminderFormField,
-  type ReminderTargetKind
+  type ReminderFormField
 } from '../../utils/reminderForm';
+import type { ReminderTargetKind } from '../../utils/reminderFormValues';
 import {
   mapReminderWriteError,
+  REMINDER_WRITE_FAILURES,
+  REMINDER_WRITES,
   type ReminderWriteFailure
 } from '../../utils/reminderWriteErrors';
 
@@ -25,17 +27,19 @@ interface CreateSubmitOptions {
   readonly onGardenChanged?: () => void;
 }
 
-type CropRefusal = 'cropInOtherBed' | 'cropNotAlive';
+type CropRefusal =
+  | typeof REMINDER_WRITE_FAILURES.cropInOtherBed
+  | typeof REMINDER_WRITE_FAILURES.cropNotAlive;
 
 const CROP_REFUSAL_KEYS: Record<
   CropRefusal,
   { readonly plant: I18nKey; readonly crops: I18nKey }
 > = {
-  cropInOtherBed: {
+  [REMINDER_WRITE_FAILURES.cropInOtherBed]: {
     plant: 'reminder.form.errors.plantInOtherBed',
     crops: 'reminder.form.errors.cropInOtherBed'
   },
-  cropNotAlive: {
+  [REMINDER_WRITE_FAILURES.cropNotAlive]: {
     plant: 'reminder.form.errors.plantNotAlive',
     crops: 'reminder.form.errors.cropNotAlive'
   }
@@ -69,7 +73,10 @@ function handleCreateFailure(
   options: CreateSubmitOptions
 ): boolean {
   const { target, setErrors, setFocusRequest, showErrorToast } = options;
-  if (failure.kind === 'cropInOtherBed' || failure.kind === 'cropNotAlive') {
+  if (
+    failure.kind === REMINDER_WRITE_FAILURES.cropInOtherBed ||
+    failure.kind === REMINDER_WRITE_FAILURES.cropNotAlive
+  ) {
     setErrors({
       [cropErrorField(target)]: {
         server: cropRefusalText(failure.kind, target)
@@ -79,12 +86,12 @@ function handleCreateFailure(
     options.onGardenChanged?.();
     return true;
   }
-  if (failure.kind === 'gardenMissing') {
+  if (failure.kind === REMINDER_WRITE_FAILURES.gardenMissing) {
     showErrorToast(t('reminder.errors.gardenMissing'));
     options.onGardenChanged?.();
     return true;
   }
-  if (failure.kind === 'fieldErrors') {
+  if (failure.kind === REMINDER_WRITE_FAILURES.fieldErrors) {
     setErrors(serverFieldErrors(failure.errors, target));
     setFocusRequest((count) => count + 1);
     return true;
@@ -99,8 +106,10 @@ export async function submitReminderCreate(
   try {
     return await create(request);
   } catch (error) {
-    const failure = mapReminderWriteError(error, { kind: 'create' });
-    if (failure.kind === 'duplicateId') {
+    const failure = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
+    if (failure.kind === REMINDER_WRITE_FAILURES.duplicateId) {
       return await create({ ...request, id: crypto.randomUUID() });
     }
     if (handleCreateFailure(failure, options)) return undefined;
@@ -113,18 +122,25 @@ export function handleReminderEditError(
   onClose: () => void,
   showErrorToast: (error: unknown, fallbackMessage?: string) => void
 ): void {
-  const failure = mapReminderWriteError(error, { kind: 'update' });
-  if (failure.kind === 'notFound') {
+  const failure = mapReminderWriteError(error, {
+    kind: REMINDER_WRITES.update
+  });
+  if (failure.kind === REMINDER_WRITE_FAILURES.notFound) {
     showErrorToast(t('reminder.errors.notFound'));
     onClose();
     return;
   }
-  if (failure.kind === 'conflictVersion') {
+  if (failure.kind === REMINDER_WRITE_FAILURES.forbidden) {
+    showErrorToast(t('reminder.errors.updateForbidden'));
+    onClose();
+    return;
+  }
+  if (failure.kind === REMINDER_WRITE_FAILURES.conflictVersion) {
     showErrorToast(t('reminder.errors.conflictVersion'));
     onClose();
     return;
   }
-  if (failure.kind === 'typeLocked') {
+  if (failure.kind === REMINDER_WRITE_FAILURES.typeLocked) {
     showErrorToast(t('reminder.errors.typeLocked'));
     return;
   }

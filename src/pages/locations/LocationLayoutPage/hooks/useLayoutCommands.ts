@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 import type { BedAction } from '../../../../components/beds/layout/bedActionItems';
 import {
   LAYOUT_SHORTCUT_IDS as IDS,
@@ -8,11 +10,10 @@ import {
   type LayoutMode,
   type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
-import {
-  areToolsLocked,
-  isGestureInProgress
-} from './interaction/interactionView';
+import { areToolsLocked } from './interaction/interactionView';
+import { canStartSaving, isPlanLocked } from './interaction/planSaving';
 import { useInteractionEscape } from './interaction/useInteractionCancel';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import {
@@ -63,10 +64,16 @@ export interface UseLayoutCommandsParams {
   readonly viewSurfaces: LayoutViewSurfaces;
   readonly workspaceActions: WorkspaceActionProps;
   readonly isMobile: boolean;
-  readonly onViewAnomalies: () => void;
+  readonly onViewAnomalies?: () => void;
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onFitToView: () => void;
+  readonly viewport: Pick<BedViewportState, 'zoomIn' | 'zoomOut'>;
+  readonly onToggleFullscreen: () => void;
+  readonly onExportPdf: () => void;
+  readonly layersTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly cancelPendingPresses: () => void;
+  readonly isSavingNorth: boolean;
 }
 
 const NOTHING = (): void => undefined;
@@ -85,6 +92,7 @@ function actionCommand(
 
 function itemCommands(
   {
+    interaction,
     editor,
     selectedBed,
     bedActions,
@@ -94,7 +102,7 @@ function itemCommands(
   }: UseLayoutCommandsParams,
   greenhouseActions: readonly BedAction[]
 ) {
-  const isSavingBar = isMobile && editor.saving;
+  const isSavingBar = isMobile && isPlanLocked(interaction.state);
   const actions = selectedBedActions({
     editor,
     bedActions,
@@ -125,6 +133,7 @@ function itemCommands(
 function planCommands({
   interaction,
   workspaceActions: actions,
+  isSavingNorth,
   onModeChange,
   onFitToView
 }: UseLayoutCommandsParams) {
@@ -136,10 +145,36 @@ function planCommands({
     [IDS.fitToView]: command(onFitToView),
     [IDS.save]: command(
       actions.onSave,
-      !actions.dirty || actions.saving || isGestureInProgress(interaction.state)
+      !actions.dirty ||
+        actions.saving ||
+        isSavingNorth ||
+        !canStartSaving(interaction.state)
     ),
     [IDS.undo]: command(actions.onUndo ?? NOTHING, !actions.canUndo),
     [IDS.redo]: command(actions.onRedo ?? NOTHING, !actions.canRedo)
+  };
+}
+
+function buttonCommands(
+  {
+    editor,
+    viewport,
+    onToggleFullscreen,
+    onExportPdf,
+    layersTriggerRef,
+    addTriggerRef
+  }: UseLayoutCommandsParams,
+  isLocked: boolean
+) {
+  return {
+    [IDS.zoomIn]: command(viewport.zoomIn),
+    [IDS.zoomOut]: command(viewport.zoomOut),
+    [IDS.layers]: command(() => layersTriggerRef.current?.click()),
+    [IDS.fullscreen]: command(onToggleFullscreen),
+    [IDS.exportPdf]: command(onExportPdf, editor.placedBeds.length === 0),
+    [IDS.addElement]: command(() => addTriggerRef.current?.click(), isLocked),
+    [IDS.gridSnap]: command(editor.toggleGridSnap, isLocked),
+    [IDS.neighborSnap]: command(editor.toggleNeighborSnap, isLocked)
   };
 }
 
@@ -147,13 +182,14 @@ export function useLayoutCommands(
   params: UseLayoutCommandsParams
 ): LayoutCommands {
   const { interaction, editor, placement, selectedBed, viewSurfaces } = params;
+  const isLocked = isPlanLocked(interaction.state);
   const { greenhouseActions = [] } = useGreenhouseCanvasProps(
     editor,
+    isLocked,
     params.greenhouseDialogs
   );
   const escape = useInteractionEscape({
     interaction,
-    isSaving: placement.isSaving,
     cancelPendingPresses: params.cancelPendingPresses,
     placeMany: editor.placeMany,
     escapeTransplant: viewSurfaces.transplant.escape,
@@ -167,13 +203,19 @@ export function useLayoutCommands(
   });
   const surfaces = resolveSowingSurfaces(surfaceInput);
   const { allowsBrushPatterns } = plantingRulesFor(surfaceInput.activeBedType);
-  const isLocked = placement.isSaving || areToolsLocked(interaction.state);
+  const areToolsBlocked = isLocked || areToolsLocked(interaction.state);
 
   return {
     ...planCommands(params),
+    ...buttonCommands(params, isLocked),
     ...itemCommands(params, greenhouseActions),
-    ...selectionCommands(params, surfaces.selectionBar, isLocked),
-    ...toolCommands(params, surfaces.patternBar, allowsBrushPatterns, isLocked),
+    ...selectionCommands(params, surfaces.selectionBar, areToolsBlocked),
+    ...toolCommands(
+      params,
+      surfaces.patternBar,
+      allowsBrushPatterns,
+      areToolsBlocked
+    ),
     [IDS.escape]: command(escape)
   };
 }

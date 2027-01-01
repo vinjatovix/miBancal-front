@@ -1,17 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import { localPointInBed } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
-import {
-  TRANSPLANT_GESTURES,
-  type TransplantGesture
-} from './transplantDistribution';
 import type { GestureTrack } from './transplantSession';
-
-type TrackEnds = Pick<GestureTrack, 'from' | 'to'>;
-
-export const TRANSPLANT_LINE_MIN_CM = 2;
+import { isTap, type UnplacedStroke } from './unplacedStrokeDistribution';
 
 export interface TransplantPlacedTarget {
   readonly id: string;
@@ -26,22 +19,16 @@ export interface UseTransplantPlacingGestureParams {
   readonly track: GestureTrack | null;
   readonly getTrack: () => GestureTrack | null;
   readonly setTrack: (track: GestureTrack | null) => void;
-  readonly onGesture: (gesture: TransplantGesture) => void;
+  readonly onStroke: (stroke: UnplacedStroke) => void;
   readonly onDragPlaced: (cropId: string, position: Point) => void;
   readonly onUnplace: (cropId: string) => void;
 }
 
-function length(track: TrackEnds): number {
-  return Math.hypot(track.to.x - track.from.x, track.to.y - track.from.y);
+function strokeOf({ from, to }: GestureTrack): UnplacedStroke {
+  return { start: from, current: to };
 }
 
-export function toGesture(track: TrackEnds): TransplantGesture {
-  return length(track) < TRANSPLANT_LINE_MIN_CM
-    ? { kind: TRANSPLANT_GESTURES.point, at: track.from }
-    : { kind: TRANSPLANT_GESTURES.line, from: track.from, to: track.to };
-}
-
-function placedAt(
+export function placedAt(
   placed: readonly TransplantPlacedTarget[],
   local: Point
 ): string | null {
@@ -60,7 +47,7 @@ export function useTransplantPlacingGesture({
   track,
   getTrack,
   setTrack,
-  onGesture,
+  onStroke,
   onDragPlaced,
   onUnplace
 }: UseTransplantPlacingGestureParams) {
@@ -91,9 +78,8 @@ export function useTransplantPlacingGesture({
   );
 
   const finish = (current: GestureTrack): void => {
-    if (current.cropId === null) onGesture(toGesture(current));
-    else if (length(current) < TRANSPLANT_LINE_MIN_CM)
-      onUnplace(current.cropId);
+    if (current.cropId === null) onStroke(strokeOf(current));
+    else if (isTap(strokeOf(current))) onUnplace(current.cropId);
     else onDragPlaced(current.cropId, current.to);
   };
 
@@ -110,9 +96,18 @@ export function useTransplantPlacingGesture({
     return true;
   }, [getTrack, setTrack]);
 
+  const stroke = useMemo(
+    () => (track?.cropId === null ? strokeOf(track) : null),
+    [track]
+  );
+  const drag = useMemo(
+    () => (track?.cropId ? { cropId: track.cropId, position: track.to } : null),
+    [track]
+  );
+
   return {
-    gesture: track?.cropId === null ? toGesture(track) : null,
-    drag: track?.cropId ? { cropId: track.cropId, position: track.to } : null,
+    stroke,
+    drag,
     pointerDown,
     pointerMove,
     pointerUp,

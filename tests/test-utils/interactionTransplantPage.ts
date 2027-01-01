@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import { getBedList } from '../../src/services/beds.service';
 import { transplantPlantInstances } from '../../src/services/plantInstances.service';
+import type { LocationLayoutResponse } from '../../src/types/Location/LocationLayout';
 import { buildBed } from '../fixtures/beds/buildBed';
 import { buildInteractionGarden } from '../fixtures/locations/buildInteractionGarden';
 import {
@@ -16,17 +17,16 @@ type Page = Awaited<ReturnType<typeof openInteractionPage>>;
 
 export const DESTINATION_POINT = { x: 230, y: 80 };
 
-function serveDestinations(): void {
-  const beds = buildInteractionGarden().placedBeds.map(
-    ({ id, name, bedType, position }) =>
-      buildBed({
-        id,
-        name,
-        bedType,
-        locationId: 'loc-1',
-        location: { id: 'loc-1', name: 'Huerto de casa' },
-        position
-      })
+function serveDestinations(layout: LocationLayoutResponse): void {
+  const beds = layout.placedBeds.map(({ id, name, bedType, position }) =>
+    buildBed({
+      id,
+      name,
+      bedType,
+      locationId: 'loc-1',
+      location: { id: 'loc-1', name: 'Huerto de casa' },
+      position
+    })
   );
   const elsewhere = buildBed({
     id: 'bed-elsewhere',
@@ -41,6 +41,7 @@ function serveDestinations(): void {
 interface TransplantRoute {
   readonly source: RegExp;
   readonly destination: RegExp;
+  readonly layout?: LocationLayoutResponse;
 }
 
 export const PEPPER_TO_SEEDBED: TransplantRoute = {
@@ -60,10 +61,14 @@ export const HOLE_TO_GROUND: TransplantRoute = {
 
 export async function chooseTransplant(
   prepare: (page: Page) => Promise<void> = async () => undefined,
-  { source, destination }: TransplantRoute = PEPPER_TO_SEEDBED
+  {
+    source,
+    destination,
+    layout = buildInteractionGarden()
+  }: TransplantRoute = PEPPER_TO_SEEDBED
 ) {
-  serveDestinations();
-  const page = await openInteractionPage();
+  serveDestinations(layout);
+  const page = await openInteractionPage({ layout });
   await prepare(page);
   await page.user.click(namedButton(TOOL_NAMES.select));
   await page.user.click(namedButton(source));

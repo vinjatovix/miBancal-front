@@ -8,14 +8,15 @@ export const cultivationLogMessages = {
       record: 'Anotar labor'
     },
     type: {
-      watering: 'Riego',
-      fertilization: 'Abonado',
-      pruning: 'Poda',
-      harvest: 'Cosecha',
-      treatment: 'Tratamiento',
-      transplant: 'Trasplante',
-      recovery: 'Recuperación',
       unknown: 'Labor no disponible'
+    },
+    handover: {
+      departureByReader: 'Entregaste «{item}»',
+      departureByOther: '{name} entregó «{item}»',
+      arrivalByReader: 'Trajiste «{item}»',
+      arrivalByOther: '{name} trajo «{item}»',
+      deletedAccount: 'Una cuenta borrada',
+      someone: 'Alguien'
     },
     method: {
       soil: 'Al suelo',
@@ -37,6 +38,24 @@ export const cultivationLogMessages = {
       fungus: 'Hongo',
       disease: 'Enfermedad'
     },
+    material: {
+      straw: 'Paja',
+      leaves: 'Hojas',
+      grassClippings: 'Césped cortado',
+      woodChips: 'Astillas de madera',
+      compost: 'Compost',
+      cardboard: 'Cartón',
+      film: 'Plástico o malla',
+      other: 'Otro'
+    },
+    soilMethod: {
+      digging: 'Cavar',
+      ploughing: 'Arar',
+      tilling: 'Pasar el rotovátor',
+      loosening: 'Airear con horca',
+      raking: 'Rastrillar',
+      other: 'Otro'
+    },
     day: {
       today: 'Hoy',
       yesterday: 'Ayer'
@@ -50,7 +69,12 @@ export const cultivationLogMessages = {
       bedUnavailable: 'bancal no disponible',
       cropUnavailable: 'cultivo no disponible',
       plantUnavailable: 'planta no disponible',
+      plantCountOne: '1 planta',
+      plantCount: '{count} plantas',
+      speciesCount: '{count} especies',
+      cropSetSubject: '{species} · {count} plantas',
       loading: 'Cargando…',
+      unsharedGarden: 'Un huerto no compartido contigo',
       unavailable: 'no disponible',
       noAmount: 'sin cantidad',
       notInCatalog: '{slug} (ya no está en el catálogo)',
@@ -58,6 +82,7 @@ export const cultivationLogMessages = {
       grams: '{value} g',
       quantity: '{value} {unit}',
       bedInLocation: '{bed} · {location}',
+      author: 'Anotada por {name}',
       labels: {
         amount: 'Cantidad',
         product: 'Producto',
@@ -66,19 +91,22 @@ export const cultivationLogMessages = {
         kind: 'Clase',
         intensity: 'Intensidad',
         target: 'Objetivo',
+        material: 'Material',
+        soilMethod: 'Modo',
         anomaly: 'Anomalía',
         recovered: 'Anomalía superada',
         fromBed: 'Desde',
-        toBed: 'Hasta'
+        toBed: 'Hasta',
+        plants: 'Plantas',
+        nursery: 'Vivero'
       },
       delete: 'Borrar',
       deleteOnCrop: 'Borrar {type} de {subject} del {date} en {bed}',
-      deleteOnBed: 'Borrar {type} del {date} en {bed}'
+      deleteOnBed: 'Borrar {type} del {date} en {bed}',
+      deleteOnHandedBed: 'Borrar {type} de «{item}» del {date}'
     },
     filters: {
-      title: 'Filtros',
       region: 'Filtros del cuaderno',
-      toggle: 'Filtros ({count})',
       type: 'Tipo de labor',
       allTypes: 'Todas',
       all: 'Todos',
@@ -98,9 +126,10 @@ export const cultivationLogMessages = {
     },
     form: {
       title: 'Anotar labor',
-      scope: '¿Dónde?',
+      scope: '¿Para qué es?',
       scopeBed: 'Todo el bancal',
-      scopeInstance: 'Un cultivo',
+      scopeCrops: 'Un cultivo',
+      scopeInstance: 'Una planta',
       type: 'Labor',
       day: 'Día',
       species: 'Especie',
@@ -121,7 +150,11 @@ export const cultivationLogMessages = {
       kind: 'Clase (opcional)',
       intensity: 'Intensidad (opcional)',
       target: 'Objetivo',
+      material: 'Material (opcional)',
+      soilMethod: 'Modo (opcional)',
       anomaly: 'Anomalía (opcional)',
+      recoveryHint:
+        'La planta o el bancal ha superado una plaga o enfermedad. Sus tratamientos pendientes se descartan.',
       recoveredAnomaly: 'Anomalía superada',
       notes: 'Notas (opcional)',
       none: 'Sin indicar',
@@ -131,7 +164,9 @@ export const cultivationLogMessages = {
       save: 'Guardar',
       errors: {
         bedId: 'Elige un bancal.',
-        plantInstanceId: 'Elige un cultivo.',
+        plantInstanceId: 'Elige una planta.',
+        cropKey: 'Elige un cultivo.',
+        plantInstanceIds: 'Elige un cultivo con plantas.',
         plantInstanceGroup: 'Elige una planta.',
         type: 'Elige una labor.',
         date: 'Elige un día.',
@@ -144,6 +179,13 @@ export const cultivationLogMessages = {
         futureDate: 'El día no puede ser futuro.',
         cropGone:
           'Ese día el cultivo ya no estaba en el bancal. Su último día fue el {date}.',
+        cropInactiveOnDate:
+          'Ese día no había plantas de este cultivo en el bancal.',
+        harvestSpeciesMismatch:
+          'Todas las plantas cosechadas deben ser de la misma especie.',
+        emptyCropSet: 'El cultivo elegido no tiene plantas ese día.',
+        cropSetTooLarge:
+          'El cultivo elegido no puede tener más de 1000 plantas.',
         invalidQuantity: 'Escribe un número mayor que 0 o deja el campo vacío.',
         thousandsSeparator:
           'Escribe el número sin puntos de millar. Por ejemplo, 1000.',
@@ -152,7 +194,8 @@ export const cultivationLogMessages = {
       },
       serverErrors: {
         bedId: 'Revisa el bancal elegido.',
-        plantInstanceId: 'Revisa el cultivo elegido.',
+        plantInstanceId: 'Revisa la planta elegida.',
+        plantInstanceIds: 'Revisa las plantas del cultivo elegido.',
         plantId: 'Revisa la especie: puede que ya no esté en el catálogo.',
         type: 'Revisa la labor elegida.',
         date: 'Revisa el día: no puede ser futuro.',
@@ -164,12 +207,16 @@ export const cultivationLogMessages = {
         method: 'Revisa el método elegido.',
         kind: 'Revisa la clase de poda elegida.',
         intensity: 'Revisa la intensidad elegida.',
+        material: 'Revisa el material elegido.',
+        soilMethod: 'Revisa el modo elegido.',
         target: 'Revisa el objetivo: puede que no encaje con la anomalía.',
         anomalySlug: 'Revisa la anomalía: puede que ya no esté en el catálogo.'
       },
       fieldNames: {
         bedId: 'bancal',
-        plantInstanceId: 'cultivo',
+        plantInstanceId: 'planta',
+        plantInstanceIds: 'plantas',
+        cropKey: 'cultivo',
         plantId: 'especie',
         type: 'labor',
         date: 'día',
@@ -182,6 +229,8 @@ export const cultivationLogMessages = {
         concentration: 'concentración',
         kind: 'clase',
         intensity: 'intensidad',
+        material: 'material',
+        soilMethod: 'modo',
         target: 'objetivo',
         anomalySlug: 'anomalía'
       }
@@ -200,12 +249,16 @@ export const cultivationLogMessages = {
       recorded: 'Labor anotada.',
       deleted: 'Labor borrada.',
       alreadyDeleted: 'Esa labor ya no existe.',
+      deleteForbidden:
+        'Solo puede borrar esta labor quien la anotó o la persona dueña del huerto.',
       recordError: 'No hemos podido guardar la labor.',
       deleteError: 'No hemos podido borrar la labor.',
+      deleteConflict:
+        'La labor cambió mientras la borrabas y sigue en el cuaderno. Vuelve a borrarla.',
       reviewFields: 'Revisa estos datos: {fields}.',
       reviewData: 'Revisa los datos de la labor.',
-      bedMissing: 'Ese bancal ya no existe. Elige otro.',
-      cropMissing: 'Ese cultivo ya no existe. Elige otro.',
+      bedMissing: 'Ese bancal ya no está disponible. Elige otro.',
+      cropMissing: 'Ese cultivo ya no está disponible. Elige otro.',
       recordedWithOtherData:
         'La labor ya se anotó con los datos de antes. Para cambiarla, bórrala y anótala otra vez.',
       idTaken: 'No hemos podido guardar la labor. Vuelve a guardar.',
@@ -218,7 +271,9 @@ export const cultivationLogMessages = {
       noBeds: 'Para anotar labores necesitas un bancal.',
       goToLocations: 'Ir a mis ubicaciones',
       filtered: 'Ninguna labor cumple estos filtros.',
-      bed: 'Ninguna labor en este bancal.'
+      bed: 'Ninguna labor en este bancal.',
+      gardenFilter: 'Ninguna labor en los huertos elegidos.',
+      seeAllGardens: 'Ver todos los huertos'
     },
     loadMore: {
       action: 'Cargar más',
@@ -228,8 +283,16 @@ export const cultivationLogMessages = {
     deletion: {
       title: '¿Borrar esta labor?',
       warning: 'El borrado es definitivo.',
+      warningSowing:
+        'Sus plantas siguen en el bancal, pero dejan de constar como sembradas aquí.',
+      warningLineOnly:
+        'Solo se borra la línea del cuaderno y no la podrás volver a anotar.',
+      warningSeedlingPlanting:
+        'Se borra la línea del cuaderno. Las plantas siguen marcadas como compradas. La línea volverá si corriges su día o su vivero, o si pulsas «Ya lo he plantado».',
+      forEveryCrop: 'Se borrará para las {count} plantas.',
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
+      summaryOnHandedBed: 'Vas a borrar: {type} de «{item}» del {date}.',
       deleting: 'Borrando…',
       cancel: 'Cancelar',
       confirm: 'Borrar'

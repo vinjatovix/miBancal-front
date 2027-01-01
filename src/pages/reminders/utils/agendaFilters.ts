@@ -2,35 +2,32 @@ import {
   REMINDER_PAGE_SIZE,
   type ReminderListRequest
 } from '../../../services/reminderListQuery';
+import type { LocationPermission } from '../../../types/Location/Location';
 import type {
   ReminderStatus,
   ReminderType
 } from '../../../types/Reminder/Reminder';
 import { isReminderStatus } from '../../../types/Reminder/reminderValues';
 
-export type AgendaStatusFilter = ReminderStatus | 'all';
+export const ANY_AGENDA_STATUS = 'all';
+
+export type AgendaStatusFilter = ReminderStatus | typeof ANY_AGENDA_STATUS;
 
 export interface AgendaFilters {
   readonly status: AgendaStatusFilter;
   readonly type?: ReminderType;
   readonly bedId?: string;
+  readonly permission?: LocationPermission;
   readonly from?: string;
   readonly to?: string;
 }
 
-export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId'>;
-
-export type DateRangeCheck = { ok: true } | { ok: false; field: 'from' };
+export type AgendaPanelFilters = Omit<AgendaFilters, 'bedId' | 'permission'>;
 
 export const DEFAULT_AGENDA_STATUS: AgendaStatusFilter = 'pending';
 
 export function isAgendaStatus(value: string): value is AgendaStatusFilter {
-  return value === 'all' || isReminderStatus(value);
-}
-
-export function validateDateRange(from?: string, to?: string): DateRangeCheck {
-  if (from === undefined || to === undefined || from <= to) return { ok: true };
-  return { ok: false, field: 'from' };
+  return value === ANY_AGENDA_STATUS || isReminderStatus(value);
 }
 
 export function countActiveFilters(filters: AgendaPanelFilters): number {
@@ -51,9 +48,10 @@ export function toReminderListRequest(
   page: number
 ): ReminderListRequest {
   return {
-    status: filters.status === 'all' ? undefined : filters.status,
+    status: filters.status === ANY_AGENDA_STATUS ? undefined : filters.status,
     type: filters.type,
     bedId: filters.bedId,
+    permission: filters.permission,
     scheduledFrom: filters.from,
     scheduledTo: filters.to,
     page,

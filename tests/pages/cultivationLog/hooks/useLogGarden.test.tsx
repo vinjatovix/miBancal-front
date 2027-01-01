@@ -31,6 +31,9 @@ import {
 vi.mock('../../../../src/services/beds.service', () => ({
   getBedList: vi.fn()
 }));
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('../../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -46,7 +49,8 @@ const mocks = {
 
 const NO_NEEDS: LogGardenNeeds = {
   speciesIds: [],
-  cropIds: [],
+  ownCropIds: [],
+  sharedCropIds: [],
   isAwaitingEntries: false
 };
 
@@ -120,7 +124,7 @@ describe('useLogGarden', () => {
   });
 
   it('asks for the discarded crops only when an entry names an unknown one', async () => {
-    const known = renderGarden({ ...NO_NEEDS, cropIds: [LOG_CROP_ID] });
+    const known = renderGarden({ ...NO_NEEDS, ownCropIds: [LOG_CROP_ID] });
     await waitFor(() =>
       expect(known.result.current.arePlantsLoading).toBe(false)
     );
@@ -130,7 +134,7 @@ describe('useLogGarden', () => {
     known.unmount();
     mocks.getCropHistory.mockClear();
 
-    const unknown = renderGarden({ ...NO_NEEDS, cropIds: ['thinned'] });
+    const unknown = renderGarden({ ...NO_NEEDS, ownCropIds: ['thinned'] });
 
     await waitFor(() =>
       expect(unknown.result.current.arePlantsLoading).toBe(false)
@@ -147,7 +151,8 @@ describe('useLogGarden', () => {
 
     const { result, rerender } = renderGarden({
       speciesIds: [LOG_BEAN_ID],
-      cropIds: [],
+      ownCropIds: [],
+      sharedCropIds: [],
       isAwaitingEntries: true
     });
 
@@ -158,7 +163,8 @@ describe('useLogGarden', () => {
 
     rerender({
       speciesIds: [LOG_BEAN_ID],
-      cropIds: [],
+      ownCropIds: [],
+      sharedCropIds: [],
       isAwaitingEntries: false
     });
 
@@ -230,7 +236,7 @@ describe('useLogGarden', () => {
     mocks.getCropHistory.mockImplementation((_bedIds, kind) =>
       kind === 'kept' ? Promise.resolve([]) : Promise.reject(new Error('boom'))
     );
-    const { result } = renderGarden({ ...NO_NEEDS, cropIds: ['thinned'] });
+    const { result } = renderGarden({ ...NO_NEEDS, ownCropIds: ['thinned'] });
     await waitFor(() =>
       expect(result.current.historyError).toBeInstanceOf(Error)
     );

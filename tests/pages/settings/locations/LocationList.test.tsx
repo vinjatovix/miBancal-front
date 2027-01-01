@@ -30,6 +30,7 @@ describe('LocationList', () => {
         onCreateNew={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -56,6 +57,7 @@ describe('LocationList', () => {
         onCreateNew={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -86,6 +88,7 @@ describe('LocationList', () => {
         onCreateNew={handleCreateNew}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -123,6 +126,7 @@ describe('LocationList', () => {
         onCreateNew={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -150,6 +154,7 @@ describe('LocationList', () => {
         onCreateNew={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 
@@ -176,6 +181,7 @@ describe('LocationList', () => {
         onCreateNew={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onLeave={vi.fn()}
       />
     );
 

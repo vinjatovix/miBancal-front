@@ -15,6 +15,15 @@ import {
   buildFieldControl,
   buildSeedLotControl
 } from '../../../../test-utils/cropDetailsCardProps';
+import {
+  ORIGIN_NAMES,
+  originOption
+} from '../../../../test-utils/cropOriginField';
+import {
+  expectReadOnly,
+  LOADING_LOCK,
+  SAVING_LOCK
+} from '../../../../test-utils/cropFieldLocks';
 
 const VARIETY_ERROR = 'La variedad admite 100 caracteres como máximo';
 const NOTES_ERROR = 'Las notas admiten 1000 caracteres como máximo';
@@ -36,12 +45,12 @@ const varietyField = () => screen.getByRole('textbox', { name: 'Variedad' });
 const notesField = () => screen.getByRole('textbox', { name: 'Notas' });
 
 describe('CropDetailsCard with the seed lot, the variety and the notes', () => {
-  it('shows the fields after the day: seedling, lot, variety and notes', async () => {
+  it('shows the fields after the day: origin, lot, variety and notes', async () => {
     renderCard();
     screen.getByLabelText('Día de siembra').focus();
 
     for (const field of [
-      screen.getByRole('checkbox', { name: 'Plantón de vivero' }),
+      originOption(ORIGIN_NAMES.other),
       lotField(),
       varietyField(),
       notesField()
@@ -129,18 +138,31 @@ describe('CropDetailsCard with the seed lot, the variety and the notes', () => {
     }
   );
 
-  it.each<[string, Partial<CropDetailsCardProps>, string]>([
+  it.each<
+    [
+      string,
+      Partial<CropDetailsCardProps>,
+      string,
+      (field: HTMLElement) => void
+    ]
+  >([
     [
       'the details load',
       { status: CROP_DETAILS_STATUSES.loading },
-      'Cargando los datos del cultivo…'
+      LOADING_LOCK.reason,
+      (field) => expect(field).toBeDisabled()
     ],
-    ['the plan is saved', { isSaving: true }, 'Espera a que se guarde el plano']
-  ])('blocks every field while %s', (_, state, reason) => {
+    [
+      'the plan is saved',
+      { planLock: SAVING_LOCK },
+      SAVING_LOCK.reason,
+      expectReadOnly
+    ]
+  ])('blocks every field while %s', (_, state, reason, expectBlocked) => {
     renderCard({ ...state, notes: buildFieldControl({ isMixed: true }) });
 
     for (const field of [lotField(), varietyField(), notesField()]) {
-      expect(field).toBeDisabled();
+      expectBlocked(field);
       expect(field).toHaveAccessibleDescription(reason);
     }
   });

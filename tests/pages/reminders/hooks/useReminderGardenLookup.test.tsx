@@ -31,6 +31,9 @@ import { createReminderHookHarness } from '../reminderHookHarness';
 vi.mock('../../../../src/services/beds.service', () => ({
   getBedList: vi.fn()
 }));
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn().mockResolvedValue([])
+}));
 
 vi.mock('../../../../src/services/plants.service', () => ({
   getPlantsByIds: vi.fn()
@@ -117,7 +120,7 @@ describe('useReminderGardenLookup', () => {
     await waitFor(() => expect(result.current.status).toBe('success'));
     expect(mockedGetPlantsByIds).toHaveBeenCalledTimes(1);
     expect(mockedGetPlantsByIds).toHaveBeenCalledWith(
-      [LETTUCE_PLANT_ID, TOMATO_PLANT_ID].sort()
+      [LETTUCE_PLANT_ID, TOMATO_PLANT_ID].sort((a, b) => a.localeCompare(b))
     );
   });
 

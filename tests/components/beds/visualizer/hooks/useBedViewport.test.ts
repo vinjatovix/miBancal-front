@@ -1,7 +1,30 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useBedViewport } from '../../../../../src/components/beds/visualizer/hooks/useBedViewport';
+import {
+  useBedViewport,
+  type BedViewportState
+} from '../../../../../src/components/beds/visualizer/hooks/useBedViewport';
+
+function scaledSvg(a: number, d: number): SVGSVGElement {
+  return {
+    getScreenCTM: () => ({ a, d }),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 })
+  } as unknown as SVGSVGElement;
+}
+
+function zoomTimes(
+  result: { readonly current: BedViewportState },
+  svg: SVGSVGElement,
+  times: number,
+  factor: number
+): void {
+  act(() => {
+    for (let i = 0; i < times; i++) {
+      result.current.zoomAtPoint(svg, factor, 600, 300);
+    }
+  });
+}
 
 describe('useBedViewport', () => {
   it('initializes with default scale of 1 and zero pan offset', () => {
@@ -94,31 +117,84 @@ describe('useBedViewport', () => {
     expect(result.current.zoom).toBe(12);
   });
 
-  it('caps wheel zoom at the raised maximum zoom', () => {
+  it('caps the zoom at a point at the raised maximum and then stays still', () => {
     const { result } = renderHook(() => useBedViewport());
-    const svg = {
-      getBoundingClientRect: () => ({
-        left: 0,
-        top: 0,
-        width: 800,
-        height: 600
-      })
-    } as unknown as SVGSVGElement;
+    const svg = scaledSvg(1, 1);
 
     act(() => result.current.setMaxZoom(8));
-    act(() => {
-      for (let i = 0; i < 60; i++) {
-        result.current.onWheel({
-          preventDefault: () => {},
-          deltaY: -100,
-          clientX: 400,
-          clientY: 300,
-          currentTarget: svg
-        } as unknown as React.WheelEvent<SVGSVGElement>);
-      }
-    });
+    zoomTimes(result, svg, 60, 1.25);
 
     expect(result.current.zoom).toBe(8);
+    const { panX, panY } = result.current;
+
+    zoomTimes(result, svg, 1, 1.25);
+
+    expect(result.current).toMatchObject({ zoom: 8, panX, panY });
+  });
+
+  it('stops the zoom at a point at the minimum', () => {
+    const { result } = renderHook(() => useBedViewport());
+
+    zoomTimes(result, scaledSvg(1, 1), 60, 0.8);
+
+    expect(result.current.zoom).toBe(0.25);
+  });
+
+  it('keeps the plan point under the pointer when the plan is not at scale 1', () => {
+    const { result } = renderHook(() => useBedViewport());
+    const svg = scaledSvg(2, 2);
+
+    zoomTimes(result, svg, 1, 1.25);
+    expect(result.current).toMatchObject({ zoom: 1.25, panX: -25, panY: 0 });
+
+    zoomTimes(result, svg, 1, 1.25);
+    expect(result.current).toMatchObject({
+      zoom: 1.5625,
+      panX: -56.25,
+      panY: 0
+    });
+  });
+
+  it.each([1, 4])(
+    'pans as many screen pixels as asked with the zoom at %s',
+    (zoom) => {
+      const { result } = renderHook(() => useBedViewport());
+      act(() => result.current.animateTo({ zoom, panX: 0, panY: 0 }, 0));
+
+      act(() => result.current.panByPixels(scaledSvg(2, 4), 60, 40));
+
+      expect(result.current).toMatchObject({ zoom, panX: 30, panY: 10 });
+    }
+  );
+
+  it.each<readonly [string, (viewport: BedViewportState) => void]>([
+    [
+      'panning by pixels',
+      (viewport) => viewport.panByPixels(scaledSvg(1, 1), 10, 10)
+    ],
+    [
+      'zooming at a point',
+      (viewport) => viewport.zoomAtPoint(scaledSvg(1, 1), 1.1, 400, 300)
+    ]
+  ])('stops a running animation when %s', (_case, gesture) => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useBedViewport());
+      act(() => {
+        result.current.animateTo({ zoom: 4, panX: 500, panY: 500 }, 200);
+      });
+      act(() => vi.advanceTimersByTime(100));
+      act(() => gesture(result.current));
+      const { zoom, panX, panY } = result.current;
+
+      act(() => vi.advanceTimersByTime(500));
+
+      expect(panX).toBeGreaterThan(0);
+      expect(panX).toBeLessThan(500);
+      expect(result.current).toMatchObject({ zoom, panX, panY });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('brings the zoom down when the maximum drops below it', () => {
@@ -315,7 +391,7 @@ describe('useBedViewport', () => {
     expect(result.current.zoom).toBe(zoomAfterPinch);
   });
 
-  it('zooms towards cursor position on wheel event', () => {
+  it('zooms towards the given screen point', () => {
     const { result } = renderHook(() => useBedViewport());
     const mockSvg = {
       getBoundingClientRect: () => ({
@@ -329,13 +405,7 @@ describe('useBedViewport', () => {
     } as unknown as SVGSVGElement;
 
     act(() => {
-      result.current.onWheel({
-        preventDefault: () => {},
-        deltaY: -100,
-        clientX: 600,
-        clientY: 300,
-        currentTarget: mockSvg
-      } as unknown as React.WheelEvent<SVGSVGElement>);
+      result.current.zoomAtPoint(mockSvg, 1.1, 600, 300);
     });
 
     expect(result.current.zoom).toBeCloseTo(1.1, 4);

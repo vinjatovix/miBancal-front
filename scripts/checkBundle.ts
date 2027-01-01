@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 
 import {
   budgetFindings,
+  budgetUsage,
   catalogMarkerFindings,
   eagerFiles,
   type Manifest
@@ -46,13 +47,13 @@ function collectDistFiles(
 }
 
 const files = eagerFiles(readManifest());
+const sizes = { js: gzipBytes(files.js), css: gzipBytes(files.css) };
 const findings: Finding[] = [
-  ...budgetFindings({
-    js: gzipBytes(files.js),
-    css: gzipBytes(files.css)
-  }),
+  ...budgetFindings(sizes),
   ...catalogMarkerFindings(collectDistFiles(DIST))
 ];
+
+process.stdout.write(`${budgetUsage(sizes).join('\n')}\n`);
 
 if (findings.length > 0) {
   process.stderr.write(

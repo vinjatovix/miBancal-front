@@ -147,7 +147,29 @@ describe('usePlantSeedLots', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(lots);
-    expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith(PLANT_ID);
+    expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith(
+      PLANT_ID,
+      undefined
+    );
+  });
+
+  it('keeps the seed lots of a shared location apart from the own ones', async () => {
+    const own = [buildSeedLot({ id: 'own', plantId: PLANT_ID })];
+    const shared = [buildSeedLot({ id: 'shared', plantId: PLANT_ID })];
+    mockedGetAllSeedLotsByPlant.mockImplementation(
+      async (_plantId, locationId) => (locationId ? shared : own)
+    );
+    const wrapper = createWrapper(createTestQueryClient());
+
+    const { result } = renderHook(
+      () => [usePlantSeedLots(PLANT_ID), usePlantSeedLots(PLANT_ID, 'loc-1')],
+      { wrapper }
+    );
+
+    await waitFor(() =>
+      expect(result.current.map(({ data }) => data)).toEqual([own, shared])
+    );
+    expect(mockedGetAllSeedLotsByPlant).toHaveBeenCalledWith(PLANT_ID, 'loc-1');
   });
 
   it('exposes error state when the request fails', async () => {

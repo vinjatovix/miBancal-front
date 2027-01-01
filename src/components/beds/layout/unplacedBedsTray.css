@@ -62,6 +62,18 @@
   border-color: var(--color-primary);
 }
 
+.unplaced-beds-tray__place[aria-disabled='true'] {
+  color: var(--color-on-disabled);
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  cursor: not-allowed;
+}
+
+.unplaced-beds-tray__place[aria-disabled='true']
+  .unplaced-beds-tray__dimensions {
+  color: inherit;
+}
+
 .unplaced-beds-tray__place:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset, 2px);

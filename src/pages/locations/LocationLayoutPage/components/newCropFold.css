@@ -1,0 +1,39 @@
+.new-crop-fold {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-xs);
+  min-width: 0;
+  background: var(--color-bg-surface);
+}
+
+.new-crop-fold__summary {
+  flex: 1 1 auto;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.new-crop-fold__reason {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-error-text);
+}
+
+.new-crop-fold__fields:not([hidden]) {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .new-crop-fold {
+    position: static;
+  }
+}

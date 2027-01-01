@@ -2,6 +2,7 @@ import { useId, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import type { BedAction } from './bedActionItems';
 import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
 import { ITEM_KINDS, type ItemKind } from './utils/layoutTypes';
@@ -25,8 +26,7 @@ function ActionButton({
   const reasonId = useId();
   return (
     <>
-      <button
-        type="button"
+      <LockableButton
         className={action.danger ? `${BUTTON} ${BUTTON}--danger` : BUTTON}
         disabled={disabled || action.disabledReason !== undefined}
         onClick={action.onSelect}
@@ -36,7 +36,7 @@ function ActionButton({
         title={action.disabledReason ?? action.label}
       >
         {action.icon}
-      </button>
+      </LockableButton>
       {action.disabledReason && (
         <span id={reasonId} hidden>
           {action.disabledReason}
@@ -73,8 +73,7 @@ export default function LayoutSelectedBedActionBar({
           <ActionButton key={action.key} action={action} disabled={disabled} />
         ))}
 
-        <button
-          type="button"
+        <LockableButton
           className={BUTTON}
           disabled={disabled}
           onClick={onDeselect}
@@ -82,7 +81,7 @@ export default function LayoutSelectedBedActionBar({
           title={deselectLabel}
         >
           <Icon name="close" decorative />
-        </button>
+        </LockableButton>
       </div>
     </div>
   );

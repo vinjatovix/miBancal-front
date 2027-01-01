@@ -3,11 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAnomalyOutlook } from '../../../../src/services/locations.service';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
-  pepperCrop,
   restoreLayoutPage,
   savePlantingButton,
   stubLayoutPage,
@@ -18,6 +17,12 @@ import {
   planMarkup,
   pressKey
 } from '../../../test-utils/layoutOutcome';
+import { planTransform } from '../../../test-utils/planTransform';
+import {
+  loadedCardDay,
+  openGardenWithCrops,
+  selectCrops
+} from '../../../test-utils/cropDetailsPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -75,6 +80,26 @@ beforeEach(() => {
 
 const OUTLOOK_TAB = 'Plagas y enfermedades';
 const POSITION = { mode: MODE_NAMES.position };
+const NEW_KEYS: readonly (readonly [string, KeyboardEventInit?])[] = [
+  ['+'],
+  ['-'],
+  ['l'],
+  ['F', { shiftKey: true }],
+  ['x'],
+  ['a'],
+  ['g'],
+  ['h']
+];
+
+function snapStates(): readonly (string | null)[] {
+  return ['Ajustar a la rejilla', 'Alinear con los bancales vecinos'].map(
+    (name) => screen.getByRole('switch', { name }).getAttribute('aria-checked')
+  );
+}
+
+function openPanels(): number {
+  return document.querySelectorAll('[aria-modal="true"], [role="menu"]').length;
+}
 
 describe('LocationLayoutPage - when the shortcuts apply', () => {
   it('shows the pests of the selected bed on P while reading', async () => {
@@ -104,10 +129,55 @@ describe('LocationLayoutPage - when the shortcuts apply', () => {
     }
   );
 
-  it('leaves the letters to a focused field', async () => {
+  it.each(['Clima', OUTLOOK_TAB])(
+    'leaves the view, the snaps and the panels alone in the %s tab',
+    async (tab) => {
+      const { user } = await openInteractionPage(POSITION);
+      const view = planTransform();
+      const snaps = snapStates();
+      await user.click(screen.getByRole('tab', { name: tab }));
+
+      NEW_KEYS.forEach(([key, init]) => expect(pressKey(key, init)).toBe(true));
+
+      expect(openPanels()).toBe(0);
+      await user.click(screen.getByRole('tab', { name: 'Plano' }));
+      expect(namedButton('Pantalla completa')).toBeInTheDocument();
+      expect(planTransform()).toBe(view);
+      expect(snapStates()).toEqual(snaps);
+    }
+  );
+
+  it('leaves the view, the snaps and the panels alone behind a dialog', async () => {
+    const { user } = await openInteractionPage(POSITION);
+    const view = planTransform();
+    const snaps = snapStates();
+    await user.click(namedButton('Atajos de teclado'));
+
+    NEW_KEYS.forEach(([key, init]) => expect(pressKey(key, init)).toBe(true));
+
+    expect(openPanels()).toBe(1);
+    expect(namedButton('Pantalla completa')).toBeInTheDocument();
+    expect(planTransform()).toBe(view);
+    expect(snapStates()).toEqual(snaps);
+  });
+
+  it('switches no snap and opens no layers from the «Añadir» menu', async () => {
+    const { user } = await openInteractionPage(POSITION);
+    const snaps = snapStates();
+    await user.click(namedButton('Añadir'));
+    expect(screen.getByRole('menu')).toContainElement(
+      document.activeElement as HTMLElement
+    );
+
+    await user.keyboard('gl');
+
+    expect(snapStates()).toEqual(snaps);
+    expect(openPanels()).toBe(1);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('leaves the letters to the catalog search', async () => {
     const { user } = await openInteractionPage();
-    await user.click(namedButton(TOOL_NAMES.select));
-    await user.click(pepperCrop());
     const before = planMarkup();
     const search = screen.getByRole('searchbox');
 
@@ -121,6 +191,25 @@ describe('LocationLayoutPage - when the shortcuts apply', () => {
       'true'
     );
     expect(savePlantingButton()).toBeDisabled();
+  });
+
+  it('leaves the letters to a field of the selected crop', async () => {
+    const page = await openGardenWithCrops();
+    await selectCrops(page, 'Pimiento');
+    await loadedCardDay();
+    const before = planMarkup();
+    const notes = screen.getByRole('textbox', { name: 'Notas' });
+
+    await page.user.clear(notes);
+    await page.user.type(notes, 'dbvtr1');
+    pressKey('Delete', {}, notes);
+
+    expect(notes).toHaveValue('dbvtr1');
+    expect(planMarkup()).toBe(before);
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('ignores the letters behind a modal dialog', async () => {

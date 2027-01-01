@@ -1,14 +1,20 @@
-import { useRef, useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { ConfirmModal } from '../../../shared/components/Modal/ConfirmModal';
-import type { SeedThinning } from '../../../types/PlantInstance/plantPlacementTypes';
-import CropReasonField from './CropReasonField';
+import RadioField from '../../../shared/components/RadioField/RadioField';
+import { CROP_END_REASONS } from '../../../types/PlantInstance/PlantInstance';
+import type {
+  ConfirmedCropRemoval,
+  SeedThinning
+} from '../../../types/PlantInstance/plantPlacementTypes';
+import CropEndDayField from './CropEndDayField';
 import type { SeedThinningPlan } from './cropRetirementPlan';
+import { useRemovalForm } from './hooks/useRemovalForm';
 
 export interface SeedThinningFormProps {
   readonly plan: SeedThinningPlan;
-  readonly onConfirm: (thinning: SeedThinning) => void;
+  readonly onConfirm: (removal: ConfirmedCropRemoval) => void;
   readonly onCancel: () => void;
 }
 
@@ -17,19 +23,10 @@ export default function SeedThinningForm({
   onConfirm,
   onCancel
 }: SeedThinningFormProps): JSX.Element {
-  const [reason, setReason] = useState<SeedThinning['reason'] | null>(null);
-  const [hasError, setHasError] = useState(false);
-  const firstRadioRef = useRef<HTMLInputElement>(null);
+  const { reasonField, dayField, confirm } = useRemovalForm<
+    SeedThinning['reason']
+  >({ limits: plan, proposedReason: null, onConfirm });
   const [seed] = plan.toRemove;
-
-  const confirm = () => {
-    if (reason !== null) {
-      onConfirm({ reason });
-      return;
-    }
-    setHasError(true);
-    firstRadioRef.current?.focus();
-  };
 
   return (
     <ConfirmModal
@@ -44,23 +41,31 @@ export default function SeedThinningForm({
       onCancel={onCancel}
     >
       <div className="crop-retirement-dialog__form">
-        <CropReasonField
-          legend={t('bed.layout.thin_reason_legend')}
+        <RadioField
+          label={t('bed.layout.thin_reason_legend')}
           options={[
-            { value: 'thinned', label: t('bed.layout.thin_reason_surplus') },
             {
-              value: 'not_germinated',
+              value: CROP_END_REASONS.thinned,
+              label: t('bed.layout.thin_reason_surplus'),
+              hint: plan.canThin
+                ? undefined
+                : t('bed.layout.thin_blocked_future'),
+              disabled: !plan.canThin
+            },
+            {
+              value: CROP_END_REASONS.notGerminated,
               label: t('bed.layout.thin_reason_not_germinated')
             }
           ]}
-          reason={reason}
-          hasError={hasError}
-          firstRadioRef={firstRadioRef}
-          onChange={(next) => {
-            setReason(next);
-            setHasError(false);
-          }}
+          direction="column"
+          {...reasonField}
         />
+        {reasonField.value === CROP_END_REASONS.thinned && (
+          <CropEndDayField
+            label={t('bed.layout.thin_day_label')}
+            {...dayField}
+          />
+        )}
       </div>
     </ConfirmModal>
   );

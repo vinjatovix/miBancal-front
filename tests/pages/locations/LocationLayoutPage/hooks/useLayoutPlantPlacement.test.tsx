@@ -17,11 +17,15 @@ import {
   batchRemovePlantInstances,
   batchUpdatePlantInstances
 } from '../../../../../src/services/plantInstances.service';
+import type { LocationLayoutWithMeta } from '../../../../../src/services/locations.service';
+import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { bedKeys } from '../../../../../src/shared/reactQuery/bedKeys';
+import { cultivationLogKeys } from '../../../../../src/shared/reactQuery/cultivationLogKeys';
 import { layoutCatalogKeys } from '../../../../../src/shared/reactQuery/layoutCatalogKeys';
 import { locationKeys } from '../../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../../src/shared/reactQuery/plantInstanceKeys';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { buildLocationLayout } from '../../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -65,6 +69,11 @@ const crop = buildCropPlacementItem({
 
 const plant = buildPlantListItem({ id: 'plant-1' });
 
+const PLAN: LocationLayoutWithMeta = {
+  layout: buildLocationLayout(),
+  etag: '"1"'
+};
+
 function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   const cropsByBed = new Map<string, readonly CropPlacementItem[]>([
     ['bed-a', crops]
@@ -73,6 +82,7 @@ function renderPlantPlacement(crops: readonly CropPlacementItem[] = [crop]) {
   return renderHook(
     () =>
       useLayoutPlantPlacement({
+        locationId: 'loc-1',
         beds: [bed],
         cropsByBed,
         activeBedId: 'bed-a'
@@ -117,8 +127,9 @@ describe('useLayoutPlantPlacement', () => {
     expect(result.current.toolMode).toBe(PLANTING_TOOLS.brush);
   });
 
-  it('selects a palette plant and sows it with the brush', () => {
+  it('selects a palette plant and sows it without choosing the brush', () => {
     const { result } = renderPlantPlacement();
+    act(() => result.current.setToolMode(PLANTING_TOOLS.select));
     act(() => result.current.selectPalettePlant(plant));
     expect(result.current.activePlantId).toBe('plant-1');
     sowAt(() => result.current, { x: 20, y: 20 });
@@ -179,7 +190,7 @@ describe('useLayoutPlantPlacement', () => {
       act(() => result.current.setToolMode(PLANTING_TOOLS.select));
       act(() => result.current.selectCrop(terminal.id));
       act(() => result.current.deleteSelectedCrops());
-      act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
+      act(() => result.current.selectPalettePlant(plant));
       sowAt(() => result.current, { x: 50, y: 50 });
 
       const crops = result.current.effectiveCropsByBed.get('bed-a') ?? [];
@@ -194,6 +205,7 @@ describe('useLayoutPlantPlacement', () => {
     const { result } = renderHook(
       () =>
         useLayoutPlantPlacement({
+          locationId: 'loc-1',
           beds: [bed],
           cropsByBed: new Map([['bed-a', [crop]]]),
           unplacedByBed: new Map([['bed-a', [unplaced]]]),
@@ -237,10 +249,10 @@ describe('useLayoutPlantPlacement', () => {
         bedKeys.detail('user-1', 'bed-a'),
         bedKeys.detail('user-1', 'bed-b'),
         layoutCatalogKeys.plant('plant-1', 'public'),
-        layoutCatalogKeys.relations('plant-1', 'public'),
-        locationKeys.layout('loc-1')
+        layoutCatalogKeys.relations('plant-1', 'public')
       ];
       for (const key of keys) queryClient.setQueryData(key, { data: [] });
+      queryClient.setQueryData(locationKeys.layout('loc-1'), PLAN);
       return queryClient;
     }
 
@@ -257,6 +269,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed, bedB],
             cropsByBed: new Map([
               ['bed-a', []],
@@ -319,6 +332,61 @@ describe('useLayoutPlantPlacement', () => {
       ).toBe(false);
     });
 
+    it.each([
+      ['every batch is saved', false],
+      ['a batch fails', true]
+    ])(
+      'refreshes the cultivation log when %s',
+      async (_case, lastBatchFails) => {
+        const place = vi
+          .mocked(batchPlacePlantInstances)
+          .mockResolvedValueOnce({ data: [] });
+        if (lastBatchFails) {
+          place.mockRejectedValueOnce(new ApiError('Server error', 500));
+        } else {
+          place.mockResolvedValueOnce({ data: [] });
+        }
+        const queryClient = seededClient();
+        const ownLog = cultivationLogKeys.list('user-1', {});
+        const otherLog = cultivationLogKeys.list('user-2', {});
+        for (const key of [ownLog, otherLog]) {
+          queryClient.setQueryData(key, { pages: [], pageParams: [] });
+        }
+        const cropsByBed = new Map([
+          ['bed-a', []],
+          ['bed-b', []]
+        ]);
+        const { result } = renderHook(
+          () =>
+            useLayoutPlantPlacement({
+              locationId: 'loc-1',
+              beds: [bed, bedB],
+              cropsByBed,
+              activeBedId: null
+            }),
+          {
+            wrapper: ({ children }) => (
+              <QueryClientProvider client={queryClient}>
+                <ToastProvider>{children}</ToastProvider>
+              </QueryClientProvider>
+            )
+          }
+        );
+        act(() => result.current.selectPalettePlant(plant));
+        sowAt(() => result.current, { x: 20, y: 20 });
+        sowAt(() => result.current, { x: 220, y: 20 });
+
+        await act(async () => {
+          await result.current.save();
+        });
+
+        expect(result.current.hasChanges).toBe(lastBatchFails);
+        expect(place).toHaveBeenCalledTimes(2);
+        expect(isInvalidated(queryClient, ownLog)).toBe(true);
+        expect(isInvalidated(queryClient, otherLog)).toBe(false);
+      }
+    );
+
     it('invalidates the crops of every saved bed with a single call', async () => {
       vi.mocked(batchPlacePlantInstances).mockResolvedValue({ data: [] });
       const queryClient = seededClient();
@@ -326,6 +394,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed, bedB],
             cropsByBed: new Map([
               ['bed-a', []],
@@ -360,12 +429,12 @@ describe('useLayoutPlantPlacement', () => {
       const queryClient = createTestQueryClient();
       let releaseLayout: () => void = () => {};
       const readLayout = vi
-        .fn<() => Promise<{ placedBeds: [] }>>()
-        .mockResolvedValueOnce({ placedBeds: [] })
+        .fn<() => Promise<LocationLayoutWithMeta>>()
+        .mockResolvedValueOnce(PLAN)
         .mockImplementation(
           () =>
             new Promise((resolve) => {
-              releaseLayout = () => resolve({ placedBeds: [] });
+              releaseLayout = () => resolve(PLAN);
             })
         );
       const { result } = renderHook(
@@ -375,6 +444,7 @@ describe('useLayoutPlantPlacement', () => {
             queryFn: readLayout
           });
           const placement = useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [bed],
             cropsByBed: new Map([['bed-a', []]]),
             activeBedId: null
@@ -425,6 +495,7 @@ describe('useLayoutPlantPlacement', () => {
       const { result } = renderHook(
         () =>
           useLayoutPlantPlacement({
+            locationId: 'loc-1',
             beds: [seedbedBed],
             cropsByBed,
             activeBedId: 'seedbed-a'
@@ -497,7 +568,6 @@ describe('useLayoutPlantPlacement cursor preview', () => {
   it('clears the cursor preview on reset', () => {
     const { result } = renderPlantPlacement();
     act(() => result.current.selectPalettePlant(plant));
-    act(() => result.current.setToolMode(PLANTING_TOOLS.brush));
     act(() => result.current.cursor.hoverAt(FREE_HOVER));
     expect(result.current.cursor.preview).not.toBeNull();
 

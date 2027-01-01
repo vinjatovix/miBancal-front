@@ -14,6 +14,8 @@ import {
 import { useAuth } from '../../../shared/auth/useAuth';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../shared/errors/PreconditionFailedError';
+import { bedKeys } from '../../../shared/reactQuery/bedKeys';
+import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import {
   reminderKeys,
   reminderMutationKeys
@@ -95,12 +97,24 @@ export function useReminderMutations(): ReminderMutations {
         }
         return;
       }
+      if (error instanceof ApiError && error.status === 403) {
+        await invalidateLists();
+        return;
+      }
       if (error instanceof ApiError && error.status === 404) {
         evictReminder(reminderId);
-        await invalidateLists();
+        await Promise.all([
+          invalidateLists(),
+          queryClient.invalidateQueries({
+            queryKey: locationKeys.lists(userId)
+          }),
+          queryClient.invalidateQueries({
+            queryKey: bedKeys.withCrops(userId)
+          })
+        ]);
       }
     },
-    [storeReminder, evictReminder, invalidateLists]
+    [storeReminder, evictReminder, invalidateLists, queryClient, userId]
   );
 
   const createMutation = useMutation({

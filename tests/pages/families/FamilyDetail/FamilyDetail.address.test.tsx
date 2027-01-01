@@ -31,7 +31,11 @@ vi.mock('../../../../src/services/plants.service', () => ({
   )
 }));
 
-const family = buildFamily({ slug: 'amarilidáceas' });
+const family = buildFamily({
+  slug: 'amarilidáceas',
+  name: 'amarilidáceas',
+  shortDescription: 'Familia de plantas con bulbo.'
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,6 +50,8 @@ describe('FamilyDetail address', () => {
     idPath: `/families/${family.id}`,
     primaryPath: '/families/amarilid%C3%A1ceas',
     recordName: family.name,
+    recordTitle: 'Amarilidáceas · MiBancal',
+    recordDescription: 'Familia de plantas con bulbo.',
     notFoundTitle: 'Familia no encontrada',
     readRecord: vi.mocked(getFamilyById),
     readForEdit: vi.mocked(getFamilyForEdit),

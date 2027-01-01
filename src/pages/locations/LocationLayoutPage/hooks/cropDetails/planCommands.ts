@@ -1,5 +1,8 @@
 import type { LayoutMode } from '../../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../../i18n/core/t';
+import { PLANTING_TOOLS } from '../../../../../types/PlantInstance/brushSelectionTypes';
+import { selectedCropIdsOf } from '../interaction/interactionView';
+import type { LayoutInteraction } from '../interaction/useLayoutInteraction';
 import { transplantBlockReason } from '../transplantBlockReason';
 import type { useLayoutPlantPlacement } from '../useLayoutPlantPlacement';
 import type { LayoutTransplant } from '../useLayoutTransplant';
@@ -9,11 +12,14 @@ import type { PlanCommands } from './planActions';
 type Placement = ReturnType<typeof useLayoutPlantPlacement>;
 
 interface PlanCommandSources {
+  readonly interaction: Pick<LayoutInteraction, 'getState'>;
   readonly placement: Placement;
   readonly transplant: Pick<LayoutTransplant, 'open' | 'block'>;
+  readonly frameBed: (bedId: string) => void;
   readonly changeMode: (mode: LayoutMode) => void;
   readonly closeSheet: () => void;
   readonly notify: (message: string) => void;
+  readonly isMobile: boolean;
 }
 
 function futureEntryNotice(count: number): string {
@@ -23,11 +29,14 @@ function futureEntryNotice(count: number): string {
 }
 
 export function buildPlanCommands({
+  interaction,
   placement,
   transplant,
+  frameBed,
   changeMode,
   closeSheet,
-  notify
+  notify,
+  isMobile
 }: PlanCommandSources): PlanCommands {
   const { retirement } = placement;
   return {
@@ -38,7 +47,15 @@ export function buildPlanCommands({
       ids.size === 0
         ? placement.clearSelection()
         : placement.selectCropIds(ids),
-    markUnplaced: placement.markUnplaced,
+    markUnplaced: (bedId, cropIds) => {
+      const isBedMarked = placement.selectedUnplacedCrops.some(
+        (crop) => crop.bedId === bedId
+      );
+      placement.markUnplaced(bedId, cropIds);
+      const selectedIds = selectedCropIdsOf(interaction.getState());
+      const isMarked = cropIds.some((id) => selectedIds.has(id));
+      if (isMarked && !isBedMarked) frameBed(bedId);
+    },
     changeMode,
     changeTool: placement.setToolMode,
     choosePlant: placement.selectPalettePlant,
@@ -66,6 +83,14 @@ export function buildPlanCommands({
       if (seedId && keepIds) placement.removeSeed(seedId, keepIds);
       else placement.deleteSelectedCrops();
     },
-    closeSheet
+    closeSheet,
+    dropPlant: (drop) =>
+      drop((cropIds) => {
+        if (isMobile) return;
+        placement.setToolMode(PLANTING_TOOLS.select);
+        placement.selectCropIds(new Set(cropIds));
+      }),
+    changeStatus: placement.changeSelectedCropsStatus,
+    undo: placement.undo
   };
 }

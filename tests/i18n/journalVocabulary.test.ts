@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { t } from '../../src/i18n/core/t';
 import { journalMessages } from '../../src/i18n/messages/journal';
+import { taskTypeKey } from '../../src/pages/journal/utils/taskTypes';
 
 const COMPLETION_WORDING = /\b(completa|completar|hecho)\b/i;
 const REMINDER_WORDING = /\brecordatorios?\b/i;
@@ -28,6 +30,19 @@ describe('journal vocabulary', () => {
     'Recordatorio hecho'
   ])('flags «%s»', (text) => {
     expect(suggestsCompletingReminders(text)).toBe(true);
+  });
+
+  it.each([
+    ['weeding', 'Deshierbe'],
+    ['mulching', 'Acolchado'],
+    ['staking', 'Entutorado'],
+    ['soilPreparation', 'Preparar la tierra'],
+    ['sowing', 'Siembra'],
+    ['thinning', 'Aclareo'],
+    ['prickingOut', 'Repicado'],
+    ['seedlingPlanting', 'Trasplante desde vivero']
+  ] as const)('names the %s work', (type, name) => {
+    expect(t(taskTypeKey(type))).toBe(name);
   });
 
   it('never suggests that recording work completes a reminder', () => {

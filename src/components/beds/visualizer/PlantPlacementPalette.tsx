@@ -1,12 +1,18 @@
-import { useCallback, useState, type DragEvent, type JSX } from 'react';
+import {
+  useCallback,
+  useState,
+  type DragEvent,
+  type JSX,
+  type Ref
+} from 'react';
 import { Link } from 'react-router-dom';
 
 import { t } from '../../../i18n/core/t';
 import Icon from '../../../shared/components/Icon/Icon';
 import Button from '../../../shared/components/Button/Button';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import { Loader } from '../../../shared/components/Loader/Loader';
 import ScientificName from '../../../shared/components/ScientificName/ScientificName';
-import { isRepeatedEscape } from '../../../shared/utils/isRepeatedEscape';
 import { useDebouncedCallback } from '../../plants/PlantFilters/hooks/useDebouncedCallback';
 import type { PlantListItem } from '../../../types/Plants/Plant';
 import { usePlantCatalog } from '../../../pages/beds/hooks/usePlantCatalog';
@@ -25,7 +31,8 @@ export interface PlantPlacementPaletteProps {
   readonly onDragPlant?: (plant: PlantListItem) => void;
   readonly onDragEnd?: () => void;
   readonly disabled?: boolean;
-  readonly onSearchEscape?: () => void;
+  readonly isTitleHidden?: boolean;
+  readonly searchRef?: Ref<HTMLInputElement>;
 }
 
 const CATALOG_SOURCES = {
@@ -49,7 +56,8 @@ export default function PlantPlacementPalette({
   onDragPlant,
   onDragEnd,
   disabled = false,
-  onSearchEscape
+  isTitleHidden = false,
+  searchRef
 }: PlantPlacementPaletteProps): JSX.Element | null {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -93,7 +101,11 @@ export default function PlantPlacementPalette({
       className="plant-placement-palette"
       aria-label={t('bed.placement.palette_title')}
     >
-      <div className="plant-placement-palette__header">
+      <div
+        className={
+          isTitleHidden ? 'sr-only' : 'plant-placement-palette__header'
+        }
+      >
         <h2 className="plant-placement-palette__title">
           {t('bed.placement.palette_title')}
         </h2>
@@ -113,13 +125,10 @@ export default function PlantPlacementPalette({
         <span className="sr-only">{t('bed.placement.search_label')}</span>
         <Icon name="search" decorative />
         <input
+          ref={searchRef}
           type="search"
           value={searchInput}
           onChange={(event) => onSearchChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || isRepeatedEscape(event)) return;
-            onSearchEscape?.();
-          }}
           placeholder={t('bed.placement.search_placeholder')}
           aria-label={t('bed.placement.search_label')}
         />
@@ -199,8 +208,7 @@ export default function PlantPlacementPalette({
             const isActive = activePlacingPlantId === plant.id;
             return (
               <li key={plant.id}>
-                <button
-                  type="button"
+                <LockableButton
                   className={`plant-placement-palette__card ${
                     isActive ? 'plant-placement-palette__card--active' : ''
                   }`}
@@ -234,7 +242,7 @@ export default function PlantPlacementPalette({
                       })}
                     </span>
                   </span>
-                </button>
+                </LockableButton>
               </li>
             );
           })}

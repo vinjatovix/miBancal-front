@@ -11,6 +11,7 @@ import './seedLotRejectedDialog.css';
 export interface SeedLotChoice {
   readonly id: string;
   readonly label: string;
+  readonly expiry?: string;
 }
 
 export interface RejectedLotDialogItem {
@@ -67,11 +68,13 @@ export default function SeedLotRejectedDialog({
         {items.map((item) => {
           const options: readonly SelectOption[] = [
             { value: '', label: t('seeds.sowing.lot_none') },
-            ...item.availableLots.map((lot) => ({
-              value: lot.id,
-              label: lot.label
-            }))
+            ...item.availableLots.map(({ id, label }) => ({ value: id, label }))
           ];
+          const selected = selections[item.lotId] ?? '';
+          const expiry = item.availableLots.find(
+            ({ id }) => id === selected
+          )?.expiry;
+          const expiryId = `rejected-lot-${item.lotId}-expiry`;
 
           return (
             <div key={item.lotId} className="seed-lot-rejected-dialog__field">
@@ -84,10 +87,19 @@ export default function SeedLotRejectedDialog({
               <Select
                 id={`rejected-lot-${item.lotId}`}
                 selectSize="sm"
-                value={selections[item.lotId] ?? ''}
+                value={selected}
                 onChange={(e) => handleSelectChange(item.lotId, e.target.value)}
                 options={options}
+                aria-describedby={expiry ? expiryId : undefined}
               />
+              {expiry && (
+                <span
+                  id={expiryId}
+                  className="seed-lot-rejected-dialog__expiry"
+                >
+                  {expiry}
+                </span>
+              )}
             </div>
           );
         })}

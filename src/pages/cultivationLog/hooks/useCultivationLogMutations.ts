@@ -11,11 +11,14 @@ import {
   recordCultivationLogEntry
 } from '../../../services/cultivationLog.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { ApiError } from '../../../shared/errors/ApiError';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
+import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../types/CultivationLog/CultivationLogRequest';
+import { LOG_TYPES } from '../../../types/CultivationLog/cultivationLogValues';
 import {
   withoutLogEntry,
   type CachedCultivationLog
@@ -23,23 +26,56 @@ import {
 import {
   isConflictError,
   isNotFoundError,
+  LOG_WRITE_FAILURE_KINDS,
   mapCultivationLogWriteError
 } from '../utils/cultivationLogWriteErrors';
+import type { LogEntryView } from '../utils/logEntryView';
 import { matchesRecordedEntry } from '../utils/matchesRecordedEntry';
 
+export const RECORDED_CHECK_STATUSES = {
+  same: 'same',
+  different: 'different',
+  absent: 'absent',
+  unknown: 'unknown'
+} as const;
+
 export type RecordedCheck =
-  | { readonly status: 'same'; readonly entry: CultivationLogEntry }
-  | { readonly status: 'different' }
-  | { readonly status: 'absent' }
-  | { readonly status: 'unknown' };
+  | {
+      readonly status: typeof RECORDED_CHECK_STATUSES.same;
+      readonly entry: CultivationLogEntry;
+    }
+  | { readonly status: typeof RECORDED_CHECK_STATUSES.different }
+  | { readonly status: typeof RECORDED_CHECK_STATUSES.absent }
+  | { readonly status: typeof RECORDED_CHECK_STATUSES.unknown };
+
+export const RECORD_OUTCOME_STATUSES = {
+  saved: 'saved',
+  recordedWithOtherData: 'recordedWithOtherData',
+  idTaken: 'idTaken',
+  unverified: 'unverified'
+} as const;
+
+export type RecordOutcomeStatus =
+  (typeof RECORD_OUTCOME_STATUSES)[keyof typeof RECORD_OUTCOME_STATUSES];
 
 export type RecordOutcome =
-  | { readonly status: 'saved'; readonly entry: CultivationLogEntry }
-  | { readonly status: 'recordedWithOtherData' }
-  | { readonly status: 'idTaken' }
-  | { readonly status: 'unverified' };
+  | {
+      readonly status: typeof RECORD_OUTCOME_STATUSES.saved;
+      readonly entry: CultivationLogEntry;
+    }
+  | { readonly status: typeof RECORD_OUTCOME_STATUSES.recordedWithOtherData }
+  | { readonly status: typeof RECORD_OUTCOME_STATUSES.idTaken }
+  | { readonly status: typeof RECORD_OUTCOME_STATUSES.unverified };
 
-export type RemoveOutcome = 'deleted' | 'alreadyGone';
+export const REMOVE_OUTCOMES = {
+  deleted: 'deleted',
+  alreadyGone: 'alreadyGone'
+} as const;
+
+export type RemoveOutcome =
+  (typeof REMOVE_OUTCOMES)[keyof typeof REMOVE_OUTCOMES];
+
+export type RemovedLogEntry = Pick<LogEntryView, 'id' | 'type'>;
 
 export interface CultivationLogMutations {
   readonly record: (
@@ -48,7 +84,7 @@ export interface CultivationLogMutations {
   readonly verify: (
     request: RecordCultivationLogEntryRequest
   ) => Promise<RecordedCheck>;
-  readonly remove: (entryId: string) => Promise<RemoveOutcome>;
+  readonly remove: (entry: RemovedLogEntry) => Promise<RemoveOutcome>;
   readonly refreshLists: () => Promise<void>;
 }
 
@@ -58,23 +94,27 @@ async function checkRecordedEntry(
   try {
     const entry = await getCultivationLogEntry(request.id);
     return matchesRecordedEntry(request, entry)
-      ? { status: 'same', entry }
-      : { status: 'different' };
+      ? { status: RECORDED_CHECK_STATUSES.same, entry }
+      : { status: RECORDED_CHECK_STATUSES.different };
   } catch (error) {
-    return { status: isNotFoundError(error) ? 'absent' : 'unknown' };
+    return {
+      status: isNotFoundError(error)
+        ? RECORDED_CHECK_STATUSES.absent
+        : RECORDED_CHECK_STATUSES.unknown
+    };
   }
 }
 
 function outcomeOfConflict(check: RecordedCheck): RecordOutcome {
   switch (check.status) {
-    case 'same':
-      return { status: 'saved', entry: check.entry };
-    case 'different':
-      return { status: 'recordedWithOtherData' };
-    case 'absent':
-      return { status: 'idTaken' };
+    case RECORDED_CHECK_STATUSES.same:
+      return { status: RECORD_OUTCOME_STATUSES.saved, entry: check.entry };
+    case RECORDED_CHECK_STATUSES.different:
+      return { status: RECORD_OUTCOME_STATUSES.recordedWithOtherData };
+    case RECORDED_CHECK_STATUSES.absent:
+      return { status: RECORD_OUTCOME_STATUSES.idTaken };
     default:
-      return { status: 'unverified' };
+      return { status: RECORD_OUTCOME_STATUSES.unverified };
   }
 }
 
@@ -82,32 +122,48 @@ async function recordOrCheck(
   request: RecordCultivationLogEntryRequest
 ): Promise<RecordOutcome> {
   try {
-    return { status: 'saved', entry: await recordCultivationLogEntry(request) };
+    return {
+      status: RECORD_OUTCOME_STATUSES.saved,
+      entry: await recordCultivationLogEntry(request)
+    };
   } catch (error) {
     if (!isConflictError(error)) throw error;
     return outcomeOfConflict(await checkRecordedEntry(request));
   }
 }
 
-async function deleteOrForget(entryId: string): Promise<RemoveOutcome> {
+async function deleteOrForget({ id }: RemovedLogEntry): Promise<RemoveOutcome> {
   try {
-    await deleteCultivationLogEntry(entryId);
-    return 'deleted';
+    await deleteCultivationLogEntry(id);
+    return REMOVE_OUTCOMES.deleted;
   } catch (error) {
-    if (isNotFoundError(error)) return 'alreadyGone';
+    if (isNotFoundError(error)) return REMOVE_OUTCOMES.alreadyGone;
     throw error;
   }
 }
 
-function refreshGarden(queryClient: QueryClient, userId: string) {
+function refreshCrops(queryClient: QueryClient, userId: string) {
   return Promise.all([
     queryClient.invalidateQueries({
-      queryKey: bedKeys.withCrops(userId),
-      exact: true
+      queryKey: bedKeys.withCrops(userId)
     }),
     queryClient.invalidateQueries({
       queryKey: plantInstanceKeys.lists(userId)
     })
+  ]);
+}
+
+function refreshGarden(queryClient: QueryClient, userId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: locationKeys.lists(userId) }),
+    refreshCrops(queryClient, userId)
+  ]);
+}
+
+function refreshSownCrops(queryClient: QueryClient, userId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: locationKeys.layouts() }),
+    refreshCrops(queryClient, userId)
   ]);
 }
 
@@ -126,9 +182,10 @@ export function useCultivationLogMutations(): CultivationLogMutations {
 
   const refreshAfterFailure = useCallback(
     async (error: unknown, request: RecordCultivationLogEntryRequest) => {
-      const { kind } = mapCultivationLogWriteError(error, request.scope);
-      if (kind === 'unconfirmed') await refreshLists();
-      if (kind === 'missing') await refreshGarden(queryClient, userId);
+      const { kind } = mapCultivationLogWriteError(error, request);
+      if (kind === LOG_WRITE_FAILURE_KINDS.unconfirmed) await refreshLists();
+      if (kind === LOG_WRITE_FAILURE_KINDS.missing)
+        await refreshGarden(queryClient, userId);
     },
     [queryClient, userId, refreshLists]
   );
@@ -142,7 +199,10 @@ export function useCultivationLogMutations(): CultivationLogMutations {
   const verify = useCallback(
     async (request: RecordCultivationLogEntryRequest) => {
       const check = await checkRecordedEntry(request);
-      if (check.status === 'same' || check.status === 'different') {
+      if (
+        check.status === RECORDED_CHECK_STATUSES.same ||
+        check.status === RECORDED_CHECK_STATUSES.different
+      ) {
         await refreshLists();
       }
       return check;
@@ -151,19 +211,32 @@ export function useCultivationLogMutations(): CultivationLogMutations {
   );
 
   const forgetEntry = useCallback(
-    (entryId: string) => {
+    async ({ id, type }: RemovedLogEntry) => {
       queryClient.setQueriesData<CachedCultivationLog>(
         { queryKey: cultivationLogKeys.lists(userId) },
-        (cached) => withoutLogEntry(cached, entryId)
+        (cached) => withoutLogEntry(cached, id)
       );
-      return refreshLists();
+      await Promise.all([
+        refreshLists(),
+        type === LOG_TYPES.sowing && refreshSownCrops(queryClient, userId)
+      ]);
     },
     [queryClient, userId, refreshLists]
   );
 
+  const handleRemoveError = useCallback(
+    async (error: unknown) => {
+      if (error instanceof ApiError && error.status === 403) {
+        await refreshLists();
+      }
+    },
+    [refreshLists]
+  );
+
   const { mutateAsync: remove } = useMutation({
     mutationFn: deleteOrForget,
-    onSuccess: (_outcome, entryId) => forgetEntry(entryId)
+    onSuccess: (_outcome, entry) => forgetEntry(entry),
+    onError: handleRemoveError
   });
 
   return { record, verify, remove, refreshLists };

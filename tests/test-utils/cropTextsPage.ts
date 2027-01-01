@@ -1,10 +1,11 @@
 import { fireEvent, waitFor, within } from '@testing-library/react';
-import { expect } from 'vitest';
 
 import { detailsCard, SAVED_PEPPER, SAVED_TOMATO } from './cropDetailsPage';
+import { expectEditable } from './cropFieldLocks';
 
 export const FIELD_LABELS = {
   lot: 'Lote de semillas',
+  nursery: 'Vivero',
   variety: 'Variedad',
   notes: 'Notas'
 } as const;
@@ -28,7 +29,7 @@ export function cardField(label: FieldLabel): HTMLElement {
 }
 
 export async function loadedCardField(label: FieldLabel): Promise<HTMLElement> {
-  await waitFor(() => expect(cardField(label)).toBeEnabled());
+  await waitFor(() => expectEditable(cardField(label)));
   return cardField(label);
 }
 

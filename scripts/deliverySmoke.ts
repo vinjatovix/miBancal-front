@@ -6,6 +6,10 @@ import {
   type ResponseExpectation
 } from './deliveryExpectations.ts';
 import {
+  basicAuthorization,
+  passwordExpectations
+} from './deliveryPasswordExpectations.ts';
+import {
   BARE_DOMAIN_HOST,
   BARE_DOMAIN_REDIRECTED_PATHS,
   CATALOG_STUB_PATHS,
@@ -14,17 +18,19 @@ import {
   NOINDEX_PATHS,
   NON_PRODUCTION_ROBOTS_PATHS,
   PERMISSIONS_POLICY,
-  SITEMAP_PATHS
+  SITEMAP_PATHS,
+  TECHNICAL_HOST
 } from './deliveryPaths.ts';
 
 const IS_PRODUCTION = process.argv.includes('--env=production');
 const BASE = process.env.BASE ?? 'http://localhost:8080';
 const SITE_ORIGIN = process.env.SITE_ORIGIN ?? '';
 const API_URL = process.env.VITE_API_URL ?? '';
+const CREDENTIALS = process.env.SMOKE_CREDENTIALS;
+const IS_CLOSED = process.argv.includes('--closed');
 const DIST_DIR = process.env.DIST_DIR ?? 'dist';
 const PRIMARY_HOST = 'www.mibancal.app';
 const PRIMARY_ORIGIN = `https://${PRIMARY_HOST}`;
-const TECHNICAL_HOST = 'dev-agro-front.up.railway.app';
 const APP_SHELL = '<div id="root">';
 const NO_CACHE = { 'Cache-Control': 'no-cache' };
 const PLAIN_TEXT = /^text\/plain/;
@@ -226,10 +232,20 @@ const sharedExpectations: ResponseExpectation[] = [
 
 const { expectResponse, failures } = createDeliveryChecker(BASE);
 
-for (const expectation of [
+const siteExpectations = [
   ...sharedExpectations,
   ...bareDomainExpectations,
   ...indexingExpectations
+].map((expectation) => ({
+  ...expectation,
+  authorization: CREDENTIALS && basicAuthorization(CREDENTIALS)
+}));
+
+for (const expectation of [
+  ...(IS_CLOSED || CREDENTIALS
+    ? passwordExpectations(FIRST_SCRIPT_ASSET, commonHeaders)
+    : []),
+  ...(IS_CLOSED ? [] : siteExpectations)
 ]) {
   await expectResponse(expectation);
 }

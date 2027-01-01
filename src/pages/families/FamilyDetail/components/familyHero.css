@@ -17,6 +17,12 @@
   flex-wrap: wrap;
 }
 
+.family-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 .family-hero p {
   margin: 0;
 }

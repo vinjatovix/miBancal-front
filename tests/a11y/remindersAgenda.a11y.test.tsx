@@ -31,6 +31,9 @@ vi.mock('../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn()
+}));
 vi.mock('../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -82,22 +85,6 @@ describe('Reminders Agenda Accessibility (a11y)', () => {
     await screen.findByRole('article', { name: 'Riego' });
     expect(screen.getAllByRole('article')).toHaveLength(3);
 
-    await expectNoAxeViolations(container);
-  });
-
-  it('has zero axe violations when filters are expanded on mobile', async () => {
-    pageMocks.getReminderPage.mockResolvedValueOnce(
-      buildReminderPage([buildReminder()])
-    );
-
-    const { user, container } = renderRemindersPage();
-
-    await screen.findByRole('article', { name: 'Riego' });
-
-    const toggleButton = screen.getByRole('button', { name: 'Filtros' });
-    await user.click(toggleButton);
-
-    expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
     await expectNoAxeViolations(container);
   });
 

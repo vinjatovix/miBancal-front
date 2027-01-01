@@ -25,6 +25,9 @@ vi.mock('../../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn()
+}));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -88,19 +91,6 @@ describe('JournalPage address', () => {
     );
   });
 
-  it('counts the own filters of each panel without the bed', async () => {
-    renderSplit(
-      `/journal?bed=${LOG_BED_ID}&logType=harvest&agendaStatus=all&agendaType=watering`
-    );
-
-    expect(
-      await within(logPanel()).findByRole('button', { name: 'Filtros (1)' })
-    ).toBeInTheDocument();
-    expect(
-      within(agendaPanel()).getByRole('button', { name: 'Filtros (2)' })
-    ).toBeInTheDocument();
-  });
-
   it('shows the same filters in both panels from the address', async () => {
     renderSplit(
       `/journal?bed=${LOG_BED_ID}&logType=harvest&agendaStatus=all&agendaType=watering`
@@ -145,5 +135,30 @@ describe('JournalPage address', () => {
     await waitFor(() =>
       expect(probe.search).toBe('?tab=agenda&agendaType=watering')
     );
+  });
+
+  it('filters the cultivation log by date range and sends from and to to service', async () => {
+    const { probe } = renderSplit(
+      '/journal?logFrom=2026-12-01&logTo=2026-12-15'
+    );
+
+    await within(logPanel()).findByText('Ninguna labor cumple estos filtros.');
+    expect(probe.search).toBe('?logFrom=2026-12-01&logTo=2026-12-15');
+    await waitFor(() =>
+      expect(journalMocks.getCultivationLogPage.mock.lastCall?.[0]).toEqual({
+        from: '2026-12-01',
+        to: '2026-12-15',
+        cursor: undefined
+      })
+    );
+  });
+
+  it('drops reversed cultivation log dates and normalizes url', async () => {
+    const { probe } = renderSplit(
+      '/journal?logFrom=2026-12-20&logTo=2026-12-05'
+    );
+
+    await waitFor(() => expect(probe.search).toBe(''));
+    expect(probe.navigationType).toBe('REPLACE');
   });
 });

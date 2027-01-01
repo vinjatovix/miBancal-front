@@ -3,18 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
+  chooseBrush,
   dropPlantAt,
   endCatalogDrag,
   namedButton,
   restoreLayoutPage,
-  savePlantingButton,
   startCatalogDrag,
   stubLayoutPage,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
 import {
   DAY_LABEL,
-  DAY_REQUIRED,
   dayField,
   freezeToday,
   openEmptyGarden,
@@ -89,19 +88,6 @@ afterEach(() => {
 });
 
 describe('LocationLayoutPage - sowing day of a dragged plant', () => {
-  it('takes the day of the field while it is shown', async () => {
-    const user = await openEmptyGarden();
-    await user.click(namedButton('Sembrar Albahaca'));
-    setDay(SOWING_DAYS.threeWeeksAgo);
-
-    startCatalogDrag('Pimiento', 'plant-3');
-    expect(dayField()).toHaveValue(SOWING_DAYS.threeWeeksAgo);
-    dropPlantAt(DROP_POINT, 'plant-3');
-    endCatalogDrag('Pimiento');
-
-    expect(await savedSowingDays(user)).toEqual([SOWING_DAYS.threeWeeksAgo]);
-  });
-
   it('takes today with the select tool, even if another day was chosen before', async () => {
     const user = await openEmptyGarden();
     await user.click(namedButton('Sembrar Albahaca'));
@@ -110,22 +96,9 @@ describe('LocationLayoutPage - sowing day of a dragged plant', () => {
     expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
 
     dropPepper();
+    await user.click(namedButton(/^Limpiar/));
 
     expect(await savedSowingDays(user)).toEqual([SOWING_DAYS.today]);
-  });
-
-  it('places nothing with an empty field and asks for a day', async () => {
-    const user = await openEmptyGarden();
-    await user.click(namedButton('Sembrar Albahaca'));
-    setDay('');
-
-    dropPepper();
-
-    const toasts = within(
-      screen.getByRole('region', { name: 'Notificaciones del sistema' })
-    );
-    expect(await toasts.findByText(DAY_REQUIRED)).toBeInTheDocument();
-    expect(savePlantingButton()).toBeDisabled();
   });
 });
 
@@ -140,12 +113,13 @@ describe('LocationLayoutPage - place of the sowing day with a coarse pointer', (
       name: 'Brochas de siembra'
     });
     expect(within(patterns).getByLabelText(DAY_LABEL)).toBe(dayField());
-    expect(screen.queryByRole('group', { name: /^Sembrando/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Colocar/ })).toBeNull();
   });
 
   it('shows the patterns without a day until a plant is chosen', async () => {
     emulateCoarsePointer();
-    await openEmptyGarden();
+    const user = await openEmptyGarden();
+    await chooseBrush(user);
 
     expect(
       screen.getByRole('toolbar', { name: 'Brochas de siembra' })

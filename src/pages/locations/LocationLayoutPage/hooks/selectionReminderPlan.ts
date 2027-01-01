@@ -1,11 +1,10 @@
-import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderForm';
+import type { ReminderSelectionTarget } from '../../../reminders/utils/reminderFormValues';
 import { isLivingGrowthStatus } from '../../../../shared/utils/cropGrowthStatus';
 import { isPlacedCrop } from '../../../../shared/utils/placedCrop';
 import type { UnplacedCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 
 export const SELECTION_REMINDER_BLOCKS = {
   empty: 'empty',
-  severalBeds: 'severalBeds',
   unsaved: 'unsaved',
   notLiving: 'notLiving'
 } as const;
@@ -50,10 +49,6 @@ export function planSelectionReminder(
 ): SelectionReminderPlan {
   if (selectedCrops.length === 0)
     return { ok: false, reason: SELECTION_REMINDER_BLOCKS.empty };
-
-  const bedIds = new Set(selectedCrops.map((crop) => crop.bedId));
-  if (bedIds.size > 1)
-    return { ok: false, reason: SELECTION_REMINDER_BLOCKS.severalBeds };
 
   const eligible = selectedCrops.filter(isEligible).sort(compareByPosition);
   if (eligible.length === 0) {

@@ -25,6 +25,7 @@ import {
   buildLocationLayoutSummary,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -180,7 +181,9 @@ describe('LocationLayoutPage', () => {
 
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
 
     const bed = await screen.findByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
@@ -218,7 +221,7 @@ describe('LocationLayoutPage', () => {
       ).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('radio', { name: 'Colocar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.position }));
     await user.click(
       screen.getByRole('button', {
         name: 'Colocar el bancal Bancal Vivero Auxiliar en el plano'
@@ -226,12 +229,12 @@ describe('LocationLayoutPage', () => {
     );
 
     expect(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
     expect(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]
     ).toBeInTheDocument();
 
     await user.click(
@@ -256,7 +259,7 @@ describe('LocationLayoutPage', () => {
       name: 'Disposición de Huerto de casa'
     });
 
-    await user.click(screen.getByRole('radio', { name: 'Colocar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.position }));
     await user.click(
       screen.getByRole('button', {
         name: 'Colocar el bancal Bancal Vivero Auxiliar en el plano'
@@ -264,10 +267,10 @@ describe('LocationLayoutPage', () => {
     );
 
     expect(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Sembrar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.plants }));
 
     expect(
       await screen.findByText('¿Descartar los cambios?')
@@ -276,7 +279,7 @@ describe('LocationLayoutPage', () => {
     await user.click(screen.getByRole('button', { name: 'Descartar' }));
 
     expect(
-      await screen.findByRole('radio', { name: 'Sembrar' })
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
     ).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -304,7 +307,9 @@ describe('LocationLayoutPage', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
 
     const bed = await screen.findByRole('button', {
       name: new RegExp(placedBed.name)
@@ -413,7 +418,7 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     const modeToggle = await screen.findByRole('radio', {
-      name: 'Colocar'
+      name: MODE_NAMES.position
     });
     await user.click(modeToggle);
 
@@ -447,7 +452,7 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     const modeToggle = await screen.findByRole('radio', {
-      name: 'Colocar'
+      name: MODE_NAMES.position
     });
     await user.click(modeToggle);
 
@@ -518,7 +523,7 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     const modeToggle = await screen.findByRole('radio', {
-      name: 'Colocar'
+      name: MODE_NAMES.position
     });
     await user.click(modeToggle);
 
@@ -633,7 +638,7 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     const plantingRadio = await screen.findByRole('radio', {
-      name: 'Sembrar'
+      name: MODE_NAMES.plants
     });
     await user.click(plantingRadio);
 
@@ -673,7 +678,9 @@ describe('LocationLayoutPage', () => {
 
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     expect(
       screen.getByRole('button', { name: 'Descartar cambios' })
@@ -692,13 +699,15 @@ describe('LocationLayoutPage', () => {
 
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
 
     expect(
       screen.getByRole('button', { name: 'Descartar cambios' })
     ).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Guardar disposición' })
+      screen.getByRole('button', { name: 'Guardar cambios' })
     ).toBeDisabled();
   });
 
@@ -723,10 +732,10 @@ describe('LocationLayoutPage', () => {
     const transformAfterZoom = readTransform();
     expect(transformAfterZoom).toMatch(/scale\(/);
 
-    await user.click(screen.getByRole('radio', { name: 'Colocar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.position }));
     expect(readTransform()).toBe(transformAfterZoom);
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
     expect(readTransform()).toBe(transformAfterZoom);
   });
 
@@ -740,7 +749,7 @@ describe('LocationLayoutPage', () => {
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
     const modeToggle = await screen.findByRole('radio', {
-      name: 'Colocar'
+      name: MODE_NAMES.position
     });
     await user.click(modeToggle);
 
@@ -776,20 +785,20 @@ describe('LocationLayoutPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     await user.click(
       screen.getByRole('button', {
         name: 'Colocar el bancal Bancal Vivero Auxiliar en el plano'
       })
     );
     const saveButton = screen.getAllByRole('button', {
-      name: 'Guardar disposición'
+      name: 'Guardar cambios'
     })[0]!;
     await user.click(saveButton);
 
-    expect(
-      await screen.findByText('Disposición guardada.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument();
   });
 
   it('saves a moved bed with one layout request and draws the returned position', async () => {
@@ -815,7 +824,9 @@ describe('LocationLayoutPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     const bed = await screen.findByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
     });
@@ -827,12 +838,10 @@ describe('LocationLayoutPage', () => {
     bed.focus();
     await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
     await user.click(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]!
     );
 
-    expect(
-      await screen.findByText('Disposición guardada.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument();
     expect(mockedUpdateLocationLayout).toHaveBeenCalledTimes(1);
     const [, body, etag] = mockedUpdateLocationLayout.mock.calls[0]!;
     expect(etag).toBe('"1"');
@@ -889,7 +898,9 @@ describe('LocationLayoutPage', () => {
 
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
 
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     const bed = await screen.findByRole('button', {
       name: 'Bancal Bancal Poligonal, 120 por 240 centímetros'
     });
@@ -906,7 +917,7 @@ describe('LocationLayoutPage', () => {
       })
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]
     ).toBeEnabled();
     expect(consoleError).not.toHaveBeenCalled();
   });

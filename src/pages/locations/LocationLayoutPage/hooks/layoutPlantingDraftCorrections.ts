@@ -1,11 +1,13 @@
 import type { CropDetails } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
+import { initialStatusFor } from '../../../../shared/utils/cropOrigin';
+import type { BedType } from '../../../../types/Bed/Bed';
 import type { NewCrop } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { BoughtSeedling } from '../../../../types/PlantInstance/PlantInstance';
 
 export type CorrectedValues = Partial<
   Pick<
     CropDetails,
-    'sownAt' | 'boughtSeedling' | 'seedLotId' | 'variety' | 'notes'
+    'sownAt' | 'sownHere' | 'boughtSeedling' | 'seedLotId' | 'variety' | 'notes'
   >
 >;
 
@@ -13,6 +15,7 @@ export type CorrectedField = keyof CorrectedValues;
 
 type CorrectionDates = Pick<CropDetails, 'sownAt' | 'lastTransplantAt'> & {
   readonly plantedAt: string | null;
+  readonly arrivedAt: string | null;
 };
 
 export interface CropCorrection {
@@ -35,6 +38,7 @@ export interface CropCorrectionTransition {
   readonly cropName: string;
   readonly from: CorrectedValues;
   readonly to: CorrectedValues;
+  readonly previousStatus?: NewCrop['growthStatus'];
   readonly dates: CorrectionDates;
   readonly version: number;
 }
@@ -56,18 +60,21 @@ export function isSameValue(a: CorrectedValue, b: CorrectedValue): boolean {
   if (!isBoughtSeedling(a) || !isBoughtSeedling(b)) return a === b;
   return (
     a.plantedAt === b.plantedAt &&
-    Boolean(a.sownAtEstimated) === Boolean(b.sownAtEstimated)
+    Boolean(a.sownAtEstimated) === Boolean(b.sownAtEstimated) &&
+    a.nursery === b.nursery
   );
 }
 
 export function correctionDatesOf({
   sownAt,
   boughtSeedling,
+  arrival,
   lastTransplantAt
 }: CropDetails): CorrectionDates {
   return {
     sownAt,
     plantedAt: boughtSeedling?.plantedAt ?? null,
+    arrivedAt: arrival?.arrivedAt ?? null,
     lastTransplantAt
   };
 }
@@ -146,19 +153,44 @@ export function applyCorrections(
   return next;
 }
 
+function correctedStatus(
+  crop: NewCrop,
+  transition: CropCorrectionTransition,
+  side: CorrectionSide,
+  bedType: BedType | undefined
+): NewCrop['growthStatus'] {
+  const { sownHere } = transition[side];
+  if (sownHere === undefined) return crop.growthStatus;
+  if (side === CORRECTION_SIDES.from && transition.previousStatus) {
+    return transition.previousStatus;
+  }
+  const hasInitialStatus =
+    crop.growthStatus === initialStatusFor(bedType, crop);
+  return hasInitialStatus
+    ? initialStatusFor(bedType, { sownHere })
+    : crop.growthStatus;
+}
+
 export function applyCreatedCorrections(
   created: readonly NewCrop[],
   transitions: readonly CropCorrectionTransition[],
-  side: CorrectionSide
+  side: CorrectionSide,
+  bedsById?: ReadonlyMap<string, { readonly bedType?: BedType }>
 ): readonly NewCrop[] {
-  const valuesById = new Map(
-    transitions.map((transition) => [
-      transition.cropId,
-      cropValuesOf(transition[side])
-    ])
+  const transitionsById = new Map(
+    transitions.map((transition) => [transition.cropId, transition])
   );
-  if (!created.some((crop) => valuesById.has(crop.id))) return created;
-  return created.map((crop) => ({ ...crop, ...valuesById.get(crop.id) }));
+  if (!created.some((crop) => transitionsById.has(crop.id))) return created;
+  return created.map((crop) => {
+    const transition = transitionsById.get(crop.id);
+    if (!transition) return crop;
+    const bedType = bedsById?.get(crop.bedId)?.bedType;
+    return {
+      ...crop,
+      ...cropValuesOf(transition[side]),
+      growthStatus: correctedStatus(crop, transition, side, bedType)
+    };
+  });
 }
 
 export function withoutCorrections(

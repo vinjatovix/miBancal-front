@@ -3,22 +3,27 @@ import type {
   CropTextControl
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { sharedText } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsValues';
-import type { CropToCorrect } from '../plantingHistoryRecords';
+import { CROP_ORIGINS } from '../../../../../shared/utils/cropOrigin';
+import {
+  correctionRecord,
+  type CropToCorrect
+} from '../plantingHistoryRecords';
 import { correctionTargets, cropToCorrect } from './correctionTargets';
 import { findFieldErrors } from './cropDetailsErrors';
+import { cropTextControl } from './cropTextControl';
+import { chosenOrigin, originFields, type OriginFields } from './originEdit';
+import type { OriginEdit } from './originEditTypes';
 import type { SelectedCropDetails } from './selectedCropDetails';
-import {
-  seedlingFields,
-  type SeedlingEdit,
-  type SeedlingFields
-} from './seedlingEdit';
 import type { TypedField } from './touchedFields';
 import {
   EMPTY_FORM,
   hasTouchedFields,
   type CropDetailsFormState
 } from './useCropDetailsFormState';
-import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
+import {
+  LOSS_CAUSES,
+  useLostCorrectionsNotice
+} from './useLostCorrectionsNotice';
 
 interface UseCropDetailsFormParams {
   readonly state: CropDetailsFormState;
@@ -29,12 +34,13 @@ interface UseCropDetailsFormParams {
 
 export interface CropDetailsForm {
   readonly sowingDay: CropFieldControl;
-  readonly seedling: SeedlingFields;
+  readonly origin: OriginFields;
   readonly seedLot: CropFieldControl;
   readonly variety: CropTextControl;
   readonly notes: CropTextControl;
   readonly today: string;
   readonly hasUnapplied: boolean;
+  readonly correctedCropIds: ReadonlySet<string>;
   readonly apply: () => boolean;
   readonly discard: () => void;
 }
@@ -54,7 +60,7 @@ export function useCropDetailsForm({
   today,
   correctCrops
 }: UseCropDetailsFormParams): CropDetailsForm {
-  const notifyLost = useLostCorrectionsNotice();
+  const notifyLost = useLostCorrectionsNotice(LOSS_CAUSES.changedElsewhere);
   const isCurrent =
     cropIds.size > 0 && [...cropIds].every((id) => form.targetIds.has(id));
   if (!isCurrent && form !== EMPTY_FORM) setForm(EMPTY_FORM);
@@ -77,8 +83,8 @@ export function useCropDetailsForm({
       errors: withoutFields(errors, field)
     });
 
-  const editSeedling = (edit: SeedlingEdit | undefined) => {
-    const admitsLot = edit?.isMarked === false;
+  const editOrigin = (edit: OriginEdit | undefined) => {
+    const admitsLot = chosenOrigin(crops, edit) !== CROP_ORIGINS.boughtSeedling;
     const firstTouch = admitsLot
       ? cropsAtFirstTouch
       : withoutFields(cropsAtFirstTouch, 'seedLotId');
@@ -86,12 +92,12 @@ export function useCropDetailsForm({
     setForm({
       targetIds: cropIds,
       touched: edit
-        ? { ...typed, boughtSeedling: edit }
-        : withoutFields(typed, 'boughtSeedling'),
+        ? { ...typed, origin: edit }
+        : withoutFields(typed, 'origin'),
       cropsAtFirstTouch: edit
-        ? { boughtSeedling: crops, ...firstTouch }
-        : withoutFields(firstTouch, 'boughtSeedling'),
-      errors: withoutFields(errors, 'plantedAt')
+        ? { boughtSeedling: crops, sownHere: crops, ...firstTouch }
+        : withoutFields(firstTouch, 'boughtSeedling', 'sownHere'),
+      errors: withoutFields(errors, 'plantedAt', 'nursery')
     });
   };
 
@@ -110,29 +116,23 @@ export function useCropDetailsForm({
     };
   };
 
-  const textControlOf = (field: 'variety' | 'notes'): CropTextControl => {
-    const control = controlOf(field);
-    if (!savedTextOf(field).isMixed) return control;
-    const isPending = touched[field]?.trim() === '';
-    return {
-      ...control,
-      value: isPending ? '' : control.value,
-      onChange: (value) => {
-        if (value.trim()) touch(field, value);
-        else if (!isPending) touch(field, undefined);
-      },
-      eraseAll: {
-        isPending,
-        onToggle: () => touch(field, isPending ? undefined : '')
-      }
-    };
-  };
+  const textControlOf = (field: 'variety' | 'notes'): CropTextControl =>
+    cropTextControl({
+      saved: savedTextOf(field),
+      touched: touched[field],
+      error: errors[field],
+      onTouch: (value) => touch(field, value)
+    });
 
   const discard = () => setForm(EMPTY_FORM);
 
+  const targets = correctionTargets(crops, touched, cropsAtFirstTouch, today);
+  const found = findFieldErrors(targets, today);
+  const corrections = found
+    ? undefined
+    : correctionRecord(targets.map(cropToCorrect))?.corrections;
+
   const apply = (): boolean => {
-    const targets = correctionTargets(crops, touched, cropsAtFirstTouch);
-    const found = findFieldErrors(targets, today);
     if (found) {
       setForm((current) => ({ ...current, errors: found }));
       return false;
@@ -152,17 +152,21 @@ export function useCropDetailsForm({
 
   return {
     sowingDay: controlOf('sownAt'),
-    seedling: seedlingFields({
+    origin: originFields({
       crops,
-      edit: touched.boughtSeedling,
+      edit: touched.origin,
+      sowingDay: touched.sownAt,
+      today,
       dayError: errors.plantedAt,
-      onEdit: editSeedling
+      nurseryError: errors.nursery,
+      onEdit: editOrigin
     }),
     seedLot: controlOf('seedLotId', { isEmptyAChoice: true }),
     variety: textControlOf('variety'),
     notes: textControlOf('notes'),
     today,
     hasUnapplied: hasTouchedFields({ touched }),
+    correctedCropIds: new Set(corrections?.map(({ cropId }) => cropId)),
     apply,
     discard
   };

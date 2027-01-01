@@ -17,6 +17,7 @@ import {
   buildLocationLayoutSummary,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -202,7 +203,9 @@ async function openDialog(): Promise<{ user: User; dialog: HTMLElement }> {
     initialToken: VALID_TEST_TOKEN
   });
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   await user.click(
     screen.getByRole('button', { name: /^Seleccionar y mover/ })
   );
@@ -220,15 +223,16 @@ function destinations(dialog: HTMLElement): HTMLElement {
 function groupNames(dialog: HTMLElement): readonly (string | null)[] {
   return within(destinations(dialog))
     .getAllByRole('group')
+    .filter((group) => group.parentElement?.role === 'radiogroup')
     .map((group) => group.querySelector('legend')?.textContent ?? null);
 }
 
-const FAR_POT_OPTION = 'Maceta lejana · Maceta o contenedor · Azotea';
+const FAR_POT_OPTION = 'Maceta lejana · Azotea';
 
 async function transplantFar(user: User, dialog: HTMLElement): Promise<void> {
   await user.click(within(dialog).getByRole('radio', { name: FAR_POT_OPTION }));
   await user.click(
-    within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+    within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
   );
 }
 
@@ -272,9 +276,6 @@ describe('LocationLayoutPage - destinations in other locations', () => {
       within(dialog).getByRole('radio', { name: FAR_POT_OPTION })
     );
 
-    expect(
-      within(dialog).queryByRole('radiogroup', { name: 'Cómo trasplantar' })
-    ).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole('button', { name: 'Colocar en el plano' })
     ).not.toBeInTheDocument();

@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import type { UnplacedBedSummary } from '../../../types/Location/LocationLayout';
 import { greenhouseActions } from './greenhouseActionItems';
 import TrayItemActionsMenu from './TrayItemActionsMenu';
@@ -81,8 +82,7 @@ function GreenhouseItem({
   return (
     <li className={ITEM_CLASS}>
       {onPlace ? (
-        <button
-          type="button"
+        <LockableButton
           className="unplaced-beds-tray__place"
           onClick={onPlace}
           aria-label={t('bed.layout.greenhouse.actions.tray_place', {
@@ -90,7 +90,7 @@ function GreenhouseItem({
           })}
         >
           {content}
-        </button>
+        </LockableButton>
       ) : (
         <div className="unplaced-beds-tray__static">{content}</div>
       )}
@@ -133,8 +133,7 @@ export default function UnplacedBedsTray({
           {beds.map((bed) => (
             <li key={bed.id} {...bedItemProps(bed.id === selectedId)}>
               {interactive ? (
-                <button
-                  type="button"
+                <LockableButton
                   className="unplaced-beds-tray__place"
                   onClick={() => onPlace?.(bed.id)}
                   aria-label={t('bed.layout.tray_place_action', {
@@ -145,7 +144,7 @@ export default function UnplacedBedsTray({
                   <span className="unplaced-beds-tray__dimensions">
                     {sizeText(bed)}
                   </span>
-                </button>
+                </LockableButton>
               ) : (
                 <div className="unplaced-beds-tray__static">
                   <span className="unplaced-beds-tray__name">{bed.name}</span>

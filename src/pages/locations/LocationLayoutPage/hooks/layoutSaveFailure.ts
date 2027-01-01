@@ -1,11 +1,16 @@
 import { ApiError } from '../../../../shared/errors/ApiError';
 import { BatchRequestError } from '../../../../shared/errors/BatchRequestError';
+import { NetworkError } from '../../../../shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../../shared/errors/PreconditionFailedError';
 import {
   parseSpatialConflict,
+  SPATIAL_CONFLICT_CAUSES,
   type SpatialConflict
 } from '../../../../shared/errors/spatialConflict';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import {
+  CROP_END_REASONS,
+  type Coordinates
+} from '../../../../types/PlantInstance/PlantInstance';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 import {
@@ -26,20 +31,27 @@ export interface SaveConflictMark {
 export const LAYOUT_SAVE_RESULTS = {
   ok: 'ok',
   noop: 'noop',
+  changedElsewhere: 'changedElsewhere',
   spatialConflict: 'spatialConflict',
   concurrentModification: 'concurrentModification',
   preconditionFailed: 'preconditionFailed',
   payloadTooLarge: 'payloadTooLarge',
+  differentOwner: 'differentOwner',
   generalConflict: 'generalConflict',
   seedLotRejected: 'seedLotRejected',
   removalReasonRejected: 'removalReasonRejected',
   cropDataRejected: 'cropDataRejected',
+  offline: 'offline',
   error: 'error'
 } as const;
 
-export type LayoutSaveResult =
-  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.ok }
+type LayoutSaveOutcome =
+  | {
+      readonly kind: typeof LAYOUT_SAVE_RESULTS.ok;
+      readonly isPlanOutdated?: true;
+    }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.noop }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.changedElsewhere }
   | {
       readonly kind: typeof LAYOUT_SAVE_RESULTS.spatialConflict;
       readonly conflict: SpatialConflict;
@@ -48,6 +60,7 @@ export type LayoutSaveResult =
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.concurrentModification }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.preconditionFailed }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.payloadTooLarge }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.differentOwner }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.generalConflict }
   | {
       readonly kind: typeof LAYOUT_SAVE_RESULTS.seedLotRejected;
@@ -59,15 +72,22 @@ export type LayoutSaveResult =
       readonly cropName: string;
       readonly field: RejectedField;
     }
+  | { readonly kind: typeof LAYOUT_SAVE_RESULTS.offline }
   | { readonly kind: typeof LAYOUT_SAVE_RESULTS.error };
 
 export type LayoutSaveFailure = Exclude<
-  LayoutSaveResult,
+  LayoutSaveOutcome,
   {
     readonly kind:
-      typeof LAYOUT_SAVE_RESULTS.ok | typeof LAYOUT_SAVE_RESULTS.noop;
+      | typeof LAYOUT_SAVE_RESULTS.ok
+      | typeof LAYOUT_SAVE_RESULTS.noop
+      | typeof LAYOUT_SAVE_RESULTS.changedElsewhere;
   }
 >;
+
+export type LayoutSaveResult =
+  | Exclude<LayoutSaveOutcome, LayoutSaveFailure>
+  | (LayoutSaveFailure & { readonly remainingCount?: number });
 
 type CropsByBed = ReadonlyMap<string, readonly CropPlacementItem[]>;
 type SeedLotsByCrop = ReadonlyMap<string, string>;
@@ -115,7 +135,9 @@ function notGerminatedIds(removalsByBed: RemovalsByBed): ReadonlySet<string> {
   return new Set(
     [...removalsByBed.values()]
       .flat()
-      .filter(({ removal }) => removal.reason === 'not_germinated')
+      .filter(
+        ({ removal }) => removal.reason === CROP_END_REASONS.notGerminated
+      )
       .map(({ id }) => id)
   );
 }
@@ -166,10 +188,10 @@ function collidingCropId(
   conflict: SpatialConflict,
   itemIds: readonly string[]
 ): string | undefined {
-  if (conflict.cause === 'internal') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.internal) {
     return itemIdAt(itemIds, conflict.collidingWithIndex);
   }
-  return conflict.cause === 'existing'
+  return conflict.cause === SPATIAL_CONFLICT_CAUSES.existing
     ? conflict.collidingWithCropId
     : undefined;
 }
@@ -197,10 +219,13 @@ function classifyConflict(
   cropsByBed: CropsByBed
 ): LayoutSaveFailure {
   const conflict = parseSpatialConflict(apiError.errors);
-  if (conflict.cause === 'concurrentModification') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.concurrentModification) {
     return { kind: LAYOUT_SAVE_RESULTS.concurrentModification };
   }
-  if (conflict.cause === 'general') {
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.differentOwner) {
+    return { kind: LAYOUT_SAVE_RESULTS.differentOwner };
+  }
+  if (conflict.cause === SPATIAL_CONFLICT_CAUSES.general) {
     return { kind: LAYOUT_SAVE_RESULTS.generalConflict };
   }
   return {
@@ -220,6 +245,9 @@ export function classifyLayoutSaveError(
   const { cause, itemIds } = unwrap(error);
   if (cause instanceof PreconditionFailedError) {
     return { kind: LAYOUT_SAVE_RESULTS.preconditionFailed };
+  }
+  if (cause instanceof NetworkError) {
+    return { kind: LAYOUT_SAVE_RESULTS.offline };
   }
   if (!(cause instanceof ApiError)) return { kind: LAYOUT_SAVE_RESULTS.error };
   if (cause.status === PAYLOAD_TOO_LARGE_STATUS) {

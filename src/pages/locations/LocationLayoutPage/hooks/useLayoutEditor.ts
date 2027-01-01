@@ -10,6 +10,7 @@ import {
   type ResolvedGreenhouse
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
+import { findFreeBedPosition } from '../../../../shared/utils/bedDuplication/findFreeBedPosition';
 import type {
   LocationLayoutResponse,
   UnplacedBedSummary
@@ -20,6 +21,7 @@ import {
   useSharedInteraction,
   type LayoutInteraction
 } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import { buildMetas } from './layoutBedMetas';
 import { buildSaveRequest } from './layoutDraftOverlaps';
 import { useLayoutGreenhouses } from './layoutGreenhouseMetas';
@@ -29,6 +31,7 @@ import {
 } from './useGreenhouseEditing';
 import { revertPlacementAction } from './layoutPlacementRevert';
 import {
+  layoutItemLookup,
   serverPlacementLookup,
   useLayoutDraft,
   type PlacementEntry
@@ -39,10 +42,8 @@ import {
   type EditAction
 } from './useLayoutEditHistory';
 import { useLayoutConflicts } from './useLayoutConflicts';
-import {
-  LAYOUT_SAVE_OUTCOMES,
-  useLayoutSaveMutation
-} from './useLayoutSaveMutation';
+import { useLayoutPlacementSave } from './useLayoutPlacementSave';
+import { useLayoutRebase } from './useLayoutRebase';
 import { useLayoutSelection } from './useLayoutSelection';
 import { useLayoutSnapToggles } from './useLayoutSnapToggles';
 
@@ -65,7 +66,6 @@ export interface LayoutEditor {
   readonly conflictingGreenhouseIds: readonly string[];
   readonly viewBox: string;
   readonly dirty: boolean;
-  readonly saving: boolean;
   readonly discardOpen: boolean;
   readonly selectedRotation: number;
   readonly toggleMode: () => void;
@@ -106,6 +106,7 @@ export function useLayoutEditor(
 ): LayoutEditor {
   const interaction = useSharedInteraction(sharedInteraction);
   const { mode, setMode } = useInteractionMode(interaction);
+  const isLocked = usePlanLock(interaction);
   const snap = useLayoutSnapToggles();
   const { gridSnapEnabled, neighborSnapEnabled } = snap;
   const { selectedId, setSelectedId, ...selection } =
@@ -128,7 +129,8 @@ export function useLayoutEditor(
     () => serverPlacementLookup(layout),
     [layout]
   );
-  const draft = useLayoutDraft(getServerPlacement);
+  const exists = useMemo(() => layoutItemLookup(layout), [layout]);
+  const draft = useLayoutDraft(getServerPlacement, exists);
   const { greenhouseMetas, placedGreenhouses, unplacedGreenhouses } =
     useLayoutGreenhouses(layout, draft.placements, getServerPlacement);
   const nameOf = useCallback(
@@ -160,7 +162,7 @@ export function useLayoutEditor(
     [draft.placeMany, currentPlacement]
   );
 
-  const history = useLayoutEditHistory({ onRevert });
+  const history = useLayoutEditHistory({ onRevert, isLocked });
   const placedBeds = useMemo<readonly ResolvedBed[]>(() => {
     return [...metas.values()].flatMap((meta) => {
       const effective =
@@ -208,30 +210,36 @@ export function useLayoutEditor(
 
   const placeMany = useCallback(
     (entries: readonly PlacementEntry[]) => {
+      if (isLocked()) return;
       resetDragPositions();
       draft.placeMany(entries);
     },
-    [resetDragPositions, draft]
+    [isLocked, resetDragPositions, draft]
   );
 
-  const onConcurrent = useCallback(() => {
-    resetDragPositions();
-    draft.discard();
-    history.reset();
-  }, [draft, resetDragPositions, history]);
-  const saver = useLayoutSaveMutation({
+  const hasPendingIn = useLayoutRebase({
+    layout,
+    interaction,
+    draft,
+    history,
+    onRebased: resetDragPositions
+  });
+  const { markSaved } = draft;
+  const { clear: clearHistory } = history;
+  const onSaved = useCallback(() => {
+    markSaved();
+    clearHistory();
+  }, [markSaved, clearHistory]);
+  const saver = useLayoutPlacementSave({
+    interaction,
     locationId: id,
     etag,
     layout,
     nameOf,
-    onConcurrent
+    hasPendingIn,
+    onSaved
   });
-  const {
-    clearServerMarks,
-    save: saveLayout,
-    showConflict,
-    dismissConflict
-  } = saver;
+  const { clearServerMarks, save: savePlacements, dismissConflict } = saver;
   useEffect(() => clearServerMarks(), [draft.placements, clearServerMarks]);
 
   const conflicts = useLayoutConflicts({
@@ -272,39 +280,63 @@ export function useLayoutEditor(
   });
 
   const undo = useCallback(() => {
+    if (isLocked()) return;
     resetDragPositions();
     history.undo();
-  }, [resetDragPositions, history]);
+  }, [isLocked, resetDragPositions, history]);
   const redo = useCallback(() => {
+    if (isLocked()) return;
     resetDragPositions();
     history.redo();
-  }, [resetDragPositions, history]);
+  }, [isLocked, resetDragPositions, history]);
 
   const rotateBedBy = useCallback(
     (bedId: string, delta: number) => {
+      if (isLocked()) return;
       const bed = placedBeds.find((item) => item.id === bedId);
       if (canRotateBed(bed)) draft.rotateBed(bedId, bed.rotation + delta);
     },
-    [placedBeds, draft]
+    [isLocked, placedBeds, draft]
   );
 
   const setSelectedRotation = useCallback(
     (value: number) => {
+      if (isLocked()) return;
       const bed = placedBeds.find((item) => item.id === selectedId);
       if (canRotateBed(bed)) draft.rotateBed(bed.id, value);
     },
-    [placedBeds, selectedId, draft]
+    [isLocked, placedBeds, selectedId, draft]
   );
 
   const placeBed = useCallback(
     (bedId: string) => {
+      if (isLocked()) return;
+      const bed = metas.get(bedId);
+      if (!bed) return;
       const from = currentPlacement(bedId);
+      const position = findFreeBedPosition({
+        bed,
+        placedBeds,
+        placedGreenhouses,
+        frame: layout.location
+      });
       resetDragPositions();
-      draft.placeBed(bedId, { position: { x: 0, y: 0 }, rotation: 0 });
+      draft.placeBed(bedId, { position, rotation: 0 });
       setSelectedId(bedId);
       history.push({ type: EDIT_ACTIONS.placeBed, bedId, from });
     },
-    [draft, resetDragPositions, currentPlacement, history, setSelectedId]
+    [
+      isLocked,
+      draft,
+      metas,
+      placedBeds,
+      placedGreenhouses,
+      layout.location,
+      resetDragPositions,
+      currentPlacement,
+      history,
+      setSelectedId
+    ]
   );
 
   const save = useCallback(() => {
@@ -314,29 +346,18 @@ export function useLayoutEditor(
       greenhouseMetas,
       layout
     );
-    if (!request || etag === '') return;
-    if (conflicts.blockingMessage) {
-      showConflict(conflicts.blockingMessage);
-      return;
-    }
-    void saveLayout(request).then((outcome) => {
-      if (outcome.kind !== LAYOUT_SAVE_OUTCOMES.saved) return;
-      draft.markSaved();
-      history.clear();
-    });
+    void savePlacements(request, conflicts.blockingMessage);
   }, [
-    draft,
+    draft.placements,
     metas,
     greenhouseMetas,
     layout,
-    etag,
     conflicts.blockingMessage,
-    saveLayout,
-    history,
-    showConflict
+    savePlacements
   ]);
 
   const toggleMode = useCallback(() => {
+    if (isLocked()) return;
     if (mode !== LAYOUT_MODES.position) {
       setMode(LAYOUT_MODES.position);
       return;
@@ -347,7 +368,7 @@ export function useLayoutEditor(
     }
     setMode(LAYOUT_MODES.read);
     setSelectedId(null);
-  }, [mode, setMode, draft.dirty, setSelectedId]);
+  }, [isLocked, mode, setMode, draft.dirty, setSelectedId]);
 
   const startPlanting = useCallback(
     (bedId?: string) => {
@@ -359,14 +380,17 @@ export function useLayoutEditor(
 
   const stopPlanting = useCallback(() => setMode(LAYOUT_MODES.read), [setMode]);
 
-  const promptDiscard = useCallback(() => setDiscardOpen(true), []);
+  const promptDiscard = useCallback(() => {
+    if (!isLocked()) setDiscardOpen(true);
+  }, [isLocked]);
 
   const discard = useCallback(() => {
+    if (isLocked()) return;
     resetDragPositions();
     draft.discard();
     history.reset();
     setSelectedId(null);
-  }, [draft, resetDragPositions, history, setSelectedId]);
+  }, [isLocked, draft, resetDragPositions, history, setSelectedId]);
 
   const confirmDiscard = useCallback(() => {
     discard();
@@ -388,10 +412,10 @@ export function useLayoutEditor(
   }, [resetDragPositions, setSelectedId]);
 
   const unplaceSelected = useCallback(() => {
-    if (!selectedId) return;
+    if (!selectedId || isLocked()) return;
     draft.unplaceBed(selectedId);
     deselectBed();
-  }, [selectedId, draft, deselectBed]);
+  }, [isLocked, selectedId, draft, deselectBed]);
 
   const selectedRotation =
     placedBeds.find((bed) => bed.id === selectedId)?.rotation ?? 0;
@@ -413,7 +437,6 @@ export function useLayoutEditor(
     conflictingGreenhouseIds: conflicts.conflictingGreenhouseIds,
     viewBox,
     dirty: draft.dirty,
-    saving: saver.saving,
     discardOpen,
     selectedRotation,
     toggleMode,

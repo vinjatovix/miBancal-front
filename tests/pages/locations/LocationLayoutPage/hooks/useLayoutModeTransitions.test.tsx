@@ -6,8 +6,14 @@ import {
   useLayoutModeTransitions,
   type UseLayoutModeTransitionsParams
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutModeTransitions';
+import { SAVE_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
+import { buildBrushState } from '../../../../fixtures/layoutInteractionFixtures';
 
-function buildParams(mode: LayoutMode, hasPlantingChanges: boolean) {
+function buildParams(
+  mode: LayoutMode,
+  hasPlantingChanges: boolean,
+  interactionState = buildBrushState()
+) {
   const editor = {
     mode,
     dirty: true,
@@ -23,6 +29,7 @@ function buildParams(mode: LayoutMode, hasPlantingChanges: boolean) {
   };
   const modeController = { enterPlanting: vi.fn(), setMode: vi.fn() };
   const params = {
+    interaction: { getState: () => interactionState },
     editor,
     placement,
     modeController,
@@ -60,4 +67,31 @@ describe('useLayoutModeTransitions.discardPendingChanges', () => {
 
     expect(result.current.isLeavePlantingOpen).toBe(false);
   });
+});
+
+describe('useLayoutModeTransitions during a save', () => {
+  it.each(['plants', 'position'] as const)(
+    'asks nothing and stays in the mode %s with changes',
+    (mode) => {
+      const cancelGesture = vi.fn();
+      const { params, editor, placement, modeController } = buildParams(
+        mode,
+        true,
+        buildBrushState({ saving: SAVE_PHASES.saving })
+      );
+      const { result } = renderHook(() =>
+        useLayoutModeTransitions({ ...params, cancelGesture })
+      );
+
+      act(() => result.current.handleModeChange('read'));
+      act(() => result.current.openDiscardPlanting());
+
+      expect(result.current.isLeavePlantingOpen).toBe(false);
+      expect(result.current.isDiscardPlantingOpen).toBe(false);
+      expect(editor.promptDiscard).not.toHaveBeenCalled();
+      expect(cancelGesture).not.toHaveBeenCalled();
+      expect(placement.reset).not.toHaveBeenCalled();
+      expect(modeController.setMode).not.toHaveBeenCalled();
+    }
+  );
 });

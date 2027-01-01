@@ -1,10 +1,9 @@
 import { useId } from 'react';
 
+import FieldFrame from '../../../../shared/components/FieldFrame/FieldFrame';
 import Select from '../../../../shared/components/Select/Select';
-import { describedBy } from '../../../../shared/utils/describedBy';
-import type { LogFormField } from '../../utils/logForm';
-import type { LogFieldError as FieldError } from '../../utils/validateLogForm';
-import LogFieldError from './LogFieldError';
+
+import './logQuantityField.css';
 
 export interface LogQuantityUnit<U extends string> {
   readonly label: string;
@@ -14,67 +13,61 @@ export interface LogQuantityUnit<U extends string> {
 }
 
 export interface LogQuantityFieldProps<U extends string> {
-  readonly field: LogFormField;
   readonly label: string;
   readonly value: string;
-  readonly error?: FieldError;
-  readonly today: string;
+  readonly error?: string;
   readonly unit?: LogQuantityUnit<U>;
   readonly onChange: (value: string) => void;
 }
 
+function UnitSelect<U extends string>({
+  label,
+  value,
+  options,
+  onChange
+}: LogQuantityUnit<U>) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <Select
+        id={id}
+        value={value}
+        options={options.map((option) => ({ value: option, label: option }))}
+        onChange={(event) =>
+          onChange(
+            options.find((option) => option === event.target.value) ?? value
+          )
+        }
+      />
+    </>
+  );
+}
+
 export default function LogQuantityField<U extends string>({
-  field,
   label,
   value,
   error,
-  today,
   unit,
   onChange
 }: LogQuantityFieldProps<U>) {
-  const inputId = useId();
-  const unitId = useId();
-  const errorId = useId();
   return (
-    <div className="log-form__field">
-      <label htmlFor={inputId} className="log-form__label">
-        {label}
-      </label>
-      <div className="log-form__quantity">
-        <input
-          id={inputId}
-          type="text"
-          inputMode="decimal"
-          className="log-form__input"
-          value={value}
-          aria-invalid={error ? 'true' : undefined}
-          aria-describedby={describedBy(error && errorId)}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        {unit && (
-          <>
-            <label htmlFor={unitId} className="sr-only">
-              {unit.label}
-            </label>
-            <Select
-              id={unitId}
-              value={unit.value}
-              options={unit.options.map((option) => ({
-                value: option,
-                label: option
-              }))}
-              onChange={(event) =>
-                unit.onChange(
-                  unit.options.find(
-                    (option) => option === event.target.value
-                  ) ?? unit.value
-                )
-              }
-            />
-          </>
-        )}
-      </div>
-      <LogFieldError id={errorId} field={field} error={error} today={today} />
-    </div>
+    <FieldFrame density="compact" label={label} error={error}>
+      {(control) => (
+        <div className="log-quantity">
+          <input
+            {...control}
+            type="text"
+            inputMode="decimal"
+            className="app-field__input"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          {unit && <UnitSelect {...unit} />}
+        </div>
+      )}
+    </FieldFrame>
   );
 }

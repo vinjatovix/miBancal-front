@@ -8,11 +8,12 @@ import { getAllSeedLotsByPlant } from '../../../../services/seedLots.service';
 import { useAuth } from '../../../../shared/auth/useAuth';
 import { seedLotKeys } from '../../../../shared/reactQuery/seedLotKeys';
 import {
-  orderSeedLotsForSowing,
-  seedLotOptionLabel
+  seedLotExpiryText,
+  seedLotOptions
 } from '../../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../../shared/utils/todayCalendarDate';
 import type { RejectedLotItem } from '../hooks/useSeedLotCorrection';
+import { useSharedLocationId } from '../hooks/sharedLocation';
 
 export interface SeedLotRejectedDialogContainerProps {
   readonly isOpen: boolean;
@@ -32,10 +33,11 @@ export default function SeedLotRejectedDialogContainer({
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
+  const sharedLocationId = useSharedLocationId();
   const results = useQueries({
     queries: items.map((item) => ({
-      queryKey: seedLotKeys.list(userId, { plantId: item.plantId, all: true }),
-      queryFn: () => getAllSeedLotsByPlant(item.plantId),
+      queryKey: seedLotKeys.allOfPlant(userId, item.plantId, sharedLocationId),
+      queryFn: () => getAllSeedLotsByPlant(item.plantId, sharedLocationId),
       enabled: Boolean(userId && item.plantId && isOpen)
     }))
   });
@@ -46,11 +48,13 @@ export default function SeedLotRejectedDialogContainer({
     return items.map((item, index) => {
       const lots = results[index]?.data ?? [];
       const validLots = lots.filter((lot) => lot.id !== item.lotId);
-      const ordered = orderSeedLotsForSowing(validLots, today);
-      const availableLots = ordered.map((lot) => ({
-        id: lot.id,
-        label: seedLotOptionLabel(lot, today)
-      }));
+      const availableLots = seedLotOptions(validLots, today).map(
+        ({ value, label }) => ({
+          id: value,
+          label,
+          expiry: seedLotExpiryText(validLots, value, today)
+        })
+      );
 
       return {
         lotId: item.lotId,

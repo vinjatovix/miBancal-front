@@ -6,7 +6,7 @@
 }
 
 .layout-bed-dimensions__extension {
-  stroke: var(--color-border-decor);
+  stroke: var(--color-plan-guide);
   stroke-width: 1;
   stroke-dasharray: 2 2;
   vector-effect: non-scaling-stroke;

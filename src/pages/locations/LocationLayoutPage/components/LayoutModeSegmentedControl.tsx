@@ -15,6 +15,7 @@ import {
 } from '../../../../components/beds/layout/utils/layoutTypes';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
+import LockableButton from '../../../../shared/components/LockableButton/LockableButton';
 
 import './layoutModeSegmentedControl.css';
 
@@ -87,13 +88,12 @@ export default function LayoutModeSegmentedControl({
       {MODES.map((item, index) => {
         const isChecked = mode === item.key;
         return (
-          <button
+          <LockableButton
             key={item.key}
             ref={(el) => {
               if (el) radioRefs.current.set(item.key, el);
               else radioRefs.current.delete(item.key);
             }}
-            type="button"
             role="radio"
             aria-checked={isChecked}
             aria-keyshortcuts={ariaKeyShortcuts(item.shortcut)}
@@ -108,7 +108,7 @@ export default function LayoutModeSegmentedControl({
             <LayoutGlyph name={item.glyph} />
             <span>{t(item.labelKey)}</span>
             <ShortcutKey id={item.shortcut} />
-          </button>
+          </LockableButton>
         );
       })}
     </div>

@@ -8,12 +8,23 @@ import SowingHolePanel from '../../src/components/beds/layout/SowingHolePanel';
 import TransplantDialog, {
   type TransplantDialogProps
 } from '../../src/components/beds/layout/TransplantDialog/TransplantDialog';
+import TransplantPendingDialog from '../../src/components/beds/layout/TransplantDialog/TransplantPendingDialog';
+import LayoutBrushPatternBar from '../../src/components/beds/layout/LayoutBrushPatternBar';
 import TransplantPlacementBar from '../../src/components/beds/layout/TransplantPlacementBar';
 import UnplacedCropsPanel from '../../src/components/beds/layout/UnplacedCropsPanel';
+import {
+  DESTINATION_KINDS,
+  DESTINATION_PLACEMENTS
+} from '../../src/pages/locations/LocationLayoutPage/hooks/transplantDestinations';
 import type { TransplantPlan } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
 import { useSeedLot } from '../../src/shared/hooks/useSeedLots';
+import { BRUSH_PATTERNS } from '../../src/types/PlantInstance/brushSelectionTypes';
 import { omitKeys } from '../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildTransplantDestination,
+  buildTransplantDestinationGroup
+} from '../fixtures/transplantDestinationFixtures';
 import { expectNoAxeViolations } from '../test-utils/axe';
 
 vi.mock('../../src/shared/hooks/useSeedLots', () => ({
@@ -45,26 +56,29 @@ function dialogProps(): TransplantDialogProps {
     plan: buildPlan(),
     day: '2026-12-21',
     dayError: null,
-    mode: 'place',
-    destinationPlacement: 'here',
+    destinationPlacement: DESTINATION_PLACEMENTS.here,
     destinationList: {
       groups: [
-        {
-          locationId: 'loc-1',
-          locationName: 'Huerto',
-          isCurrent: true,
-          beds: [
+        buildTransplantDestinationGroup({
+          kinds: [
             {
-              id: 'bed-2',
-              name: 'Bancal grande',
-              bedType: 'raised_bed',
-              locationId: 'loc-1',
-              locationName: 'Huerto',
-              placement: 'here'
+              kind: DESTINATION_KINDS.beds,
+              beds: [buildTransplantDestination()]
+            },
+            {
+              kind: DESTINATION_KINDS.containers,
+              beds: [
+                buildTransplantDestination({
+                  id: 'pot',
+                  name: 'Albahaca',
+                  bedType: 'container'
+                })
+              ]
             }
           ]
-        }
+        })
       ],
+      hasMatches: true,
       isLoading: false,
       error: null,
       onRetry: vi.fn(),
@@ -74,10 +88,9 @@ function dialogProps(): TransplantDialogProps {
       onSelect: vi.fn()
     },
     onDayChange: vi.fn(),
-    onModeChange: vi.fn(),
     onCancel: vi.fn(),
     onPlace: vi.fn(),
-    onConfirm: vi.fn()
+    onLeaveUnplaced: vi.fn()
   };
 }
 
@@ -91,10 +104,31 @@ function renderDialog(overrides: Partial<TransplantDialogProps> = {}): void {
 
 describe.each(THEMES)('transplant accessibility (%s theme)', (theme) => {
   it('has no violations in the dialog while choosing', async () => {
-    renderDialog({ failureMessage: 'Un cultivo queda fuera del bancal.' });
+    renderDialog({
+      dayError: 'required',
+      failureMessage: 'Un cultivo queda fuera del bancal.'
+    });
 
     expect(
       screen.getByRole('radiogroup', { name: 'Bancal de destino' })
+    ).toBeInTheDocument();
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
+  it('has no violations in the question about the crops left', async () => {
+    render(
+      <TransplantPendingDialog
+        placed={14}
+        pending={6}
+        origin="Semillero 1"
+        onLeave={vi.fn()}
+        onBring={vi.fn()}
+        onKeepPlacing={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Dejarlas en «Semillero 1»' })
     ).toBeInTheDocument();
     await expectNoAxeViolations(document.body, { theme });
   });
@@ -119,12 +153,19 @@ describe.each(THEMES)('transplant accessibility (%s theme)', (theme) => {
     await expectNoAxeViolations(document.body, { theme });
   });
 
-  it('has no violations in the placement bar', async () => {
+  it('has no violations in the placement bar with its patterns', async () => {
     const { container } = render(
       <main>
+        <LayoutBrushPatternBar
+          activePattern={BRUSH_PATTERNS.singleRow}
+          onSelectPattern={vi.fn()}
+        />
         <TransplantPlacementBar
           bedName="Bancal grande"
-          pending={[{ id: 'c1', name: 'Lechuga' }]}
+          bedType="raised_bed"
+          pattern={BRUSH_PATTERNS.singleRow}
+          placedCount={1}
+          pending={[{ id: 'c1', plantId: 'lettuce', name: 'Lechuga' }]}
           conflicts={[{ id: 'c2', name: 'Cebolla', kind: 'collision' }]}
           failureMessage="Un cultivo choca con otro cultivo."
           onChangeDestination={vi.fn()}

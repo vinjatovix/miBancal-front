@@ -71,9 +71,10 @@ function renderFilters(
 
 describe('useOutlookFilters - reading the address', () => {
   it.each([
-    ['no scope', '', 'all'],
+    ['no scope', '', 'crops'],
     ['the my crops scope', '&scope=crops', 'crops'],
-    ['an unknown scope', '&scope=invalid', 'all']
+    ['the whole area scope', '&scope=all', 'all'],
+    ['an unknown scope', '&scope=invalid', 'crops']
   ])('reads the scope from an address with %s', (_case, query, expected) => {
     const { result } = renderFilters(`${OUTLOOK_URL}${query}`);
 
@@ -109,15 +110,15 @@ describe('useOutlookFilters - writing the address', () => {
   it.each<[string, string, (filters: UseOutlookFiltersResult) => void, string]>(
     [
       [
-        'writes the my crops scope',
+        'writes the whole area scope',
         '',
-        (filters) => filters.setScope('crops'),
-        '?tab=plagas&scope=crops'
+        (filters) => filters.setScope('all'),
+        '?tab=plagas&scope=all'
       ],
       [
-        'drops the scope when going back to the whole area',
-        '&scope=crops',
-        (filters) => filters.setScope('all'),
+        'drops the scope when going back to my crops',
+        '&scope=all',
+        (filters) => filters.setScope('crops'),
         '?tab=plagas'
       ],
       [
@@ -142,7 +143,7 @@ describe('useOutlookFilters - writing the address', () => {
   });
 
   it.each<[string, (filters: UseOutlookFiltersResult) => void]>([
-    ['scope', (filters) => filters.setScope('crops')],
+    ['scope', (filters) => filters.setScope('all')],
     ['bed', (filters) => filters.setBedId('bed-1')]
   ])(
     'replaces the history entry instead of adding one when the %s changes',

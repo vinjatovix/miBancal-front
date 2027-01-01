@@ -40,7 +40,11 @@ function renderPlan(count: number) {
   ]);
   const invalidateBeds = vi.fn().mockResolvedValue(undefined);
   return renderHook(() => {
-    const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
+    const draft = useLayoutPlantingDraft({
+      cropsByBed,
+      invalidateBeds,
+      today: '2026-12-25'
+    });
     const history = useLayoutPlantingHistory(draft, draft.effectiveCropsByBed);
     return { draft, history };
   });

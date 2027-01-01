@@ -34,6 +34,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildWeatherForecast } from '../../../fixtures/weather/buildWeather';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 import {
   restorePointerCapture,
@@ -187,7 +188,9 @@ function bedShapeTransform(): string | null {
 async function rotateBedInPositionMode(
   user: ReturnType<typeof userEvent.setup>
 ): Promise<string | null> {
-  await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.position })
+  );
   const bed = screen.getByRole('button', { name: BED_NAME });
   const savedTransform = bedShapeTransform();
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
@@ -288,7 +291,7 @@ describe('Location layout - unsaved changes on tab navigation', () => {
       screen.queryByRole('button', { name: /^Guardar cambios \(\d+\)$/ })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Guardar disposición' })
+      screen.getByRole('button', { name: 'Guardar cambios' })
     ).toBeDisabled();
     expect(
       screen.getByRole('button', { name: 'Descartar cambios' })
@@ -311,7 +314,9 @@ describe('Location layout - unsaved changes on tab navigation', () => {
   it('drops the pending sowings when discarding on a tab change', async () => {
     stubIdentityCanvasGeometry();
     const { user } = renderLocationRouter();
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     await screen.findByRole('button', { name: /^Tomate en 30, 30/ });
     await user.type(
       screen.getByPlaceholderText('Busca por nombre o especie'),
@@ -378,7 +383,9 @@ describe('Location layout - unsaved changes on tab navigation', () => {
 
   it('deselects the bed without the dialog when only the bed parameter changes', async () => {
     const { router, user } = renderLocationRouter([`${ROUTE}?bed=${BED_ID}`]);
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: BED_NAME })).toHaveAttribute(
         'aria-pressed',
@@ -407,9 +414,7 @@ describe('Location layout - unsaved changes on tab navigation', () => {
     const { user } = renderLocationRouter();
     await rotateBedInPositionMode(user);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Guardar disposición' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await user.click(screen.getByRole('tab', { name: 'Clima' }));
 
     await waitFor(() => expectSelectedTab('Clima'));

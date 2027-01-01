@@ -97,7 +97,10 @@ function renderLocation() {
         element={<RouteProbe page="garden-input" />}
       />
     </Routes>,
-    { route: '/locations/loc-1/layout', initialToken: VALID_TEST_TOKEN }
+    {
+      route: '/locations/loc-1/layout?scope=all',
+      initialToken: VALID_TEST_TOKEN
+    }
   );
 }
 

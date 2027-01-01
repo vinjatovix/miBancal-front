@@ -9,7 +9,8 @@ import {
   namedButton,
   openInteractionPage,
   press,
-  release
+  release,
+  showUnplacedCrops
 } from './layoutInteractionPage';
 
 export const BED_NAMES = {
@@ -82,6 +83,7 @@ export async function markUnplaced(
   bed: BedName = BED_NAMES.ground,
   count = Infinity
 ): Promise<void> {
+  await showUnplacedCrops(user);
   for (const button of selectButtons(bed).slice(0, count)) {
     await user.click(button);
   }
@@ -90,7 +92,9 @@ export async function markUnplaced(
 export async function openGarden(
   layout: LocationLayoutResponse = buildUnplacedGarden()
 ): Promise<Page> {
-  return openInteractionPage({ layout, bedId: GARDEN_IDS.ground });
+  const page = await openInteractionPage({ layout, bedId: GARDEN_IDS.ground });
+  await showUnplacedCrops(page.user);
+  return page;
 }
 
 export async function openMarked({
@@ -105,8 +109,8 @@ export async function openMarked({
   readonly pattern?: PatternName;
 } = {}): Promise<Page> {
   const page = await openGarden(layout);
-  await page.user.click(namedButton(pattern));
   await markUnplaced(page, bed, count);
+  if (bed !== BED_NAMES.seedbed) await page.user.click(namedButton(pattern));
   return page;
 }
 

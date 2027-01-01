@@ -2,6 +2,7 @@ import { useId, useState, type JSX, type SubmitEvent } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
+import Checkbox from '../../../../shared/components/Checkbox/Checkbox';
 import Modal from '../../../../shared/components/Modal/Modal';
 import {
   MAX_DUPLICATION_COPIES,
@@ -44,6 +45,7 @@ export default function BedDuplicationForm({
   const errorId = `${fieldId}-error`;
   const [rawCopies, setRawCopies] = useState('1');
   const [cropsChoice, setCropsChoice] = useState<boolean | null>(null);
+  const [sownToday, setSownToday] = useState(false);
   const copies = parseCopies(rawCopies);
   const copyCrops = hasLiveCrops && (cropsChoice ?? true);
   const canConfirm = copies !== null && !isRunning;
@@ -51,7 +53,12 @@ export default function BedDuplicationForm({
   const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     if (copies === null || isRunning) return;
-    onConfirm({ copies, copyCrops });
+    onConfirm({ copies, copyCrops, ...(sownToday && { sownToday }) });
+  };
+
+  const changeCropsChoice = (choice: boolean) => {
+    setCropsChoice(choice);
+    setSownToday(false);
   };
 
   return (
@@ -112,22 +119,27 @@ export default function BedDuplicationForm({
           )}
         </div>
 
-        <div className="bed-duplication-dialog__field">
-          <label className="bed-duplication-dialog__check">
-            <input
-              type="checkbox"
-              checked={copyCrops}
-              disabled={!hasLiveCrops || isRunning}
-              onChange={(event) => setCropsChoice(event.target.checked)}
-            />
-            <span>{t('bed.duplicate.copy_crops_label')}</span>
-          </label>
-          {!hasLiveCrops && (
-            <p className="bed-duplication-dialog__hint">
-              {t('bed.duplicate.copy_crops_unavailable')}
-            </p>
-          )}
-        </div>
+        <Checkbox
+          label={t('bed.duplicate.copy_crops_label')}
+          checked={copyCrops}
+          indeterminate={false}
+          disabled={!hasLiveCrops || isRunning}
+          hint={
+            hasLiveCrops ? undefined : t('bed.duplicate.copy_crops_unavailable')
+          }
+          onChange={changeCropsChoice}
+        />
+
+        {copyCrops && (
+          <Checkbox
+            label={t('bed.duplicate.sown_today_label')}
+            checked={sownToday}
+            indeterminate={false}
+            disabled={isRunning}
+            hint={t('bed.duplicate.sown_today_hint')}
+            onChange={setSownToday}
+          />
+        )}
 
         {isRunning && (
           <p role="status" aria-live="polite">

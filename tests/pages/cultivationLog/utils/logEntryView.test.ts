@@ -14,10 +14,17 @@ import {
   buildHarvestEntry,
   buildPruningEntry,
   buildRecoveryEntry,
+  buildSowingEntry,
   buildTransplantEntry,
   buildTreatmentEntry,
-  buildWateringEntry
+  buildWateringEntry,
+  buildCropSetHarvestEntry,
+  LOG_CROP_ID
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
+import {
+  buildPlantSummary,
+  LOG_PLANTS
+} from '../../../fixtures/cultivationLog/buildLogGarden';
 import {
   buildAnomalyCatalog,
   buildGardenInputCatalog,
@@ -175,6 +182,77 @@ describe('unknown values', () => {
 
     expect(view.scope).toBe(UNKNOWN_LOG_VALUE);
     expect(view.crop).toBeUndefined();
+  });
+});
+
+describe('crop set entries', () => {
+  it('resolves species from cropsSnapshot and counts plants in cropsCount', () => {
+    const entry = buildCropSetHarvestEntry();
+    const names = buildLogNames();
+
+    const view = toLogEntryView(entry, names);
+
+    expect(view.scope).toBe('crops');
+    expect(view.cropsCount).toBe(2);
+    expect(view.species).toEqual({
+      status: NAME_STATUSES.found,
+      value: 'Tomate'
+    });
+    expect(view.crop).toBeUndefined();
+  });
+
+  it('names the species and counts the plants of a sowing', () => {
+    const cropsSnapshot = Array.from({ length: 20 }, (_, index) => ({
+      plantInstanceId: `carrot-${index}`,
+      plantId: 'carrot'
+    }));
+    const entry = buildSowingEntry({
+      plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
+      cropsSnapshot
+    });
+    const names = buildLogNames({
+      plantsById: new Map([
+        ...LOG_PLANTS,
+        ['carrot', buildPlantSummary('carrot', 'Zanahoria')]
+      ])
+    });
+
+    const view = toLogEntryView(entry, names);
+
+    expect(view.cropsCount).toBe(20);
+    expect(view.species).toEqual({
+      status: NAME_STATUSES.found,
+      value: 'Zanahoria'
+    });
+  });
+
+  it('resolves species from the first plant instance when cropsSnapshot is missing', () => {
+    const entry = buildCropSetHarvestEntry({
+      cropsSnapshot: undefined,
+      plantInstanceIds: [LOG_CROP_ID]
+    });
+    const names = buildLogNames();
+
+    const view = toLogEntryView(entry, names);
+
+    expect(view.scope).toBe('crops');
+    expect(view.cropsCount).toBe(1);
+    expect(view.species).toEqual({
+      status: NAME_STATUSES.found,
+      value: 'Tomate'
+    });
+  });
+
+  it('normalizes an unknown scope to UNKNOWN_LOG_VALUE without cropsCount', () => {
+    const entry = buildCropSetHarvestEntry({
+      scope: 'invalid-scope' as unknown as 'crops'
+    });
+    const names = buildLogNames();
+
+    const view = toLogEntryView(entry, names);
+
+    expect(view.scope).toBe(UNKNOWN_LOG_VALUE);
+    expect(view.cropsCount).toBeUndefined();
   });
 });
 

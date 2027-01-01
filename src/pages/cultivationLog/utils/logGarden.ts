@@ -1,4 +1,5 @@
 import { latestDayOnEarth } from '../../../shared/utils/calendarDay';
+import { cropEnteredAt } from '../../../shared/utils/cropEnteredAt';
 import {
   activeCropsOf,
   compareBeds,
@@ -10,12 +11,15 @@ import {
   type CropOption
 } from '../../../shared/utils/gardenLookup';
 import type { Bed } from '../../../types/Bed/Bed';
+import type { Location } from '../../../types/Location/Location';
 import type { CropHistoryEntry } from '../../../types/PlantInstance/CropHistory';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
 
 export interface LogCrop extends CropOption {
   readonly isRetired: boolean;
   readonly isOffered: boolean;
+  readonly enteredAt: string;
+  readonly movedAwayAt?: string;
   readonly lastKnownDay?: string;
 }
 
@@ -46,6 +50,7 @@ export interface LogGardenSources {
   readonly kept: readonly CropHistoryEntry[];
   readonly discarded: readonly CropHistoryEntry[];
   readonly plants: ReadonlyMap<string, PlantSummary>;
+  readonly locationsById?: ReadonlyMap<string, Location>;
 }
 
 export interface LogGardenIndex {
@@ -113,6 +118,9 @@ function toRetiredCrop(
     isLiving: false,
     isRetired: true,
     isOffered,
+    enteredAt: lastStay.enteredAt,
+    movedAwayAt:
+      lastStay.endReason === 'transplanted' ? lastStay.endedAt : undefined,
     lastKnownDay: lastKnownDayOf(stays, lastStay)
   };
 }
@@ -164,12 +172,18 @@ function speciesOfEachBed(
 export function buildLogGardenIndex(sources: LogGardenSources): LogGardenIndex {
   const beds = sources.beds
     .filter((bed) => bed.deleted !== true)
-    .map(toBedOption)
+    .map((bed) =>
+      toBedOption(
+        bed,
+        sources.locationsById?.get(bed.locationId ?? '')?.ownerUsername
+      )
+    )
     .sort(compareBeds);
   const activeCrops = activeCropsOf(sources.beds).map((crop): LogCrop => ({
     ...toCropOption(crop, sources.plants),
     isRetired: false,
-    isOffered: true
+    isOffered: true,
+    enteredAt: cropEnteredAt(crop)
   }));
   const activeIds = new Set(activeCrops.map((crop) => crop.id));
   const retiredCrops = retiredCropsOf(sources, activeIds);

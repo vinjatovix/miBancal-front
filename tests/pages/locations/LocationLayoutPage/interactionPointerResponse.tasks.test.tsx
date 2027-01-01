@@ -17,7 +17,6 @@ import {
   dropPlantAt,
   groundBed,
   isTransparent,
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   pepperCrop,
@@ -26,10 +25,12 @@ import {
   savePlantingButton,
   serveAssociation,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   stubLayoutPage,
   tapAt
 } from '../../../test-utils/layoutInteractionPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -100,6 +101,7 @@ describe('LocationLayoutPage - pointer response during a task', () => {
 
   it('places the marked crop only on its bed', async () => {
     const { user } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
     expect(isTransparent(associationLine())).toBe(true);
 
@@ -162,7 +164,7 @@ describe('LocationLayoutPage - pointer response during a task', () => {
       PEPPER_TO_OTHER_LOCATION
     );
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar trasplante' })
+      within(dialog).getByRole('button', { name: 'Dejar sin colocar' })
     );
     const result = await screen.findByRole('dialog', {
       name: 'Trasplante hecho'

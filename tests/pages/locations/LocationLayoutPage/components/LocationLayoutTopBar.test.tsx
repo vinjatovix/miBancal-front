@@ -115,12 +115,12 @@ describe('LocationLayoutTopBar snap toggles', () => {
     );
 
     expect(screen.queryByText('Rejilla')).not.toBeInTheDocument();
-    expect(screen.queryByText('Bancales')).not.toBeInTheDocument();
+    expect(screen.queryByText('Alinear')).not.toBeInTheDocument();
     expect(
       screen.getByRole('switch', { name: 'Ajustar a la rejilla' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('switch', { name: 'Ajustar a bancales vecinos' })
+      screen.getByRole('switch', { name: 'Alinear con los bancales vecinos' })
     ).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe('LocationLayoutTopBar snap toggles', () => {
     );
 
     expect(screen.getByText('Rejilla')).toBeInTheDocument();
-    expect(screen.getByText('Bancales')).toBeInTheDocument();
+    expect(screen.getByText('Alinear')).toBeInTheDocument();
   });
 });
 

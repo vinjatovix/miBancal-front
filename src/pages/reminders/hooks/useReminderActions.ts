@@ -8,6 +8,7 @@ import { AGENDA_TITLE_ID, focusReminderCard } from '../utils/reminderFocus';
 import { toStatusRequest } from '../utils/reminderForm';
 import { reminderErrorText } from '../utils/reminderTexts';
 import type { ReminderAction, ReminderView } from '../utils/reminderView';
+import { REMINDER_WRITES } from '../utils/reminderWriteErrors';
 import type { ReminderDialogControls } from './useReminderDialog';
 import { useReminderMutations } from './useReminderMutations';
 
@@ -49,7 +50,7 @@ export function useReminderActions(
         await update(view, toStatusRequest(transition));
         showSuccessToast(t(STATUS_TRANSITION_TOASTS[transition]));
       } catch (error) {
-        showErrorToast(reminderErrorText(error));
+        showErrorToast(reminderErrorText(error, REMINDER_WRITES.update));
       }
     },
     [update, showSuccessToast, showErrorToast]
@@ -88,7 +89,7 @@ export function useReminderActions(
         if (opener.isConnected) opener.focus();
         else focusReminderCard(view.id);
       } catch (error) {
-        showErrorToast(reminderErrorText(error));
+        showErrorToast(reminderErrorText(error, REMINDER_WRITES.update));
       } finally {
         setIsSubmitting(false);
       }
@@ -110,7 +111,7 @@ export function useReminderActions(
       await remove(view);
       showSuccessToast(t('reminder.toast.deleted'));
     } catch (error) {
-      showErrorToast(reminderErrorText(error));
+      showErrorToast(reminderErrorText(error, REMINDER_WRITES.delete));
     } finally {
       setDeleteTarget(null);
       document.getElementById(AGENDA_TITLE_ID)?.focus();

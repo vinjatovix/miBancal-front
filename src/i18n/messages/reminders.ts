@@ -9,13 +9,6 @@ export const remindersMessages = {
     },
     unavailable: 'No disponible',
     type: {
-      watering: 'Riego',
-      fertilization: 'Abonado',
-      pruning: 'Poda',
-      treatment: 'Tratamiento',
-      rotation: 'Rotación',
-      harvest: 'Cosecha',
-      transplant: 'Trasplante',
       unknown: 'Tipo no disponible'
     },
     status: {
@@ -37,15 +30,10 @@ export const remindersMessages = {
       tomorrow: 'Mañana'
     },
     filters: {
-      title: 'Filtros',
       region: 'Filtros de la agenda',
-      toggle: 'Filtros ({count})',
       status: 'Estado',
       type: 'Tipo de tarea',
       typeGroup: 'Tipo',
-      dates: 'Fechas',
-      from: 'Desde',
-      to: 'Hasta',
       all: 'Todos',
       statusOptions: {
         pending: 'Pendientes',
@@ -54,13 +42,13 @@ export const remindersMessages = {
         all: 'Todos'
       },
       bedOption: '{bed} · {location}',
-      clear: 'Quitar filtros',
-      rangeError: 'La fecha de inicio debe ser anterior o igual a la de fin.'
+      clear: 'Quitar filtros'
     },
     card: {
       bedUnavailable: 'Bancal no disponible',
       cropUnavailable: 'Cultivo no disponible',
       plantUnavailable: 'Planta no disponible',
+      namesLoading: 'Cargando…',
       plantCountOne: '1 planta',
       plantCount: '{count} plantas',
       namesAndMore: '{names} y {count} más',
@@ -69,7 +57,12 @@ export const remindersMessages = {
       completedOn: 'Completado el {date}',
       dismissedOn: 'Descartado el {date}',
       reason: 'Motivo: {reason}',
-      reopenHint: 'Para cambiar el día, el tipo o las notas, primero reábrelo.'
+      reopenHint: 'Para cambiar el día, el tipo o las notas, primero reábrelo.',
+      author: {
+        created: 'Creado por {name}',
+        completed: 'Completado por {name}',
+        dismissed: 'Descartado por {name}'
+      }
     },
     actions: {
       group: 'Acciones de {type} del {date}',
@@ -148,13 +141,17 @@ export const remindersMessages = {
       actionError: 'No hemos podido actualizar el recordatorio.'
     },
     errors: {
+      updateForbidden:
+        'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.',
+      deleteForbidden:
+        'No puedes borrar este recordatorio: lo creó otra persona o alguna de sus plantas está en un huerto que no se comparte contigo.',
       typeLocked:
         'No puedes cambiar el tipo: lo creó la app o está enlazado a una plaga o enfermedad.',
       notFound: 'Este recordatorio ya no existe.',
       conflictVersion:
         'Este recordatorio cambió mientras tanto. Ya ves la versión actual: revísala y vuelve a intentarlo.',
       gardenMissing:
-        'El bancal o alguna de las plantas elegidas ya no existen. Hemos actualizado la lista.'
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
     },
     empty: {
       general: {
@@ -170,6 +167,10 @@ export const remindersMessages = {
       },
       bed: {
         title: 'No hay recordatorios en este bancal.'
+      },
+      gardenFilter: {
+        title: 'Ningún recordatorio en los huertos elegidos.',
+        seeAll: 'Ver todos los huertos'
       }
     },
     system: {

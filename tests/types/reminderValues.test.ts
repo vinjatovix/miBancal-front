@@ -16,9 +16,10 @@ const INVENTED_VALUES = [
   'frostWindow',
   'heat',
   'snoozed',
-  'mulching',
+  'pestCheck',
   'archived',
-  'location'
+  'location',
+  'seedlingPlanting'
 ];
 
 describe.each([
@@ -32,7 +33,14 @@ describe.each([
       'treatment',
       'rotation',
       'harvest',
-      'transplant'
+      'transplant',
+      'weeding',
+      'mulching',
+      'staking',
+      'soilPreparation',
+      'thinning',
+      'prickingOut',
+      'sowing'
     ]
   ],
   ['isReminderStatus', isReminderStatus, ['pending', 'completed', 'dismissed']],

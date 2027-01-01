@@ -4,6 +4,7 @@ import {
   availableReminderActions,
   toReminderView
 } from '../../../../src/pages/reminders/utils/reminderView';
+import { buildLocation } from '../../../fixtures/locations/buildLocation';
 import {
   buildCompletedReminder,
   buildCropReminder,
@@ -98,6 +99,139 @@ describe('toReminderView', () => {
   it('maps a cause with an unknown kind to unknown', () => {
     expect(toReminderView(UNKNOWN_CAUSE_KIND_REMINDER).cause).toEqual({
       kind: 'unknown'
+    });
+  });
+
+  it('maps a shared reminder with its badge and location name', () => {
+    const reminder = buildReminder({
+      permission: 'editor',
+      locationId: 'loc-shared'
+    });
+    const locations = new Map([
+      [
+        'loc-shared',
+        buildLocation({
+          id: 'loc-shared',
+          name: 'Huerto de Lucía',
+          ownerUsername: 'Lucía'
+        })
+      ]
+    ]);
+
+    const view = toReminderView(reminder, locations);
+
+    expect(view.sharingBadge).toBe('Compartido por Lucía');
+    expect(view.locationName).toBe('Huerto de Lucía');
+  });
+
+  it('maps an owned reminder without badge', () => {
+    const reminder = buildReminder({
+      permission: 'owner',
+      locationId: 'loc-own'
+    });
+
+    const view = toReminderView(reminder);
+
+    expect(view.sharingBadge).toBeUndefined();
+  });
+
+  it('treats a reminder without permission as own without badge', () => {
+    const reminder = buildReminder({ permission: undefined });
+
+    const view = toReminderView(reminder);
+
+    expect(view.sharingBadge).toBeUndefined();
+  });
+
+  describe('deletion permissions', () => {
+    const VIEWER = 'hortelano';
+
+    it('allows delete on an owned reminder', () => {
+      const reminder = buildReminder({
+        permission: 'owner',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: VIEWER,
+          updatedAt: new Date(),
+          updatedBy: VIEWER
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('allows delete on an editor reminder in my own garden', () => {
+      const reminder = buildReminder({
+        permission: 'owner',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'lucia',
+          updatedAt: new Date(),
+          updatedBy: 'lucia'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('allows delete on a shared reminder created by me', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'user',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: VIEWER,
+          updatedAt: new Date(),
+          updatedBy: VIEWER
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(true);
+      expect(availableReminderActions(view)).toContain('delete');
+    });
+
+    it('forbids delete on a shared reminder created by someone else', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'user',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'lucia',
+          updatedAt: new Date(),
+          updatedBy: 'lucia'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(false);
+      expect(availableReminderActions(view)).not.toContain('delete');
+    });
+
+    it('forbids delete on a shared system reminder', () => {
+      const reminder = buildReminder({
+        permission: 'editor',
+        origin: 'system',
+        metadata: {
+          createdAt: new Date(),
+          createdBy: 'system',
+          updatedAt: new Date(),
+          updatedBy: 'system'
+        }
+      });
+
+      const view = toReminderView(reminder, undefined, VIEWER);
+
+      expect(view.canDelete).toBe(false);
+      expect(availableReminderActions(view)).not.toContain('delete');
     });
   });
 

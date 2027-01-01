@@ -7,6 +7,8 @@ import {
 import { MISTAKE_REMOVAL } from '../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftRemovals';
 import { getCropHistory } from '../../src/services/cropHistory.service';
 import { getAllPlantInstancesByBeds } from '../../src/services/plantInstances.service';
+import { CROP_END_REASONS } from '../../src/types/PlantInstance/PlantInstance';
+import type { ConfirmedCropRemoval } from '../../src/types/PlantInstance/plantPlacementTypes';
 import {
   buildBatchPlacePlantInstancesRequest,
   buildCropPlacementItem,
@@ -88,6 +90,45 @@ describe('PlantInstanceResponse schema validation', () => {
     const violations = validateSchema('PlantInstanceResponse', payload);
 
     expect(violations).not.toEqual([]);
+  });
+});
+
+describe('crops confirmed as sown here', () => {
+  const CROP_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+
+  it('accepts a response of a confirmed crop', () => {
+    const payload = JSON.parse(
+      JSON.stringify(buildPlantInstance({ sownHere: true }))
+    );
+
+    expect(validateSchema('PlantInstanceResponse', payload)).toEqual([]);
+  });
+
+  it('accepts a confirmed creation', () => {
+    const [item] = buildBatchPlacePlantInstancesRequest().items;
+    const payload = buildBatchPlacePlantInstancesRequest({
+      items: [{ ...item, sownHere: true }]
+    });
+
+    expect(validateSchema('BatchPlacePlantInstancesRequest', payload)).toEqual(
+      []
+    );
+  });
+
+  it.each([
+    [
+      'a seedling into a confirmed seed',
+      { sownHere: true, boughtSeedling: null }
+    ],
+    ['a confirmed seed into an unconfirmed one', { sownHere: false }]
+  ])('accepts a correction that turns %s', (_, change) => {
+    const payload = buildBatchUpdatePlantInstancesRequest({
+      items: [{ id: CROP_ID, version: 1, ...change }]
+    });
+
+    expect(validateSchema('BatchUpdatePlantInstancesRequest', payload)).toEqual(
+      []
+    );
   });
 });
 
@@ -376,22 +417,25 @@ describe('planting draft batch removals with a reason', () => {
     );
   });
 
-  it.each(['thinned', 'not_germinated'] as const)(
-    'sends a seed removed as %s without end day in a valid batch',
-    async (reason) => {
-      const fetchMock = stubFetchOk(undefined);
+  it.each<[string, ConfirmedCropRemoval]>([
+    [
+      'thinned with its day',
+      { reason: CROP_END_REASONS.thinned, endedAt: '2026-12-05' }
+    ],
+    ['not germinated without a day', { reason: CROP_END_REASONS.notGerminated }]
+  ])('sends a seed removed as %s in a valid batch', async (_label, removal) => {
+    const fetchMock = stubFetchOk(undefined);
 
-      await batchRemoveCrops([
-        { ...removalItem(SEED_ID, 4), removal: { reason } }
-      ]);
+    await batchRemoveCrops([{ ...removalItem(SEED_ID, 4), removal }]);
 
-      const body = requestBodyOf(fetchMock, 'DELETE');
-      expect(body).toEqual({ items: [{ id: SEED_ID, version: 4, reason }] });
-      expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
-        []
-      );
-    }
-  );
+    const body = requestBodyOf(fetchMock, 'DELETE');
+    expect(body).toEqual({
+      items: [{ id: SEED_ID, version: 4, ...removal }]
+    });
+    expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
+      []
+    );
+  });
 
   it('rejects an end day that is not a calendar date', () => {
     const body = {

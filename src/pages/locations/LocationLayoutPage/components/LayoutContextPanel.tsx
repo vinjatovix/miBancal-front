@@ -58,6 +58,12 @@ function getVariantTitle(variant: ContextPanelVariant): string {
   return t('bed.layout.designer_mode_group');
 }
 
+function getDockedTitle(variant: ContextPanelVariant): string {
+  return variant === CONTEXT_PANEL_VARIANTS.palette
+    ? t('bed.placement.column_label')
+    : getVariantTitle(variant);
+}
+
 export default function LayoutContextPanel({
   open,
   variant,
@@ -186,7 +192,7 @@ export default function LayoutContextPanel({
   return (
     <section
       className="layout-context-panel layout-context-panel--docked"
-      aria-label={title}
+      aria-label={getDockedTitle(variant)}
     >
       <div className="layout-context-panel__content">{children}</div>
     </section>

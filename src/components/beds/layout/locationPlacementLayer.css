@@ -13,7 +13,7 @@
 .location-placement-layer__radius {
   fill: var(--color-primary);
   fill-opacity: 0.1;
-  stroke: var(--color-border-decor);
+  stroke: var(--color-plan-guide);
   stroke-width: 0.8;
   stroke-dasharray: 2 2;
 }
@@ -24,7 +24,7 @@
 
 .location-placement-layer__node--harvested .location-placement-layer__radius {
   fill-opacity: 0;
-  stroke: var(--color-border-strong);
+  stroke: var(--color-success-border);
   stroke-width: 1.2;
   stroke-dasharray: 6 3;
 }
@@ -39,9 +39,9 @@
 }
 
 .location-placement-layer__harvested-mark {
-  fill: var(--color-bg-surface);
-  stroke: var(--color-border-strong);
-  stroke-width: 1;
+  fill: var(--color-plan-bed-bg);
+  stroke: var(--color-success-border);
+  stroke-width: 1.4;
 }
 
 .location-placement-layer__dead-mark {
@@ -65,7 +65,7 @@
 
 .location-placement-layer__node--selected .location-placement-layer__center {
   fill: var(--color-focus);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 
@@ -82,9 +82,14 @@
   stroke-width: 1.6;
 }
 
+.location-placement-layer__node--group
+  .location-placement-layer__harvested-mark {
+  stroke: var(--color-primary);
+}
+
 .location-placement-layer__node--group .location-placement-layer__center {
   fill: var(--color-primary);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 
@@ -99,7 +104,7 @@
 
 .location-placement-layer__node--conflict .location-placement-layer__center {
   fill: var(--color-error-border);
-  stroke: var(--color-bg-surface);
+  stroke: var(--color-plan-bed-bg);
   stroke-width: 1;
 }
 
@@ -109,7 +114,15 @@
   fill-opacity: 0.22;
   stroke: var(--color-error-border);
   stroke-dasharray: 3 2;
+  stroke-linecap: butt;
   stroke-width: 1.6;
+}
+
+.location-placement-layer__node--conflict
+  .location-placement-layer__harvested-mark,
+.location-placement-layer__node--conflict-peer
+  .location-placement-layer__harvested-mark {
+  stroke: var(--color-error-border);
 }
 
 .location-placement-layer__node:focus-visible

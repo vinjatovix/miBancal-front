@@ -61,13 +61,15 @@ function reconcile(corrections: CropCorrections, server: CorrectedValues) {
     corrections,
     NO_REMOVALS,
     details,
-    PLAN
+    PLAN,
+    '2026-12-25'
   );
   const effective = deriveEffectiveCorrections(
     corrections,
     NO_REMOVALS,
     details,
-    PLAN
+    PLAN,
+    '2026-12-25'
   );
   expect(effective.get(CROP_ID)?.changes).toEqual(kept.get(CROP_ID)?.changes);
   return {
@@ -122,6 +124,25 @@ describe('corrections of a bought seedling', () => {
         AFTER
       ).size
     ).toBe(0);
+  });
+});
+
+describe('corrections of the nursery', () => {
+  const FROM_SOL = { ...PLANTED, nursery: 'Vivero Sol' };
+
+  it.each([
+    ['another name', { ...PLANTED, nursery: 'Vivero Luna' }],
+    ['no name', PLANTED]
+  ])('keeps a seedling that only changes to %s', (_, boughtSeedling) => {
+    const change = step({ boughtSeedling: FROM_SOL }, { boughtSeedling });
+    const corrected = applyCorrections(new Map(), change, AFTER);
+    expect(corrected.get(CROP_ID)?.changes).toEqual({ boughtSeedling });
+
+    const savedAgain = step(
+      { boughtSeedling },
+      { boughtSeedling: { ...FROM_SOL } }
+    );
+    expect(applyCorrections(corrected, savedAgain, AFTER).size).toBe(0);
   });
 });
 
@@ -225,6 +246,7 @@ describe('entry day of a corrected seedling', () => {
           dates: {
             sownAt: SOWN,
             plantedAt: null,
+            arrivedAt: null,
             lastTransplantAt: null,
             ...dates
           }

@@ -144,4 +144,21 @@ describe('plantKeys', () => {
       plantKeys.byIds(ids, 'public')
     );
   });
+
+  it('uses the details and lists keys as prefixes of every scoped key', () => {
+    const detail = plantKeys.detail('zinnia', 'public');
+    const list = plantKeys.list(buildRequest(), 'admin');
+
+    expect(detail.slice(0, plantKeys.details().length)).toEqual(
+      plantKeys.details()
+    );
+    expect(list.slice(0, plantKeys.lists().length)).toEqual(plantKeys.lists());
+  });
+
+  it('keeps the total of likes apart from details and lists', () => {
+    const prefix = plantKeys.likesTotal('p-1').slice(0, 2);
+
+    expect(prefix).not.toEqual(plantKeys.details());
+    expect(prefix).not.toEqual(plantKeys.lists());
+  });
 });

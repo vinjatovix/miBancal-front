@@ -1,27 +1,28 @@
-import { useId } from 'react';
-
 import { t } from '../../../../i18n/core/t';
-import Icon from '../../../../shared/components/Icon/Icon';
+import Badge, {
+  type BadgeVariant
+} from '../../../../shared/components/Badge/Badge';
 import type { IconName } from '../../../../shared/components/Icon/iconPaths';
 import { formatCalendarDayLong } from '../../../../shared/utils/calendarDay';
 import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
 import type { ReminderStatus } from '../../../../types/Reminder/Reminder';
+import JournalCard from '../../../journal/components/JournalCard/JournalCard';
+import { CardNotes } from '../../../journal/components/JournalCard/JournalCardParts';
+import { TASK_ICONS } from '../../../journal/utils/taskIcons';
 import type { AgendaItem } from '../../utils/agendaGroups';
 import { reminderCardId } from '../../utils/reminderFocus';
 import type {
   BedOption,
   CropOption
 } from '../../../../shared/utils/gardenLookup';
+import { reminderPlaceTexts } from '../../utils/reminderPlace';
 import { reminderStatusKey, reminderTypeKey } from '../../utils/reminderTexts';
-import type { Known } from '../../utils/reminderView';
+import { type Known } from '../../utils/reminderView';
 import ReminderCardActions, {
   type ReminderActionHandler
 } from './ReminderCardActions';
 import ReminderClosure from './ReminderClosure';
-import ReminderPlace from './ReminderPlace';
 import ReminderSystemNotes from './ReminderSystemNotes';
-
-import './reminderCard.css';
 
 export interface ReminderCardProps {
   readonly item: AgendaItem;
@@ -30,15 +31,49 @@ export interface ReminderCardProps {
   readonly crops?: readonly CropOption[];
   readonly anomaly?: AnomalySummary;
   readonly isBusy?: boolean;
+  readonly areSharedNamesLoading?: boolean;
   readonly onAction?: ReminderActionHandler;
 }
 
-const STATUS_ICONS: Record<Known<ReminderStatus>, IconName> = {
-  pending: 'pending_actions',
-  completed: 'check_circle',
-  dismissed: 'close',
-  unknown: 'info'
+interface StatusBadge {
+  readonly icon: IconName;
+  readonly variant: BadgeVariant;
+}
+
+const STATUS_BADGES: Record<
+  Exclude<Known<ReminderStatus>, 'pending'>,
+  StatusBadge
+> = {
+  completed: { icon: 'check_circle', variant: 'success' },
+  dismissed: { icon: 'close', variant: 'default' },
+  unknown: { icon: 'info', variant: 'default' }
 };
+
+function ReminderBadges({
+  item: { view, isOverdue }
+}: {
+  readonly item: AgendaItem;
+}) {
+  return (
+    <>
+      {isOverdue && (
+        <Badge size="sm" variant="warning" icon="warning">
+          {t('reminder.card.overdue')}
+        </Badge>
+      )}
+      {view.isSystemMade && (
+        <Badge size="sm" variant="info" icon="auto_awesome">
+          {t('reminder.system.badge')}
+        </Badge>
+      )}
+      {view.status !== 'pending' && (
+        <Badge size="sm" {...STATUS_BADGES[view.status]}>
+          {t(reminderStatusKey(view.status))}
+        </Badge>
+      )}
+    </>
+  );
+}
 
 export default function ReminderCard({
   item,
@@ -47,62 +82,60 @@ export default function ReminderCard({
   crops,
   anomaly,
   isBusy,
+  areSharedNamesLoading,
   onAction
 }: ReminderCardProps) {
-  const titleId = useId();
   const { view, isOverdue } = item;
+  const isInOverdueGroup =
+    !isOverdue && view.status === 'pending' && view.scheduledDate < today;
+  const place = reminderPlaceTexts({
+    view,
+    bed,
+    crops,
+    areSharedNamesLoading,
+    today
+  });
+
   return (
-    <article
+    <JournalCard
       id={reminderCardId(view.id)}
-      className="reminder-card"
-      aria-labelledby={titleId}
-      tabIndex={-1}
+      icon={TASK_ICONS[view.type]}
+      title={t(reminderTypeKey(view.type))}
+      subject={place.crops}
+      aside={<ReminderBadges item={item} />}
+      place={
+        <>
+          <p>{place.bed}</p>
+          {isInOverdueGroup && (
+            <p>{formatCalendarDayLong(view.scheduledDate, today)}</p>
+          )}
+        </>
+      }
+      meta={
+        <>
+          {view.sharingBadge && <p>{view.sharingBadge}</p>}
+          {view.creator && view.creator !== view.closer && (
+            <p>{t('reminder.card.author.created', { name: view.creator })}</p>
+          )}
+          <ReminderClosure view={view} />
+        </>
+      }
+      actions={
+        onAction && (
+          <ReminderCardActions
+            view={view}
+            today={today}
+            isBusy={isBusy}
+            onAction={onAction}
+          />
+        )
+      }
     >
-      <header className="reminder-card__header">
-        <h4 id={titleId} className="reminder-card__title">
-          {t(reminderTypeKey(view.type))}
-        </h4>
-        <div className="reminder-card__badges">
-          {isOverdue && (
-            <span className="reminder-card__badge reminder-card__badge--overdue">
-              <Icon name="warning" decorative />
-              {t('reminder.card.overdue')}
-            </span>
-          )}
-          {view.isSystemMade && (
-            <span className="reminder-card__badge reminder-card__badge--system">
-              <Icon name="auto_awesome" decorative />
-              {t('reminder.system.badge')}
-            </span>
-          )}
-          <span
-            className={`reminder-card__badge reminder-card__badge--${view.status}`}
-          >
-            <Icon name={STATUS_ICONS[view.status]} decorative />
-            {t(reminderStatusKey(view.status))}
-          </span>
-        </div>
-      </header>
-      <p className="reminder-card__line reminder-card__day">
-        <Icon
-          name="calendar_today"
-          decorative
-          className="reminder-card__line-icon"
-        />
-        <span>{formatCalendarDayLong(view.scheduledDate, today)}</span>
-      </p>
-      <ReminderPlace view={view} bed={bed} crops={crops} today={today} />
-      {view.notes && <p className="reminder-card__notes">{view.notes}</p>}
-      <ReminderSystemNotes view={view} today={today} anomaly={anomaly} />
-      <ReminderClosure view={view} />
-      {onAction && (
-        <ReminderCardActions
-          view={view}
-          today={today}
-          isBusy={isBusy}
-          onAction={onAction}
-        />
+      {view.dismissedReason && (
+        <p>{t('reminder.card.reason', { reason: view.dismissedReason })}</p>
       )}
-    </article>
+      <ReminderSystemNotes view={view} today={today} anomaly={anomaly} />
+      <CardNotes text={view.notes} />
+    </JournalCard>
   );
 }

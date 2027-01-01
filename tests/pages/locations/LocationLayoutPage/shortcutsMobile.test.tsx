@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
+
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { updateLocationLayout } from '../../../../src/services/locations.service';
+import { emulateMobile, ORIENTATIONS } from '../../../test-utils/emulateMobile';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -15,6 +17,7 @@ import {
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { pressKey, strokeLine } from '../../../test-utils/layoutOutcome';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -55,24 +58,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 
 const CATALOG = 'Catálogo botánico';
 const RELEASE_PLANT = 'Cancelar siembra';
-
-const ORIENTATIONS = {
-  landscape: 'landscape',
-  portrait: 'portrait'
-} as const;
-
-type Orientation = (typeof ORIENTATIONS)[keyof typeof ORIENTATIONS];
-
-function emulateMobile(orientation: Orientation): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes(orientation),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn()
-  }));
-}
 
 beforeEach(() => {
   stubLayoutPage();
@@ -118,6 +103,36 @@ describe('LocationLayoutPage - keyboard on a mobile', () => {
       expect(namedButton(RELEASE_PLANT)).toBeInTheDocument();
     }
   );
+
+  it.each<readonly [string, string, string]>([
+    ['button', 'Acercar', 'Plus'],
+    ['button', 'Alejar', '-'],
+    ['button', 'Capas', 'L'],
+    ['button', 'Pantalla completa', 'Shift+F'],
+    ['button', 'Exportar a PDF', 'X'],
+    ['button', 'Añadir', 'A'],
+    ['switch', 'Ajustar a la rejilla', 'G'],
+    ['switch', 'Alinear con los bancales vecinos', 'H']
+  ])('announces the key of the %s «%s»', async (role, name, keys) => {
+    await openInteractionPage({ mode: MODE_NAMES.position });
+
+    expect(screen.getByRole(role, { name })).toHaveAttribute(
+      'aria-keyshortcuts',
+      keys
+    );
+  });
+
+  it('hides every key with a touch pointer', () => {
+    const styles = readFileSync(
+      'src/components/beds/layout/shortcuts/shortcutKey.css',
+      'utf8'
+    );
+    const [, touchStyles = ''] = styles.split(
+      '@media (pointer: coarse), (pointer: none)'
+    );
+
+    expect(touchStyles).toMatch(/\.shortcut-key \{\s*display: none;/);
+  });
 
   it('does not rotate a bed while the plan is being saved', async () => {
     vi.mocked(updateLocationLayout).mockReturnValue(

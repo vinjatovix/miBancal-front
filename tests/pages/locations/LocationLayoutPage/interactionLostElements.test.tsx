@@ -12,13 +12,14 @@ import {
   UNPLACED_BASIL
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildUnplacedBed } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   chooseTransplant,
   placeTransplant,
   transplantBar
 } from '../../../test-utils/interactionTransplantPage';
 import {
-  MODE_NAMES,
+  isInactive,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -27,6 +28,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -89,6 +91,7 @@ async function selectPepperAndTomato({ user }: Page): Promise<void> {
 describe('LocationLayoutPage - elements removed by a refresh', () => {
   it('unmarks a removed crop and does not mark it again', async () => {
     const { user, refresh } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
 
     await refresh(GARDEN_WITHOUT_BASIL);
@@ -176,7 +179,7 @@ describe('LocationLayoutPage - elements removed by a refresh', () => {
     await selectPepperAndTomato(page);
 
     await page.user.click(savePlantingButton());
-    await waitFor(() => expect(savePlantingButton()).toBeDisabled());
+    await waitFor(() => expect(isInactive(savePlantingButton())).toBe(true));
 
     expect(namedButton(/^Pimiento/)).toHaveAttribute(PRESSED, 'true');
     expect(namedButton(/^Tomate/)).toHaveAttribute(PRESSED, 'true');

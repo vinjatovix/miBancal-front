@@ -123,7 +123,7 @@
   outline-offset: 2px;
 }
 
-.unplaced-crops-panel__button:disabled {
+.unplaced-crops-panel__button:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background: var(--color-disabled-bg);
   border-color: var(--color-disabled-border);

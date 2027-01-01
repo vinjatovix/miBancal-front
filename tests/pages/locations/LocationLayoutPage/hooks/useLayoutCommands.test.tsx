@@ -9,10 +9,12 @@ import {
 } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
   itemGestureOf,
-  selectedCropIdsOf
+  selectedCropIdsOf,
+  transplantStageOf
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { sowingToolOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import type { LayoutInteractionState } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { SEEDBED_TYPE } from '../../../../../src/types/Bed/Bed';
 import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
@@ -24,8 +26,13 @@ import {
   buildReadState,
   buildSelectState,
   buildStrokeState,
+  buildTransplantState,
   buildUnplacedStrokeState
 } from '../../../../fixtures/layoutInteractionFixtures';
+import {
+  buildTransplantSession,
+  TRANSPLANT_STAGES
+} from '../../../../fixtures/transplantStageFixtures';
 import {
   BED,
   blockedAmong,
@@ -86,6 +93,14 @@ const ROWS: readonly Row[] = [
   [IDS.positionMode, SELECTION, {}, 'changeMode', [LAYOUT_MODES.position]],
   [IDS.plantsMode, BED_STATE, {}, 'changeMode', [LAYOUT_MODES.plants]],
   [IDS.fitToView, SELECTION, {}, 'fit', []],
+  [IDS.zoomIn, SELECTION, {}, 'zoomIn', []],
+  [IDS.zoomOut, SELECTION, {}, 'zoomOut', []],
+  [IDS.layers, SELECTION, {}, 'openLayers', []],
+  [IDS.fullscreen, SELECTION, {}, 'toggleFullscreen', []],
+  [IDS.exportPdf, SELECTION, WITH_BED, 'exportPdf', []],
+  [IDS.addElement, BED_STATE, {}, 'openAddMenu', []],
+  [IDS.gridSnap, BED_STATE, {}, 'toggleGridSnap', []],
+  [IDS.neighborSnap, BED_STATE, {}, 'toggleNeighborSnap', []],
   [IDS.save, SELECTION, {}, 'save', []],
   [IDS.undo, SELECTION, {}, 'undo', []],
   [IDS.redo, SELECTION, {}, 'redo', []],
@@ -139,6 +154,27 @@ describe('useLayoutCommands', () => {
     ).toEqual(PATTERN_IDS);
   });
 
+  it('blocks only the keys that change the plan while it is being saved', () => {
+    const ids = [
+      IDS.zoomIn,
+      IDS.zoomOut,
+      IDS.layers,
+      IDS.fullscreen,
+      IDS.exportPdf,
+      IDS.addElement,
+      IDS.gridSnap,
+      IDS.neighborSnap
+    ] as const;
+
+    expect(blockedAmong(ids, BED_STATE, { ...WITH_BED, saving: true })).toEqual(
+      [IDS.addElement, IDS.gridSnap, IDS.neighborSnap]
+    );
+  });
+
+  it('blocks the PDF without placed beds', () => {
+    expect(blockedAmong([IDS.exportPdf], BED_STATE)).toEqual([IDS.exportPdf]);
+  });
+
   it('blocks the rotation of a round bed', () => {
     expect(blockedAmong(BED_IDS, BED_STATE, { bed: ROUND_BED })).toEqual([
       IDS.rotateBed
@@ -186,7 +222,7 @@ describe('useLayoutCommands', () => {
   });
 
   it('blocks the sowing commands while the planting is being saved', () => {
-    const saving = { ...WITH_BED, isSavingPlanting: true };
+    const saving = { ...WITH_BED, saving: true };
     const selection = [...BAR_IDS, IDS.deleteCrops, ...TOOL_IDS];
 
     expect(blockedAmong(selection, SELECTION, saving)).toEqual(selection);
@@ -209,12 +245,59 @@ describe('useLayoutCommands', () => {
   });
 
   it.each([
+    [IDS.individualPattern, BRUSH_PATTERNS.individual],
+    [IDS.singleRowPattern, BRUSH_PATTERNS.singleRow],
+    [IDS.doubleRowPattern, BRUSH_PATTERNS.doubleRow],
+    [IDS.staggeredPattern, BRUSH_PATTERNS.staggeredTriangle]
+  ])(
+    'changes with %s the pattern of the transplant and not the one of the brush',
+    (id, pattern) => {
+      const result = commandsFor(
+        buildTransplantState({ stage: TRANSPLANT_STAGES.placing() }),
+        WITH_BED
+      );
+      const before = result.current.interaction.state.brushPattern;
+      expect(result.current.commands[id].isBlocked).toBe(false);
+
+      act(() => result.current.commands[id].run());
+
+      const { state } = result.current.interaction;
+      const stage = transplantStageOf(state);
+      expect(stage && 'session' in stage && stage.session.pattern).toBe(
+        pattern
+      );
+      expect(state.brushPattern).toBe(before);
+      expect(calls.setPattern).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      'in a seedbed',
+      TRANSPLANT_STAGES.placing(buildTransplantSession('bed-2', SEEDBED_TYPE))
+    ],
+    ['during a stroke', TRANSPLANT_STAGES.drawing()],
+    ['while submitting', TRANSPLANT_STAGES.submitting()]
+  ])('blocks the patterns of a transplant %s', (_when, stage) => {
+    expect(
+      blockedAmong(PATTERN_IDS, buildTransplantState({ stage }), WITH_BED)
+    ).toEqual(PATTERN_IDS);
+  });
+
+  it.each([
     ['without changes', SELECTION, { dirty: false }],
     ['while saving', SELECTION, { saving: true }],
     ['during a stroke', buildStrokeState(), {}],
     ['during a bed drag', buildItemDragState(), {}]
   ])('blocks saving %s', (_when, state, workspace) => {
     expect(blockedAmong([IDS.save], state, { workspace })).toEqual([IDS.save]);
+  });
+
+  it.each([
+    ['the plan is being saved', { saving: true }],
+    ['the north is being saved', { isSavingNorth: true }]
+  ])('blocks saving while %s', (_when, options) => {
+    expect(blockedAmong([IDS.save], SELECTION, options)).toEqual([IDS.save]);
   });
 
   it('blocks undoing and redoing without history', () => {
@@ -257,7 +340,7 @@ describe('useLayoutCommands', () => {
     expect(itemGestureOf(dragging.current.interaction.state)).toBeNull();
     expect(calls.placeMany).toHaveBeenCalledOnce();
 
-    const saving = commandsFor(SELECTION, { isSavingPlanting: true });
+    const saving = commandsFor(SELECTION, { saving: true });
     act(() => saving.current.commands[IDS.escape].run());
     expect(selectedCropIdsOf(saving.current.interaction.state)).toEqual(
       selectedCropIds

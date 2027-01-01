@@ -30,7 +30,10 @@
     color var(--motion-fade) ease;
 }
 
-.layout-mode-segmented-control__item:hover:not(:disabled) {
+.layout-mode-segmented-control__item:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   color: var(--color-fg);
 }
 
@@ -41,7 +44,7 @@
   box-shadow: var(--elevation-1);
 }
 
-.layout-mode-segmented-control__item:disabled {
+.layout-mode-segmented-control__item:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }

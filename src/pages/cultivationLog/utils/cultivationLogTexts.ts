@@ -5,17 +5,25 @@ import {
   formatCalendarDay,
   formatCalendarDayLong
 } from '../../../shared/utils/calendarDay';
+import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
 import type { BedOption } from '../../../shared/utils/gardenLookup';
-import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
-import type { Known, LogEntryView } from './logEntryView';
+import {
+  isBedMoveLogType,
+  isLogType,
+  LOG_SCOPES,
+  LOG_TYPES,
+  type LogType
+} from '../../../types/CultivationLog/cultivationLogValues';
+import { taskTypeKey } from '../../journal/utils/taskTypes';
+import {
+  UNKNOWN_LOG_VALUE,
+  type Known,
+  type LogEntryView
+} from './logEntryView';
+import type { LogHandover } from './logHandover';
 import type { LogCrop, LogCropGroup, NameState } from './logGarden';
-import { bedNameText, nameText, speciesText } from './logNameTexts';
-
-const TEXT_SEPARATOR = ' · ';
-
-function joined(parts: readonly (string | undefined)[]): string {
-  return parts.filter(Boolean).join(TEXT_SEPARATOR);
-}
+import { cropSetSubjectText } from './logCropSet';
+import { bedNameText, joinedText, nameText, speciesText } from './logNameTexts';
 
 function plantNameText(
   crop: Pick<LogCrop, 'plantName' | 'variety'>
@@ -33,7 +41,7 @@ function sownAtText(crop: LogCrop, today: string): string {
 }
 
 export function cropLabel(crop: LogCrop, today: string): string {
-  return joined([...plantNameText(crop), sownAtText(crop, today)]);
+  return joinedText([...plantNameText(crop), sownAtText(crop, today)]);
 }
 
 export function cropText(state: NameState<LogCrop>, today: string): string {
@@ -45,11 +53,7 @@ export function cropText(state: NameState<LogCrop>, today: string): string {
 }
 
 export function logBedOptionLabel(bed: BedOption): string {
-  if (!bed.locationName) return bed.name;
-  return t('cultivationLog.entry.bedInLocation', {
-    bed: bed.name,
-    location: bed.locationName
-  });
+  return formatSharedBedOption(bed);
 }
 
 export function cropGroupText(
@@ -64,7 +68,7 @@ export function cropGroupText(
       : t('cultivationLog.picker.plantCount', {
           count: String(group.crops.length)
         });
-  return joined([...plantNameText(group), detail, bedName]);
+  return joinedText([...plantNameText(group), detail, bedName]);
 }
 
 export function plantOptionText(
@@ -78,19 +82,8 @@ export function plantOptionText(
   });
 }
 
-const TYPE_KEYS: Record<Known<LogType>, I18nKey> = {
-  watering: 'cultivationLog.type.watering',
-  fertilization: 'cultivationLog.type.fertilization',
-  pruning: 'cultivationLog.type.pruning',
-  harvest: 'cultivationLog.type.harvest',
-  treatment: 'cultivationLog.type.treatment',
-  transplant: 'cultivationLog.type.transplant',
-  recovery: 'cultivationLog.type.recovery',
-  unknown: 'cultivationLog.type.unknown'
-};
-
 export function logTypeText(type: Known<LogType>): string {
-  return t(TYPE_KEYS[type]);
+  return t(isLogType(type) ? taskTypeKey(type) : 'cultivationLog.type.unknown');
 }
 
 export function logDayTitle(date: string, today: string): string {
@@ -101,9 +94,13 @@ export function logDayTitle(date: string, today: string): string {
 }
 
 export function logSubjectName(
-  view: Pick<LogEntryView, 'scope' | 'crop' | 'species'>
+  view: Pick<LogEntryView, 'scope' | 'crop' | 'species' | 'cropsCount'>
 ): string | undefined {
-  if (view.scope === 'unknown') return t('cultivationLog.entry.unavailable');
+  if (view.scope === UNKNOWN_LOG_VALUE)
+    return t('cultivationLog.entry.unavailable');
+  if (view.scope === LOG_SCOPES.crops) {
+    return cropSetSubjectText(view.species, view.cropsCount);
+  }
   if (view.crop) {
     return nameText(
       view.crop,
@@ -114,8 +111,17 @@ export function logSubjectName(
   return view.species ? speciesText(view.species) : undefined;
 }
 
+export function handoverText({ sentence, itemName }: LogHandover): string {
+  return sentence ?? itemName;
+}
+
 export function logEntryName(view: LogEntryView): string {
-  return [logTypeText(view.type), logSubjectName(view), bedNameText(view.bed)]
+  const { handover } = view;
+  return [
+    logTypeText(view.type),
+    handover ? handoverText(handover) : logSubjectName(view),
+    handover?.isWholeBed ? undefined : bedNameText(view.bed)
+  ]
     .filter(Boolean)
     .join(', ');
 }
@@ -123,17 +129,51 @@ export function logEntryName(view: LogEntryView): string {
 export interface LogSentenceKeys {
   readonly onCrop: I18nKey;
   readonly onBed: I18nKey;
+  readonly onHandedBed: I18nKey;
 }
 
 export const DELETE_BUTTON_KEYS: LogSentenceKeys = {
   onCrop: 'cultivationLog.entry.deleteOnCrop',
-  onBed: 'cultivationLog.entry.deleteOnBed'
+  onBed: 'cultivationLog.entry.deleteOnBed',
+  onHandedBed: 'cultivationLog.entry.deleteOnHandedBed'
 };
 
 export const DELETE_SUMMARY_KEYS: LogSentenceKeys = {
   onCrop: 'cultivationLog.deletion.summaryOnCrop',
-  onBed: 'cultivationLog.deletion.summaryOnBed'
+  onBed: 'cultivationLog.deletion.summaryOnBed',
+  onHandedBed: 'cultivationLog.deletion.summaryOnHandedBed'
 };
+
+const DELETE_WARNING_KEYS: Partial<Record<Known<LogType>, I18nKey>> = {
+  [LOG_TYPES.sowing]: 'cultivationLog.deletion.warningSowing',
+  [LOG_TYPES.thinning]: 'cultivationLog.deletion.warningLineOnly',
+  [LOG_TYPES.prickingOut]: 'cultivationLog.deletion.warningLineOnly'
+};
+
+function deleteWarningKey({
+  type,
+  areCropsRetired
+}: Pick<LogEntryView, 'type' | 'areCropsRetired'>): I18nKey {
+  if (type === LOG_TYPES.seedlingPlanting) {
+    return areCropsRetired
+      ? 'cultivationLog.deletion.warningLineOnly'
+      : 'cultivationLog.deletion.warningSeedlingPlanting';
+  }
+  return DELETE_WARNING_KEYS[type] ?? 'cultivationLog.deletion.warning';
+}
+
+export function logDeleteWarning({
+  type,
+  cropsCount = 1,
+  areCropsRetired
+}: Pick<LogEntryView, 'type' | 'cropsCount' | 'areCropsRetired'>): string {
+  const warning = t(deleteWarningKey({ type, areCropsRetired }));
+  if (!isBedMoveLogType(type) || cropsCount <= 1) return warning;
+  const forEveryCrop = t('cultivationLog.deletion.forEveryCrop', {
+    count: String(cropsCount)
+  });
+  return `${forEveryCrop} ${warning}`;
+}
 
 export function logEntrySentence(
   view: LogEntryView,
@@ -146,6 +186,9 @@ export function logEntrySentence(
     date: formatCalendarDay(view.date, today),
     bed: bedNameText(view.bed)
   };
+  if (view.handover?.isWholeBed) {
+    return t(keys.onHandedBed, { ...values, item: view.handover.itemName });
+  }
   return subject
     ? t(keys.onCrop, { ...values, subject })
     : t(keys.onBed, values);

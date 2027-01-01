@@ -1,8 +1,13 @@
 import { useId } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import type { ReminderFieldError as FieldError } from '../../utils/reminderForm';
-import ReminderFieldError from './ReminderFieldError';
+import {
+  FieldError,
+  FieldGroup,
+  FieldHint
+} from '../../../../shared/components/FieldFrame/FieldParts';
+
+import './reminderFixedTarget.css';
 
 export interface ReminderFixedPlants {
   readonly count: number;
@@ -14,7 +19,7 @@ export interface ReminderFixedTargetProps {
   readonly bedName?: string;
   readonly plants?: ReminderFixedPlants;
   readonly note?: string;
-  readonly error?: FieldError;
+  readonly error?: string;
 }
 
 export default function ReminderFixedTarget({
@@ -24,22 +29,23 @@ export default function ReminderFixedTarget({
   note,
   error
 }: ReminderFixedTargetProps) {
+  const hintId = useId();
   const errorId = useId();
   return (
-    <div className="reminder-form__field">
-      <dl className="reminder-form__fixed">
+    <FieldGroup density="compact">
+      <dl className="reminder-fixed-target">
         {target && (
-          <div className="reminder-form__fixed-row">
+          <div className="reminder-fixed-target__row">
             <dt>{t('reminder.form.target')}</dt>
             <dd>{target}</dd>
           </div>
         )}
-        <div className="reminder-form__fixed-row">
+        <div className="reminder-fixed-target__row">
           <dt>{t('reminder.form.bed')}</dt>
           <dd>{bedName ?? t('reminder.card.bedUnavailable')}</dd>
         </div>
         {plants && (
-          <div className="reminder-form__fixed-row">
+          <div className="reminder-fixed-target__row">
             <dt>
               {t(
                 plants.count === 1
@@ -51,8 +57,8 @@ export default function ReminderFixedTarget({
           </div>
         )}
       </dl>
-      {note && <p className="reminder-form__hint">{note}</p>}
-      <ReminderFieldError id={errorId} field="cropKey" error={error} />
-    </div>
+      <FieldHint id={hintId}>{note}</FieldHint>
+      <FieldError id={errorId}>{error}</FieldError>
+    </FieldGroup>
   );
 }

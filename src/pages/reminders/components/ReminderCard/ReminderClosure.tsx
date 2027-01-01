@@ -15,19 +15,21 @@ function closingKey(view: ReminderView): I18nKey | undefined {
 
 export default function ReminderClosure({ view }: ReminderClosureProps) {
   const key = closingKey(view);
-  if (!key && !view.dismissedReason) return null;
   return (
-    <div className="reminder-card__closure">
+    <>
       {key && view.resolvedAt && (
-        <p className="reminder-card__line">
-          {t(key, { date: formatResolvedAt(view.resolvedAt) })}
+        <p>{t(key, { date: formatResolvedAt(view.resolvedAt) })}</p>
+      )}
+      {view.closer && (
+        <p>
+          {t(
+            view.status === 'completed'
+              ? 'reminder.card.author.completed'
+              : 'reminder.card.author.dismissed',
+            { name: view.closer }
+          )}
         </p>
       )}
-      {view.dismissedReason && (
-        <p className="reminder-card__line reminder-card__reason">
-          {t('reminder.card.reason', { reason: view.dismissedReason })}
-        </p>
-      )}
-    </div>
+    </>
   );
 }

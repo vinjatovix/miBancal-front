@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -145,6 +145,12 @@ async function chooseTypeAndSave(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Guardar' }));
 }
 
+function typeOptions(): (string | null)[] {
+  return within(screen.getByRole('combobox', { name: 'Tipo de tarea' }))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   setStoredToken(createTestJwt());
@@ -190,6 +196,57 @@ describe('ReminderFormDialog', () => {
         notes: 'Regar al amanecer'
       });
       expect(onSaved).toHaveBeenCalledWith(createdReminder, 'create');
+    });
+  });
+
+  it('offers the new kinds of work for a whole bed', () => {
+    renderDialog({ kind: 'create' });
+
+    expect(typeOptions()).toEqual(
+      expect.arrayContaining([
+        'Deshierbe',
+        'Acolchado',
+        'Entutorado',
+        'Preparar la tierra',
+        'Siembra',
+        'Aclareo',
+        'Repicado'
+      ])
+    );
+  });
+
+  it('empties a chosen sowing and stops offering it for one crop', async () => {
+    const user = userEvent.setup();
+    renderDialog({ kind: 'create' });
+    const typeSelect = screen.getByRole('combobox', { name: 'Tipo de tarea' });
+    await user.selectOptions(typeSelect, 'Siembra');
+
+    await user.click(screen.getByRole('radio', { name: 'Un cultivo' }));
+
+    expect(typeSelect).toHaveValue('');
+    expect(typeOptions()).toContain('Deshierbe');
+    expect(typeOptions()).not.toContain('Siembra');
+  });
+
+  it('plans the weeding of a whole bed', async () => {
+    const user = userEvent.setup();
+    mockedCreateReminder.mockResolvedValue(buildReminder({ type: 'weeding' }));
+    renderDialog({ kind: 'create' });
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Bancal' }),
+      BED_1.id
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Tipo de tarea' }),
+      'Deshierbe'
+    );
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => {
+      expect(mockedCreateReminder).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'weeding', scope: 'bed' })
+      );
     });
   });
 
@@ -651,7 +708,7 @@ describe('ReminderFormDialog', () => {
 
     expect(
       await screen.findByText(
-        'El bancal o alguna de las plantas elegidas ya no existen. Hemos actualizado la lista.'
+        'El bancal o alguna de las plantas elegidas ya no están disponibles. Hemos actualizado la lista.'
       )
     ).toBeInTheDocument();
   });
@@ -676,6 +733,29 @@ describe('ReminderFormDialog', () => {
       await screen.findByText('Este recordatorio ya no existe.')
     ).toBeInTheDocument();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('explains the refusal and closes when edit fails with 403', async () => {
+    const user = userEvent.setup();
+    mockedUpdateReminder.mockRejectedValueOnce(new ApiError('Forbidden', 403));
+    const { onClose, onSaved } = renderDialog({
+      kind: 'edit',
+      view: toReminderView(buildReminder({ notes: 'Inicial' }))
+    });
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Notas (opcional)' }),
+      ' y modificado'
+    );
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(
+      await screen.findByText(
+        'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.'
+      )
+    ).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it('closes without retry and shows warning toast when edit fails with 412', async () => {

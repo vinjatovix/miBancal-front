@@ -7,8 +7,22 @@ import {
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
 import {
+  LOG_MULCH_MATERIALS,
+  LOG_SCOPES,
+  LOG_SOIL_METHODS,
+  LOG_TYPES
+} from '../../src/types/CultivationLog/cultivationLogValues';
+import {
   buildBedHarvestEntry,
+  buildCropHandoverEntry,
   buildEntryOfEachType,
+  buildHandoverEntry,
+  buildPrickingOutEntry,
+  buildSeedlingPlantingEntry,
+  buildSowingEntry,
+  buildThinningEntry,
+  buildTransplantEntry,
+  buildTransplantSetEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
   logEntryId
@@ -17,10 +31,14 @@ import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultiva
 import {
   buildFertilizationRequest,
   buildHarvestRequest,
+  buildMulchingRequest,
   buildPruningRequest,
   buildRecoveryRequest,
+  buildSoilPreparationRequest,
+  buildStakingRequest,
   buildTreatmentRequest,
   buildWateringRequest,
+  buildWeedingRequest,
   withoutDetails
 } from '../fixtures/cultivationLog/buildCultivationLogRequest';
 import {
@@ -28,6 +46,7 @@ import {
   LOG_LOCATION_ID,
   RECORDED_CROPS
 } from '../fixtures/cultivationLog/recordedNames';
+import { omitKeys } from '../fixtures/omitKeys';
 import {
   lastRequest,
   stubFetchOk,
@@ -41,12 +60,17 @@ const REQUEST_BUILDERS = [
   ['pruning', buildPruningRequest],
   ['harvest', buildHarvestRequest],
   ['treatment', buildTreatmentRequest],
-  ['recovery', buildRecoveryRequest]
+  ['recovery', buildRecoveryRequest],
+  ['weeding', buildWeedingRequest],
+  ['mulching', buildMulchingRequest],
+  ['staking', buildStakingRequest],
+  ['soil preparation', buildSoilPreparationRequest]
 ] as const;
 
 const REQUESTS = REQUEST_BUILDERS.flatMap(([type, build]) => [
   { label: `${type} of a bed`, request: build('bed') },
-  { label: `${type} of a crop`, request: build('instance') }
+  { label: `${type} of a crop`, request: build('instance') },
+  { label: `${type} of a set of crops`, request: build(LOG_SCOPES.crops) }
 ]);
 
 describe('CultivationLogEntry schema', () => {
@@ -61,9 +85,11 @@ describe('CultivationLogEntry schema', () => {
         bedName: 'Bancal norte',
         locationId: LOG_LOCATION_ID,
         locationName: 'Huerto de casa',
-        originBedName: 'Semillero',
         cropsSnapshot: RECORDED_CROPS
       });
+      expect('originBedName' in entry && entry.originBedName).toBe(
+        entry.type === LOG_TYPES.handover ? false : 'Semillero'
+      );
       expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
     }
   );
@@ -72,6 +98,83 @@ describe('CultivationLogEntry schema', () => {
     expect(
       validateSchema('CultivationLogEntry', buildBedHarvestEntry())
     ).toEqual([]);
+  });
+
+  it.each([
+    ['departure', 'bed', buildHandoverEntry()],
+    [
+      'arrival',
+      'instance',
+      buildCropHandoverEntry({ details: { direction: 'arrival' } })
+    ]
+  ])(
+    'accepts the %s of a handover with scope %s',
+    (_direction, _scope, entry) => {
+      expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+    }
+  );
+
+  it('accepts a transplant entry with only fromBedId', () => {
+    const entry = buildTransplantEntry({
+      details: { fromBedId: LOG_BED_ID }
+    });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it('accepts a transplant entry with only toBedId', () => {
+    const entry = buildTransplantEntry({
+      details: { toBedId: LOG_BED_ID }
+    });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it.each([
+    ['sowing', buildSowingEntry],
+    ['thinning', buildThinningEntry],
+    ['pricking out', buildPrickingOutEntry],
+    ['transplant', buildTransplantSetEntry]
+  ])(
+    'accepts a %s with and without the species of its plants',
+    (_type, build) => {
+      const named = build();
+      const bare = omitKeys(named, ['cropsSnapshot']);
+
+      expect(named.cropsSnapshot).toHaveLength(2);
+      expect(validateSchema('CultivationLogEntry', named)).toEqual([]);
+      expect(validateSchema('CultivationLogEntry', bare)).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['origin', { fromBedId: LOG_BED_ID }],
+    ['destination', { toBedId: LOG_BED_ID }]
+  ])('accepts a pricking out that only shows its %s', (_side, details) => {
+    const entry = buildPrickingOutEntry({ details });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it.each([
+    ['origin', { fromBedId: LOG_BED_ID }],
+    ['destination', { toBedId: LOG_BED_ID }]
+  ])(
+    'accepts a transplant of several plants that only shows its %s',
+    (_side, details) => {
+      const entry = buildTransplantSetEntry({ details });
+
+      expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['with its nursery', { nursery: 'Vivero del barrio' }],
+    ['without a nursery', undefined]
+  ])('accepts a planting of bought seedlings %s', (_label, details) => {
+    const entry = buildSeedlingPlantingEntry({ details });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
   });
 
   it.each([
@@ -95,7 +198,9 @@ describe('RecordCultivationLogEntryRequest schema', () => {
   it.each([
     ['watering', buildWateringRequest()],
     ['pruning', buildPruningRequest()],
-    ['harvest', buildHarvestRequest()]
+    ['harvest', buildHarvestRequest()],
+    ['mulching', buildMulchingRequest()],
+    ['soil preparation', buildSoilPreparationRequest()]
   ])('accepts a %s without details', (_label, request) => {
     const bare = withoutDetails(request);
 
@@ -103,6 +208,34 @@ describe('RecordCultivationLogEntryRequest schema', () => {
     expect(validateSchema('RecordCultivationLogEntryRequest', bare)).toEqual(
       []
     );
+  });
+
+  it.each(LOG_MULCH_MATERIALS)('accepts a mulching with %s', (material) => {
+    const request = { ...buildMulchingRequest(), details: { material } };
+
+    expect(validateSchema('RecordCultivationLogEntryRequest', request)).toEqual(
+      []
+    );
+  });
+
+  it.each(LOG_SOIL_METHODS)('accepts a soil preparation by %s', (method) => {
+    const request = { ...buildSoilPreparationRequest(), details: { method } };
+
+    expect(validateSchema('RecordCultivationLogEntryRequest', request)).toEqual(
+      []
+    );
+  });
+
+  it('rejects a planting of bought seedlings', () => {
+    const recordable = buildWeedingRequest(LOG_SCOPES.crops);
+    const planting = { ...recordable, type: LOG_TYPES.seedlingPlanting };
+
+    expect(
+      validateSchema('RecordCultivationLogEntryRequest', recordable)
+    ).toEqual([]);
+    expect(
+      validateSchema('RecordCultivationLogEntryRequest', planting)
+    ).not.toEqual([]);
   });
 
   it('rejects empty details', () => {
@@ -138,11 +271,26 @@ describe('cultivation log service requests', () => {
       scope: 'instance',
       bedId: LOG_BED_ID,
       plantInstanceId: LOG_CROP_ID,
+      permission: 'editor',
       sort: 'asc',
       cursor: 'cursor-2'
     });
 
+    expect(lastRequest(fetchMock).url).toContain(
+      'filter[permission][eq]=editor'
+    );
     expect(lastRequest(fetchMock).url).toContain('pagination[cursor]=cursor-2');
+    await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
+  });
+
+  it('lists only the plantings of bought seedlings', async () => {
+    const fetchMock = stubFetchOk(buildCultivationLogPage([]));
+
+    await getCultivationLogPage({ type: LOG_TYPES.seedlingPlanting });
+
+    expect(lastRequest(fetchMock).url).toContain(
+      'filter[type][eq]=seedlingPlanting'
+    );
     await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
   });
 

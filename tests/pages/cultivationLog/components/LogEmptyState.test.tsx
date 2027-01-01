@@ -70,4 +70,20 @@ describe('LogEmptyState', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('tells that this garden group has no entries and offers to see all gardens', async () => {
+    const onSeeAllGardens = vi.fn();
+    renderWithProviders(
+      <LogEmptyState variant="gardenFilter" onSeeAllGardens={onSeeAllGardens} />
+    );
+
+    expect(
+      screen.getByText('Ninguna labor en los huertos elegidos.')
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ver todos los huertos' })
+    );
+
+    expect(onSeeAllGardens).toHaveBeenCalledTimes(1);
+  });
 });

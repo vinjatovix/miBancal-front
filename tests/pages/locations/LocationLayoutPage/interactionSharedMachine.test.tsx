@@ -8,6 +8,7 @@ import {
   openInteractionPage,
   restoreLayoutPage,
   serveAssociation,
+  showUnplacedCrops,
   stubLayoutPage,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
@@ -54,6 +55,7 @@ beforeEach(serveAssociation);
 
 async function openMarked(): Promise<void> {
   const { user } = await openInteractionPage();
+  await showUnplacedCrops(user);
   await user.click(namedButton('Seleccionar Albahaca'));
 }
 

@@ -1,9 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchUpdatePlantInstances
+} from '../../../../src/services/plantInstances.service';
 import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
-import { seedLotOptionLabel } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
+import { seedLotOptions } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
   buildSeedLot,
@@ -17,13 +21,20 @@ import {
   openGardenWithCrops,
   SAVED_PEPPER,
   SAVED_TOMATO,
+  saveChanges,
   saveSuccessfully,
   selectCrops,
   sentUpdates,
-  TOMATO_NAME
+  TOMATO_NAME,
+  type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
+  expectSeveralOrigins,
+  ORIGIN_TEXTS
+} from '../../../test-utils/cropOriginField';
+import {
   changePlantedDay,
+  clearMark,
   clickMark,
   estimatedBox,
   markBox,
@@ -31,7 +42,11 @@ import {
   plantedField,
   queryPlantedField
 } from '../../../test-utils/cropSeedlingPage';
-import { cardField, FIELD_LABELS } from '../../../test-utils/cropTextsPage';
+import {
+  cardField,
+  changeCardField,
+  FIELD_LABELS
+} from '../../../test-utils/cropTextsPage';
 import {
   namedButton,
   restoreLayoutPage,
@@ -59,6 +74,11 @@ vi.mock('../../../../src/services/beds.service', async () => {
 vi.mock('../../../../src/services/plants.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
   return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../../../src/services/cultivationLog.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildCultivationLogServiceMock();
 });
 
 vi.mock(
@@ -90,6 +110,16 @@ const SEEDLING = {
   sownAt: threeWeeksAgo,
   boughtSeedling: { plantedAt: yesterday, sownAtEstimated: true }
 } as const;
+const FROM_SOL = {
+  ...SEEDLING,
+  boughtSeedling: { plantedAt: yesterday, nursery: 'Vivero Sol' }
+} as const;
+
+async function correctNursery(page: GardenPage): Promise<void> {
+  await selectCrops(page, TOMATO_NAME);
+  await changeCardField(FIELD_LABELS.nursery, 'Vivero Luna');
+  await applyDetails(page);
+}
 
 describe('LocationLayoutPage - bought seedlings', () => {
   beforeEach(() => {
@@ -108,14 +138,12 @@ describe('LocationLayoutPage - bought seedlings', () => {
     await selectCrops(page, TOMATO_NAME);
     await clickMark(page);
     expect(plantedField()).toHaveValue('');
-    expect(detailsCard()).toHaveTextContent(
-      'Al aplicar se quitará el lote de semillas'
-    );
+    expect(detailsCard()).toHaveTextContent(ORIGIN_TEXTS.removesLot);
     expect(cardField(FIELD_LABELS.lot)).toBeDisabled();
     expect(cardField(FIELD_LABELS.lot)).toHaveAccessibleDescription(LOT_BLOCK);
     await waitFor(() =>
       expect(cardField(FIELD_LABELS.lot)).toHaveDisplayValue(
-        seedLotOptionLabel(LOT, today)
+        seedLotOptions([LOT], today)[0].label
       )
     );
     changePlantedDay(today);
@@ -176,7 +204,7 @@ describe('LocationLayoutPage - bought seedlings', () => {
   it('removes the mark without changing the sowing day', async () => {
     const page = await openGardenWithCrops([SEEDLING]);
     await selectCrops(page, TOMATO_NAME);
-    await clickMark(page);
+    await clearMark(page);
     expect(queryPlantedField()).not.toBeInTheDocument();
     await applyDetails(page);
 
@@ -214,7 +242,7 @@ describe('LocationLayoutPage - bought seedlings', () => {
     const page = await openGardenWithCrops([SEEDLING, SAVED_PEPPER]);
     await selectCrops(page, TOMATO_NAME, 'Pimiento');
     await waitFor(() => expect(markBox()).toBeEnabled());
-    expect(markBox()).toBePartiallyChecked();
+    expectSeveralOrigins();
     expect(queryPlantedField()).not.toBeInTheDocument();
     await clickMark(page);
     expect(plantedField()).toHaveAccessibleDescription('Varios valores');
@@ -264,5 +292,52 @@ describe('LocationLayoutPage - bought seedlings', () => {
       expect(item).not.toHaveProperty('holeId');
     }
     expect(sentUpdates()).toEqual([]);
+  });
+
+  it('sends only the corrected nursery', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+
+    await saveSuccessfully(page);
+
+    expect(sentUpdates()).toEqual([
+      {
+        id: GARDEN_IDS.tomato,
+        version: 1,
+        boughtSeedling: { nursery: 'Vivero Luna' }
+      }
+    ]);
+    await waitFor(() => expect(markBox()).toBeEnabled());
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Luna');
+    expect(plantedField()).toHaveValue(yesterday);
+  });
+
+  it('gives the previous nursery back when it is undone', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+
+    await page.user.click(namedButton(/^Deshacer/));
+
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Sol');
+    expect(savePlantingButton()).toBeDisabled();
+  });
+
+  it('keeps the corrected nursery in the draft when the server rejects it', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+    vi.mocked(batchUpdatePlantInstances).mockRejectedValueOnce(
+      new ApiError('Validation failed', 400, {
+        'items.0.boughtSeedling.nursery': 'is not valid'
+      })
+    );
+
+    await saveChanges(page);
+
+    await screen.findByText(
+      `El servidor no acepta el vivero de ${TOMATO_NAME}. Corrígelo y vuelve a guardar.`
+    );
+    expect(savePlantingButton()).toHaveTextContent('(1)');
+    await waitFor(() => expect(markBox()).toBeEnabled());
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Luna');
   });
 });

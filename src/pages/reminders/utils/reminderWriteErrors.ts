@@ -2,26 +2,51 @@ import { ApiError } from '../../../shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../shared/errors/PreconditionFailedError';
 import type { ReminderFormField } from './reminderForm';
 
-export type ReminderWriteOperation =
-  | { readonly kind: 'create' }
-  | { readonly kind: 'update' }
-  | { readonly kind: 'delete' };
+export const REMINDER_WRITES = {
+  create: 'create',
+  update: 'update',
+  delete: 'delete'
+} as const;
+
+export type ReminderWrite =
+  (typeof REMINDER_WRITES)[keyof typeof REMINDER_WRITES];
+
+export interface ReminderWriteOperation {
+  readonly kind: ReminderWrite;
+}
+
+export const REMINDER_WRITE_FAILURES = {
+  conflictVersion: 'conflictVersion',
+  notFound: 'notFound',
+  forbidden: 'forbidden',
+  gardenMissing: 'gardenMissing',
+  cropInOtherBed: 'cropInOtherBed',
+  cropNotAlive: 'cropNotAlive',
+  duplicateId: 'duplicateId',
+  typeLocked: 'typeLocked',
+  fieldErrors: 'fieldErrors',
+  unexpected: 'unexpected'
+} as const;
 
 export type ReminderWriteFailure =
-  | { readonly kind: 'conflictVersion' }
-  | { readonly kind: 'notFound' }
-  | { readonly kind: 'gardenMissing' }
-  | { readonly kind: 'cropInOtherBed' }
-  | { readonly kind: 'cropNotAlive' }
-  | { readonly kind: 'duplicateId' }
-  | { readonly kind: 'typeLocked' }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.conflictVersion }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.notFound }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.forbidden }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.gardenMissing }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.cropInOtherBed }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.cropNotAlive }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.duplicateId }
+  | { readonly kind: typeof REMINDER_WRITE_FAILURES.typeLocked }
   | {
-      readonly kind: 'fieldErrors';
+      readonly kind: typeof REMINDER_WRITE_FAILURES.fieldErrors;
       readonly errors: Partial<
         Record<ReminderFormField | 'dismissedReason', string>
       >;
     }
-  | { readonly kind: 'unexpected'; readonly error: unknown };
+  | {
+      readonly kind: typeof REMINDER_WRITE_FAILURES.unexpected;
+      readonly error: unknown;
+    };
 
 const REFUSED_CROP_KEY = /^plantInstanceIds\.\d+$/;
 
@@ -32,41 +57,42 @@ function refusesCrops(errors: Record<string, string> | undefined): boolean {
 function mapCreateError(error: ApiError): ReminderWriteFailure {
   const { status, errors } = error;
   if (status === 400 && refusesCrops(errors)) {
-    return { kind: 'cropInOtherBed' };
+    return { kind: REMINDER_WRITE_FAILURES.cropInOtherBed };
   }
   if (status === 400 && errors && Object.keys(errors).length > 0) {
     return {
-      kind: 'fieldErrors',
+      kind: REMINDER_WRITE_FAILURES.fieldErrors,
       errors: errors as Partial<Record<ReminderFormField, string>>
     };
   }
-  if (status === 404) return { kind: 'gardenMissing' };
+  if (status === 404) return { kind: REMINDER_WRITE_FAILURES.gardenMissing };
   if (status === 409) {
     return refusesCrops(errors)
-      ? { kind: 'cropNotAlive' }
-      : { kind: 'duplicateId' };
+      ? { kind: REMINDER_WRITE_FAILURES.cropNotAlive }
+      : { kind: REMINDER_WRITE_FAILURES.duplicateId };
   }
-  return { kind: 'unexpected', error };
+  return { kind: REMINDER_WRITE_FAILURES.unexpected, error };
 }
 
 function mapUpdateError(error: ApiError): ReminderWriteFailure {
   const { status, errors } = error;
   if (status === 400 && errors && Object.keys(errors).length > 0) {
     return {
-      kind: 'fieldErrors',
+      kind: REMINDER_WRITE_FAILURES.fieldErrors,
       errors: errors as Partial<
         Record<ReminderFormField | 'dismissedReason', string>
       >
     };
   }
-  if (status === 404) return { kind: 'notFound' };
-  if (status === 409) return { kind: 'typeLocked' };
-  return { kind: 'unexpected', error };
+  if (status === 403) return { kind: REMINDER_WRITE_FAILURES.forbidden };
+  if (status === 404) return { kind: REMINDER_WRITE_FAILURES.notFound };
+  if (status === 409) return { kind: REMINDER_WRITE_FAILURES.typeLocked };
+  return { kind: REMINDER_WRITE_FAILURES.unexpected, error };
 }
 
 function mapDeleteError(error: ApiError): ReminderWriteFailure {
-  if (error.status === 404) return { kind: 'notFound' };
-  return { kind: 'unexpected', error };
+  if (error.status === 404) return { kind: REMINDER_WRITE_FAILURES.notFound };
+  return { kind: REMINDER_WRITE_FAILURES.unexpected, error };
 }
 
 export function mapReminderWriteError(
@@ -77,19 +103,19 @@ export function mapReminderWriteError(
     error instanceof PreconditionFailedError ||
     (error instanceof ApiError && error.status === 412)
   ) {
-    return { kind: 'conflictVersion' };
+    return { kind: REMINDER_WRITE_FAILURES.conflictVersion };
   }
 
   if (!(error instanceof ApiError)) {
-    return { kind: 'unexpected', error };
+    return { kind: REMINDER_WRITE_FAILURES.unexpected, error };
   }
 
   switch (operation.kind) {
-    case 'create':
+    case REMINDER_WRITES.create:
       return mapCreateError(error);
-    case 'update':
+    case REMINDER_WRITES.update:
       return mapUpdateError(error);
-    case 'delete':
+    case REMINDER_WRITES.delete:
       return mapDeleteError(error);
   }
 }

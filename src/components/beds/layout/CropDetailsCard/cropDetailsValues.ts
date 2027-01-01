@@ -1,9 +1,9 @@
-interface SharedFlag {
+export interface SharedFlag {
   readonly value: boolean;
   readonly isMixed: boolean;
 }
 
-interface SharedText {
+export interface SharedText {
   readonly value: string;
   readonly isMixed: boolean;
 }

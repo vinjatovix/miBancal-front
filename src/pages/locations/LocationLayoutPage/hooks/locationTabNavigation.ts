@@ -27,5 +27,9 @@ export function isLocationViewChange({
   nextLocation
 }: NavigationTransition): boolean {
   if (currentLocation.pathname !== nextLocation.pathname) return true;
-  return tabOf(currentLocation.search) !== tabOf(nextLocation.search);
+  const nextTab = tabOf(nextLocation.search);
+  return (
+    nextTab !== LOCATION_VIEW_TABS.plan &&
+    tabOf(currentLocation.search) !== nextTab
+  );
 }

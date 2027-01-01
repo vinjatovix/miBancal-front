@@ -9,8 +9,10 @@ import {
   setStoredToken
 } from '../../../../src/shared/auth/session';
 import { plantKeys } from '../../../../src/shared/reactQuery/plantKeys';
+import { rememberLikesTotal } from '../../../../src/shared/reactQuery/plantLikesTotal';
 import { getPlantById } from '../../../../src/services/plants.service';
 import { ADMIN_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
+import { buildPlant } from '../../../fixtures/plants/buildPlant';
 import { listPlantsResponse } from '../../../fixtures/plants/listPlants';
 import { createTestQueryClient } from '../../../test-utils/createTestQueryClient';
 
@@ -154,5 +156,22 @@ describe('usePlant', () => {
       });
       expect(entry?.meta).toEqual({ badRequestMeansNotFound: true });
     });
+  });
+
+  it('keeps a total of likes accepted a moment ago over the one the API sends', async () => {
+    const plant = buildPlant({ likesCount: 5 });
+    mockedGetPlantById.mockResolvedValue(plant);
+    const queryClient = createTestQueryClient();
+    rememberLikesTotal(queryClient, plant.id, { previous: 5, next: 6 });
+
+    const { result } = renderHook(() => usePlant(plant.slug), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      )
+    });
+
+    await waitFor(() => expect(result.current.data?.likesCount).toBe(6));
   });
 });

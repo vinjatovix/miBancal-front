@@ -7,15 +7,10 @@ import {
 import { useCallback, useMemo } from 'react';
 
 import { getBedList } from '../../../services/beds.service';
-import { getCropHistory } from '../../../services/cropHistory.service';
-import {
-  CROP_HISTORY_KINDS,
-  type CropHistoryKind
-} from '../../../services/cropHistoryListQuery';
 import { getPlantSummariesByIds } from '../../../services/plants.service';
 import { useAuth } from '../../../shared/auth/useAuth';
+import { useSharedGarden } from '../../../shared/hooks/useSharedGarden';
 import { bedKeys } from '../../../shared/reactQuery/bedKeys';
-import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
 import {
   LOCATION_QUERY_DEFAULTS,
@@ -25,6 +20,7 @@ import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope'
 import { activeCropsOf } from '../../../shared/utils/gardenLookup';
 import { sortedUniqueIds } from '../../../shared/utils/sortedUniqueIds';
 import type { Bed } from '../../../types/Bed/Bed';
+import type { Location } from '../../../types/Location/Location';
 import type { CropHistoryEntry } from '../../../types/PlantInstance/CropHistory';
 import type { PlantSummary } from '../../../types/Plants/PlantSummary';
 import {
@@ -33,10 +29,12 @@ import {
   type LogGardenIndex,
   type LogGardenStatus
 } from '../utils/logGarden';
+import { useCropStays } from './useCropStays';
 
 export interface LogGardenNeeds {
   readonly speciesIds: readonly string[];
-  readonly cropIds: readonly string[];
+  readonly ownCropIds: readonly string[];
+  readonly sharedCropIds: readonly string[];
   readonly isAwaitingEntries: boolean;
 }
 
@@ -48,13 +46,17 @@ export interface LogGarden extends LogGardenIndex {
   readonly historyError: unknown;
   readonly arePlantsLoading: boolean;
   readonly plantsError: unknown;
+  readonly hasNoBeds: boolean;
+  readonly isSharedLoading: boolean;
+  readonly sharedError: unknown;
+  readonly locationsById: ReadonlyMap<string, Location>;
   readonly retryBeds: () => void;
   readonly retryHistory: () => void;
   readonly retryPlants: () => void;
+  readonly retryShared: () => void;
 }
 
 const NO_BEDS: readonly Bed[] = [];
-const NO_STAYS: readonly CropHistoryEntry[] = [];
 const NO_PLANTS: ReadonlyMap<string, PlantSummary> = new Map();
 
 function failureOf(query: UseQueryResult): unknown {
@@ -70,31 +72,6 @@ function bedsStatus(query: UseQueryResult): LogGardenStatus {
   return query.isPending
     ? LOG_GARDEN_STATUSES.loading
     : LOG_GARDEN_STATUSES.success;
-}
-
-function useCropHistory(
-  userId: string,
-  bedIds: readonly string[],
-  kind: CropHistoryKind,
-  isWanted: boolean
-) {
-  return useQuery({
-    queryKey: plantInstanceKeys.history(userId, bedIds, kind),
-    queryFn: isWanted ? () => getCropHistory(bedIds, kind) : skipToken,
-    ...LOCATION_QUERY_DEFAULTS
-  });
-}
-
-function missingCropIds(
-  cropIds: readonly string[],
-  beds: readonly Bed[],
-  kept: readonly CropHistoryEntry[]
-): readonly string[] {
-  const known = new Set([
-    ...activeCropsOf(beds).map((crop) => crop.id),
-    ...kept.map((stay) => stay.plantInstanceId)
-  ]);
-  return cropIds.filter((id) => !known.has(id));
 }
 
 function plantIdsOf(
@@ -121,38 +98,42 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
     ...LOCATION_QUERY_DEFAULTS
   });
   const beds = bedsQuery.data ?? NO_BEDS;
-  const bedIds = useMemo(
-    () => beds.filter((bed) => bed.deleted !== true).map((bed) => bed.id),
-    [beds]
-  );
-  const hasBeds = bedIds.length > 0;
 
-  const keptQuery = useCropHistory(
+  const shared = useSharedGarden();
+
+  const { kept, discarded, isHistoryLoading, historyError, retryHistory } =
+    useCropStays({
+      userId,
+      beds,
+      cropIds: needs.ownCropIds,
+      isBedsWaiting: isWaiting(bedsQuery, true)
+    });
+
+  const sharedStays = useCropStays({
     userId,
-    bedIds,
-    CROP_HISTORY_KINDS.kept,
-    hasBeds
+    beds: shared.beds,
+    cropIds: needs.sharedCropIds,
+    isBedsWaiting: shared.isLoading
+  });
+
+  const allBeds = useMemo(() => [...beds, ...shared.beds], [beds, shared.beds]);
+  const allKept = useMemo(
+    () => [...kept, ...sharedStays.kept],
+    [kept, sharedStays.kept]
   );
-  const kept = keptQuery.data ?? NO_STAYS;
-  const hasMissingCrops =
-    keptQuery.isSuccess && missingCropIds(needs.cropIds, beds, kept).length > 0;
-  const discardedQuery = useCropHistory(
-    userId,
-    bedIds,
-    CROP_HISTORY_KINDS.discarded,
-    hasMissingCrops
+  const allDiscarded = useMemo(
+    () => [...discarded, ...sharedStays.discarded],
+    [discarded, sharedStays.discarded]
   );
-  const discarded = discardedQuery.data ?? NO_STAYS;
-  const isHistoryLoading =
-    isWaiting(bedsQuery, true) ||
-    isWaiting(keptQuery, hasBeds) ||
-    isWaiting(discardedQuery, hasMissingCrops);
 
   const plantIds = useMemo(
-    () => plantIdsOf(beds, [...kept, ...discarded], needs.speciesIds),
-    [beds, kept, discarded, needs.speciesIds]
+    () => plantIdsOf(allBeds, [...allKept, ...allDiscarded], needs.speciesIds),
+    [allBeds, allKept, allDiscarded, needs.speciesIds]
   );
-  const areSourcesPending = isHistoryLoading || needs.isAwaitingEntries;
+  const isHistoryLoadingCombined =
+    isHistoryLoading || sharedStays.isHistoryLoading;
+  const areSourcesPending =
+    isHistoryLoadingCombined || shared.isLoading || needs.isAwaitingEntries;
   const canAskPlants = !areSourcesPending && plantIds.length > 0;
   const plantsQuery = useQuery({
     queryKey: plantKeys.summariesByIds(plantIds, scope),
@@ -168,25 +149,37 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
         (plantsQuery.isPending || plantsQuery.isPlaceholderData)));
 
   const index = useMemo(
-    () => buildLogGardenIndex({ beds, kept, discarded, plants: plantsById }),
-    [beds, kept, discarded, plantsById]
+    () =>
+      buildLogGardenIndex({
+        beds: allBeds,
+        kept: allKept,
+        discarded: allDiscarded,
+        plants: plantsById,
+        locationsById: shared.locationsById
+      }),
+    [allBeds, allKept, allDiscarded, plantsById, shared.locationsById]
   );
 
   const { refetch: refetchBeds } = bedsQuery;
-  const { refetch: refetchKept } = keptQuery;
-  const { refetch: refetchDiscarded } = discardedQuery;
   const { refetch: refetchPlants } = plantsQuery;
-  const retryHistory = useCallback(() => {
-    void refetchKept();
-    if (hasMissingCrops) void refetchDiscarded();
-  }, [refetchKept, refetchDiscarded, hasMissingCrops]);
 
   const retryBeds = useCallback(() => void refetchBeds(), [refetchBeds]);
   const retryPlants = useCallback(() => void refetchPlants(), [refetchPlants]);
+  const retryHistoryCombined = useCallback(() => {
+    retryHistory();
+    sharedStays.retryHistory();
+  }, [retryHistory, sharedStays]);
+
   const status = bedsStatus(bedsQuery);
   const bedsError = failureOf(bedsQuery);
-  const historyError = failureOf(keptQuery) ?? failureOf(discardedQuery);
   const plantsError = failureOf(plantsQuery);
+  const historyErrorCombined = historyError ?? sharedStays.historyError;
+
+  const hasNoBeds =
+    status === LOG_GARDEN_STATUSES.success &&
+    !shared.isLoading &&
+    shared.error === null &&
+    allBeds.length === 0;
 
   return useMemo(
     () => ({
@@ -194,26 +187,36 @@ export function useLogGarden(needs: LogGardenNeeds): LogGarden {
       plantsById,
       status,
       bedsError,
-      isHistoryLoading,
-      historyError,
+      isHistoryLoading: isHistoryLoadingCombined,
+      historyError: historyErrorCombined,
       arePlantsLoading,
       plantsError,
+      hasNoBeds,
+      isSharedLoading: shared.isLoading,
+      sharedError: shared.error,
+      locationsById: shared.locationsById,
       retryBeds,
-      retryHistory,
-      retryPlants
+      retryHistory: retryHistoryCombined,
+      retryPlants,
+      retryShared: shared.retry
     }),
     [
       index,
       plantsById,
       status,
       bedsError,
-      isHistoryLoading,
-      historyError,
+      isHistoryLoadingCombined,
+      historyErrorCombined,
       arePlantsLoading,
       plantsError,
+      hasNoBeds,
+      shared.isLoading,
+      shared.error,
+      shared.locationsById,
       retryBeds,
-      retryHistory,
-      retryPlants
+      retryHistoryCombined,
+      retryPlants,
+      shared.retry
     ]
   );
 }

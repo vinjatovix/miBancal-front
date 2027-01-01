@@ -16,6 +16,7 @@ import {
   isGestureInProgress,
   resolveItemDrag
 } from '../hooks/interaction/interactionView';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
 import type { LayoutInteraction } from '../hooks/interaction/useLayoutInteraction';
 import {
   useGreenhouseCanvasProps,
@@ -38,7 +39,6 @@ export interface LayoutWorkspaceCanvasProps {
   readonly layout: LocationLayoutResponse;
   readonly cropsByBed:
     ReadonlyMap<string, readonly CropPlacementItem[]> | undefined;
-  readonly selectedBedId: string | null;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
   readonly showAssociations?: boolean;
@@ -62,7 +62,6 @@ export default function LayoutWorkspaceCanvas({
   bedActions,
   layout,
   cropsByBed,
-  selectedBedId,
   associationLinks = [],
   associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
@@ -76,9 +75,14 @@ export default function LayoutWorkspaceCanvas({
   greenhouseDialogs,
   viewSurfaces
 }: LayoutWorkspaceCanvasProps): JSX.Element {
+  const isViewOnly = isPlanLocked(interaction?.state);
   const isPosition = editor.mode === LAYOUT_MODES.position;
   const isRead = editor.mode === LAYOUT_MODES.read;
-  const greenhouseCanvas = useGreenhouseCanvasProps(editor, greenhouseDialogs);
+  const greenhouseCanvas = useGreenhouseCanvasProps(
+    editor,
+    isViewOnly,
+    greenhouseDialogs
+  );
   const gestureOverrides = useLayoutCanvasGestures(
     viewSurfaces,
     cropsByBed,
@@ -135,8 +139,8 @@ export default function LayoutWorkspaceCanvas({
       brushCandidates={placement.brush.candidates}
       isBrushDrawing={placement.brush.isDrawing}
       brushBedId={placement.brush.strokeBedId}
-      boundingBox={placement.marquee.boundingBox}
-      boundingBoxBedId={placement.marquee.boundingBoxBedId ?? selectedBedId}
+      selectionBox={placement.marquee.selectionBox}
+      selectionBedId={placement.marquee.selectionBedId}
       marqueeBox={placement.marquee.marqueeBox}
       marqueeBedId={placement.marquee.marqueeBedId}
       groupMovePreview={placement.marquee.groupMovePreview}
@@ -148,7 +152,7 @@ export default function LayoutWorkspaceCanvas({
       onBedDragMove={editor.moveBedDrag}
       onBedDragEnd={editor.endBedDrag}
       onBedRotate={editor.rotateBedBy}
-      areBedKeysLocked={isGestureActive}
+      isGestureActive={isGestureActive}
       onPlacementDragOver={placement.updateDropPreview}
       onPlacementDragLeave={placement.clearPreview}
       onPlacementDrop={placement.dropPlant}
@@ -171,6 +175,7 @@ export default function LayoutWorkspaceCanvas({
       unplacedCountByBed={isRead ? viewSurfaces?.unplacedCountByBed : undefined}
       cursorPreview={placement.cursor.preview}
       onPointerHover={placement.cursor.hoverAt}
+      isViewOnly={isViewOnly}
       {...gestureOverrides}
     />
   );

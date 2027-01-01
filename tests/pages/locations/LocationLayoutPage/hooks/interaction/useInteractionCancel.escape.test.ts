@@ -15,6 +15,7 @@ import {
   INTERACTION_EVENTS,
   type LayoutInteractionState
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { isPlanLocked } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/planSaving';
 import { useInteractionEscape } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useInteractionCancel';
 import { useLayoutInteraction } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { useLayoutBrushPlacement } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutBrushPlacement';
@@ -27,6 +28,7 @@ import {
 import { ApiError } from '../../../../../../src/shared/errors/ApiError';
 import {
   buildBrushState,
+  buildCropsSelected,
   buildPositionState,
   buildStrokeState,
   buildTransplantState
@@ -84,14 +86,10 @@ function setUp(initialState: LayoutInteractionState = buildPositionState()) {
       });
       const escape = useInteractionEscape({
         interaction,
-        isSaving: false,
         cancelPendingPresses: editor.cancelBedPress,
         placeMany: editor.placeMany,
         clearSelection: () =>
-          interaction.dispatch({
-            type: INTERACTION_EVENTS.cropsSelected,
-            ids: new Set()
-          }),
+          interaction.dispatch(buildCropsSelected(new Set())),
         deselectItem: editor.deselectBed,
         ...actions
       });
@@ -234,20 +232,22 @@ describe('Escape during an item gesture', () => {
     expect(bed().position).toEqual({ x: 600, y: 80 });
   });
 
-  it('moves the bed from its saved position after someone else saved', async () => {
+  it('keeps moving the bed from its place after someone else saved', async () => {
     vi.mocked(updateLocationLayout).mockRejectedValue(
       new ApiError('Precondition Failed', 412)
     );
     vi.mocked(getLocationLayout).mockResolvedValue({ layout, etag: '"2"' });
-    const { result, bed } = setUp();
+    const { result, bed, state } = setUp();
     act(() => result.current.editor.toggleGridSnap());
     act(() => result.current.editor.moveBed(BED_ID, 200, 0));
     act(() => result.current.editor.save());
-    await waitFor(() => expect(bed().position).toEqual({ x: 100, y: 100 }));
+    expect(isPlanLocked(state())).toBe(true);
+    await waitFor(() => expect(isPlanLocked(state())).toBe(false));
+    expect(bed().position).toEqual({ x: 300, y: 100 });
 
     act(() => result.current.editor.moveBed(BED_ID, 0, 10));
 
-    expect(bed().position).toEqual({ x: 100, y: 110 });
+    expect(bed().position).toEqual({ x: 300, y: 110 });
   });
 
   it('ignores the moves and the release that arrive later', () => {

@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import PlantHero from '../../../../../src/pages/plants/PlantDetail/components/PlantHero';
 import { capitalizeFirstLetter } from '../../../../../src/shared/utils/capitalizeFirstLetter';
@@ -9,6 +10,10 @@ import {
   buildPlantWithFamily
 } from '../../../../fixtures/plants/buildPlant';
 import { renderWithProviders } from '../../../../test-utils/renderWithProviders';
+import {
+  removeShareAndClipboard,
+  stubNativeShare
+} from '../../../../test-utils/stubShareAndClipboard';
 
 vi.mock('../../../../../src/services/bookmarks.service', () => ({
   getBookmarkedPlantIds: vi.fn(() => Promise.resolve(new Set()))
@@ -194,5 +199,35 @@ describe('PlantHero: no figcaption', () => {
     expect(figure).toBeInTheDocument();
     const figcaption = figure.querySelector('figcaption');
     expect(figcaption).not.toBeInTheDocument();
+  });
+});
+
+describe('PlantHero: share', () => {
+  afterEach(removeShareAndClipboard);
+
+  it('can be shared without a session', async () => {
+    const user = userEvent.setup();
+    const share = stubNativeShare();
+    const plant = buildPlant({ status: 'ACTIVE' });
+    renderWithProviders(<PlantHero plant={plant} />);
+
+    await user.click(screen.getByRole('button', { name: 'Compartir Perejil' }));
+
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Perejil en MiBancal',
+        url: `https://www.mibancal.app/plants/${plant.slug}`
+      })
+    );
+  });
+
+  it('cannot be shared once deleted', () => {
+    renderWithProviders(
+      <PlantHero plant={buildPlant({ status: 'DELETED' })} />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Compartir/ })
+    ).not.toBeInTheDocument();
   });
 });

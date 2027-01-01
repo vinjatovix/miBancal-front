@@ -25,8 +25,22 @@ function speciesOf(source: Comparable): string | undefined {
   return 'plantId' in source ? source.plantId : undefined;
 }
 
-function placeOf(source: Comparable): string | undefined {
-  return source.scope === 'bed' ? source.bedId : source.plantInstanceId;
+function placeOf(source: Comparable): readonly string[] {
+  if (source.scope === 'bed') {
+    return 'bedId' in source && source.bedId ? [source.bedId] : [];
+  }
+  if (source.scope === 'crops') {
+    const bed = 'bedId' in source && source.bedId ? [source.bedId] : [];
+    const plants =
+      'plantInstanceIds' in source && source.plantInstanceIds
+        ? source.plantInstanceIds
+        : [];
+    return [...bed, ...plants];
+  }
+  if ('plantInstanceId' in source && source.plantInstanceId) {
+    return [source.plantInstanceId];
+  }
+  return [];
 }
 
 function comparableOf(source: Comparable): string {

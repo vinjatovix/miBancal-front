@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CROP_REMOVAL_PLANS,
   planCropRetirement,
   planSeedThinning,
+  REMOVAL_ERRORS,
   validateCropRetirement
 } from '../../../../src/components/beds/layout/cropRetirementPlan';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import type { PlantingBed } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import { omitKeys } from '../../../fixtures/omitKeys';
 import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
@@ -124,6 +127,50 @@ describe('planCropRetirement', () => {
     expect(planCropRetirement(selected, TODAY).proposedReason).toBeNull();
   });
 
+  const seedbed: PlantingBed = {
+    id: 'seedbed',
+    width: 100,
+    height: 100,
+    shape: { kind: 'rectangle' },
+    bedType: 'seedbed'
+  };
+  const openGround: PlantingBed = {
+    ...seedbed,
+    id: 'ground',
+    bedType: 'in_ground'
+  };
+  const bedsById = new Map([
+    [seedbed.id, seedbed],
+    [openGround.id, openGround]
+  ]);
+
+  const seedOfHole = { ...savedEarly, bedId: seedbed.id, holeId: 'hole-1' };
+  const looseSeed = { ...savedEarly, bedId: seedbed.id };
+  const radishes = ['r1', 'r2', 'r3', 'r4'].map((id) => ({
+    ...savedEarly,
+    id,
+    bedId: openGround.id,
+    holeId: 'hole-1'
+  }));
+
+  it.each([
+    ['four plants of an ordinary bed', true, radishes],
+    ['a loose plant of a seedbed', true, [looseSeed]],
+    ['a hole of a seedbed', false, [seedOfHole]],
+    [
+      'plants of a bed and a hole of a seedbed',
+      false,
+      [...radishes, seedOfHole]
+    ]
+  ])(
+    'with %s allows retiring them as surplus: %s',
+    (_label, canThin, crops) => {
+      expect(planCropRetirement(crops, TODAY, crops, bedsById).canThin).toBe(
+        canThin
+      );
+    }
+  );
+
   it('retires an unplaced seed of a seedbed alone, without the placed seeds of its hole', () => {
     const placedSeed = buildCropPlacementItem({
       id: 'placed-seed',
@@ -135,15 +182,6 @@ describe('planCropRetirement', () => {
     const unplacedSeed = omitKeys({ ...placedSeed, id: 'unplaced-seed' }, [
       'position'
     ]);
-    const seedbed: PlantingBed = {
-      id: 'seedbed',
-      width: 100,
-      height: 100,
-      shape: { kind: 'rectangle' },
-      bedType: 'seedbed'
-    };
-    const bedsById = new Map([[seedbed.id, seedbed]]);
-
     const plan = planCropRetirement(
       [unplacedSeed],
       TODAY,
@@ -156,19 +194,34 @@ describe('planCropRetirement', () => {
 });
 
 describe('planSeedThinning', () => {
-  it.each([
-    ['already in the bed', savedLate],
-    ['entering after today', futureEntry]
-  ])('plans to remove only the given seed when it is %s', (_label, seed) => {
-    expect(planSeedThinning(seed)).toEqual({
-      kind: 'thinning',
-      toRemove: [seed],
-      keepSelected: new Set()
+  it('plans to remove only the given seed between its entry and today', () => {
+    expect(planSeedThinning(savedLate, TODAY)).toEqual({
+      kind: CROP_REMOVAL_PLANS.thinning,
+      toRemove: [savedLate],
+      keepSelected: new Set(),
+      canThin: true,
+      minEndDay: '2026-05-10',
+      maxEndDay: TODAY
     });
   });
 
+  it.each([
+    ['today', savedToday, true],
+    ['after today', futureEntry, false]
+  ])(
+    'with a seed entering %s allows thinning it as surplus: %s',
+    (_label, seed, canThin) => {
+      expect(planSeedThinning(seed, TODAY)).toMatchObject({
+        toRemove: [seed],
+        canThin
+      });
+    }
+  );
+
   it('marks an ordinary retirement as the end of a cycle', () => {
-    expect(planCropRetirement([savedEarly], TODAY).kind).toBe('endOfCycle');
+    expect(planCropRetirement([savedEarly], TODAY).kind).toBe(
+      CROP_REMOVAL_PLANS.endOfCycle
+    );
   });
 });
 
@@ -203,7 +256,28 @@ describe('validateCropRetirement', () => {
   ])('rejects an end day %s', (_label, endedAt) => {
     expect(
       validateCropRetirement({ reason: 'harvested', endedAt }, plan)
-    ).toEqual({ ok: false, errors: { endedAt: 'outOfRange' } });
+    ).toEqual({ ok: false, errors: { endedAt: REMOVAL_ERRORS.outOfRange } });
+  });
+
+  it('rejects thinning a seed before it entered its bed', () => {
+    expect(
+      validateCropRetirement(
+        { reason: CROP_END_REASONS.thinned, endedAt: '2026-05-09' },
+        planSeedThinning(savedLate, TODAY)
+      )
+    ).toEqual({ ok: false, errors: { endedAt: REMOVAL_ERRORS.outOfRange } });
+  });
+
+  it('needs no day for a seed that did not germinate', () => {
+    expect(
+      validateCropRetirement(
+        { reason: CROP_END_REASONS.notGerminated, endedAt: '' },
+        planSeedThinning(futureEntry, TODAY)
+      )
+    ).toEqual({
+      ok: true,
+      retirement: { reason: CROP_END_REASONS.notGerminated }
+    });
   });
 
   it('reports both errors at once', () => {

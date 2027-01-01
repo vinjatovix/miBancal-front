@@ -10,16 +10,20 @@ import type { familyMessages } from '../messages/family';
 import type { gardenInputMessages } from '../messages/gardenInput';
 import type { glossaryMessages } from '../messages/glossary';
 import type { journalMessages } from '../messages/journal';
+import type { layoutSavingMessages } from '../messages/layoutSaving';
 import type { layoutShortcutsMessages } from '../messages/layoutShortcuts';
 import type { legalChangeMessages } from '../messages/legalChange';
+import type { locationSharingMessages } from '../messages/locationSharing';
 import type { locationsMessages } from '../messages/locations';
 import type { plantMessages } from '../messages/plant';
+import type { plantingConfirmationMessages } from '../messages/plantingConfirmation';
 import type { plantRelationsMessages } from '../messages/plantRelations';
 import type { pwaMessages } from '../messages/pwa';
 import type { remindersMessages } from '../messages/reminders';
 import type { seedsMessages } from '../messages/seeds';
 import type { seoMessages } from '../messages/seo';
 import type { settingsMessages } from '../messages/settings';
+import type { shareRecordMessages } from '../messages/shareRecord';
 import type { themeMessages } from '../messages/theme';
 import type { transplantMessages } from '../messages/transplant';
 import type { weatherMessages } from '../messages/weather';
@@ -30,11 +34,13 @@ export type Dictionary = typeof coreMessages &
   typeof anomalyMessages &
   typeof gardenInputMessages &
   typeof plantMessages &
+  typeof plantingConfirmationMessages &
   typeof plantRelationsMessages &
   typeof pwaMessages &
   typeof themeMessages &
   typeof glossaryMessages &
   typeof designSystemMessages &
+  typeof locationSharingMessages &
   typeof locationsMessages &
   typeof bedsMessages &
   typeof weatherMessages &
@@ -45,10 +51,12 @@ export type Dictionary = typeof coreMessages &
   typeof cultivationLogMessages &
   typeof journalMessages &
   typeof transplantMessages &
+  typeof layoutSavingMessages &
   typeof layoutShortcutsMessages &
   typeof legalChangeMessages &
   typeof seoMessages &
-  typeof settingsMessages;
+  typeof settingsMessages &
+  typeof shareRecordMessages;
 
 type Join<K, P> = K extends string
   ? P extends string

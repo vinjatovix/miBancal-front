@@ -2,6 +2,7 @@ import { t } from '../../../../i18n/core/t';
 import { ConfirmModal } from '../../../../shared/components/Modal/ConfirmModal';
 import {
   DELETE_SUMMARY_KEYS,
+  logDeleteWarning,
   logEntrySentence
 } from '../../utils/cultivationLogTexts';
 import type { LogEntryView } from '../../utils/logEntryView';
@@ -31,7 +32,7 @@ export default function LogDeleteDialog({
       className="log-delete-dialog"
       title={t('cultivationLog.deletion.title')}
       prompt={logEntrySentence(view, today, DELETE_SUMMARY_KEYS)}
-      warningText={t('cultivationLog.deletion.warning')}
+      warningText={logDeleteWarning(view)}
       confirmText={t('cultivationLog.deletion.confirm')}
       cancelText={t('cultivationLog.deletion.cancel')}
       loadingText={t('cultivationLog.deletion.deleting')}

@@ -9,6 +9,7 @@ import {
   globalToBedLocal
 } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import { calculateVitalRadius } from '../../../../components/beds/visualizer/utils/spatialCollisions';
+import type { CropOrigin } from '../../../../shared/utils/cropOrigin';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
@@ -34,11 +35,14 @@ export interface LayoutPlacementPreview {
   readonly isOutOfBounds: boolean;
 }
 
-interface PlacingPlant {
+export interface PlacingPlant {
   readonly plantId: string;
   readonly commonName: string;
   readonly vitalRadius: number;
+  readonly origin?: CropOrigin;
 }
+
+const NOTHING_PLACED: readonly string[] = [];
 
 export type PlaceHole = (
   center: Coordinates,
@@ -61,7 +65,9 @@ export interface UseLayoutPalettePlacementParams {
     stored: Coordinates,
     vitalRadius: number
   ) => StoredPlacementEvaluation;
-  readonly addCrop: (input: LayoutCreateInput) => void;
+  readonly addCrops: (
+    inputs: readonly LayoutCreateInput[]
+  ) => readonly string[];
   readonly placeHole?: PlaceHole;
   readonly onAnnounceError: (message: string) => void;
   readonly onClearSelection: () => void;
@@ -72,7 +78,7 @@ export interface UseLayoutPalettePlacementParams {
 export function useLayoutPalettePlacement({
   beds,
   evaluateStored,
-  addCrop,
+  addCrops,
   placeHole,
   onAnnounceError,
   onClearSelection,
@@ -99,35 +105,36 @@ export function useLayoutPalettePlacement({
   );
 
   const placeAt = useCallback(
-    (global: Point, plant: PlacingPlant) => {
+    (global: Point, plant: PlacingPlant): readonly string[] => {
       const target = resolveTarget(global, plant.vitalRadius);
-      if (!target) return;
+      if (!target) return NOTHING_PLACED;
       if (sowingDay === null) {
         onAnnounceError(t('cropDetails.sowingDay.required'));
-        return;
+        return NOTHING_PLACED;
       }
       if (groupsByHole(target.bed) && placeHole) {
-        placeHole(target.stored, target.bed, plant);
-        return;
+        return placeHole(target.stored, target.bed, plant) ?? NOTHING_PLACED;
       }
       if (target.isOutOfBounds) {
         onAnnounceError(t('bed.placement.announce_out_of_bounds'));
-        return;
+        return NOTHING_PLACED;
       }
       if (target.hasCollision) {
         onAnnounceError(t(collisionAnnouncementKey(target)));
-        return;
+        return NOTHING_PLACED;
       }
-      addCrop({
-        bedId: target.bed.id,
-        plantId: plant.plantId,
-        commonName: plant.commonName,
-        vitalRadius: plant.vitalRadius,
-        position: target.stored,
-        sownAt: sowingDay
-      });
+      return addCrops([
+        {
+          bedId: target.bed.id,
+          plantId: plant.plantId,
+          commonName: plant.commonName,
+          vitalRadius: plant.vitalRadius,
+          position: target.stored,
+          sownAt: sowingDay
+        }
+      ]);
     },
-    [resolveTarget, placeHole, addCrop, onAnnounceError, sowingDay]
+    [resolveTarget, placeHole, addCrops, onAnnounceError, sowingDay]
   );
 
   const endPaletteDrag = useCallback(() => {
@@ -136,10 +143,16 @@ export function useLayoutPalettePlacement({
   }, [dispatch]);
 
   const dropPlant = useCallback(
-    (global: Point, plantId: string) => {
+    (
+      global: Point,
+      plantId: string,
+      onPlaced?: (cropIds: readonly string[]) => void
+    ) => {
       endPaletteDrag();
       const plant = knownPlants.current.get(plantId);
-      if (plant) placeAt(global, toPlacingPlant(plant));
+      if (!plant) return;
+      const cropIds = placeAt(global, toPlacingPlant(plant));
+      if (cropIds.length > 0) onPlaced?.(cropIds);
     },
     [endPaletteDrag, placeAt]
   );

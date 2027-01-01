@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/cultivationLog';
 import LogEntryCard from '../../../../src/pages/cultivationLog/components/LogEntryCard/LogEntryCard';
@@ -7,21 +8,35 @@ import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/lo
 import { LOG_GARDEN_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   buildBedHarvestEntry,
+  buildCropSetHarvestEntry,
+  buildCropHandoverEntry,
   buildFertilizationEntry,
+  buildHandoverEntry,
   buildHarvestEntry,
+  buildPrickingOutEntry,
   buildPruningEntry,
   buildRecoveryEntry,
+  buildSeedlingPlantingEntry,
+  buildThinningEntry,
   buildTransplantEntry,
+  buildTransplantSetEntry,
   buildTreatmentEntry,
   buildWateringEntry,
   LOG_ABSENT_BED_ID,
+  LOG_BEAN_ID,
+  LOG_CROP_ID,
   LOG_DELETED_BED_ID,
   LOG_OTHER_BED_ID,
   LOG_RETIRED_CROP_ID,
+  LOG_TOMATO_ID,
   logEntryId
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
-import { buildLogIndex } from '../../../fixtures/cultivationLog/buildLogGarden';
+import {
+  buildLogIndex,
+  buildPlantSummary,
+  LOG_PLANTS
+} from '../../../fixtures/cultivationLog/buildLogGarden';
 import {
   buildGardenInputCatalog,
   buildLogNames
@@ -30,7 +45,10 @@ import {
   RECORDED_BED,
   RECORDED_NAMES
 } from '../../../fixtures/cultivationLog/recordedNames';
-import { UNKNOWN_TYPE_ENTRY } from '../../../fixtures/cultivationLog/unknownValueEntries';
+import {
+  UNKNOWN_DIRECTION_ENTRY,
+  UNKNOWN_TYPE_ENTRY
+} from '../../../fixtures/cultivationLog/unknownValueEntries';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
@@ -49,6 +67,26 @@ function detailsOf(card: HTMLElement): string[] {
 
 function bedLineOf(card: HTMLElement): string | null | undefined {
   return within(card).getAllByRole('paragraph').at(-1)?.textContent;
+}
+
+function setOfSpecies(plantId: string, count: number) {
+  const cropsSnapshot = Array.from({ length: count }, (_, index) => ({
+    plantInstanceId: `${plantId}-${index}`,
+    plantId
+  }));
+  return {
+    plantInstanceIds: cropsSnapshot.map((crop) => crop.plantInstanceId),
+    cropsSnapshot
+  };
+}
+
+function namesWithPlant(plantId: string, name: string) {
+  return buildLogNames({
+    plantsById: new Map([
+      ...LOG_PLANTS,
+      [plantId, buildPlantSummary(plantId, name)]
+    ])
+  });
 }
 
 const DELETED_BED_WATERING = buildWateringEntry({
@@ -90,6 +128,52 @@ describe('LogEntryCard', () => {
 
     expect(card).toHaveAccessibleName(name);
     expect(detailsOf(card)).toEqual(details);
+  });
+
+  it('tells who handed over a bed without marks nor author line', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildHandoverEntry({
+          bedId: LOG_DELETED_BED_ID,
+          cropsSnapshot: [
+            { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID }
+          ]
+        })
+      )
+    );
+
+    expect(within(card).getByText('ana entregó «Maceta grande»')).toBeVisible();
+    expect(detailsOf(card)).toEqual(['Tomate · 1 planta']);
+    expect(card).not.toHaveTextContent(/borrado|retirado|Anotada por/);
+  });
+
+  it('names a plant that was handed over without marking it as retired', () => {
+    const { cropsById } = buildLogIndex({
+      kept: [buildCropHistoryEntry({ endReason: 'handed_over' })]
+    });
+    const card = renderCard(
+      buildLogEntryView(
+        buildCropHandoverEntry({
+          plantInstanceId: LOG_RETIRED_CROP_ID,
+          cropsSnapshot: [
+            { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID }
+          ]
+        }),
+        buildLogNames({ cropsById }),
+        { currentUsername: 'ana' }
+      )
+    );
+
+    expect(within(card).getByText('Entregaste «Judía»')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
+    expect(card).not.toHaveTextContent(/retirado|Anotada por/);
+  });
+
+  it('shows only the bed of a handover with an unknown direction', () => {
+    const card = renderCard(buildLogEntryView(UNKNOWN_DIRECTION_ENTRY));
+
+    expect(card).toHaveAccessibleName('Entrega, Maceta grande');
+    expect(within(card).getByText('Maceta grande')).toBeVisible();
   });
 
   it('reads a watering without liters as without amount', () => {
@@ -142,7 +226,7 @@ describe('LogEntryCard', () => {
     const card = renderCard(buildLogEntryView(DELETED_BED_WATERING));
 
     expect(bedLineOf(card)).toBe('Bancal norte · Huerto de casa borrado');
-    expect(within(card).getByText('borrado')).toHaveClass('log-entry__badge');
+    expect(within(card).getByText('borrado')).toHaveClass('badge');
     expect(card).toHaveAccessibleName('Riego, Bancal norte · Huerto de casa');
   });
 
@@ -165,7 +249,7 @@ describe('LogEntryCard', () => {
         bedName: 'Bancal sur',
         details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_OTHER_BED_ID }
       }),
-      ['Bancal sur', 'Semillero borrado', 'Bancal sur']
+      ['Semillero borrado', 'Bancal sur']
     ],
     [
       'only the destination',
@@ -175,11 +259,7 @@ describe('LogEntryCard', () => {
         bedId: LOG_DELETED_BED_ID,
         details: { fromBedId: LOG_OTHER_BED_ID, toBedId: LOG_DELETED_BED_ID }
       }),
-      [
-        'Bancal norte · Huerto de casa borrado',
-        'Bancal sur',
-        'Bancal norte · Huerto de casa borrado'
-      ]
+      ['Bancal sur', 'Bancal norte · Huerto de casa borrado']
     ],
     [
       'both beds',
@@ -188,16 +268,12 @@ describe('LogEntryCard', () => {
         bedId: LOG_ABSENT_BED_ID,
         details: { fromBedId: LOG_DELETED_BED_ID, toBedId: LOG_ABSENT_BED_ID }
       }),
-      [
-        'Bancal norte · Huerto de casa borrado',
-        'Semillero borrado',
-        'Bancal norte · Huerto de casa borrado'
-      ]
+      ['Semillero borrado', 'Bancal norte · Huerto de casa borrado']
     ]
   ])('marks %s of a transplant as deleted', (_label, entry, places) => {
     const card = renderCard(buildLogEntryView(entry));
 
-    expect([bedLineOf(card), ...detailsOf(card)]).toEqual(places);
+    expect(detailsOf(card)).toEqual(places);
   });
 
   it('names an absent bed without the mark when the beds failed', () => {
@@ -270,5 +346,133 @@ describe('LogEntryCard', () => {
     ).toBeInTheDocument();
     expect(within(card).queryByRole('link')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders card header with subject {species} · {count} plantas for crop sets', () => {
+    const entry = buildCropSetHarvestEntry();
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, Tomate · 2 plantas, Bancal norte'
+    );
+    expect(within(card).getByText('Tomate · 2 plantas')).toBeInTheDocument();
+  });
+
+  it('renders card header naming all species when a crop set contains multiple species', () => {
+    const entry = buildCropSetHarvestEntry({
+      cropsSnapshot: [
+        { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+        { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID }
+      ]
+    });
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, Tomate y Judía · 2 plantas, Bancal norte'
+    );
+    expect(
+      within(card).getByText('Tomate y Judía · 2 plantas')
+    ).toBeInTheDocument();
+  });
+
+  it('renders card header with species count when a crop set contains more than two species', () => {
+    const entry = buildCropSetHarvestEntry({
+      plantInstanceIds: [LOG_CROP_ID, LOG_RETIRED_CROP_ID, 'crop-lettuce-1'],
+      cropsSnapshot: [
+        { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID },
+        { plantInstanceId: LOG_RETIRED_CROP_ID, plantId: LOG_BEAN_ID },
+        { plantInstanceId: 'crop-lettuce-1', plantId: 'plant-lettuce' }
+      ]
+    });
+    const view = buildLogEntryView(entry);
+
+    const card = renderCard(view);
+
+    expect(card).toHaveAccessibleName(
+      'Cosecha, 3 especies · 3 plantas, Bancal norte'
+    );
+    expect(
+      within(card).getByText('3 especies · 3 plantas')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the origin and the destination of a pricking out without repeating the bed', () => {
+    const card = renderCard(buildLogEntryView(buildPrickingOutEntry()));
+
+    expect(card).toHaveAccessibleName(
+      'Repicado, Tomate · 2 plantas, Bancal sur'
+    );
+    expect(detailsOf(card)).toEqual(['Bancal norte', 'Bancal sur']);
+    expect(within(card).getAllByText('Bancal sur')).toHaveLength(1);
+  });
+
+  it('shows the plants and both beds of a transplant of several plants', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildTransplantSetEntry(setOfSpecies('lettuce', 4)),
+        namesWithPlant('lettuce', 'Lechuga')
+      )
+    );
+
+    expect(card).toHaveAccessibleName(
+      'Trasplante, Lechuga · 4 plantas, Bancal sur'
+    );
+    expect(within(card).getByText('Lechuga · 4 plantas')).toBeVisible();
+    expect(
+      within(card)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['Desde', 'Hasta']);
+    expect(detailsOf(card)).toEqual(['Bancal norte', 'Bancal sur']);
+    expect(within(card).getAllByText('Bancal sur')).toHaveLength(1);
+  });
+
+  it('shows the species and the number of plants of a thinning', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildThinningEntry(setOfSpecies('radish', 4)),
+        namesWithPlant('radish', 'Rabanito')
+      )
+    );
+
+    expect(within(card).getByText('Aclareo')).toBeVisible();
+    expect(within(card).getByText('Rabanito · 4 plantas')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
+  });
+
+  it('shows the species, the bed and the nursery of some bought seedlings', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildSeedlingPlantingEntry({
+          ...setOfSpecies('strawberry', 6),
+          details: { nursery: 'Vivero del barrio' }
+        }),
+        namesWithPlant('strawberry', 'Fresa')
+      )
+    );
+
+    expect(within(card).getByText('Trasplante desde vivero')).toBeVisible();
+    expect(within(card).getByText('Fresa · 6 plantas')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
+    expect(within(card).getByRole('term')).toHaveTextContent('Vivero');
+    expect(detailsOf(card)).toEqual(['Vivero del barrio']);
+  });
+
+  it('allows deleting crop set entry when user has permission', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    const entry = buildCropSetHarvestEntry();
+    const view = buildLogEntryView(entry);
+
+    renderWithProviders(
+      <LogEntryCard view={view} today={TODAY} onDelete={onDelete} />
+    );
+    await user.click(screen.getByRole('button', { name: /Borrar/ }));
+
+    expect(onDelete).toHaveBeenCalledWith(view);
   });
 });

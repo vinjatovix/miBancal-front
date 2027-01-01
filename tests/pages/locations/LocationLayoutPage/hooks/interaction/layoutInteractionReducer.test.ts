@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { SOWING_GESTURES } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/gestureTypes';
 import {
   ITEM_KINDS,
   LAYOUT_MODES
 } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
-import {
-  BRUSH_PATTERNS,
-  PLANTING_TOOLS
-} from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
+import { BRUSH_PATTERNS } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
 import {
   INITIAL_INTERACTION_STATE,
   reduceInteraction
@@ -18,12 +16,22 @@ import {
   type LayoutInteractionState
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
+  SAVE_PHASES,
+  type SavePhase
+} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
+import {
+  buildItemDragGesture,
+  buildMarqueeGesture
+} from '../../../../../fixtures/interactionGestureFixtures';
+import {
   buildBrushState,
+  buildCropsSelected,
   buildPositionState,
   buildReadState,
   buildSelectState
 } from '../../../../../fixtures/layoutInteractionFixtures';
 import { buildPlantListItem } from '../../../../../fixtures/plants/buildPlantListItem';
+import { TRANSPLANT_STAGES } from '../../../../../fixtures/transplantStageFixtures';
 
 const BED = { kind: ITEM_KINDS.bed, id: 'bed-1' } as const;
 const GREENHOUSE = { kind: ITEM_KINDS.greenhouse, id: 'greenhouse-1' } as const;
@@ -37,12 +45,9 @@ function after(
 }
 
 describe('reduceInteraction - initial state', () => {
-  it('rests in read mode with the brush and the individual pattern', () => {
+  it('rests in read mode with the individual pattern', () => {
     expect(INITIAL_INTERACTION_STATE).toEqual(
-      buildReadState({
-        sowingTool: PLANTING_TOOLS.brush,
-        brushPattern: BRUSH_PATTERNS.individual
-      })
+      buildReadState({ brushPattern: BRUSH_PATTERNS.individual })
     );
   });
 });
@@ -63,22 +68,22 @@ describe('reduceInteraction - mode', () => {
     });
 
     expect(position).toEqual(buildPositionState({ item: BED }));
-    expect(plants).toEqual(buildBrushState({ item: BED }));
+    expect(plants).toEqual(buildSelectState({ item: BED }));
     expect(read).toEqual(buildReadState({ item: BED }));
   });
 
-  it('enters sowing with the brush the first time', () => {
+  it('enters sowing with the select tool the first time', () => {
     const state = after(INITIAL_INTERACTION_STATE, {
       type: INTERACTION_EVENTS.modeChanged,
       mode: LAYOUT_MODES.plants
     });
 
-    expect(state).toEqual(buildBrushState());
+    expect(state).toEqual(buildSelectState());
   });
 
-  it('returns to sowing with the select tool after using it', () => {
+  it('returns to sowing with the select tool after using the brush', () => {
     const state = after(
-      buildSelectState(),
+      buildBrushState(),
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.read },
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.position },
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.plants }
@@ -99,7 +104,7 @@ describe('reduceInteraction - mode', () => {
     );
 
     expect(state).toEqual(
-      buildBrushState({ brushPattern: BRUSH_PATTERNS.doubleRow })
+      buildSelectState({ brushPattern: BRUSH_PATTERNS.doubleRow })
     );
   });
 
@@ -179,4 +184,164 @@ describe('reduceInteraction - item', () => {
       ).toBe(state);
     }
   );
+});
+
+type EventType = LayoutInteractionEvent['type'];
+
+const SAVE_EVENTS = [
+  INTERACTION_EVENTS.savingStarted,
+  INTERACTION_EVENTS.savePhaseChanged
+] as const;
+
+type SaveEventType = (typeof SAVE_EVENTS)[number];
+
+const PLAN_EVENTS: {
+  readonly [Type in Exclude<EventType, SaveEventType>]: Extract<
+    LayoutInteractionEvent,
+    { readonly type: Type }
+  >;
+} = {
+  modeChanged: {
+    type: INTERACTION_EVENTS.modeChanged,
+    mode: LAYOUT_MODES.position
+  },
+  itemSelected: { type: INTERACTION_EVENTS.itemSelected, item: GREENHOUSE },
+  selectToolChosen: { type: INTERACTION_EVENTS.selectToolChosen },
+  brushSelected: {
+    type: INTERACTION_EVENTS.brushSelected,
+    pattern: BRUSH_PATTERNS.doubleRow
+  },
+  patternChosen: {
+    type: INTERACTION_EVENTS.patternChosen,
+    pattern: BRUSH_PATTERNS.doubleRow
+  },
+  plantChosen: {
+    type: INTERACTION_EVENTS.plantChosen,
+    plant: buildPlantListItem({ id: 'plant-9' })
+  },
+  plantReleased: { type: INTERACTION_EVENTS.plantReleased },
+  cropsSelected: buildCropsSelected(new Set(['crop-9'])),
+  unplacedCropsMarked: {
+    type: INTERACTION_EVENTS.unplacedCropsMarked,
+    bedId: BED.id,
+    cropIds: ['crop-9'],
+    unplacedInBed: new Set(['crop-9'])
+  },
+  itemGestureStarted: {
+    type: INTERACTION_EVENTS.itemGestureStarted,
+    item: BED,
+    gesture: buildItemDragGesture(BED.id)
+  },
+  itemGestureEnded: { type: INTERACTION_EVENTS.itemGestureEnded },
+  sowingGestureStarted: {
+    type: INTERACTION_EVENTS.sowingGestureStarted,
+    gesture: buildMarqueeGesture()
+  },
+  sowingGestureMoved: {
+    type: INTERACTION_EVENTS.sowingGestureMoved,
+    kind: SOWING_GESTURES.marquee,
+    current: { x: 9, y: 9 }
+  },
+  sowingGestureEnded: { type: INTERACTION_EVENTS.sowingGestureEnded },
+  gestureCancelled: { type: INTERACTION_EVENTS.gestureCancelled },
+  catalogDragStarted: {
+    type: INTERACTION_EVENTS.catalogDragStarted,
+    plant: buildPlantListItem({ id: 'plant-9' })
+  },
+  catalogDragEnded: { type: INTERACTION_EVENTS.catalogDragEnded },
+  transplantStageChanged: {
+    type: INTERACTION_EVENTS.transplantStageChanged,
+    stage: TRANSPLANT_STAGES.choosing()
+  },
+  transplantClosed: {
+    type: INTERACTION_EVENTS.transplantClosed,
+    clearsSelection: true
+  },
+  elementsLost: {
+    type: INTERACTION_EVENTS.elementsLost,
+    bedIds: new Set([BED.id]),
+    greenhouseIds: new Set(),
+    cropIds: new Set(['crop-1'])
+  }
+};
+
+const LOCKED_PHASES: readonly SavePhase[] = [
+  SAVE_PHASES.saving,
+  SAVE_PHASES.savedReloading,
+  SAVE_PHASES.savedAwaitingReload
+];
+
+const FULL_CONTEXT = {
+  item: BED,
+  brushPattern: BRUSH_PATTERNS.doubleRow,
+  selectedCropIds: new Set(['crop-1'])
+};
+
+const BRUSH_CONTEXT = { ...FULL_CONTEXT, plant: buildPlantListItem() };
+
+describe('reduceInteraction - saving', () => {
+  it('has a row for every event that touches the plan', () => {
+    const planEvents = Object.values(INTERACTION_EVENTS).filter(
+      (type) => !SAVE_EVENTS.some((saveEvent) => saveEvent === type)
+    );
+
+    expect(new Set(Object.keys(PLAN_EVENTS))).toEqual(new Set(planEvents));
+  });
+
+  describe.each(LOCKED_PHASES)('in the phase %s', (saving) => {
+    it.each(Object.entries(PLAN_EVENTS))('ignores %s', (_type, event) => {
+      const states = [
+        buildPositionState({ item: BED, saving }),
+        buildSelectState({ ...FULL_CONTEXT, saving }),
+        buildBrushState({ ...BRUSH_CONTEXT, saving })
+      ];
+
+      for (const state of states)
+        expect(reduceInteraction(state, event)).toBe(state);
+    });
+  });
+
+  it.each([
+    ['position', buildPositionState({ item: BED })],
+    ['the select tool', buildSelectState(FULL_CONTEXT)],
+    ['the brush', buildBrushState(BRUSH_CONTEXT)]
+  ])('keeps everything else of %s when it starts and ends', (_name, state) => {
+    const saving = after(state, { type: INTERACTION_EVENTS.savingStarted });
+    const reloading = after(saving, {
+      type: INTERACTION_EVENTS.savePhaseChanged,
+      phase: SAVE_PHASES.savedReloading
+    });
+    const idle = after(reloading, {
+      type: INTERACTION_EVENTS.savePhaseChanged,
+      phase: SAVE_PHASES.idle
+    });
+
+    expect(saving).toEqual({ ...state, saving: SAVE_PHASES.saving });
+    expect(reloading).toEqual({ ...state, saving: SAVE_PHASES.savedReloading });
+    expect(idle).toEqual(state);
+  });
+
+  it('keeps the same state when the phase does not change', () => {
+    const state = buildBrushState();
+
+    expect(
+      reduceInteraction(state, {
+        type: INTERACTION_EVENTS.savePhaseChanged,
+        phase: SAVE_PHASES.idle
+      })
+    ).toBe(state);
+  });
+
+  it('accepts changes again after a failed reload', () => {
+    const state = buildPositionState({
+      saving: SAVE_PHASES.failedAwaitingReload
+    });
+
+    const next = after(state, {
+      type: INTERACTION_EVENTS.itemSelected,
+      item: BED
+    });
+
+    expect(next.item).toEqual(BED);
+  });
 });

@@ -53,4 +53,62 @@ describe('computeDuplicatePlacements', () => {
     expect(placement.variety).toBe('Raf');
     expect(placement).not.toHaveProperty('notes');
   });
+
+  it('confirms the copy of a crop sown in the garden as sown today', () => {
+    const crop = buildCropPlacementItem({
+      bedId: BED.id,
+      vitalRadius: 10,
+      sownAt: '2026-12-04',
+      sownHere: true
+    });
+
+    const [placement] = computeDuplicatePlacements([crop], BED, [crop]);
+
+    expect(placement).toMatchObject({ sownAt: '2026-12-25', sownHere: true });
+  });
+
+  it('keeps the day of a planned crop and never confirms its sowing', () => {
+    const crop = buildCropPlacementItem({
+      bedId: BED.id,
+      vitalRadius: 10,
+      sownAt: '2026-12-04',
+      enteredAt: '2027-03-03',
+      sownHere: true
+    });
+
+    const [placement] = computeDuplicatePlacements([crop], BED, [crop]);
+
+    expect(placement.sownAt).toBe('2027-03-03');
+    expect(placement).not.toHaveProperty('sownHere');
+  });
+
+  it('keeps the planting day of an unsaved seedling planned for later', () => {
+    const crop = buildCropPlacementItem({
+      bedId: BED.id,
+      vitalRadius: 10,
+      sownAt: '2026-12-04',
+      enteredAt: undefined,
+      boughtSeedling: { plantedAt: '2027-03-03' }
+    });
+
+    const [placement] = computeDuplicatePlacements([crop], BED, [crop]);
+
+    expect(placement.sownAt).toBe('2027-03-03');
+  });
+
+  it.each([
+    ['a bought seedling', { boughtSeedling: { plantedAt: '2026-12-01' } }],
+    ['another origin', { sownHere: false }]
+  ])('copies a crop from %s without an origin', (_label, origin) => {
+    const crop = buildCropPlacementItem({
+      bedId: BED.id,
+      vitalRadius: 10,
+      ...origin
+    });
+
+    const [placement] = computeDuplicatePlacements([crop], BED, [crop]);
+
+    expect(placement).not.toHaveProperty('sownHere');
+    expect(placement).not.toHaveProperty('boughtSeedling');
+  });
 });

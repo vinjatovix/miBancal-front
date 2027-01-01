@@ -90,6 +90,8 @@ export const bedsMessages = {
         location_required: 'Debes seleccionar una ubicación para el bancal.',
         location_immovable_bed:
           'Solo las macetas y los semilleros pueden cambiar de ubicación.',
+        location_different_owner:
+          'Esa ubicación es de otra persona. Elige una del mismo dueño.',
         location_overlaps_bed:
           'En la nueva ubicación se solaparía con otro bancal. Deja libre su sitio en ese plano o elige otra ubicación.',
         location_crosses_greenhouse:
@@ -171,6 +173,9 @@ export const bedsMessages = {
       copies_error: 'Indica un número entero entre 1 y 20.',
       copy_crops_label: 'Copiar también sus cultivos',
       copy_crops_unavailable: 'Este bancal no tiene cultivos vivos que copiar.',
+      sown_today_label: 'También los he sembrado hoy',
+      sown_today_hint:
+        'Solo afecta a los cultivos que ya constan como «Semilla, sembrada en el huerto». La siembra de sus copias se anota en el cuaderno.',
       confirm: 'Confirmar',
       cancel: 'Cancelar',
       running: 'Creando las copias…',
@@ -215,12 +220,11 @@ export const bedsMessages = {
           greenhouse: 'Invernadero'
         },
         disabled_dirty:
-          'Guarda o descarta los cambios del plano antes de añadir.',
-        disabled_saving: 'Espera a que termine el guardado del plano.'
+          'Guarda o descarta los cambios del plano antes de añadir.'
       },
       not_found_title: 'Localización no encontrada',
       not_found_description:
-        'La localización que buscas no existe o ha sido eliminada.',
+        'Puede que ya no exista o que hayas perdido el acceso. Mira en tu lista de ubicaciones.',
       back_to_locations: 'Volver a mis ubicaciones',
       canvas_label: 'Plano a escala de la disposición de bancales de {name}',
       canvas_hint:
@@ -229,13 +233,10 @@ export const bedsMessages = {
       bed_label_round:
         'Bancal {name}, redondo de {diameter} centímetros de diámetro',
       bed_selected_label: 'Bancal {name} seleccionado',
-      mode_group_label: 'Modo de la vista',
       designer_mode_group: 'Modo del diseñador',
-      mode_read: 'Modo lectura',
-      mode_position: 'Modo posición',
       mode_view: 'Ver',
-      mode_position_short: 'Colocar',
-      mode_plants: 'Sembrar',
+      mode_position_short: 'Bancales',
+      mode_plants: 'Cultivos',
       mode_view_desc: 'Consultar y explorar la disposición',
       mode_position_desc: 'Ubicar y orientar bancales',
       mode_plants_desc: 'Distribuir plantas en los bancales',
@@ -276,6 +277,7 @@ export const bedsMessages = {
       fit_to_view: 'Encajar en la vista',
       scale_bar_label: 'Escala: {meters} m',
       tray_title: 'Elementos sin colocar',
+      tray_open: 'Sin colocar ({count})',
       tray_empty: 'No hay elementos sin colocar.',
       tray_place_action: 'Colocar el bancal {name} en el plano',
       unplace_action: 'Devolver {name} a sin colocar',
@@ -288,9 +290,9 @@ export const bedsMessages = {
       snap_label: 'Ajuste magnético a bancales vecinos',
       snap_group_label: 'Ajuste magnético',
       grid_snap_label: 'Ajustar a la rejilla',
-      neighbor_snap_label: 'Ajustar a bancales vecinos',
+      neighbor_snap_label: 'Alinear con los bancales vecinos',
       grid_snap_short: 'Rejilla',
-      neighbor_snap_short: 'Bancales',
+      neighbor_snap_short: 'Alinear',
       show_names_label: 'Mostrar nombres de bancales',
       show_dimensions_label: 'Mostrar líneas de cota',
       show_cardinal_label: 'Mostrar orientación cardinal',
@@ -298,10 +300,8 @@ export const bedsMessages = {
       plants_layer_label: 'Plantas sembradas en los bancales',
       rotation_label: 'Rotación en grados',
       rotation_hint: 'Entero entre 0 y 359 grados.',
-      save: 'Guardar disposición',
       save_short: 'Guardar',
       saving: 'Guardando...',
-      save_success: 'Disposición guardada.',
       discard: 'Descartar cambios',
       discard_short: 'Descartar',
       viewport_group_label: 'Controles del plano',
@@ -348,8 +348,6 @@ export const bedsMessages = {
         'Para cultivos puestos por error. No cuenta para la rotación.',
       create_reminder: 'Crear recordatorio',
       reminder_blocked: {
-        severalBeds:
-          'Para crear un recordatorio, selecciona plantas de un solo bancal.',
         unsaved: 'Guarda las plantas nuevas antes de crear un recordatorio.',
         notLiving: 'Las plantas seleccionadas ya se cosecharon o murieron.'
       },
@@ -365,6 +363,7 @@ export const bedsMessages = {
       retire_future_excluded:
         '{count} cultivos no se retiran porque entran en el bancal después de hoy. Se quedan en el plano y seleccionados.',
       retire_reason_legend: 'Motivo del fin',
+      retire_reason_thinned: 'Sobraba (aclareo)',
       retire_reason_required: 'Elige un motivo',
       retire_end_day_label: 'Día de fin',
       retire_end_day_hint: 'Entre el {min} y hoy.',
@@ -377,8 +376,11 @@ export const bedsMessages = {
       thin_reason_legend: 'Qué ha pasado con la semilla',
       thin_reason_surplus: 'Germinó, pero sobraba',
       thin_reason_not_germinated: 'No germinó',
+      thin_day_label: 'Día del aclareo',
+      thin_blocked_future:
+        'No disponible: la semilla entra en el bancal después de hoy.',
       thin_warning:
-        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo está mal, tendrás que volver a sembrar la semilla como nueva.',
+        'Puedes deshacer el aclareo mientras no guardes. Después es definitivo: si el motivo o el día están mal, tendrás que volver a sembrar la semilla como nueva.',
       thin_confirm: 'Aclarar',
       greenhouse: {
         layer_label: 'Invernaderos',
@@ -508,7 +510,12 @@ export const bedsMessages = {
       vital_radius: 'Radio vital: {radius} cm',
       plant_drag_hint: 'Arrastra la planta al bancal para sembrarla.',
       plant_place_action: 'Sembrar {name}',
-      placing_active_short: 'Sembrando: {name}',
+      placing_active_short: 'Colocar {name}',
+      change_plant: 'Cambiar planta',
+      column_label: 'Panel de cultivos',
+      tabs_label: 'Plantas para colocar',
+      tab_catalog: 'Catálogo',
+      tab_unplaced: 'Sin sitio',
       placing_cancel: 'Cancelar siembra',
       manual_action: 'Introducir coordenadas',
       crop_label: '{name} en {x}, {y} centímetros',
@@ -520,6 +527,23 @@ export const bedsMessages = {
         '{name}, {status}, en {x}, {y} centímetros, impide guardar',
       crop_label_conflict_peer_with_status:
         '{name}, {status}, en {x}, {y} centímetros, choca con un cultivo que impide guardar',
+      planned_day: 'Prevista para el {day}',
+      label_with_planned_day: '{label}. {planned}',
+      crop_hover: {
+        text: '{name} · {detail}',
+        unsaved: 'Sin guardar',
+        harvested: 'Cosechado',
+        dead: 'Muerto',
+        unknown: 'Estado no disponible',
+        takes_space: '{state}, sigue ocupando sitio',
+        hole_one: 'Golpe de 1 semilla',
+        hole: 'Golpe de {count} semillas',
+        hole_with_state: '{hole}, {state}',
+        hole_unsaved: 'sin guardar',
+        hole_harvested: 'cosechado',
+        hole_dead: 'muerto',
+        hole_unknown: 'estado no disponible'
+      },
       crop_species: '{name}',
       no_changes: 'Sin cambios pendientes',
       saving: 'Guardando...',
@@ -548,6 +572,8 @@ export const bedsMessages = {
           'No se ha podido guardar: el cambio es demasiado grande para enviarlo.',
         removal_reason_rejected:
           'Una semilla marcada como «No germinó» ya había germinado o se trasplantó. Deshaz ese aclareo y elige «Germinó, pero sobraba». Luego guarda de nuevo.',
+        different_owner:
+          'No se pueden mezclar cultivos de personas distintas. Revisa los cambios pendientes.',
         general_conflict:
           'El servidor ha rechazado el guardado por un conflicto. Revisa los cambios pendientes y vuelve a intentarlo.'
       },
@@ -591,8 +617,7 @@ export const bedsMessages = {
       brush_result_one: 'Se colocó 1 planta',
       brush_result_none:
         'No se colocó ninguna planta: todas colisionan o desbordan el bancal',
-      brush_requires_plant:
-        'Selecciona primero una planta del catálogo para usar las brochas de siembra',
+      brush_requires_plant: 'Elige primero una planta del catálogo',
       group_move_conflict:
         'Movimiento bloqueado: alguna planta colisiona o desborda el bancal',
       brush_preview_layer_label: 'Previsualización del trazo de brocha',

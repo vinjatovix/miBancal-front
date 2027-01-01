@@ -6,6 +6,8 @@ import { EditButton } from '../../../../shared/components/ActionButtons';
 import Badge from '../../../../shared/components/Badge/Badge';
 import Icon from '../../../../shared/components/Icon/Icon';
 import ScientificName from '../../../../shared/components/ScientificName/ScientificName';
+import { ShareButton } from '../../../../shared/components/ShareButton/ShareButton';
+import { familyPath } from '../../../../shared/seo/recordPaths';
 import { capitalizeFirstLetter } from '../../../../shared/utils/capitalizeFirstLetter';
 import type { Family } from '../../../../types/Family';
 
@@ -25,12 +27,20 @@ export function FamilyHero({ family, onEdit, isEditing }: Props) {
     <header className="family-hero">
       <div className="family-hero__title-row">
         <h1>{capitalizeFirstLetter(family.name)}</h1>
-        {isEditor && onEdit && !isEditing && (
-          <EditButton
-            onClick={onEdit}
-            ariaLabel={t('family.detail.edit_family')}
-            label={t('family.detail.edit_family')}
-          />
+        {!isEditing && (
+          <div className="family-hero__actions">
+            <ShareButton
+              name={capitalizeFirstLetter(family.name)}
+              path={familyPath(family.slug)}
+            />
+            {isEditor && onEdit && (
+              <EditButton
+                onClick={onEdit}
+                ariaLabel={t('family.detail.edit_family')}
+                label={t('family.detail.edit_family')}
+              />
+            )}
+          </div>
         )}
       </div>
 

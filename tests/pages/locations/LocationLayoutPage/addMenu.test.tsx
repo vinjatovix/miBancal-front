@@ -15,6 +15,7 @@ import {
   buildUnplacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildWeatherForecast } from '../../../fixtures/weather/buildWeather';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -133,7 +134,9 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
   it('omits "Añadir" button in plants mode', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    const plantsRadio = await screen.findByRole('radio', { name: 'Sembrar' });
+    const plantsRadio = await screen.findByRole('radio', {
+      name: MODE_NAMES.plants
+    });
 
     await user.click(plantsRadio);
 
@@ -153,7 +156,9 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
   it('shows the dirty-layout notice and opens no dialog when choosing an option with unsaved changes', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    const positionRadio = await screen.findByRole('radio', { name: 'Colocar' });
+    const positionRadio = await screen.findByRole('radio', {
+      name: MODE_NAMES.position
+    });
     await user.click(positionRadio);
     const bed = screen.getByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
@@ -173,11 +178,13 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows the saving notice and opens no dialog when choosing an option while the layout saves', async () => {
+  it('does not open the menu while the layout saves', async () => {
     vi.mocked(updateLocationLayout).mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     const bed = screen.getByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
     });
@@ -185,15 +192,14 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     fireEvent.pointerUp(bed, { pointerId: 1, clientX: 0, clientY: 0 });
     await user.keyboard('r');
     await user.click(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]!
     );
-    await user.click(screen.getByRole('button', { name: 'Añadir' }));
+    const addButton = screen.getByRole('button', { name: 'Añadir' });
 
-    await user.click(screen.getByRole('menuitem', { name: 'Invernadero' }));
+    await user.click(addButton);
 
-    expect(
-      await screen.findByText('Espera a que termine el guardado del plano.')
-    ).toBeInTheDocument();
+    expect(addButton).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

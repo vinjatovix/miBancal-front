@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { createRoutes } from '../../../src/app/router';
+import { routes } from '../../../src/app/router';
 import { t } from '../../../src/i18n/core/t';
 import {
   ROUTE_CATALOG,
@@ -59,7 +59,7 @@ describe('ROUTE_CATALOG', () => {
   const patterns = ROUTE_CATALOG.map((entry) => entry.pattern);
 
   it('classifies exactly the routes declared by the router', () => {
-    const routerPaths = collectPaths(createRoutes(true));
+    const routerPaths = collectPaths(routes);
 
     expect(sorted(patterns)).toEqual(sorted([...new Set(routerPaths)]));
   });

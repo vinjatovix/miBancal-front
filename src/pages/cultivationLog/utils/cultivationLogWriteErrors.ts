@@ -2,19 +2,47 @@ import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { NetworkError } from '../../../shared/errors/NetworkError';
-import type { LogScope } from '../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES,
+  type LogScope,
+  type RecordableLogType
+} from '../../../types/CultivationLog/cultivationLogValues';
 import type { LogFormField } from './logForm';
 import type { LogFormErrors } from './validateLogForm';
 
-export type MissingLogPlace = 'bedId' | 'plantInstanceId';
+export const LOG_WRITE_FAILURE_KINDS = {
+  invalid: 'invalid',
+  missing: 'missing',
+  conflict: 'conflict',
+  session: 'session',
+  unconfirmed: 'unconfirmed',
+  failed: 'failed'
+} as const;
+
+export type LogWriteFailureKind =
+  (typeof LOG_WRITE_FAILURE_KINDS)[keyof typeof LOG_WRITE_FAILURE_KINDS];
+
+export type MissingLogPlace = 'bedId' | 'plantInstanceId' | 'cropKey';
 
 export type LogWriteFailure =
-  | { readonly kind: 'invalid'; readonly errors: LogFormErrors }
-  | { readonly kind: 'missing'; readonly field: MissingLogPlace }
-  | { readonly kind: 'conflict' }
-  | { readonly kind: 'session' }
-  | { readonly kind: 'unconfirmed' }
-  | { readonly kind: 'failed' };
+  | {
+      readonly kind: typeof LOG_WRITE_FAILURE_KINDS.invalid;
+      readonly errors: LogFormErrors;
+    }
+  | {
+      readonly kind: typeof LOG_WRITE_FAILURE_KINDS.missing;
+      readonly field: MissingLogPlace;
+    }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.conflict }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.session }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.unconfirmed }
+  | { readonly kind: typeof LOG_WRITE_FAILURE_KINDS.failed };
+
+export interface RejectedWork {
+  readonly scope: LogScope;
+  readonly type: RecordableLogType;
+}
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -57,6 +85,10 @@ const EXACT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
     field: 'intensity',
     text: 'cultivationLog.form.serverErrors.intensity'
   },
+  'details.material': {
+    field: 'material',
+    text: 'cultivationLog.form.serverErrors.material'
+  },
   'details.target': {
     field: 'target',
     text: 'cultivationLog.form.serverErrors.target'
@@ -68,6 +100,10 @@ const EXACT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
 };
 
 const PARENT_KEYS: Readonly<Record<string, ServerKeyRule>> = {
+  plantInstanceIds: {
+    field: 'cropKey',
+    text: 'cultivationLog.form.serverErrors.plantInstanceIds'
+  },
   'details.product': {
     field: 'product',
     text: 'cultivationLog.form.serverErrors.product'
@@ -81,6 +117,11 @@ const CROP_DATE_RULE: ServerKeyRule = {
   text: 'cultivationLog.form.serverErrors.cropDate'
 };
 
+const SOIL_METHOD_RULE: ServerKeyRule = {
+  field: 'soilMethod',
+  text: 'cultivationLog.form.serverErrors.soilMethod'
+};
+
 function parentRuleOf(key: string): ServerKeyRule | undefined {
   const parent = Object.keys(PARENT_KEYS).find(
     (candidate) => key === candidate || key.startsWith(`${candidate}.`)
@@ -88,53 +129,72 @@ function parentRuleOf(key: string): ServerKeyRule | undefined {
   return parent === undefined ? undefined : PARENT_KEYS[parent];
 }
 
-function ruleOf(key: string, scope: LogScope): ServerKeyRule | undefined {
-  if (key === 'date' && scope === 'instance') return CROP_DATE_RULE;
+function ruleOf(
+  key: string,
+  { scope, type }: RejectedWork
+): ServerKeyRule | undefined {
+  if (key === 'date' && scope === LOG_SCOPES.instance) return CROP_DATE_RULE;
+  if (key === 'details.method' && type === LOG_TYPES.soilPreparation)
+    return SOIL_METHOD_RULE;
   return Object.hasOwn(EXACT_KEYS, key) ? EXACT_KEYS[key] : parentRuleOf(key);
 }
 
 function fieldErrorsOf(
   serverErrors: Readonly<Record<string, string>>,
-  scope: LogScope
+  work: RejectedWork
 ): LogFormErrors {
   const errors: LogFormErrors = {};
   for (const key of Object.keys(serverErrors)) {
-    const rule = ruleOf(key, scope);
+    const rule = ruleOf(key, work);
     if (rule) errors[rule.field] = { server: t(rule.text) };
   }
   return errors;
 }
 
-function apiFailureOf(error: ApiError, scope: LogScope): LogWriteFailure {
+function resolveMissingField(scope: LogScope): MissingLogPlace {
+  if (scope === LOG_SCOPES.bed) {
+    return 'bedId';
+  }
+  if (scope === LOG_SCOPES.crops) {
+    return 'cropKey';
+  }
+  return 'plantInstanceId';
+}
+
+function apiFailureOf(error: ApiError, work: RejectedWork): LogWriteFailure {
   switch (error.status) {
     case BAD_REQUEST:
       return {
-        kind: 'invalid',
-        errors: fieldErrorsOf(error.errors ?? {}, scope)
+        kind: LOG_WRITE_FAILURE_KINDS.invalid,
+        errors: fieldErrorsOf(error.errors ?? {}, work)
       };
     case UNAUTHORIZED:
-      return { kind: 'session' };
+      return { kind: LOG_WRITE_FAILURE_KINDS.session };
     case NOT_FOUND:
       return {
-        kind: 'missing',
-        field: scope === 'bed' ? 'bedId' : 'plantInstanceId'
+        kind: LOG_WRITE_FAILURE_KINDS.missing,
+        field: resolveMissingField(work.scope)
       };
     case CONFLICT:
-      return { kind: 'conflict' };
+      return { kind: LOG_WRITE_FAILURE_KINDS.conflict };
     default:
       return {
-        kind: error.status >= FIRST_SERVER_ERROR ? 'unconfirmed' : 'failed'
+        kind:
+          error.status >= FIRST_SERVER_ERROR
+            ? LOG_WRITE_FAILURE_KINDS.unconfirmed
+            : LOG_WRITE_FAILURE_KINDS.failed
       };
   }
 }
 
 export function mapCultivationLogWriteError(
   error: unknown,
-  scope: LogScope
+  work: RejectedWork
 ): LogWriteFailure {
-  if (error instanceof ApiError) return apiFailureOf(error, scope);
-  if (error instanceof NetworkError) return { kind: 'unconfirmed' };
-  return { kind: 'failed' };
+  if (error instanceof ApiError) return apiFailureOf(error, work);
+  if (error instanceof NetworkError)
+    return { kind: LOG_WRITE_FAILURE_KINDS.unconfirmed };
+  return { kind: LOG_WRITE_FAILURE_KINDS.failed };
 }
 
 export function isNotFoundError(error: unknown): boolean {

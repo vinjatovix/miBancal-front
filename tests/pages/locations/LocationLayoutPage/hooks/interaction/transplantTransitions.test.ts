@@ -26,6 +26,7 @@ const NO_IDS: ReadonlySet<string> = new Set();
 const STAGES = [
   TRANSPLANT_STAGES.choosing(),
   TRANSPLANT_STAGES.placing(),
+  TRANSPLANT_STAGES.resolvingPending(),
   TRANSPLANT_STAGES.submitting(),
   TRANSPLANT_STAGES.done()
 ];
@@ -54,24 +55,26 @@ const DESTINATION_LOST = {
 
 describe('transplant stages', () => {
   it('goes from choosing to done', () => {
-    let state = buildSelectState({ plant, selectedCropIds });
+    let state = buildSelectState({ selectedCropIds });
 
     for (const stage of STAGES) {
       state = reduceInteraction(state, {
         type: INTERACTION_EVENTS.transplantStageChanged,
         stage
       });
-      expect(state).toEqual(
-        buildTransplantState({ stage, plant, selectedCropIds })
-      );
+      expect(state).toEqual(buildTransplantState({ stage, selectedCropIds }));
     }
   });
 
-  it('starts from any tool with crops selected', () => {
+  it.each([
+    ['the select tool', buildSelectState({ selectedCropIds })],
+    ['the brush', buildBrushState({ selectedCropIds })],
+    ['the brush with a plant', buildBrushState({ plant, selectedCropIds })]
+  ])('starts from %s without a plant', (_tool, state) => {
     const stage = TRANSPLANT_STAGES.choosing();
 
     expect(
-      reduceInteraction(buildBrushState({ selectedCropIds }), {
+      reduceInteraction(state, {
         type: INTERACTION_EVENTS.transplantStageChanged,
         stage
       })
@@ -101,21 +104,21 @@ describe('transplant stages', () => {
     ).toBe(state);
   });
 
-  it('closes with or without the selection', () => {
-    const state = buildTransplantState({ plant, selectedCropIds });
+  it('closes with the select tool, with or without the selection', () => {
+    const state = buildTransplantState({ selectedCropIds });
 
     expect(
       reduceInteraction(state, {
         type: INTERACTION_EVENTS.transplantClosed,
         clearsSelection: false
       })
-    ).toEqual(buildSelectState({ plant, selectedCropIds }));
+    ).toEqual(buildSelectState({ selectedCropIds }));
     expect(
       reduceInteraction(state, {
         type: INTERACTION_EVENTS.transplantClosed,
         clearsSelection: true
       })
-    ).toEqual(buildSelectState({ plant }));
+    ).toEqual(buildSelectState());
   });
 
   it('ignores closing without a transplant', () => {
@@ -133,7 +136,7 @@ describe('transplant stages', () => {
 describe('events blocked during a transplant', () => {
   it.each(IGNORED_EVENTS)('ignores $type in every phase', (event) => {
     for (const stage of STAGES) {
-      const state = buildTransplantState({ stage, plant });
+      const state = buildTransplantState({ stage });
 
       expect(reduceInteraction(state, event)).toBe(state);
     }
@@ -147,7 +150,8 @@ describe('losing the destination', () => {
 
   it.each([
     [TRANSPLANT_PHASES.choosing, TRANSPLANT_STAGES.choosing()],
-    [TRANSPLANT_PHASES.placing, TRANSPLANT_STAGES.placing()]
+    [TRANSPLANT_PHASES.placing, TRANSPLANT_STAGES.placing()],
+    [TRANSPLANT_PHASES.resolvingPending, TRANSPLANT_STAGES.resolvingPending()]
   ])('asks for another destination while %s', (_phase, stage) => {
     expect(
       reduceInteraction(buildTransplantState({ stage }), DESTINATION_LOST)

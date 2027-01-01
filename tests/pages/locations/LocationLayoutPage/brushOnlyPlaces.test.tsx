@@ -14,6 +14,7 @@ import {
   mousePointer
 } from '../../../test-utils/layoutCursorPreviewPage';
 import {
+  chooseBrush,
   groundBed,
   moveTo,
   namedButton,
@@ -101,6 +102,14 @@ function selectionFrame(): Element | null {
   return layoutCanvas().querySelector('.bed-selection-bounding-box');
 }
 
+function selectedCrops(): readonly Element[] {
+  return [
+    ...layoutCanvas().querySelectorAll(
+      `.location-placement-layer__node[${PRESSED}="true"]`
+    )
+  ];
+}
+
 function dragWithMouse(): void {
   press(ON_PEPPER, pepperCrop());
   moveTo(FREE_SPOT, pepperCrop());
@@ -124,12 +133,20 @@ function dragWithHeldFinger(): void {
   vi.useRealTimers();
 }
 
+async function openWithBrush(
+  options?: Parameters<typeof openInteractionPage>[0]
+): Promise<Page> {
+  const page = await openInteractionPage(options);
+  await chooseBrush(page.user);
+  return page;
+}
+
 async function openWithNothingChosen(): Promise<Page> {
-  return openInteractionPage({ layout: buildUnplacedGarden() });
+  return openWithBrush({ layout: buildUnplacedGarden() });
 }
 
 async function openWithCatalogPlant(): Promise<Page> {
-  const page = await openWithNothingChosen();
+  const page = await openInteractionPage({ layout: buildUnplacedGarden() });
   await showCatalog(page.user);
   await page.user.click(namedButton('Sembrar Albahaca'));
   return page;
@@ -170,13 +187,25 @@ describe('LocationLayoutPage - pressing a placed crop with the brush', () => {
     tapAt(ON_PEPPER, pepperCrop());
 
     expect(
-      await screen.findByText(/^Selecciona primero una planta del catálogo/)
+      await screen.findByText('Elige primero una planta del catálogo')
     ).toBeInTheDocument();
+    expect(screen.queryByText('Error en la solicitud')).not.toBeInTheDocument();
     expect(undoButton()).toBeDisabled();
   });
 
+  it('does not ask for a plant when a crop is marked', async () => {
+    await openMarked({ count: 1 });
+
+    tapAt(FREE_SPOT);
+
+    expect(unplacedCount()).toBe(5);
+    expect(
+      screen.queryByText('Elige primero una planta del catálogo')
+    ).not.toBeInTheDocument();
+  });
+
   it('only activates the bed of the pressed crop', async () => {
-    await openInteractionPage({
+    await openWithBrush({
       layout: buildUnplacedGarden(),
       bedId: GARDEN_IDS.seedbed
     });
@@ -190,7 +219,7 @@ describe('LocationLayoutPage - pressing a placed crop with the brush', () => {
   });
 
   it.each(['{Enter}', ' '])('ignores %j on a sowing hole', async (key) => {
-    const { user } = await openInteractionPage({ bedId: GARDEN_IDS.seedbed });
+    const { user } = await openWithBrush({ bedId: GARDEN_IDS.seedbed });
     hole().focus();
 
     await user.keyboard(key);
@@ -336,15 +365,16 @@ describe('LocationLayoutPage - crops placed by the last stroke', () => {
   it('keeps them selected when a placed crop is pressed', async () => {
     await openMarked();
     drawStroke(PARTIAL_STROKE);
-    const frame = selectionFrame()?.textContent;
-    expect(frame).toBe('3 plantas seleccionadas');
+    expect(selectionFrame()).toBeInTheDocument();
+    expect(selectedCrops()).toHaveLength(3);
 
     press(ON_PEPPER, pepperCrop());
     moveTo({ x: 102, y: 50 }, pepperCrop());
     release({ x: 102, y: 50 }, pepperCrop());
 
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'false');
-    expect(selectionFrame()?.textContent).toBe(frame);
+    expect(selectionFrame()).toBeInTheDocument();
+    expect(selectedCrops()).toHaveLength(3);
   });
 
   it('moves them after choosing Seleccionar', async () => {

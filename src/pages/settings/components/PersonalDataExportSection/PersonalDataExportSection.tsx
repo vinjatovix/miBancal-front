@@ -18,7 +18,8 @@ export default function PersonalDataExportSection() {
         {t('settings.data_export.section')}
       </h2>
       <p className="settings-section-description">
-        {t('settings.data_export.description')}
+        {t('settings.data_export.description')}{' '}
+        {t('settings.data_export.sharing')}
       </p>
       <p className="settings-section-description">
         {t('settings.data_export.excluded')}

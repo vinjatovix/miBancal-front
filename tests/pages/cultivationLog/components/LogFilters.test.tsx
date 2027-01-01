@@ -56,30 +56,31 @@ function optionTexts(select: HTMLElement): (string | null)[] {
 }
 
 describe('LogFilters', () => {
-  it('offers the seven types and no bed', () => {
+  it('offers every type and no bed', () => {
     const { field } = renderFilters();
 
     expect(optionTexts(field('Tipo de labor'))).toEqual([
       'Todas',
       'Riego',
       'Abonado',
-      'Poda',
+      'Deshierbe',
       'Cosecha',
-      'Tratamiento',
+      'Preparar la tierra',
+      'Acolchado',
+      'Siembra',
+      'Aclareo',
+      'Repicado',
       'Trasplante',
-      'Recuperación'
+      'Trasplante desde vivero',
+      'Entutorado',
+      'Poda',
+      'Tratamiento',
+      'Recuperación',
+      'Entrega'
     ]);
     expect(
       screen.queryByRole('combobox', { name: 'Bancal' })
     ).not.toBeInTheDocument();
-  });
-
-  it('titles the filters one level below the panel title', () => {
-    renderFilters();
-
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'Filtros' })
-    ).toBeInTheDocument();
   });
 
   it('names the bed of each crop until a bed is chosen', () => {
@@ -122,6 +123,14 @@ describe('LogFilters', () => {
     });
   });
 
+  it('filters by thinning', async () => {
+    const { field, onChange, user } = renderFilters();
+
+    await user.selectOptions(field('Tipo de labor'), 'Aclareo');
+
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'thinning' });
+  });
+
   it('offers retired crops in their own group', () => {
     const { field } = renderFilters(
       {},
@@ -155,18 +164,37 @@ describe('LogFilters', () => {
     expect(active.onClear).toHaveBeenCalledTimes(1);
   });
 
-  it('shows and hides the panel with the toggle', async () => {
-    const { region, user } = renderFilters({ type: 'harvest' });
-    const toggle = within(region).getByRole('button', {
-      name: 'Filtros (1)'
+  it('applies date filters when typing in from input', async () => {
+    const { region, onChange, user } = renderFilters();
+
+    await user.type(within(region).getByLabelText('Desde'), '2026-12-01');
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-01'
     });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
 
-    await user.click(toggle);
+  it('applies date filters when typing in to input', async () => {
+    const { region, onChange, user } = renderFilters({ from: '2026-12-01' });
 
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      document.getElementById(toggle.getAttribute('aria-controls') ?? '')
-    ).not.toHaveClass('log-filters__panel--collapsed');
+    await user.type(within(region).getByLabelText('Hasta'), '2026-12-10');
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-01',
+      to: '2026-12-10'
+    });
+  });
+
+  it('applies the last seven days shortcut', async () => {
+    const { region, onChange, user } = renderFilters();
+
+    await user.click(
+      within(region).getByRole('button', { name: 'Últimos 7 días' })
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-12-03',
+      to: '2026-12-09'
+    });
   });
 });

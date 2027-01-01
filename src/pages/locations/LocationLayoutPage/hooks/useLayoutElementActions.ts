@@ -1,11 +1,12 @@
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { useBedViewport } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
+import { usePlanLock } from './interaction/usePlanLock';
 import { useEditorGreenhouseCreation } from './useGreenhouseCreation';
 import { useGreenhouseManagement } from './useGreenhouseManagement';
 import { useLayoutBedDuplication } from './useLayoutBedDuplication';
 import type { LayoutEditor } from './useLayoutEditor';
-import { useLayoutFitToView } from './useLayoutFitToView';
+import type { useLayoutFitToView } from './useLayoutFitToView';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 import { useLocationBedActions } from './useLocationBedActions';
 
@@ -16,6 +17,7 @@ interface UseLayoutElementActionsParams {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly viewport: ReturnType<typeof useBedViewport>;
   readonly selectedBed: ResolvedBed | undefined;
+  readonly onFitToView: ReturnType<typeof useLayoutFitToView>;
 }
 
 export function useLayoutElementActions({
@@ -24,26 +26,22 @@ export function useLayoutElementActions({
   editor,
   placement,
   viewport,
-  selectedBed
+  selectedBed,
+  onFitToView
 }: UseLayoutElementActionsParams) {
+  const isLocked = usePlanLock(placement.interaction);
   const bedActions = useLocationBedActions({
     locationId,
     selectedBed,
     onDeselectBed: editor.deselectBed,
-    onSelectBed: editor.selectBed
+    onSelectBed: editor.selectBed,
+    isLocked
   });
-  const handleFitToView = useLayoutFitToView(
-    viewport,
-    editor.placedBeds,
-    editor.viewBox,
-    selectedBed,
-    editor.placedGreenhouses
-  );
   const greenhouseCreation = useEditorGreenhouseCreation(
     locationId,
     editor,
     viewport,
-    handleFitToView
+    onFitToView
   );
 
   const bedDuplication = useLayoutBedDuplication({
@@ -52,14 +50,18 @@ export function useLayoutElementActions({
     editor,
     placement,
     selectedBed,
-    onFitToView: handleFitToView
+    onFitToView
   });
 
-  const greenhouses = useGreenhouseManagement(locationId, layout, editor);
+  const greenhouses = useGreenhouseManagement(
+    locationId,
+    layout,
+    editor,
+    isLocked
+  );
 
   return {
     bedActions,
-    handleFitToView,
     greenhouseCreation,
     bedDuplication,
     greenhouses

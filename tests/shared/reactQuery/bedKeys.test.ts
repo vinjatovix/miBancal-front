@@ -61,6 +61,13 @@ describe('bedKeys', () => {
       expect(bedKeys.withCrops(USER_ID).slice(0, lists.length)).toEqual(lists);
     });
 
+    it('scopes the query to a single location when provided', () => {
+      expect(bedKeys.withCrops(USER_ID, LOCATION_ID)).toEqual([
+        ...bedKeys.withCrops(USER_ID),
+        { locationId: LOCATION_ID }
+      ]);
+    });
+
     it.each([undefined, {}, { locationId: LOCATION_ID }])(
       'never collides with the shared bed list key %o',
       (filters) => {

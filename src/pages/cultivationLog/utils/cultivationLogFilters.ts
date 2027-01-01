@@ -1,13 +1,20 @@
 import type { CultivationLogListRequest } from '../../../services/cultivationLogListQuery';
 import type { LogType } from '../../../types/CultivationLog/cultivationLogValues';
+import type { LocationPermission } from '../../../types/Location/Location';
 
 export interface CultivationLogFilters {
   readonly type?: LogType;
   readonly bedId?: string;
   readonly plantInstanceId?: string;
+  readonly permission?: LocationPermission;
+  readonly from?: string;
+  readonly to?: string;
 }
 
-export type LogPanelFilters = Omit<CultivationLogFilters, 'bedId'>;
+export type LogPanelFilters = Omit<
+  CultivationLogFilters,
+  'bedId' | 'permission'
+>;
 
 function present(filters: CultivationLogFilters): CultivationLogFilters {
   return Object.fromEntries(
@@ -16,9 +23,12 @@ function present(filters: CultivationLogFilters): CultivationLogFilters {
 }
 
 export function countLogFilters(filters: LogPanelFilters): number {
-  return [filters.type, filters.plantInstanceId].filter(
-    (value) => value !== undefined
-  ).length;
+  return [
+    filters.type,
+    filters.plantInstanceId,
+    filters.from,
+    filters.to
+  ].filter((value) => value !== undefined).length;
 }
 
 export function changeBedFilter(

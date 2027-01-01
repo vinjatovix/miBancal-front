@@ -3,15 +3,15 @@ import type {
   TransplantPlantInstanceItem,
   TransplantPlantInstancesRequest
 } from '../../../../types/PlantInstance/PlantInstance';
-import type { TransplantPlan } from './transplantPlan';
+import type { TransplantCandidate } from './transplantPlan';
 
 export function buildTransplantRequest(
-  plan: TransplantPlan,
+  travellers: readonly TransplantCandidate[],
   destinationBedId: string,
   transplantedAt: string,
   positions: ReadonlyMap<string, Coordinates>
 ): TransplantPlantInstancesRequest {
-  const items = plan.items.map((crop): TransplantPlantInstanceItem => {
+  const items = travellers.map((crop): TransplantPlantInstanceItem => {
     const position = positions.get(crop.id);
     const item = {
       id: crop.id,

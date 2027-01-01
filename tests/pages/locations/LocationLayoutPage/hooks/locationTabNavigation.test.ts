@@ -43,6 +43,23 @@ describe('isLocationViewChange', () => {
     );
   });
 
+  it.each(['?tab=clima', '?tab=plagas'])(
+    'is not a change to go back from %s to the layout tab',
+    (search) => {
+      expect(isLocationViewChange(transition(search, '?tab=plano'))).toBe(
+        false
+      );
+    }
+  );
+
+  it('is a change from the weather tab to the plan of another location', () => {
+    expect(
+      isLocationViewChange(
+        transition('?tab=clima', '', '/locations/loc-2/layout')
+      )
+    ).toBe(true);
+  });
+
   it('is not a change when only the bed parameter changes', () => {
     expect(isLocationViewChange(transition('?bed=bed-1', ''))).toBe(false);
   });

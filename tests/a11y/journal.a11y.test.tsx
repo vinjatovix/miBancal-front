@@ -9,6 +9,8 @@ import {
 import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultivationLogPage';
 import { buildReminder, reminderId } from '../fixtures/reminders/buildReminder';
 import { buildReminderPage } from '../fixtures/reminders/buildReminderPage';
+import { buildLocation } from '../fixtures/locations/buildLocation';
+import { buildGardenBed } from '../fixtures/reminders/buildGardenBed';
 import {
   agendaPanel,
   journalMocks,
@@ -33,6 +35,9 @@ vi.mock('../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn()
+}));
 vi.mock('../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -100,6 +105,27 @@ describe('Journal accessibility (a11y)', () => {
     expect(await within(agendaPanel()).findAllByRole('article')).toHaveLength(
       2
     );
+    await expectNoAxeViolations(container);
+  });
+
+  it('has zero axe violations with the garden filter visible', async () => {
+    journalMocks.getAllLocations.mockResolvedValue([
+      buildLocation({ id: 'loc-1', permission: 'editor' })
+    ]);
+    journalMocks.getBedList.mockImplementation((req) => {
+      if (req?.locationId === 'loc-1') return Promise.resolve([]);
+      return Promise.resolve([
+        buildGardenBed(),
+        buildGardenBed({ id: 'other-bed' })
+      ]);
+    });
+
+    const { container } = renderJournalPage();
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Huertos' })
+    ).toBeVisible();
+
     await expectNoAxeViolations(container);
   });
 });

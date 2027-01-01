@@ -15,6 +15,7 @@ export interface ResponseExpectation {
   readonly method?: 'GET' | 'HEAD';
   readonly path: string;
   readonly host?: string;
+  readonly authorization?: string;
   readonly status?: number;
   readonly headers?: Readonly<Record<string, HeaderExpectation>>;
   readonly absentHeaders?: readonly string[];
@@ -32,16 +33,20 @@ interface DeliveryResponse {
 
 function send(
   base: string,
-  method: string,
-  path: string,
-  host?: string
+  { method = 'GET', path, host, authorization }: ResponseExpectation
 ): Promise<DeliveryResponse> {
   const url = new URL(path, base);
   const request = url.protocol === 'https:' ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
     const outgoing = request(
       url,
-      { method, headers: host ? { host } : {} },
+      {
+        method,
+        headers: {
+          ...(host && { host }),
+          ...(authorization && { authorization })
+        }
+      },
       (incoming) => {
         const chunks: Buffer[] = [];
         incoming.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -161,12 +166,7 @@ export function createDeliveryChecker(base: string) {
       ? `${expectation.path} (Host: ${expectation.host})`
       : expectation.path;
     try {
-      const response = await send(
-        base,
-        method,
-        expectation.path,
-        expectation.host
-      );
+      const response = await send(base, expectation);
       const problems = responseProblems(expectation, response);
       if (problems.length === 0) {
         console.log(`OK ${method} ${target}`);

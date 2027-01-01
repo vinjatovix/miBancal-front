@@ -88,6 +88,8 @@ export const seedsMessages = {
       lots_error: 'Error al cargar lotes',
       lots_retry: 'Reintentar',
       lot_expired_tag: 'Caducado',
+      lot_expires: 'Caduca el {day}',
+      lot_expired_on: 'Caducó el {day}',
       lot_unavailable: 'Lote no disponible',
       lot_deleted_notice:
         'El lote ya no está disponible; se guardará sin lote.',

@@ -15,7 +15,7 @@ import {
   TOMATO_NAME,
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
-import { clickMark, markPlantedOn } from '../../../test-utils/cropSeedlingPage';
+import { clearMark, markPlantedOn } from '../../../test-utils/cropSeedlingPage';
 import {
   namedButton,
   restoreLayoutPage,
@@ -36,6 +36,11 @@ vi.mock('../../../../src/services/beds.service', async () => {
 vi.mock('../../../../src/services/plants.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
   return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../../../src/services/cultivationLog.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildCultivationLogServiceMock();
 });
 
 vi.mock(
@@ -139,7 +144,7 @@ describe('LocationLayoutPage - retiring corrected crops', () => {
       }
     ]);
     await selectCrops(page, TOMATO_NAME);
-    await clickMark(page);
+    await clearMark(page);
     await applyDetails(page);
 
     const dialog = await openRetirement(page);

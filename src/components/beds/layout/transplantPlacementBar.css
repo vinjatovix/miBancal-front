@@ -89,8 +89,25 @@
 }
 
 @media (max-width: 767px) {
-  .transplant-placement-bar__actions {
+  .transplant-placement-bar__hint {
+    order: 1;
     flex-basis: 100%;
+  }
+
+  .transplant-placement-bar__list--conflicts,
+  .transplant-placement-bar__failure {
+    order: 2;
+  }
+
+  .transplant-placement-bar__actions {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
     margin-left: 0;
+  }
+
+  .transplant-placement-bar__button {
+    font-size: 0.875rem;
+    line-height: 1.2;
   }
 }

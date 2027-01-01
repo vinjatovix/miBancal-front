@@ -2,19 +2,17 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  answerQuestion,
-  ANSWERS,
   applyDetails,
   cardDay,
   changeCardDay,
+  discardChanges,
+  type GardenPage,
   openGardenWithCrops,
-  queryQuestion,
   SAVED_CROPS,
   selectCrops,
   sentUpdates,
   stubTouchScreen,
-  TOMATO_NAME,
-  type GardenPage
+  TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
   namedButton,
@@ -108,21 +106,10 @@ describe('LocationLayoutPage - leaving with unapplied crop details', () => {
     restoreLayoutPage();
   });
 
-  it('leaves after discarding when there is nothing else', async () => {
+  it('follows with the question about the unsaved plan with the data in it', async () => {
     const page = await openWithTouchedDay();
 
     await leave(page);
-    expect(screen.queryByText(EXIT_TEXT)).not.toBeInTheDocument();
-    await answerQuestion(page, ANSWERS.discard);
-
-    expect(await screen.findByText(EXIT_TEXT)).toBeInTheDocument();
-  });
-
-  it('follows with the question about the unsaved plan after applying', async () => {
-    const page = await openWithTouchedDay();
-
-    await leave(page);
-    await answerQuestion(page, ANSWERS.apply);
 
     const prompt = await screen.findByRole('alertdialog');
     expect(screen.queryByText(EXIT_TEXT)).not.toBeInTheDocument();
@@ -132,51 +119,50 @@ describe('LocationLayoutPage - leaving with unapplied crop details', () => {
     expect(await screen.findByText(EXIT_TEXT)).toBeInTheDocument();
   });
 
-  it('follows with the same question after discarding with other changes', async () => {
+  it('leaves at once with the value that was already saved', async () => {
     const page = await openWithTouchedDay();
     await applyDetails(page);
     await changeCardDay(yesterday);
 
     await leave(page);
-    await answerQuestion(page, ANSWERS.discard);
-
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
-    expect(savePlantingButton()).toHaveTextContent('(1)');
-  });
-
-  it('leaves after applying the value that was already saved', async () => {
-    const page = await openWithTouchedDay();
-    await applyDetails(page);
-    await changeCardDay(yesterday);
-
-    await leave(page);
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(await screen.findByText(EXIT_TEXT)).toBeInTheDocument();
     expect(sentUpdates()).toEqual([]);
-  });
-
-  it('stays with the data when the question is closed', async () => {
-    const page = await openWithTouchedDay();
-
-    await leave(page);
-    await answerQuestion(page, ANSWERS.close);
-
-    expect(cardDay()).toHaveValue(threeWeeksAgo);
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('stays and shows the error of the data', async () => {
     const page = await openWithTouchedDay('');
 
     await leave(page);
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(cardDay()).toHaveFocus();
     expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
 
     await leave(page);
-    expect(queryQuestion()).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(EXIT_TEXT)).not.toBeInTheDocument();
+  });
+
+  it('stays in the plan with the error when another tab is opened', async () => {
+    const page = await openWithTouchedDay('');
+
+    await page.user.click(screen.getByRole('tab', { name: 'Clima' }));
+
+    expect(screen.getByRole('tab', { name: 'Plano' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(cardDay()).toHaveFocus();
+    expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
+  });
+
+  it('forgets the exit that was cancelled when the data is undone', async () => {
+    const page = await openWithTouchedDay('');
+    await leave(page);
+
+    await page.user.click(namedButton('Deshacer'));
+
+    expect(cardDay()).toHaveValue(yesterday);
     expect(screen.queryByText(EXIT_TEXT)).not.toBeInTheDocument();
   });
 
@@ -194,52 +180,33 @@ describe('LocationLayoutPage - leaving with unapplied crop details', () => {
     const page = await openWithTouchedDay();
     expect(savePlantingButton()).toBeEnabled();
 
-    await page.user.click(namedButton('Descartar cambios'));
-    expect(queryQuestion()).not.toBeInTheDocument();
-    await page.user.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', {
-        name: /^Descartar/
-      })
-    );
+    await discardChanges(page);
 
     expect(cardDay()).toHaveValue(yesterday);
     expect(savePlantingButton()).toBeDisabled();
     expect(namedButton('Descartar cambios')).toBeDisabled();
   });
 
-  it('does not ask to undo nor to change the status', async () => {
+  it('undoes only a status changed after the data', async () => {
     const page = await openWithTouchedDay();
     await page.user.selectOptions(
       screen.getByRole('combobox', { name: /^Estado de/ }),
       'growing'
     );
-    expect(savePlantingButton()).toHaveTextContent('(1)');
+    expect(savePlantingButton()).toHaveTextContent('(2)');
 
     await page.user.click(namedButton(/^Deshacer/));
 
-    expect(savePlantingButton()).not.toHaveTextContent('(1)');
-    expect(queryQuestion()).not.toBeInTheDocument();
+    expect(savePlantingButton()).toHaveTextContent('(1)');
     expect(cardDay()).toHaveValue(threeWeeksAgo);
   });
 
-  it('closes only the question with Escape over the sheet of the phone', async () => {
-    const page = await openSheetWithTouchedDay();
-    await leave(page);
-    expect(queryQuestion()).toBeInTheDocument();
-
-    await page.user.keyboard('{Escape}');
-
-    expect(queryQuestion()).not.toBeInTheDocument();
-    expect(cardDay()).toHaveValue(threeWeeksAgo);
-  });
-
-  it('saves from the bar of the phone with the same question', async () => {
+  it('saves from the bar of the phone with one press', async () => {
     const page = await openSheetWithTouchedDay();
     const saveButtons = screen.getAllByRole('button', { name: /^Guardar/ });
     expect(saveButtons.length).toBeGreaterThan(1);
 
     await page.user.click(saveButtons[saveButtons.length - 1]);
-    await answerQuestion(page, ANSWERS.apply);
 
     await waitFor(() => expect(sentUpdates()).toHaveLength(1));
   });

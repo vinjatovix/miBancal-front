@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  seedLotBlockReason,
-  seedlingBlockReason
+  originBlockReason,
+  originOptionBlocks,
+  seedLotBlockReason
 } from '../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsBlocks';
+import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropDetails';
+import { ORIGIN_TEXTS } from '../../../../test-utils/cropOriginField';
 
 function crop(plantId: string, holeId: string | null = null) {
-  return { crop: { plantId }, details: { holeId } };
+  return { crop: { plantId }, details: buildCropDetails({ holeId }) };
+}
+
+function receivedCrop(plantId: string) {
+  return {
+    crop: { plantId },
+    details: buildCropDetails({ arrival: { arrivedAt: '2026-05-12' } })
+  };
 }
 
 describe('seedLotBlockReason', () => {
@@ -32,18 +42,45 @@ describe('seedLotBlockReason', () => {
       'Un plantón de vivero no lleva lote de semillas'
     );
   });
+
+  it.each(['tomato', 'lettuce'])(
+    'refuses a seed lot when a received %s is among the crops',
+    (plantId) => {
+      expect(
+        seedLotBlockReason([crop('tomato'), receivedCrop(plantId)], true)
+      ).toBe('Un cultivo recibido no lleva lote de semillas');
+    }
+  );
 });
 
-describe('seedlingBlockReason', () => {
-  it('allows the mark for crops that were not sown in a hole', () => {
+describe('originBlockReason', () => {
+  it('allows the question for crops of this garden', () => {
     expect(
-      seedlingBlockReason([crop('tomato'), crop('lettuce')])
+      originBlockReason([crop('tomato'), crop('tomato', 'hole-1')])
     ).toBeUndefined();
   });
 
-  it('refuses the mark when any crop was sown in a hole', () => {
-    expect(
-      seedlingBlockReason([crop('tomato'), crop('tomato', 'hole-1')])
-    ).toBe('Una semilla de un golpe no puede ser un plantón de vivero');
+  it('blocks the question when any crop was received', () => {
+    expect(originBlockReason([crop('tomato'), receivedCrop('tomato')])).toBe(
+      ORIGIN_TEXTS.blockedArrival
+    );
   });
+});
+
+describe('originOptionBlocks', () => {
+  const { blockedHole: HOLE_BLOCK, blockedFuture: FUTURE_BLOCK } = ORIGIN_TEXTS;
+
+  it.each([
+    [false, false, {}],
+    [true, false, { boughtSeedling: HOLE_BLOCK }],
+    [false, true, { seed: FUTURE_BLOCK }],
+    [true, true, { boughtSeedling: HOLE_BLOCK, seed: FUTURE_BLOCK }]
+  ])(
+    'with a seed of a hole: %s, and a future sowing: %s',
+    (hasSeedOfHole, hasFutureSowing, blocks) => {
+      expect(originOptionBlocks({ hasSeedOfHole, hasFutureSowing })).toEqual(
+        blocks
+      );
+    }
+  );
 });

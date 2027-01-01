@@ -1,8 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LAYOUT_RELOADS } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutReload';
 import {
   useLayoutSaveMutation,
   type LayoutSaveRequest
@@ -85,7 +86,8 @@ function nameOf(id: string): string {
   return NAMES[id] ?? id;
 }
 
-function renderSave(onConcurrent = vi.fn()) {
+function renderSave() {
+  const onReloaded = vi.fn();
   const queryClient = createTestQueryClient();
   queryClient.setQueryDefaults(locationKeys.layout('loc-1'), {
     gcTime: Infinity
@@ -96,14 +98,21 @@ function renderSave(onConcurrent = vi.fn()) {
   });
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
   const rendered = renderHook(
-    () =>
-      useLayoutSaveMutation({
+    () => {
+      useQuery({
+        queryKey: locationKeys.layout('loc-1'),
+        queryFn: () => getLocationLayout('loc-1'),
+        staleTime: Infinity
+      });
+      return useLayoutSaveMutation({
         locationId: 'loc-1',
         etag: '"7"',
         layout: before,
         nameOf,
-        onConcurrent
-      }),
+        hasPendingIn: () => true,
+        onReloaded
+      });
+    },
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
         <QueryClientProvider client={queryClient}>
@@ -112,7 +121,7 @@ function renderSave(onConcurrent = vi.fn()) {
       )
     }
   );
-  return { ...rendered, queryClient, invalidate, onConcurrent };
+  return { ...rendered, queryClient, invalidate, onReloaded };
 }
 
 function conflict(errors: Record<string, string>): ApiError {
@@ -220,18 +229,18 @@ describe('useLayoutSaveMutation', () => {
       conflict({ conflictType: 'concurrentModification' })
     ]
   ])(
-    'reloads the layout once and discards the draft on %s',
+    'reloads the layout once and keeps the draft on %s',
     async (_case, error) => {
       mockedUpdate.mockRejectedValueOnce(error);
       mockedGetLayout.mockResolvedValueOnce({ layout: after, etag: '"9"' });
-      const { result, onConcurrent } = renderSave();
+      const { result, onReloaded } = renderSave();
 
       const outcome = await act(() => result.current.save(REQUEST));
 
       expect(outcome.kind).toBe('concurrent');
       expect(mockedUpdate).toHaveBeenCalledTimes(1);
       expect(mockedGetLayout).toHaveBeenCalledTimes(1);
-      expect(onConcurrent).toHaveBeenCalledTimes(1);
+      expect(onReloaded.mock.calls).toEqual([[LAYOUT_RELOADS.refreshed]]);
     }
   );
 
@@ -263,7 +272,7 @@ describe('useLayoutSaveMutation', () => {
     'marks the ids of a %s and keeps the draft',
     async (_case, errors, marks) => {
       mockedUpdate.mockRejectedValueOnce(conflict(errors));
-      const { result, onConcurrent } = renderSave();
+      const { result, onReloaded } = renderSave();
 
       const outcome = await act(() => result.current.save(REQUEST));
 
@@ -272,7 +281,7 @@ describe('useLayoutSaveMutation', () => {
       expect([...result.current.serverMarks.greenhouseIds]).toEqual(
         marks.greenhouseIds
       );
-      expect(onConcurrent).not.toHaveBeenCalled();
+      expect(onReloaded).not.toHaveBeenCalled();
       expect(mockedGetLayout).not.toHaveBeenCalled();
     }
   );

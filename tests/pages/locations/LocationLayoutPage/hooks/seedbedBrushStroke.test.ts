@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { applySeedbedStroke } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/seedbedBrushStroke';
+import { toPlacingPlant } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPalettePlacement';
 import { t } from '../../../../../src/i18n/core/t';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -21,7 +22,7 @@ function stroke(placedPerHole: readonly (readonly string[] | null)[]) {
   applySeedbedStroke(
     HOLES,
     seedbed,
-    buildPlantListItem(),
+    toPlacingPlant(buildPlantListItem()),
     placeHole,
     onSuccess,
     onWarning

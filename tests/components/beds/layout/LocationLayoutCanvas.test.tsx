@@ -29,7 +29,8 @@ function buildViewport(): BedViewportState {
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
-    onWheel: vi.fn(),
+    panByPixels: vi.fn(),
+    zoomAtPoint: vi.fn(),
     setMaxZoom: vi.fn()
   };
 }
@@ -132,6 +133,89 @@ describe('LocationLayoutCanvas', () => {
     expect(
       layer.compareDocumentPosition(firstBed) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  describe('with a greenhouse and a bed in the same corner', () => {
+    const FLOOR_FILL = 'url(#location-layout-floor-dots)';
+
+    function renderGreenhouseCorner({ viewBox }: { viewBox: string }) {
+      const { container } = render(
+        <LocationLayoutCanvas
+          beds={BEDS}
+          greenhouses={[
+            {
+              id: 'gh-1',
+              name: 'Norte',
+              width: 600,
+              height: 300,
+              position: { x: 20, y: 10 },
+              rotation: 15
+            }
+          ]}
+          viewBox={viewBox}
+          label="Layout"
+          mode="read"
+          viewport={buildViewport()}
+          gridLayers={{
+            sfg: true,
+            intermediate: false,
+            decimeters: false,
+            fine: false
+          }}
+        />
+      );
+      return container;
+    }
+
+    it('repeats the greenhouse name in place, above the beds and below the grid', () => {
+      const container = renderGreenhouseCorner({ viewBox: '0 0 800 800' });
+
+      const button = screen.getByRole('button', { name: /Invernadero Norte/ });
+      const name = screen
+        .getAllByText('Norte')
+        .find((text) => !button.contains(text));
+      const bed = screen.getByRole('button', { name: /Bancal Lechugas/ });
+      const grid = container.querySelector(
+        '.location-layout-canvas__grid-overlay'
+      );
+      if (!name || !grid) throw new Error('name or grid not drawn');
+
+      expect(
+        bed.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        name.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(name.parentElement).toHaveAttribute(
+        'transform',
+        'translate(20 10) rotate(15)'
+      );
+      expect(name.closest('[aria-hidden="true"]')).toHaveAttribute(
+        'pointer-events',
+        'none'
+      );
+    });
+
+    it('continues the floor dots inside the greenhouse', () => {
+      const container = renderGreenhouseCorner({ viewBox: '0 0 800 800' });
+
+      expect(
+        container.querySelector(
+          `[data-greenhouse-id="gh-1"] polygon[fill="${FLOOR_FILL}"]`
+        )
+      ).not.toBeNull();
+    });
+
+    it('draws no dots inside the greenhouse without a floor', () => {
+      const container = renderGreenhouseCorner({ viewBox: '' });
+
+      expect(
+        screen.getByRole('button', { name: /Invernadero Norte/ })
+      ).toBeInTheDocument();
+      expect(
+        container.querySelector(`polygon[fill="${FLOOR_FILL}"]`)
+      ).toBeNull();
+    });
   });
 
   it('shows each bed name', () => {

@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe('useLayoutKeyboardShortcuts with scopes', () => {
   it('runs only the shortcuts of the given scopes', () => {
-    renderShortcuts(SHORTCUT_SCOPES.fit);
+    renderShortcuts(SHORTCUT_SCOPES.viewport);
 
     fireEvent.keyDown(document.body, { key: 'r' });
     fireEvent.keyDown(document.body, { key: 'f' });
@@ -55,7 +55,7 @@ describe('useLayoutKeyboardShortcuts with scopes', () => {
   });
 
   it('prevents the browser action only for an active shortcut', () => {
-    renderShortcuts(SHORTCUT_SCOPES.fit, SHORTCUT_SCOPES.save);
+    renderShortcuts(SHORTCUT_SCOPES.viewport, SHORTCUT_SCOPES.save);
 
     expect(fireEvent.keyDown(document.body, { key: 'f' })).toBe(false);
     expect(fireEvent.keyDown(document.body, { key: 'r' })).toBe(true);
@@ -74,7 +74,7 @@ describe('useLayoutKeyboardShortcuts with scopes', () => {
   });
 
   it('ignores a key pressed with a dialog that closes on that same key', () => {
-    renderShortcuts(SHORTCUT_SCOPES.fit);
+    renderShortcuts(SHORTCUT_SCOPES.viewport);
     const dialog = openDialog();
     const closeFirst = () => dialog.remove();
     document.addEventListener('keydown', closeFirst);

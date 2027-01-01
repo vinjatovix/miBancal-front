@@ -20,6 +20,8 @@ export interface PointGesture {
   readonly down: (global: Point) => void;
   readonly move: (global: Point) => void;
   readonly up: () => void;
+  readonly cancel: () => void;
+  readonly hover: (hover: PointerHover | null) => void;
 }
 
 export interface CanvasGestureProps {
@@ -65,7 +67,9 @@ function transplantGesture(surfaces: LayoutViewSurfaces): PointGesture | null {
     bedId: transplant.layer?.bed.id ?? null,
     down: transplant.placingGesture.pointerDown,
     move: transplant.placingGesture.pointerMove,
-    up: transplant.placingGesture.pointerUp
+    up: transplant.placingGesture.pointerUp,
+    cancel: transplant.placingGesture.cancel,
+    hover: transplant.placingGesture.hover
   };
 }
 
@@ -88,20 +92,25 @@ function catalogDropProps(
 function gestureProps(
   gesture: PointGesture,
   clearCursor: () => void
-): Omit<CanvasGestureProps, keyof CatalogDropProps> {
+): Omit<CanvasGestureProps, keyof CatalogDropProps> &
+  Pick<UnplacedStrokeProps, 'capturesStroke'> {
   return {
+    capturesStroke: true,
     toolMode: PLANTING_TOOLS.brush,
     selectedId: gesture.bedId,
     placementPreview: null,
     onBrushPointerDown: gesture.down,
     onBrushPointerMove: gesture.move,
     onBrushPointerUp: gesture.up,
-    onBrushPointerCancel: IGNORE,
+    onBrushPointerCancel: gesture.cancel,
     onMarqueePointerDown: IGNORE,
     onMarqueePointerMove: IGNORE,
     onMarqueePointerUp: IGNORE,
     cursorPreview: null,
-    onPointerHover: () => clearCursor()
+    onPointerHover: (next) => {
+      clearCursor();
+      gesture.hover(next);
+    }
   };
 }
 

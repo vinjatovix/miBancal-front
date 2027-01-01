@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -23,12 +24,27 @@ function renderField(texts: { hint?: string; error?: string } = {}) {
 }
 
 describe('TextField', () => {
-  it('shows a labelled date input with its value and no upper limit', () => {
+  it('shows a labelled date input with its value and no limits', () => {
     const { input } = renderField();
 
     expect(input).toHaveAttribute('type', 'date');
     expect(input).toHaveValue('2026-12-04');
     expect(input).not.toHaveAttribute('max');
+    expect(input).not.toHaveAttribute('min');
+  });
+
+  it('limits the first day that can be chosen', () => {
+    render(
+      <TextField
+        label={LABEL}
+        type="date"
+        value="2026-12-04"
+        min="2026-12-01"
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(LABEL)).toHaveAttribute('min', '2026-12-01');
   });
 
   it.each(['2026-12-05', ''])('reports the new value "%s"', (value) => {
@@ -99,6 +115,26 @@ describe('TextField', () => {
     );
 
     expect(screen.getByLabelText(LABEL)).toBeDisabled();
+  });
+
+  it('can be focused but not changed while it is read-only', async () => {
+    const onChange = vi.fn();
+    render(
+      <TextField
+        label={LABEL}
+        type="text"
+        value="Raf"
+        onChange={onChange}
+        readOnly
+      />
+    );
+    const input = screen.getByLabelText(LABEL);
+
+    await userEvent.type(input, 'x{Backspace}');
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('readonly');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('gives access to the input to move the focus', () => {

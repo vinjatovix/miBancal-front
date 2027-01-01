@@ -36,6 +36,7 @@ describe('classifyTransplantFailure', () => {
       'collidesInternally'
     ],
     [{ conflictType: 'concurrentModification' }, 'bedChanged'],
+    [{ conflictType: 'differentOwner' }, 'differentOwner'],
     [undefined, 'notLiving']
   ] as const)('classifies the 409 %o as %s', (errors, kind) => {
     expect(classifyTransplantFailure(conflict(errors), REQUEST).kind).toBe(

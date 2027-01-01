@@ -25,7 +25,11 @@ vi.mock('../../../src/services/anomalies.service', () => ({
   )
 }));
 
-const gardenInput = buildGardenInput({ slug: 'purín ortiga' });
+const gardenInput = buildGardenInput({
+  slug: 'purín ortiga',
+  name: 'purín de ortiga',
+  description: 'Fermentación de hojas frescas.'
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,6 +47,8 @@ describe('GardenInputDetailPage address', () => {
     idPath: `/garden-inputs/${gardenInput.id}`,
     primaryPath: '/garden-inputs/pur%C3%ADn%20ortiga',
     recordName: gardenInput.name,
+    recordTitle: 'Purín de ortiga · MiBancal',
+    recordDescription: 'Fermentación de hojas frescas.',
     notFoundTitle: 'Insumo no encontrado',
     readRecord: vi.mocked(getGardenInput),
     readForEdit: vi.mocked(getGardenInputWithMeta),

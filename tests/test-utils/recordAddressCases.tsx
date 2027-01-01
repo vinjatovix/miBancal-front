@@ -9,6 +9,7 @@ import { ADMIN_TEST_TOKEN } from '../fixtures/auth/authFixtures';
 import { canonicalUrls } from './canonicalUrls';
 import { createDeferred } from './createDeferred';
 import { createTestQueryClient } from './createTestQueryClient';
+import { pageDescription } from './pageDescription';
 import { RenderedAddress } from './RenderedAddress';
 import { renderWithProviders } from './renderWithProviders';
 
@@ -19,6 +20,8 @@ interface RecordAddressPage<TRecord extends { readonly id: string }> {
   readonly idPath: string;
   readonly primaryPath: string;
   readonly recordName: string;
+  readonly recordTitle: string;
+  readonly recordDescription: string;
   readonly notFoundTitle: string;
   readonly readRecord: Mock<(key: string) => Promise<TRecord>>;
   readonly readForEdit: Mock<(key: string) => Promise<unknown>>;
@@ -34,6 +37,8 @@ export function itKeepsOneAddressPerRecord<
   idPath,
   primaryPath,
   recordName,
+  recordTitle,
+  recordDescription,
   notFoundTitle,
   readRecord,
   readForEdit,
@@ -75,6 +80,15 @@ export function itKeepsOneAddressPerRecord<
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(readRecord).toHaveBeenCalledExactlyOnceWith(record.id);
     expect(canonicalUrls()).toEqual([primaryUrl]);
+  });
+
+  it('describes the page with the texts of the record', async () => {
+    readRecord.mockImplementation(() => Promise.resolve(record));
+
+    renderById();
+
+    await waitFor(() => expect(document.title).toBe(recordTitle));
+    expect(pageDescription()).toBe(recordDescription);
   });
 
   it('declares no canonical URL while the record loads', () => {

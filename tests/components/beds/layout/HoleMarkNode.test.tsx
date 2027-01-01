@@ -29,6 +29,10 @@ const sampleMark: HoleMark = {
   crops: [sampleCrop]
 };
 
+const TODAY = '2027-01-15';
+const IN_MARCH = '2027-03-03';
+const IN_APRIL = '2027-04-10';
+
 const HIT_SQUARE = [
   { x: -2, y: -2 },
   { x: 2, y: -2 },
@@ -44,6 +48,7 @@ function renderNode(
       <HoleMarkNode
         mark={sampleMark}
         bedId="bed-1"
+        today={TODAY}
         isSingleSelected={false}
         isGroupMember={false}
         pxPerCm={10}
@@ -64,7 +69,39 @@ function markWith(vitalRadius: number, count: number): HoleMark {
   };
 }
 
+function markEntering(...days: readonly string[]): HoleMark {
+  return {
+    ...sampleMark,
+    count: days.length,
+    crops: days.map((enteredAt, index) => ({
+      ...sampleCrop,
+      id: `crop-${index}`,
+      enteredAt
+    }))
+  };
+}
+
 describe('HoleMarkNode', () => {
+  it('names the closest day of a hole whose seeds are all planned', () => {
+    renderNode({ mark: markEntering(IN_APRIL, IN_MARCH) });
+
+    const button = screen.getByRole('button');
+
+    expect(button).toHaveAccessibleName(
+      'Golpe de 2 semillas. Prevista para el 3 de marzo'
+    );
+    expect(button).toHaveClass('planned-crop-node');
+  });
+
+  it('leaves a hole with a seed already sown as any other', () => {
+    renderNode({ mark: markEntering(TODAY, IN_MARCH) });
+
+    const button = screen.getByRole('button');
+
+    expect(button).toHaveAccessibleName('Golpe de 2 semillas');
+    expect(button).not.toHaveClass('planned-crop-node');
+  });
+
   it('renders the mark button with accessible label and seed count', () => {
     renderNode();
 

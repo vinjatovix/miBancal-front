@@ -60,7 +60,7 @@ describe('PersonalDataExportSection', () => {
       })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(t('settings.data_export.description'))
+      screen.getByText(new RegExp(t('settings.data_export.description')))
     ).toBeInTheDocument();
     expect(
       screen.getByText(t('settings.data_export.excluded'))
@@ -74,10 +74,18 @@ describe('PersonalDataExportSection', () => {
       renderWithProviders(<PersonalDataExportSection />);
 
       expect(
-        screen.getByText(t('settings.data_export.description'))
+        screen.getByText(new RegExp(t('settings.data_export.description')))
       ).toHaveTextContent(data);
     }
   );
+
+  it('names invitations among what the copy holds', () => {
+    renderWithProviders(<PersonalDataExportSection />);
+
+    expect(
+      screen.getByText(new RegExp(t('settings.data_export.sharing')))
+    ).toBeInTheDocument();
+  });
 
   it('shows the preparing state immediately', async () => {
     const pending = holdPersonalDataExport(mockedExportPersonalData);

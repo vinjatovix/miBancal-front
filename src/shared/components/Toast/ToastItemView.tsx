@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../../../i18n/core/t';
 import Icon from '../Icon/Icon';
-import type { IconName } from '../Icon/iconPaths';
+import type { ShellIconName } from '../Icon/iconPaths';
 import type { ToastItem, ToastVariant } from '../../toast/toastStore';
 
-const ICON_BY_VARIANT: Record<ToastVariant, IconName> = {
+const ICON_BY_VARIANT: Record<ToastVariant, ShellIconName> = {
   success: 'check_circle',
   error: 'error',
   info: 'info',
@@ -146,7 +146,9 @@ export const ToastItemView: React.FC<ToastItemViewProps> = ({
         {toast.title ? (
           <span className="toast-item__title">{toast.title}</span>
         ) : null}
-        <span className="toast-item__message">{toast.message}</span>
+        {toast.message ? (
+          <span className="toast-item__message">{toast.message}</span>
+        ) : null}
       </div>
       <button
         type="button"

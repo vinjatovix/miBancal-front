@@ -3,6 +3,7 @@ import type {
   BrushPatternType,
   PlantingToolMode
 } from '../../../../../types/PlantInstance/brushSelectionTypes';
+import type { CropGrowthStatus } from '../../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
 
 type CropIds = ReadonlySet<string>;
@@ -19,8 +20,16 @@ export const PLAN_ACTIONS = {
   thinHole: 'thinHole',
   duplicate: 'duplicate',
   delete: 'delete',
-  closeSheet: 'closeSheet'
+  closeSheet: 'closeSheet',
+  moveCrops: 'moveCrops',
+  dropPlant: 'dropPlant',
+  changeStatus: 'changeStatus',
+  undo: 'undo'
 } as const;
+
+export type DropPlant = (
+  onPlaced: (cropIds: readonly string[]) => void
+) => void;
 
 export type PlanAction =
   | { readonly kind: typeof PLAN_ACTIONS.save }
@@ -56,7 +65,20 @@ export type PlanAction =
       readonly seedId?: string;
       readonly keepIds?: CropIds;
     }
-  | { readonly kind: typeof PLAN_ACTIONS.closeSheet };
+  | { readonly kind: typeof PLAN_ACTIONS.closeSheet }
+  | {
+      readonly kind: typeof PLAN_ACTIONS.moveCrops;
+      readonly move: () => void;
+    }
+  | {
+      readonly kind: typeof PLAN_ACTIONS.dropPlant;
+      readonly drop: DropPlant;
+    }
+  | {
+      readonly kind: typeof PLAN_ACTIONS.changeStatus;
+      readonly status: CropGrowthStatus;
+    }
+  | { readonly kind: typeof PLAN_ACTIONS.undo };
 
 export interface PlanCommands {
   readonly save: () => void;
@@ -74,6 +96,9 @@ export interface PlanCommands {
   readonly duplicate: () => void;
   readonly delete: (seedId?: string, keepIds?: CropIds) => void;
   readonly closeSheet: () => void;
+  readonly dropPlant: (drop: DropPlant) => void;
+  readonly changeStatus: (status: CropGrowthStatus) => void;
+  readonly undo: () => void;
 }
 
 export type RequestPlanAction = (action: PlanAction) => void;
@@ -103,6 +128,15 @@ export function runPlanAction(
       return;
     case PLAN_ACTIONS.delete:
       commands.delete(action.seedId, action.keepIds);
+      return;
+    case PLAN_ACTIONS.moveCrops:
+      action.move();
+      return;
+    case PLAN_ACTIONS.dropPlant:
+      commands.dropPlant(action.drop);
+      return;
+    case PLAN_ACTIONS.changeStatus:
+      commands.changeStatus(action.status);
       return;
     default:
       commands[action.kind]();

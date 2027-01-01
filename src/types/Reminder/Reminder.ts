@@ -1,20 +1,50 @@
 import type { PaginatedResponse } from '../api';
+import type { LocationPermission } from '../Location/Location';
 import type { Metadata } from '../Metadata';
 
-export type ReminderScope = 'bed' | 'crops';
+export const REMINDER_SCOPES = {
+  bed: 'bed',
+  crops: 'crops'
+} as const;
 
-export type ReminderType =
-  | 'watering'
-  | 'fertilization'
-  | 'pruning'
-  | 'treatment'
-  | 'rotation'
-  | 'harvest'
-  | 'transplant';
+export type ReminderScope =
+  (typeof REMINDER_SCOPES)[keyof typeof REMINDER_SCOPES];
 
-export type ReminderStatus = 'pending' | 'completed' | 'dismissed';
+export const REMINDER_TYPES = {
+  watering: 'watering',
+  fertilization: 'fertilization',
+  pruning: 'pruning',
+  treatment: 'treatment',
+  rotation: 'rotation',
+  harvest: 'harvest',
+  transplant: 'transplant',
+  weeding: 'weeding',
+  mulching: 'mulching',
+  staking: 'staking',
+  soilPreparation: 'soilPreparation',
+  thinning: 'thinning',
+  prickingOut: 'prickingOut',
+  sowing: 'sowing'
+} as const;
 
-export type ReminderOrigin = 'user' | 'system';
+export type ReminderType = (typeof REMINDER_TYPES)[keyof typeof REMINDER_TYPES];
+
+export const REMINDER_STATUSES = {
+  pending: 'pending',
+  completed: 'completed',
+  dismissed: 'dismissed'
+} as const;
+
+export type ReminderStatus =
+  (typeof REMINDER_STATUSES)[keyof typeof REMINDER_STATUSES];
+
+export const REMINDER_ORIGINS = {
+  user: 'user',
+  system: 'system'
+} as const;
+
+export type ReminderOrigin =
+  (typeof REMINDER_ORIGINS)[keyof typeof REMINDER_ORIGINS];
 
 export type ReminderOutlookEntry = 'emergenceWindow' | 'weatherRisk';
 
@@ -64,6 +94,8 @@ export interface Reminder {
   readonly resolutionCode?: ReminderResolutionCode;
   readonly metadata: Metadata;
   readonly version: number;
+  readonly permission?: LocationPermission;
+  readonly locationId?: string;
 }
 
 export interface CreateReminderRequest {

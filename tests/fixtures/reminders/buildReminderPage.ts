@@ -1,3 +1,4 @@
+import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import type {
   Reminder,
   ReminderListPage
@@ -14,7 +15,11 @@ export function buildReminderPage(
   options: ReminderPageOptions = {}
 ): ReminderListPage {
   return {
-    data: [...data],
+    data: data.map((reminder) =>
+      reminder.permission !== undefined
+        ? reminder
+        : { permission: LOCATION_PERMISSIONS.owner, ...reminder }
+    ),
     pagination: {
       page: options.page ?? 1,
       limit: 50,

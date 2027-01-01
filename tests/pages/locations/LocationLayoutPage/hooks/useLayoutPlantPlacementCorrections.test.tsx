@@ -25,12 +25,14 @@ const CROP_ID = 'crop-a1';
 
 const beds = [buildResolvedBed({ id: BED_ID })];
 const savedPlan: UseLayoutPlantPlacementParams = {
+  locationId: 'loc-1',
   beds,
   cropsByBed: new Map([
     [BED_ID, [buildCropPlacementItem({ id: CROP_ID, bedId: BED_ID })]]
   ])
 };
 const emptyPlan: UseLayoutPlantPlacementParams = {
+  locationId: 'loc-1',
   beds,
   cropsByBed: new Map([[BED_ID, []]])
 };

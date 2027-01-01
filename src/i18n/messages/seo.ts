@@ -2,6 +2,16 @@ import { registerMessages } from '../core/registry';
 
 export const seoMessages = {
   seo: {
+    record: {
+      title: '{name} · MiBancal',
+      plant: {
+        sowing: 'Siembra: {months}.',
+        harvest: 'Cosecha: {months}.',
+        calendar:
+          'Meses del hemisferio norte, con cuidados, plagas y asociaciones.',
+        care: 'Cuidados, plagas y asociaciones en el huerto.'
+      }
+    },
     routes: {
       home: {
         title: 'MiBancal',
@@ -119,6 +129,14 @@ export const seoMessages = {
         title: 'Plano del huerto · MiBancal',
         description:
           'Plano de una localización con sus bancales y lo que tienes plantado en ellos.'
+      },
+      locationSharing: {
+        title: 'Invitar a una ubicación · MiBancal',
+        description: 'Personas que pueden editar una de tus ubicaciones.'
+      },
+      invitations: {
+        title: 'Invitaciones · MiBancal',
+        description: 'Ubicaciones que otras personas comparten contigo.'
       },
       journal: {
         title: 'Diario · MiBancal',

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../../../shared/components/Icon/Icon';
 import { t } from '../../../i18n/core/t';
+import { copyText } from '../../../shared/utils/copyText';
 import type { UserLookupView } from '../../../types/users';
 
 interface Props {
@@ -10,12 +11,10 @@ interface Props {
 export function UserDetailsCard({ user }: Props) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopyId = () => {
-    if (navigator.clipboard) {
-      void navigator.clipboard.writeText(user.id);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+  const handleCopyId = async () => {
+    if (!(await copyText(user.id))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -45,7 +44,7 @@ export function UserDetailsCard({ user }: Props) {
           </div>
           <button
             type="button"
-            onClick={handleCopyId}
+            onClick={() => void handleCopyId()}
             className="admin-btn-copy"
             aria-label={t('admin.copy_id_aria')}
             title={t('admin.copy_id_aria')}

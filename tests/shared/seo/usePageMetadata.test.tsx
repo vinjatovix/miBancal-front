@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t } from '../../../src/i18n/core/t';
 import { useDocumentTitle } from '../../../src/shared/hooks/useDocumentTitle';
 import { usePageMetadata } from '../../../src/shared/seo/usePageMetadata';
+import { pageDescription } from '../../test-utils/pageDescription';
 
 const PRIVACY_TITLE = 'Política de privacidad';
 
@@ -44,14 +45,6 @@ function renderAt(path: string) {
   return router;
 }
 
-function description(): string | null {
-  return (
-    document.head
-      .querySelector('meta[name="description"]')
-      ?.getAttribute('content') ?? null
-  );
-}
-
 describe('usePageMetadata', () => {
   beforeEach(() => {
     document.title = 'MiBancal';
@@ -69,7 +62,7 @@ describe('usePageMetadata', () => {
     renderAt('/plants');
 
     expect(document.title).toBe(t('seo.routes.plants.title'));
-    expect(description()).toBe(t('seo.routes.plants.description'));
+    expect(pageDescription()).toBe(t('seo.routes.plants.description'));
   });
 
   it('creates the description when the document has none', () => {
@@ -77,7 +70,7 @@ describe('usePageMetadata', () => {
 
     renderAt('/plants');
 
-    expect(description()).toBe(t('seo.routes.plants.description'));
+    expect(pageDescription()).toBe(t('seo.routes.plants.description'));
   });
 
   it('updates the texts on a private route', async () => {
@@ -86,7 +79,7 @@ describe('usePageMetadata', () => {
     await act(() => router.navigate('/login'));
 
     expect(document.title).toBe(t('seo.routes.login.title'));
-    expect(description()).toBe(t('seo.routes.login.description'));
+    expect(pageDescription()).toBe(t('seo.routes.login.description'));
   });
 
   it('prefers the static creation route over the detail route', () => {
@@ -99,7 +92,7 @@ describe('usePageMetadata', () => {
     renderAt('/no-existe');
 
     expect(document.title).toBe(t('seo.routes.home.title'));
-    expect(description()).toBe(t('seo.routes.home.description'));
+    expect(pageDescription()).toBe(t('seo.routes.home.description'));
   });
 
   it('lets a page override the title', () => {

@@ -1,12 +1,21 @@
 import type { JSX, MouseEvent, PointerEvent } from 'react';
 
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
+import { plannedDayOf } from '../../../shared/utils/plannedCrop';
+import type { CropNodeHover } from './hooks/useCropTooltip';
 import CropNodeCenterMark from './CropNodeCenterMark';
-import { buildCropNodeLabel, cropNodeStatusModifier } from './cropNodeStatus';
+import {
+  buildCropNodeLabel,
+  cropNodeStatusModifier,
+  PLANNED_NODE_CLASS
+} from './cropNodeStatus';
+
+import './plannedCropNode.css';
 
 export interface LocationPlacementCropNodeProps {
   readonly crop: CropPlacementItem;
   readonly bedId: string;
+  readonly today: string;
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
   readonly isLocked?: boolean;
@@ -21,6 +30,7 @@ export interface LocationPlacementCropNodeProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
+  readonly hover?: CropNodeHover;
 }
 
 const BLOCK = 'location-placement-layer';
@@ -34,6 +44,7 @@ const CONFLICT_CLASS_NAMES: Readonly<Record<SaveConflictRole, string>> = {
 
 function nodeClassName(
   crop: CropPlacementItem,
+  isPlanned: boolean,
   isSingleSelected: boolean,
   isGroupMember: boolean
 ): string {
@@ -43,7 +54,8 @@ function nodeClassName(
     isGroupMember && !isSingleSelected ? `${BLOCK}__node--group` : '',
     crop.saveConflict ? CONFLICT_CLASS_NAMES[crop.saveConflict] : '',
     crop.isTransplantSource ? `${BLOCK}__node--transplant-source` : '',
-    cropNodeStatusModifier(BLOCK, crop.growthStatus)
+    cropNodeStatusModifier(BLOCK, crop.growthStatus),
+    isPlanned ? PLANNED_NODE_CLASS : ''
   ]
     .filter(Boolean)
     .join(' ');
@@ -52,23 +64,32 @@ function nodeClassName(
 export default function LocationPlacementCropNode({
   crop,
   bedId,
+  today,
   isSingleSelected,
   isGroupMember,
   isLocked = false,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown
+  onCropPointerDown,
+  hover
 }: LocationPlacementCropNodeProps): JSX.Element {
+  const isPlanned = plannedDayOf(crop, today) !== null;
   const isSelected = isSingleSelected || isGroupMember;
   return (
     <g
-      className={nodeClassName(crop, isSingleSelected, isGroupMember)}
+      className={nodeClassName(
+        crop,
+        isPlanned,
+        isSingleSelected,
+        isGroupMember
+      )}
       transform={`translate(${crop.position.x} ${crop.position.y})`}
       role="button"
       tabIndex={0}
-      aria-label={buildCropNodeLabel(crop)}
+      aria-label={buildCropNodeLabel(crop, today)}
       aria-pressed={isSelected}
       aria-disabled={isLocked || undefined}
+      {...hover}
       onClick={(event) => {
         event.stopPropagation();
         if (isLocked) return;
@@ -86,7 +107,11 @@ export default function LocationPlacementCropNode({
         cy={0}
         r={Math.max(crop.vitalRadius, 1)}
       />
-      <CropNodeCenterMark block={BLOCK} status={crop.growthStatus} />
+      <CropNodeCenterMark
+        block={BLOCK}
+        status={crop.growthStatus}
+        isPlanned={isPlanned}
+      />
     </g>
   );
 }

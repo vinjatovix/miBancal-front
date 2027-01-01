@@ -24,6 +24,7 @@ import {
   reminderTypeKey,
   resolveReminderCrops
 } from '../../../../src/pages/reminders/utils/reminderTexts';
+import { REMINDER_WRITES } from '../../../../src/pages/reminders/utils/reminderWriteErrors';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
 import {
@@ -323,13 +324,24 @@ describe('reminderErrorText', () => {
       new Error('Mensaje personalizado'),
       'Mensaje personalizado'
     ],
-    [
-      'unknown non-error',
-      undefined,
-      'No hemos podido actualizar el recordatorio.'
-    ]
+    ['unknown non-error', null, 'No hemos podido actualizar el recordatorio.']
   ])('maps %s to friendly text', (_label, error, expected) => {
-    expect(reminderErrorText(error)).toBe(expected);
+    expect(reminderErrorText(error, REMINDER_WRITES.update)).toBe(expected);
+  });
+
+  it.each([
+    [
+      REMINDER_WRITES.update,
+      'No puedes cambiar este recordatorio: alguna de sus plantas está en un huerto que no se comparte contigo.'
+    ],
+    [
+      REMINDER_WRITES.delete,
+      'No puedes borrar este recordatorio: lo creó otra persona o alguna de sus plantas está en un huerto que no se comparte contigo.'
+    ]
+  ])('explains a refused %s', (operation, expected) => {
+    expect(reminderErrorText(new ApiError('Forbidden', 403), operation)).toBe(
+      expected
+    );
   });
 });
 
@@ -420,7 +432,7 @@ describe('reminderDeferralText', () => {
 
 describe('reminderResolutionText', () => {
   it('returns undefined when resolution code is undefined', () => {
-    expect(reminderResolutionText(undefined)).toBeUndefined();
+    expect(reminderResolutionText()).toBeUndefined();
   });
 
   it.each([

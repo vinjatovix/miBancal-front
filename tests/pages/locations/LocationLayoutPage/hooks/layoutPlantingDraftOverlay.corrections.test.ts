@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CorrectedValues } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
+import {
+  correctionDatesOf,
+  type CorrectedValues
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
 import {
   buildEffectiveCropsByBed,
   buildEffectiveUnplacedByBed,
@@ -13,6 +16,7 @@ import {
   CORRECTED_SOWING_DAY,
   SAVED_SOWING_DAY
 } from '../../../../fixtures/plantInstances/buildCropCorrection';
+import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropDetails';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const BED_ID = 'bed-1';
@@ -61,6 +65,29 @@ describe('corrected crops on the plan', () => {
     expect(crops.get(BED_ID)).toEqual([{ ...placed, ...CORRECTED }]);
   });
 
+  it('keeps the arrival as the entry day of a received crop', () => {
+    const arrivedAt = '2026-12-26';
+    const received = buildCropDetails({ arrival: { arrivedAt } });
+
+    const crops = buildEffectiveCropsByBed(
+      CROPS,
+      SERVER,
+      overlayOf({
+        corrections: new Map([
+          [
+            placed.id,
+            buildCropCorrection({ dates: correctionDatesOf(received) })
+          ]
+        ])
+      })
+    );
+
+    expect(crops.get(BED_ID)?.[0]).toMatchObject({
+      sownAt: CORRECTED_SOWING_DAY,
+      enteredAt: arrivedAt
+    });
+  });
+
   it('shows the corrected seed lot and variety and removes an erased lot', () => {
     const withLot = { ...placed, seedLotId: 'lot-1' };
     const cropsWith = (changes: CorrectedValues) =>
@@ -96,7 +123,13 @@ describe('corrected crops on the plan', () => {
     );
 
     expect(crops.get(BED_ID)).toEqual([
-      { ...unplaced, ...CORRECTED, position, hasMoved: true }
+      {
+        ...unplaced,
+        ...CORRECTED,
+        position,
+        hasMoved: true,
+        isJustPlaced: true
+      }
     ]);
   });
 
@@ -120,7 +153,7 @@ describe('corrected crops on the plan', () => {
           [
             placed.id,
             buildCropCorrection({
-              dates: { sownAt: SAVED_SOWING_DAY, ...dates }
+              dates: { arrivedAt: null, sownAt: SAVED_SOWING_DAY, ...dates }
             })
           ]
         ])

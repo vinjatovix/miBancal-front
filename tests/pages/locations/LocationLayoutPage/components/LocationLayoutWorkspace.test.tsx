@@ -60,7 +60,6 @@ function buildProps(
     },
     selectGreenhouse: vi.fn(),
     dirty: false,
-    saving: false,
     canUndo: false,
     canRedo: false,
     save: vi.fn(),
@@ -109,8 +108,8 @@ function buildProps(
         handlePointerUp: vi.fn()
       },
       marquee: {
-        boundingBox: null,
-        boundingBoxBedId: null,
+        selectionBox: null,
+        selectionBedId: null,
         marqueeBox: null,
         marqueeBedId: null,
         groupMovePreview: null,
@@ -142,7 +141,6 @@ function buildProps(
       beds: []
     } as unknown as LocationLayoutWorkspaceProps['layout'],
     cropsByBed: new Map(),
-    selectedBedId: null,
     isMobile: false,
     isFullscreen: false,
     onToggleFullscreen: vi.fn(),

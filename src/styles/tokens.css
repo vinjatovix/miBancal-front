@@ -120,8 +120,16 @@
   --color-on-selected: #10301e;
   --color-selected-indicator: #2c6a48;
 
+  --color-plan-bed-bg: #f5eadc;
+  --color-plan-bed-selected-bg: #d2e8d8;
+  --color-plan-bed-conflict-bg: #ffcfc4;
+  --color-plan-greenhouse-bg: #cfe8f7;
+  --color-plan-greenhouse-wall: #1d6390;
+  --color-plan-on-greenhouse: #0f3d5c;
+  --color-plan-guide: #a3b0a7;
+
   --bed-grid-sfg: #2c6a48;
-  --bed-grid-intermediate: #4a9c6d;
+  --bed-grid-intermediate: #3a8657;
   --bed-grid-decimeters: #8a5a2e;
   --bed-grid-fine: #1d6390;
 
@@ -320,6 +328,19 @@
   --color-on-selected: #d4efdc;
   --color-selected-indicator: #8fd0a9;
 
+  --color-plan-bed-bg: #443626;
+  --color-plan-bed-selected-bg: #24523b;
+  --color-plan-bed-conflict-bg: #3d1d17;
+  --color-plan-greenhouse-bg: #173a50;
+  --color-plan-greenhouse-wall: #86c3ea;
+  --color-plan-on-greenhouse: #cfe8f7;
+  --color-plan-guide: #89938c;
+
+  --bed-grid-sfg: #6fbf90;
+  --bed-grid-intermediate: #4a9c6d;
+  --bed-grid-decimeters: #d9a876;
+  --bed-grid-fine: #86c3ea;
+
   --color-earth-bg: #3a2a1b;
   --color-on-earth: #f3dcc3;
   --color-earth-accent: #d9a876;
@@ -437,20 +458,28 @@
 @media (prefers-contrast: more) {
   :root {
     --color-border-decor: #77857d;
+    --color-plan-guide: #6f7d75;
     --color-border-control: #4d5c54;
     --icon-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d5c54' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   }
 
   [data-theme='dark'] {
     --color-border-decor: #6b7c72;
+    --color-plan-guide: #939d96;
+    --bed-grid-intermediate: #52a877;
     --color-border-control: #a3b3a9;
     --icon-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b3a9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   }
 }
 
-@media (pointer: coarse), (max-width: 768px) {
+@media (pointer: coarse) {
   :root {
     --target-min: 44px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  :root {
     --type-headline-xl: 500 2rem/2.5rem var(--font-display);
   }
 }

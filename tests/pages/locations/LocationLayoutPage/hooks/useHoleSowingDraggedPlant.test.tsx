@@ -113,7 +113,10 @@ describe('useHoleSowing with a plant dragged from the catalog', () => {
   });
 
   it('gives priority to a hand-typed number', async () => {
-    const { result, sow, loadPlants } = setUp({ draggedPlantId: DRAGGED });
+    const { result, sow, loadPlants } = setUp({
+      plantId: CHOSEN,
+      draggedPlantId: DRAGGED
+    });
     await loadPlants();
     act(() => result.current.setSeedsText('7'));
 
@@ -122,6 +125,7 @@ describe('useHoleSowing with a plant dragged from the catalog', () => {
 
   it('does not sow with an invalid hand-typed number', async () => {
     const { result, addCrops, sow, loadPlants } = setUp({
+      plantId: CHOSEN,
       draggedPlantId: DRAGGED
     });
     await loadPlants();
@@ -184,6 +188,7 @@ describe('useHoleSowing with a plant dragged from the catalog', () => {
   it('sows the hand-typed number while the amount is loading', () => {
     servePlants({ [DRAGGED]: new Promise(() => undefined) });
     const { result, onAnnounceError, sow } = setUp({
+      plantId: CHOSEN,
       draggedPlantId: DRAGGED
     });
     act(() => result.current.setSeedsText('5'));

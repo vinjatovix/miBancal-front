@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 
@@ -15,6 +16,7 @@ import {
   GARDEN_IDS
 } from '../fixtures/locations/buildInteractionGarden';
 import { buildBatchPlantRelation } from '../fixtures/plantRelations/buildPlantRelation';
+import { MODE_NAMES, type ModeName } from '../fixtures/layoutModeNames';
 import {
   restoreCanvasGeometry,
   stubIdentityCanvasGeometry
@@ -22,14 +24,6 @@ import {
 import { layoutCanvas, mousePointer } from './layoutCursorPreviewPage';
 import { restorePointerCapture, stubPointerCapture } from './pointerCapture';
 import { renderWithProviders } from './renderWithProviders';
-
-export const MODE_NAMES = {
-  read: 'Ver',
-  position: 'Colocar',
-  plants: 'Sembrar'
-} as const;
-
-type ModeName = (typeof MODE_NAMES)[keyof typeof MODE_NAMES];
 
 export const TOOL_NAMES = {
   select: /^Seleccionar y mover en grupo/,
@@ -86,12 +80,14 @@ export async function openInteractionPage({
   layout = buildInteractionGarden(),
   mode = MODE_NAMES.plants,
   bedId = GARDEN_IDS.ground,
-  exits
+  exits,
+  page = <LocationLayoutPage />
 }: {
   readonly layout?: LocationLayoutResponse;
   readonly mode?: ModeName;
   readonly bedId?: string | null;
   readonly exits?: readonly RouteObject[];
+  readonly page?: ReactElement;
 } = {}) {
   let version = 1;
   const serve = (next: LocationLayoutResponse) =>
@@ -100,7 +96,7 @@ export async function openInteractionPage({
       etag: `"${version++}"`
     });
   serve(layout);
-  const { queryClient, router } = renderWithProviders(<LocationLayoutPage />, {
+  const { queryClient, router } = renderWithProviders(page, {
     path: '/locations/:id/layout',
     route: `${ROUTE}?${new URLSearchParams(bedId ? { bed: bedId } : {})}`,
     initialToken: VALID_TEST_TOKEN,
@@ -151,7 +147,21 @@ export function tapAt(point: CanvasPoint, target = layoutCanvas()): void {
   release(point, target);
 }
 
+export async function chooseBrush(user: User): Promise<void> {
+  await user.click(namedButton(TOOL_NAMES.brush));
+}
+
+async function openTabIfShown(user: User, name: RegExp): Promise<void> {
+  const tab = screen.queryByRole('tab', { name });
+  if (tab) await user.click(tab);
+}
+
+export async function showUnplacedCrops(user: User): Promise<void> {
+  await openTabIfShown(user, /^Sin sitio/);
+}
+
 export async function showCatalog(user: User): Promise<void> {
+  await openTabIfShown(user, /^Catálogo$/);
   await user.click(namedButton('Mis favoritas'));
   await screen.findByRole('button', { name: 'Sembrar Albahaca' });
 }
@@ -177,7 +187,9 @@ export function startCatalogDrag(plantName: string, plantId: string): void {
 }
 
 export function endCatalogDrag(plantName: string): void {
-  fireEvent.dragEnd(namedButton(`Sembrar ${plantName}`));
+  fireEvent.dragEnd(
+    screen.getByRole('button', { name: `Sembrar ${plantName}`, hidden: true })
+  );
 }
 
 export function dragPlantOver(point: CanvasPoint, plantId: string): void {
@@ -190,6 +202,13 @@ export function dropPlantAt(point: CanvasPoint, plantId: string): void {
 
 export function savePlantingButton(): HTMLElement {
   return screen.getByRole('button', { name: /^Guardar cambios/ });
+}
+
+export function isInactive(button: HTMLElement): boolean {
+  return (
+    button.matches(':disabled') ||
+    button.getAttribute('aria-disabled') === 'true'
+  );
 }
 
 export function placementPreviews(): NodeListOf<Element> {

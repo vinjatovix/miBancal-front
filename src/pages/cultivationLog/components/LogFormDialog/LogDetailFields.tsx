@@ -1,52 +1,42 @@
 import { t } from '../../../../i18n/core/t';
-import type { I18nKey } from '../../../../i18n/core/types';
 import {
   LOG_AMOUNT_UNITS,
   LOG_CONCENTRATION_UNITS,
   LOG_FERTILIZATION_METHODS,
+  LOG_MULCH_MATERIALS,
   LOG_PRUNING_INTENSITIES,
   LOG_PRUNING_KINDS,
+  LOG_SOIL_METHODS,
   LOG_TREATMENT_TARGETS,
-  isLogFertilizationMethod,
-  isLogPruningIntensity,
-  isLogPruningKind,
-  isLogTreatmentTarget
+  LOG_TYPES
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogCatalogs } from '../../hooks/useLogCatalogs';
 import { logTypeText } from '../../utils/cultivationLogTexts';
-import type { LogFormValues } from '../../utils/logForm';
-import type { LogFormErrors } from '../../utils/validateLogForm';
+import { hasDetailFields, type LogFormValues } from '../../utils/logForm';
+import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 import LogAnomalyField from './LogAnomalyField';
-import LogChoiceField from './LogChoiceField';
+import LogEnumField from './LogEnumField';
 import LogProductField from './LogProductField';
 import LogQuantityField from './LogQuantityField';
 
+import './logDetailFields.css';
+
 export interface LogDetailFieldsProps {
   readonly values: LogFormValues;
-  readonly errors: LogFormErrors;
+  readonly errors: LogFormErrorTexts;
   readonly catalogs: LogCatalogs;
-  readonly today: string;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
 }
 
-function optionsOf<T extends string>(
-  values: readonly T[],
-  toKey: (value: T) => I18nKey
-) {
-  return values.map((value) => ({ value, label: t(toKey(value)) }));
-}
-
 function ProductDetails(props: LogDetailFieldsProps) {
-  const { values, errors, today, onChange } = props;
+  const { values, errors, onChange } = props;
   return (
     <>
       <LogProductField {...props} catalog={props.catalogs.gardenInputs} />
       <LogQuantityField
-        field="amount"
         label={t('cultivationLog.form.amount')}
         value={values.amount}
         error={errors.amount}
-        today={today}
         unit={{
           label: t('cultivationLog.form.amountUnit'),
           value: values.amountUnit,
@@ -56,11 +46,9 @@ function ProductDetails(props: LogDetailFieldsProps) {
         onChange={(amount) => onChange({ amount })}
       />
       <LogQuantityField
-        field="concentration"
         label={t('cultivationLog.form.concentration')}
         value={values.concentration}
         error={errors.concentration}
-        today={today}
         unit={{
           label: t('cultivationLog.form.concentrationUnit'),
           value: values.concentrationUnit,
@@ -74,116 +62,108 @@ function ProductDetails(props: LogDetailFieldsProps) {
 }
 
 function TypeDetails(props: LogDetailFieldsProps) {
-  const { values, errors, today, onChange } = props;
+  const { values, errors, onChange } = props;
   const none = t('cultivationLog.form.none');
   const choose = t('cultivationLog.picker.choose');
   switch (values.type) {
-    case 'watering':
+    case LOG_TYPES.watering:
       return (
         <LogQuantityField
-          field="liters"
           label={t('cultivationLog.form.liters')}
           value={values.liters}
           error={errors.liters}
-          today={today}
           onChange={(liters) => onChange({ liters })}
         />
       );
-    case 'harvest':
+    case LOG_TYPES.harvest:
       return (
         <LogQuantityField
-          field="grams"
           label={t('cultivationLog.form.grams')}
           value={values.grams}
           error={errors.grams}
-          today={today}
           onChange={(grams) => onChange({ grams })}
         />
       );
-    case 'fertilization':
+    case LOG_TYPES.fertilization:
       return (
         <>
           <ProductDetails {...props} />
-          <LogChoiceField
-            field="method"
+          <LogEnumField
             label={t('cultivationLog.form.method')}
+            placeholder={choose}
+            values={LOG_FERTILIZATION_METHODS}
+            toKey={(method) => `cultivationLog.method.${method}`}
             value={values.method}
-            placeholder={choose}
-            options={optionsOf(
-              LOG_FERTILIZATION_METHODS,
-              (method) => `cultivationLog.method.${method}`
-            )}
             error={errors.method}
-            today={today}
-            onChange={(method) =>
-              onChange({
-                method: isLogFertilizationMethod(method) ? method : ''
-              })
-            }
+            onChange={(method) => onChange({ method })}
           />
         </>
       );
-    case 'pruning':
+    case LOG_TYPES.pruning:
       return (
         <>
-          <LogChoiceField
-            field="kind"
+          <LogEnumField
             label={t('cultivationLog.form.kind')}
+            placeholder={none}
+            values={LOG_PRUNING_KINDS}
+            toKey={(kind) => `cultivationLog.kind.${kind}`}
             value={values.kind}
-            placeholder={none}
-            options={optionsOf(
-              LOG_PRUNING_KINDS,
-              (kind) => `cultivationLog.kind.${kind}`
-            )}
             error={errors.kind}
-            today={today}
-            onChange={(kind) =>
-              onChange({ kind: isLogPruningKind(kind) ? kind : '' })
-            }
+            onChange={(kind) => onChange({ kind })}
           />
-          <LogChoiceField
-            field="intensity"
+          <LogEnumField
             label={t('cultivationLog.form.intensity')}
-            value={values.intensity}
             placeholder={none}
-            options={optionsOf(
-              LOG_PRUNING_INTENSITIES,
-              (intensity) => `cultivationLog.intensity.${intensity}`
-            )}
+            values={LOG_PRUNING_INTENSITIES}
+            toKey={(intensity) => `cultivationLog.intensity.${intensity}`}
+            value={values.intensity}
             error={errors.intensity}
-            today={today}
-            onChange={(intensity) =>
-              onChange({
-                intensity: isLogPruningIntensity(intensity) ? intensity : ''
-              })
-            }
+            onChange={(intensity) => onChange({ intensity })}
           />
         </>
       );
-    case 'treatment':
+    case LOG_TYPES.treatment:
       return (
         <>
-          <LogChoiceField
-            field="target"
+          <LogEnumField
             label={t('cultivationLog.form.target')}
-            value={values.target}
             placeholder={choose}
-            options={optionsOf(
-              LOG_TREATMENT_TARGETS,
-              (target) => `cultivationLog.target.${target}`
-            )}
+            values={LOG_TREATMENT_TARGETS}
+            toKey={(target) => `cultivationLog.target.${target}`}
+            value={values.target}
             error={errors.target}
-            today={today}
-            onChange={(target) =>
-              onChange({ target: isLogTreatmentTarget(target) ? target : '' })
-            }
+            onChange={(target) => onChange({ target })}
           />
           <ProductDetails {...props} />
           <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />
         </>
       );
-    case 'recovery':
+    case LOG_TYPES.recovery:
       return <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />;
+    case LOG_TYPES.mulching:
+      return (
+        <LogEnumField
+          label={t('cultivationLog.form.material')}
+          placeholder={none}
+          values={LOG_MULCH_MATERIALS}
+          toKey={(material) => `cultivationLog.material.${material}`}
+          value={values.material}
+          error={errors.material}
+          onChange={(material) => onChange({ material })}
+        />
+      );
+    case LOG_TYPES.soilPreparation:
+      return (
+        <LogEnumField
+          label={t('cultivationLog.form.soilMethod')}
+          placeholder={none}
+          values={LOG_SOIL_METHODS}
+          toKey={(soilMethod) => `cultivationLog.soilMethod.${soilMethod}`}
+          value={values.soilMethod}
+          error={errors.soilMethod}
+          onChange={(soilMethod) => onChange({ soilMethod })}
+        />
+      );
     default:
       return null;
   }
@@ -191,10 +171,10 @@ function TypeDetails(props: LogDetailFieldsProps) {
 
 export default function LogDetailFields(props: LogDetailFieldsProps) {
   const { type } = props.values;
-  if (type === '') return null;
+  if (type === '' || !hasDetailFields(type)) return null;
   return (
     <fieldset
-      className="log-form__details"
+      className="log-details"
       aria-label={t('cultivationLog.form.details', {
         type: logTypeText(type).toLocaleLowerCase('es')
       })}

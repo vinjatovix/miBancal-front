@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { useToastActions } from '../../../shared/toast/useToast';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
+import { LOG_SCOPES } from '../../../types/CultivationLog/cultivationLogValues';
 import { buildLogRequest } from '../utils/buildLogRequest';
 import type { LogCrop } from '../utils/logGarden';
 import {
@@ -23,6 +24,13 @@ export interface LogFormOptions {
   readonly today: string;
   readonly cropsById: ReadonlyMap<string, LogCrop>;
   readonly categoryOf: AnomalyCategoryLookup;
+  readonly isBlocked?: boolean;
+  readonly resolveCropSetPlants?: (
+    cropKey: string,
+    bedId: string,
+    date: string
+  ) => readonly string[];
+  readonly onBeforeSave?: () => void;
   readonly onSaved: (entry: CultivationLogEntry) => void;
 }
 
@@ -41,6 +49,8 @@ const ERROR_FIELD_OF_VALUE: Readonly<
   scope: 'plantInstanceId',
   bedId: 'bedId',
   plantInstanceId: 'plantInstanceId',
+  cropKey: 'cropKey',
+  plantInstanceIds: 'plantInstanceIds',
   type: 'type',
   date: 'date',
   plantId: 'plantId',
@@ -55,6 +65,8 @@ const ERROR_FIELD_OF_VALUE: Readonly<
   concentrationUnit: 'concentration',
   kind: 'kind',
   intensity: 'intensity',
+  material: 'material',
+  soilMethod: 'soilMethod',
   target: 'target',
   anomalySlug: 'anomalySlug',
   notes: 'notes'
@@ -82,6 +94,9 @@ export function useLogForm({
   today,
   cropsById,
   categoryOf,
+  isBlocked = false,
+  resolveCropSetPlants,
+  onBeforeSave,
   onSaved
 }: LogFormOptions): LogFormState {
   const [values, setValues] = useState(() => initialLogFormValues(today));
@@ -120,14 +135,29 @@ export function useLogForm({
   );
 
   const submit = useCallback(async () => {
-    if (savingRef.current) return;
+    if (savingRef.current || isBlocked) return;
+    let currentValues = values;
+    if (
+      values.scope === LOG_SCOPES.crops &&
+      values.cropKey &&
+      resolveCropSetPlants
+    ) {
+      const plantInstanceIds = resolveCropSetPlants(
+        values.cropKey,
+        values.bedId,
+        values.date
+      );
+      currentValues = { ...values, plantInstanceIds };
+      setValues(currentValues);
+    }
     const crop =
-      values.scope === 'instance'
-        ? cropsById.get(values.plantInstanceId)
+      currentValues.scope === LOG_SCOPES.instance
+        ? cropsById.get(currentValues.plantInstanceId)
         : undefined;
-    const found = validateLogForm(values, {
+    const found = validateLogForm(currentValues, {
       today,
-      lastKnownDay: crop?.lastKnownDay
+      lastKnownDay: crop?.lastKnownDay,
+      cropsById
     });
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -137,8 +167,9 @@ export function useLogForm({
     savingRef.current = true;
     setIsSaving(true);
     try {
+      onBeforeSave?.();
       const attempt = await saveLogEntry(
-        buildLogRequest(values, entryId),
+        buildLogRequest(currentValues, entryId),
         { record, verify },
         unconfirmedRef.current
       );
@@ -148,7 +179,18 @@ export function useLogForm({
       savingRef.current = false;
       setIsSaving(false);
     }
-  }, [values, cropsById, today, record, verify, entryId, apply]);
+  }, [
+    values,
+    cropsById,
+    today,
+    record,
+    verify,
+    entryId,
+    apply,
+    onBeforeSave,
+    isBlocked,
+    resolveCropSetPlants
+  ]);
 
   return { values, errors, isSaving, focusRequest, change, submit };
 }

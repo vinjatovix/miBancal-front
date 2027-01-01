@@ -3,9 +3,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_ACTIVE_GRID_LAYERS } from '../../../../../src/components/beds/visualizer/utils/bedGridConfig';
+import { SAVE_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import { useLayoutVisibilityControls } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutVisibilityControls';
 import { updateLocation } from '../../../../../src/services/locations.service';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
+import { buildPositionState } from '../../../../fixtures/layoutInteractionFixtures';
 import { buildLocation } from '../../../../fixtures/locations/buildLocation';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
@@ -150,4 +152,24 @@ describe('useLayoutVisibilityControls', () => {
       expect(result.current.effectiveNorthAngle).toBe(10);
     });
   });
+
+  it.each([
+    ['at rest', SAVE_PHASES.idle, 1, 45],
+    ['while the plan is saved', SAVE_PHASES.saving, 0, 10]
+  ])(
+    'turns and saves the north %s',
+    async (_when, saving, requests, northAngle) => {
+      mockedUpdateLocation.mockReturnValue(new Promise(() => undefined));
+      const state = buildPositionState({ saving });
+      const { result } = renderVisibilityControls({
+        interaction: { state, getState: () => state, dispatch: vi.fn() }
+      });
+
+      act(() => result.current.setCalibratedNorth(45));
+      expect(result.current.effectiveNorthAngle).toBe(northAngle);
+      await act(async () => result.current.handleSaveNorth());
+
+      expect(mockedUpdateLocation).toHaveBeenCalledTimes(requests);
+    }
+  );
 });

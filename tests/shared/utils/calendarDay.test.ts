@@ -6,6 +6,8 @@ import {
   calendarIsoWeekday,
   formatCalendarDay,
   formatCalendarDayLong,
+  formatCalendarDayWithYear,
+  hasDayStartedOnEarth,
   isCalendarDate,
   latestDayOnEarth
 } from '../../../src/shared/utils/calendarDay';
@@ -18,6 +20,16 @@ const AGENDA_TIME_ZONES = [
   'America/Los_Angeles',
   'Pacific/Auckland'
 ];
+
+describe('formatCalendarDayWithYear', () => {
+  it('always names the year', () => {
+    expect(formatCalendarDayWithYear('2026-05-12')).toBe('12 de mayo de 2026');
+  });
+
+  it('leaves an unreadable day as it is', () => {
+    expect(formatCalendarDayWithYear('unknown')).toBe('unknown');
+  });
+});
 
 describe('calendarDaysBetween', () => {
   it.each([
@@ -217,6 +229,33 @@ describe.each(AGENDA_TIME_ZONES)('agenda calendar days in %s', (timeZone) => {
 
     expect(isCalendarDateInZone('2026-12-31')).toBe(true);
     expect(isCalendarDateInZone('2026-02-29')).toBe(false);
+  });
+});
+
+describe('hasDayStartedOnEarth', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['2026-12-31T10:30:00Z', '2027-01-01', true],
+    ['2026-12-31T10:30:00Z', '2027-01-02', false],
+    ['2026-12-31T09:30:00Z', '2027-01-01', false],
+    ['2026-12-31T09:30:00Z', '2026-12-31', true]
+  ])('at %s tells whether %s has started: %s', (now, day, expected) => {
+    vi.setSystemTime(new Date(now));
+
+    expect(hasDayStartedOnEarth(day)).toBe(expected);
+  });
+
+  it.each(['', 'yesterday'])('has not started the day "%s"', (day) => {
+    vi.setSystemTime(new Date('2026-12-31T10:30:00Z'));
+
+    expect(hasDayStartedOnEarth(day)).toBe(false);
   });
 });
 

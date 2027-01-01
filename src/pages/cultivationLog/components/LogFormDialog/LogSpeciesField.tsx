@@ -2,20 +2,23 @@ import { useId, useState } from 'react';
 
 import PlantRelationSearchCombobox from '../../../../components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox';
 import { t } from '../../../../i18n/core/t';
+import {
+  FieldError,
+  FieldGroup,
+  FieldLabel
+} from '../../../../shared/components/FieldFrame/FieldParts';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
 import Select from '../../../../shared/components/Select/Select';
 import { describedBy } from '../../../../shared/utils/describedBy';
 import type { PlantListItem } from '../../../../types/Plants/Plant';
 import type { LogGarden } from '../../hooks/useLogGarden';
 import type { LogFormValues } from '../../utils/logForm';
-import type { LogFormErrors } from '../../utils/validateLogForm';
-import LogFieldError from './LogFieldError';
-import LogFieldLoadError from './LogFieldLoadError';
+import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 
 export interface LogSpeciesFieldProps {
   readonly values: LogFormValues;
-  readonly errors: LogFormErrors;
+  readonly errors: LogFormErrorTexts;
   readonly garden: LogGarden;
-  readonly today: string;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
 }
 
@@ -36,7 +39,6 @@ export default function LogSpeciesField({
   values,
   errors,
   garden,
-  today,
   onChange
 }: LogSpeciesFieldProps) {
   const selectId = useId();
@@ -65,12 +67,10 @@ export default function LogSpeciesField({
   }
 
   return (
-    <div className="log-form__field">
+    <FieldGroup density="compact">
       {hasSuggestions && (
         <>
-          <label htmlFor={selectId} className="log-form__label">
-            {label}
-          </label>
+          <FieldLabel htmlFor={selectId}>{label}</FieldLabel>
           <Select
             id={selectId}
             value={isSearching ? OTHER_SPECIES : values.plantId}
@@ -95,9 +95,9 @@ export default function LogSpeciesField({
       )}
       {showsSearch && (
         <>
-          <label htmlFor={searchId} className="log-form__label">
+          <FieldLabel htmlFor={searchId}>
             {hasSuggestions ? t('cultivationLog.form.speciesSearch') : label}
-          </label>
+          </FieldLabel>
           <PlantRelationSearchCombobox
             inputId={searchId}
             selectedPlant={searchedPlant}
@@ -111,18 +111,12 @@ export default function LogSpeciesField({
           />
         </>
       )}
-      <LogFieldError
-        id={errorId}
-        field="plantId"
-        error={errors.plantId}
-        today={today}
+      <FieldError id={errorId}>{errors.plantId}</FieldError>
+      <LoadErrorNotice
+        error={garden.plantsError}
+        text={t('cultivationLog.loadErrors.plants')}
+        onRetry={garden.retryPlants}
       />
-      {Boolean(garden.plantsError) && (
-        <LogFieldLoadError
-          text={t('cultivationLog.loadErrors.plants')}
-          onRetry={garden.retryPlants}
-        />
-      )}
-    </div>
+    </FieldGroup>
   );
 }

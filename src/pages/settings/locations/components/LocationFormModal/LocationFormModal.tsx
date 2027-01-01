@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
 import { ErrorResponse } from '../../../../../shared/components/ErrorResponse/ErrorResponse';
@@ -7,6 +7,8 @@ import Modal from '../../../../../shared/components/Modal/Modal';
 import { reportRejection } from '../../../../../shared/observability/reportRejection';
 import { useToast } from '../../../../../shared/toast/useToast';
 import { useLocationForEdit } from '../../hooks/useLocationForEdit';
+import { isMissingLocation } from '../../utils/mapLocationError';
+import GoneLocationNotice from '../GoneLocationNotice/GoneLocationNotice';
 import { LocationFormBody } from './LocationFormBody';
 
 import './locationFormModal.css';
@@ -26,6 +28,7 @@ export default function LocationFormModal({
 }: LocationFormModalProps) {
   const isEditMode = Boolean(locationIdToEdit);
   const { showToast } = useToast();
+  const [isGoneOnSave, setIsGoneOnSave] = useState(false);
 
   const {
     location: locationForEdit,
@@ -49,11 +52,19 @@ export default function LocationFormModal({
     refetch().catch(reportRejection('location-form-modal'));
   }
 
+  const isGone = isMissingLocation(error) || isGoneOnSave;
+
   let modalContent: ReactNode;
   if (isEditMode && isFetchingDetail) {
     modalContent = (
       <div className="location-form-modal__loading">
         <Loader />
+      </div>
+    );
+  } else if (isEditMode && isGone) {
+    modalContent = (
+      <div className="location-form-modal__loading">
+        <GoneLocationNotice />
       </div>
     );
   } else if (isEditMode && isError) {
@@ -73,6 +84,7 @@ export default function LocationFormModal({
         onClose={onClose}
         onSaved={onSaved}
         onConflict={handleConflict}
+        onGone={() => setIsGoneOnSave(true)}
       />
     );
   }

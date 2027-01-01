@@ -42,6 +42,27 @@ describe('computeHoleDuplicates', () => {
     ]);
   });
 
+  it('keeps the day of a hole planned for later', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 30));
+    const seeds = [50, 50.2].map((x, index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        enteredAt: '2027-01-20',
+        position: { x, y: 50 }
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(placements.map((placement) => placement.sownAt)).toEqual([
+      '2027-01-20',
+      '2027-01-20'
+    ]);
+  });
+
   it('duplicates a hole with a fresh holeId, the remaining seed count, and the same seedLotId', () => {
     const seed1 = buildCropPlacementItem({
       id: 's1',
@@ -105,6 +126,22 @@ describe('computeHoleDuplicates', () => {
       [undefined, undefined]
     ]);
     expect(placements.some((placement) => 'notes' in placement)).toBe(false);
+  });
+
+  it('confirms every seed of the copy of a confirmed hole', () => {
+    const seeds = [0, 1].map((index) =>
+      buildCropPlacementItem({
+        id: `s${index}`,
+        bedId: SEEDBED.id,
+        holeId: HOLE_ID,
+        position: { x: 50 + index * 0.2, y: 50 },
+        sownHere: true
+      })
+    );
+
+    const placements = computeHoleDuplicates(seeds, SEEDBED, seeds);
+
+    expect(placements.map(({ sownHere }) => sownHere)).toEqual([true, true]);
   });
 
   it('creates no placements when there is no room inside the bed', () => {

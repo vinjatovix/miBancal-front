@@ -18,6 +18,7 @@ import {
   type CorrectionSide,
   type CropCorrectionTransition
 } from './layoutPlantingDraftCorrections';
+import type { PlantingChanges } from './plantingDraftReconciliation';
 import type { CropCorrectionState } from './useCropCorrectionState';
 import { buildNewCrops } from './layoutPlantingDraftCrops';
 import {
@@ -25,6 +26,7 @@ import {
   restoreMovedPositions,
   withoutMoves
 } from './layoutPlantingDraftMoves';
+import type { PersistedChanges } from './layoutPlantingDraftPayload';
 import {
   MISTAKE_REMOVAL,
   applyRemovals,
@@ -38,11 +40,6 @@ import {
   type CropStatusUpdate,
   type StatusChanges
 } from './layoutPlantingDraftStatus';
-
-export interface PersistedChanges {
-  readonly resolvedIds: ReadonlySet<string>;
-  readonly correctedIds: ReadonlySet<string>;
-}
 
 interface LayoutMoveInput {
   readonly id: string;
@@ -83,11 +80,6 @@ export function usePlantingDraftState({
       return newCrops.map((crop) => crop.id);
     },
     [bedsById]
-  );
-
-  const addCrop = useCallback(
-    (input: LayoutCreateInput): string => addCrops([input])[0],
-    [addCrops]
   );
 
   const moveCrops = useCallback(
@@ -175,10 +167,12 @@ export function usePlantingDraftState({
         latestCreatedRef.current.map((crop) => crop.id)
       );
       const saved = transitions.filter(({ cropId }) => !createdIds.has(cropId));
-      setCreated((prev) => applyCreatedCorrections(prev, transitions, side));
+      setCreated((prev) =>
+        applyCreatedCorrections(prev, transitions, side, bedsById)
+      );
       setCorrections((prev) => applyCorrections(prev, saved, side));
     },
-    [setCorrections]
+    [setCorrections, bedsById]
   );
 
   const discardChanges = useCallback(() => {
@@ -202,6 +196,13 @@ export function usePlantingDraftState({
     [setCorrections]
   );
 
+  const replaceChanges = useCallback((changes: PlantingChanges) => {
+    setCreated(changes.created);
+    setMoved(changes.moved);
+    setRemovals(changes.removals);
+    setStatusChanges(changes.statusChanges);
+  }, []);
+
   const replacePendingSeedLot = useCallback(
     (oldId: string, newId: string | null) => {
       setCreated((prev) =>
@@ -224,7 +225,6 @@ export function usePlantingDraftState({
     removals,
     statusChanges,
     corrections,
-    addCrop,
     addCrops,
     moveCrop,
     moveCrops,
@@ -235,6 +235,7 @@ export function usePlantingDraftState({
     correctCrops,
     replacePendingSeedLot,
     discardChanges,
-    dropPersisted
+    dropPersisted,
+    replaceChanges
   };
 }

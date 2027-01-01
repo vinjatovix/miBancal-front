@@ -262,6 +262,7 @@ describe('LocationLayoutPage - cursor preview with the individual brush', () => 
     hoverCanvas({ clientX: 70, clientY: 70 });
     hoverCanvas({ clientX: 80, clientY: 80 });
 
+    await user.click(screen.getByRole('button', { name: 'Cambiar planta' }));
     await user.clear(screen.getByPlaceholderText('Busca por nombre o especie'));
     await chooseCatalogPlant(user, 'Tomate Corazón de Buey');
     hoverCanvas({ clientX: 40, clientY: 40 });

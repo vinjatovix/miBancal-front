@@ -1,12 +1,16 @@
+import type { LocationPermission } from '../Location/Location';
 import type {
+  HandoverDirection,
   LOG_SCOPES,
   LOG_TYPES,
   LogAmountUnit,
   LogConcentrationUnit,
   LogFertilizationMethod,
+  LogMulchMaterial,
   LogPruningIntensity,
   LogPruningKind,
   LogScope,
+  LogSoilMethod,
   LogTreatmentTarget
 } from './cultivationLogValues';
 
@@ -59,12 +63,28 @@ export interface TreatmentDetails {
 }
 
 export interface TransplantDetails {
-  readonly fromBedId: string;
-  readonly toBedId: string;
+  readonly fromBedId?: string;
+  readonly toBedId?: string;
 }
 
 export interface RecoveryDetails {
   readonly anomalySlug: string;
+}
+
+export interface MulchingDetails {
+  readonly material?: LogMulchMaterial;
+}
+
+export interface SoilPreparationDetails {
+  readonly method?: LogSoilMethod;
+}
+
+export interface HandoverDetails {
+  readonly direction: HandoverDirection;
+}
+
+export interface SeedlingPlantingDetails {
+  readonly nursery?: string;
 }
 
 export interface WateringWork {
@@ -99,13 +119,35 @@ export interface RecoveryWork {
   readonly details: RecoveryDetails;
 }
 
+export interface WeedingWork {
+  readonly type: typeof LOG_TYPES.weeding;
+}
+
+export interface MulchingWork {
+  readonly type: typeof LOG_TYPES.mulching;
+  readonly details?: MulchingDetails;
+}
+
+export interface StakingWork {
+  readonly type: typeof LOG_TYPES.staking;
+}
+
+export interface SoilPreparationWork {
+  readonly type: typeof LOG_TYPES.soilPreparation;
+  readonly details?: SoilPreparationDetails;
+}
+
 export type RecordableWork =
   | WateringWork
   | FertilizationWork
   | PruningWork
   | HarvestWork
   | TreatmentWork
-  | RecoveryWork;
+  | RecoveryWork
+  | WeedingWork
+  | MulchingWork
+  | StakingWork
+  | SoilPreparationWork;
 
 export interface LoggedCrop {
   readonly plantInstanceId: string;
@@ -123,11 +165,15 @@ interface RecordedEntry {
   readonly locationName?: string;
   readonly originBedName?: string;
   readonly cropsSnapshot?: readonly LoggedCrop[];
+  readonly permission?: LocationPermission;
+  readonly recordedBy?: string;
 }
 
-interface TargetedEntry extends RecordedEntry {
+export interface TargetedEntry extends RecordedEntry {
   readonly scope: LogScope;
   readonly plantInstanceId?: string;
+  readonly plantInstanceIds?: readonly string[];
+  readonly cropsSnapshot?: readonly LoggedCrop[];
 }
 
 export interface TransplantEntry extends RecordedEntry {
@@ -137,8 +183,53 @@ export interface TransplantEntry extends RecordedEntry {
   readonly details: TransplantDetails;
 }
 
+export interface HandoverEntry extends RecordedEntry {
+  readonly scope: typeof LOG_SCOPES.bed | typeof LOG_SCOPES.instance;
+  readonly plantInstanceId?: string;
+  readonly type: typeof LOG_TYPES.handover;
+  readonly details: HandoverDetails;
+  readonly bedName: string;
+  readonly cropsSnapshot: readonly LoggedCrop[];
+  readonly recordedBy: string;
+}
+
+interface CropSetEntry extends RecordedEntry {
+  readonly scope: typeof LOG_SCOPES.crops;
+  readonly plantInstanceIds: readonly string[];
+}
+
+export interface SowingEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.sowing;
+}
+
+export interface ThinningEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.thinning;
+}
+
+export interface TransplantSetEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.transplant;
+  readonly details: TransplantDetails;
+}
+
+export interface PrickingOutEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.prickingOut;
+  readonly details: TransplantDetails;
+}
+
+export interface SeedlingPlantingEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.seedlingPlanting;
+  readonly details?: SeedlingPlantingDetails;
+}
+
 export type CultivationLogEntry =
-  (TargetedEntry & RecordableWork) | TransplantEntry;
+  | (TargetedEntry & RecordableWork)
+  | TransplantEntry
+  | TransplantSetEntry
+  | HandoverEntry
+  | SowingEntry
+  | ThinningEntry
+  | PrickingOutEntry
+  | SeedlingPlantingEntry;
 
 export interface CultivationLogPageInfo {
   readonly limit: number;

@@ -1,10 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
+import JournalDayGroup from '../../../journal/components/JournalDayGroup/JournalDayGroup';
 import { logDayTitle } from '../../utils/cultivationLogTexts';
 import type { LogDayGroup as LogDayGroupData } from '../../utils/logDayGroups';
 import type { LogEntryView } from '../../utils/logEntryView';
-
-import './logDayGroup.css';
 
 export interface LogDayGroupProps {
   readonly group: LogDayGroupData<LogEntryView>;
@@ -17,19 +16,12 @@ export default function LogDayGroup({
   today,
   renderEntry
 }: LogDayGroupProps) {
-  const headingId = useId();
   return (
-    <section className="log-day">
-      <h3 id={headingId} className="log-day__title">
-        {logDayTitle(group.date, today)}
-      </h3>
-      <ul className="log-day__list" aria-labelledby={headingId}>
-        {group.entries.map((view) => (
-          <li key={view.id} className="log-day__item">
-            {renderEntry(view)}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <JournalDayGroup
+      title={logDayTitle(group.date, today)}
+      items={group.entries}
+      keyOf={(view) => view.id}
+      renderItem={renderEntry}
+    />
   );
 }

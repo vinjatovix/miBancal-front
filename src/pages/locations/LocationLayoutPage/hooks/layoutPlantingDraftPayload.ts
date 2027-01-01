@@ -20,6 +20,11 @@ import type {
 } from './layoutPlantingDraftCorrections';
 import type { CropRemovalItem } from './layoutPlantingDraftRemovals';
 
+export interface PersistedChanges {
+  readonly resolvedIds: ReadonlySet<string>;
+  readonly correctedIds: ReadonlySet<string>;
+}
+
 export interface CropStatusChange {
   readonly from: CropGrowthStatus;
   readonly to: CropGrowthStatus;
@@ -70,11 +75,33 @@ export function deriveEffectiveStatusChanges(
   return effective;
 }
 
-function holeAndLotOf({
+function sowingDataOf({
+  sownHere,
   holeId,
   seedLotId
-}: NewCrop): Pick<BatchCreateCropItem, 'holeId' | 'seedLotId'> {
-  return { ...(holeId && { holeId }), ...(seedLotId && { seedLotId }) };
+}: NewCrop): Pick<BatchCreateCropItem, 'sownHere' | 'holeId' | 'seedLotId'> {
+  return {
+    ...(sownHere && { sownHere }),
+    ...(holeId && { holeId }),
+    ...(seedLotId && { seedLotId })
+  };
+}
+
+export function creationItemOf(crop: NewCrop): BatchCreateCropItem {
+  return {
+    id: crop.id,
+    plantId: crop.plantId,
+    position: crop.position,
+    growthStatus: isKnownGrowthStatus(crop.growthStatus)
+      ? crop.growthStatus
+      : DEFAULT_CREATION_STATUS,
+    sownAt: crop.sownAt,
+    ...(crop.boughtSeedling
+      ? { boughtSeedling: crop.boughtSeedling }
+      : sowingDataOf(crop)),
+    ...(crop.variety && { variety: crop.variety }),
+    ...(crop.notes && { notes: crop.notes })
+  };
 }
 
 function groupCreations(
@@ -82,20 +109,7 @@ function groupCreations(
 ): Map<string, BatchCreateCropItem[]> {
   const creationsByBed = new Map<string, BatchCreateCropItem[]>();
   for (const crop of created) {
-    appendToBed(creationsByBed, crop.bedId, {
-      id: crop.id,
-      plantId: crop.plantId,
-      position: crop.position,
-      growthStatus: isKnownGrowthStatus(crop.growthStatus)
-        ? crop.growthStatus
-        : DEFAULT_CREATION_STATUS,
-      sownAt: crop.sownAt,
-      ...(crop.boughtSeedling
-        ? { boughtSeedling: crop.boughtSeedling }
-        : holeAndLotOf(crop)),
-      ...(crop.variety && { variety: crop.variety }),
-      ...(crop.notes && { notes: crop.notes })
-    });
+    appendToBed(creationsByBed, crop.bedId, creationItemOf(crop));
   }
   return creationsByBed;
 }
@@ -110,7 +124,8 @@ function seedlingChange(
     ...(next.plantedAt !== base.plantedAt && { plantedAt: next.plantedAt }),
     ...(isEstimated !== Boolean(base.sownAtEstimated) && {
       sownAtEstimated: isEstimated
-    })
+    }),
+    ...(next.nursery !== base.nursery && { nursery: next.nursery ?? null })
   };
 }
 
@@ -119,11 +134,12 @@ function correctionUpdate(
   correction: CropCorrection | undefined
 ): BatchCropUpdateInput {
   if (!correction) return { id: crop.id, version: crop.version };
-  const { boughtSeedling, ...changes } = correction.changes;
+  const { boughtSeedling, sownHere, ...changes } = correction.changes;
   return {
     id: crop.id,
     version: Math.min(crop.version, correction.version),
     ...changes,
+    ...(sownHere !== undefined && !boughtSeedling && { sownHere }),
     ...(boughtSeedling !== undefined && {
       boughtSeedling: seedlingChange(
         correction.base.boughtSeedling,
@@ -188,6 +204,15 @@ function groupRemovals(
     if (crop) appendToBed(removalsByBed, crop.bedId, { id, crop, removal });
   }
   return removalsByBed;
+}
+
+export function hasChangesOutOfReach(
+  changes: readonly ReadonlyMap<string, unknown>[],
+  serverById: ReadonlyMap<string, UnplacedCrop>
+): boolean {
+  return changes.some((byId) =>
+    [...byId.keys()].some((id) => !serverById.has(id))
+  );
 }
 
 export function buildSavePayload(

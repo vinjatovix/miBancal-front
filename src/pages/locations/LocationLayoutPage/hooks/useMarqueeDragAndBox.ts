@@ -12,6 +12,7 @@ import { SOWING_GESTURES } from './interaction/gestureTypes';
 import { sowingGestureOf } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import {
   commitGroupDrag,
   computeDragDisplacement,
@@ -33,7 +34,7 @@ export interface UseMarqueeDragAndBoxParams {
   readonly bedsById: ReadonlyMap<string, ResolvedBed>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly activeBedId: string | null;
-  readonly baseBoundingBox: GroupBoundingBox | null;
+  readonly selectionBox: GroupBoundingBox | null;
   readonly selectionBed: ResolvedBed | null;
   readonly selectedCropIds: ReadonlySet<string>;
   readonly setSelectedCropIds: React.Dispatch<
@@ -55,7 +56,7 @@ export function useMarqueeDragAndBox({
   bedsById,
   cropsByBed,
   activeBedId,
-  baseBoundingBox,
+  selectionBox,
   selectionBed,
   selectedCropIds,
   setSelectedCropIds,
@@ -67,6 +68,7 @@ export function useMarqueeDragAndBox({
 }: UseMarqueeDragAndBoxParams) {
   const { state, getState, dispatch } = interaction;
   const gesture = sowingGestureOf(state);
+  const isLocked = usePlanLock(interaction);
 
   const resetDragAndMarquee = useCallback(() => {
     const current = sowingGestureOf(getState());
@@ -134,12 +136,13 @@ export function useMarqueeDragAndBox({
 
   const handlePointerDown = useCallback(
     (global: Point, shiftKey = false, pressedCropId: string | null = null) => {
+      if (isLocked()) return;
       const pressesCrop = isEnabled && !shiftKey && pressedCropId !== null;
       if (pressesCrop && startPressedDrag(global, pressedCropId)) return;
       const target = evaluatePointerDownTarget({
         isEnabled,
         shiftKey,
-        baseBoundingBox,
+        selectionBox,
         selectionBed,
         beds,
         activeBedId,
@@ -158,8 +161,9 @@ export function useMarqueeDragAndBox({
       }
     },
     [
+      isLocked,
       isEnabled,
-      baseBoundingBox,
+      selectionBox,
       selectionBed,
       beds,
       activeBedId,

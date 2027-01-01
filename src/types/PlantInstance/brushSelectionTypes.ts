@@ -74,7 +74,6 @@ export interface GroupBoundingBox {
   readonly width: number;
   readonly height: number;
   readonly center: Coordinates;
-  readonly count: number;
 }
 
 export interface GroupMovePreviewItem {

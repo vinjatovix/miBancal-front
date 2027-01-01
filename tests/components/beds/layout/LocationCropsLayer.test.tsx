@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationCropsLayer from '../../../../src/components/beds/layout/LocationCropsLayer';
 import type { ResolvedBed } from '../../../../src/components/beds/layout/utils/layoutTypes';
@@ -8,6 +8,7 @@ import type {
   CropPlacementItem
 } from '../../../../src/types/PlantInstance/plantPlacementTypes';
 import '../../../../src/i18n/messages/beds';
+import '../../../../src/i18n/messages/seeds';
 
 function buildCrop(
   overrides: Partial<CropPlacementItem> = {}
@@ -312,7 +313,11 @@ describe('LocationCropsLayer', () => {
             pxPerCm={10}
             beds={[statusBed]}
             cropsByBed={new Map([['bed-1', [buildCrop({ growthStatus })]]])}
-            onCropHoverEnter={onCropHoverEnter}
+            hoverHandlers={{
+              onCropHoverEnter,
+              onCropHoverMove: vi.fn(),
+              onCropHoverLeave: vi.fn()
+            }}
           />
         </svg>
       );
@@ -361,18 +366,24 @@ describe('LocationCropsLayer', () => {
       ).toBeInTheDocument();
     });
 
-    it('shows the status in the hover tooltip label', () => {
-      const onCropHoverEnter = vi.fn();
-      const node = renderCropWithStatus('dead', onCropHoverEnter);
+    it.each([
+      ['dead', 'Tomate · Muerto, sigue ocupando sitio'],
+      ['harvested', 'Tomate · Cosechado, sigue ocupando sitio']
+    ] as const)(
+      'shows the status of a %s crop in the hover tooltip',
+      (growthStatus, text) => {
+        const onCropHoverEnter = vi.fn();
+        const node = renderCropWithStatus(growthStatus, onCropHoverEnter);
 
-      fireEvent.pointerEnter(node);
+        fireEvent.pointerEnter(node);
 
-      expect(onCropHoverEnter).toHaveBeenCalledWith(
-        'crop-1',
-        'Tomate, Muerto, en 60, 40 centímetros',
-        expect.anything()
-      );
-    });
+        expect(onCropHoverEnter).toHaveBeenCalledWith(
+          'crop-1',
+          text,
+          expect.anything()
+        );
+      }
+    );
 
     it('leaves a living crop with its regular class and label', () => {
       const node = renderCropWithStatus('growing');
@@ -395,6 +406,89 @@ describe('LocationCropsLayer', () => {
         'Tomate',
         expect.anything()
       );
+    });
+  });
+
+  describe('planned crops', () => {
+    const bed: ResolvedBed = {
+      id: 'bed-1',
+      name: 'Semillero',
+      width: 100,
+      height: 50,
+      shape: { kind: 'rectangle' },
+      position: { x: 0, y: 0 },
+      rotation: 0,
+      bedType: 'seedbed'
+    };
+    const IN_MARCH = '2027-03-03';
+
+    function renderPlanned(crops: readonly CropPlacementItem[]) {
+      const onCropHoverEnter = vi.fn();
+      render(
+        <svg>
+          <LocationCropsLayer
+            pxPerCm={10}
+            beds={[bed]}
+            cropsByBed={new Map([['bed-1', crops]])}
+            hoverHandlers={{
+              onCropHoverEnter,
+              onCropHoverMove: vi.fn(),
+              onCropHoverLeave: vi.fn()
+            }}
+          />
+        </svg>
+      );
+      return { node: screen.getByRole('button'), onCropHoverEnter };
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 2, 2, 23, 59));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the name and the day in the hover tooltip', () => {
+      const { node, onCropHoverEnter } = renderPlanned([
+        buildCrop({ enteredAt: IN_MARCH })
+      ]);
+
+      fireEvent.pointerEnter(node);
+
+      expect(onCropHoverEnter).toHaveBeenCalledWith(
+        'crop-1',
+        'Tomate · Prevista para el 3 de marzo',
+        expect.anything()
+      );
+    });
+
+    it('shows the day of a planned hole in the hover tooltip', () => {
+      const { node, onCropHoverEnter } = renderPlanned([
+        buildCrop({ enteredAt: IN_MARCH, holeId: 'hole-1' })
+      ]);
+
+      fireEvent.pointerEnter(node);
+
+      expect(node).toHaveClass('planned-crop-node');
+      expect(onCropHoverEnter).toHaveBeenCalledWith(
+        'crop-1',
+        'Tomate · Golpe de 1 semilla. Prevista para el 3 de marzo',
+        expect.anything()
+      );
+    });
+
+    it('draws the crop as any other when its day arrives', () => {
+      const { node } = renderPlanned([buildCrop({ enteredAt: IN_MARCH })]);
+      expect(node).toHaveClass('planned-crop-node');
+
+      act(() => {
+        vi.advanceTimersByTime(2 * 60 * 1000);
+      });
+
+      expect(node).not.toHaveClass('planned-crop-node');
+      expect(node).toHaveAccessibleName('Tomate en 60, 40 centímetros');
     });
   });
 });

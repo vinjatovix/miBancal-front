@@ -71,6 +71,18 @@
   color: var(--color-on-surface-variant);
 }
 
+.plant-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm);
+}
+
+.plant-hero__actions > button {
+  min-height: max(var(--space-xl), var(--target-min));
+  padding-block: var(--space-xs);
+}
+
 .plant-hero__family-link {
   display: inline-flex;
   max-width: 100%;

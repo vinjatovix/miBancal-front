@@ -9,6 +9,7 @@ import { useCropDetailsForm } from './cropDetails/useCropDetailsForm';
 import { useCropDetailsPanel } from './cropDetails/useCropDetailsPanel';
 import { useGuardedPlanActions } from './cropDetails/useGuardedPlanActions';
 import type { UnappliedDetails } from './cropDetails/useUnappliedDetails';
+import { usePlanLock } from './interaction/usePlanLock';
 import { resolveWorkspaceActions } from './layoutWorkspaceActions';
 import {
   useLayoutCommands,
@@ -28,6 +29,7 @@ interface UseLayoutPlanActionsParams extends Omit<
 > {
   readonly modeController: UseLayoutModeTransitionsParams['modeController'];
   readonly cancelGesture: () => void;
+  readonly frameBed: (bedId: string) => void;
   readonly isPlanVisible: boolean;
   readonly unapplied: UnappliedDetails;
 }
@@ -35,12 +37,14 @@ interface UseLayoutPlanActionsParams extends Omit<
 export function useLayoutPlanActions({
   modeController,
   cancelGesture,
+  frameBed,
   isPlanVisible,
   unapplied,
   ...sources
 }: UseLayoutPlanActionsParams) {
   const { interaction, editor, selectedBed, viewSurfaces } = sources;
   const transitions = useLayoutModeTransitions({
+    interaction,
     cancelGesture,
     editor,
     placement: sources.placement,
@@ -60,19 +64,23 @@ export function useLayoutPlanActions({
     sources.placement.cropDetails.cropIds.size > 0
   );
   const planCommands = buildPlanCommands({
+    interaction,
     placement: sources.placement,
     transplant: viewSurfaces.transplant,
+    frameBed,
     changeMode: transitions.handleModeChange,
     closeSheet: panel.close,
-    notify: (message) => showToast({ message, variant: TOAST_VARIANTS.warning })
+    notify: (message) =>
+      showToast({ message, variant: TOAST_VARIANTS.warning }),
+    isMobile: sources.isMobile
   });
-  const { request, ...question } = useGuardedPlanActions({
+  const request = useGuardedPlanActions({
     unapplied,
     form,
     commands: planCommands,
     onApplyFailed: panel.open
   });
-  const placement = guardedPlacement(sources.placement, request);
+  const placement = guardedPlacement(sources.placement, form, request);
   const guardedSurfaces: LayoutViewSurfaces = {
     ...viewSurfaces,
     transplant: {
@@ -84,15 +92,17 @@ export function useLayoutPlanActions({
     if (mode !== editor.mode) request({ kind: PLAN_ACTIONS.changeMode, mode });
   };
   const workspaceActions = resolveWorkspaceActions({
+    interaction,
+    isSavingNorth: sources.isSavingNorth,
     editor,
     placement,
-    hasPendingWork: placement.hasChanges || form.hasUnapplied,
     onSavePlanting: () => request({ kind: PLAN_ACTIONS.save }),
     onDiscardPlanting: transitions.openDiscardPlanting
   });
   const selectionReminder = useLayoutSelectionReminder({
     selectedCrops: placement.selectedCrops,
-    beds: editor.placedBeds
+    beds: editor.placedBeds,
+    isLocked: usePlanLock(interaction)
   });
   const commands = useLayoutCommands({
     ...sources,
@@ -116,12 +126,12 @@ export function useLayoutPlanActions({
     panel: {
       ...panel,
       close: () => request({ kind: PLAN_ACTIONS.closeSheet })
-    },
-    question
+    }
   };
 
   return {
     placement,
+    hasPlanChanges: sources.placement.hasChanges,
     viewSurfaces: guardedSurfaces,
     transitions,
     changeMode,

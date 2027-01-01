@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  applySnap,
+  snappedPosition,
   snapThresholdFor,
   SNAP_THRESHOLD_CM,
   SNAP_THRESHOLD_TOUCH_CM
@@ -17,7 +17,7 @@ const neighbor: BedPlacement = {
   rotation: 0
 };
 
-describe('applySnap', () => {
+describe('snappedPosition', () => {
   it('aligns the dragged bed edge to a nearby neighbor when enabled', () => {
     const dragged: BedPlacement = {
       position: { x: 108, y: 0 },
@@ -27,33 +27,10 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [neighbor], { enabled: true });
+    const result = snappedPosition(dragged, [neighbor], { enabled: true });
 
-    expect(result.position.x).toBeCloseTo(100);
-    expect(result.position.y).toBeCloseTo(0);
-    expect(result.rotation).toBe(0);
-  });
-
-  it('copies the neighbor orientation on snap', () => {
-    const rotatedNeighbor: BedPlacement = {
-      position: { x: 0, y: 0 },
-      shape: { kind: 'rectangle' },
-      width: 100,
-      height: 50,
-      rotation: 90
-    };
-    const dragged: BedPlacement = {
-      position: { x: 5, y: 0 },
-      shape: { kind: 'rectangle' },
-      width: 100,
-      height: 50,
-      rotation: 0
-    };
-
-    const result = applySnap(dragged, [rotatedNeighbor], { enabled: true });
-
-    expect(result.position.x).toBeCloseTo(0);
-    expect(result.rotation).toBe(90);
+    expect(result.x).toBeCloseTo(100);
+    expect(result.y).toBeCloseTo(0);
   });
 
   it('has no effect when disabled', () => {
@@ -65,9 +42,9 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [neighbor], { enabled: false });
+    const result = snappedPosition(dragged, [neighbor], { enabled: false });
 
-    expect(result).toEqual({ position: { x: 108, y: 0 }, rotation: 0 });
+    expect(result).toEqual({ x: 108, y: 0 });
   });
 
   it('aligns on the vertical axis when the gap is below the neighbor', () => {
@@ -79,10 +56,10 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [neighbor], { enabled: true });
+    const result = snappedPosition(dragged, [neighbor], { enabled: true });
 
-    expect(result.position.x).toBeCloseTo(0);
-    expect(result.position.y).toBeCloseTo(50);
+    expect(result.x).toBeCloseTo(0);
+    expect(result.y).toBeCloseTo(50);
   });
 
   it('aligns to the left edge of a neighbor', () => {
@@ -94,10 +71,10 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [neighbor], { enabled: true });
+    const result = snappedPosition(dragged, [neighbor], { enabled: true });
 
-    expect(result.position.x).toBeCloseTo(-100);
-    expect(result.position.y).toBeCloseTo(0);
+    expect(result.x).toBeCloseTo(-100);
+    expect(result.y).toBeCloseTo(0);
   });
 
   it('has no effect when no neighbor is within the threshold', () => {
@@ -109,9 +86,9 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [neighbor], { enabled: true });
+    const result = snappedPosition(dragged, [neighbor], { enabled: true });
 
-    expect(result).toEqual({ position: { x: 400, y: 400 }, rotation: 0 });
+    expect(result).toEqual({ x: 400, y: 400 });
   });
 
   it('snaps a coarser touch gap that the mouse threshold would miss', () => {
@@ -123,17 +100,17 @@ describe('applySnap', () => {
       rotation: 0
     };
 
-    const mouseResult = applySnap(dragged, [neighbor], {
+    const mouseResult = snappedPosition(dragged, [neighbor], {
       enabled: true,
       threshold: snapThresholdFor('mouse')
     });
-    expect(mouseResult.position.x).toBeCloseTo(125);
+    expect(mouseResult.x).toBeCloseTo(125);
 
-    const touchResult = applySnap(dragged, [neighbor], {
+    const touchResult = snappedPosition(dragged, [neighbor], {
       enabled: true,
       threshold: snapThresholdFor('touch')
     });
-    expect(touchResult.position.x).toBeCloseTo(100);
+    expect(touchResult.x).toBeCloseTo(100);
   });
 });
 
@@ -148,7 +125,7 @@ describe('snapThresholdFor', () => {
   });
 });
 
-describe('applySnap with bed shapes', () => {
+describe('snappedPosition with bed shapes', () => {
   const round: BedPlacement = {
     shape: buildCircleShape(),
     position: { x: 0, y: 0 },
@@ -166,41 +143,8 @@ describe('applySnap with bed shapes', () => {
       rotation: 0
     };
 
-    const result = applySnap(dragged, [round], { enabled: true });
+    const result = snappedPosition(dragged, [round], { enabled: true });
 
-    expect(result.position.x).toBeCloseTo(60);
-  });
-
-  it('does not copy the rotation of a neighbour to a round bed', () => {
-    const rotatedNeighbor: BedPlacement = {
-      shape: { kind: 'rectangle' },
-      position: { x: 0, y: 0 },
-      width: 100,
-      height: 50,
-      rotation: 30
-    };
-    const dragged = { ...round, position: { x: 100, y: 0 } };
-
-    const result = applySnap(dragged, [rotatedNeighbor], { enabled: true });
-
-    expect(result.position.x).not.toBe(dragged.position.x);
-    expect(result.rotation).toBe(0);
-  });
-
-  it('keeps the rotation of a rectangle snapped next to a round bed', () => {
-    const dragged: BedPlacement = {
-      shape: { kind: 'rectangle' },
-      position: { x: 75, y: 0 },
-      width: 40,
-      height: 40,
-      rotation: 15
-    };
-
-    const result = applySnap(dragged, [{ ...round, rotation: 45 }], {
-      enabled: true
-    });
-
-    expect(result.position.x).not.toBe(dragged.position.x);
-    expect(result.rotation).toBe(15);
+    expect(result.x).toBeCloseTo(60);
   });
 });

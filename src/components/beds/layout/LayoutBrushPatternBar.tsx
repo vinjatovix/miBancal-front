@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import {
   BRUSH_PATTERNS,
   type BrushPatternType
@@ -88,9 +89,8 @@ export default function LayoutBrushPatternBar({
           const isActive = activePattern === pattern.key;
           const label = t(pattern.labelKey);
           return (
-            <button
+            <LockableButton
               key={pattern.key}
-              type="button"
               className={`layout-brush-pattern-bar__option ${
                 isActive ? 'is-active' : ''
               }`}
@@ -104,7 +104,7 @@ export default function LayoutBrushPatternBar({
               <LayoutGlyph name={pattern.glyph} />
               <span className={isMobile ? 'sr-only' : undefined}>{label}</span>
               <ShortcutKey id={pattern.shortcut} />
-            </button>
+            </LockableButton>
           );
         })}
       </fieldset>

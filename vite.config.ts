@@ -6,19 +6,40 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 
 import packageJson from './package.json' with { type: 'json' };
+import { devSitePasswordPlugin } from './scripts/devSitePasswordPlugin.ts';
 import { sitemapPlugin } from './scripts/sitemap/sitemapPlugin.ts';
 import {
   API_PUBLIC_PLANTS_PATTERN,
   NAVIGATE_FALLBACK_DENYLIST
 } from './src/shared/sw/urlPatterns.ts';
 
+const COVERAGE_THRESHOLDS = {
+  perFile: false,
+  lines: 85,
+  statements: 85,
+  functions: 85,
+  branches: 80,
+  'src/services/**': { lines: 95 },
+  'src/shared/api/**': { lines: 95 },
+  'src/shared/utils/**': { lines: 95 },
+  'src/shared/errors/**': { lines: 95 },
+  'src/i18n/**': { lines: 95 }
+};
+
 export default defineVitestConfig(({ mode }) => {
+  const isPartialTestRun = process.env.PARTIAL_TEST_RUN === 'true';
   const env = loadEnv(mode, process.cwd(), '');
   const isDev = mode !== 'production' || env.VITE_SHOW_DEV_BANNER === 'true';
 
   return {
     plugins: [
       react(),
+      devSitePasswordPlugin({
+        siteEnv: env.SITE_ENV,
+        railwayEnvironment: env.RAILWAY_ENVIRONMENT_NAME,
+        user: env.DEV_USER,
+        passwordHash: env.DEV_PASSWORD_HASH
+      }),
       sitemapPlugin({
         siteEnv: env.SITE_ENV,
         apiUrl: env.VITE_API_URL,
@@ -108,7 +129,8 @@ export default defineVitestConfig(({ mode }) => {
       setupFiles: './tests/setup.ts',
       testTimeout: 20_000,
       env: {
-        VITE_API_URL: 'http://api.test'
+        VITE_API_URL: 'http://api.test',
+        VITE_LEGAL_NOTICE_UNTIL: '9999-12-31'
       },
       coverage: {
         provider: 'v8',
@@ -116,18 +138,7 @@ export default defineVitestConfig(({ mode }) => {
         reportsDirectory: './coverage',
         include: ['src/**'],
         exclude: ['src/main.tsx', 'src/**/*.d.ts'],
-        thresholds: {
-          perFile: false,
-          lines: 85,
-          statements: 85,
-          functions: 85,
-          branches: 80,
-          'src/services/**': { lines: 95 },
-          'src/shared/api/**': { lines: 95 },
-          'src/shared/utils/**': { lines: 95 },
-          'src/shared/errors/**': { lines: 95 },
-          'src/i18n/**': { lines: 95 }
-        }
+        thresholds: isPartialTestRun ? undefined : COVERAGE_THRESHOLDS
       }
     }
   };

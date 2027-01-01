@@ -1,5 +1,67 @@
 # Changelog
 
+## [1.5.0](https://github.com/vinjatovix/miBancal-front/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+
+### Features
+
+* **catalog:** share records and keep the number of likes right ([fee3625](https://github.com/vinjatovix/miBancal-front/commit/fee362518d37e395b8d634ad30a15827598233f2))
+* **cultivation-log:** explain a transplant with one visible side ([ea60b69](https://github.com/vinjatovix/miBancal-front/commit/ea60b697571925383cbfb7f61045f41709701396))
+* **cultivation-log:** filter entries by date range ([9caffc9](https://github.com/vinjatovix/miBancal-front/commit/9caffc968f2b73af1b190620fdfdce1d18c80a4f))
+* **cultivation-log:** mark the work of the shared gardens ([7c778c7](https://github.com/vinjatovix/miBancal-front/commit/7c778c79a55a62138ca17b5e2dca6f3d1428f96d))
+* **cultivation-log:** record work in a shared garden ([d90f77a](https://github.com/vinjatovix/miBancal-front/commit/d90f77af4fc9ede1933c77060fd5b61607edb6c0))
+* **cultivation-log:** support recording activities for crop sets ([63f2c82](https://github.com/vinjatovix/miBancal-front/commit/63f2c821a9a9217e17a8879bd5134e52a557841b))
+* **cultivation-log:** tell who did each task ([60b6262](https://github.com/vinjatovix/miBancal-front/commit/60b6262f05adf56d3d152596e70ce456d429c2a9))
+* **delivery:** ask for a password outside production ([43f50bf](https://github.com/vinjatovix/miBancal-front/commit/43f50bf48fe54bfff0b6b18ef700f95c4b21c6b8))
+* **journal:** add seven kinds of work to the log and the agenda ([4b404d3](https://github.com/vinjatovix/miBancal-front/commit/4b404d378ac47e14e942ad8065d913a2e8f6fc21))
+* **journal:** filter the journal by own and shared gardens ([73692e0](https://github.com/vinjatovix/miBancal-front/commit/73692e03c4ee5089dc7c0c3a155e51c51d18208b))
+* **journal:** offer to delete only what the server lets delete ([d7649dc](https://github.com/vinjatovix/miBancal-front/commit/d7649dc8ae7317735f9c9ff3f7fdfdc69caea263))
+* **journal:** read the beds of the shared locations ([8a0a98e](https://github.com/vinjatovix/miBancal-front/commit/8a0a98e160de63421e1e21e5f426fafd37f5ea49))
+* **journal:** show first what matters in the cards of the journal ([6881270](https://github.com/vinjatovix/miBancal-front/commit/6881270b49bafbf82b174bf15932952445a5b50e))
+* **journal:** show the planting of bought seedlings in the cultivation log ([ac13385](https://github.com/vinjatovix/miBancal-front/commit/ac13385dc92eb1da133eea0d945ef074df4c4c63))
+* **layout:** add plan keys, clearer mode names and short crop labels ([a561b97](https://github.com/vinjatovix/miBancal-front/commit/a561b97164ea787c4e6741f318b7bb34e725e965))
+* **layout:** ask where a crop comes from and log the sowings done here ([47f7da6](https://github.com/vinjatovix/miBancal-front/commit/47f7da603e1cb7b4b65cd6dbdf58588365d7698d))
+* **layout:** confirm bought seedlings that are already planted ([d14a6d6](https://github.com/vinjatovix/miBancal-front/commit/d14a6d68c017965dd436a92ce47371ba2effd6cc))
+* **layout:** date thinnings, copy sowings and show planned crops ([cddf56e](https://github.com/vinjatovix/miBancal-front/commit/cddf56e6aab477a8571ba9ae9e8fd4bf18148db4))
+* **layout:** go to the target bed and choose the pattern of a transplant ([0874788](https://github.com/vinjatovix/miBancal-front/commit/0874788559e5f36b390b5fc2ba1f8cc255b2d6cd))
+* **layout:** keep the plant selection within a single bed ([fba552f](https://github.com/vinjatovix/miBancal-front/commit/fba552f9b7599a8b3d9026e8a7e8cf6899c0ee8a))
+* **layout:** lock the plan while saving and keep what was not saved ([261fce6](https://github.com/vinjatovix/miBancal-front/commit/261fce683d72887bf08648477e87884a51a37c4e))
+* **layout:** move and zoom the plan with the touchpad and the wheel ([c191e4a](https://github.com/vinjatovix/miBancal-front/commit/c191e4ab81c6e57fb00eaa8465c078a28ff341b4))
+* **layout:** paint beds as soil and greenhouses in sky blue ([8556657](https://github.com/vinjatovix/miBancal-front/commit/8556657bd05f64b6d94fd24b6fd733dec34131a5))
+* **layout:** record the nursery of bought seedlings ([0733d77](https://github.com/vinjatovix/miBancal-front/commit/0733d7711f58460995d61761048b559a3f65710f))
+* **layout:** show one thing at a time in the crops sidebar and start with select ([34ce437](https://github.com/vinjatovix/miBancal-front/commit/34ce437bb1d56913d2280bf4308ece84c46c0ecb))
+* **legal:** stop showing the legal notice after a set day ([8659447](https://github.com/vinjatovix/miBancal-front/commit/8659447a2baed3878dbb41941147db17c0733a4a))
+* **locations:** offer location sharing without a feature flag ([2345ce9](https://github.com/vinjatovix/miBancal-front/commit/2345ce9b96c1907247c948941fd1da0d4a514633))
+* **locations:** share a location with other people ([532ba55](https://github.com/vinjatovix/miBancal-front/commit/532ba55a80950cec67e6da606a8e15b47bd99cc0))
+* **outlook:** show the pests of a shared garden ([c8ece08](https://github.com/vinjatovix/miBancal-front/commit/c8ece081016691fb8f7e8cac47f2dcd83c7a33c4))
+* **reminders:** mark the reminders of the shared gardens ([8283b64](https://github.com/vinjatovix/miBancal-front/commit/8283b64d0872a00a2ace0d698f3ca84573691498))
+* **reminders:** plan work in a shared garden ([545bd63](https://github.com/vinjatovix/miBancal-front/commit/545bd6332fdc14d2e508adc8e16581aeba8f99bb))
+* **reminders:** tell who planned and who closed each reminder ([44bbf1a](https://github.com/vinjatovix/miBancal-front/commit/44bbf1a1ff53fae239cec8cc2f0ec45f2871c247))
+* **seo:** give each record its own title and description ([504c0f2](https://github.com/vinjatovix/miBancal-front/commit/504c0f2f72db6dc2b353a7e1db6c44292c9ba16c))
+* **sharing:** show handovers and explain refused changes to reminders ([3269436](https://github.com/vinjatovix/miBancal-front/commit/3269436ea5693f761ab2b7398cd7b36ce38c19d7))
+
+
+### Bug Fixes
+
+* **api:** read the body of accepted responses ([62d68fc](https://github.com/vinjatovix/miBancal-front/commit/62d68fc118aa7e0214b3accd1d67e679f600f38d))
+* **cultivation-log:** offer only the plants that stood in the bed that day ([55b2dc4](https://github.com/vinjatovix/miBancal-front/commit/55b2dc4063bc66438ddee83bdba70ff06dc05883))
+* **design:** keep compact buttons in narrow windows with a mouse ([58c318b](https://github.com/vinjatovix/miBancal-front/commit/58c318bda5d3c74347fff372a5ecf4d368ab16f1))
+* **journal:** refresh reminders when recording work ([9524dd3](https://github.com/vinjatovix/miBancal-front/commit/9524dd34f716ab59bad8a6e93c8e1ccec86a7721))
+* **journal:** show the panel filters without a button ([a75acd6](https://github.com/vinjatovix/miBancal-front/commit/a75acd6cc7c5f3209b106eb53684f76b3e587eef))
+* **layout:** keep the add menu inside the screen ([c5d466d](https://github.com/vinjatovix/miBancal-front/commit/c5d466d14311ed30d7b2493e84c27fd3a30b8a49))
+* **layout:** keep the plan usable in narrow windows with a mouse ([25f14f0](https://github.com/vinjatovix/miBancal-front/commit/25f14f0fdeeb782acdcc693313590b4b77998336))
+* **layout:** keep the text of the chosen option readable ([4522464](https://github.com/vinjatovix/miBancal-front/commit/4522464ee7564ec6ab740666ec9c384d46a9c1cf))
+* **layout:** keep the turn of a bed when it aligns with a neighbour ([cd05628](https://github.com/vinjatovix/miBancal-front/commit/cd05628f94a3e4f22b76d35980dbd7e219183a8a))
+* **layout:** place beds from a phone and keep the tool bar compact ([7a79eed](https://github.com/vinjatovix/miBancal-front/commit/7a79eed8811bf716b9b1aa74d227d8ab665c7f07))
+* **layout:** show the dialogs of the plan above the page bars ([a7fb37b](https://github.com/vinjatovix/miBancal-front/commit/a7fb37bf3f5989d901897be40c757361c49cf83c))
+* **outlook:** start the pest outlook with my crops ([a9b41bb](https://github.com/vinjatovix/miBancal-front/commit/a9b41bbffa64aec79e1460c19624b64dbd63fc96))
+
+
+### Performance Improvements
+
+* **icons:** load the icons that the start does not need from a file ([d8b94b2](https://github.com/vinjatovix/miBancal-front/commit/d8b94b29ec53396d5e31775a18fd1785277666ed))
+* **seo:** read only the slug of each plant for the sitemap ([e64d4e8](https://github.com/vinjatovix/miBancal-front/commit/e64d4e8259029774b69a168815ec88d436827180))
+
 ## [1.4.0](https://github.com/vinjatovix/miBancal-front/compare/v1.3.0...v1.4.0) (2026-12-27)
 
 

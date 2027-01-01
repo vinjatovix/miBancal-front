@@ -3,8 +3,11 @@ import type { ShapedBedSize } from '../../shared/utils/bedShape/bedShapeTypes';
 import type {
   BoughtSeedling,
   Coordinates,
+  CROP_END_REASONS,
   CropGrowthStatus
 } from './PlantInstance';
+
+type EndReasons = typeof CROP_END_REASONS;
 
 export interface PlantingBed extends ShapedBedSize {
   readonly id: string;
@@ -27,6 +30,7 @@ export interface CropPlacementItem {
   readonly version: number;
   readonly isNew?: boolean;
   readonly hasMoved?: boolean;
+  readonly isJustPlaced?: boolean;
   readonly hasStatusChange?: boolean;
   readonly saveConflict?: 'offending' | 'colliding';
   readonly isTransplantSource?: boolean;
@@ -39,6 +43,7 @@ export interface CropPlacementItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedling;
 }
 
@@ -50,13 +55,13 @@ export interface NewCrop extends CropPlacementItem {
 export type UnplacedCrop = Omit<CropPlacementItem, 'position'>;
 
 export interface CropRetirement {
-  readonly reason: 'harvested' | 'dead';
+  readonly reason: EndReasons['harvested' | 'dead' | 'thinned'];
   readonly endedAt: string;
 }
 
-export interface SeedThinning {
-  readonly reason: 'thinned' | 'not_germinated';
-}
+export type SeedThinning =
+  | { readonly reason: EndReasons['thinned']; readonly endedAt: string }
+  | { readonly reason: EndReasons['notGerminated'] };
 
 export type ConfirmedCropRemoval = CropRetirement | SeedThinning;
 
@@ -71,9 +76,12 @@ export interface LayoutCreateInput {
   readonly holeId?: string;
   readonly seedLotId?: string;
   readonly variety?: string;
+  readonly sownHere?: true;
+  readonly boughtSeedling?: BoughtSeedling;
 }
 
-export type CropRemoval = { readonly reason: 'mistake' } | ConfirmedCropRemoval;
+export type CropRemoval =
+  { readonly reason: EndReasons['mistake'] } | ConfirmedCropRemoval;
 
 export type CropRemovals = ReadonlyMap<string, CropRemoval>;
 

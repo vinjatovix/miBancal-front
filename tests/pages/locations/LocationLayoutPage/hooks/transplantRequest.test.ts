@@ -18,13 +18,23 @@ const plan = planTransplant(
 
 describe('buildTransplantRequest', () => {
   it('keeps the order of the plan items', () => {
-    const request = buildTransplantRequest(plan, TARGET, TODAY, new Map());
+    const request = buildTransplantRequest(
+      plan.items,
+      TARGET,
+      TODAY,
+      new Map()
+    );
 
     expect(request.items.map((item) => item.id)).toEqual(['b', 'a']);
   });
 
   it('sends id, version and the same target bed for each item', () => {
-    const request = buildTransplantRequest(plan, TARGET, TODAY, new Map());
+    const request = buildTransplantRequest(
+      plan.items,
+      TARGET,
+      TODAY,
+      new Map()
+    );
 
     expect(request.items).toEqual([
       { id: 'b', version: 4, bedId: TARGET },
@@ -34,7 +44,7 @@ describe('buildTransplantRequest', () => {
 
   it('adds a position only to the placed crops', () => {
     const request = buildTransplantRequest(
-      plan,
+      plan.items,
       TARGET,
       TODAY,
       new Map([['a', { x: 5, y: 6 }]])
@@ -49,8 +59,26 @@ describe('buildTransplantRequest', () => {
     });
   });
 
+  it('leaves out the crops that do not travel', () => {
+    const request = buildTransplantRequest(
+      plan.items.filter((crop) => crop.id === 'a'),
+      TARGET,
+      TODAY,
+      new Map([['a', { x: 5, y: 6 }]])
+    );
+
+    expect(request.items).toEqual([
+      { id: 'a', version: 2, bedId: TARGET, position: { x: 5, y: 6 } }
+    ]);
+  });
+
   it('sends no extra fields', () => {
-    const request = buildTransplantRequest(plan, TARGET, TODAY, new Map());
+    const request = buildTransplantRequest(
+      plan.items,
+      TARGET,
+      TODAY,
+      new Map()
+    );
 
     expect(Object.keys(request)).toEqual(['transplantedAt', 'items']);
     expect(request.transplantedAt).toBe(TODAY);

@@ -5,8 +5,7 @@ import type {
 } from '../../../../../components/beds/layout/utils/layoutTypes';
 import type {
   BrushPatternType,
-  PLANTING_TOOLS,
-  PlantingToolMode
+  PLANTING_TOOLS
 } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import type { Coordinates } from '../../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
@@ -25,6 +24,7 @@ import type {
   StrokeGesture,
   UnplacedStrokeGesture
 } from './gestureTypes';
+import type { SavePhase } from './savePhases';
 
 export const SOWING_TASKS = {
   catalogDrag: 'catalogDrag',
@@ -51,7 +51,9 @@ export const INTERACTION_EVENTS = {
   catalogDragEnded: 'catalogDragEnded',
   transplantStageChanged: 'transplantStageChanged',
   transplantClosed: 'transplantClosed',
-  elementsLost: 'elementsLost'
+  elementsLost: 'elementsLost',
+  savingStarted: 'savingStarted',
+  savePhaseChanged: 'savePhaseChanged'
 } as const;
 
 export type LayoutItem =
@@ -63,18 +65,16 @@ export type ItemSelection =
 
 export interface ReadActivity {
   readonly mode: typeof LAYOUT_MODES.read;
-  readonly sowingTool: PlantingToolMode;
 }
 
 export interface PositionActivity {
   readonly mode: typeof LAYOUT_MODES.position;
-  readonly sowingTool: PlantingToolMode;
   readonly gesture: ItemGesture | null;
 }
 
 export interface SelectWork {
   readonly kind: typeof PLANTING_TOOLS.select;
-  readonly plant: PlantListItem | null;
+  readonly plant: null;
   readonly gesture: MarqueeGesture | GroupDragGesture | null;
 }
 
@@ -98,8 +98,7 @@ export type BrushWork =
 export interface CatalogDragWork {
   readonly kind: typeof SOWING_TASKS.catalogDrag;
   readonly dragged: PlantListItem;
-  readonly tool: PlantingToolMode;
-  readonly plant: PlantListItem | null;
+  readonly resting: ToolWork;
 }
 
 export type TransplantStage =
@@ -113,6 +112,10 @@ export type TransplantStage =
       readonly track: GestureTrack | null;
     }
   | {
+      readonly phase: typeof TRANSPLANT_PHASES.resolvingPending;
+      readonly session: TransplantSession;
+    }
+  | {
       readonly phase: typeof TRANSPLANT_PHASES.submitting;
       readonly session: TransplantSession;
       readonly from: TransplantOriginPhase;
@@ -124,7 +127,7 @@ export type TransplantStage =
 
 export interface TransplantWork {
   readonly kind: typeof SOWING_TASKS.transplant;
-  readonly plant: PlantListItem | null;
+  readonly plant: null;
   readonly stage: TransplantStage;
 }
 
@@ -142,6 +145,7 @@ export interface LayoutInteractionState {
   readonly item: ItemSelection;
   readonly brushPattern: BrushPatternType;
   readonly activity: ReadActivity | PositionActivity | PlantsActivity;
+  readonly saving: SavePhase;
 }
 
 export type SowingEvent =
@@ -162,6 +166,7 @@ export type SowingEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.cropsSelected;
       readonly ids: ReadonlySet<string>;
+      readonly bedIdByCrop: ReadonlyMap<string, string>;
     }
   | {
       readonly type: typeof INTERACTION_EVENTS.unplacedCropsMarked;
@@ -235,7 +240,14 @@ export interface LostElements {
   readonly cropIds: ReadonlySet<string>;
 }
 
-export type LayoutInteractionEvent =
+export type SavingEvent =
+  | { readonly type: typeof INTERACTION_EVENTS.savingStarted }
+  | {
+      readonly type: typeof INTERACTION_EVENTS.savePhaseChanged;
+      readonly phase: SavePhase;
+    };
+
+export type LayoutPlanEvent =
   | {
       readonly type: typeof INTERACTION_EVENTS.modeChanged;
       readonly mode: LayoutMode;
@@ -248,3 +260,5 @@ export type LayoutInteractionEvent =
   | SowingEvent
   | SowingGestureEvent
   | TaskEvent;
+
+export type LayoutInteractionEvent = LayoutPlanEvent | SavingEvent;

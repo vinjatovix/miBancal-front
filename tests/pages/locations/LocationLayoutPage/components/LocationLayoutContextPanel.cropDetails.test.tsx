@@ -6,7 +6,7 @@ import { CROP_DETAILS_STATUSES } from '../../../../../src/components/beds/layout
 import LocationLayoutContextPanel from '../../../../../src/pages/locations/LocationLayoutPage/components/LocationLayoutContextPanel';
 import {
   buildFieldControl,
-  buildSeedlingControl
+  buildOriginControl
 } from '../../../../test-utils/cropDetailsCardProps';
 import {
   CARD_NAME,
@@ -57,16 +57,11 @@ vi.mock('../../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
+const COLUMN_NAME = 'Panel de cultivos';
 const CATALOG_NAME = 'Catálogo botánico';
 const COUNT = /^1 cultivo/;
 
-function renderOpenDetails({
-  isAsking,
-  close
-}: {
-  readonly isAsking: boolean;
-  readonly close: () => void;
-}) {
+function renderOpenDetails(close: () => void) {
   const field = buildFieldControl();
   renderWithProviders(
     <LocationLayoutContextPanel
@@ -89,15 +84,14 @@ function renderOpenDetails({
       cropDetails={
         {
           form: {
-            seedling: buildSeedlingControl(),
+            origin: buildOriginControl(),
             sowingDay: field,
             seedLot: field,
             variety: field,
             notes: field,
             today: '2026-12-25'
           },
-          panel: { isOpen: true, isSheet: true, close },
-          question: { isAsking }
+          panel: { isOpen: true, isSheet: true, close }
         } as never
       }
     />
@@ -119,7 +113,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     stubTouchScreen({ landscape: true });
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
-    expect(panelNames()).toEqual([CATALOG_NAME]);
+    expect(panelNames()).toEqual([COLUMN_NAME]);
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expect(namedButton(COUNT)).not.toHaveAttribute('aria-haspopup');
 
@@ -128,7 +122,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await page.user.click(namedButton(COUNT));
-    expect(panelNames()).toEqual([CATALOG_NAME]);
+    expect(panelNames()).toEqual([COLUMN_NAME]);
   });
 
   it('shows nothing after closing the details with the catalogue closed', async () => {
@@ -146,31 +140,22 @@ describe('LocationLayoutContextPanel - crop details', () => {
     expect(namedButton(CATALOG_NAME)).toBeVisible();
   });
 
-  it.each([
-    { isAsking: false, closes: 1 },
-    { isAsking: true, closes: 0 }
-  ])(
-    'closes $closes times with Escape when the question is $isAsking',
-    async ({ isAsking, closes }) => {
-      stubTouchScreen();
-      const close = vi.fn();
-      const { user } = renderOpenDetails({ isAsking, close });
+  it('closes once with Escape', async () => {
+    stubTouchScreen();
+    const close = vi.fn();
+    const { user } = renderOpenDetails(close);
 
-      await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
 
-      expect(close).toHaveBeenCalledTimes(closes);
-    }
-  );
+    expect(close).toHaveBeenCalledOnce();
+  });
 
-  it('keeps the card above the catalogue with a fine pointer', async () => {
+  it('shows only the card with a fine pointer', async () => {
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
 
-    expect(panelNames()).toEqual([CATALOG_NAME]);
-    const card = queryDetailsCard();
-    const search = screen.getByRole('searchbox');
-    expect(card?.compareDocumentPosition(search)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(panelNames()).toEqual([COLUMN_NAME]);
+    expect(queryDetailsCard()).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 });

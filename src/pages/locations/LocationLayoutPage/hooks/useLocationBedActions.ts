@@ -15,13 +15,15 @@ export interface UseLocationBedActionsParams {
   readonly selectedBed?: ResolvedBed;
   readonly onDeselectBed: () => void;
   readonly onSelectBed: (bedId: string) => void;
+  readonly isLocked: () => boolean;
 }
 
 export function useLocationBedActions({
   locationId,
   selectedBed,
   onDeselectBed,
-  onSelectBed
+  onSelectBed,
+  isLocked
 }: UseLocationBedActionsParams) {
   const queryClient = useQueryClient();
   const { showSuccessToast, showErrorToast } = useToast();
@@ -30,6 +32,18 @@ export function useLocationBedActions({
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const changeEditOpen = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen || !isLocked()) setIsEditOpen(isOpen);
+    },
+    [isLocked]
+  );
+  const changeDeleteOpen = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen || !isLocked()) setIsDeleteOpen(isOpen);
+    },
+    [isLocked]
+  );
 
   const selectedBedId = selectedBed?.id ?? null;
   const bedParam = searchParams.get('bed');
@@ -89,7 +103,7 @@ export function useLocationBedActions({
       showSuccessToast(
         t('bed.delete.success', { name: selectedBed?.name ?? '' })
       );
-      setIsDeleteOpen(false);
+      changeDeleteOpen(false);
       handleDeselectBed();
     } catch (error) {
       showErrorToast(error, t('bed.delete.error'));
@@ -102,15 +116,16 @@ export function useLocationBedActions({
     remove,
     showSuccessToast,
     showErrorToast,
-    handleDeselectBed
+    handleDeselectBed,
+    changeDeleteOpen
   ]);
 
   return {
     refreshLayout,
     isEditOpen,
-    setIsEditOpen,
+    setIsEditOpen: changeEditOpen,
     isDeleteOpen,
-    setIsDeleteOpen,
+    setIsDeleteOpen: changeDeleteOpen,
     canDeleteSelectedBed,
     isDeletingBed: remove.isPending,
     handleDeselectBed,
@@ -120,8 +135,8 @@ export function useLocationBedActions({
       isEditOpen,
       isDeleteOpen,
       isDeleting: remove.isPending,
-      onCloseEdit: () => setIsEditOpen(false),
-      onCloseDelete: () => setIsDeleteOpen(false),
+      onCloseEdit: () => changeEditOpen(false),
+      onCloseDelete: () => changeDeleteOpen(false),
       onConfirmDelete: () => void handleConfirmDelete()
     }
   };

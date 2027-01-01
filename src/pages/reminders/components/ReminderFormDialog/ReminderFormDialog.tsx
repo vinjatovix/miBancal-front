@@ -1,26 +1,31 @@
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useState } from 'react';
 
 import { t } from '../../../../i18n/core/t';
-import Button from '../../../../shared/components/Button/Button';
-import Modal from '../../../../shared/components/Modal/Modal';
+import FormDialog from '../../../../shared/components/FormDialog/FormDialog';
 import { useToastActions } from '../../../../shared/toast/useToast';
 import type { Reminder } from '../../../../types/Reminder/Reminder';
 import type { ReminderDialogState } from '../../hooks/useReminderDialog';
 import { useReminderMutations } from '../../hooks/useReminderMutations';
 import type { CropGroup } from '../../../../shared/utils/gardenLookup';
 import {
+  validateReminderForm,
+  type ReminderFormErrors,
+  type ReminderFormField,
+  type ReminderFormMode
+} from '../../utils/reminderForm';
+import {
+  REMINDER_TARGETS,
   initialReminderFormValues,
   reminderFormValuesFromView,
-  validateReminderForm,
   withBed,
   withCrop,
   withTarget,
-  type ReminderFormErrors,
-  type ReminderFormField,
-  type ReminderFormMode,
   type ReminderFormValues
-} from '../../utils/reminderForm';
-import { typeLockText } from '../../utils/reminderFormTexts';
+} from '../../utils/reminderFormValues';
+import {
+  reminderFormErrorTexts,
+  typeLockText
+} from '../../utils/reminderFormTexts';
 import ReminderDialogTarget, {
   type ReminderFormLookup,
   type ReminderTargetHandlers
@@ -30,8 +35,6 @@ import {
   submitReminderCreate
 } from './reminderFormSubmit';
 import ReminderTaskFields from './ReminderTaskFields';
-
-import './reminderFormDialog.css';
 
 export interface ReminderFormDialogProps {
   readonly dialog: ReminderDialogState;
@@ -84,8 +87,6 @@ export default function ReminderFormDialog({
   onSaved,
   onGardenChanged
 }: ReminderFormDialogProps) {
-  const formId = useId();
-  const formRef = useRef<HTMLFormElement>(null);
   const [createId] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState(() => initialValues(dialog, today));
   const [errors, setErrors] = useState<ReminderFormErrors>({});
@@ -99,13 +100,6 @@ export default function ReminderFormDialog({
   const mode: ReminderFormMode = view
     ? { kind: 'edit', view }
     : { kind: 'create', id: createId, cropGroups };
-
-  useEffect(() => {
-    if (focusRequest === 0) return;
-    formRef.current
-      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-      ?.focus();
-  }, [focusRequest]);
 
   function change(
     next: ReminderFormValues,
@@ -125,11 +119,13 @@ export default function ReminderFormDialog({
     onPlantChange: (plantInstanceId) =>
       change({ ...values, plantInstanceId }, ['plantInstanceId']),
     onPlanForBed: () =>
-      change(withTarget(values, 'bed'), ['cropKey', 'plantInstanceId'])
+      change(withTarget(values, REMINDER_TARGETS.bed), [
+        'cropKey',
+        'plantInstanceId'
+      ])
   };
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     const result = validateReminderForm(values, mode);
     if (!result.ok) {
       setErrors(result.errors);
@@ -168,58 +164,37 @@ export default function ReminderFormDialog({
     }
   }
 
+  const errorTexts = reminderFormErrorTexts(errors);
+
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      preventClose={isSaving}
-      className="reminder-form-dialog"
-      overlayClassName="reminder-form-dialog__overlay"
+    <FormDialog
       title={t(view ? 'reminder.form.editTitle' : 'reminder.form.createTitle')}
-      footer={
-        <div className="reminder-form__actions">
-          <Button variant="neutral" onClick={onClose} disabled={isSaving}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            disabled={isSaving}
-            aria-busy={isSaving || undefined}
-          >
-            {t(view ? 'common.save_changes' : 'common.save')}
-          </Button>
-        </div>
-      }
+      submitText={t(view ? 'common.save_changes' : 'common.save')}
+      cancelText={t('common.cancel')}
+      isSaving={isSaving}
+      errorFocusRequest={focusRequest}
+      onSubmit={() => void submit()}
+      onClose={onClose}
     >
-      <form
-        id={formId}
-        ref={formRef}
-        className="reminder-form"
-        noValidate
-        onSubmit={(event) => void submit(event)}
-      >
-        <ReminderDialogTarget
-          dialog={dialog}
-          values={values}
-          errors={errors}
-          lookup={lookup}
-          cropGroups={cropGroups}
-          today={today}
-          handlers={handlers}
-        />
-        <ReminderTaskFields
-          values={values}
-          errors={errors}
-          typeLockText={view?.isTypeLocked ? typeLockText(view) : undefined}
-          onTypeChange={(type) => change({ ...values, type }, ['type'])}
-          onDayChange={(scheduledDate) =>
-            change({ ...values, scheduledDate }, ['scheduledDate'])
-          }
-          onNotesChange={(notes) => change({ ...values, notes }, ['notes'])}
-        />
-      </form>
-    </Modal>
+      <ReminderDialogTarget
+        dialog={dialog}
+        values={values}
+        errors={errorTexts}
+        lookup={lookup}
+        cropGroups={cropGroups}
+        today={today}
+        handlers={handlers}
+      />
+      <ReminderTaskFields
+        values={values}
+        errors={errorTexts}
+        typeLockText={view?.isTypeLocked ? typeLockText(view) : undefined}
+        onTypeChange={(type) => change({ ...values, type }, ['type'])}
+        onDayChange={(scheduledDate) =>
+          change({ ...values, scheduledDate }, ['scheduledDate'])
+        }
+        onNotesChange={(notes) => change({ ...values, notes }, ['notes'])}
+      />
+    </FormDialog>
   );
 }

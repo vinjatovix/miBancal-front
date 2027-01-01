@@ -24,6 +24,7 @@ const MESSAGE_KEYS: Readonly<Record<TransplantFailureKind, I18nKey>> = {
   collidesWithExisting: 'transplant.failure.collides_existing',
   collidesInternally: 'transplant.failure.collides_internal',
   bedChanged: 'transplant.toast.bed_changed',
+  differentOwner: 'transplant.failure.different_owner',
   notLiving: 'transplant.failure.not_living',
   cropChanged: 'transplant.toast.crop_changed',
   invalidDay: 'transplant.day.error_server',

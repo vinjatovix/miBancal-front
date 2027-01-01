@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   useLayoutPlantingHistory,
+  type LayoutPlantingHistory,
   type PlantingDraftOps
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantingHistory';
 import { evaluateStoredPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingOperations';
@@ -14,6 +15,7 @@ import type {
   CropPlacementItem,
   CropRemoval
 } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { buildCropToCorrect } from '../../../../fixtures/plantInstances/buildCropCorrection';
 import { omitKeys } from '../../../../fixtures/omitKeys';
 import {
   buildCropPlacementItem,
@@ -43,7 +45,6 @@ const secondServerCrop = buildCropPlacementItem({
 
 function buildDraft(): PlantingDraftOps {
   return {
-    addCrop: vi.fn(() => 'new-1'),
     addCrops: vi.fn(() => ['new-1']),
     moveCrop: vi.fn(),
     moveCrops: vi.fn(),
@@ -218,7 +219,11 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     const invalidateBeds = vi.fn(async () => {});
     const cropsByBed = new Map([[BED_ID, crops]]);
     return renderHook(() => {
-      const draft = useLayoutPlantingDraft({ cropsByBed, invalidateBeds });
+      const draft = useLayoutPlantingDraft({
+        cropsByBed,
+        invalidateBeds,
+        today: '2026-12-25'
+      });
       const history = useLayoutPlantingHistory(
         draft,
         draft.effectiveCropsByBed
@@ -231,13 +236,13 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
     const { result } = setupWithRealDraft();
 
     act(() =>
-      result.current.history.addCrop(
+      result.current.history.addCrops([
         buildLayoutCreateInput({
           bedId: BED_ID,
           plantId: 'plant-1',
           position: { x: 10, y: 10 }
         })
-      )
+      ])
     );
     expect(
       cropsOf(result.current.draft.effectiveCropsByBed, BED_ID)
@@ -441,7 +446,7 @@ describe('useLayoutPlantingHistory wired to the real planting draft', () => {
       );
       let newId = '';
       act(() => {
-        newId = result.current.history.addCrop(NEW_CROP_INPUT);
+        [newId] = result.current.history.addCrops([NEW_CROP_INPUT]);
       });
       expect(result.current.draft.pendingCount).toBe(3);
 
@@ -567,6 +572,7 @@ describe('useLayoutPlantingHistory with unplaced crops', () => {
     const unplacedByBed = new Map([[BED_ID, [unplaced]]]);
     return renderHook(() => {
       const draft = useLayoutPlantingDraft({
+        today: '2026-12-25',
         cropsByBed,
         unplacedByBed,
         invalidateBeds
@@ -611,4 +617,81 @@ describe('useLayoutPlantingHistory with unplaced crops', () => {
     ]);
     expect(result.current.history.canUndo).toBe(true);
   });
+});
+
+const LOCKED_OPERATIONS: readonly [
+  string,
+  (history: LayoutPlantingHistory) => void
+][] = [
+  [
+    'planting',
+    (history) =>
+      expect(
+        history.addCrops([buildLayoutCreateInput({ bedId: BED_ID })])
+      ).toEqual([])
+  ],
+  [
+    'moving crops',
+    (history) => history.moveCrops([{ id: 'crop-1', position: { x: 9, y: 9 } }])
+  ],
+  [
+    'moving a hole',
+    (history) => history.moveHole([{ id: 'crop-1', position: { x: 9, y: 9 } }])
+  ],
+  [
+    'placing unplaced crops',
+    (history) =>
+      history.placeUnplaced([{ cropId: 'crop-1', position: { x: 9, y: 9 } }])
+  ],
+  ['removing crops', (history) => history.removeCrops(['crop-1'])],
+  [
+    'changing the status',
+    (history) => history.changeCropsStatus(['crop-1'], 'harvested')
+  ],
+  [
+    'correcting crops',
+    (history) =>
+      history.correctCrops([buildCropToCorrect({ cropId: 'crop-1' })])
+  ],
+  ['undoing', (history) => history.undo()],
+  ['redoing', (history) => history.redo()]
+];
+
+describe('useLayoutPlantingHistory - locked plan', () => {
+  function setupWithHistory() {
+    const draft = { ...buildDraft(), correctCrops: vi.fn() };
+    const effective = new Map([[BED_ID, [serverCrop]]]);
+    let locked = false;
+    const view = renderHook(() =>
+      useLayoutPlantingHistory(draft, effective, undefined, () => locked)
+    );
+    act(() => {
+      view.result.current.removeCrops(['crop-1']);
+      view.result.current.changeCropsStatus(['crop-1'], 'dead');
+      view.result.current.undo();
+    });
+    vi.clearAllMocks();
+    return {
+      ...view,
+      draft,
+      lock: () => {
+        locked = true;
+      }
+    };
+  }
+
+  it.each(LOCKED_OPERATIONS)(
+    'changes neither the draft nor the history when %s',
+    (_name, operate) => {
+      const { result, draft, lock } = setupWithHistory();
+      lock();
+
+      act(() => operate(result.current));
+
+      for (const operation of Object.values(draft))
+        expect(operation).not.toHaveBeenCalled();
+      expect(result.current.canUndo).toBe(true);
+      expect(result.current.canRedo).toBe(true);
+    }
+  );
 });

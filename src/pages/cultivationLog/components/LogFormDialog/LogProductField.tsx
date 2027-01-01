@@ -1,20 +1,24 @@
 import { useId } from 'react';
 
 import { t } from '../../../../i18n/core/t';
+import {
+  FieldError,
+  FieldGroup,
+  FieldHint,
+  FieldLabel
+} from '../../../../shared/components/FieldFrame/FieldParts';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
 import Select from '../../../../shared/components/Select/Select';
 import { describedBy } from '../../../../shared/utils/describedBy';
 import type { GardenInputSummary } from '../../../../types/GardenInput/GardenInput';
 import type { LogFormValues } from '../../utils/logForm';
+import type { LogFormErrorTexts } from '../../utils/logFormTexts';
 import type { LogCatalog } from '../../utils/logNames';
-import type { LogFormErrors } from '../../utils/validateLogForm';
-import LogFieldError from './LogFieldError';
-import LogFieldLoadError from './LogFieldLoadError';
 
 export interface LogProductFieldProps {
   readonly values: LogFormValues;
-  readonly errors: LogFormErrors;
+  readonly errors: LogFormErrorTexts;
   readonly catalog: LogCatalog<GardenInputSummary>;
-  readonly today: string;
   readonly onChange: (patch: Partial<LogFormValues>) => void;
 }
 
@@ -22,21 +26,23 @@ export default function LogProductField({
   values,
   errors,
   catalog,
-  today,
   onChange
 }: LogProductFieldProps) {
   const selectId = useId();
   const nameId = useId();
   const hintId = useId();
   const errorId = useId();
-  const links = describedBy(hintId, errors.product && errorId);
-  const isInvalid = errors.product !== undefined;
+  const validity = {
+    'aria-invalid': errors.product ? true : undefined,
+    'aria-describedby': describedBy(hintId, errors.product && errorId)
+  };
   return (
-    <div className="log-form__field">
-      <label htmlFor={selectId} className="log-form__label">
+    <FieldGroup density="compact">
+      <FieldLabel htmlFor={selectId}>
         {t('cultivationLog.form.catalogProduct')}
-      </label>
+      </FieldLabel>
       <Select
+        {...validity}
         id={selectId}
         value={values.gardenInputSlug}
         disabled={catalog.isLoading}
@@ -49,37 +55,26 @@ export default function LogProductField({
           value: input.slug,
           label: input.name
         }))}
-        isInvalid={isInvalid}
-        aria-describedby={links}
         onChange={(event) => onChange({ gardenInputSlug: event.target.value })}
       />
-      {Boolean(catalog.error) && (
-        <LogFieldLoadError
-          text={t('cultivationLog.loadErrors.gardenInputs')}
-          onRetry={catalog.retry}
-        />
-      )}
-      <label htmlFor={nameId} className="log-form__label">
+      <LoadErrorNotice
+        error={catalog.error}
+        text={t('cultivationLog.loadErrors.gardenInputs')}
+        onRetry={catalog.retry}
+      />
+      <FieldLabel htmlFor={nameId}>
         {t('cultivationLog.form.otherProduct')}
-      </label>
+      </FieldLabel>
       <input
+        {...validity}
         id={nameId}
         type="text"
-        className="log-form__input"
+        className="app-field__input"
         value={values.productName}
-        aria-invalid={isInvalid ? 'true' : undefined}
-        aria-describedby={links}
         onChange={(event) => onChange({ productName: event.target.value })}
       />
-      <p id={hintId} className="log-form__hint">
-        {t('cultivationLog.form.productHint')}
-      </p>
-      <LogFieldError
-        id={errorId}
-        field="product"
-        error={errors.product}
-        today={today}
-      />
-    </div>
+      <FieldHint id={hintId}>{t('cultivationLog.form.productHint')}</FieldHint>
+      <FieldError id={errorId}>{errors.product}</FieldError>
+    </FieldGroup>
   );
 }

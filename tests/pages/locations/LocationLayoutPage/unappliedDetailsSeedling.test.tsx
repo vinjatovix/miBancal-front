@@ -2,7 +2,6 @@ import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
 import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
@@ -12,25 +11,26 @@ import {
 import {
   lostNotices,
   reloadWithTomatoChange,
+  saveTomatoWithoutReload,
+  sowBasilBesideTomato,
   VERSION_ELSEWHERE
 } from '../../../test-utils/changedElsewherePage';
 import {
-  answerQuestion,
-  ANSWERS,
   applyDetails,
+  discardChanges,
+  type GardenPage,
   openGardenWithCrops,
+  saveChanges,
   SAVED_NOTICE,
   SAVED_TOMATO,
-  saveChanges,
   saveSuccessfully,
   selectCrops,
   sentUpdates,
-  TOMATO_NAME,
-  type GardenPage
+  TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
   changePlantedDay,
-  clickMark,
+  clearMark,
   estimatedBox,
   markBox,
   markPlantedOn,
@@ -57,6 +57,11 @@ vi.mock('../../../../src/services/beds.service', async () => {
 vi.mock('../../../../src/services/plants.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
   return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../../../src/services/cultivationLog.service', async () => {
+  const mocks = await import('../../../test-utils/layoutServiceMocks');
+  return mocks.buildCultivationLogServiceMock();
 });
 
 vi.mock(
@@ -88,7 +93,7 @@ const SEEDLING = {
   sownAt: threeWeeksAgo,
   boughtSeedling: { plantedAt: yesterday }
 };
-const SEEDLING_LOST = `${TOMATO_NAME}: Plantón de vivero`;
+const SEEDLING_LOST = `${TOMATO_NAME}: Origen`;
 const MARK_AND_LOT_LOST = `${SEEDLING_LOST}; ${TOMATO_NAME}: Lote de semillas`;
 
 async function openTomato(
@@ -114,7 +119,7 @@ describe('LocationLayoutPage - unapplied data of a bought seedling', () => {
   });
 
   it.each<[string, (page: GardenPage) => Promise<void>, object | null]>([
-    ['the mark', clickMark, null],
+    ['the mark', clearMark, null],
     [
       'the planting day',
       async () => changePlantedDay(today),
@@ -125,13 +130,11 @@ describe('LocationLayoutPage - unapplied data of a bought seedling', () => {
       ({ user }) => user.click(estimatedBox()),
       { sownAtEstimated: true }
     ]
-  ])('asks before saving with a change in %s', async (_, change, sent) => {
+  ])('saves with one click a change in %s', async (_, change, sent) => {
     const page = await openTomato();
     await change(page);
 
     await saveChanges(page);
-    expect(sentUpdates()).toEqual([]);
-    await answerQuestion(page, ANSWERS.apply);
 
     await screen.findByText(SAVED_NOTICE);
     expect(sentUpdates()).toEqual([
@@ -144,8 +147,7 @@ describe('LocationLayoutPage - unapplied data of a bought seedling', () => {
     changePlantedDay(today);
     await page.user.click(estimatedBox());
 
-    await saveChanges(page);
-    await answerQuestion(page, ANSWERS.discard);
+    await discardChanges(page);
 
     expect(plantedField()).toHaveValue(yesterday);
     expect(estimatedBox()).not.toBeChecked();
@@ -213,19 +215,10 @@ describe('LocationLayoutPage - unapplied data of a bought seedling', () => {
 
   it('does not take its own saved mark for a change elsewhere', async () => {
     const page = await openTomato(TOMATO_WITH_LOT);
+    await sowBasilBesideTomato(page);
     await markPlantedOn(page, today);
     await applyDetails(page);
-    const save = vi.mocked(batchUpdatePlantInstances).getMockImplementation();
-    if (!save) throw new Error('The garden is not served');
-    vi.mocked(batchUpdatePlantInstances).mockImplementationOnce(
-      async (request) => {
-        const saved = await save(request);
-        onlineManager.setOnline(false);
-        return saved;
-      }
-    );
-    await saveSuccessfully(page);
-    vi.mocked(batchUpdatePlantInstances).mockClear();
+    await saveTomatoWithoutReload(page);
     await waitFor(() => expect(markBox()).toBeEnabled());
     expect(markBox()).toBeChecked();
     expect(plantedField()).toHaveValue(today);

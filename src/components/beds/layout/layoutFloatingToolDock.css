@@ -33,12 +33,18 @@
     color 0.12s ease;
 }
 
-.layout-floating-tool-dock__button:hover:not(:disabled) {
+.layout-floating-tool-dock__button:hover:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-bg-hover);
   color: var(--color-primary);
 }
 
-.layout-floating-tool-dock__button:active:not(:disabled) {
+.layout-floating-tool-dock__button:active:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   background-color: var(--color-primary-container);
 }
 
@@ -47,7 +53,7 @@
   outline-offset: calc(-1 * var(--focus-ring-width, 2px));
 }
 
-.layout-floating-tool-dock__button:disabled {
+.layout-floating-tool-dock__button:is(:disabled, [aria-disabled='true']) {
   color: var(--color-on-disabled);
   cursor: not-allowed;
 }
@@ -126,6 +132,7 @@
     flex-wrap: wrap;
     justify-content: center;
     width: max-content;
+    max-width: calc(100% - 2 * var(--space-xs));
   }
 
   .layout-floating-tool-dock__button {

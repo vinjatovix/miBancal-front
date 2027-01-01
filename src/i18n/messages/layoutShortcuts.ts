@@ -2,28 +2,42 @@ import { registerMessages } from '../core/registry';
 
 export const layoutShortcutsMessages = {
   layout_shortcuts: {
+    gestures:
+      'Para mover el plano, desliza dos dedos en el touchpad o gira la rueda; con Mayús, va a los lados. Para acercar o alejar, pellizca o gira la rueda con Ctrl o Comando.',
     groups: {
       plan: 'Todo el plano',
       read: 'Ver',
-      positionBed: 'Colocar con bancal',
-      positionGreenhouse: 'Colocar con invernadero',
-      positionFocus: 'Colocar con el foco en un elemento',
-      plants: 'Sembrar',
+      position: 'Bancales',
+      positionBed: 'Bancales, con un bancal seleccionado',
+      positionGreenhouse: 'Bancales, con un invernadero seleccionado',
+      positionFocus: 'Bancales, con el foco en un elemento',
+      plants: 'Cultivos',
       select: 'Seleccionar',
       brush: 'Brocha'
     },
     keys: {
       mod: 'Ctrl',
+      command: '⌘',
+      command_spoken: 'Comando',
       shift: 'Mayús',
+      minus: '−',
       delete: 'Supr',
       escape: 'Esc',
       arrows: 'Flechas'
     },
     actions: {
       read_mode: 'Modo Ver',
-      position_mode: 'Modo Colocar',
-      plants_mode: 'Modo Sembrar',
+      position_mode: 'Modo Bancales',
+      plants_mode: 'Modo Cultivos',
+      zoom_in: 'Acercar',
+      zoom_out: 'Alejar',
       fit: 'Encajar en la vista',
+      layers: 'Capas',
+      fullscreen: 'Pantalla completa',
+      add: 'Añadir, en Ver y en Bancales',
+      export_pdf: 'Exportar a PDF',
+      grid_snap: 'Ajustar a la rejilla',
+      neighbor_snap: 'Alinear con los bancales vecinos',
       save: 'Guardar',
       undo: 'Deshacer',
       redo: 'Rehacer',

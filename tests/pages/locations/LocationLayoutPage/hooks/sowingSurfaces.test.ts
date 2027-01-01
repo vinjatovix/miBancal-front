@@ -15,6 +15,13 @@ import {
 } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import { SEEDBED_TYPE, type BedType } from '../../../../../src/types/Bed/Bed';
 import { PLANTING_TOOLS } from '../../../../../src/types/PlantInstance/brushSelectionTypes';
+import type { TransplantStage } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { TRANSPLANT_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
+import { buildTransplantState } from '../../../../fixtures/layoutInteractionFixtures';
+import {
+  buildTransplantSession,
+  TRANSPLANT_STAGES
+} from '../../../../fixtures/transplantStageFixtures';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -50,7 +57,8 @@ const baseInput: SowingSurfaceInput = {
   hasActivePlant: false,
   hasHoleSelection: false,
   isSingleCropWithLot: false,
-  offersSowingDay: false
+  offersSowingDay: false,
+  placingDestination: null
 };
 
 describe('resolveActiveBed', () => {
@@ -232,7 +240,8 @@ describe('sowingSurfaceInputFor', () => {
       hasActivePlant: true,
       hasHoleSelection: false,
       isSingleCropWithLot: false,
-      offersSowingDay: false
+      offersSowingDay: false,
+      placingDestination: null
     });
   });
 
@@ -294,5 +303,53 @@ describe('sowingSurfacesFor', () => {
       ...NONE,
       sowingControls: true
     });
+  });
+});
+
+describe('pattern bar while placing a transplant', () => {
+  const patternBarOf = (
+    stage: TransplantStage,
+    selectedBed: ResolvedBed
+  ): boolean =>
+    sowingSurfacesFor(
+      sources({
+        editor: { placedBeds: [bed, seedbed] },
+        placement: {
+          toolMode: PLANTING_TOOLS.select,
+          interaction: { state: buildTransplantState({ stage }) }
+        },
+        selectedBed
+      })
+    ).patternBar;
+  const towards = (bedType: BedType | null) =>
+    buildTransplantSession('destination', bedType);
+
+  it.each(['in_ground', 'raised_bed', 'container', null] as const)(
+    'offers the patterns in a destination of type %s with a seedbed selected',
+    (bedType) => {
+      const session = towards(bedType);
+
+      expect(patternBarOf(TRANSPLANT_STAGES.placing(session), seedbed)).toBe(
+        true
+      );
+      expect(
+        patternBarOf(
+          TRANSPLANT_STAGES.submitting(TRANSPLANT_PHASES.placing, session),
+          seedbed
+        )
+      ).toBe(true);
+    }
+  );
+
+  it('offers no patterns in a seedbed with another bed selected', () => {
+    expect(
+      patternBarOf(TRANSPLANT_STAGES.placing(towards(SEEDBED_TYPE)), bed)
+    ).toBe(false);
+  });
+
+  it('offers no patterns while the destination is being chosen', () => {
+    expect(
+      patternBarOf(TRANSPLANT_STAGES.choosing(towards('in_ground')), bed)
+    ).toBe(false);
   });
 });

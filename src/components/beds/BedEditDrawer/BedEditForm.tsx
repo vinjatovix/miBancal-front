@@ -195,6 +195,7 @@ export default function BedEditForm({
           onChange={changeField}
         />
         <BedEditLocationField
+          currentLocationId={bed.locationId}
           value={values.locationId}
           error={errors.locationId}
           onChange={(value) => changeField('locationId', value)}

@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useBedOutlookShortcut } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useBedOutlookShortcut';
+import * as sharedLocationModule from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
 
 const START = '/locations/loc-1/layout?mode=plants';
 
@@ -28,6 +29,23 @@ function renderShortcut(bedId: string | null) {
 }
 
 describe('useBedOutlookShortcut', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('opens the pest outlook of a bed in a shared location', () => {
+    vi.spyOn(sharedLocationModule, 'useSharedLocationId').mockReturnValue(
+      'loc-1'
+    );
+    const { result, currentUrl } = renderShortcut('bed-7');
+
+    act(() => result.current());
+
+    expect(currentUrl()?.search).toBe(
+      '?mode=plants&tab=plagas&scope=crops&bed=bed-7'
+    );
+  });
+
   it('opens the pest outlook of the bed with my crops scope, keeping the rest of the address', () => {
     const { result, currentUrl } = renderShortcut('bed-7');
 

@@ -31,6 +31,9 @@ vi.mock('../../../src/services/reminders.service', () => ({
   deleteReminder: vi.fn()
 }));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
+vi.mock('../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn()
+}));
 vi.mock('../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -161,7 +164,7 @@ describe('CultivationLogPage', () => {
       screen
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent)
-    ).toEqual(['Filtros', 'Hoy', 'Ayer', 'viernes, 10 de julio']);
+    ).toEqual(['Hoy', 'Ayer', 'viernes, 10 de julio']);
     expect(screen.queryByText(/total/i)).not.toBeInTheDocument();
   });
 

@@ -15,7 +15,11 @@ describe('SeedLotRejectedDialog', () => {
       lotId: 'lot-rejected-1',
       plantName: 'Tomate',
       availableLots: [
-        { id: 'lot-available-1', label: 'Tomate Raf · 2026' },
+        {
+          id: 'lot-available-1',
+          label: 'Tomate Raf · 2026',
+          expiry: 'Caduca el 31 de diciembre'
+        },
         { id: 'lot-available-2', label: 'Tomate Cherry · 2025' }
       ]
     },
@@ -78,6 +82,8 @@ describe('SeedLotRejectedDialog', () => {
     const selects = screen.getAllByRole('combobox');
     fireEvent.change(selects[0], { target: { value: 'lot-available-1' } });
 
+    expect(selects[0]).toHaveAccessibleDescription('Caduca el 31 de diciembre');
+    expect(selects[1]).not.toHaveAccessibleDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);

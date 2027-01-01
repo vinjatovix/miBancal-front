@@ -5,9 +5,11 @@ const HOLE_FIELD = 'holeId';
 const REJECTED_FIELDS = {
   sownAt: 'sownAt',
   'boughtSeedling.plantedAt': 'plantedAt',
-  'boughtSeedling.sownAtEstimated': 'seedling',
-  boughtSeedling: 'seedling',
-  [HOLE_FIELD]: 'seedling',
+  'boughtSeedling.nursery': 'nursery',
+  sownHere: 'origin',
+  'boughtSeedling.sownAtEstimated': 'origin',
+  boughtSeedling: 'origin',
+  [HOLE_FIELD]: 'origin',
   variety: 'variety',
   notes: 'notes'
 } as const;

@@ -8,7 +8,9 @@ import {
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutSaveFailure';
 import { ApiError } from '../../../../../src/shared/errors/ApiError';
 import { BatchRequestError } from '../../../../../src/shared/errors/BatchRequestError';
+import { NetworkError } from '../../../../../src/shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../../../src/shared/errors/PreconditionFailedError';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type { SpatialConflictErrorDetail } from '../../../../../src/types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
@@ -83,6 +85,14 @@ function inBatch(cause: unknown, itemIds: readonly string[] = ['a', 'b']) {
 }
 
 describe('classifyLayoutSaveError', () => {
+  it('recognizes a lost connection in a batch', () => {
+    const lost = new NetworkError(new TypeError('Failed to fetch'));
+
+    expect(classify(new BatchRequestError(lost, ['crop-1']))).toEqual({
+      kind: 'offline'
+    });
+  });
+
   it.each([
     ['direct', new PreconditionFailedError()],
     ['wrapped', inBatch(new PreconditionFailedError())]
@@ -205,7 +215,7 @@ describe('classifyLayoutSaveError', () => {
 
     it.each<[CropRemoval['reason'], CropRemoval]>([
       ['mistake', { reason: 'mistake' }],
-      ['thinned', { reason: 'thinned' }],
+      ['thinned', { reason: CROP_END_REASONS.thinned, endedAt: '2026-12-04' }],
       ['dead', DEAD],
       ['harvested', { reason: 'harvested', endedAt: '2026-12-04' }]
     ])(
@@ -290,6 +300,16 @@ describe('classifyLayoutSaveError', () => {
 
         expect(classify(error)).toEqual({
           kind: LAYOUT_SAVE_RESULTS.concurrentModification
+        });
+      });
+
+      it('classifies a change between owners as differentOwner', () => {
+        const error = inBatch(
+          conflict({ conflictType: 'differentOwner' }, message)
+        );
+
+        expect(classify(error)).toEqual({
+          kind: LAYOUT_SAVE_RESULTS.differentOwner
         });
       });
 

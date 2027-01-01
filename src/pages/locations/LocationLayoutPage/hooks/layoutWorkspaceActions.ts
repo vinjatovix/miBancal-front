@@ -3,6 +3,9 @@ import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTyp
 import type { LayersPopoverButtonProps } from '../../../../components/beds/visualizer/LayersPopoverButton';
 import type { I18nKey } from '../../../../i18n/core/types';
 import { addMenuBlockedKey } from './addMenuBlock';
+import { canStartSaving } from './interaction/planSaving';
+import { isSaveInProgress } from './interaction/savePhases';
+import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import type { UseBedDuplicationReturn } from './useBedDuplication';
 import type { useCropAssociationInspection } from './useCropAssociationInspection';
 import type { LayoutEditor } from './useLayoutEditor';
@@ -12,6 +15,7 @@ import type { useLayoutVisibilityControls } from './useLayoutVisibilityControls'
 export interface WorkspaceActionProps {
   readonly dirty: boolean;
   readonly saving: boolean;
+  readonly isSaveBlocked: boolean;
   readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly canUndo: boolean;
@@ -21,18 +25,25 @@ export interface WorkspaceActionProps {
 }
 
 export function resolveWorkspaceActions(params: {
+  readonly interaction: LayoutInteraction;
+  readonly isSavingNorth: boolean;
   readonly editor: LayoutEditor;
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
-  readonly hasPendingWork: boolean;
   readonly onSavePlanting: () => void;
   readonly onDiscardPlanting: () => void;
 }): WorkspaceActionProps {
-  const { editor, placement } = params;
+  const { editor, placement, interaction, isSavingNorth } = params;
+  const saving = isSaveInProgress(interaction.state.saving);
+  const isSaveBlocked = isSavingNorth || !canStartSaving(interaction.state);
+  const whenAtRest = (save: () => void) => () => {
+    if (!isSavingNorth && canStartSaving(interaction.getState())) save();
+  };
   if (editor.mode === LAYOUT_MODES.plants) {
     return {
-      dirty: params.hasPendingWork,
-      saving: placement.isSaving,
-      onSave: params.onSavePlanting,
+      dirty: placement.hasChanges,
+      saving,
+      isSaveBlocked,
+      onSave: whenAtRest(params.onSavePlanting),
       onDiscard: params.onDiscardPlanting,
       canUndo: placement.canUndo,
       onUndo: placement.undo,
@@ -43,8 +54,9 @@ export function resolveWorkspaceActions(params: {
   const isPosition = editor.mode === LAYOUT_MODES.position;
   return {
     dirty: editor.dirty,
-    saving: editor.saving,
-    onSave: editor.save,
+    saving,
+    isSaveBlocked,
+    onSave: whenAtRest(editor.save),
     onDiscard: editor.promptDiscard,
     canUndo: isPosition ? editor.canUndo : false,
     onUndo: isPosition ? editor.undo : undefined,
@@ -54,10 +66,7 @@ export function resolveWorkspaceActions(params: {
 }
 
 export function resolveAddMenuBlockedKey(editor: LayoutEditor): I18nKey | null {
-  return addMenuBlockedKey({
-    isSavingPosition: editor.saving,
-    hasPositionChanges: editor.dirty
-  });
+  return addMenuBlockedKey({ hasPositionChanges: editor.dirty });
 }
 
 export function buildLayersProps(

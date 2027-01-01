@@ -7,6 +7,7 @@ import {
   PLANTING_TOOLS
 } from '../../src/types/PlantInstance/brushSelectionTypes';
 import {
+  INTERACTION_EVENTS,
   SOWING_TASKS,
   type BrushWork,
   type CatalogDragWork,
@@ -14,11 +15,11 @@ import {
   type TransplantWork,
   type LayoutInteractionState,
   type PlantsActivity,
-  type PositionActivity,
-  type ReadActivity,
-  type SelectWork
+  type SelectWork,
+  type SowingEvent
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
-
+import { restingBrush } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/sowingWork';
+import { SAVE_PHASES } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import type {
   ItemGesture,
   StrokeGesture,
@@ -35,8 +36,24 @@ import {
 import { buildPlantListItem } from './plants/buildPlantListItem';
 import { TRANSPLANT_STAGES } from './transplantStageFixtures';
 
+type CropsSelectedEvent = Extract<
+  SowingEvent,
+  { readonly type: typeof INTERACTION_EVENTS.cropsSelected }
+>;
+
+export function buildCropsSelected(
+  ids: ReadonlySet<string>,
+  bedIdByCrop: ReadonlyMap<string, string> = new Map()
+): CropsSelectedEvent {
+  return {
+    type: INTERACTION_EVENTS.cropsSelected,
+    ids,
+    bedIdByCrop
+  };
+}
+
 type ContextOverrides = Partial<
-  Pick<LayoutInteractionState, 'item' | 'brushPattern'>
+  Pick<LayoutInteractionState, 'item' | 'brushPattern' | 'saving'>
 >;
 
 type SowingOverrides<Work> = ContextOverrides &
@@ -47,42 +64,37 @@ function withContext(
   activity: LayoutInteractionState['activity'],
   {
     item = { kind: ITEM_KINDS.none },
-    brushPattern = BRUSH_PATTERNS.individual
+    brushPattern = BRUSH_PATTERNS.individual,
+    saving = SAVE_PHASES.idle
   }: ContextOverrides
 ): LayoutInteractionState {
-  return { item, brushPattern, activity };
+  return { item, brushPattern, activity, saving };
 }
 
-export function buildReadState({
-  sowingTool = PLANTING_TOOLS.brush,
-  ...context
-}: ContextOverrides &
-  Partial<Pick<ReadActivity, 'sowingTool'>> = {}): LayoutInteractionState {
-  return withContext({ mode: LAYOUT_MODES.read, sowingTool }, context);
+export function buildReadState(
+  context: ContextOverrides = {}
+): LayoutInteractionState {
+  return withContext({ mode: LAYOUT_MODES.read }, context);
 }
 
-export function buildPositionState({
-  sowingTool = PLANTING_TOOLS.brush,
-  ...context
-}: ContextOverrides &
-  Partial<Pick<PositionActivity, 'sowingTool'>> = {}): LayoutInteractionState {
-  return withContext(
-    { mode: LAYOUT_MODES.position, sowingTool, gesture: null },
-    context
-  );
+export function buildPositionState(
+  context: ContextOverrides = {}
+): LayoutInteractionState {
+  return withContext({ mode: LAYOUT_MODES.position, gesture: null }, context);
 }
+
+type SelectOverrides = SowingOverrides<Omit<SelectWork, 'plant'>>;
 
 export function buildSelectState({
   selectedCropIds = new Set(),
-  plant = null,
   gesture = null,
   ...context
-}: SowingOverrides<SelectWork> = {}): LayoutInteractionState {
+}: SelectOverrides = {}): LayoutInteractionState {
   return withContext(
     {
       mode: LAYOUT_MODES.plants,
       selectedCropIds,
-      work: { kind: PLANTING_TOOLS.select, plant, gesture }
+      work: { kind: PLANTING_TOOLS.select, plant: null, gesture }
     },
     context
   );
@@ -109,14 +121,7 @@ function buildItemGestureState(
   gesture: ItemGesture,
   item: LayoutItem
 ): LayoutInteractionState {
-  return withContext(
-    {
-      mode: LAYOUT_MODES.position,
-      sowingTool: PLANTING_TOOLS.brush,
-      gesture
-    },
-    { item }
-  );
+  return withContext({ mode: LAYOUT_MODES.position, gesture }, { item });
 }
 
 export function buildItemDragState(item = BED): LayoutInteractionState {
@@ -141,19 +146,17 @@ function buildPlantsState(
 }
 
 export function buildMarqueeState({
-  plant,
   gesture = buildMarqueeGesture(),
   ...rest
-}: SowingOverrides<SelectWork> = {}): LayoutInteractionState {
-  return buildSelectState({ ...rest, plant, gesture });
+}: SelectOverrides = {}): LayoutInteractionState {
+  return buildSelectState({ ...rest, gesture });
 }
 
 export function buildGroupDragState({
-  plant,
   gesture = buildGroupDragGesture(),
   ...rest
-}: SowingOverrides<SelectWork> = {}): LayoutInteractionState {
-  return buildSelectState({ ...rest, plant, gesture });
+}: SelectOverrides = {}): LayoutInteractionState {
+  return buildSelectState({ ...rest, gesture });
 }
 
 export function buildStrokeState({
@@ -168,12 +171,11 @@ export function buildStrokeState({
 
 export function buildCatalogDragState({
   dragged = buildPlantListItem(),
-  tool = PLANTING_TOOLS.brush,
-  plant = null,
+  resting = restingBrush(null),
   ...rest
 }: SowingOverrides<CatalogDragWork> = {}): LayoutInteractionState {
   return buildPlantsState(
-    { kind: SOWING_TASKS.catalogDrag, dragged, tool, plant },
+    { kind: SOWING_TASKS.catalogDrag, dragged, resting },
     rest
   );
 }
@@ -193,12 +195,13 @@ export function buildUnplacedStrokeState({
 
 export function buildTransplantState({
   stage = TRANSPLANT_STAGES.choosing(),
-  plant = null,
   selectedCropIds = new Set(['crop-1']),
   ...context
-}: SowingOverrides<TransplantWork> = {}): LayoutInteractionState {
+}: SowingOverrides<
+  Omit<TransplantWork, 'plant'>
+> = {}): LayoutInteractionState {
   return buildPlantsState(
-    { kind: SOWING_TASKS.transplant, plant, stage },
+    { kind: SOWING_TASKS.transplant, plant: null, stage },
     { selectedCropIds, ...context }
   );
 }

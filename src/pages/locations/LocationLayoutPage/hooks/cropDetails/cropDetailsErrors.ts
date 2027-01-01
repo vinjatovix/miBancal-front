@@ -2,7 +2,8 @@ import '../../../../../i18n/messages/cropDetails';
 import { t } from '../../../../../i18n/core/t';
 import {
   findPlantingLimitBreach,
-  findSowingLimitBreach
+  findSowingLimitBreach,
+  NURSERY_MAX_LENGTH
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsLimits';
 import type { CropFieldError } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { isCalendarDate } from '../../../../../shared/utils/calendarDay';
@@ -14,7 +15,7 @@ import type { TypedField } from './touchedFields';
 const VARIETY_MAX_LENGTH = 100;
 const NOTES_MAX_LENGTH = 1000;
 
-type FieldWithError = TypedField | 'plantedAt';
+type FieldWithError = TypedField | 'plantedAt' | 'nursery';
 
 export type CropFieldErrors = Partial<Record<FieldWithError, CropFieldError>>;
 
@@ -73,12 +74,12 @@ function cropsOf(
 
 function lengthMessage(
   targets: readonly CorrectionTarget[],
-  field: 'variety' | 'notes',
+  textOf: (changes: CorrectionTarget['changes']) => string | null | undefined,
   maxLength: number,
   message: string
 ): string | null {
   const isTooLong = targets.some(
-    ({ changes }) => (changes[field]?.length ?? 0) > maxLength
+    ({ changes }) => (textOf(changes)?.length ?? 0) > maxLength
   );
   return isTooLong ? message : null;
 }
@@ -91,10 +92,19 @@ export function findFieldErrors(
     ['sownAt', sowingDayMessage(targets, today)],
     ['plantedAt', plantingDayMessage(targets, today)],
     [
+      'nursery',
+      lengthMessage(
+        targets,
+        ({ boughtSeedling }) => boughtSeedling?.nursery,
+        NURSERY_MAX_LENGTH,
+        t('cropDetails.nursery.too_long')
+      )
+    ],
+    [
       'variety',
       lengthMessage(
         targets,
-        'variety',
+        ({ variety }) => variety,
         VARIETY_MAX_LENGTH,
         t('cropDetails.variety.too_long')
       )
@@ -103,7 +113,7 @@ export function findFieldErrors(
       'notes',
       lengthMessage(
         targets,
-        'notes',
+        ({ notes }) => notes,
         NOTES_MAX_LENGTH,
         t('cropDetails.notes.too_long')
       )

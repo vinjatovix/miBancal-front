@@ -9,6 +9,7 @@ export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
   calendar_today: '1f4c5',
   clear_all: '1f9f9',
   close: '274c',
+  clover: '2618',
   content_cut: '2702',
   crisis_alert: '1f6a8',
   dangerous: '2620',
@@ -19,8 +20,10 @@ export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
   edit_note: '1f4dd',
   explore: '1f9ed',
   extension: '1f9e9',
+  fallen_leaf: '1f342',
   grain: '1f33e',
   hourglass_top: '23f3',
+  knot: '1faa2',
   label: '1f3f7',
   layers: '1fab4',
   link: '1f517',
@@ -33,6 +36,8 @@ export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
   movie: '1f3ac',
   person: '1f464',
   person_add: '1f195',
+  pickaxe: '26cf',
+  pinching_hand: '1f90f',
   potted_plant: '1f331',
   psychiatry: '1fad8',
   public: '1f30d',
@@ -46,6 +51,7 @@ export const TWEMOJI_PRIMARY_MAPPING: Record<string, string> = {
   search: '1f50d',
   settings: '2699',
   spa: '1f33f',
+  spoon: '1f944',
   straighten: '1f4cf',
   sunny: '2600',
   sync_alt: '2194',
@@ -103,6 +109,8 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
     '<path fill="#77B255" d="M14 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v9h9a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-9v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h9V5z"/>',
   content_copy:
     '<rect x="12" y="12" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2.5"/><path d="M6 24V8a2 2 0 0 1 2-2h16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>',
+  share:
+    '<path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M26 8 10 18l16 10"/><circle cx="26" cy="8" r="4.5" fill="currentColor"/><circle cx="10" cy="18" r="4.5" fill="currentColor"/><circle cx="26" cy="28" r="4.5" fill="currentColor"/>',
   thumb_up:
     '<path fill="currentColor" d="M 1.5 31.5h 6V 13.5H 1.5v 18zm 33 -16.5c 0 -1.65 -1.35 -3 -3 -3h -9.465l 1.425 -6.855 0.045 -0.48c 0 -0.615 -0.255 -1.185 -0.66 -1.59L 21.255 1.5 11.385 11.385C 10.83 11.925 10.5 12.675 10.5 13.5v 15c 0 1.65 1.35 3 3 3h 13.5c 1.245 0 2.31 -0.75 2.76 -1.83l 4.53 -10.575c 0.135 -0.345 0.21 -0.705 0.21 -1.095v -3zM 31.5 18l -4.5 10.5H 13.5V 13.5l 6.51 -6.51L 18 15h 13.5v 3z"/>',
   thumb_up_filled:
@@ -116,6 +124,30 @@ export const CUSTOM_GLYPHS: Record<string, string> = {
   image:
     '<rect x="4" y="6" width="28" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="2.5"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="m6 26 8-8 6 6 5-5 5 5"/>'
 };
+
+export const SHELL_ICONS: readonly string[] = [
+  'admin_panel_settings',
+  'biotech',
+  'check_circle',
+  'chevron_left',
+  'chevron_right',
+  'close',
+  'crisis_alert',
+  'dark_mode',
+  'eco',
+  'error',
+  'grain',
+  'info',
+  'local_pharmacy',
+  'login',
+  'menu_book',
+  'person_add',
+  'plant_relations',
+  'settings',
+  'sunny',
+  'warning',
+  'yard'
+];
 
 export const TWEMOJI_MAPPING: Record<string, string> = {
   ...TWEMOJI_PRIMARY_MAPPING,
@@ -168,4 +200,19 @@ export function formatGlyphDeclaration(name: string, inner: string): string {
     return `const ${name}Glyph = (\n  <>\n    ${inner}\n  </>\n);`;
   }
   return `const ${name}Glyph = (\n  ${inner}\n);`;
+}
+
+const JSX_ATTRIBUTES: Record<string, string> = {
+  strokeWidth: 'stroke-width',
+  strokeLinecap: 'stroke-linecap',
+  strokeLinejoin: 'stroke-linejoin'
+};
+
+export function formatSpriteSymbol(name: string, inner: string): string {
+  const markup = Object.entries(JSX_ATTRIBUTES).reduce(
+    (result, [jsxName, svgName]) =>
+      result.replaceAll(`${jsxName}=`, `${svgName}=`),
+    inner
+  );
+  return `<g id="${name}">${markup}</g>`;
 }

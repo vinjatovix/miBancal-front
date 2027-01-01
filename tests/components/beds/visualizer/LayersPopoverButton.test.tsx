@@ -1,8 +1,122 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import LayersPopoverButton from '../../../../src/components/beds/visualizer/LayersPopoverButton';
+import { DEFAULT_ACTIVE_GRID_LAYERS } from '../../../../src/components/beds/visualizer/utils/bedGridConfig';
+
+function renderLayers(): void {
+  render(
+    <>
+      <LayersPopoverButton
+        showNames
+        onToggleNames={vi.fn()}
+        showDimensions
+        onToggleDimensions={vi.fn()}
+        showPlants
+        onTogglePlants={vi.fn()}
+        showCardinalOrientation
+        onToggleCardinalOrientation={vi.fn()}
+        showGrids
+        onToggleGrids={vi.fn()}
+        activeGridLayers={DEFAULT_ACTIVE_GRID_LAYERS}
+        onToggleGridLayer={vi.fn()}
+      />
+      <input aria-label="Buscar" />
+    </>
+  );
+}
+
+const trigger = () => screen.getByRole('button', { name: 'Capas' });
+const popover = () => screen.queryByRole('dialog', { name: 'Capas visibles' });
+
+describe('LayersPopoverButton with the keyboard', () => {
+  it('moves the focus to the first switch when it opens with Enter', async () => {
+    const user = userEvent.setup();
+    renderLayers();
+    trigger().focus();
+
+    await user.keyboard('{Enter}');
+
+    expect(
+      screen.getByRole('switch', { name: 'Nombres de bancales' })
+    ).toHaveFocus();
+  });
+
+  it('keeps the focus on its button when it opens with the mouse', async () => {
+    const user = userEvent.setup();
+    renderLayers();
+
+    await user.click(trigger());
+
+    expect(popover()).toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it.each([
+    ['a switch', () => screen.getByRole('switch', { name: 'Líneas de cota' })],
+    ['the page', () => document.body]
+  ])('closes on L with the focus on %s', async (_place, target) => {
+    const user = userEvent.setup();
+    renderLayers();
+    await user.click(trigger());
+    trigger().blur();
+
+    expect(fireEvent.keyDown(target(), { key: 'l' })).toBe(false);
+
+    expect(popover()).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it.each([{ repeat: true }, { ctrlKey: true }, { metaKey: true }])(
+    'stays open on L with %o',
+    async (init) => {
+      const user = userEvent.setup();
+      renderLayers();
+      await user.click(trigger());
+
+      fireEvent.keyDown(document.body, { key: 'l', ...init });
+
+      expect(popover()).toBeInTheDocument();
+    }
+  );
+
+  it('leaves the letter to a text field', async () => {
+    const user = userEvent.setup();
+    renderLayers();
+    await user.click(trigger());
+    const field = screen.getByRole('textbox', { name: 'Buscar' });
+    field.focus();
+
+    await user.keyboard('l');
+
+    expect(field).toHaveValue('l');
+    expect(popover()).toBeInTheDocument();
+  });
+
+  it('stays open on L behind another dialog', async () => {
+    const user = userEvent.setup();
+    renderLayers();
+    await user.click(trigger());
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+
+    fireEvent.keyDown(dialog, { key: 'l' });
+    dialog.remove();
+
+    expect(popover()).toBeInTheDocument();
+  });
+
+  it('does not take the letter while it is closed', () => {
+    renderLayers();
+    trigger().focus();
+
+    expect(fireEvent.keyDown(trigger(), { key: 'l' })).toBe(true);
+
+    expect(popover()).toBeNull();
+  });
+});
 
 describe('LayersPopoverButton', () => {
   it('renders trigger button with aria-haspopup and aria-expanded false by default', () => {

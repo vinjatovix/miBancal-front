@@ -15,6 +15,8 @@ describe('findEmojiCharacters - prohibited characters', () => {
     ['star symbol', 'const rating = "★";', '★', 1, 17],
     ['copyright symbol', 'const copy = "©";', '©', 1, 15],
     ['trademark symbol', 'const tm = "™";', '™', 1, 13],
+    ['mac option symbol', 'const key = "⌥";', '⌥', 1, 14],
+    ['keyboard symbol', 'const key = "⌨";', '⌨', 1, 14],
     ['keycap emoji sequence', 'const num = "1️⃣";', '1️⃣', 1, 14],
     ['zwj emoji sequence', 'const farmer = "👨‍🌾";', '👨‍🌾', 1, 17]
   ])('detects %s', (_, source, expectedChar, expectedLine, expectedCol) => {
@@ -45,6 +47,7 @@ describe('findEmojiCharacters - allowed typographic characters', () => {
   it.each([
     ['degree symbol in temperature', 'const temp = "25 °C";'],
     ['degree sign alt', 'const temp = "18 ºC";'],
+    ['mac command symbol in a shortcut', 'const key = "⌘ S";'],
     ['ellipsis character', 'const ellipsis = "…";'],
     ['en-dash', 'const range = "10–20 cm";'],
     ['em-dash', 'const quote = "— Autor";'],

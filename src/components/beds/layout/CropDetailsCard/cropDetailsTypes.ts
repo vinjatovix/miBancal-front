@@ -1,4 +1,9 @@
-import type { BoughtSeedling } from '../../../../types/PlantInstance/PlantInstance';
+import type { ReactNode } from 'react';
+
+import type {
+  BoughtSeedling,
+  CropArrival
+} from '../../../../types/PlantInstance/PlantInstance';
 
 export const CROP_DETAILS_STATUSES = {
   loading: 'loading',
@@ -13,8 +18,10 @@ export interface CropDetails {
   readonly sownAt: string;
   readonly firstTransplantAt: string | null;
   readonly lastTransplantAt: string | null;
+  readonly sownHere: boolean;
   readonly boughtSeedling: BoughtSeedling | null;
   readonly germinatedAt: string | null;
+  readonly arrival: CropArrival | null;
   readonly version: number;
   readonly seedLotId: string | null;
   readonly variety: string | null;
@@ -33,6 +40,8 @@ export interface CropFieldControl {
   readonly error: CropFieldError | undefined;
   readonly onChange: (value: string) => void;
 }
+
+export type UndoFor = (control: CropFieldControl) => ReactNode;
 
 export interface CropFlagControl {
   readonly isChecked: boolean;

@@ -21,6 +21,7 @@ export function useLocationForEdit(id: string | null) {
     location: query.data?.location,
     etag: query.data?.etag,
     isLoading: query.isLoading,
+    isFetchedAfterMount: query.isFetchedAfterMount,
     isError: query.isError,
     error: query.error,
     refetch: query.refetch

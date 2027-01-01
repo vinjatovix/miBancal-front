@@ -7,6 +7,7 @@ import {
   BRUSH_PATTERNS,
   PLANTING_TOOLS
 } from '../../../../types/PlantInstance/brushSelectionTypes';
+import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import { scopesFor } from './shortcutScopes';
 import { sowingSurfacesFor } from './sowingSurfaces';
@@ -106,7 +107,7 @@ function handlersConfig(
     onClearSelection: () => clearSelection(params),
     onFitToView: params.onFitToView,
     onSave: editor.save,
-    canSave: editor.dirty && !editor.saving,
+    canSave: editor.dirty && !isPlanLocked(placement.interaction?.state),
     isTransplantPlacing: params.isTransplantPlacing,
     onTransplantEscape: params.onTransplantEscape
   };
@@ -121,6 +122,7 @@ function commandsConfig({
   return {
     mode: sources.editor.mode,
     setMode: () => undefined,
+    isPlanVisible,
     commands,
     scopes: scopesFor(interaction.state, {
       isPlanVisible,

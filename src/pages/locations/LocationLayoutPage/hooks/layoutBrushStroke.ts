@@ -6,9 +6,17 @@ import {
 import type { SpatialCrop } from '../../../../components/beds/visualizer/utils/spatialCollisions';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import { spaceOccupyingCrops } from '../../../../shared/utils/cropSpaceOccupancy';
+import {
+  CROP_ORIGINS,
+  originValuesOf,
+  type CropOrigin
+} from '../../../../shared/utils/cropOrigin';
 import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
-import type { Coordinates } from '../../../../types/PlantInstance/PlantInstance';
+import type {
+  BoughtSeedling,
+  Coordinates
+} from '../../../../types/PlantInstance/PlantInstance';
 import type {
   CropPlacementItem,
   LayoutCreateInput
@@ -50,11 +58,20 @@ interface StrokeSowing {
   readonly plant: PlantListItem;
   readonly vitalRadius: number;
   readonly sownAt: string;
+  readonly origin?: CropOrigin;
+  readonly boughtSeedling?: BoughtSeedling | null;
 }
 
 export function strokeCreations(
   positions: readonly Coordinates[],
-  { bedId, plant, vitalRadius, sownAt }: StrokeSowing
+  {
+    bedId,
+    plant,
+    vitalRadius,
+    sownAt,
+    origin = CROP_ORIGINS.other,
+    boughtSeedling = null
+  }: StrokeSowing
 ): readonly LayoutCreateInput[] {
   return positions.map((position) => ({
     bedId,
@@ -62,6 +79,7 @@ export function strokeCreations(
     commonName: plant.identity.name.primary,
     vitalRadius,
     position,
-    sownAt
+    sownAt,
+    ...originValuesOf(origin, boughtSeedling)
   }));
 }

@@ -4,7 +4,7 @@
 }
 
 .hole-mark-node__circle {
-  fill: var(--color-bg-surface);
+  fill: var(--color-plan-bed-bg);
   stroke: var(--color-primary);
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
@@ -13,6 +13,7 @@
 .hole-mark-node--selected .hole-mark-node__circle {
   fill: var(--color-primary);
   stroke: var(--color-focus);
+  stroke-dasharray: none;
   stroke-width: 2.5px;
 }
 

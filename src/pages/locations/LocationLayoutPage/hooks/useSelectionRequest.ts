@@ -1,5 +1,9 @@
 import { useCallback, type SetStateAction } from 'react';
 
+import {
+  PLAN_ACTIONS,
+  type RequestPlanAction
+} from './cropDetails/planActions';
 import { selectedCropIdsOf } from './interaction/interactionView';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 
@@ -7,7 +11,7 @@ type SelectedCropIds = ReadonlySet<string>;
 
 export interface SelectionHold {
   readonly isHeld: boolean;
-  readonly request: (ids: SelectedCropIds) => void;
+  readonly request: RequestPlanAction;
 }
 
 function hasSameIds(a: SelectedCropIds, b: SelectedCropIds): boolean {
@@ -27,7 +31,9 @@ export function useSelectionRequest(
       }
       const current = selectedCropIdsOf(getState());
       const ids = typeof update === 'function' ? update(current) : update;
-      if (!hasSameIds(ids, current)) hold.request(ids);
+      if (!hasSameIds(ids, current)) {
+        hold.request({ kind: PLAN_ACTIONS.changeSelection, ids });
+      }
     },
     [getState, setSelectedCropIds, hold]
   );

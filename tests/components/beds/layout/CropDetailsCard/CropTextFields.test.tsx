@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import CropTextFields from '../../../../../src/components/beds/layout/CropDetailsCard/CropTextFields';
 import { buildFieldControl } from '../../../../test-utils/cropDetailsCardProps';
+import {
+  expectReadOnly,
+  SAVING_LOCK
+} from '../../../../test-utils/cropFieldLocks';
 
 const FIELDS = [
   ['Variedad', 'variety'],
@@ -12,7 +16,7 @@ const FIELDS = [
 ] as const;
 type Field = (typeof FIELDS)[number][1];
 
-const PENDING_HINT = 'Se borrará en todos al aplicar';
+const PENDING_HINT = 'Se borrará en todos al guardar';
 const MIXED_HINT = 'Varios valores';
 
 const eraseButton = (label: string) =>
@@ -31,7 +35,7 @@ function DifferentTexts({ erasable }: { readonly erasable: Field }) {
       variety={buildFieldControl()}
       notes={buildFieldControl()}
       {...{ [erasable]: { ...field, eraseAll } }}
-      lockReason={undefined}
+      lock={undefined}
     />
   );
 }
@@ -52,7 +56,7 @@ describe('CropTextFields erasing in every crop', () => {
       expect(cancelButton(label)).toHaveTextContent(/^Cancelar$/);
       expect(cancelButton(label)).toHaveFocus();
       expect(screen.getByRole('status').textContent).toBe(
-        `${label}: se borrará en todos al aplicar`
+        `${label}: se borrará en todos al guardar`
       );
 
       await userEvent.click(cancelButton(label));
@@ -70,7 +74,7 @@ describe('CropTextFields erasing in every crop', () => {
       <CropTextFields
         variety={buildFieldControl({ value: 'Raf' })}
         notes={buildFieldControl()}
-        lockReason={undefined}
+        lock={undefined}
       />
     );
 
@@ -78,22 +82,24 @@ describe('CropTextFields erasing in every crop', () => {
   });
 
   it.each(FIELDS)(
-    'blocks the button with the field and explains why: %s',
-    (label, field) => {
+    'locks the button with the field and explains why: %s',
+    async (label, field) => {
       const eraseAll = { isPending: true, onToggle: vi.fn() };
       render(
         <CropTextFields
           variety={buildFieldControl()}
           notes={buildFieldControl()}
           {...{ [field]: buildFieldControl({ eraseAll }) }}
-          lockReason="Espera"
+          lock={SAVING_LOCK}
         />
       );
 
-      expect(cancelButton(label)).toBeDisabled();
+      expectReadOnly(cancelButton(label));
+      await userEvent.click(cancelButton(label));
+      expect(eraseAll.onToggle).not.toHaveBeenCalled();
       expect(
         screen.getByRole('textbox', { name: label })
-      ).toHaveAccessibleDescription('Espera');
+      ).toHaveAccessibleDescription(SAVING_LOCK.reason);
     }
   );
 });
@@ -106,7 +112,7 @@ describe('CropTextFields with an error', () => {
         variety={buildFieldControl()}
         notes={buildFieldControl()}
         {...{ [field]: buildFieldControl({ error }) }}
-        lockReason={undefined}
+        lock={undefined}
       />
     );
 

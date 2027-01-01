@@ -4,8 +4,17 @@ import type { PaginationResult } from '../Pagination';
 export type CropGrowthStatus =
   'seeded' | 'planted' | 'growing' | 'harvested' | 'dead';
 export type PlantInstanceLifecycleStatus = 'active' | 'removed';
+
+export const CROP_END_REASONS = {
+  harvested: 'harvested',
+  dead: 'dead',
+  mistake: 'mistake',
+  notGerminated: 'not_germinated',
+  thinned: 'thinned'
+} as const;
+
 export type CropEndReason =
-  'harvested' | 'dead' | 'mistake' | 'not_germinated' | 'thinned';
+  (typeof CROP_END_REASONS)[keyof typeof CROP_END_REASONS];
 
 export interface Coordinates {
   readonly x: number;
@@ -35,14 +44,25 @@ export interface UpdatePlantInstance {
 export interface BoughtSeedling {
   readonly plantedAt: string;
   readonly sownAtEstimated?: true;
+  readonly nursery?: string;
+}
+
+export interface CropArrival {
+  readonly arrivedAt: string;
+  readonly sownAtEstimated?: true;
 }
 
 interface BoughtSeedlingPlacement {
   readonly plantedAt: string;
   readonly sownAtEstimated?: boolean;
+  readonly nursery?: string;
 }
 
-export type BoughtSeedlingChange = Partial<BoughtSeedlingPlacement>;
+export type BoughtSeedlingChange = Partial<
+  Omit<BoughtSeedlingPlacement, 'nursery'>
+> & {
+  readonly nursery?: string | null;
+};
 
 export interface PlantInstanceResponse {
   readonly id: string;
@@ -53,7 +73,9 @@ export interface PlantInstanceResponse {
   readonly growthStatus: CropGrowthStatus;
   readonly instanceStatus: PlantInstanceLifecycleStatus;
   readonly sownAt: string;
+  readonly sownHere?: true;
   readonly boughtSeedling?: BoughtSeedling;
+  readonly arrival?: CropArrival;
   readonly transplantedAt?: string;
   readonly germinatedAt?: string;
   readonly removedAt?: string;
@@ -101,6 +123,7 @@ export interface BatchPlacePlantInstanceItem {
   readonly notes?: string | null;
   readonly holeId?: string;
   readonly seedLotId?: string;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedlingPlacement;
 }
 
@@ -118,6 +141,7 @@ export interface BatchUpdatePlantInstanceItem {
   readonly variety?: string | null;
   readonly notes?: string | null;
   readonly seedLotId?: string | null;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 

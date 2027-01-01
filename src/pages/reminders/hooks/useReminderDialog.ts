@@ -1,16 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { focusReminderCard } from '../utils/reminderFocus';
-import type { ReminderSelectionTarget } from '../utils/reminderForm';
+import type { ReminderSelectionTarget } from '../utils/reminderFormValues';
 import type { ReminderView } from '../utils/reminderView';
 
+export const REMINDER_DIALOG_KINDS = {
+  create: 'create',
+  selection: 'selection',
+  edit: 'edit'
+} as const;
+
+export type ReminderDialogKind =
+  (typeof REMINDER_DIALOG_KINDS)[keyof typeof REMINDER_DIALOG_KINDS];
+
 export type ReminderDialogState =
-  | { readonly kind: 'create' }
+  | { readonly kind: typeof REMINDER_DIALOG_KINDS.create }
   | {
-      readonly kind: 'selection';
+      readonly kind: typeof REMINDER_DIALOG_KINDS.selection;
       readonly selection: ReminderSelectionTarget;
     }
-  | { readonly kind: 'edit'; readonly view: ReminderView };
+  | {
+      readonly kind: typeof REMINDER_DIALOG_KINDS.edit;
+      readonly view: ReminderView;
+    };
 
 interface FocusTarget {
   readonly opener: HTMLElement | null;

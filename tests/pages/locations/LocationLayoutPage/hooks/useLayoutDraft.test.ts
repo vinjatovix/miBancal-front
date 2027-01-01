@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import type { DraftPlacement } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import {
+  pendingPlacements,
   serverPlacementLookup,
   useLayoutDraft
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutDraft';
 import { buildGreenhouseSummary } from '../../../../fixtures/locations/buildGreenhouse';
-import { buildLocationLayout } from '../../../../fixtures/locations/buildLocationLayout';
+import {
+  buildLocationLayout,
+  buildPlacedBed
+} from '../../../../fixtures/locations/buildLocationLayout';
 
 const SERVER: Record<string, DraftPlacement> = {
   a: { position: { x: 10, y: 10 }, rotation: 30 },
@@ -23,6 +27,44 @@ function renderDraft() {
 }
 
 describe('useLayoutDraft', () => {
+  it('ignores a bed that the plan does not have', () => {
+    const { result } = renderHook(() =>
+      useLayoutDraft(getServerPlacement, (id) => id === 'a')
+    );
+
+    act(() => {
+      result.current.moveBed('gone', { x: 55, y: 60 });
+      result.current.placeMany([
+        { id: 'gone', placement: { position: { x: 1, y: 1 }, rotation: 0 } },
+        { id: 'a', placement: { position: { x: 1, y: 1 }, rotation: 0 } }
+      ]);
+    });
+
+    expect([...result.current.placements.keys()]).toEqual(['a']);
+  });
+
+  it('keeps pending only what differs from a plan that has it', () => {
+    const layout = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({ id: 'saved', position: { x: 5, y: 5 }, rotation: 0 }),
+        buildPlacedBed({ id: 'moved', position: { x: 9, y: 9 }, rotation: 0 })
+      ],
+      unplacedBeds: []
+    });
+    const placement = { position: { x: 5, y: 5 }, rotation: 0 };
+
+    const pending = pendingPlacements(
+      new Map([
+        ['saved', placement],
+        ['moved', placement],
+        ['gone', placement]
+      ]),
+      layout
+    );
+
+    expect([...pending.keys()]).toEqual(['moved']);
+  });
+
   it('starts clean', () => {
     const { result } = renderDraft();
 

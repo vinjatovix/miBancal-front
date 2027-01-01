@@ -52,7 +52,7 @@ function sowingDayRejected(): ApiError {
 
 function addNewCrop(result: PlanResult): void {
   act(() => {
-    result.current.addCrop(buildLayoutCreateInput({ bedId: BED_A }));
+    result.current.addCrops([buildLayoutCreateInput({ bedId: BED_A })]);
   });
 }
 
@@ -83,7 +83,8 @@ describe('useLayoutPlantingDraft - failed save with corrections', () => {
     expect(await save(result)).toEqual({
       kind: LAYOUT_SAVE_RESULTS.cropDataRejected,
       cropName: 'Pimiento',
-      field: 'sownAt'
+      field: 'sownAt',
+      remainingCount: result.current.pendingCount
     });
 
     expect(mockedRemove).not.toHaveBeenCalled();
@@ -107,7 +108,10 @@ describe('useLayoutPlantingDraft - failed save with corrections', () => {
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new ApiError('Server error', 500));
 
-    expect(await save(result)).toEqual({ kind: LAYOUT_SAVE_RESULTS.error });
+    expect(await save(result)).toEqual({
+      kind: LAYOUT_SAVE_RESULTS.error,
+      remainingCount: 3
+    });
 
     expect(mockedPlace).not.toHaveBeenCalled();
     expect(result.current.pendingCount).toBe(3);
@@ -132,7 +136,8 @@ describe('useLayoutPlantingDraft - failed save with corrections', () => {
     expect(await save(result)).toEqual({
       kind: LAYOUT_SAVE_RESULTS.cropDataRejected,
       cropName: 'Lechuga',
-      field: 'sownAt'
+      field: 'sownAt',
+      remainingCount: result.current.pendingCount
     });
 
     expect(mockedPlace).not.toHaveBeenCalled();
@@ -150,7 +155,10 @@ describe('useLayoutPlantingDraft - failed save with corrections', () => {
     addNewCrop(result);
     mockedPlace.mockRejectedValueOnce(new ApiError('Server error', 500));
 
-    expect(await save(result)).toEqual({ kind: LAYOUT_SAVE_RESULTS.error });
+    expect(await save(result)).toEqual({
+      kind: LAYOUT_SAVE_RESULTS.error,
+      remainingCount: 1
+    });
 
     expect(result.current.pendingCount).toBe(1);
     expect(await sentOnRetry(result)).toEqual({

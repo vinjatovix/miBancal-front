@@ -24,6 +24,7 @@ interface Props {
   readonly onConfirm?: () => void;
   readonly shouldBlock?: (transition: NavigationTransition) => boolean;
   readonly renderPrompt?: (navigation: BlockedNavigation) => ReactNode;
+  readonly onAskingChange?: (isAsking: boolean) => void;
 }
 
 function useBeforeUnloadGuard(when: boolean): void {
@@ -42,13 +43,19 @@ function NavigationBlocker({
   prompt,
   onConfirm,
   shouldBlock,
-  renderPrompt
+  renderPrompt,
+  onAskingChange
 }: Props) {
   const blocker = useBlocker(
     shouldBlock
       ? (transition: NavigationTransition) => when && shouldBlock(transition)
       : when
   );
+  const isAsking = blocker.state !== 'unblocked';
+
+  useEffect(() => {
+    onAskingChange?.(isAsking);
+  }, [isAsking, onAskingChange]);
 
   if (renderPrompt && blocker.state === 'blocked')
     return <>{renderPrompt(blocker)}</>;
@@ -71,7 +78,8 @@ export function UnsavedChangesGuard({
   prompt,
   onConfirm,
   shouldBlock,
-  renderPrompt
+  renderPrompt,
+  onAskingChange
 }: Props) {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
   const isLoggingOut = useContext(AuthContext)?.isLoggingOut ?? false;
@@ -85,6 +93,7 @@ export function UnsavedChangesGuard({
       onConfirm={onConfirm}
       shouldBlock={shouldBlock}
       renderPrompt={renderPrompt}
+      onAskingChange={onAskingChange}
     />
   ) : null;
 }

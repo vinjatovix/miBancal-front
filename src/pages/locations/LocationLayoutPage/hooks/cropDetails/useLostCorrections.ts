@@ -7,7 +7,10 @@ import type {
 import { reconcileCorrections } from '../correctionReconciliation';
 import type { CropDetailsById } from '../layoutPlantingDraftCorrections';
 import type { CropCorrectionState } from '../useCropCorrectionState';
-import { useLostCorrectionsNotice } from './useLostCorrectionsNotice';
+import {
+  LOSS_CAUSES,
+  useLostCorrectionsNotice
+} from './useLostCorrectionsNotice';
 
 interface UseLostCorrectionsParams {
   readonly isSettled: boolean;
@@ -15,6 +18,7 @@ interface UseLostCorrectionsParams {
   readonly removals: CropRemovals;
   readonly detailsById: CropDetailsById;
   readonly serverById: ReadonlyMap<string, UnplacedCrop>;
+  readonly today: string;
 }
 
 export function useLostCorrections({
@@ -22,9 +26,10 @@ export function useLostCorrections({
   correctionState: { corrections, setCorrections },
   removals,
   detailsById,
-  serverById
+  serverById,
+  today
 }: UseLostCorrectionsParams): void {
-  const notifyLost = useLostCorrectionsNotice();
+  const notifyLost = useLostCorrectionsNotice(LOSS_CAUSES.changedElsewhere);
 
   useEffect(() => {
     if (!isSettled) return;
@@ -32,7 +37,8 @@ export function useLostCorrections({
       corrections,
       removals,
       detailsById,
-      serverById
+      serverById,
+      today
     );
     setCorrections(kept);
     notifyLost(lost);
@@ -43,6 +49,7 @@ export function useLostCorrections({
     removals,
     detailsById,
     serverById,
+    today,
     notifyLost
   ]);
 }

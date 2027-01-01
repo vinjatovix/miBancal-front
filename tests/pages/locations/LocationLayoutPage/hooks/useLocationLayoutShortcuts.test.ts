@@ -22,7 +22,6 @@ function setup(
     mode: 'plants',
     save: vi.fn(),
     dirty: false,
-    saving: false,
     deselectBed: vi.fn()
   };
   renderHook(() =>

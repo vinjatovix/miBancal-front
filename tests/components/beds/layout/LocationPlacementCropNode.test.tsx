@@ -17,6 +17,9 @@ const crop: CropPlacementItem = {
   version: 1
 };
 
+const TODAY = '2027-01-15';
+const IN_MARCH = '2027-03-03';
+
 const labelParams = { name: 'Acedera', x: '45', y: '300' };
 
 function renderNode(
@@ -29,6 +32,7 @@ function renderNode(
       <LocationPlacementCropNode
         crop={{ ...crop, ...overrides }}
         bedId="bed-1"
+        today={TODAY}
         isSingleSelected={isSingleSelected}
         isGroupMember={false}
         onSelectCrop={onSelectCrop}
@@ -82,6 +86,37 @@ describe('LocationPlacementCropNode', () => {
       expect(node).toHaveAttribute('aria-pressed', String(isSingleSelected));
       fireEvent.click(node);
       expect(onSelectCrop).toHaveBeenCalledWith('crop-1');
+    }
+  );
+
+  it('marks a planned crop with its class, a hollow ring and its day', () => {
+    const { node } = renderNode({ enteredAt: IN_MARCH });
+
+    expect(node).toHaveClass('planned-crop-node');
+    expect(node.querySelector('.planned-crop-node__mark')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(node).toHaveAccessibleName(/Prevista para el 3 de marzo$/);
+  });
+
+  it('draws a crop that enters today as any other', () => {
+    const { node } = renderNode({ enteredAt: TODAY });
+
+    expect(node).not.toHaveClass('planned-crop-node');
+    expect(node.querySelector('.planned-crop-node__mark')).toBeNull();
+  });
+
+  it.each(['harvested', 'dead'] as const)(
+    'keeps the own mark of a %s crop with a day to come',
+    (growthStatus) => {
+      const { node } = renderNode({ growthStatus, enteredAt: IN_MARCH });
+
+      expect(node).not.toHaveClass('planned-crop-node');
+      expect(node.querySelector('.planned-crop-node__mark')).toBeNull();
+      expect(
+        node.querySelector(`.location-placement-layer__${growthStatus}-mark`)
+      ).toBeInTheDocument();
     }
   );
 });

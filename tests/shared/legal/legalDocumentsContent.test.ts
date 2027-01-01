@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { settingsMessages } from '../../../src/i18n/messages/settings';
 import {
   LEGAL_DOCUMENTS,
+  PRIVACY_POLICY_VERSION,
   TERMS_OF_USE_VERSION,
   type LegalDocumentId
 } from '../../../src/shared/legal/legalDocuments';
@@ -45,6 +46,24 @@ async function loadLegalText(id: LegalDocumentId): Promise<string> {
   }
   const source = await document.loadSource();
   return source.replaceAll(/\s+/g, ' ');
+}
+
+function writtenDate(version: string): string {
+  return new Intl.DateTimeFormat('es-ES', {
+    dateStyle: 'long',
+    timeZone: 'UTC'
+  }).format(new Date(version));
+}
+
+async function loadPolicySection(number: string): Promise<string> {
+  const text = await loadLegalText('privacyPolicy');
+  const section = text
+    .split(/(?= #{2,3} \d)/)
+    .find((part) => part.replace(/^ #+ /, '').startsWith(`${number} `));
+  if (!section) {
+    throw new Error(`Section not found in the privacy policy: ${number}`);
+  }
+  return section;
 }
 
 describe('actual legal documents content validation', () => {
@@ -152,16 +171,12 @@ describe('actual legal documents content validation', () => {
   });
 
   it('applies the terms from the date of their version and leaves no pending mark', async () => {
-    const effectiveDate = new Intl.DateTimeFormat('es-ES', {
-      dateStyle: 'long',
-      timeZone: 'UTC'
-    }).format(new Date(TERMS_OF_USE_VERSION));
     const texts = await Promise.all(
       LEGAL_DOCUMENTS.map(({ id }) => loadLegalText(id))
     );
 
     expect(await loadLegalText('termsOfUse')).toContain(
-      `Vigentes desde el ${effectiveDate}.`
+      `Vigentes desde el ${writtenDate(TERMS_OF_USE_VERSION)}.`
     );
     expect(texts.join(' ')).not.toContain('[PENDIENTE');
   });
@@ -188,4 +203,65 @@ describe('actual legal documents content validation', () => {
   ])('privacyPolicy says what stays after erasure: %s', async (statement) => {
     expect(await loadLegalText('privacyPolicy')).toContain(statement);
   });
+
+  it('dates the privacy policy on the day of its version', async () => {
+    expect(await loadLegalText('privacyPolicy')).toContain(
+      `**Última actualización:** ${writtenDate(PRIVACY_POLICY_VERSION)} `
+    );
+  });
+
+  it('does not deny that editors see the log and the reminders', async () => {
+    expect(await loadLegalText('privacyPolicy')).not.toContain(
+      'No ven tu cuaderno de cultivo ni tus recordatorios'
+    );
+  });
+
+  it.each([
+    ['2.', 'the nursery among the details', 'el vivero de un plantón'],
+    [
+      '2.2',
+      'that editors see the log and the reminders',
+      'El cuaderno de cultivo y los recordatorios de esa ubicación.'
+    ],
+    [
+      '2.2',
+      'that editors see the nursery',
+      'Sus bancales, invernaderos y cultivos, con el vivero de cada plantón si está escrito.'
+    ],
+    [
+      '2.2',
+      'that the copy of an editor can keep the nursery without access',
+      'Esa copia lleva el vivero de las plantaciones del cuaderno anotadas a su nombre, aunque lo escribieras tú y aunque ya no puedan abrir la ubicación.'
+    ],
+    [
+      '7.',
+      'that the copy has every nursery of the own gardens',
+      'En tus huertos: el de los cultivos y el de las plantaciones del cuaderno, lo escribiera quien lo escribiera.'
+    ],
+    [
+      '7.',
+      'that the copy has nurseries of the gardens of others',
+      'En huertos de otras personas: el de las plantaciones del cuaderno anotadas a tu nombre. Puede haberlo escrito otra persona, y la plantación puede ser de una ubicación que ya no puedes abrir.'
+    ],
+    [
+      '2.2',
+      'who sees the work done in the gardens of others',
+      'Esa persona los ve con tu nombre de usuario y puede borrarlos. También los ven las demás personas que la editan.'
+    ],
+    [
+      '6.1',
+      'that the work stays without the name after erasure',
+      'Si borras tu cuenta, lo que quede se conserva sin tu nombre.'
+    ],
+    [
+      '7.',
+      'that the copy has the work done in the gardens of others',
+      'las labores que anotaste y los recordatorios que creaste en huertos de otras personas, aunque ya no puedas abrirlos.'
+    ]
+  ])(
+    'section %s of the privacy policy says %s',
+    async (number, _, statement) => {
+      expect(await loadPolicySection(number)).toContain(statement);
+    }
+  );
 });

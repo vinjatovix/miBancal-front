@@ -52,9 +52,26 @@ describe('readJournalSearch', () => {
     });
   });
 
-  it.each(['logType=xxx', 'logCrop=abc'])('drops the invalid %s', (query) => {
-    expect(read(query)).toEqual({ search: EMPTY, isClean: false });
+  it('reads the date filters of the cultivation log', () => {
+    expect(read('logFrom=2026-12-01&logTo=2026-12-31').search.log).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-31'
+    });
   });
+
+  it('drops reversed cultivation log date range and marks search dirty', () => {
+    expect(read('logFrom=2026-12-31&logTo=2026-12-01')).toEqual({
+      search: EMPTY,
+      isClean: false
+    });
+  });
+
+  it.each(['logType=xxx', 'logCrop=abc', 'logFrom=malformed', 'logTo=no-date'])(
+    'drops the invalid %s',
+    (query) => {
+      expect(read(query)).toEqual({ search: EMPTY, isClean: false });
+    }
+  );
 
   it.each(['pending', 'completed', 'dismissed', 'all'] as const)(
     'reads the agenda status %s',
@@ -84,7 +101,7 @@ describe('readJournalSearch', () => {
 
   it.each([
     'agendaStatus=archived',
-    'agendaType=mulching',
+    'agendaType=pestCheck',
     'agendaFrom=2026-02-30',
     'agendaTo=2026-13-01'
   ])('drops the invalid %s', (query) => {
@@ -179,6 +196,7 @@ describe('writeJournalSearch', () => {
   it.each([
     'tab=agenda',
     `bed=${BED_ID}&logType=harvest`,
+    'logFrom=2026-12-01&logTo=2026-12-31',
     'agendaStatus=all&agendaFrom=2026-12-01&agendaTo=2026-12-31',
     `tab=log&bed=${BED_ID}&logCrop=${CROP_ID}&agendaType=watering`
   ])('restores the same address from "%s"', (query) => {

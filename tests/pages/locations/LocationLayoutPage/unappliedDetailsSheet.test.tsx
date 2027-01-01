@@ -1,17 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  answerQuestion,
-  ANSWERS,
   cardDay,
   changeCardDay,
   loadedCardDay,
   openGardenWithCrops,
   queryDetailsCard,
-  queryQuestion,
   selectCrops,
   stubTouchScreen,
-  TOMATO_NAME
+  TOMATO_NAME,
+  type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
   namedButton,
@@ -55,7 +53,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo, yesterday } = SOWING_DAYS;
+const { threeWeeksAgo } = SOWING_DAYS;
 const COUNT = /^1 cultivo/;
 
 async function openSheetWithTouchedDay(day: string = threeWeeksAgo) {
@@ -79,39 +77,25 @@ describe('LocationLayoutPage - closing the sheet with unapplied details', () => 
     restoreLayoutPage();
   });
 
-  it.each([
-    [ANSWERS.apply, threeWeeksAgo, true],
-    [ANSWERS.discard, yesterday, false]
-  ])('closes the sheet after %s', async (answer, day, isPending) => {
+  it.each<[string, (page: GardenPage) => Promise<void>]>([
+    ['the button', ({ user }) => user.click(namedButton('Cerrar ventana'))],
+    ['Escape', ({ user }) => user.keyboard('{Escape}')]
+  ])('closes the sheet with %s and keeps the data', async (_way, close) => {
     const page = await openSheetWithTouchedDay();
 
-    await page.user.click(namedButton('Cerrar ventana'));
-    expect(queryDetailsCard()).toBeInTheDocument();
-    await answerQuestion(page, answer);
+    await close(page);
 
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expect(namedButton(COUNT)).toHaveFocus();
-    expect(savePlantingButton().hasAttribute('disabled')).toBe(!isPending);
+    expect(savePlantingButton()).toHaveTextContent('(1)');
     await page.user.click(namedButton(COUNT));
-    expect(await loadedCardDay()).toHaveValue(day);
-  });
-
-  it('closes only the question with Escape', async () => {
-    const page = await openSheetWithTouchedDay();
-    await page.user.keyboard('{Escape}');
-    expect(queryQuestion()).toBeInTheDocument();
-
-    await page.user.keyboard('{Escape}');
-
-    expect(queryQuestion()).not.toBeInTheDocument();
-    expect(cardDay()).toHaveValue(threeWeeksAgo);
+    expect(await loadedCardDay()).toHaveValue(threeWeeksAgo);
   });
 
   it('keeps the sheet open with an error', async () => {
     const page = await openSheetWithTouchedDay('');
 
     await page.user.keyboard('{Escape}');
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(cardDay()).toHaveFocus();
     expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');

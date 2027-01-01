@@ -5,6 +5,7 @@ import Button from '../../shared/components/Button/Button';
 import { useLocalToday } from '../../shared/hooks/useLocalToday';
 import { useToastActions } from '../../shared/toast/useToast';
 import type { Reminder } from '../../types/Reminder/Reminder';
+import JournalPanel from '../journal/components/JournalPanel/JournalPanel';
 import type { JournalRegionProps } from '../journal/utils/journalRegion';
 import AgendaContent from './components/AgendaContent/AgendaContent';
 import AgendaFilters from './components/AgendaFilters/AgendaFilters';
@@ -23,18 +24,21 @@ import type {
   AgendaPanelFilters
 } from './utils/agendaFilters';
 import type { AgendaItem } from './utils/agendaGroups';
+import type { ReminderComparisonItem } from './utils/agendaPolling';
 import { AGENDA_TITLE_ID } from './utils/reminderFocus';
 import { resolveReminderCrops } from './utils/reminderTexts';
-
-import './agendaPanel.css';
 
 export interface AgendaPanelProps {
   readonly query: AgendaQuery | undefined;
   readonly bedId?: string;
   readonly filters: AgendaPanelFilters;
   readonly activeFilterCount: number;
+  readonly isGardenFiltered?: boolean;
   readonly onFiltersChange: (filters: AgendaPanelFilters) => void;
   readonly onClearFilters: () => void;
+  readonly onSeeAllGardens?: () => void;
+  readonly lastSavedLogId?: string;
+  readonly referenceReminders?: readonly ReminderComparisonItem[];
   readonly region: JournalRegionProps;
 }
 
@@ -43,14 +47,21 @@ export default function AgendaPanel({
   bedId,
   filters,
   activeFilterCount,
+  isGardenFiltered,
   onFiltersChange,
   onClearFilters,
+  onSeeAllGardens,
+  lastSavedLogId,
+  referenceReminders,
   region
 }: AgendaPanelProps) {
   const today = useLocalToday();
   const lookup = useReminderGardenLookup();
-  const agenda = useReminderAgenda(query, today);
-  const { bedsById, cropsById } = lookup;
+  const agenda = useReminderAgenda(query, today, lookup.locationsById, {
+    syncToken: lastSavedLogId,
+    referenceReminders
+  });
+  const { bedsById, cropsById, areSharedNamesLoading } = lookup;
   const anomaliesBySlug = useReminderAnomalies(agenda.views);
   const { showSuccessToast } = useToastActions();
   const { dialog, open, close } = useReminderDialog(AGENDA_TITLE_ID);
@@ -58,7 +69,7 @@ export default function AgendaPanel({
   const { handleAction, dismissTarget, deleteTarget, isSubmitting } = actions;
   const busyIds = useBusyReminderIds();
 
-  const hasBeds = !(lookup.status === 'success' && lookup.beds.length === 0);
+  const hasBeds = !lookup.hasNoBeds;
 
   const handleSaved = useCallback(
     (reminder: Reminder, kind: 'create' | 'edit') => {
@@ -87,59 +98,59 @@ export default function AgendaPanel({
             : undefined
         }
         isBusy={busyIds.has(item.view.id)}
+        areSharedNamesLoading={areSharedNamesLoading}
         onAction={handleAction}
       />
     ),
-    [today, bedsById, cropsById, anomaliesBySlug, busyIds, handleAction]
+    [
+      today,
+      bedsById,
+      cropsById,
+      anomaliesBySlug,
+      busyIds,
+      areSharedNamesLoading,
+      handleAction
+    ]
   );
 
   return (
     <>
-      <section className="reminders-page" {...region}>
-        <div className="reminders-page__container">
-          <div className="reminders-page__header">
-            <div className="reminders-page__heading">
-              <h2
-                id={AGENDA_TITLE_ID}
-                tabIndex={-1}
-                className="reminders-page__title"
-              >
-                {t('reminder.page.title')}
-              </h2>
-              <p className="reminders-page__intro">
-                {t('reminder.page.intro')}
-              </p>
-            </div>
-            {hasBeds && (
-              <Button
-                variant="primary"
-                icon="calendar_today"
-                onClick={(event) =>
-                  open({ kind: 'create' }, event.currentTarget)
-                }
-              >
-                {t('reminder.page.create')}
-              </Button>
-            )}
-          </div>
-          <AgendaFilters
-            filters={filters}
-            activeFilterCount={activeFilterCount}
-            onChange={onFiltersChange}
-            onClear={onClearFilters}
-          />
-          <AgendaContent
-            agenda={agenda}
-            lookup={lookup}
-            today={today}
-            hasActiveFilters={activeFilterCount > 0}
-            isBedSelected={bedId !== undefined}
-            onCreate={handleCreate}
-            onClearFilters={onClearFilters}
-            renderCard={renderCard}
-          />
-        </div>
-      </section>
+      <JournalPanel
+        region={region}
+        titleId={AGENDA_TITLE_ID}
+        title={t('reminder.page.title')}
+        intro={t('reminder.page.intro')}
+        action={
+          hasBeds && (
+            <Button
+              variant="primary"
+              icon="calendar_today"
+              onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
+            >
+              {t('reminder.page.create')}
+            </Button>
+          )
+        }
+      >
+        <AgendaFilters
+          filters={filters}
+          activeFilterCount={activeFilterCount}
+          onChange={onFiltersChange}
+          onClear={onClearFilters}
+        />
+        <AgendaContent
+          agenda={agenda}
+          lookup={lookup}
+          today={today}
+          hasActiveFilters={activeFilterCount > 0}
+          isBedSelected={bedId !== undefined}
+          isGardenFiltered={isGardenFiltered}
+          onCreate={handleCreate}
+          onClearFilters={onClearFilters}
+          onSeeAllGardens={onSeeAllGardens}
+          renderCard={renderCard}
+        />
+      </JournalPanel>
       {dialog && (
         <ReminderFormDialog
           dialog={dialog}

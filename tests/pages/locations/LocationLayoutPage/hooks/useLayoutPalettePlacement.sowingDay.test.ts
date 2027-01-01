@@ -22,14 +22,14 @@ function setUp(sowingDay: string | null, bedType: BedType = 'in_ground') {
     position: { x: 0, y: 0 },
     rotation: 0
   };
-  const addCrop = vi.fn();
+  const addCrops = vi.fn(() => ['new-crop']);
   const placeHole = vi.fn();
   const onAnnounceError = vi.fn();
   const { result } = renderHook(() =>
     useLayoutPalettePlacement({
       beds: [bed],
       evaluateStored: () => ({ hasCollision: false, isOutOfBounds: false }),
-      addCrop,
+      addCrops,
       placeHole,
       onAnnounceError,
       onClearSelection: vi.fn(),
@@ -40,31 +40,31 @@ function setUp(sowingDay: string | null, bedType: BedType = 'in_ground') {
     act(() => result.current.dragPalettePlant(plant));
     act(() => result.current.dropPlant(point, plant.id));
   };
-  return { drop, addCrop, placeHole, onAnnounceError };
+  return { drop, addCrops, placeHole, onAnnounceError };
 }
 
 describe('useLayoutPalettePlacement sowing day', () => {
   it('sows the dropped plant on the received day', () => {
-    const { drop, addCrop } = setUp('2026-12-04');
+    const { drop, addCrops } = setUp('2026-12-04');
 
     drop(INSIDE);
 
-    expect(addCrop).toHaveBeenCalledExactlyOnceWith(
+    expect(addCrops).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ plantId: 'plant-1', sownAt: '2026-12-04' })
-    );
+    ]);
   });
 
   it.each<BedType>(['in_ground', SEEDBED_TYPE])(
     'places nothing without a day and asks for one on a bed of type %s',
     (bedType) => {
-      const { drop, addCrop, placeHole, onAnnounceError } = setUp(
+      const { drop, addCrops, placeHole, onAnnounceError } = setUp(
         null,
         bedType
       );
 
       drop(INSIDE);
 
-      expect(addCrop).not.toHaveBeenCalled();
+      expect(addCrops).not.toHaveBeenCalled();
       expect(placeHole).not.toHaveBeenCalled();
       expect(onAnnounceError).toHaveBeenCalledExactlyOnceWith(DAY_REQUIRED);
     }

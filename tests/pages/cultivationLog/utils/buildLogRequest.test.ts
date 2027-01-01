@@ -29,6 +29,8 @@ const base: LogFormValues = {
   kind: 'formation',
   intensity: '',
   target: 'fungus',
+  material: 'straw',
+  soilMethod: 'loosening',
   anomalySlug: 'mildiu',
   notes: '  Por la tarde  '
 };
@@ -62,6 +64,22 @@ describe('buildLogRequest', () => {
       type: 'harvest',
       details: { yieldGrams: 800 }
     });
+    expect(
+      requestOf({
+        type: 'pruning',
+        scope: 'crops',
+        plantInstanceIds: [LOG_CROP_ID, logEntryId(2)]
+      })
+    ).toEqual({
+      id: ID,
+      date: '2026-12-09',
+      notes: 'Por la tarde',
+      scope: 'crops',
+      bedId: LOG_BED_ID,
+      plantInstanceIds: [LOG_CROP_ID, logEntryId(2)],
+      type: 'pruning',
+      details: { kind: 'formation' }
+    });
   });
 
   it.each(['harvest', 'pruning'] as const)(
@@ -71,9 +89,32 @@ describe('buildLogRequest', () => {
       expect(requestOf({ type, scope: 'instance' })).not.toHaveProperty(
         'plantId'
       );
+      expect(
+        requestOf({
+          type,
+          scope: 'crops',
+          plantInstanceIds: [LOG_CROP_ID]
+        })
+      ).not.toHaveProperty('plantId');
     }
   );
 
+  it.each([
+    ['watering', { liters: '14,2' }, { details: { amountLiters: 14.2 } }],
+    ['harvest', { grams: '2400' }, { details: { yieldGrams: 2400 } }]
+  ] as const)(
+    'records the total amount of the crop set for %s',
+    (type, patch, expected) => {
+      const request = requestOf({
+        type,
+        scope: 'crops',
+        plantInstanceIds: [LOG_CROP_ID, logEntryId(2)],
+        ...patch
+      });
+
+      expect(request).toMatchObject(expected);
+    }
+  );
   it('leaves out empty details and never sends a 0', () => {
     const watering = requestOf({ type: 'watering', liters: ' ' });
     const pruning = requestOf({ type: 'pruning', kind: '' });
@@ -125,8 +166,8 @@ describe('buildLogRequest', () => {
         type: 'fertilization',
         concentration: '0,5',
         concentrationUnit: 'g/l'
-      }).details
-    ).toEqual({
+      })
+    ).toHaveProperty('details', {
       product: { gardenInputSlug: 'purin-ortiga' },
       method: 'soil',
       amount: { value: 2, unit: 'kg' },
@@ -148,8 +189,34 @@ describe('buildLogRequest', () => {
     expect(requestOf({ type: 'recovery' })).toEqual(
       expect.objectContaining({ details: { anomalySlug: 'mildiu' } })
     );
-    expect(
-      requestOf({ type: 'treatment', anomalySlug: '' }).details
-    ).not.toHaveProperty('anomalySlug');
+    expect(requestOf({ type: 'treatment', anomalySlug: '' })).toHaveProperty(
+      'details',
+      {
+        target: 'fungus',
+        product: { gardenInputSlug: 'purin-ortiga' },
+        amount: { value: 2, unit: 'kg' }
+      }
+    );
   });
+
+  it.each([
+    ['mulching', { material: 'straw' }, { material: '' }],
+    ['soilPreparation', { method: 'loosening' }, { soilMethod: '' }]
+  ] as const)(
+    'sends the detail of a %s only when chosen',
+    (type, details, unchosen) => {
+      expect(requestOf({ type })).toHaveProperty('details', details);
+      expect(requestOf({ type, ...unchosen })).not.toHaveProperty('details');
+    }
+  );
+
+  it.each(['weeding', 'staking'] as const)(
+    'sends a %s without details',
+    (type) => {
+      const request = requestOf({ type });
+
+      expect(request.type).toBe(type);
+      expect(request).not.toHaveProperty('details');
+    }
+  );
 });

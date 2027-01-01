@@ -1,4 +1,4 @@
-# miBancal-front [![Version](https://img.shields.io/static/v1?label=Version&message=v1.4.0&color=blue)](https://semver.org) <!-- x-release-please-version -->
+# miBancal-front [![Version](https://img.shields.io/static/v1?label=Version&message=v1.5.0&color=blue)](https://semver.org) <!-- x-release-please-version -->
 
 Web app of [miBancal](https://www.mibancal.app), to plan and run a vegetable garden: sites and their bed layout, crops and sowing holes, a plant catalog with companion relations, a seed bank, reminders, and pest and disease risk alerts driven by each site's weather. It is a single-page app that talks to the [miBancal API](https://github.com/vinjatovix/miBancal-api).
 
@@ -51,12 +51,13 @@ npm install
 
 Copy `.env.example` to `.env` and fill in the variables:
 
-| Variable                | Purpose                                                              |
-| ----------------------- | -------------------------------------------------------------------- |
-| `VITE_API_URL`          | Origin of the miBancal API (`http://localhost:3000` for a local API) |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client id; must match the API's `GOOGLE_CLIENT_ID`      |
-| `VITE_GITHUB_CLIENT_ID` | GitHub OAuth client id                                               |
-| `VITE_SHOW_DEV_BANNER`  | `true` shows the banner that marks a non-production build            |
+| Variable                  | Purpose                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`            | Origin of the miBancal API (`http://localhost:3000` for a local API)                          |
+| `VITE_GOOGLE_CLIENT_ID`   | Google OAuth client id; must match the API's `GOOGLE_CLIENT_ID`                               |
+| `VITE_GITHUB_CLIENT_ID`   | GitHub OAuth client id                                                                        |
+| `VITE_SHOW_DEV_BANNER`    | `true` shows the banner that marks a non-production build                                     |
+| `VITE_LEGAL_NOTICE_UNTIL` | Last day (`YYYY-MM-DD`) that the notice about new legal texts is shown; without it, no notice |
 
 Vite embeds these values when it builds, so changing one needs a new build. `npm run check:env` fails when `.env.example` misses a variable the code reads.
 
@@ -131,13 +132,14 @@ The app runs on [Railway](https://railway.com), in a `dev` and a `prod` environm
 | `dev`       | `develop`, on every merge  |
 | `prod`      | `main`, after each release |
 
-Caddy reads three variables when it starts:
+Caddy reads these variables when it starts:
 
 - `SITE_ENV`: only the exact value `production` turns on the enforced CSP and lets search engines index the public pages; anything else gets a report-only CSP and `noindex`.
 - `SITE_ORIGIN`: where the technical domain redirects to.
 - `VITE_API_URL`: the API origin allowed in `connect-src`.
+- `DEV_USER` and `DEV_PASSWORD_HASH`: the user and the bcrypt hash that protect every deployed environment except production. Set them only there: without them the build fails.
 
-The `delivery.yml` workflow validates the `Caddyfile` and runs `npm run smoke:delivery` against a real Caddy container, with and without `SITE_ENV=production`.
+The `delivery.yml` workflow validates the `Caddyfile` and runs `npm run smoke:delivery` against a real Caddy container, with and without `SITE_ENV=production`, and with and without the password.
 
 ### Releases
 

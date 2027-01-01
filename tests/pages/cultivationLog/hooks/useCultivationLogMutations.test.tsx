@@ -13,10 +13,12 @@ import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../src/shared/errors/NetworkError';
 import { bedKeys } from '../../../../src/shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../../src/shared/reactQuery/cultivationLogKeys';
+import { locationKeys } from '../../../../src/shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../../src/shared/reactQuery/plantInstanceKeys';
 import { reminderKeys } from '../../../../src/shared/reactQuery/reminderKeys';
 import {
   buildHarvestEntry,
+  buildSowingEntry,
   buildWateringEntry,
   logEntryId
 } from '../../../fixtures/cultivationLog/buildCultivationLogEntry';
@@ -70,6 +72,11 @@ const UNTOUCHED_KEYS = [
   plantInstanceKeys.history(LOG_USER_ID, ['b1'], 'kept'),
   reminderKeys.list(LOG_USER_ID, {})
 ];
+const GARDEN_KEYS = [
+  plantInstanceKeys.byBeds(LOG_USER_ID, ['b1']),
+  bedKeys.withCrops(LOG_USER_ID),
+  locationKeys.layout('loc-1')
+];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -120,7 +127,7 @@ describe('useCultivationLogMutations', () => {
     });
 
     await act(async () => {
-      await result.current.remove(removed.id);
+      await result.current.remove(removed);
     });
 
     expect(mockedDelete).toHaveBeenCalledWith(removed.id);
@@ -281,13 +288,42 @@ describe('useCultivationLogMutations', () => {
 
     let removed: unknown;
     await act(async () => {
-      removed = await result.current.remove(gone.id);
+      removed = await result.current.remove(gone);
     });
 
     expect(removed).toBe('alreadyGone');
     expect(queryClient.getQueryData(LIST_KEY)).toEqual(cached([kept]));
     expect(isInvalidated(LIST_KEY)).toBe(true);
   });
+
+  it.each([
+    ['refreshes', 'a sowing', undefined, buildSowingEntry(), true],
+    [
+      'refreshes',
+      'a sowing that is already gone',
+      apiError(404),
+      buildSowingEntry(),
+      true
+    ],
+    ['keeps', 'a watering', undefined, buildWateringEntry(), false]
+  ])(
+    '%s the crops, the beds and the plans after deleting %s',
+    async (_verb, _label, failure, entry, isRefreshed) => {
+      if (failure) mockedDelete.mockRejectedValue(failure);
+      else mockedDelete.mockResolvedValue(undefined);
+      const { queryClient, result, isInvalidated } = renderMutations();
+      queryClient.setQueryData(LIST_KEY, cached([entry]));
+      for (const key of GARDEN_KEYS) queryClient.setQueryData(key, []);
+
+      await act(async () => {
+        await result.current.remove(entry);
+      });
+
+      expect(GARDEN_KEYS.map(isInvalidated)).toEqual(
+        GARDEN_KEYS.map(() => isRefreshed)
+      );
+    }
+  );
 
   it('keeps the entry when the deletion fails', async () => {
     const error = apiError(500);
@@ -297,7 +333,7 @@ describe('useCultivationLogMutations', () => {
     queryClient.setQueryData(LIST_KEY, cached([entry]));
 
     await act(async () => {
-      await expect(result.current.remove(entry.id)).rejects.toBe(error);
+      await expect(result.current.remove(entry)).rejects.toBe(error);
     });
 
     expect(queryClient.getQueryData(LIST_KEY)).toEqual(cached([entry]));

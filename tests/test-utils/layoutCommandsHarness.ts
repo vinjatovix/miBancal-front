@@ -11,12 +11,18 @@ import type { ResolvedBed } from '../../src/components/beds/layout/utils/layoutT
 import { selectedCropIdsOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { sowingToolOf } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionReducer';
 import type { LayoutInteractionState } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
-import { INTERACTION_EVENTS } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
   useSowingTool,
   type ChooseSowingTool
 } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useSowingTool';
+import { SAVE_PHASES } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
 import { useLayoutInteraction } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
+import { useTransplantStage } from '../../src/pages/locations/LocationLayoutPage/hooks/interaction/useTransplantStage';
+import {
+  TRANSPLANT_PHASES,
+  withPattern
+} from '../../src/pages/locations/LocationLayoutPage/hooks/transplantSession';
+import type { BrushPatternType } from '../../src/types/PlantInstance/brushSelectionTypes';
 import { TRANSPLANT_BLOCKS } from '../../src/pages/locations/LocationLayoutPage/hooks/transplantPlan';
 import {
   useLayoutCommands,
@@ -24,6 +30,7 @@ import {
   type UseLayoutCommandsParams
 } from '../../src/pages/locations/LocationLayoutPage/hooks/useLayoutCommands';
 import { SEEDBED_TYPE } from '../../src/types/Bed/Bed';
+import { buildCropsSelected } from '../fixtures/layoutInteractionFixtures';
 import {
   buildCircleShape,
   buildRectangleShape
@@ -65,6 +72,14 @@ export const calls = {
   redo: vi.fn(),
   changeMode: vi.fn(),
   fit: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+  openLayers: vi.fn(),
+  toggleFullscreen: vi.fn(),
+  exportPdf: vi.fn(),
+  openAddMenu: vi.fn(),
+  toggleGridSnap: vi.fn(),
+  toggleNeighborSnap: vi.fn(),
   deselect: vi.fn(),
   placeMany: vi.fn(),
   cancelPresses: vi.fn(),
@@ -77,7 +92,7 @@ export interface CommandOptions {
   readonly dirty?: boolean;
   readonly saving?: boolean;
   readonly isMobile?: boolean;
-  readonly isSavingPlanting?: boolean;
+  readonly isSavingNorth?: boolean;
   readonly detailsStatus?: CropDetailsStatus;
   readonly canRetire?: boolean;
   readonly reminderBlocked?: boolean;
@@ -86,13 +101,21 @@ export interface CommandOptions {
   readonly workspace?: Partial<UseLayoutCommandsParams['workspaceActions']>;
 }
 
+function triggerRefFor(onPress: () => void) {
+  const button = document.createElement('button');
+  button.addEventListener('click', () => onPress());
+  return { current: button };
+}
+
 function paramsFor(
   interaction: ReturnType<typeof useLayoutInteraction>,
   chooseTool: ChooseSowingTool,
+  stage: ReturnType<typeof useTransplantStage>,
   options: CommandOptions
 ): UseLayoutCommandsParams {
   const { state } = interaction;
-  const { bed, dirty = false, saving = false } = options;
+  const { bed, dirty = false } = options;
+  const { session } = stage;
   return {
     interaction,
     editor: {
@@ -101,11 +124,12 @@ function paramsFor(
       selectedGreenhouseId: options.greenhouseId ?? null,
       greenhouse: { rotate: calls.rotateHouse, unplace: calls.unplaceHouse },
       dirty,
-      saving,
       rotateBedBy: calls.rotateBed,
       unplaceSelected: calls.unplaceBed,
       deselectBed: calls.deselect,
-      placeMany: calls.placeMany
+      placeMany: calls.placeMany,
+      toggleGridSnap: calls.toggleGridSnap,
+      toggleNeighborSnap: calls.toggleNeighborSnap
     } as never,
     placement: {
       interaction,
@@ -114,7 +138,6 @@ function paramsFor(
       holeSelection: null,
       selectedCrops: [],
       selectedCropCount: selectedCropIdsOf(state).size,
-      isSaving: options.isSavingPlanting ?? false,
       cropDetails: {
         status: options.detailsStatus ?? CROP_DETAILS_STATUSES.ready
       },
@@ -123,11 +146,7 @@ function paramsFor(
         calls.setTool(...choice);
         chooseTool(...choice);
       },
-      clearSelection: () =>
-        interaction.dispatch({
-          type: INTERACTION_EVENTS.cropsSelected,
-          ids: new Set()
-        }),
+      clearSelection: () => interaction.dispatch(buildCropsSelected(new Set())),
       setBrushPattern: calls.setPattern,
       duplicateSelectedCrops: calls.duplicateCrops,
       deleteSelectedCrops: calls.deleteCrops
@@ -155,12 +174,17 @@ function paramsFor(
       transplant: {
         open: calls.transplant,
         block: options.transplantBlocked ? TRANSPLANT_BLOCKS.unsaved : null,
-        escape: calls.escapeTransplant
+        escape: calls.escapeTransplant,
+        isPlacing: stage.phase === TRANSPLANT_PHASES.placing,
+        draft: session,
+        setPattern: (pattern: BrushPatternType) =>
+          stage.updateSession((current) => withPattern(current, pattern))
       }
     } as never,
     workspaceActions: {
       dirty: true,
       saving: false,
+      isSaveBlocked: false,
       onSave: calls.save,
       onDiscard: vi.fn(),
       canUndo: true,
@@ -170,9 +194,15 @@ function paramsFor(
       ...options.workspace
     },
     isMobile: options.isMobile ?? false,
+    isSavingNorth: options.isSavingNorth ?? false,
     onViewAnomalies: calls.viewAnomalies,
     onModeChange: calls.changeMode,
     onFitToView: calls.fit,
+    viewport: { zoomIn: calls.zoomIn, zoomOut: calls.zoomOut },
+    onToggleFullscreen: calls.toggleFullscreen,
+    onExportPdf: calls.exportPdf,
+    layersTriggerRef: triggerRefFor(calls.openLayers),
+    addTriggerRef: triggerRefFor(calls.openAddMenu),
     cancelPendingPresses: calls.cancelPresses
   };
 }
@@ -182,11 +212,16 @@ export function commandsFor(
   options: CommandOptions = {}
 ) {
   const { result } = renderHook(() => {
-    const interaction = useLayoutInteraction(state);
+    const interaction = useLayoutInteraction(
+      options.saving ? { ...state, saving: SAVE_PHASES.saving } : state
+    );
     const { setToolMode } = useSowingTool(interaction);
+    const stage = useTransplantStage(interaction);
     return {
       interaction,
-      commands: useLayoutCommands(paramsFor(interaction, setToolMode, options))
+      commands: useLayoutCommands(
+        paramsFor(interaction, setToolMode, stage, options)
+      )
     };
   });
   return result;

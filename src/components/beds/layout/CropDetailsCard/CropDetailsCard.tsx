@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type JSX } from 'react';
+import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
@@ -6,19 +6,26 @@ import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
 import { Spinner } from '../../../../shared/components/Spinner/Spinner';
 import CropDayField from '../CropDayField/CropDayField';
-import BoughtSeedlingFields, {
-  type CropSeedlingControl
-} from './BoughtSeedlingFields';
+import CropOriginFields, {
+  type CropOriginControl
+} from '../CropOriginFields/CropOriginFields';
+import type { CropArrivalSummary } from './cropArrivalSummary';
+import CropArrivalText from './CropArrivalText';
+import CropDetailsAction from './CropDetailsAction';
 import { cropCountText } from './cropCountText';
 import {
   CROP_DETAILS_STATUSES,
   type CropDetailsStatus,
   type CropFieldControl,
-  type CropTextControl
+  type CropTextControl,
+  type UndoFor
 } from './cropDetailsTypes';
 import CropSeedLotField, { type CropSeedLotControl } from './CropSeedLotField';
+import { CARD_WITHOUT_DELETION } from './cardDeletionGuard';
+import { controlLockOf, type CropFieldLock } from './cropFieldLock';
 import CropTextFields from './CropTextFields';
 import { useErrorFocus } from './useErrorFocus';
+import { useUndoFromError } from './useUndoFromError';
 
 import './cropDetailsCard.css';
 
@@ -27,94 +34,91 @@ export interface CropDetailsCardProps {
   readonly status: CropDetailsStatus;
   readonly error: unknown;
   readonly onRetry: () => void;
+  readonly arrival: CropArrivalSummary | null;
   readonly sowingDay: CropFieldControl;
-  readonly seedling: CropSeedlingControl;
+  readonly origin: CropOriginControl;
   readonly seedLot: CropSeedLotControl;
   readonly variety: CropTextControl;
   readonly notes: CropTextControl;
   readonly today: string;
-  readonly isSaving: boolean;
-  readonly canApply: boolean;
-  readonly onApply: () => void;
+  readonly planLock?: CropFieldLock;
+  readonly action?: ReactNode;
+  readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
 
 interface FieldsProps extends Pick<
   CropDetailsCardProps,
+  | 'arrival'
   | 'sowingDay'
-  | 'seedling'
+  | 'origin'
   | 'seedLot'
   | 'variety'
   | 'notes'
   | 'today'
-  | 'isSaving'
-  | 'canApply'
-  | 'onApply'
+  | 'planLock'
 > {
   readonly isLoading: boolean;
+  readonly undoFor: UndoFor;
+}
+
+function loadingLock(): CropFieldLock {
+  return { reason: t('cropDetails.loading'), keepsFocus: false };
 }
 
 function CropDetailsFields({
+  arrival,
   sowingDay,
-  seedling,
+  origin,
   seedLot,
   variety,
   notes,
   today,
-  isSaving,
+  planLock,
   isLoading,
-  canApply,
-  onApply
+  undoFor
 }: FieldsProps): JSX.Element {
   const { value, isMixed, error, onChange } = sowingDay;
   const dayRef = useErrorFocus<HTMLInputElement>(error);
 
-  const lockReason = lockReasonOf(isSaving, isLoading);
-  const isLocked = lockReason !== undefined;
+  const lock = planLock ?? (isLoading ? loadingLock() : undefined);
   const mixedHint = isMixed ? t('cropDetails.mixed') : undefined;
 
   return (
     <>
+      {arrival && <CropArrivalText arrival={arrival} />}
       <CropDayField
         inputRef={dayRef}
         label={t('cropDetails.sowingDay.label')}
         day={value}
         today={today}
         plannedNotice={(day) => t('cropDetails.sowingDay.planned', { day })}
-        hint={lockReason ?? mixedHint}
+        hint={lock?.reason ?? mixedHint}
         error={error?.message}
-        disabled={isLocked}
+        footer={undoFor(sowingDay)}
+        {...controlLockOf(lock)}
         onChange={onChange}
       />
-      <BoughtSeedlingFields
-        seedling={seedling}
-        today={today}
-        lockReason={lockReason}
+      {!arrival?.isEveryCropReceived && (
+        <>
+          <CropOriginFields
+            origin={origin}
+            today={today}
+            lock={lock}
+            undoFor={undoFor}
+          />
+          <CropSeedLotField seedLot={seedLot} today={today} lock={lock} />
+        </>
+      )}
+      <CropTextFields
+        variety={variety}
+        notes={notes}
+        lock={lock}
+        undoFor={undoFor}
       />
-      <CropSeedLotField
-        seedLot={seedLot}
-        today={today}
-        lockReason={lockReason}
-      />
-      <CropTextFields variety={variety} notes={notes} lockReason={lockReason} />
       {isLoading && <Spinner labelKey="cropDetails.loading" />}
-      <Button
-        variant="primary"
-        disabled={isLocked || !canApply}
-        onClick={onApply}
-      >
-        {t('cropDetails.apply')}
-      </Button>
     </>
   );
-}
-
-function lockReasonOf(
-  isSaving: boolean,
-  isLoading: boolean
-): string | undefined {
-  if (isSaving) return t('cropDetails.saving');
-  return isLoading ? t('cropDetails.loading') : undefined;
 }
 
 export default function CropDetailsCard({
@@ -122,6 +126,8 @@ export default function CropDetailsCard({
   status,
   error,
   onRetry,
+  action,
+  onUndo,
   onClose,
   ...fields
 }: CropDetailsCardProps): JSX.Element {
@@ -132,8 +138,39 @@ export default function CropDetailsCard({
     if (isInClosablePanel) titleRef.current?.focus();
   }, [isInClosablePanel]);
 
+  const { sowingDay, origin, variety, notes } = fields;
+  const invalidControl = [
+    sowingDay,
+    origin.plantedDay,
+    origin.nursery,
+    variety,
+    notes
+  ].find(({ error: fieldError }) => fieldError !== undefined);
+  const { cardRef, buttonRef, undo } = useUndoFromError(
+    invalidControl?.error,
+    onUndo
+  );
+  const undoFor: UndoFor = (control) =>
+    control === invalidControl && (
+      <Button
+        ref={buttonRef}
+        size="sm"
+        variant="secondary"
+        className="crop-details-card__undo"
+        aria-label={t('cropDetails.undo.label')}
+        onClick={undo}
+      >
+        {t('cropDetails.undo.action')}
+      </Button>
+    );
+
   return (
-    <section className="crop-details-card" aria-labelledby={titleId}>
+    <section
+      ref={cardRef}
+      className="crop-details-card"
+      aria-labelledby={titleId}
+      {...CARD_WITHOUT_DELETION}
+    >
       <header className="crop-details-card__header">
         <h2
           ref={titleRef}
@@ -155,6 +192,7 @@ export default function CropDetailsCard({
           />
         )}
       </header>
+      <CropDetailsAction titleRef={titleRef}>{action}</CropDetailsAction>
       {status === CROP_DETAILS_STATUSES.error ? (
         <>
           <p className="crop-details-card__error">{t('cropDetails.error')}</p>
@@ -164,6 +202,7 @@ export default function CropDetailsCard({
         <CropDetailsFields
           {...fields}
           isLoading={status === CROP_DETAILS_STATUSES.loading}
+          undoFor={undoFor}
         />
       )}
     </section>

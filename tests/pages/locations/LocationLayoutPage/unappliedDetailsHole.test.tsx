@@ -2,10 +2,9 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchRemovePlantInstances } from '../../../../src/services/plantInstances.service';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
-  answerQuestion,
-  ANSWERS,
   changeCardDay,
   chooseSelectTool,
   detailsCard,
@@ -55,7 +54,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo } = SOWING_DAYS;
+const { threeWeeksAgo, today } = SOWING_DAYS;
 const [FIRST_SEED, SECOND_SEED] = SAVED_SEEDS;
 
 async function openWithTouchedSeeds() {
@@ -86,7 +85,6 @@ describe('LocationLayoutPage - hole actions with unapplied crop details', () => 
     await page.user.click(
       screen.getAllByRole('button', { name: 'Aclarar…' })[1]
     );
-    await answerQuestion(page, ANSWERS.apply);
     const dialog = within(screen.getByRole('dialog'));
     await page.user.click(
       dialog.getByRole('radio', { name: 'Germinó, pero sobraba' })
@@ -99,7 +97,14 @@ describe('LocationLayoutPage - hole actions with unapplied crop details', () => 
       [FIRST_SEED.id, threeWeeksAgo]
     ]);
     expect(batchRemovePlantInstances).toHaveBeenCalledExactlyOnceWith({
-      items: [{ id: SECOND_SEED.id, version: 2, reason: 'thinned' }]
+      items: [
+        {
+          id: SECOND_SEED.id,
+          version: 2,
+          reason: CROP_END_REASONS.thinned,
+          endedAt: today
+        }
+      ]
     });
   });
 
@@ -107,11 +112,23 @@ describe('LocationLayoutPage - hole actions with unapplied crop details', () => 
     const page = await openWithTouchedSeeds();
 
     await page.user.click(screen.getAllByRole('button', { name: /Borrar/ })[0]);
-    expect(detailsCard()).toHaveTextContent('2 cultivos');
-    await answerQuestion(page, ANSWERS.apply);
     expect(detailsCard()).toHaveTextContent('1 cultivo');
     await saveSuccessfully(page);
 
     expect(sentUpdates().map(({ id }) => id)).toEqual([SECOND_SEED.id]);
+  });
+
+  it('recovers the seed removed by mistake with its corrected day', async () => {
+    const page = await openWithTouchedSeeds();
+    await page.user.click(screen.getAllByRole('button', { name: /Borrar/ })[0]);
+
+    await page.user.click(namedButton(/^Deshacer/));
+    await saveSuccessfully(page);
+
+    expect(sentUpdates().map(({ id, sownAt }) => [id, sownAt])).toEqual([
+      [FIRST_SEED.id, threeWeeksAgo],
+      [SECOND_SEED.id, threeWeeksAgo]
+    ]);
+    expect(batchRemovePlantInstances).not.toHaveBeenCalled();
   });
 });

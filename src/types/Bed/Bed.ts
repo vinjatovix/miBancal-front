@@ -1,3 +1,4 @@
+import type { LocationPermission } from '../Location/Location';
 import type { Metadata } from '../Metadata';
 import type {
   Coordinates,
@@ -46,6 +47,7 @@ export interface Bed {
   readonly deleted: boolean;
   readonly deletedAt?: string | null;
   readonly version: number;
+  readonly permission?: LocationPermission;
 }
 
 export interface CreateBedRequest {

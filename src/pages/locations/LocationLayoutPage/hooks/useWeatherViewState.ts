@@ -7,11 +7,26 @@ import {
 } from '../../../../services/weatherQuery';
 import type { WeatherHistoryRange } from '../../../../types/Weather/Weather';
 import {
+  LOCATION_VIEW_TABS,
   resolveLocationViewTab,
   type LocationViewTab
 } from './locationTabNavigation';
-export type WeatherSubview = 'forecast' | 'history';
-export type WeatherDisplayMode = 'table' | 'chart';
+
+export const WEATHER_SUBVIEWS = {
+  forecast: 'forecast',
+  history: 'history'
+} as const;
+
+export type WeatherSubview =
+  (typeof WEATHER_SUBVIEWS)[keyof typeof WEATHER_SUBVIEWS];
+
+export const WEATHER_DISPLAY_MODES = {
+  table: 'table',
+  chart: 'chart'
+} as const;
+
+export type WeatherDisplayMode =
+  (typeof WEATHER_DISPLAY_MODES)[keyof typeof WEATHER_DISPLAY_MODES];
 
 export const DEFAULT_FORECAST_DAYS = 7;
 export const HISTORY_DEFAULT_SPAN_DAYS = 7;
@@ -38,9 +53,13 @@ export function useWeatherViewState(): UseWeatherViewStateReturn {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = resolveLocationViewTab(searchParams.get('tab'));
 
-  const [subview, setSubview] = useState<WeatherSubview>('forecast');
+  const [subview, setSubview] = useState<WeatherSubview>(
+    WEATHER_SUBVIEWS.forecast
+  );
   const [forecastDays, setForecastDays] = useState(DEFAULT_FORECAST_DAYS);
-  const [displayMode, setDisplayMode] = useState<WeatherDisplayMode>('table');
+  const [displayMode, setDisplayMode] = useState<WeatherDisplayMode>(
+    WEATHER_DISPLAY_MODES.table
+  );
   const [historyRange, setHistoryRange] = useState<WeatherHistoryRange>(
     buildDefaultHistoryRange
   );
@@ -49,7 +68,7 @@ export function useWeatherViewState(): UseWeatherViewStateReturn {
     (tab: LocationViewTab) => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (tab === 'plano') {
+        if (tab === LOCATION_VIEW_TABS.plan) {
           next.delete('tab');
         } else {
           next.set('tab', tab);

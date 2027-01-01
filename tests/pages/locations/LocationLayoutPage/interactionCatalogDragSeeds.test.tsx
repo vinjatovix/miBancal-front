@@ -24,7 +24,8 @@ import {
   savePlantingButton,
   showCatalog,
   startCatalogDrag,
-  stubLayoutPage
+  stubLayoutPage,
+  TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
@@ -114,7 +115,7 @@ describe('LocationLayoutPage - seeds of a plant dragged to a seedbed', () => {
   it('uses the amount of the dragged plant after releasing another', async () => {
     const { user, dragToSeedbed } = await openSeedbed();
     await user.click(namedButton('Sembrar Pimiento'));
-    await user.click(namedButton('Sembrar Pimiento'));
+    await user.click(namedButton('Cambiar planta'));
 
     await dragToSeedbed('Albahaca', 'plant-2');
 
@@ -124,33 +125,44 @@ describe('LocationLayoutPage - seeds of a plant dragged to a seedbed', () => {
   it('uses the amount of a plant chosen, released and dragged', async () => {
     const { user, dragToSeedbed } = await openSeedbed();
     await user.click(namedButton('Sembrar Pimiento'));
-    await user.click(namedButton('Sembrar Pimiento'));
+    await user.click(namedButton('Cambiar planta'));
 
     await dragToSeedbed('Pimiento', 'plant-3');
 
     expect(holeName()).toBe('Golpe de 3 semillas');
   });
 
-  it('uses the amount of the dragged plant while another is chosen', async () => {
-    const { user, dragToSeedbed } = await openSeedbed();
-    await user.click(namedButton('Sembrar Pimiento'));
+  it.each<[string, (page: Page) => Promise<void>]>([
+    [
+      'the button to change it',
+      ({ user }) => user.click(namedButton('Cambiar planta'))
+    ],
+    [
+      'the select tool',
+      ({ user }) => user.click(namedButton(TOOL_NAMES.select))
+    ],
+    [
+      'Escape',
+      ({ user }) => {
+        namedButton('Cambiar planta').focus();
+        return user.keyboard('{Escape}');
+      }
+    ]
+  ])(
+    'forgets the number typed for a plant released with %s',
+    async (_way, releasePlant) => {
+      const page = await openSeedbed();
+      await page.user.click(namedButton('Sembrar Pimiento'));
+      fireEvent.change(await screen.findByLabelText('Semillas por golpe'), {
+        target: { value: '7' }
+      });
+      await releasePlant(page);
 
-    await dragToSeedbed('Albahaca', 'plant-2');
+      await page.dragToSeedbed('Albahaca', 'plant-2');
 
-    expect(holeName()).toBe('Golpe de 2 semillas');
-  });
-
-  it('respects a hand-typed number', async () => {
-    const { user, dragToSeedbed } = await openSeedbed();
-    await user.click(namedButton('Sembrar Pimiento'));
-    fireEvent.change(await screen.findByLabelText('Semillas por golpe'), {
-      target: { value: '7' }
-    });
-
-    await dragToSeedbed('Albahaca', 'plant-2');
-
-    expect(holeName()).toBe('Golpe de 7 semillas');
-  });
+      expect(holeName()).toBe('Golpe de 2 semillas');
+    }
+  );
 
   it('warns and sows nothing while the plant is loading', async () => {
     await openSeedbed();
@@ -187,20 +199,22 @@ describe('LocationLayoutPage - seed lot of a plant dragged to a seedbed', () => 
     return request.items.map((item) => item.seedLotId);
   }
 
-  it('saves another dragged plant without the chosen lot', async () => {
+  it('saves another dragged plant without the lot chosen before', async () => {
     const { user, dragToSeedbed } = await choosePepperLot();
+    await user.click(namedButton('Cambiar planta'));
 
     await dragToSeedbed('Albahaca', 'plant-2');
 
     expect(await savedSeedLots(user)).toEqual([undefined, undefined]);
   });
 
-  it('saves the chosen plant with its lot when it is dragged', async () => {
+  it('saves a released plant without its lot when it is dragged', async () => {
     const { user, dragToSeedbed } = await choosePepperLot();
+    await user.click(namedButton('Cambiar planta'));
 
     await dragToSeedbed('Pimiento', 'plant-3');
 
-    expect(await savedSeedLots(user)).toEqual(Array(3).fill(PEPPER_LOT.id));
+    expect(await savedSeedLots(user)).toEqual(Array(3).fill(undefined));
   });
 
   it('saves the chosen plant with its lot when it is sown by tapping', async () => {

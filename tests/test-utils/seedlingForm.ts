@@ -7,6 +7,7 @@ import { useCropDetailsForm } from '../../src/pages/locations/LocationLayoutPage
 import { useCropDetailsFormState } from '../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useCropDetailsFormState';
 import { correctionRecord } from '../../src/pages/locations/LocationLayoutPage/hooks/plantingHistoryRecords';
 import { toastStore } from '../../src/shared/toast/toastStore';
+import { CROP_ORIGINS } from '../../src/shared/utils/cropOrigin';
 import { buildCropDetails } from '../fixtures/plantInstances/buildCropDetails';
 import { buildCropPlacementItem } from '../fixtures/plantInstances/buildPlantInstance';
 
@@ -16,6 +17,12 @@ export const LATER = '2026-12-10';
 export const PLANTED = { boughtSeedling: { plantedAt: DAY } };
 export const ESTIMATED = {
   boughtSeedling: { plantedAt: LATER, sownAtEstimated: true }
+} as const;
+export const FROM_SOL = {
+  boughtSeedling: { plantedAt: DAY, nursery: 'Vivero Sol' }
+} as const;
+export const FROM_LUNA = {
+  boughtSeedling: { plantedAt: DAY, nursery: 'Vivero Luna' }
 } as const;
 export const correctCrops = vi.fn();
 
@@ -51,11 +58,27 @@ export function renderForm(...initialCrops: readonly DetailedCrop[]) {
 export type Form = ReturnType<typeof renderForm>['form'];
 
 export const mark = (form: Form, isChecked: boolean) =>
-  act(() => form.current.seedling.mark.onChange(isChecked));
+  act(() =>
+    form.current.origin.onChange(
+      isChecked ? CROP_ORIGINS.boughtSeedling : CROP_ORIGINS.other
+    )
+  );
 export const plant = (form: Form, day: string) =>
-  act(() => form.current.seedling.plantedDay.onChange(day));
+  act(() => form.current.origin.plantedDay.onChange(day));
+export const chooseLot = (form: Form, lotId: string) =>
+  act(() => form.current.seedLot.onChange(lotId));
+export const sow = (form: Form, day: string) =>
+  act(() => form.current.sowingDay.onChange(day));
 export const estimate = (form: Form, isChecked: boolean) =>
-  act(() => form.current.seedling.estimated.onChange(isChecked));
+  act(() => form.current.origin.estimated.onChange(isChecked));
+export const writeNursery = (form: Form, name: string) =>
+  act(() => form.current.origin.nursery.onChange(name));
+
+export function toggleNurseryErasure(form: Form): void {
+  const { eraseAll } = form.current.origin.nursery;
+  if (!eraseAll) throw new Error('The nursery cannot be erased in every crop');
+  act(() => eraseAll.onToggle());
+}
 
 export function apply(form: Form): unknown {
   let isApplied = false;

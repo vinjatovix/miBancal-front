@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CropDetails } from '../../../../../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import { toastStore } from '../../../../../../src/shared/toast/toastStore';
+import { CROP_ORIGINS } from '../../../../../../src/shared/utils/cropOrigin';
 import { buildCropPlacementItem } from '../../../../../fixtures/plantInstances/buildPlantInstance';
 import {
   apply,
@@ -10,6 +11,7 @@ import {
   DAY,
   ESTIMATED,
   estimate,
+  FROM_SOL,
   LATER,
   mark,
   notices,
@@ -17,9 +19,18 @@ import {
   PLANTED,
   renderForm,
   savedCrop,
+  sow,
   SOWN,
+  writeNursery,
   type Form
 } from '../../../../../test-utils/seedlingForm';
+
+const FUTURE_DAY = '2027-03-03';
+
+const newCrop = (details: Partial<CropDetails> = {}) => ({
+  ...savedCrop('a', details),
+  saved: undefined
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -29,7 +40,7 @@ beforeEach(() => {
 describe('useCropDetailsForm with the limits of a seedling', () => {
   const dayErrors = (form: Form) => [
     form.current.sowingDay.error?.message,
-    form.current.seedling.plantedDay.error?.message
+    form.current.origin.plantedDay.error?.message
   ];
 
   it('explains a planting day after the first transplant', () => {
@@ -135,6 +146,35 @@ describe('useCropDetailsForm with the limits of a seedling', () => {
   });
 });
 
+describe('useCropDetailsForm with the length of the nursery', () => {
+  const LONGEST = 'x'.repeat(100);
+
+  it('accepts 100 characters with spaces around them', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, `  ${LONGEST}  `);
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: DAY, nursery: LONGEST } }
+    });
+  });
+
+  it('refuses one more character until the name is edited', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, `${LONGEST}x`);
+
+    expect(apply(form)).toBe('rejected');
+    expect(correctCrops).not.toHaveBeenCalled();
+    expect(form.current.origin.nursery.error).toEqual({
+      message: 'El vivero admite 100 caracteres como máximo',
+      takesFocus: true
+    });
+
+    writeNursery(form, LONGEST);
+
+    expect(form.current.origin.nursery.error).toBeUndefined();
+  });
+});
+
 describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
   it('compares the seedling data as one', () => {
     const { form, reload } = renderForm(
@@ -150,7 +190,7 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
     expect(apply(form)).toEqual({
       b: { boughtSeedling: { plantedAt: DAY, sownAtEstimated: true } }
     });
-    expect(notices()).toEqual(['a: Plantón de vivero']);
+    expect(notices()).toEqual(['a: Origen']);
   });
 
   it('compares with the seedling data of the first touch', () => {
@@ -160,7 +200,7 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
     estimate(form, true);
 
     expect(apply(form)).toEqual({});
-    expect(notices()).toEqual(['a: Plantón de vivero']);
+    expect(notices()).toEqual(['a: Origen']);
   });
 
   it('starts again after the seedling data goes back to its value', () => {
@@ -197,10 +237,6 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
   });
 
   it('does not take the undone mark of a new crop for a change elsewhere', () => {
-    const newCrop = (details: Partial<CropDetails> = {}) => ({
-      ...savedCrop('a', details),
-      saved: undefined
-    });
     const { form, reload } = renderForm(newCrop(PLANTED));
     estimate(form, true);
     reload(newCrop());
@@ -215,7 +251,7 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
     reload(savedCrop('a'));
 
     expect(apply(form)).toEqual({});
-    expect(notices()).toEqual(['a: Plantón de vivero']);
+    expect(notices()).toEqual(['a: Origen']);
   });
 
   it('loses the mark together with the lot that changed', () => {
@@ -226,7 +262,7 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
     reload(savedCrop('a', { seedLotId: 'lot-2' }));
 
     expect(apply(form)).toEqual({ a: { notes: 'Con tutor' } });
-    expect(notices()).toEqual(['a: Plantón de vivero; a: Lote de semillas']);
+    expect(notices()).toEqual(['a: Origen; a: Lote de semillas']);
   });
 
   it('removes the lot that was already on screen when the crop was marked', () => {
@@ -247,6 +283,91 @@ describe('useCropDetailsForm with a seedling that changed elsewhere', () => {
 
     expect(apply(form)).toEqual({});
     expect(notices()).toHaveLength(1);
+  });
+
+  it('loses the mark when the sowing is confirmed elsewhere, with one notice', () => {
+    const { form, reload } = renderForm(savedCrop('a', { seedLotId: 'lot-1' }));
+    mark(form, true);
+    plant(form, DAY);
+    reload(savedCrop('a', { seedLotId: 'lot-1', sownHere: true }));
+
+    expect(apply(form)).toEqual({});
+    expect(notices()).toEqual(['a: Origen; a: Lote de semillas']);
+  });
+
+  it('keeps the mark of a confirmed sowing and loses only the day changed elsewhere', () => {
+    const { form, reload } = renderForm(savedCrop('a', { sownHere: true }));
+    sow(form, '2026-11-20');
+    mark(form, true);
+    plant(form, DAY);
+    reload(savedCrop('a', { sownHere: true, sownAt: '2026-11-15' }));
+
+    expect(apply(form)).toEqual({ a: { ...PLANTED, sownHere: false } });
+    expect(notices()).toEqual(['a: Día de siembra']);
+  });
+
+  it('loses a future day when the sowing is confirmed elsewhere', () => {
+    const { form, reload } = renderForm(savedCrop('a'));
+    sow(form, FUTURE_DAY);
+    reload(savedCrop('a', { sownHere: true }));
+
+    expect(apply(form)).toEqual({});
+    expect(notices()).toEqual(['a: Día de siembra; a: Origen']);
+  });
+
+  it.each<[string, Partial<CropDetails>]>([
+    ['another origin', {}],
+    ['a seedling', PLANTED]
+  ])(
+    'loses the seed chosen for %s when the day moves to the future elsewhere',
+    (_, saved) => {
+      const { form, reload } = renderForm(savedCrop('a', saved));
+      act(() => form.current.origin.onChange(CROP_ORIGINS.seed));
+      reload(savedCrop('a', { ...saved, sownAt: FUTURE_DAY }));
+
+      expect(apply(form)).toEqual({});
+      expect(notices()).toEqual(['a: Origen']);
+    }
+  );
+
+  it('compares an origin chosen again with the data of that moment', () => {
+    const { form, reload } = renderForm(savedCrop('a'));
+    act(() => form.current.origin.onChange(CROP_ORIGINS.seed));
+    mark(form, false);
+    reload(savedCrop('a', { sownHere: true }));
+    mark(form, false);
+
+    expect(apply(form)).toEqual({ a: { sownHere: false } });
+    expect(notices()).toEqual([]);
+  });
+
+  it('does not confirm a new crop whose future day was redone', () => {
+    const { form, reload } = renderForm(newCrop());
+    act(() => form.current.origin.onChange(CROP_ORIGINS.seed));
+    reload(newCrop({ sownAt: FUTURE_DAY }));
+
+    expect(apply(form)).toEqual({});
+    expect(notices()).toEqual([]);
+  });
+
+  it('says nothing when the person takes the chosen seed back to a future day', () => {
+    const { form } = renderForm(savedCrop('a', { sownAt: FUTURE_DAY }));
+    sow(form, SOWN);
+    act(() => form.current.origin.onChange(CROP_ORIGINS.seed));
+    sow(form, FUTURE_DAY);
+
+    expect(apply(form)).toEqual({});
+    expect(notices()).toEqual([]);
+  });
+
+  it('loses the removed confirmation with the day changed elsewhere', () => {
+    const { form, reload } = renderForm(savedCrop('a', { sownHere: true }));
+    sow(form, '2026-11-20');
+    mark(form, false);
+    reload(savedCrop('a', { sownHere: true, sownAt: '2026-11-15' }));
+
+    expect(apply(form)).toEqual({});
+    expect(notices()).toEqual(['a: Día de siembra; a: Origen']);
   });
 
   it('says nothing when the other device made the same mark', () => {

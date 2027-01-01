@@ -6,6 +6,15 @@ export const LOCATION_PERMISSIONS = {
 export type LocationPermission =
   (typeof LOCATION_PERMISSIONS)[keyof typeof LOCATION_PERMISSIONS];
 
+export function isLocationPermission(
+  value: string
+): value is LocationPermission {
+  return (
+    value === LOCATION_PERMISSIONS.owner ||
+    value === LOCATION_PERMISSIONS.editor
+  );
+}
+
 export interface Location {
   readonly id: string;
   readonly name: string;

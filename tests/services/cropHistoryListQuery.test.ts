@@ -21,4 +21,9 @@ describe('buildCropHistoryQuery', () => {
   it('does not raise the limit of the other lists', () => {
     expect(PAGINATION_LIMIT_MAX).toBe(100);
   });
+
+  it('omits occupiedOn filter from crop history queries', () => {
+    const query = decodeURIComponent(buildCropHistoryQuery(['b1'], 'kept', 1));
+    expect(query).not.toContain('occupiedOn');
+  });
 });

@@ -1,63 +1,67 @@
 import { useEffect } from 'react';
 
 import {
+  PLAN_ACTIONS,
   runPlanAction,
   type PlanAction,
   type PlanCommands,
   type RequestPlanAction
 } from './planActions';
 import type { CropDetailsForm } from './useCropDetailsForm';
-import { NO_QUESTION, type UnappliedDetails } from './useUnappliedDetails';
+import type { UnappliedDetails } from './useUnappliedDetails';
 
 interface UseGuardedPlanActionsParams {
-  readonly unapplied: Pick<UnappliedDetails, 'question' | 'setQuestion'>;
-  readonly form: Pick<CropDetailsForm, 'hasUnapplied' | 'apply' | 'discard'>;
+  readonly unapplied: Pick<
+    UnappliedDetails,
+    'requested' | 'request' | 'clearRequested'
+  >;
+  readonly form: Pick<
+    CropDetailsForm,
+    'hasUnapplied' | 'correctedCropIds' | 'apply' | 'discard'
+  >;
   readonly commands: PlanCommands;
   readonly onApplyFailed: () => void;
 }
 
-export interface GuardedPlanActions {
-  readonly isAsking: boolean;
-  readonly request: RequestPlanAction;
-  readonly apply: () => void;
-  readonly discard: () => void;
-  readonly cancel: () => void;
+function includesUndo(actions: readonly PlanAction[]): boolean {
+  return actions.some(({ kind }) => kind === PLAN_ACTIONS.undo);
 }
 
 export function useGuardedPlanActions({
-  unapplied: { question, setQuestion },
+  unapplied: { requested, request, clearRequested },
   form,
   commands,
   onApplyFailed
-}: UseGuardedPlanActionsParams): GuardedPlanActions {
-  const { asked, approved } = question;
+}: UseGuardedPlanActionsParams): RequestPlanAction {
+  const { hasUnapplied, correctedCropIds, apply, discard } = form;
 
   useEffect(() => {
-    if (!approved) return;
-    setQuestion(NO_QUESTION);
-    runPlanAction(approved, commands);
-  }, [approved, commands, setQuestion]);
-
-  const request = (action: PlanAction) => {
-    if (form.hasUnapplied) setQuestion({ asked: action, approved: null });
-    else runPlanAction(action, commands);
-  };
-  const cancel = () => setQuestion(NO_QUESTION);
-  const approve = () => setQuestion({ asked: null, approved: asked });
-
-  const apply = () => {
-    if (form.apply()) {
-      approve();
+    if (requested.length === 0) return;
+    if (!hasUnapplied) {
+      clearRequested();
+      requested.forEach((action) => runPlanAction(action, commands));
       return;
     }
-    cancel();
-    onApplyFailed();
-  };
+    const isUndo = includesUndo(requested);
+    const isApplied = apply();
+    if (isApplied && (!isUndo || correctedCropIds.size > 0)) return;
+    clearRequested();
+    if (isApplied) return;
+    if (isUndo) discard();
+    else onApplyFailed();
+  }, [
+    requested,
+    clearRequested,
+    hasUnapplied,
+    correctedCropIds,
+    apply,
+    discard,
+    commands,
+    onApplyFailed
+  ]);
 
-  const discard = () => {
-    form.discard();
-    approve();
+  return (action) => {
+    if (hasUnapplied) request(action);
+    else runPlanAction(action, commands);
   };
-
-  return { isAsking: asked !== null, request, apply, discard, cancel };
 }

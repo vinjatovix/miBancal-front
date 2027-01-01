@@ -9,6 +9,7 @@ import { getPlantsByIds } from '../../../../src/services/plants.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../../src/shared/errors/PreconditionFailedError';
 import type { LayoutCrop } from '../../../../src/types/Location/LocationLayout';
+import { CROP_END_REASONS } from '../../../../src/types/PlantInstance/PlantInstance';
 import { validateSchema } from '../../../contract/openApiContract';
 import { VALID_TEST_TOKEN } from '../../../fixtures/auth/authFixtures';
 import {
@@ -16,11 +17,13 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
 } from '../../../test-utils/pointerCapture';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
+import { isInactive } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', () => ({
   getLocationLayout: vi.fn(),
@@ -126,7 +129,9 @@ async function openSelection(crops: readonly LayoutCrop[]) {
     route: ROUTE,
     initialToken: VALID_TEST_TOKEN
   });
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   await user.click(
     screen.getByRole('button', { name: /^Seleccionar y mover/ })
   );
@@ -216,8 +221,8 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Guardar cambios' })
-      ).toBeDisabled()
+        isInactive(screen.getByRole('button', { name: 'Guardar cambios' }))
+      ).toBe(true)
     );
     expect(
       screen.queryByRole('button', { name: /^Tomate/ })
@@ -274,6 +279,43 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
       expect(sentRemovalItems()).toEqual([
         { id: TOMATO_ID, version: 3, reason: 'dead', endedAt: '2026-11-20' }
       ])
+    );
+  });
+
+  it('records four radishes pulled out yesterday as one thinning', async () => {
+    const radishes = [30, 60, 90, 120].map((y, index) =>
+      buildLayoutCrop({
+        id: `44444444-4444-4444-8444-44444444445${index}`,
+        plantId: 'plant-1',
+        position: { x: 30, y },
+        growthStatus: 'growing',
+        version: index + 1,
+        enteredAt: '2026-11-01'
+      })
+    );
+    const user = await openSelection(radishes);
+    await screen.findAllByRole('button', { name: /^Tomate/ });
+    await user.keyboard('{Shift>}');
+    for (const node of screen.getAllByRole('button', { name: /^Tomate/ })) {
+      await user.click(node);
+    }
+    await user.keyboard('{/Shift}');
+
+    await retireAs(user, 'Sobraba (aclareo)', '2026-12-05');
+    await user.click(saveButton(4));
+
+    await waitFor(() => expect(mockedBatchRemove).toHaveBeenCalledTimes(1));
+    const [[body]] = mockedBatchRemove.mock.calls;
+    expect(body.items).toEqual(
+      radishes.map(({ id, version }) => ({
+        id,
+        version,
+        reason: CROP_END_REASONS.thinned,
+        endedAt: '2026-12-05'
+      }))
+    );
+    expect(validateSchema('BatchRemovePlantInstancesRequest', body)).toEqual(
+      []
     );
   });
 
@@ -419,7 +461,7 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
     await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
     await retireAs(user, 'Cosechado (cultivo terminado)');
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
 
     expect(
       screen.getByRole('alertdialog', { name: '¿Descartar cambios?' })

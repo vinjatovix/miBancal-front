@@ -1,3 +1,8 @@
+import { sharedBadge } from '../../../shared/utils/gardenSharing';
+import {
+  LOCATION_PERMISSIONS,
+  type Location
+} from '../../../types/Location/Location';
 import type {
   Reminder,
   ReminderCause,
@@ -17,6 +22,7 @@ import {
   isReminderStatus,
   isReminderType
 } from '../../../types/Reminder/reminderValues';
+import { reminderAuthors } from './reminderAuthors';
 
 export type Known<T> = T | 'unknown';
 
@@ -52,6 +58,11 @@ export interface ReminderView {
   readonly resolutionCode?: Known<ReminderResolutionCode>;
   readonly isTypeLocked: boolean;
   readonly source: Reminder;
+  readonly sharingBadge?: string;
+  readonly locationName?: string;
+  readonly creator?: string;
+  readonly closer?: string;
+  readonly canDelete?: boolean;
 }
 
 export type ReminderAction =
@@ -87,8 +98,28 @@ function toDeferralView(deferral: ReminderDeferral): DeferralView {
   };
 }
 
-export function toReminderView(reminder: Reminder): ReminderView {
+export function toReminderView(
+  reminder: Reminder,
+  locationsById?: ReadonlyMap<string, Location>,
+  currentUsername?: string
+): ReminderView {
   const isSystemMade = reminder.origin === 'system';
+  const isShared = reminder.permission === LOCATION_PERMISSIONS.editor;
+  const location = reminder.locationId
+    ? locationsById?.get(reminder.locationId)
+    : undefined;
+  const sharingBadge = isShared
+    ? sharedBadge(location?.ownerUsername)
+    : undefined;
+  const { creator, closer } = reminderAuthors(reminder, currentUsername);
+  const canDelete = isShared
+    ? Boolean(
+        currentUsername &&
+        reminder.origin === 'user' &&
+        reminder.metadata.createdBy === currentUsername
+      )
+    : true;
+
   return {
     id: reminder.id,
     bedId: reminder.bedId,
@@ -109,7 +140,12 @@ export function toReminderView(reminder: Reminder): ReminderView {
       reminder.resolutionCode &&
       known(reminder.resolutionCode, isReminderResolutionCode),
     isTypeLocked: isSystemMade || reminder.anomalySlug !== undefined,
-    source: reminder
+    source: reminder,
+    sharingBadge,
+    locationName: location?.name,
+    creator,
+    closer,
+    canDelete
   };
 }
 
@@ -126,5 +162,8 @@ const ACTIONS_BY_STATUS: Record<
 export function availableReminderActions(
   view: ReminderView
 ): readonly ReminderAction[] {
-  return ACTIONS_BY_STATUS[view.status];
+  const actions = ACTIONS_BY_STATUS[view.status];
+  return view.canDelete === false
+    ? actions.filter((action) => action !== 'delete')
+    : actions;
 }

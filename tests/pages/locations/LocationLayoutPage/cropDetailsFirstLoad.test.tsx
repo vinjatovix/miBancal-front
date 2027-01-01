@@ -12,15 +12,16 @@ import {
   GARDEN_IDS
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildCursorPreviewPlant } from '../../../fixtures/plants/buildCursorPreviewPlant';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   queryDetailsCard,
   SAVED_CROPS
 } from '../../../test-utils/cropDetailsPage';
 import {
   goToMode,
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
+  showUnplacedCrops,
   stubLayoutPage,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
@@ -89,6 +90,8 @@ describe('LocationLayoutPage - crop details during the first load', () => {
     });
     const user = userEvent.setup();
     await goToMode(user, MODE_NAMES.plants);
+    await screen.findByRole('tab', { name: 'Sin sitio 1' });
+    await showUnplacedCrops(user);
 
     await user.click(
       await screen.findByRole('button', { name: 'Seleccionar plant-2' })

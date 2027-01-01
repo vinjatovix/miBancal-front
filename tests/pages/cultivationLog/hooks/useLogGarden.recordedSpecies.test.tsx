@@ -15,6 +15,9 @@ import {
 vi.mock('../../../../src/services/beds.service', () => ({
   getBedList: vi.fn()
 }));
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('../../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -24,7 +27,8 @@ vi.mock('../../../../src/services/plants.service', () => ({
 
 const NEEDS = {
   speciesIds: [LOG_TOMATO_ID],
-  cropIds: [],
+  ownCropIds: [],
+  sharedCropIds: [],
   isAwaitingEntries: false
 };
 

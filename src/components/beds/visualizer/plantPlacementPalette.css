@@ -49,7 +49,7 @@
   border-radius: var(--radius-full);
 }
 
-.plant-placement-palette__search input {
+.plant-placement-palette .plant-placement-palette__search input[type='search'] {
   flex: 1;
   min-width: 0;
   font-family: var(--font-ui);
@@ -58,6 +58,11 @@
   background: none;
   border: none;
   outline: none;
+}
+
+.plant-placement-palette__search:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .plant-placement-palette__source {
@@ -84,7 +89,9 @@
   cursor: pointer;
 }
 
-.plant-placement-palette__source-option:hover {
+.plant-placement-palette__source-option:not(
+    .plant-placement-palette__source-option--active
+  ):hover {
   color: var(--color-fg);
 }
 
@@ -154,7 +161,7 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-.plant-placement-palette__card:disabled {
+.plant-placement-palette__card:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background-color: var(--color-disabled-bg);
   border-color: var(--color-disabled-border);
@@ -185,7 +192,7 @@
   color: var(--color-fg-muted);
 }
 
-.plant-placement-palette__card:disabled
+.plant-placement-palette__card:is(:disabled, [aria-disabled='true'])
   :is(
     .plant-placement-palette__card-icon,
     .plant-placement-palette__card-meta

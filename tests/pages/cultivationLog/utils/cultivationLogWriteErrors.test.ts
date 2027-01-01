@@ -6,6 +6,10 @@ import type { LogFormField } from '../../../../src/pages/cultivationLog/utils/lo
 import { mapCultivationLogWriteError } from '../../../../src/pages/cultivationLog/utils/cultivationLogWriteErrors';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../../src/shared/errors/NetworkError';
+import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../../src/types/CultivationLog/cultivationLogValues';
 
 const SERVER_TEXT = 'must be a valid value from the server';
 
@@ -16,6 +20,11 @@ function rejected(errors: Record<string, string>): ApiError {
 function status(code: number): ApiError {
   return new ApiError(SERVER_TEXT, code);
 }
+
+const BED_WATERING = {
+  scope: LOG_SCOPES.bed,
+  type: LOG_TYPES.watering
+} as const;
 
 const QUANTITY = t('cultivationLog.form.serverErrors.quantity');
 
@@ -48,15 +57,33 @@ describe('mapCultivationLogWriteError', () => {
       'intensity',
       t('cultivationLog.form.serverErrors.intensity')
     ],
+    [
+      'details.material',
+      'material',
+      t('cultivationLog.form.serverErrors.material')
+    ],
     ['details.target', 'target', t('cultivationLog.form.serverErrors.target')],
     [
       'details.anomalySlug',
       'anomalySlug',
       t('cultivationLog.form.serverErrors.anomalySlug')
+    ],
+    [
+      'plantInstanceIds',
+      'cropKey',
+      t('cultivationLog.form.serverErrors.plantInstanceIds')
+    ],
+    [
+      'plantInstanceIds.0',
+      'cropKey',
+      t('cultivationLog.form.serverErrors.plantInstanceIds')
     ]
   ])('sends the key %s to the field %s', (key, field, text) => {
     expect(
-      mapCultivationLogWriteError(rejected({ [key]: SERVER_TEXT }), 'bed')
+      mapCultivationLogWriteError(
+        rejected({ [key]: SERVER_TEXT }),
+        BED_WATERING
+      )
     ).toEqual({
       kind: 'invalid',
       errors: { [field]: { server: text } }
@@ -73,7 +100,7 @@ describe('mapCultivationLogWriteError', () => {
   ])('sends the child key %s to the field %s', (key, field) => {
     const failure = mapCultivationLogWriteError(
       rejected({ [key]: SERVER_TEXT }),
-      'bed'
+      BED_WATERING
     );
 
     expect(failure.kind === 'invalid' && Object.keys(failure.errors)).toEqual([
@@ -81,13 +108,33 @@ describe('mapCultivationLogWriteError', () => {
     ]);
   });
 
+  it.each([
+    [LOG_TYPES.fertilization, 'method'],
+    [LOG_TYPES.soilPreparation, 'soilMethod']
+  ] as const)(
+    'sends a rejected method of a %s to the field %s',
+    (type, field) => {
+      expect(
+        mapCultivationLogWriteError(
+          rejected({ 'details.method': SERVER_TEXT }),
+          { ...BED_WATERING, type }
+        )
+      ).toEqual({
+        kind: 'invalid',
+        errors: {
+          [field]: { server: t(`cultivationLog.form.serverErrors.${field}`) }
+        }
+      });
+    }
+  );
+
   it('keeps the litres apart from the amount', () => {
     const failure = mapCultivationLogWriteError(
       rejected({
         'details.amountLiters': SERVER_TEXT,
         'details.amountX': SERVER_TEXT
       }),
-      'bed'
+      BED_WATERING
     );
 
     expect(failure).toEqual({
@@ -100,10 +147,10 @@ describe('mapCultivationLogWriteError', () => {
     expect(
       mapCultivationLogWriteError(
         rejected({ 'details.colour': SERVER_TEXT }),
-        'bed'
+        BED_WATERING
       )
     ).toEqual({ kind: 'invalid', errors: {} });
-    expect(mapCultivationLogWriteError(status(400), 'bed')).toEqual({
+    expect(mapCultivationLogWriteError(status(400), BED_WATERING)).toEqual({
       kind: 'invalid',
       errors: {}
     });
@@ -111,7 +158,10 @@ describe('mapCultivationLogWriteError', () => {
 
   it('asks to check whether the crop was in a bed on that day', () => {
     expect(
-      mapCultivationLogWriteError(rejected({ date: SERVER_TEXT }), 'instance')
+      mapCultivationLogWriteError(rejected({ date: SERVER_TEXT }), {
+        ...BED_WATERING,
+        scope: LOG_SCOPES.instance
+      })
     ).toEqual({
       kind: 'invalid',
       errors: {
@@ -122,9 +172,12 @@ describe('mapCultivationLogWriteError', () => {
 
   it.each([
     ['bed', 'bedId'],
+    ['crops', 'cropKey'],
     ['instance', 'plantInstanceId']
   ] as const)('tells a missing %s apart by its scope', (scope, field) => {
-    expect(mapCultivationLogWriteError(status(404), scope)).toEqual({
+    expect(
+      mapCultivationLogWriteError(status(404), { ...BED_WATERING, scope })
+    ).toEqual({
       kind: 'missing',
       field
     });
@@ -142,7 +195,7 @@ describe('mapCultivationLogWriteError', () => {
     ['another refusal', status(403), 'failed'],
     ['an unexpected error', new Error(SERVER_TEXT), 'failed']
   ])('classifies %s', (_case, error, kind) => {
-    expect(mapCultivationLogWriteError(error, 'bed')).toEqual({ kind });
+    expect(mapCultivationLogWriteError(error, BED_WATERING)).toEqual({ kind });
   });
 
   it('never shows a text of the server', () => {
@@ -153,7 +206,7 @@ describe('mapCultivationLogWriteError', () => {
         'details.product.name': SERVER_TEXT,
         'details.colour': SERVER_TEXT
       }),
-      'instance'
+      { ...BED_WATERING, scope: LOG_SCOPES.instance }
     );
 
     expect(JSON.stringify(failure)).not.toContain(SERVER_TEXT);

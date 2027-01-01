@@ -27,7 +27,7 @@ function pending(index: number, scheduledDate: string): Reminder {
 }
 
 function views(reminders: readonly Reminder[]) {
-  return reminders.map(toReminderView);
+  return reminders.map((reminder) => toReminderView(reminder));
 }
 
 function summary(groups: readonly AgendaGroup[]) {
@@ -204,8 +204,15 @@ describe.each(TIME_ZONES)('groupAgenda around midnight in %s', (timeZone) => {
 
 describe('dedupeById', () => {
   it('flattens the pages keeping the first occurrence of each id', () => {
-    const first = pending(1, '2026-12-09');
-    const repeated = { ...pending(1, '2026-12-09'), version: 9 };
+    const first = {
+      ...pending(1, '2026-12-09'),
+      permission: 'owner' as const
+    };
+    const repeated = {
+      ...pending(1, '2026-12-09'),
+      permission: 'owner' as const,
+      version: 9
+    };
 
     const reminders = dedupeById([
       buildReminderPage([first, pending(2, '2026-12-10')]),

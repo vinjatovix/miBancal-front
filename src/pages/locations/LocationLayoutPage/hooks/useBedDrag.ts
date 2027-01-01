@@ -11,15 +11,17 @@ import {
   type PointerKind
 } from '../../../../components/beds/layout/utils/pointerThreshold';
 import {
-  applySnap,
   GRID_SPACING_CM,
+  snappedPosition,
   snapThresholdFor
 } from '../../../../components/beds/layout/utils/snapConfig';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
 import { ITEM_GESTURES } from './interaction/gestureTypes';
 import { itemDragOf } from './interaction/interactionView';
 import { INTERACTION_EVENTS } from './interaction/layoutInteractionTypes';
+import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { usePlanLock } from './interaction/usePlanLock';
 import { samePlacement } from './placementEquality';
 import { EDIT_ACTIONS, type EditAction } from './useLayoutEditHistory';
 
@@ -45,6 +47,8 @@ export function useBedDrag({
   pushHistory
 }: UseBedDragParams) {
   const { state, getState, dispatch } = interaction;
+  const isLocked = usePlanLock(interaction);
+  const isLockShown = isPlanLocked(state);
   const rawPositions = useRef<Map<string, BedPosition>>(new Map());
   const pointerRef = useRef<PointerKind>(POINTER_KINDS.mouse);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,15 +65,20 @@ export function useBedDrag({
 
   useEffect(() => cancelBedPress, [cancelBedPress]);
 
+  useEffect(() => {
+    if (isLockShown) cancelBedPress();
+  }, [isLockShown, cancelBedPress]);
+
   const moveBed = useCallback(
     (bedId: string, dx: number, dy: number) => {
+      if (isLocked()) return;
       const bed = placedBeds.find((item) => item.id === bedId);
       if (!bed) return;
       const rawBase = rawPositions.current.get(bedId) ?? bed.position;
       const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
       rawPositions.current.set(bedId, rawNext);
       const neighbors = placedBeds.filter((item) => item.id !== bedId);
-      const { position, rotation } = applySnap(
+      const position = snappedPosition(
         { ...bed, position: rawNext },
         neighbors,
         {
@@ -78,13 +87,14 @@ export function useBedDrag({
           gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
         }
       );
-      placeBed(bedId, { position, rotation });
+      placeBed(bedId, { position, rotation: bed.rotation });
     },
-    [placedBeds, neighborSnapEnabled, gridSnapEnabled, placeBed]
+    [isLocked, placedBeds, neighborSnapEnabled, gridSnapEnabled, placeBed]
   );
 
   const beginBedDrag = useCallback(
     (bedId: string, pointerType: string = POINTER_KINDS.mouse) => {
+      if (isLocked()) return;
       resetDragPositions();
       cancelBedPress();
       const from = [{ id: bedId, placement: currentPlacement(bedId) }];
@@ -104,7 +114,7 @@ export function useBedDrag({
         startDrag();
       }, BED_LONG_PRESS_MS);
     },
-    [resetDragPositions, cancelBedPress, currentPlacement, dispatch]
+    [isLocked, resetDragPositions, cancelBedPress, currentPlacement, dispatch]
   );
 
   const moveBedDrag = useCallback(

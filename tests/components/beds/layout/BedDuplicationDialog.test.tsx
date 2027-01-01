@@ -6,6 +6,8 @@ import BedDuplicationDialog, {
   type BedDuplicationDialogProps
 } from '../../../../src/components/beds/layout/BedDuplicationDialog/BedDuplicationDialog';
 
+const SOWN_TODAY = 'También los he sembrado hoy';
+
 function buildProps(
   overrides: Partial<BedDuplicationDialogProps> = {}
 ): BedDuplicationDialogProps {
@@ -137,6 +139,64 @@ describe('BedDuplicationDialog', () => {
       copies: 1,
       copyCrops: false
     });
+  });
+
+  it('offers an empty box to confirm the sowings and explains it', () => {
+    render(<BedDuplicationDialog {...buildProps()} />);
+    const sownToday = screen.getByRole('checkbox', { name: SOWN_TODAY });
+
+    expect(sownToday).not.toBeChecked();
+    expect(sownToday).toHaveAccessibleDescription(
+      /solo .*«Semilla, sembrada en el huerto»/i
+    );
+  });
+
+  it('confirms the sowings of the copies when the box is checked', async () => {
+    const user = userEvent.setup();
+    const props = buildProps();
+    render(<BedDuplicationDialog {...props} />);
+
+    await user.click(screen.getByRole('checkbox', { name: SOWN_TODAY }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      copies: 1,
+      copyCrops: true,
+      sownToday: true
+    });
+  });
+
+  it('forgets the sowings when the crops are not copied', async () => {
+    const user = userEvent.setup();
+    const props = buildProps();
+    render(<BedDuplicationDialog {...props} />);
+    const copyCrops = screen.getByRole('checkbox', {
+      name: 'Copiar también sus cultivos'
+    });
+    await user.click(screen.getByRole('checkbox', { name: SOWN_TODAY }));
+
+    await user.click(copyCrops);
+    expect(
+      screen.queryByRole('checkbox', { name: SOWN_TODAY })
+    ).not.toBeInTheDocument();
+    await user.click(copyCrops);
+
+    expect(
+      screen.getByRole('checkbox', { name: SOWN_TODAY })
+    ).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith({
+      copies: 1,
+      copyCrops: true
+    });
+  });
+
+  it('does not ask about sowings without living crops', () => {
+    render(<BedDuplicationDialog {...buildProps({ hasLiveCrops: false })} />);
+
+    expect(
+      screen.queryByRole('checkbox', { name: SOWN_TODAY })
+    ).not.toBeInTheDocument();
   });
 
   it('closes from the cancel button', async () => {

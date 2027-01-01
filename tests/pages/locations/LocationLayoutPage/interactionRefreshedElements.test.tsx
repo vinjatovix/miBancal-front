@@ -14,10 +14,10 @@ import {
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildUnplacedBed } from '../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../fixtures/omitKeys';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -27,6 +27,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -187,6 +188,7 @@ describe('LocationLayoutPage - elements that change with a refresh', () => {
 
   it('stops waiting for a stroke when redoing places the marked crop', async () => {
     const { user } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
     tapAt(FREE_POINT);
     await user.click(namedButton('Deshacer'));

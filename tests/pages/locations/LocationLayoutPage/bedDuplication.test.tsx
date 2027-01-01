@@ -33,6 +33,7 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
 vi.mock('../../../../src/services/locations.service', () => ({
@@ -128,6 +129,7 @@ function serveLayout(crops: readonly LayoutCrop[] = []) {
 function selectBed(name: RegExp) {
   const bed = screen.getByRole('button', { name });
   fireEvent.pointerDown(bed, { pointerId: 1, clientX: 0, clientY: 0 });
+  fireEvent.pointerUp(bed, { pointerId: 1, clientX: 0, clientY: 0 });
 }
 
 const BED_MENU = /^Acciones del bancal/;
@@ -154,7 +156,9 @@ async function enterPositionMode() {
     route: ROUTE,
     initialToken: VALID_TEST_TOKEN
   });
-  await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.position })
+  );
   return user;
 }
 
@@ -262,7 +266,7 @@ describe('bed duplication from the layout', () => {
 
     await clickBedAction(user, 'Rotar bancal');
     await user.click(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]!
     );
 
     await waitFor(() => expect(mockedUpdateLayout).toHaveBeenCalledTimes(1));

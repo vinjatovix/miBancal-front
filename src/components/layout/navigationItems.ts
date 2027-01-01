@@ -1,11 +1,11 @@
 import type { I18nKey } from '../../i18n/core/types';
-import type { IconName } from '../../shared/components/Icon/iconPaths';
+import type { ShellIconName } from '../../shared/components/Icon/iconPaths';
 
 export interface NavigationItem {
   readonly id: string;
   readonly labelKey: I18nKey;
   readonly path: string;
-  readonly icon: IconName;
+  readonly icon: ShellIconName;
   readonly isMatch: (pathname: string) => boolean;
   readonly requiresAuth?: boolean;
 }

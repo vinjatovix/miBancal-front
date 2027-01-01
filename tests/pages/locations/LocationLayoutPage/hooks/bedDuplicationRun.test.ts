@@ -59,7 +59,7 @@ describe('buildCopyBedRequest', () => {
   it('sends one copy per placement, in order, with a new id and only its position', () => {
     const { request, copyIds } = buildCopyBedRequest(
       placements,
-      false,
+      { copyCrops: false },
       sequentialIds()
     );
 
@@ -74,9 +74,28 @@ describe('buildCopyBedRequest', () => {
   });
 
   it('includes the crops when they are requested', () => {
-    const { request } = buildCopyBedRequest(placements, true, sequentialIds());
+    const { request } = buildCopyBedRequest(
+      placements,
+      { copyCrops: true },
+      sequentialIds()
+    );
 
     expect(request.includeCrops).toBe(true);
+    expect(request).not.toHaveProperty('sownHere');
+  });
+
+  it('confirms the copied sowings only together with the crops', () => {
+    const [withCrops, withoutCrops] = [true, false].map(
+      (copyCrops) =>
+        buildCopyBedRequest(
+          placements,
+          { copyCrops, sownToday: true },
+          sequentialIds()
+        ).request
+    );
+
+    expect(withCrops).toMatchObject({ includeCrops: true, sownHere: true });
+    expect(withoutCrops).not.toHaveProperty('sownHere');
   });
 });
 
@@ -114,6 +133,16 @@ describe('runBedDuplication', () => {
     expect(request.includeCrops).toBe(true);
     expect(request.copies).toHaveLength(2);
     expect(outcome.withCrops).toBe(true);
+  });
+
+  it('tells the server that the copied crops were sown today', async () => {
+    await runBedDuplication(
+      buildRunInput({
+        request: { copies: 1, copyCrops: true, sownToday: true }
+      })
+    );
+
+    expect(mockedCopyBed.mock.calls[0]![1].sownHere).toBe(true);
   });
 
   it('lets the failure of the copy call through', async () => {

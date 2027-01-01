@@ -44,21 +44,23 @@ export default function TransplantDayField({
   const min = minDay ? formatCivilDate(minDay) : '';
   return (
     <div className="transplant-dialog__field">
-      <label htmlFor={inputId} className="transplant-dialog__label">
-        {t('transplant.day.label')}
-      </label>
-      <input
-        id={inputId}
-        className="transplant-dialog__date"
-        type="date"
-        min={minDay ?? undefined}
-        max={maxDay}
-        value={day}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <p id={hintId} className="transplant-dialog__hint">
+      <div className="transplant-dialog__row">
+        <label htmlFor={inputId} className="transplant-dialog__label">
+          {t('transplant.day.label')}
+        </label>
+        <input
+          id={inputId}
+          className="transplant-dialog__date"
+          type="date"
+          min={minDay ?? undefined}
+          max={maxDay}
+          value={day}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
+      <p id={hintId} className={error ? 'transplant-dialog__hint' : 'sr-only'}>
         {dayHint(minDay, cropCount)}
       </p>
       {error && (

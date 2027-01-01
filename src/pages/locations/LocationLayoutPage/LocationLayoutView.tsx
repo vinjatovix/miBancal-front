@@ -3,6 +3,7 @@ import { useRef, useState, type JSX } from 'react';
 import LayoutDataStatus from '../../../components/beds/layout/LayoutDataStatus';
 import { LAYOUT_MODES } from '../../../components/beds/layout/utils/layoutTypes';
 import { useBedViewport } from '../../../components/beds/visualizer/hooks/useBedViewport';
+import { ControlLockContext } from '../../../shared/hooks/controlLock';
 import { useIsDesktop } from '../../../shared/hooks/useIsDesktop';
 import type { LocationLayoutResponse } from '../../../types/Location/LocationLayout';
 import type { WeatherCoordinates } from '../../../types/Weather/Weather';
@@ -23,13 +24,22 @@ import { useCropAssociationInspection } from './hooks/useCropAssociationInspecti
 import { useLayoutAddPanel } from './hooks/useLayoutAddPanel';
 import { useLayoutEditor } from './hooks/useLayoutEditor';
 import { useLayoutElementActions } from './hooks/useLayoutElementActions';
+import { useLayoutFitToView } from './hooks/useLayoutFitToView';
 import { useLayoutFullscreen } from './hooks/useLayoutFullscreen';
 import { useLayoutModeController } from './hooks/useLayoutModeController';
+import { useLayoutLeaveGuard } from './hooks/useLayoutLeaveGuard';
 import { useLayoutPlanActions } from './hooks/useLayoutPlanActions';
+import {
+  useLayoutPlanNotice,
+  type PlanReloadStatus
+} from './hooks/useLayoutPlanNotice';
+import { useLayoutReloadWatch } from './hooks/useLayoutReloadWatch';
 import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
 import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
+import { useTouchTray } from './hooks/useTouchTray';
+import { useTransplantView } from './hooks/useTransplantView';
 import { useWeatherViewState } from './hooks/useWeatherViewState';
 
 import './locationLayoutPage.css';
@@ -39,15 +49,17 @@ export interface LocationLayoutViewProps {
   readonly etag: string;
   readonly layout: LocationLayoutResponse;
   readonly coordinates: WeatherCoordinates | null;
+  readonly reload: PlanReloadStatus;
 }
 
 export default function LocationLayoutView(
   props: LocationLayoutViewProps
 ): JSX.Element {
-  const { id, etag, layout, coordinates } = props;
+  const { id, etag, layout, coordinates, reload } = props;
   const weatherView = useWeatherViewState();
   const interaction = useLayoutInteraction();
   const editor = useLayoutEditor(id, etag, layout, interaction);
+  useLayoutReloadWatch(id, interaction);
   const viewport = useBedViewport();
   const isMobile = !useIsDesktop();
   const pageRef = useRef<HTMLElement>(null);
@@ -85,6 +97,7 @@ export default function LocationLayoutView(
 
   const unapplied = useUnappliedDetails();
   const draftPlacement = useLayoutPlantPlacement({
+    locationId: id,
     beds: editor.placedBeds,
     cropsByBed: bedCrops.cropsByBed,
     unplacedByBed: bedCrops.unplacedByBed,
@@ -93,14 +106,32 @@ export default function LocationLayoutView(
     interaction,
     selectionHold: unapplied.selectionHold
   });
-  const draftSurfaces = useLayoutViewSurfaces(editor, draftPlacement, id);
+  const handleFitToView = useLayoutFitToView(
+    viewport,
+    editor.placedBeds,
+    editor.viewBox,
+    selectedBed,
+    editor.placedGreenhouses
+  );
+  const transplantView = useTransplantView({
+    viewport,
+    onFitToView: handleFitToView
+  });
+  const draftSurfaces = useLayoutViewSurfaces(
+    editor,
+    draftPlacement,
+    id,
+    transplantView
+  );
+  const fitCurrentView =
+    draftSurfaces.transplant.frameDestination ?? handleFitToView;
 
   const associations = useCropAssociationInspection(
     editor.placedBeds,
     draftPlacement.associationCropsByBed
   );
 
-  const { isSaving, cancelGesture, cancelPendingPresses } =
+  const { isLocked, cancelGesture, cancelPendingPresses } =
     useInteractionGuards(
       layout,
       editor,
@@ -108,22 +139,22 @@ export default function LocationLayoutView(
       draftPlacement,
       draftSurfaces.transplant.destinations.removeDestination
     );
-  const {
-    bedActions,
-    handleFitToView,
-    greenhouseCreation,
-    bedDuplication,
-    greenhouses
-  } = useLayoutElementActions({
-    locationId: id,
-    layout,
-    editor,
-    placement: draftPlacement,
-    viewport,
-    selectedBed
-  });
+  const addPanel = useLayoutAddPanel();
+  const layersTriggerRef = useRef<HTMLButtonElement>(null);
+  const openExport = () => setIsExportOpen(true);
+  const { bedActions, greenhouseCreation, bedDuplication, greenhouses } =
+    useLayoutElementActions({
+      locationId: id,
+      layout,
+      editor,
+      placement: draftPlacement,
+      viewport,
+      selectedBed,
+      onFitToView: handleFitToView
+    });
   const {
     placement,
+    hasPlanChanges,
     viewSurfaces,
     transitions,
     changeMode,
@@ -137,6 +168,7 @@ export default function LocationLayoutView(
     placement: draftPlacement,
     modeController,
     cancelGesture,
+    frameBed: (bedId) => handleFitToView([bedId]),
     selectedBed,
     bedActions,
     bedDuplication,
@@ -145,117 +177,145 @@ export default function LocationLayoutView(
     isMobile,
     isPlanVisible: weatherView.activeTab === LOCATION_VIEW_TABS.plan,
     onViewAnomalies: handleViewAnomalies,
-    onFitToView: handleFitToView,
-    cancelPendingPresses
+    onFitToView: fitCurrentView,
+    viewport,
+    onToggleFullscreen: fullscreen.toggleFullscreen,
+    onExportPdf: openExport,
+    layersTriggerRef,
+    addTriggerRef: addPanel.triggerRef,
+    cancelPendingPresses,
+    isSavingNorth: visibility.isSavingNorth
   });
 
-  const addPanel = useLayoutAddPanel();
+  const touchTray = useTouchTray({
+    editor,
+    changeMode,
+    placeGreenhouse: greenhouseCreation.place,
+    onFitToView: handleFitToView
+  });
+
+  const planNotice = useLayoutPlanNotice({
+    phase: interaction.state.saving,
+    hasPendingChanges: hasPlanChanges || editor.dirty,
+    reload
+  });
+  const leaveGuard = useLayoutLeaveGuard({
+    phase: interaction.state.saving,
+    hasChangesOfMode: editor.dirty || (isPlanting && placement.hasChanges),
+    hasUnapplied: cropDetails.form.hasUnapplied,
+    hasPlanChanges: editor.dirty || hasPlanChanges
+  });
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
 
   return (
-    <LocationLayoutPageShell
-      pageRef={pageRef}
-      isFullscreen={fullscreen.isFullscreen}
-      locationId={id}
-      layout={layout}
-      coordinates={coordinates}
-      weatherView={weatherView}
-      dialogs={
-        <LocationLayoutViewDialogs
-          locationId={id}
-          layout={layout}
-          editor={editor}
-          selectedBed={selectedBed}
-          hasPendingPlanting={isPlanting && placement.hasChanges}
-          cropDetails={cropDetails}
-          isSaving={isSaving}
-          bedActions={bedActions}
-          bedDuplication={bedDuplication}
-          greenhouses={greenhouses}
-          greenhouseCreation={greenhouseCreation}
-          addPanel={addPanel}
-          transplant={viewSurfaces.transplant}
-          transitions={transitions}
-          associations={associations}
-          visibility={visibility}
-          cropsByBed={bedCrops.cropsByBed}
-          isExportOpen={isExportOpen}
-          onCloseExport={() => setIsExportOpen(false)}
-        />
-      }
-    >
-      <LocationLayoutTopStack
-        interaction={interaction}
-        editor={editor}
-        placement={placement}
-        bedActions={bedActions}
-        selectedBed={selectedBed}
-        isMobile={isMobile}
-        onModeChange={changeMode}
-        workspaceActions={workspaceActions}
-        onExportPdf={() => setIsExportOpen(true)}
-        addTriggerRef={addPanel.triggerRef}
-        addBlockedReasonKey={addBlockedReasonKey}
-        onSelectAddOption={addPanel.open}
-        onViewAnomalies={handleViewAnomalies}
-        onDuplicateBed={bedDuplication.onDuplicate}
-        duplicateDisabledReason={bedDuplication.blockedReason}
-        duplicating={bedDuplication.isRunning}
-        greenhouseDialogs={greenhouses}
-        viewSurfaces={viewSurfaces}
-        selectionReminder={selectionReminder}
-        detailsPanel={cropDetails.panel}
-      />
-      <LayoutDataStatus
-        {...buildLayoutDataStatusProps(bedCrops, associations.status)}
-      />
-      <div className="location-layout-page__workspace">
-        <LocationLayoutWorkspace
+    <ControlLockContext value={isLocked}>
+      <LocationLayoutPageShell
+        pageRef={pageRef}
+        isFullscreen={fullscreen.isFullscreen}
+        locationId={id}
+        layout={layout}
+        coordinates={coordinates}
+        weatherView={weatherView}
+        dialogs={
+          <LocationLayoutViewDialogs
+            locationId={id}
+            layout={layout}
+            editor={editor}
+            selectedBed={selectedBed}
+            hasPendingPlanting={isPlanting && placement.hasChanges}
+            leaveGuard={leaveGuard}
+            cropDetails={cropDetails}
+            bedActions={bedActions}
+            bedDuplication={bedDuplication}
+            greenhouses={greenhouses}
+            greenhouseCreation={greenhouseCreation}
+            addPanel={addPanel}
+            transplant={viewSurfaces.transplant}
+            transitions={transitions}
+            associations={associations}
+            visibility={visibility}
+            cropsByBed={bedCrops.cropsByBed}
+            isExportOpen={isExportOpen}
+            onCloseExport={() => setIsExportOpen(false)}
+          />
+        }
+      >
+        <LocationLayoutTopStack
           interaction={interaction}
           editor={editor}
-          viewport={viewport}
-          visibility={visibility}
           placement={placement}
           bedActions={bedActions}
-          layout={layout}
-          cropsByBed={placement.markedCropsByBed}
-          selectedBedId={selectedBedId}
-          associationLinks={associations.links}
-          associationFilterMode={associations.associationFilterMode}
-          showAssociations={associations.showAssociations}
-          onSelectAssociationLink={associations.setInspectedLink}
-          onInspectCrop={associations.setInspectedCropId}
-          onViewBedAnomalies={handleViewAnomalies}
+          selectedBed={selectedBed}
+          isMobile={isMobile}
+          onModeChange={changeMode}
+          workspaceActions={workspaceActions}
+          onExportPdf={openExport}
+          addTriggerRef={addPanel.triggerRef}
+          addBlockedReasonKey={addBlockedReasonKey}
+          onSelectAddOption={addPanel.open}
+          onViewAnomalies={handleViewAnomalies}
           onDuplicateBed={bedDuplication.onDuplicate}
           duplicateDisabledReason={bedDuplication.blockedReason}
           duplicating={bedDuplication.isRunning}
-          isMobile={isMobile}
-          {...workspaceActions}
-          onFitToView={handleFitToView}
-          isFullscreen={fullscreen.isFullscreen}
-          onToggleFullscreen={fullscreen.toggleFullscreen}
           greenhouseDialogs={greenhouses}
           viewSurfaces={viewSurfaces}
-          layersProps={layoutActions.buildLayersProps(
-            visibility,
-            associations,
-            isMobile
-          )}
+          selectionReminder={selectionReminder}
+          detailsPanel={cropDetails.panel}
+          isAskingToLeave={leaveGuard.isAsking}
         />
+        <LayoutDataStatus
+          {...buildLayoutDataStatusProps(bedCrops, associations.status)}
+        />
+        <div className="location-layout-page__workspace">
+          <LocationLayoutWorkspace
+            interaction={interaction}
+            editor={editor}
+            viewport={viewport}
+            visibility={visibility}
+            placement={placement}
+            bedActions={bedActions}
+            layout={layout}
+            cropsByBed={placement.markedCropsByBed}
+            associationLinks={associations.links}
+            associationFilterMode={associations.associationFilterMode}
+            showAssociations={associations.showAssociations}
+            onSelectAssociationLink={associations.setInspectedLink}
+            onInspectCrop={associations.setInspectedCropId}
+            onViewBedAnomalies={handleViewAnomalies}
+            onDuplicateBed={bedDuplication.onDuplicate}
+            duplicateDisabledReason={bedDuplication.blockedReason}
+            duplicating={bedDuplication.isRunning}
+            isMobile={isMobile}
+            {...workspaceActions}
+            onFitToView={fitCurrentView}
+            isFullscreen={fullscreen.isFullscreen}
+            onToggleFullscreen={fullscreen.toggleFullscreen}
+            greenhouseDialogs={greenhouses}
+            viewSurfaces={viewSurfaces}
+            planNotice={planNotice}
+            layersTriggerRef={layersTriggerRef}
+            layersProps={layoutActions.buildLayersProps(
+              visibility,
+              associations,
+              isMobile
+            )}
+          />
 
-        <LocationLayoutContextPanel
-          isPlanting={isPlanting}
-          isPosition={isPosition}
-          selectedBed={selectedBed}
-          editor={editor}
-          placement={placement}
-          isMobile={isMobile}
-          onPlaceGreenhouse={greenhouseCreation.place}
-          greenhouseDialogs={greenhouses}
-          viewSurfaces={viewSurfaces}
-          cropDetails={cropDetails}
-        />
-      </div>
-    </LocationLayoutPageShell>
+          <LocationLayoutContextPanel
+            isPlanting={isPlanting}
+            isPosition={isPosition}
+            selectedBed={selectedBed}
+            editor={editor}
+            placement={placement}
+            isMobile={isMobile}
+            onPlaceGreenhouse={greenhouseCreation.place}
+            greenhouseDialogs={greenhouses}
+            viewSurfaces={viewSurfaces}
+            cropDetails={cropDetails}
+            touchTray={touchTray}
+          />
+        </div>
+      </LocationLayoutPageShell>
+    </ControlLockContext>
   );
 }

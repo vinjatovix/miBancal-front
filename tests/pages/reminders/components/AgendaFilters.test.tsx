@@ -46,6 +46,20 @@ describe('AgendaFilters', () => {
     });
   });
 
+  it('filters by pricking out', async () => {
+    const { onChange, user } = renderFilters();
+
+    await user.selectOptions(
+      screen.getByLabelText('Tipo de tarea'),
+      'Repicado'
+    );
+
+    expect(onChange).toHaveBeenCalledWith({
+      status: 'pending',
+      type: 'prickingOut'
+    });
+  });
+
   it('resets the task type filter when selecting all types', async () => {
     const { onChange, user } = renderFilters({
       status: 'pending',
@@ -78,6 +92,14 @@ describe('AgendaFilters', () => {
       from: '2026-12-01',
       to: undefined
     });
+  });
+
+  it('does not display the last seven days shortcut in agenda filters', () => {
+    renderFilters();
+
+    expect(
+      screen.queryByRole('button', { name: 'Últimos 7 días' })
+    ).not.toBeInTheDocument();
   });
 
   it('shows an error next to the field and does not apply a reversed range', async () => {
@@ -118,26 +140,11 @@ describe('AgendaFilters', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('toggles the panel with the active count', async () => {
-    const { user } = renderFilters({ status: 'all', type: 'watering' }, 2);
-
-    const toggle = screen.getByRole('button', { name: 'Filtros (2)' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveAttribute('aria-controls');
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  });
-
   it('groups the controls with accessible names', () => {
     renderFilters();
 
     expect(
       screen.getByRole('region', { name: 'Filtros de la agenda' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'Filtros' })
     ).toBeInTheDocument();
     for (const name of ['Estado', 'Tipo', 'Fechas']) {
       expect(screen.getByRole('group', { name })).toBeInTheDocument();

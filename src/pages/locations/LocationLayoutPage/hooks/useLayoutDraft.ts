@@ -22,23 +22,56 @@ export interface LayoutDraft {
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly discard: () => void;
   readonly markSaved: () => void;
+  readonly rebase: (rebasePlacements: RebasePlacements) => void;
 }
+
+export type RebasePlacements = (
+  placements: ReadonlyMap<string, DraftPlacement>
+) => ReadonlyMap<string, DraftPlacement>;
 
 export interface PlacementEntry {
   readonly id: string;
   readonly placement: DraftPlacement;
 }
 
+function layoutItems(layout: LocationLayoutResponse) {
+  return [...layout.placedBeds, ...layout.unplacedBeds, ...layout.greenhouses];
+}
+
+export function layoutItemLookup(
+  layout: LocationLayoutResponse
+): (id: string) => boolean {
+  const ids = new Set(layoutItems(layout).map(({ id }) => id));
+  return (id) => ids.has(id);
+}
+
 export function serverPlacementLookup(
   layout: LocationLayoutResponse
 ): GetServerPlacement {
   const placements = new Map<string, DraftPlacement>(
-    [...layout.placedBeds, ...layout.unplacedBeds, ...layout.greenhouses].map(
-      (item) => [item.id, { position: item.position, rotation: item.rotation }]
-    )
+    layoutItems(layout).map(({ id, position, rotation }) => [
+      id,
+      { position, rotation }
+    ])
   );
   return (id) => placements.get(id) ?? { position: null, rotation: 0 };
 }
+
+export function pendingPlacements(
+  placements: ReadonlyMap<string, DraftPlacement>,
+  layout: LocationLayoutResponse
+): ReadonlyMap<string, DraftPlacement> {
+  const serverPlacement = serverPlacementLookup(layout);
+  const exists = layoutItemLookup(layout);
+  return new Map(
+    [...placements].filter(
+      ([id, placement]) =>
+        exists(id) && !samePlacement(placement, serverPlacement(id))
+    )
+  );
+}
+
+const EVERY_ITEM = (): boolean => true;
 
 function withPlacement(
   draft: Map<string, DraftPlacement>,
@@ -63,7 +96,8 @@ export function resolvePlacement(
 }
 
 export function useLayoutDraft(
-  getServerPlacement: GetServerPlacement
+  getServerPlacement: GetServerPlacement,
+  exists: (id: string) => boolean = EVERY_ITEM
 ): LayoutDraft {
   const [placements, setPlacements] = useState<
     ReadonlyMap<string, DraftPlacement>
@@ -71,6 +105,7 @@ export function useLayoutDraft(
 
   const update = useCallback(
     (id: string, next: (current: DraftPlacement) => DraftPlacement) => {
+      if (!exists(id)) return;
       setPlacements((prev) => {
         const current = prev.get(id) ?? getServerPlacement(id);
         const draft = new Map(prev);
@@ -78,7 +113,7 @@ export function useLayoutDraft(
         return draft;
       });
     },
-    [getServerPlacement]
+    [getServerPlacement, exists]
   );
 
   const moveBed = useCallback(
@@ -120,6 +155,7 @@ export function useLayoutDraft(
       setPlacements((prev) => {
         const draft = new Map(prev);
         for (const { id, placement } of entries) {
+          if (!exists(id)) continue;
           withPlacement(
             draft,
             id,
@@ -133,7 +169,7 @@ export function useLayoutDraft(
         return draft;
       });
     },
-    [getServerPlacement]
+    [getServerPlacement, exists]
   );
 
   const discard = useCallback(() => {
@@ -142,6 +178,10 @@ export function useLayoutDraft(
 
   const markSaved = useCallback(() => {
     setPlacements(new Map());
+  }, []);
+
+  const rebase = useCallback((rebasePlacements: RebasePlacements) => {
+    setPlacements(rebasePlacements);
   }, []);
 
   return useMemo(
@@ -154,7 +194,8 @@ export function useLayoutDraft(
       unplaceBed,
       placeMany,
       discard,
-      markSaved
+      markSaved,
+      rebase
     }),
     [
       placements,
@@ -164,7 +205,8 @@ export function useLayoutDraft(
       unplaceBed,
       placeMany,
       discard,
-      markSaved
+      markSaved,
+      rebase
     ]
   );
 }

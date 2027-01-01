@@ -24,8 +24,8 @@ describe('number of selected crops', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
-  it.each(COUNT_TEXTS)('shows %i next to the selection', (count, text) => {
-    render(
+  it('is not written in the box of the selection', () => {
+    const { container } = render(
       <svg>
         <BedSelectionBoundingBox
           boundingBox={{
@@ -35,13 +35,12 @@ describe('number of selected crops', () => {
             maxY: 120,
             width: 80,
             height: 90,
-            center: { x: 60, y: 75 },
-            count
+            center: { x: 60, y: 75 }
           }}
         />
       </svg>
     );
 
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(container).toHaveTextContent(/^$/);
   });
 });

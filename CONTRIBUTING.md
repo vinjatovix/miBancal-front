@@ -148,7 +148,7 @@ The front is contract-driven.
 
 - Caddy serves `dist/` with the versioned `Caddyfile`, which must stay self-contained
 - The CSP hash of the inline theme script and the route matchers are checked against their sources (`npm run check:csp-hash`, `npm run check:caddy-routes`); regenerate the matchers with `npm run caddy:routes`
-- Production behaviour (enforced CSP, indexing) depends only on `SITE_ENV=production`
+- Production behaviour (enforced CSP, indexing, no password) depends only on `SITE_ENV=production`
 
 ---
 

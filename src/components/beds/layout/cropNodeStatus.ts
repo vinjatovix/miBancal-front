@@ -1,16 +1,19 @@
 import { t } from '../../../i18n/core/t';
 import { tValue } from '../../../i18n/core/tValue';
 import type { I18nKey } from '../../../i18n/core/types';
+import { formatCalendarDay } from '../../../shared/utils/calendarDay';
 import { isLivingGrowthStatus } from '../../../shared/utils/cropGrowthStatus';
+import {
+  plannedDayOf,
+  type PlannableCrop
+} from '../../../shared/utils/plannedCrop';
 import type {
   CropGrowthStatusView,
   CropPlacementItem
 } from '../../../types/PlantInstance/plantPlacementTypes';
 
-type LabelledCrop = Pick<
-  CropPlacementItem,
-  'commonName' | 'position' | 'growthStatus' | 'saveConflict'
->;
+type LabelledCrop = PlannableCrop &
+  Pick<CropPlacementItem, 'commonName' | 'position' | 'saveConflict'>;
 
 type ConflictRole = NonNullable<CropPlacementItem['saveConflict']> | 'none';
 
@@ -41,7 +44,27 @@ export function cropNodeStatusModifier(
   return isLivingGrowthStatus(status) ? '' : `${block}__node--${status}`;
 }
 
-export function buildCropNodeLabel(crop: LabelledCrop): string {
+export const PLANNED_NODE_CLASS = 'planned-crop-node';
+
+export function plannedDayText(day: string, today: string): string {
+  return t('bed.placement.planned_day', {
+    day: formatCalendarDay(day, today)
+  });
+}
+
+export function withPlannedDay(
+  label: string,
+  plannedDay: string | null,
+  today: string
+): string {
+  if (plannedDay === null) return label;
+  return t('bed.placement.label_with_planned_day', {
+    label,
+    planned: plannedDayText(plannedDay, today)
+  });
+}
+
+function buildPlacedCropLabel(crop: LabelledCrop): string {
   const keys = CROP_LABEL_KEYS[crop.saveConflict ?? 'none'];
   const location = {
     name: crop.commonName,
@@ -55,4 +78,12 @@ export function buildCropNodeLabel(crop: LabelledCrop): string {
     ...location,
     status: tValue('bed.placement.growthStatusValues', crop.growthStatus)
   });
+}
+
+export function buildCropNodeLabel(crop: LabelledCrop, today: string): string {
+  return withPlannedDay(
+    buildPlacedCropLabel(crop),
+    plannedDayOf(crop, today),
+    today
+  );
 }

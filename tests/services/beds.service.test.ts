@@ -81,6 +81,21 @@ describe('getBedList', () => {
     );
   });
 
+  it('requests beds with location filter and include=location,plantInstances', async () => {
+    const bed = buildBed();
+    const fetchMock = stubFetchOk([bed]);
+
+    await getBedList({
+      locationId: '7ca85f64-5717-4562-b3fc-2c963f66afa6',
+      include: 'location,plantInstances'
+    });
+
+    const { url } = lastRequest(fetchMock);
+    expect(url).toBe(
+      `${API_URL}/api/v1/beds?filter[locationId]=7ca85f64-5717-4562-b3fc-2c963f66afa6&include=location,plantInstances`
+    );
+  });
+
   it('throws ApiError on failed response', async () => {
     stubFetchError(401, { message: 'Unauthorized' });
 

@@ -63,6 +63,8 @@ export const ROUTE_CATALOG: readonly RouteCatalogEntry[] = [
   route('/auth/github/callback', 'githubCallback', ROUTE_INDEXING.private),
   route('/locations', 'locations', ROUTE_INDEXING.private),
   route('/locations/:id/layout', 'locationLayout', ROUTE_INDEXING.private),
+  route('/locations/:id/sharing', 'locationSharing', ROUTE_INDEXING.private),
+  route('/invitations', 'invitations', ROUTE_INDEXING.private),
   route('/journal', 'journal', ROUTE_INDEXING.private),
   route('/reminders', 'journal', ROUTE_INDEXING.private),
   route('/cultivation-log', 'journal', ROUTE_INDEXING.private),

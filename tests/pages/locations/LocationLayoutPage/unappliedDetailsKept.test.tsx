@@ -5,7 +5,6 @@ import {
   cardDay,
   changeCardDay,
   openGardenWithCrops,
-  queryQuestion,
   SAVED_PEPPER,
   SAVED_SEEDS,
   SAVED_TOMATO,
@@ -13,12 +12,8 @@ import {
   TOMATO_NAME
 } from '../../../test-utils/cropDetailsPage';
 import {
-  dropPlantAt,
   namedButton,
   restoreLayoutPage,
-  savePlantingButton,
-  showCatalog,
-  startCatalogDrag,
   stubLayoutPage,
   tapAt
 } from '../../../test-utils/layoutInteractionPage';
@@ -60,7 +55,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 
 const { threeWeeksAgo } = SOWING_DAYS;
 const OUTSIDE_THE_BEDS = { x: 150, y: 50 };
-const FREE_POINT = { x: 20, y: 220 };
 
 async function openWithTouchedDay() {
   const page = await openGardenWithCrops([
@@ -74,7 +68,6 @@ async function openWithTouchedDay() {
 }
 
 function expectUntouchedForm(): void {
-  expect(queryQuestion()).not.toBeInTheDocument();
   expect(cardDay()).toHaveValue(threeWeeksAgo);
 }
 
@@ -102,17 +95,6 @@ describe('LocationLayoutPage - actions that keep the unapplied details', () => {
 
     fireEvent.click(namedButton(/^Bancal Semillero,/));
 
-    expectUntouchedForm();
-  });
-
-  it('keeps them after dropping a plant of the catalogue', async () => {
-    const page = await openWithTouchedDay();
-    await showCatalog(page.user);
-
-    startCatalogDrag('Albahaca', 'plant-2');
-    dropPlantAt(FREE_POINT, 'plant-2');
-
-    expect(savePlantingButton()).toHaveTextContent('(1)');
     expectUntouchedForm();
   });
 });

@@ -1,27 +1,47 @@
-import { useState, type JSX } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type RefObject
+} from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
 import Button from '../../../../shared/components/Button/Button';
 import type { CropEraseAllControl } from './cropDetailsTypes';
+import { controlLockOf, type CropFieldLock } from './cropFieldLock';
 
 interface CropEraseAllButtonProps extends CropEraseAllControl {
   readonly field: string;
   readonly isMixed: boolean;
-  readonly disabled: boolean;
+  readonly lock: CropFieldLock | undefined;
+  readonly fieldRef: RefObject<HTMLElement | null>;
 }
 
 export default function CropEraseAllButton({
   field,
   isMixed,
   isPending,
-  disabled,
+  lock,
+  fieldRef,
   onToggle
 }: CropEraseAllButtonProps): JSX.Element {
   const [wasUsed, setWasUsed] = useState(false);
   const isCancelled = wasUsed && isMixed;
+  const { disabled, readOnly } = controlLockOf(lock);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const field = fieldRef.current;
+    return () => {
+      if (button === document.activeElement) field?.focus();
+    };
+  }, [fieldRef]);
 
   const toggle = () => {
+    if (readOnly) return;
     setWasUsed(true);
     onToggle();
   };
@@ -29,6 +49,7 @@ export default function CropEraseAllButton({
   return (
     <>
       <Button
+        ref={buttonRef}
         size="sm"
         aria-label={
           isPending
@@ -36,6 +57,7 @@ export default function CropEraseAllButton({
             : t('cropDetails.eraseAll.label', { field })
         }
         disabled={disabled}
+        aria-disabled={readOnly || undefined}
         onClick={toggle}
       >
         {isPending

@@ -1,0 +1,84 @@
+.app-radio-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-radio-field--column {
+  flex-flow: column nowrap;
+  gap: 0;
+}
+
+.app-radio-field__label {
+  flex-basis: 100%;
+  padding: 0;
+  font: var(--type-label-md);
+  color: var(--color-fg);
+}
+
+.app-radio-field__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--target-min);
+  font: var(--type-body-md);
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.app-radio-field__option > input {
+  flex: none;
+  margin: 0;
+}
+
+.app-radio-field__option > input[aria-disabled='true'] {
+  accent-color: var(--color-disabled-border);
+}
+
+.app-radio-field__option:has(input:is(:disabled, [aria-disabled='true'])) {
+  color: var(--color-fg-muted);
+  cursor: not-allowed;
+}
+
+.app-radio-field__choice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-radio-field__choice:has(
+  > .app-radio-field__option-hint,
+  > .app-radio-field__notice:not(:empty)
+) {
+  flex-basis: 100%;
+}
+
+.app-radio-field__option-hint,
+.app-radio-field__notice {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.app-radio-field__hint {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg-muted);
+}
+
+.app-radio-field > .app-field__error {
+  flex-basis: 100%;
+  font: var(--type-body-sm);
+}
+
+@media (pointer: coarse) {
+  .app-radio-field {
+    gap: 0 var(--space-sm);
+  }
+}

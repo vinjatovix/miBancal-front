@@ -10,6 +10,7 @@ import {
 import { transplantBlockReason } from '../hooks/transplantBlockReason';
 import { duplicateBlockReason } from '../hooks/cropDetails/duplicateBlockReason';
 import type { CropDetailsPanel } from '../hooks/cropDetails/useCropDetailsPanel';
+import { isPlanLocked } from '../hooks/interaction/planSaving';
 import type { LayoutTransplant } from '../hooks/useLayoutTransplant';
 import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import type { LayoutSelectionReminder } from '../hooks/useLayoutSelectionReminder';
@@ -21,8 +22,6 @@ type ReminderBlock = Exclude<
   typeof SELECTION_REMINDER_BLOCKS.empty
 >;
 const REMINDER_BLOCK_KEYS: Record<ReminderBlock, I18nKey> = {
-  [SELECTION_REMINDER_BLOCKS.severalBeds]:
-    'bed.layout.reminder_blocked.severalBeds',
   [SELECTION_REMINDER_BLOCKS.unsaved]: 'bed.layout.reminder_blocked.unsaved',
   [SELECTION_REMINDER_BLOCKS.notLiving]: 'bed.layout.reminder_blocked.notLiving'
 };
@@ -73,7 +72,7 @@ export default function LayoutSelectionSurface({
           )}
           onDelete={() => placement.deleteSelectedCrops()}
           onClear={placement.clearSelection}
-          disabled={placement.isSaving || locked}
+          disabled={isPlanLocked(placement.interaction?.state) || locked}
           selectedCrops={placement.selectedCrops.map((crop) => ({
             name: crop.commonName,
             status: crop.growthStatus

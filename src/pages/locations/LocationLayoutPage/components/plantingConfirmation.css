@@ -1,0 +1,19 @@
+.planting-confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.planting-confirmation__summary {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--color-fg);
+}
+
+.planting-confirmation__reason {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--color-fg-muted);
+}

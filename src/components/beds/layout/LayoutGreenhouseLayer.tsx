@@ -1,16 +1,17 @@
-import { useId, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import { greenhouseFootprint } from '../../../shared/utils/greenhouse/greenhousePlacement';
+import GreenhouseName from './GreenhouseName';
 import { useGreenhousePointer } from './hooks/useGreenhousePointer';
 import { matchesShortcut } from './shortcuts/shortcutMatching';
 import { LAYOUT_SHORTCUT_IDS } from './shortcuts/shortcutVocabulary';
 import { focusedTurnDirection } from './utils/focusedItemKeys';
+import { greenhouseTransform } from './utils/greenhouseTransform';
 import type { ResolvedGreenhouse } from './utils/layoutTypes';
 
 import './layoutGreenhouseLayer.css';
 
-const LABEL_INSET_CM = 10;
 const MIN_GRAB_PX = 44;
 
 export interface LayoutGreenhouseLayerProps {
@@ -19,16 +20,23 @@ export interface LayoutGreenhouseLayerProps {
   readonly selectedId: string | null;
   readonly conflictingIds: readonly string[];
   readonly pxPerCm?: number;
+  readonly floorFill?: string;
   readonly onSelect?: (id: string) => void;
   readonly onRotate?: (id: string, deltaDegrees: number) => void;
   readonly onDragStart?: (id: string, pointerType: string) => void;
   readonly onDragMove?: (deltaCmX: number, deltaCmY: number) => void;
   readonly onDragEnd?: () => void;
+  readonly arePressesLocked?: boolean;
 }
 
 export type GreenhouseLayerHandlers = Pick<
   LayoutGreenhouseLayerProps,
-  'onSelect' | 'onRotate' | 'onDragStart' | 'onDragMove' | 'onDragEnd'
+  | 'onSelect'
+  | 'onRotate'
+  | 'onDragStart'
+  | 'onDragMove'
+  | 'onDragEnd'
+  | 'arePressesLocked'
 >;
 
 const QUARTER_TURN_DEGREES = 90;
@@ -67,16 +75,18 @@ export default function LayoutGreenhouseLayer({
   selectedId,
   conflictingIds,
   pxPerCm = 1,
+  floorFill,
   onSelect,
   onRotate,
   onDragStart,
   onDragMove,
-  onDragEnd
+  onDragEnd,
+  arePressesLocked = false
 }: LayoutGreenhouseLayerProps): JSX.Element {
-  const clipPrefix = useId();
   const grabCm = grabSizeCm(pxPerCm);
   const pointer = useGreenhousePointer({
     pxPerCm,
+    isLocked: arePressesLocked,
     onSelect: (id) => onSelect?.(id),
     onDragStart: (id, pointerType) => onDragStart?.(id, pointerType),
     onDragMove: (dx, dy) => onDragMove?.(dx, dy),
@@ -118,28 +128,21 @@ export default function LayoutGreenhouseLayer({
       {greenhouses.map((greenhouse) => {
         const points = outlinePoints(greenhouse);
         const selected = greenhouse.id === selectedId;
-        const { x, y } = greenhouse.position;
-        const clipId = `${clipPrefix}-label-${greenhouse.id}`;
+        const isConflicting = conflictingIds.includes(greenhouse.id);
         return (
           <g
             key={greenhouse.id}
-            className={greenhouseClass(
-              selected,
-              conflictingIds.includes(greenhouse.id)
-            )}
+            className={greenhouseClass(selected, isConflicting)}
             data-greenhouse-id={greenhouse.id}
           >
-            <defs>
-              <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
-                <rect
-                  x={LABEL_INSET_CM}
-                  y={0}
-                  width={Math.max(0, greenhouse.width - 2 * LABEL_INSET_CM)}
-                  height={greenhouse.height}
-                />
-              </clipPath>
-            </defs>
             <polygon className="layout-greenhouse__interior" points={points} />
+            {floorFill && !isConflicting && (
+              <polygon
+                className="layout-greenhouse__floor"
+                points={points}
+                fill={floorFill}
+              />
+            )}
             <polygon className="layout-greenhouse__wall" points={points} />
             <polygon
               className="layout-greenhouse__wall-hit"
@@ -166,21 +169,14 @@ export default function LayoutGreenhouseLayer({
                   : undefined
               }
               {...pointerProps(greenhouse.id)}
-              transform={`translate(${x} ${y}) rotate(${greenhouse.rotation})`}
+              transform={greenhouseTransform(greenhouse)}
             >
               <rect
                 className="layout-greenhouse__label-hit"
                 width={grabCm}
                 height={grabCm}
               />
-              <text
-                x={LABEL_INSET_CM}
-                y={LABEL_INSET_CM}
-                dominantBaseline="hanging"
-                clipPath={`url(#${clipId})`}
-              >
-                {greenhouse.name}
-              </text>
+              <GreenhouseName greenhouse={greenhouse} />
             </g>
           </g>
         );

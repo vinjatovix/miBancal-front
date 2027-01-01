@@ -7,6 +7,7 @@ import type {
   CropGrowthStatusView,
   CropPlacementItem
 } from '../../../../src/types/PlantInstance/plantPlacementTypes';
+import type { GroupBoundingBox } from '../../../../src/types/PlantInstance/brushSelectionTypes';
 import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
 
@@ -121,68 +122,146 @@ describe('LocationPlacementLayer', () => {
     ).toBeInTheDocument();
   });
 
-  it('only renders bounding box on the bed matching boundingBoxBedId', () => {
+  describe('selection box', () => {
     const secondBed: ResolvedBed = {
+      ...bed,
       id: 'bed-2',
       name: 'B2',
-      width: 90,
-      height: 600,
-      shape: { kind: 'rectangle' },
       position: { x: 200, y: 20 },
       rotation: 0
     };
-    const boundingBox = {
-      minX: 10,
-      minY: 10,
-      maxX: 50,
-      maxY: 50,
-      width: 40,
-      height: 40,
-      center: { x: 30, y: 30 },
-      count: 1
+    const beds = [bed, secondBed];
+    const cropsByBed = new Map([
+      ['bed-1', [crop]],
+      ['bed-2', []]
+    ]);
+
+    function buildBox(minX: number): GroupBoundingBox {
+      return {
+        minX,
+        minY: 10,
+        maxX: minX + 40,
+        maxY: 50,
+        width: 40,
+        height: 40,
+        center: { x: minX + 20, y: 30 }
+      };
+    }
+
+    function boxesOf(container: HTMLElement) {
+      return [
+        ...container.querySelectorAll('.bed-selection-bounding-box__rect')
+      ].map((rect) => ({
+        bed: rect.closest('[transform]')?.getAttribute('transform'),
+        x: rect.getAttribute('x')
+      }));
+    }
+
+    const boxInSecondBed = {
+      beds,
+      cropsByBed,
+      selectionBox: buildBox(25),
+      selectionBedId: 'bed-2'
     };
 
-    const { container } = renderLayer({
-      beds: [bed, secondBed],
-      cropsByBed: new Map([
-        ['bed-1', [crop]],
-        ['bed-2', []]
-      ]),
-      boundingBox,
-      boundingBoxBedId: 'bed-1'
+    it('draws the box in the bed of the selection', () => {
+      const { container } = renderLayer(boxInSecondBed);
+
+      expect(boxesOf(container)).toEqual([
+        { bed: expect.stringContaining('translate(200 20)'), x: '25' }
+      ]);
     });
 
-    const bed1Group = container.querySelector(
-      '[transform*="translate(10 20)"]'
-    );
+    it('draws no box without a selection', () => {
+      const { container } = renderLayer({ beds, cropsByBed });
 
-    const boundingBoxes = container.querySelectorAll(
-      '.bed-selection-bounding-box'
-    );
-    expect(boundingBoxes).toHaveLength(1);
-    expect(
-      bed1Group?.querySelector('.bed-selection-bounding-box')
-    ).toBeInTheDocument();
+      expect(boxesOf(container)).toEqual([]);
+    });
+
+    it.each([
+      {
+        name: 'hides the box while its crops are dragged',
+        bedId: 'bed-2',
+        count: 0
+      },
+      {
+        name: 'keeps the box while crops of another bed are dragged',
+        bedId: 'bed-1',
+        count: 1
+      }
+    ])('$name', ({ bedId, count }) => {
+      const { container } = renderLayer({
+        ...boxInSecondBed,
+        groupMovePreview: { bedId, items: [] }
+      });
+
+      expect(boxesOf(container)).toHaveLength(count);
+    });
   });
 
-  it('does not render bounding box when boundingBoxBedId is null', () => {
-    const boundingBox = {
-      minX: 10,
-      minY: 10,
-      maxX: 50,
-      maxY: 50,
-      width: 40,
-      height: 40,
-      center: { x: 30, y: 30 },
-      count: 1
-    };
+  describe('pointing at a crop', () => {
+    const MOUSE = { pointerType: 'mouse' };
+    const TOUCH = { pointerType: 'touch' };
+    const seedbed: ResolvedBed = { ...bed, bedType: 'seedbed' };
+    const hole = ['seed-1', 'seed-2'].map((id) => ({
+      ...crop,
+      id,
+      holeId: 'hole-1'
+    }));
 
-    const { container } = renderLayer({
-      boundingBox,
-      boundingBoxBedId: null
+    function renderHoverable(
+      props: Partial<React.ComponentProps<typeof LocationPlacementLayer>> = {}
+    ) {
+      const hoverHandlers = {
+        onCropHoverEnter: vi.fn(),
+        onCropHoverMove: vi.fn(),
+        onCropHoverLeave: vi.fn()
+      };
+      const { getByRole } = renderLayer({ hoverHandlers, ...props });
+      return { node: getByRole('button'), hoverHandlers };
+    }
+
+    it.each([
+      [
+        'a crop',
+        {
+          cropsByBed: new Map([
+            ['bed-1', [{ ...crop, growthStatus: 'harvested' as const }]]
+          ])
+        },
+        'crop-1',
+        'Acedera · Cosechado, sigue ocupando sitio'
+      ],
+      [
+        'a hole',
+        { beds: [seedbed], cropsByBed: new Map([['bed-1', hole]]) },
+        'seed-1',
+        'Acedera · Golpe de 2 semillas'
+      ]
+    ])('hands over the short text of %s', (_what, props, id, text) => {
+      const { node, hoverHandlers } = renderHoverable(props);
+
+      fireEvent.pointerEnter(node, MOUSE);
+      fireEvent.pointerLeave(node, MOUSE);
+
+      expect(hoverHandlers.onCropHoverEnter).toHaveBeenCalledExactlyOnceWith(
+        id,
+        text,
+        expect.anything()
+      );
+      expect(hoverHandlers.onCropHoverLeave).toHaveBeenCalledOnce();
     });
 
-    expect(container.querySelector('.bed-selection-bounding-box')).toBeNull();
+    it.each([
+      ['a crop', {}],
+      ['a hole', { beds: [seedbed], cropsByBed: new Map([['bed-1', hole]]) }]
+    ])('hands over nothing when %s is touched', (_what, props) => {
+      const { node, hoverHandlers } = renderHoverable(props);
+
+      fireEvent.pointerEnter(node, TOUCH);
+
+      expect(hoverHandlers.onCropHoverEnter).not.toHaveBeenCalled();
+    });
   });
 
   describe('growth status', () => {

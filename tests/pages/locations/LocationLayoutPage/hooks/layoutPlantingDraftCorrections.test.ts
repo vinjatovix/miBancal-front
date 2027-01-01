@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyCorrections,
+  applyCreatedCorrections,
   CORRECTION_SIDES,
   withoutCorrections,
   type CropCorrections,
   type CropCorrectionTransition
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/layoutPlantingDraftCorrections';
-import type { CropRemoval } from '../../../../../src/types/PlantInstance/plantPlacementTypes';
+import { CROP_END_REASONS } from '../../../../../src/types/PlantInstance/PlantInstance';
+import type {
+  CropRemoval,
+  NewCrop
+} from '../../../../../src/types/PlantInstance/plantPlacementTypes';
 import {
   deriveEffectiveCorrections,
   reconcileCorrections
@@ -18,7 +23,10 @@ import {
   SAVED_SOWING_DAY
 } from '../../../../fixtures/plantInstances/buildCropCorrection';
 import { buildCropDetails } from '../../../../fixtures/plantInstances/buildCropDetails';
-import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
+import {
+  buildCropPlacementItem,
+  buildNewCrop
+} from '../../../../fixtures/plantInstances/buildPlantInstance';
 
 const CROP_ID = 'crop-1';
 const OTHER_DAY = '2026-12-10';
@@ -53,6 +61,7 @@ describe('applyCorrections', () => {
       dates: {
         sownAt: SAVED_SOWING_DAY,
         plantedAt: null,
+        arrivedAt: null,
         lastTransplantAt: null
       },
       version: 3
@@ -91,6 +100,89 @@ describe('applyCorrections', () => {
   });
 });
 
+describe('corrections of a confirmed sowing', () => {
+  const GROUND = 'ground';
+  const SEEDBED = 'seedbed';
+  const BEDS = new Map([
+    [GROUND, { bedType: 'in_ground' }],
+    [SEEDBED, { bedType: 'seedbed' }]
+  ] as const);
+  const UNCONFIRMED = { sownHere: false };
+  const CONFIRMED = { sownHere: true };
+  const confirm = transition({ from: UNCONFIRMED, to: CONFIRMED });
+  const unconfirm = transition({ from: CONFIRMED, to: UNCONFIRMED });
+
+  function apply(
+    crop: Partial<NewCrop>,
+    change: CropCorrectionTransition,
+    side: (typeof CORRECTION_SIDES)[keyof typeof CORRECTION_SIDES] = AFTER
+  ) {
+    const created = [buildNewCrop({ id: CROP_ID, bedId: GROUND, ...crop })];
+    return applyCreatedCorrections(created, [change], side, BEDS)[0];
+  }
+
+  it('moves the starting status of a new crop with its origin', () => {
+    expect(apply({ growthStatus: 'planted' }, confirm)).toMatchObject({
+      growthStatus: 'seeded',
+      sownHere: true
+    });
+    expect(
+      apply({ growthStatus: 'seeded', ...CONFIRMED }, unconfirm)
+    ).toMatchObject({ growthStatus: 'planted', sownHere: false });
+  });
+
+  it('keeps a new crop of a seedbed as seeded', () => {
+    const crop = { bedId: SEEDBED, growthStatus: 'seeded', ...CONFIRMED };
+
+    expect(apply(crop as Partial<NewCrop>, unconfirm).growthStatus).toBe(
+      'seeded'
+    );
+  });
+
+  it.each(['planted', 'seeded', 'growing'] as const)(
+    'gives a new crop its %s status back when it is undone',
+    (previousStatus) => {
+      expect(
+        apply(
+          { growthStatus: 'seeded', ...CONFIRMED },
+          { ...confirm, previousStatus },
+          BEFORE
+        )
+      ).toMatchObject({ growthStatus: previousStatus, sownHere: false });
+    }
+  );
+
+  it.each([
+    ['confirmed', { growthStatus: 'growing' }, confirm],
+    [
+      'no longer confirmed',
+      { growthStatus: 'planted', ...CONFIRMED },
+      unconfirm
+    ]
+  ] as const)(
+    'keeps the status chosen by hand of a crop that is %s',
+    (_, crop, change) => {
+      expect(apply(crop, change).growthStatus).toBe(crop.growthStatus);
+    }
+  );
+
+  it.each([AFTER, BEFORE])(
+    'does not touch the status when the %s side corrects other data',
+    (side) => {
+      const change = transition({ previousStatus: 'planted' });
+
+      expect(apply({ growthStatus: 'growing' }, change, side)).toMatchObject({
+        growthStatus: 'growing'
+      });
+    }
+  );
+
+  it('leaves nothing pending when the confirmation is taken back', () => {
+    expect(corrected(confirm).get(CROP_ID)?.changes).toEqual(CONFIRMED);
+    expect(corrected(confirm, unconfirm).size).toBe(0);
+  });
+});
+
 describe('deriveEffectiveCorrections', () => {
   const derive = (
     corrections: CropCorrections,
@@ -103,7 +195,14 @@ describe('deriveEffectiveCorrections', () => {
       details: ReturnType<typeof loaded>;
       server: ReturnType<typeof plan>;
     }> = {}
-  ) => deriveEffectiveCorrections(corrections, removals, details, server);
+  ) =>
+    deriveEffectiveCorrections(
+      corrections,
+      removals,
+      details,
+      server,
+      SAVED_SOWING_DAY
+    );
 
   it('trusts the correction while the crop data is not loaded', () => {
     expect(derive(corrected(transition())).get(CROP_ID)).toMatchObject({
@@ -155,7 +254,11 @@ describe('deriveEffectiveCorrections', () => {
     ['mistake', { reason: 'mistake' }, 0],
     ['harvested', { reason: 'harvested', endedAt: SAVED_SOWING_DAY }, 1],
     ['dead', { reason: 'dead', endedAt: SAVED_SOWING_DAY }, 1],
-    ['thinned', { reason: 'thinned' }, 1],
+    [
+      'thinned',
+      { reason: CROP_END_REASONS.thinned, endedAt: SAVED_SOWING_DAY },
+      1
+    ],
     ['not_germinated', { reason: 'not_germinated' }, 1]
   ])('with a %s removal keeps %o as %i correction', (_, removal, size) => {
     const removals = new Map([[CROP_ID, removal]]);
@@ -169,7 +272,14 @@ describe('reconcileCorrections', () => {
     details: ReturnType<typeof loaded>,
     server = plan(),
     removals = NO_REMOVALS
-  ) => reconcileCorrections(corrected(transition()), removals, details, server);
+  ) =>
+    reconcileCorrections(
+      corrected(transition()),
+      removals,
+      details,
+      server,
+      SAVED_SOWING_DAY
+    );
 
   it('keeps a correction whose starting value is intact', () => {
     const { kept, lost } = reconcile(loaded(SAVED_SOWING_DAY));
@@ -224,7 +334,13 @@ describe('reconcileCorrections', () => {
     const corrections = corrected(transition());
 
     expect(
-      reconcileCorrections(corrections, NO_REMOVALS, new Map(), plan()).kept
+      reconcileCorrections(
+        corrections,
+        NO_REMOVALS,
+        new Map(),
+        plan(),
+        SAVED_SOWING_DAY
+      ).kept
     ).toBe(corrections);
   });
 });

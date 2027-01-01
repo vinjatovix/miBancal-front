@@ -1,29 +1,29 @@
-import { useId, useRef, useState, type JSX, type RefObject } from 'react';
+import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { tValue } from '../../../i18n/core/tValue';
 import { ConfirmModal } from '../../../shared/components/Modal/ConfirmModal';
-import { formatCivilDate } from '../../../shared/utils/formatCivilDate';
-import type {
-  ConfirmedCropRemoval,
-  CropRetirement
-} from '../../../types/PlantInstance/plantPlacementTypes';
-import CropReasonField from './CropReasonField';
+import RadioField, {
+  type RadioOption
+} from '../../../shared/components/RadioField/RadioField';
+import { CROP_END_REASONS } from '../../../types/PlantInstance/PlantInstance';
+import type { ConfirmedCropRemoval } from '../../../types/PlantInstance/plantPlacementTypes';
+import CropEndDayField from './CropEndDayField';
 import {
-  validateCropRetirement,
+  CROP_REMOVAL_PLANS,
   type CropRemovalPlan,
-  type CropRetirementErrors,
   type CropRetirementPlan,
   type CropRetirementReason
 } from './cropRetirementPlan';
+import { useRemovalForm } from './hooks/useRemovalForm';
 import SeedThinningForm from './SeedThinningForm';
 
 import './cropRetirementDialog.css';
 
 interface CropRetirementFormProps {
   readonly plan: CropRetirementPlan;
-  readonly onConfirm: (retirement: CropRetirement) => void;
+  readonly onConfirm: (removal: ConfirmedCropRemoval) => void;
   readonly onCancel: () => void;
 }
 
@@ -34,7 +34,27 @@ export interface CropRetirementDialogProps {
   readonly onCancel: () => void;
 }
 
-const REASONS: readonly CropRetirementReason[] = ['harvested', 'dead'];
+const FINAL_STATUS_REASONS = [
+  CROP_END_REASONS.harvested,
+  CROP_END_REASONS.dead
+] as const;
+
+function reasonOptions(
+  canThin: boolean
+): readonly RadioOption<CropRetirementReason>[] {
+  const finalStatuses = FINAL_STATUS_REASONS.map((value) => ({
+    value,
+    label: tValue('bed.placement.growthStatusValues', value)
+  }));
+  if (!canThin) return finalStatuses;
+  return [
+    ...finalStatuses,
+    {
+      value: CROP_END_REASONS.thinned,
+      label: t('bed.layout.retire_reason_thinned')
+    }
+  ];
+}
 
 function retirementTitle(plan: CropRetirementPlan): string {
   const [first] = plan.toRemove;
@@ -60,74 +80,16 @@ function ExcludedNote({
   );
 }
 
-interface EndDayFieldProps {
-  readonly plan: CropRetirementPlan;
-  readonly endedAt: string;
-  readonly hasError: boolean;
-  readonly inputRef: RefObject<HTMLInputElement | null>;
-  readonly onChange: (endedAt: string) => void;
-}
-
-function EndDayField({
-  plan,
-  endedAt,
-  hasError,
-  inputRef,
-  onChange
-}: EndDayFieldProps): JSX.Element {
-  const inputId = useId();
-  const hintId = useId();
-  const errorId = useId();
-  const min = plan.minEndDay ? formatCivilDate(plan.minEndDay) : '';
-  return (
-    <div className="crop-retirement-dialog__field">
-      <label htmlFor={inputId} className="crop-retirement-dialog__label">
-        {t('bed.layout.retire_end_day_label')}
-      </label>
-      <input
-        ref={inputRef}
-        id={inputId}
-        className="crop-retirement-dialog__date"
-        type="date"
-        min={plan.minEndDay ?? undefined}
-        max={plan.maxEndDay}
-        value={endedAt}
-        aria-invalid={hasError || undefined}
-        aria-describedby={hasError ? `${hintId} ${errorId}` : hintId}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <p id={hintId} className="crop-retirement-dialog__hint">
-        {t('bed.layout.retire_end_day_hint', { min })}
-      </p>
-      {hasError && (
-        <p id={errorId} role="alert" className="crop-retirement-dialog__error">
-          {t('bed.layout.retire_end_day_out_of_range', { min })}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function CropRetirementForm({
   plan,
   onConfirm,
   onCancel
 }: CropRetirementFormProps): JSX.Element {
-  const [reason, setReason] = useState(plan.proposedReason);
-  const [endedAt, setEndedAt] = useState(plan.maxEndDay);
-  const [errors, setErrors] = useState<CropRetirementErrors>({});
-  const firstRadioRef = useRef<HTMLInputElement>(null);
-  const dayRef = useRef<HTMLInputElement>(null);
-
-  const confirm = () => {
-    const result = validateCropRetirement({ reason, endedAt }, plan);
-    if (result.ok) {
-      onConfirm(result.retirement);
-      return;
-    }
-    setErrors(result.errors);
-    (result.errors.reason ? firstRadioRef : dayRef).current?.focus();
-  };
+  const { reasonField, dayField, confirm } = useRemovalForm({
+    limits: plan,
+    proposedReason: plan.proposedReason,
+    onConfirm
+  });
 
   return (
     <ConfirmModal
@@ -152,29 +114,15 @@ function CropRetirementForm({
           oneKey="bed.layout.retire_future_excluded_one"
           manyKey="bed.layout.retire_future_excluded"
         />
-        <CropReasonField
-          legend={t('bed.layout.retire_reason_legend')}
-          options={REASONS.map((value) => ({
-            value,
-            label: tValue('bed.placement.growthStatusValues', value)
-          }))}
-          reason={reason}
-          hasError={errors.reason !== undefined}
-          firstRadioRef={firstRadioRef}
-          onChange={(next) => {
-            setReason(next);
-            setErrors(({ endedAt: dayError }) => ({ endedAt: dayError }));
-          }}
+        <RadioField
+          label={t('bed.layout.retire_reason_legend')}
+          options={reasonOptions(plan.canThin)}
+          direction="column"
+          {...reasonField}
         />
-        <EndDayField
-          plan={plan}
-          endedAt={endedAt}
-          hasError={errors.endedAt !== undefined}
-          inputRef={dayRef}
-          onChange={(next) => {
-            setEndedAt(next);
-            setErrors(({ reason: reasonError }) => ({ reason: reasonError }));
-          }}
+        <CropEndDayField
+          label={t('bed.layout.retire_end_day_label')}
+          {...dayField}
         />
       </div>
     </ConfirmModal>
@@ -188,7 +136,7 @@ export default function CropRetirementDialog({
   onCancel
 }: CropRetirementDialogProps): JSX.Element | null {
   if (!isOpen) return null;
-  if (plan.kind === 'thinning') {
+  if (plan.kind === CROP_REMOVAL_PLANS.thinning) {
     return (
       <SeedThinningForm plan={plan} onConfirm={onConfirm} onCancel={onCancel} />
     );

@@ -48,13 +48,14 @@
   min-height: var(--target-min);
 }
 
-.crop-details-card__seedling {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.crop-details-card__undo {
+  align-self: flex-start;
+  scroll-margin-block-end: calc(
+    var(--bottom-nav-height, 0px) + var(--space-md)
+  );
 }
 
-.crop-details-card__lot-notice {
+.crop-details-card__arrival {
   margin: 0;
   font: var(--type-body-md);
   color: var(--color-fg);

@@ -2,10 +2,15 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
+import {
+  ORIGIN_NAMES,
+  originOption,
+  originQuestion
+} from '../../../test-utils/cropOriginField';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   goToMode,
-  MODE_NAMES,
   moveTo,
   namedButton,
   press,
@@ -133,6 +138,7 @@ describe('LocationLayoutPage - sowing day', () => {
     setDay(SOWING_DAYS.threeWeeksAgo);
     tapAt(FIRST_POINT);
 
+    await user.click(namedButton('Cambiar planta'));
     await user.click(namedButton('Sembrar Pimiento'));
     expect(dayField()).toHaveValue(SOWING_DAYS.threeWeeksAgo);
     await savedSowingDays(user);
@@ -219,24 +225,29 @@ describe('LocationLayoutPage - sowing day', () => {
 
   it('hides the day while unplaced crops are marked', async () => {
     const page = await openGarden();
-    await page.user.click(namedButton('Mis favoritas'));
-    await page.user.click(
-      await screen.findByRole('button', { name: 'Sembrar Albahaca' })
-    );
+    await showCatalog(page.user);
+    await page.user.click(namedButton('Sembrar Albahaca'));
     expect(dayField()).toBeInTheDocument();
+    await page.user.click(namedButton('Cambiar planta'));
 
     await markUnplaced(page, BED_NAMES.ground, 1);
 
     expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
   });
 
-  it('offers no bought seedling mark while sowing', async () => {
+  it('asks where the plant comes from, with the other origin chosen and no planting day', async () => {
     const user = await openEmptyGarden();
     await user.click(namedButton('Sembrar Albahaca'));
 
-    const block = screen.getByRole('group', { name: 'Sembrando: Albahaca' });
+    const block = screen.getByRole('group', { name: 'Colocar Albahaca' });
     expect(within(block).getByLabelText(DAY_LABEL)).toBeInTheDocument();
-    expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.queryByText(/plantón/i)).not.toBeInTheDocument();
+    expect(block).toContainElement(originQuestion());
+    expect(within(block).getAllByRole('radio')).toEqual(
+      Object.values(ORIGIN_NAMES).map(originOption)
+    );
+    expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
+    expect(
+      within(block).queryByLabelText('Día en que se plantó')
+    ).not.toBeInTheDocument();
   });
 });

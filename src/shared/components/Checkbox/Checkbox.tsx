@@ -9,6 +9,7 @@ interface CheckboxProps {
   readonly onChange: (checked: boolean) => void;
   readonly hint?: string;
   readonly disabled: boolean;
+  readonly readOnly?: boolean;
 }
 
 export default function Checkbox({
@@ -17,7 +18,8 @@ export default function Checkbox({
   indeterminate,
   onChange,
   hint,
-  disabled
+  disabled,
+  readOnly = false
 }: CheckboxProps): JSX.Element {
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -34,8 +36,12 @@ export default function Checkbox({
           className="app-checkbox__input"
           checked={checked}
           disabled={disabled}
+          aria-disabled={readOnly || undefined}
           aria-describedby={hint ? hintId : undefined}
-          onChange={(event) => onChange(event.target.checked)}
+          onChange={(event) => {
+            if (readOnly) event.target.indeterminate = indeterminate;
+            else onChange(event.target.checked);
+          }}
         />
         <span>{label}</span>
       </label>

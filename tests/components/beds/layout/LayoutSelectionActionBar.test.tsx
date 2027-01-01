@@ -167,8 +167,7 @@ describe('LayoutSelectionActionBar', () => {
   it('keeps a blocked reminder action reachable and explains why', async () => {
     const user = userEvent.setup();
     const onCreateReminder = vi.fn();
-    const reason =
-      'Para crear un recordatorio, selecciona plantas de un solo bancal.';
+    const reason = 'Guarda las plantas nuevas antes de crear un recordatorio.';
     renderBar({ onCreateReminder, reminderBlockedReason: reason });
 
     const button = screen.getByRole('button', { name: 'Crear recordatorio' });

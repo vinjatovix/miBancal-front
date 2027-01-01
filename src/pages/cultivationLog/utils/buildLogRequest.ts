@@ -6,7 +6,11 @@ import type {
   RecordableWork
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../types/CultivationLog/CultivationLogRequest';
-import type { RecordableLogType } from '../../../types/CultivationLog/cultivationLogValues';
+import {
+  LOG_SCOPES,
+  LOG_TYPES,
+  type RecordableLogType
+} from '../../../types/CultivationLog/cultivationLogValues';
 import { asksForSpecies, type LogFormValues } from './logForm';
 
 type WorkBuilder = (values: LogFormValues) => RecordableWork;
@@ -64,59 +68,82 @@ function speciesOf(values: LogFormValues): { readonly plantId?: string } {
 }
 
 const WORK_BUILDERS: Readonly<Record<RecordableLogType, WorkBuilder>> = {
-  watering: (values) => ({
-    type: 'watering',
+  [LOG_TYPES.watering]: (values) => ({
+    type: LOG_TYPES.watering,
     ...detailsOf({ amountLiters: numberOf(values.liters) })
   }),
-  fertilization: (values) => ({
-    type: 'fertilization',
+  [LOG_TYPES.fertilization]: (values) => ({
+    type: LOG_TYPES.fertilization,
     details: {
       ...productDetails(values),
       method: values.method || 'soil'
     }
   }),
-  pruning: (values) => ({
-    type: 'pruning',
+  [LOG_TYPES.pruning]: (values) => ({
+    type: LOG_TYPES.pruning,
     ...speciesOf(values),
     ...detailsOf({
       kind: values.kind || undefined,
       intensity: values.intensity || undefined
     })
   }),
-  harvest: (values) => ({
-    type: 'harvest',
+  [LOG_TYPES.harvest]: (values) => ({
+    type: LOG_TYPES.harvest,
     ...speciesOf(values),
     ...detailsOf({ yieldGrams: numberOf(values.grams) })
   }),
-  treatment: (values) => ({
-    type: 'treatment',
+  [LOG_TYPES.treatment]: (values) => ({
+    type: LOG_TYPES.treatment,
     details: {
       target: values.target || 'pest',
       ...productDetails(values),
       ...present({ anomalySlug: values.anomalySlug })
     }
   }),
-  recovery: (values) => ({
-    type: 'recovery',
+  [LOG_TYPES.recovery]: (values) => ({
+    type: LOG_TYPES.recovery,
     details: { anomalySlug: values.anomalySlug }
+  }),
+  [LOG_TYPES.weeding]: () => ({ type: LOG_TYPES.weeding }),
+  [LOG_TYPES.mulching]: (values) => ({
+    type: LOG_TYPES.mulching,
+    ...detailsOf({ material: values.material || undefined })
+  }),
+  [LOG_TYPES.staking]: () => ({ type: LOG_TYPES.staking }),
+  [LOG_TYPES.soilPreparation]: (values) => ({
+    type: LOG_TYPES.soilPreparation,
+    ...detailsOf({ method: values.soilMethod || undefined })
   })
 };
+
+function targetOf(values: LogFormValues) {
+  if (values.scope === LOG_SCOPES.crops) {
+    return {
+      scope: LOG_SCOPES.crops,
+      bedId: values.bedId,
+      plantInstanceIds: [...values.plantInstanceIds]
+    };
+  }
+  if (values.scope === LOG_SCOPES.bed) {
+    return { scope: LOG_SCOPES.bed, bedId: values.bedId };
+  }
+  return {
+    scope: LOG_SCOPES.instance,
+    plantInstanceId: values.plantInstanceId
+  };
+}
 
 export function buildLogRequest(
   values: LogFormValues,
   id: string
 ): RecordCultivationLogEntryRequest {
-  const type: RecordableLogType = values.type || 'watering';
+  const type: RecordableLogType = values.type || LOG_TYPES.watering;
   const notes = values.notes.trim();
-  const target =
-    values.scope === 'bed'
-      ? { scope: 'bed' as const, bedId: values.bedId }
-      : { scope: 'instance' as const, plantInstanceId: values.plantInstanceId };
   return {
     id,
     date: values.date,
     ...(notes ? { notes } : {}),
-    ...target,
+    ...targetOf(values),
     ...WORK_BUILDERS[type](values)
   };
 }

@@ -51,6 +51,7 @@ function overlayCorrection<T extends UnplacedCrop>(
     enteredAt: cropEnteredAt({
       sownAt,
       transplantedAt: dates.lastTransplantAt ?? undefined,
+      arrival: dates.arrivedAt ? { arrivedAt: dates.arrivedAt } : undefined,
       boughtSeedling: plantedAt ? { plantedAt } : undefined
     })
   };
@@ -102,7 +103,14 @@ function placedUnplacedCrops(
   return [...unplacedByBed.values()].flat().flatMap((crop) => {
     const position = overlay.moved.get(crop.id);
     if (!position || overlay.removals.has(crop.id)) return [];
-    return [{ ...overlayData(crop, overlay), position, hasMoved: true }];
+    return [
+      {
+        ...overlayData(crop, overlay),
+        position,
+        hasMoved: true,
+        isJustPlaced: true
+      }
+    ];
   });
 }
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { batchUpdatePlantInstances } from '../../../../src/services/plantInstances.service';
 import { GROUND_UNPLACED } from '../../../fixtures/locations/buildUnplacedGarden';
 import {
+  chooseBrush,
   groundBed,
   namedButton,
   restoreLayoutPage,
@@ -74,6 +75,7 @@ const SEEDBED_POINT = { x: 550, y: 50 };
 describe('LocationLayoutPage - placing marked crops with the brush', () => {
   it('goes from the select tool to the brush and places with the first stroke', async () => {
     const page = await openGarden();
+    await chooseBrush(page.user);
     await page.user.click(namedButton(PATTERN_NAMES.singleRow));
     await page.user.click(namedButton(TOOL_NAMES.select));
 

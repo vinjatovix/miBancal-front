@@ -47,6 +47,7 @@ export function buildLogNames(overrides: Partial<LogNames> = {}): LogNames {
     cropsById,
     plantsById: LOG_PLANTS,
     bedsStatus: LOG_GARDEN_STATUSES.success,
+    areSharedBedsLoading: false,
     areCropsLoading: false,
     arePlantsLoading: false,
     gardenInputs: buildGardenInputCatalog(),

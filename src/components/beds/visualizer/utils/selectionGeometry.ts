@@ -96,8 +96,7 @@ export function computeGroupBoundingBox(
     center: {
       x: (minX + maxX) / 2,
       y: (minY + maxY) / 2
-    },
-    count: selectedCrops.length
+    }
   };
 }
 

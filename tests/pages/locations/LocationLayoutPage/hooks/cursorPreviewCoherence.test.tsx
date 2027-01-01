@@ -92,6 +92,7 @@ function renderPlacement(activeBedId: string) {
   return renderHook(
     () =>
       useLayoutPlantPlacement({
+        locationId: 'loc-1',
         beds: [BED, SEEDBED],
         cropsByBed,
         activeBedId

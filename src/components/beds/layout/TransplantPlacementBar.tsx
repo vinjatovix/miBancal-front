@@ -1,8 +1,15 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import type { I18nKey } from '../../../i18n/core/types';
 import '../../../i18n/messages/transplant';
 import type { TransplantConflict } from '../../../pages/locations/LocationLayoutPage/hooks/transplantDistribution';
+import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
+import type { BedType } from '../../../types/Bed/Bed';
+import {
+  BRUSH_PATTERNS,
+  type BrushPatternType
+} from '../../../types/PlantInstance/brushSelectionTypes';
 
 import './transplantPlacementBar.css';
 
@@ -11,13 +18,20 @@ export interface TransplantPlacementBarCrop {
   readonly name: string;
 }
 
+export interface TransplantPlacementBarPending extends TransplantPlacementBarCrop {
+  readonly plantId: string;
+}
+
 export interface TransplantPlacementBarConflict extends TransplantPlacementBarCrop {
   readonly kind: TransplantConflict;
 }
 
 export interface TransplantPlacementBarProps {
   readonly bedName: string;
-  readonly pending: readonly TransplantPlacementBarCrop[];
+  readonly bedType: BedType | null;
+  readonly pattern: BrushPatternType;
+  readonly placedCount: number;
+  readonly pending: readonly TransplantPlacementBarPending[];
   readonly conflicts: readonly TransplantPlacementBarConflict[];
   readonly isSubmitting?: boolean;
   readonly failureMessage?: string | null;
@@ -26,11 +40,37 @@ export interface TransplantPlacementBarProps {
   readonly onConfirm: () => void;
 }
 
+const CONFLICT_KEYS: Readonly<Record<TransplantConflict, I18nKey>> = {
+  collision: 'transplant.placing.collision',
+  outOfBounds: 'transplant.placing.out_of_bounds'
+};
+
+const HINT_KEYS: Readonly<Record<BrushPatternType, I18nKey>> = {
+  [BRUSH_PATTERNS.individual]: 'transplant.placing.hint_individual',
+  [BRUSH_PATTERNS.singleRow]: 'transplant.placing.hint_single_row',
+  [BRUSH_PATTERNS.doubleRow]: 'transplant.placing.hint_double_row',
+  [BRUSH_PATTERNS.staggeredTriangle]: 'transplant.placing.hint_staggered'
+};
+
+function hintKey({
+  bedType,
+  pattern,
+  pending
+}: Pick<
+  TransplantPlacementBarProps,
+  'bedType' | 'pattern' | 'pending'
+>): I18nKey {
+  if (plantingRulesFor(bedType).allowsBrushPatterns) return HINT_KEYS[pattern];
+  return pending.length === 1
+    ? 'transplant.placing.hint_seedbed_one'
+    : 'transplant.placing.hint_seedbed';
+}
+
 function confirmBlockedReason(
-  pending: number,
+  placed: number,
   conflicts: number
 ): string | undefined {
-  if (pending > 0) return t('transplant.placing.confirm_pending');
+  if (placed === 0) return t('transplant.placing.confirm_empty');
   if (conflicts > 0) return t('transplant.placing.confirm_conflicts');
   return undefined;
 }
@@ -43,24 +83,47 @@ function remainingText(pending: number): string {
 }
 
 function conflictText(conflict: TransplantPlacementBarConflict): string {
-  return conflict.kind === 'collision'
-    ? t('transplant.placing.collision', { plant: conflict.name })
-    : t('transplant.placing.out_of_bounds', { plant: conflict.name });
+  return t(CONFLICT_KEYS[conflict.kind], { plant: conflict.name });
 }
 
-function CropLists({
-  pending,
-  conflicts
-}: Pick<TransplantPlacementBarProps, 'pending' | 'conflicts'>) {
+interface PlantGroup {
+  readonly plantId: string;
+  readonly name: string;
+  readonly count: number;
+}
+
+function groupByPlant(
+  pending: readonly TransplantPlacementBarPending[]
+): readonly PlantGroup[] {
+  const groups = new Map<string, PlantGroup>();
+  for (const { plantId, name } of pending) {
+    const count = (groups.get(plantId)?.count ?? 0) + 1;
+    groups.set(plantId, { plantId, name, count });
+  }
+  return [...groups.values()];
+}
+
+function groupText({ name, count }: PlantGroup): string {
+  return count === 1
+    ? name
+    : t('transplant.placing.pending_group', { plant: name, count });
+}
+
+interface CropListsProps {
+  readonly groups: readonly PlantGroup[];
+  readonly conflicts: readonly TransplantPlacementBarConflict[];
+}
+
+function CropLists({ groups, conflicts }: CropListsProps): JSX.Element {
   return (
     <>
-      {pending.length > 0 && (
+      {groups.length > 0 && (
         <ul
           className="transplant-placement-bar__list"
           aria-label={t('transplant.placing.pending_list')}
         >
-          {pending.map((crop) => (
-            <li key={crop.id}>{crop.name}</li>
+          {groups.map((group) => (
+            <li key={group.plantId}>{groupText(group)}</li>
           ))}
         </ul>
       )}
@@ -80,6 +143,9 @@ function CropLists({
 
 export default function TransplantPlacementBar({
   bedName,
+  bedType,
+  pattern,
+  placedCount,
   pending,
   conflicts,
   isSubmitting = false,
@@ -90,7 +156,8 @@ export default function TransplantPlacementBar({
 }: TransplantPlacementBarProps): JSX.Element {
   const barRef = useRef<HTMLDivElement>(null);
   const reasonId = useId();
-  const blockedReason = confirmBlockedReason(pending.length, conflicts.length);
+  const groups = groupByPlant(pending);
+  const blockedReason = confirmBlockedReason(placedCount, conflicts.length);
 
   useEffect(() => {
     barRef.current?.focus();
@@ -108,9 +175,14 @@ export default function TransplantPlacementBar({
         {remainingText(pending.length)}
       </p>
       <p className="transplant-placement-bar__hint">
-        {t('transplant.placing.hint', { bed: bedName })}
+        {t(hintKey({ bedType, pattern, pending }), { bed: bedName })}
       </p>
-      <CropLists pending={pending} conflicts={conflicts} />
+      {groups.length > 1 && (
+        <p className="transplant-placement-bar__status">
+          {t('transplant.placing.next', { plant: groups[0].name })}
+        </p>
+      )}
+      <CropLists groups={groups} conflicts={conflicts} />
       {failureMessage && (
         <p role="alert" className="transplant-placement-bar__failure">
           {failureMessage}

@@ -1,11 +1,12 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POINTER_KINDS } from '../../../../src/components/beds/layout/utils/pointerThreshold';
+import { updateLocationLayout } from '../../../../src/services/locations.service';
+import { createDeferred } from '../../../test-utils/createDeferred';
 import { mousePointer } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -17,10 +18,19 @@ import {
   stubLayoutPage,
   tapAt
 } from '../../../test-utils/layoutInteractionPage';
+import { pressKey } from '../../../test-utils/layoutOutcome';
+import {
+  greenhouse,
+  POSITION_GARDEN
+} from '../../../test-utils/planChangeWays';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
-  return mocks.buildLocationsServiceMock();
+  return {
+    ...mocks.buildLocationsServiceMock(),
+    updateLocationLayout: vi.fn()
+  };
 });
 
 vi.mock('../../../../src/services/beds.service', async () => {
@@ -72,6 +82,52 @@ async function waitForLongPress(): Promise<void> {
     });
   });
 }
+
+async function pressAfterRotating(itemOf: () => HTMLElement) {
+  const response = createDeferred<never>();
+  vi.mocked(updateLocationLayout).mockReturnValue(response.promise);
+  await openInteractionPage({
+    mode: MODE_NAMES.position,
+    layout: POSITION_GARDEN
+  });
+  pressKey('r');
+  touch(itemOf());
+  return response;
+}
+
+function itemsMarkup(): readonly string[] {
+  return [groundBed(), greenhouse()].map(({ outerHTML }) => outerHTML);
+}
+
+describe('LocationLayoutPage - long press interrupted by a save', () => {
+  const ITEMS = [
+    ['bed', groundBed],
+    ['greenhouse', greenhouse]
+  ] as const;
+
+  it.each(ITEMS)('drags a pressed %s without a save', async (_item, itemOf) => {
+    await pressAfterRotating(itemOf);
+    await waitForLongPress();
+    const before = itemsMarkup();
+
+    moveTo({ x: 700, y: 700 }, itemOf());
+
+    expect(itemsMarkup()).not.toEqual(before);
+  });
+
+  it.each(ITEMS)('does not drag a pressed %s', async (_item, itemOf) => {
+    const response = await pressAfterRotating(itemOf);
+    const before = itemsMarkup();
+
+    pressKey('s', { ctrlKey: true });
+    await waitFor(() => expect(updateLocationLayout).toHaveBeenCalledOnce());
+    await act(async () => response.reject(new TypeError('Failed to fetch')));
+    await waitForLongPress();
+    moveTo({ x: 700, y: 700 }, itemOf());
+
+    expect(itemsMarkup()).toEqual(before);
+  });
+});
 
 describe('LocationLayoutPage - long press interrupted by a mode change', () => {
   it('stays in read mode after leaving a pressed bed', async () => {

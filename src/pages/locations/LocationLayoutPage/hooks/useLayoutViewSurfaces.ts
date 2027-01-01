@@ -4,12 +4,15 @@ import { resolveActiveBed } from './sowingSurfaces';
 import { useLayoutTransplant } from './useLayoutTransplant';
 import type { LayoutEditor } from './useLayoutEditor';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
+import type { TransplantView } from './useTransplantView';
+import { unplacedGroupsOf } from './unplacedGroups';
 import { useUnplacedStroke } from './useUnplacedStroke';
 
 export function useLayoutViewSurfaces(
   editor: LayoutEditor,
   placement: ReturnType<typeof useLayoutPlantPlacement>,
-  locationId: string
+  locationId: string,
+  view: TransplantView
 ) {
   const beds = editor.placedBeds;
   const unplacedStroke = useUnplacedStroke({
@@ -21,7 +24,12 @@ export function useLayoutViewSurfaces(
     placeUnplaced: placement.placeUnplaced,
     interaction: placement.interaction
   });
-  const transplant = useLayoutTransplant({ placement, beds, locationId });
+  const transplant = useLayoutTransplant({
+    placement,
+    beds,
+    locationId,
+    view
+  });
   const unplacedCountByBed = useMemo(
     () =>
       new Map(
@@ -32,7 +40,17 @@ export function useLayoutViewSurfaces(
       ),
     [placement.effectiveUnplacedByBed]
   );
-  return { beds, unplacedStroke, transplant, unplacedCountByBed };
+  const unplacedGroups = useMemo(
+    () => unplacedGroupsOf(beds, placement.effectiveUnplacedByBed),
+    [beds, placement.effectiveUnplacedByBed]
+  );
+  return {
+    beds,
+    unplacedStroke,
+    transplant,
+    unplacedCountByBed,
+    unplacedGroups
+  };
 }
 
 export type LayoutViewSurfaces = ReturnType<typeof useLayoutViewSurfaces>;

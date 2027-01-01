@@ -13,12 +13,11 @@ export interface CatalogListing {
   readonly name: string;
   readonly requestUrl: (apiUrl: string, page: number) => string;
   readonly addressOf: (key: string) => string;
-  readonly requiresSlug: boolean;
 }
 
 function listingUrl(
   path: string,
-  selection: Readonly<Record<string, string>> = {}
+  selection: Readonly<Record<string, string>>
 ): CatalogListing['requestUrl'] {
   return (apiUrl, page) => {
     const query = new URLSearchParams({
@@ -40,26 +39,22 @@ function slugListingUrl(path: string, resource: string) {
 export const CATALOG_LISTINGS: Readonly<Record<RecordType, CatalogListing>> = {
   [RECORD_TYPES.plant]: {
     name: 'plants',
-    requestUrl: listingUrl('/api/v1/plants'),
-    addressOf: (key) => plantPath({ id: key }),
-    requiresSlug: false
+    requestUrl: listingUrl('/api/v1/plants', { 'fields[plants]': 'slug' }),
+    addressOf: (key) => plantPath({ id: key })
   },
   [RECORD_TYPES.family]: {
     name: 'families',
     requestUrl: slugListingUrl('/api/v1/families', 'families'),
-    addressOf: familyPath,
-    requiresSlug: true
+    addressOf: familyPath
   },
   [RECORD_TYPES.anomaly]: {
     name: 'anomalies',
     requestUrl: slugListingUrl('/api/v1/anomalies', 'anomalies'),
-    addressOf: anomalyPath,
-    requiresSlug: true
+    addressOf: anomalyPath
   },
   [RECORD_TYPES.gardenInput]: {
     name: 'garden inputs',
     requestUrl: slugListingUrl('/api/v1/garden-inputs', 'gardenInputs'),
-    addressOf: gardenInputPath,
-    requiresSlug: true
+    addressOf: gardenInputPath
   }
 };

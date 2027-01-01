@@ -34,13 +34,69 @@ GitHub y destino de observabilidad en producción.
 Cada bloque de texto se pega tal cual en una sesión limpia. El contrato del front es el de `develop`
 de `agro-back`, `26d4ccc0…` (comprobado el 2026-12-27).
 
-| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                                          |
-| ----- | ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos                          |
-| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                               |
-| 3     | Mapa del sitio más ligero       | Ya                                         | Con `agro-back` 2.3.0 en producción                                               |
-| 4     | Compartir ubicaciones           | Puede esperar                              | El back pide no anunciarlo hasta sus iteraciones 94b y 94c                        |
-| 5     | Contraseña en el entorno de dev | Ya                                         | Sin condiciones; las variables se crean en Railway antes de fusionar en `develop` |
+| Orden | Feature                         | Cuándo se puede lanzar                     | Cuándo se puede publicar                                            |
+| ----- | ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| 1     | Textos legales al día           | Ya. Urge antes de abrir la app a más gente | Tras revisar el titular el texto y los acuerdos de datos            |
+| 2     | Cierre de sesión y borrado      | Hecha: feature 092, en `develop`           | Con `agro-back` 2.3.0 en producción                                 |
+| 3     | Mapa del sitio más ligero       | Hecha: feature 094                         | Ya: `agro-back` 2.3 está en producción                              |
+| 4     | Compartir ubicaciones           | Hecha, en `develop`                        | [Antes de publicar en producción](#antes-de-publicar-en-producción) |
+| 5     | Contraseña en el entorno de dev | Hecha                                      | Las variables se crean en Railway antes de fusionar en `develop`    |
+
+### Orden acordado después de compartir ubicaciones (2026-12-28)
+
+Sale de usar la app en un huerto real. Va por delante de lo que ofrece el back y la app no usa. Cada
+paso espera a lo que dice su última columna. El 2026-12-29 se añadieron tres: buscar por fechas,
+que es corto y se usa a diario; las mismas opciones en los dos formularios del Diario, porque hoy no se
+comportan igual y confunde; y más tipos de labor.
+
+| Orden | Qué                                                     | Dónde está planificado                 | Espera a        |
+| ----- | ------------------------------------------------------- | -------------------------------------- | --------------- |
+| 1     | Más tipos de labor y de recordatorio                    | Cuaderno de cultivo, iteración 9       | Back: 72f       |
+| 2     | Completar un recordatorio anota la labor                | Cuaderno de cultivo, iteración 3       | Back: 80b y 80c |
+| 3     | Avisos de plagas en la app y tratamiento desde el aviso | Avisos de plagas, iteraciones 8 y 7    | Nada            |
+| 4     | Portada con sesión                                      | Portada y visitantes, iteración 1      | La 3            |
+| 5     | Kilos de cosecha y totales                              | Cuaderno de cultivo, iteraciones 2 y 5 | Back: 72e       |
+| 6     | Bandejas de alveolos y siembra por golpes               | Semilleros y siembra por golpes        | Back: 74b y 52b |
+| 7     | Germinación                                             | Vida de cada cultivo, iteración 2      | Back: 52c       |
+| 8     | Recordatorios que se repiten                            | Cuaderno de cultivo, iteración 6       | Back: 80d       |
+| 9     | Elaborados                                              | Elaborados                             | Back: 95 y 96   |
+
+Si un paso espera al back, se adelanta el siguiente que no espere a nada.
+
+**Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
+cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
+(13), la barra lateral, las teclas, los nombres de los modos y la selección de plantas de un solo
+bancal (10), y mover y acercar el plano con el touchpad y la rueda (17). Las cuatro están hechas, sin
+publicar.
+También incluye compartir las
+fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
+de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
+está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
+completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 empieza con el rediseño del
+plano en el móvil (iteración 18 del plano). Sigue con el paso 2, junto con la 2.5.0 de `agro-back`:
+hasta entonces, completar un riego en la agenda no anota nada ni programa el siguiente. Lleva también
+los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los
+enlaces (iteración 5 de «Portada y visitantes»).
+
+**Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
+vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
+acuerdo de datos con Grafana Labs, que exige su plan de pago.
+
+### Ideas sin fecha (2026-12-28)
+
+Son propuestas de `agro-back` que algún día tendrán pantalla. No bloquean nada y no se detallan aquí
+hasta que el back las planifique.
+
+| Idea                                                              | Iteración de `agro-back` |
+| ----------------------------------------------------------------- | ------------------------ |
+| Litros que necesita un bancal en cada riego                       | 86b                      |
+| Avisar antes de que un sobre de semillas pierda fuerza            | 52e                      |
+| Plantillas de plantas compañeras, que se colocan de una vez       | 63b                      |
+| Sugerir qué plantar al lado de un cultivo                         | 87b                      |
+| Sol y sombra del bancal según su orientación y lo que tiene cerca | 62b                      |
+| Comparar un día de siembra con el clima de años anteriores        | 84ad                     |
+| Siembra en línea o a voleo                                        | 52d                      |
+| Ver al momento lo que hace otra persona en un huerto compartido   | 94g                      |
 
 ### Pendiente de la feature 091 (direcciones y mapa del sitio)
 
@@ -105,21 +161,15 @@ Cloudflare.
 
 ### 3. Mapa del sitio más ligero
 
-La feature 092 ya hizo obligatorio el slug de la planta completa, en los tipos y en los datos de prueba.
-
-```text
-/speckit-flow-frontend MAPA DEL SITIO MÁS LIGERO. Parte de develop.
-
-POR QUÉ: El build de producción descarga las plantas completas para hacer el mapa del sitio, porque el contrato no declaraba el slug en fields[plants]. Ya lo declara. La lectura del catálogo pesa 8,9 MB.
-
-QUÉ: En scripts/sitemap, pedir solo el slug de las plantas (fields[plants]=slug) y quitar la excepción a la constitución por leerlas sin fields. El mapa resultante no cambia.
-
-FUERA DE ALCANCE: el slug de las familias y cualquier cambio visible para la persona usuaria.
-
-DEPENDENCIA: agro-back 2.3.0 en producción antes de publicar.
-```
+- **Estado**: implementada en la feature 094, sin publicar en producción.
+- El build pide solo el slug de las plantas. El mapa no cambia. Si una planta no tiene slug, el build
+  falla, como con los otros tres tipos.
+- **Después de la release**, el propietario comprueba que el total del registro del build coincide con el
+  mapa publicado (`docs/context.md` 8.5).
 
 ### 4. Compartir ubicaciones
+
+- **Estado**: implementada en `develop`, visible y sin publicar. No hace falta lanzar el texto de abajo.
 
 La Definition of Done está en «Roadmap del objetivo: Compartir ubicaciones», al final de este documento.
 
@@ -133,52 +183,22 @@ PRECISIONES DEL CONTRATO:
 - Aceptar puede dar 409: editorLimitReached (la invitación sigue pendiente) o concurrentModification (se puede repetir).
 - Rechazar no avisa a la persona dueña y su lista no cambia. La interfaz tampoco debe insinuarle que se rechazó.
 - Al retirar el acceso, la siguiente petición de quien editaba recibe 404: explicarlo y sacarlo de esa ubicación.
-- Quien edita no ve aún los avisos de plagas, los recordatorios ni el cuaderno de la ubicación compartida. No ofrecerlos ni mostrarlos como vacíos.
+- Quien edita ve las plagas, los recordatorios y el cuaderno de la ubicación compartida (feature 095).
 - /invitations sin sesión lleva al acceso y después vuelve a la página.
 
-A DECIDIR EN CLARIFY: el back pide no anunciarlo hasta sus iteraciones 94b y 94c. Decidir si la opción de invitar queda visible, oculta o se publica solo la página /invitations.
+A DECIDIR EN CLARIFY: el back pide no anunciarlo hasta publicar sus iteraciones 94b, 94e y 94c, que ya están en su `develop`. Decidir si la opción de invitar queda visible, oculta o se publica solo la página /invitations.
 
 SI NO CABE EN UNA SPEC: proponer dos, primero recibir y aceptar invitaciones, y después gestionar editores.
 ```
 
 ### 5. Contraseña en el entorno de desarrollo
 
-Hoy cualquiera que tenga la dirección de dev puede entrar en el front.
-
-```text
-Protege con usuario y contraseña el front de los entornos que no son producción, con `basic_auth` en el `Caddyfile`. Parte de `develop` en una rama nueva. No hagas push ni abras la PR.
-
-## Contexto
-- El front se sirve con Caddy en Railway. `SITE_ENV=production` solo en producción; el `Caddyfile` ya tiene los matchers `@production` y `@nonProduction`.
-- Hoy cualquiera que tenga la URL de dev puede entrar. Ya se envía `X-Robots-Tag: noindex`, pero eso no impide el acceso.
-- Solo se protege el front. La API no se toca: usar Basic en ella podría chocar con su cabecera `Authorization`.
-
-## Comportamiento
-1. Con `SITE_ENV` distinto de `production` y las variables `DEV_USER` y `DEV_PASSWORD_HASH` definidas, toda petición sin credenciales correctas responde 401 con `WWW-Authenticate: Basic`.
-2. En producción nunca se pide contraseña, aunque esas variables existan, y Caddy arranca aunque falten.
-3. En local y en CI, sin esas variables, todo funciona como ahora.
-4. En un entorno desplegado que no es producción, si falta una de las dos variables, no debe quedar abierto sin avisar. Propón cómo distinguirlo de local y CI, y pregúntame antes de implementarlo.
-5. Quedan sin contraseña solo las rutas que lo necesiten: `/health` (comprobación de Railway) y, si hace falta para la PWA, `/manifest.webmanifest`, `/sw.js` y `/icons/*`. Justifica cada excepción.
-
-## Ten en cuenta
-- Un hash vacío puede impedir que Caddy arranque: compruébalo con las variables ausentes, vacías y correctas.
-- El hash bcrypt contiene `$`: comprueba que llega intacto a través de la variable de entorno.
-- Coloca `basic_auth` de forma que se ejecute antes que las redirecciones, los rewrites y `file_server`. El `Caddyfile` usa un bloque `route`, donde manda el orden escrito.
-- El 401 debe conservar las cabeceras de seguridad y no guardarse en caché.
-- El service worker: comprueba que instalar y actualizar la PWA sigue funcionando tras iniciar sesión. Quien ya tenga la app en caché podrá abrirla sin contraseña; documéntalo como limitación.
-- El login con Google y con GitHub, incluida la vuelta a `/auth/github/callback`, debe seguir funcionando.
-- Revisa si algún test, script o workflow llama a la URL de dev, porque empezaría a recibir 401.
-- No escribas en el repositorio ninguna contraseña ni hash reales.
-
-## Pruebas
-Sigue el patrón de los tests que ya existan para el `Caddyfile`. Cubre: producción sin contraseña, dev sin credenciales (401), con credenciales malas (401) y buenas (200), `/health` sin contraseña, y arranque sin las variables. Valida también la configuración con `caddy validate`.
-
-## Al terminar
-Ejecuta los checks del repositorio, actualiza la documentación y dame:
-- los pasos exactos para generar el hash con `caddy hash-password` y crear las dos variables en el entorno dev de Railway;
-- cómo comprobar en dev y en producción que ha quedado bien;
-- el comando para subir la rama.
-```
+- **Estado**: implementada, sin publicar.
+- **Antes de fusionar en `develop`**, el propietario crea `DEV_USER` y `DEV_PASSWORD_HASH` en el entorno
+  dev de Railway. Sin ellas, el build falla y sigue activa la versión anterior, sin contraseña.
+- **Después**, comprueba en el navegador los accesos con Google y GitHub y la instalación y
+  actualización de la aplicación.
+- Los pasos están en `docs/context.md` 8.5.
 
 ## Lo que ofrece el back y la app no usa (2026-12-25)
 
@@ -204,82 +224,94 @@ El orden es una propuesta, pendiente de decidir.
 La feature 090 creó `TextField`, `TextArea` y `Checkbox` en `src/shared/components/` y solo los usa en
 el plano. Estos archivos siguen pintando `<input>` o `<textarea>` nativos. Hay que migrarlos pantalla
 a pantalla, sin cambiar su comportamiento. Los componentes solo declaran las propiedades que ya usan:
-cada migración añade las que necesite (tipo, obligatorio, mínimo, máximo). Los botones de opción y los
-deslizadores no tienen componente: hay que crearlo antes. `pages/dev/` queda fuera.
+cada migración añade las que necesite (tipo, obligatorio, mínimo, máximo). Los botones de opción pasan
+a `RadioField`. Los deslizadores no tienen componente: hay que crearlo antes. Los del Diario ya están
+migrados (PR 207). `pages/dev/` queda fuera.
 
-| Archivo (en `src/`)                                                                   | Pasa a                                                                           |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `components/beds/BedEditDrawer/BedEditField.tsx`                                      | `TextField`                                                                      |
-| `components/beds/BedForm/BedTypeChoiceField.tsx`                                      | sin componente: botón de opción                                                  |
-| `components/beds/layout/BedCompassHud.tsx`                                            | `TextField`                                                                      |
-| `components/beds/layout/BedDuplicationDialog/BedDuplicationForm.tsx`                  | `TextField`, `Checkbox`                                                          |
-| `components/beds/layout/BedPropertiesPanel.tsx`                                       | `TextField`                                                                      |
-| `components/beds/layout/BedRotationControl.tsx`                                       | `TextField`                                                                      |
-| `components/beds/layout/CropReasonField.tsx`                                          | sin componente: botón de opción                                                  |
-| `components/beds/layout/CropRetirementDialog.tsx`                                     | `TextField`                                                                      |
-| `components/beds/layout/SowingHoleBar.tsx`                                            | `TextField`                                                                      |
-| `components/beds/layout/SowingHolePanel.tsx`                                          | `Checkbox`                                                                       |
-| `components/beds/layout/TransplantDialog/TransplantDayField.tsx`                      | `TextField`                                                                      |
-| `components/beds/layout/TransplantDialog/TransplantDestinationList.tsx`               | `TextField`, sin componente: botón de opción                                     |
-| `components/beds/layout/TransplantDialog/TransplantDialog.tsx`                        | sin componente: botón de opción                                                  |
-| `components/beds/visualizer/PlantPlacementPalette.tsx`                                | `TextField`                                                                      |
-| `components/plants/PlantFilters/components/TextFilter.tsx`                            | `TextField`                                                                      |
-| `components/plants/PlantRelationFormModal/PlantRelationCompanionField.tsx`            | `TextField`                                                                      |
-| `components/plants/PlantRelationFormModal/PlantRelationFormFields.tsx`                | `TextField`, `TextArea`, `Checkbox`, sin componente: botón de opción, deslizador |
-| `components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox.tsx`       | `TextField`                                                                      |
-| `components/plants/SliderFilter.tsx`                                                  | sin componente: deslizador                                                       |
-| `pages/admin/components/RoleManagementForm.tsx`                                       | `Checkbox`                                                                       |
-| `pages/admin/components/UserSearchForm.tsx`                                           | `TextField`                                                                      |
-| `pages/anomalies/components/AnomalyForm/AnomalyConfusedWithSection.tsx`               | `TextArea`                                                                       |
-| `pages/anomalies/components/AnomalyForm/AnomalyFormControls.tsx`                      | `TextField`, `TextArea`                                                          |
-| `pages/anomalies/components/AnomalyForm/AnomalyResourcesSection.tsx`                  | `TextField`                                                                      |
-| `pages/anomalies/components/AnomalyForm/components/AnomalyRemedyItem.tsx`             | `TextField`, `Checkbox`                                                          |
-| `pages/anomalies/components/AnomalyForm/components/AnomalyRiskSeasonFields.tsx`       | `Checkbox`                                                                       |
-| `pages/auth/ForgotPassword/ForgotPassword.tsx`                                        | `TextField`                                                                      |
-| `pages/auth/Login.tsx`                                                                | `TextField`                                                                      |
-| `pages/auth/Register.tsx`                                                             | `TextField`                                                                      |
-| `pages/auth/components/PasswordField.tsx`                                             | `TextField`                                                                      |
-| `pages/auth/components/TermsAcceptanceField.tsx`                                      | `Checkbox`                                                                       |
-| `pages/cultivationLog/components/LogFormDialog/LogFormDialog.tsx`                     | `TextField`, `TextArea`                                                          |
-| `pages/cultivationLog/components/LogFormDialog/LogPlaceFields.tsx`                    | sin componente: botón de opción                                                  |
-| `pages/cultivationLog/components/LogFormDialog/LogProductField.tsx`                   | `TextField`                                                                      |
-| `pages/cultivationLog/components/LogFormDialog/LogQuantityField.tsx`                  | `TextField`                                                                      |
-| `pages/families/components/FamilyForm/FamilyFormFields.tsx`                           | `TextField`, `TextArea`                                                          |
-| `pages/gardenInputs/components/GardenInputForm.tsx`                                   | `TextField`, `TextArea`                                                          |
-| `pages/gardenInputs/components/RecipeFormCard.tsx`                                    | `TextField`, `TextArea`                                                          |
-| `pages/gardenInputs/components/ResourcesFormSection.tsx`                              | `TextField`                                                                      |
-| `pages/locations/LocationLayoutPage/components/BedPdfExportModal/BedSelectorList.tsx` | `Checkbox`                                                                       |
-| `pages/locations/LocationLayoutPage/components/PlantCatalogSheet.tsx`                 | `TextField`                                                                      |
-| `pages/locations/LocationLayoutPage/components/weather/WeatherHistoryView.tsx`        | `TextField`                                                                      |
-| `pages/locations/LocationLayoutPage/components/weather/WeatherVariableSelector.tsx`   | `Checkbox`                                                                       |
-| `pages/plants/components/PlantForm/AnomalyPicker.tsx`                                 | `TextField`                                                                      |
-| `pages/plants/components/PlantForm/ImageUrlFieldWithPreview.tsx`                      | `TextField`                                                                      |
-| `pages/plants/components/PlantForm/PlantIdentitySection.tsx`                          | `TextField`                                                                      |
-| `pages/plants/components/PlantForm/PlantKnowledgeSection.tsx`                         | `TextField`                                                                      |
-| `pages/plants/components/PlantForm/PlantNotesSection.tsx`                             | `TextArea`                                                                       |
-| `pages/plants/components/PlantForm/PlantPhenologySection.tsx`                         | `TextField`, `TextArea`, `Checkbox`                                              |
-| `pages/plants/components/PlantForm/PlantResourcesSection.tsx`                         | `TextField`                                                                      |
-| `pages/plants/components/PlantForm/PlantThermalSubsection.tsx`                        | `TextField`, `Checkbox`                                                          |
-| `pages/plants/components/PlantForm/PlantTraitsSection.tsx`                            | `TextField`, `TextArea`, `Checkbox`                                              |
-| `pages/plants/components/PlantForm/ThermalMilestoneFields.tsx`                        | `TextField`, `TextArea`, `Checkbox`                                              |
-| `pages/plants/components/PlantForm/ThermalSourcesFields.tsx`                          | `TextField`                                                                      |
-| `pages/reminders/components/AgendaFilters/AgendaDateRange.tsx`                        | `TextField`                                                                      |
-| `pages/reminders/components/ReminderDismissDialog/ReminderDismissDialog.tsx`          | `TextArea`                                                                       |
-| `pages/reminders/components/ReminderFormDialog/ReminderTargetChoiceField.tsx`         | sin componente: botón de opción                                                  |
-| `pages/reminders/components/ReminderFormDialog/ReminderTaskFields.tsx`                | `TextField`, `TextArea`                                                          |
-| `pages/seeds/components/SeedLotFormDialog/SeedLotFormDialog.tsx`                      | `TextField`, `TextArea`                                                          |
-| `pages/settings/components/DeleteAccountSection/DeleteAccountModal.tsx`               | `TextField`                                                                      |
-| `pages/settings/locations/components/LocationFormFields/LocationFormFields.tsx`       | `TextField`                                                                      |
-| `shared/components/PdfExport/PdfExportCheckbox.tsx`                                   | `Checkbox`                                                                       |
+| Archivo (en `src/`)                                                                   | Pasa a                                                                        |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `components/beds/BedEditDrawer/BedEditField.tsx`                                      | `TextField`                                                                   |
+| `components/beds/BedForm/BedTypeChoiceField.tsx`                                      | `RadioField`                                                                  |
+| `components/beds/layout/BedCompassHud.tsx`                                            | `TextField`                                                                   |
+| `components/beds/layout/BedDuplicationDialog/BedDuplicationForm.tsx`                  | `TextField`, `Checkbox`                                                       |
+| `components/beds/layout/BedPropertiesPanel.tsx`                                       | `TextField`                                                                   |
+| `components/beds/layout/BedRotationControl.tsx`                                       | `TextField`                                                                   |
+| `components/beds/layout/CropReasonField.tsx`                                          | `RadioField`                                                                  |
+| `components/beds/layout/CropRetirementDialog.tsx`                                     | `TextField`                                                                   |
+| `components/beds/layout/SowingHoleBar.tsx`                                            | `TextField`                                                                   |
+| `components/beds/layout/SowingHolePanel.tsx`                                          | `Checkbox`                                                                    |
+| `components/beds/layout/TransplantDialog/TransplantDayField.tsx`                      | `TextField`                                                                   |
+| `components/beds/layout/TransplantDialog/TransplantDestinationList.tsx`               | `TextField`, `RadioField`                                                     |
+| `components/beds/layout/TransplantDialog/TransplantDialog.tsx`                        | `RadioField`                                                                  |
+| `components/beds/visualizer/PlantPlacementPalette.tsx`                                | `TextField`                                                                   |
+| `components/plants/PlantFilters/components/TextFilter.tsx`                            | `TextField`                                                                   |
+| `components/plants/PlantRelationFormModal/PlantRelationCompanionField.tsx`            | `TextField`                                                                   |
+| `components/plants/PlantRelationFormModal/PlantRelationFormFields.tsx`                | `TextField`, `TextArea`, `Checkbox`, `RadioField`, sin componente: deslizador |
+| `components/plants/PlantRelationSearchCombobox/PlantRelationSearchCombobox.tsx`       | `TextField`                                                                   |
+| `components/plants/SliderFilter.tsx`                                                  | sin componente: deslizador                                                    |
+| `pages/admin/components/RoleManagementForm.tsx`                                       | `Checkbox`                                                                    |
+| `pages/admin/components/UserSearchForm.tsx`                                           | `TextField`                                                                   |
+| `pages/anomalies/components/AnomalyForm/AnomalyConfusedWithSection.tsx`               | `TextArea`                                                                    |
+| `pages/anomalies/components/AnomalyForm/AnomalyFormControls.tsx`                      | `TextField`, `TextArea`                                                       |
+| `pages/anomalies/components/AnomalyForm/AnomalyResourcesSection.tsx`                  | `TextField`                                                                   |
+| `pages/anomalies/components/AnomalyForm/components/AnomalyRemedyItem.tsx`             | `TextField`, `Checkbox`                                                       |
+| `pages/anomalies/components/AnomalyForm/components/AnomalyRiskSeasonFields.tsx`       | `Checkbox`                                                                    |
+| `pages/auth/ForgotPassword/ForgotPassword.tsx`                                        | `TextField`                                                                   |
+| `pages/auth/Login.tsx`                                                                | `TextField`                                                                   |
+| `pages/auth/Register.tsx`                                                             | `TextField`                                                                   |
+| `pages/auth/components/PasswordField.tsx`                                             | `TextField`                                                                   |
+| `pages/auth/components/TermsAcceptanceField.tsx`                                      | `Checkbox`                                                                    |
+| `pages/families/components/FamilyForm/FamilyFormFields.tsx`                           | `TextField`, `TextArea`                                                       |
+| `pages/gardenInputs/components/GardenInputForm.tsx`                                   | `TextField`, `TextArea`                                                       |
+| `pages/gardenInputs/components/RecipeFormCard.tsx`                                    | `TextField`, `TextArea`                                                       |
+| `pages/gardenInputs/components/ResourcesFormSection.tsx`                              | `TextField`                                                                   |
+| `pages/locations/LocationLayoutPage/components/BedPdfExportModal/BedSelectorList.tsx` | `Checkbox`                                                                    |
+| `pages/locations/LocationLayoutPage/components/PlantCatalogSheet.tsx`                 | `TextField`                                                                   |
+| `pages/locations/LocationLayoutPage/components/weather/WeatherHistoryView.tsx`        | `TextField`                                                                   |
+| `pages/locations/LocationLayoutPage/components/weather/WeatherVariableSelector.tsx`   | `Checkbox`                                                                    |
+| `pages/plants/components/PlantForm/AnomalyPicker.tsx`                                 | `TextField`                                                                   |
+| `pages/plants/components/PlantForm/ImageUrlFieldWithPreview.tsx`                      | `TextField`                                                                   |
+| `pages/plants/components/PlantForm/PlantIdentitySection.tsx`                          | `TextField`                                                                   |
+| `pages/plants/components/PlantForm/PlantKnowledgeSection.tsx`                         | `TextField`                                                                   |
+| `pages/plants/components/PlantForm/PlantNotesSection.tsx`                             | `TextArea`                                                                    |
+| `pages/plants/components/PlantForm/PlantPhenologySection.tsx`                         | `TextField`, `TextArea`, `Checkbox`                                           |
+| `pages/plants/components/PlantForm/PlantResourcesSection.tsx`                         | `TextField`                                                                   |
+| `pages/plants/components/PlantForm/PlantThermalSubsection.tsx`                        | `TextField`, `Checkbox`                                                       |
+| `pages/plants/components/PlantForm/PlantTraitsSection.tsx`                            | `TextField`, `TextArea`, `Checkbox`                                           |
+| `pages/plants/components/PlantForm/ThermalMilestoneFields.tsx`                        | `TextField`, `TextArea`, `Checkbox`                                           |
+| `pages/plants/components/PlantForm/ThermalSourcesFields.tsx`                          | `TextField`                                                                   |
+| `pages/seeds/components/SeedLotFormDialog/SeedLotFormDialog.tsx`                      | `TextField`, `TextArea`                                                       |
+| `pages/settings/components/DeleteAccountSection/DeleteAccountModal.tsx`               | `TextField`                                                                   |
+| `pages/settings/locations/components/LocationFormFields/LocationFormFields.tsx`       | `TextField`                                                                   |
+| `shared/components/PdfExport/PdfExportCheckbox.tsx`                                   | `Checkbox`                                                                    |
+
+## Deuda de la interfaz (2026-12-29)
+
+Sale de la revisión de la PR 207. Esa PR ya unifica los campos, los avisos, las ventanas de formulario y
+las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hace la app:
+
+- **Campos nativos fuera del Diario**: la lista está en «Migración pendiente». `RadioField`,
+  `SelectField` y `FormDialog` ya existen.
+- **Pestañas**: hay cuatro implementaciones (`SupportResources`, `JournalTabs`, `PlantRelationTabs` y
+  `LocationViewTabs`). Falta un componente común, con el mismo manejo de teclado.
+- **Ventanas propias**: `RoleChangeConfirmModal` y `DeleteLocationModal` se comparan con `Modal` y pasan
+  a él si no pierden nada.
+- **Marcas y avisos**: `Badge`, `Notice` y `LoadErrorNotice` sustituyen a los que pinta cada pantalla.
+- **Separación entre elementos**: muchos archivos CSS solo ponen elementos en fila o en columna. Valorar
+  un componente común antes de crear más.
+- **Capturas en CI**: es la [iteración 19](#iteración-19-regresión-visual-por-captura-en-ambos-temas).
+  Conviene hacerla antes que lo demás, porque estos cambios solo se ven en pantalla.
+- **Por decidir**: si los conjuntos cerrados de valores siguen siendo siempre un objeto `as const`, o si
+  basta una unión de textos cuando solo los usa un archivo. En ese caso resultan largos de leer.
 
 ## Fallos conocidos sin arreglar (2026-12-25)
 
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
-- **Trazar en el plano mientras se guarda (sin reproducir)**: al terminar el guardado se vaciarían
-  todos los cambios pendientes, también los nuevos. Visto leyendo el código; hay que reproducirlo con
-  un test antes de arreglarlo.
+- **Test que mide milisegundos**: «finishes 20 copies among 200 beds in under 100 ms», en
+  `tests/shared/utils/bedDuplication/findCopyPlacements.test.ts`, falla a veces en CI (101,6 ms el
+  2027-01-01). Propuesta: contar las posiciones probadas en vez de medir el tiempo.
 - **Contador de «me gusta» (sin reproducir)**: el servidor lo actualiza unos segundos después, pero
   `useTogglePlantLike` lo vuelve a pedir enseguida. Podría verse 12, 13 y otra vez 12.
 - **Diálogo de borrar o exportar una planta (sin reproducir, desde la feature 091)**: si se abre
@@ -1014,12 +1046,49 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   - Los nombres de los botones coinciden con los que muestra la app.
   - Se actualiza la fecha de «Última actualización» de los documentos modificados.
 - **Dependencias**: ninguna.
-- **Resultado**: implementada y pendiente de publicar. Además de lo anterior, la política describe todos
+- **Resultado**: publicada en la 1.4.0. Además de lo anterior, la política describe todos
   los datos, proveedores y plazos actuales, y un aviso en la aplicación informa del cambio.
-- **Tarea futura, retirar el aviso**: cuando las cuentas anteriores al cambio lo hayan cerrado, quitar
-  `src/components/legal/LegalChangeNotice/`, `src/i18n/messages/legalChange.ts`, sus tests y su montaje
-  en `MainLayout`, y sacar ese texto de `check:readability`. Un aviso posterior
-  debe usar otra clave de `localStorage`: con la misma, no lo vería quien cerró este.
+- **Aviso con fecha de fin**: implementado, pendiente de publicar. `VITE_LEGAL_NOTICE_UNTIL` guarda el
+  último día del aviso, y el cierre se recuerda por versión de los términos. Vale para cualquier cambio
+  futuro; los pasos están en `docs/context.md` 8.6. Este aviso acaba el 12 de febrero de 2027.
+- **Tarea futura, no avisar a las cuentas nuevas**: hoy también ven el aviso. La sesión no trae la fecha
+  de alta, así que haría falta que `agro-back` la añadiera.
+
+## Iteración 24: Catálogo de componentes completo
+
+- **Estado (2026-12-31)**: pendiente, justo después de publicar la 1.5.0. Es una PR pequeña.
+- **Valor entregado**: quien programa ve en `/dev/design-system` todas las piezas comunes que ya
+  existen, y no crea otra casi igual.
+- **Situación de partida**: la página solo existe en desarrollo y apenas ha cambiado desde el
+  2026-11-01. Enseña el botón, los iconos y los avisos; falta casi todo `src/shared/components/`. Parte
+  de los ejemplos es HTML copiado a mano, que no cambia cuando cambia el componente. Las parejas de
+  colores de `scripts/designSystem/contrastPairs.ts` no se ven.
+- **Definition of Done**:
+  - La página usa los componentes reales de `src/shared/components/`, cada uno en los estados que
+    tenga: normal, con error, bloqueado y guardando.
+  - Las parejas de contraste se leen de `contrastPairs.ts` y muestran su contraste en el tema claro y en
+    el oscuro.
+  - Un test falla si un componente común no está en la página. Los que no tienen aspecto propio van en
+    una lista de excepciones con su motivo.
+  - La página sigue fuera de producción y no aumenta el JavaScript inicial.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Prompt para /speckit.specify**:
+  ```
+  La página de desarrollo /dev/design-system enseña muy pocos de los componentes comunes de la app, y algunos ejemplos son HTML copiado a mano. Por qué: sin un sitio donde verlos todos es fácil crear otro casi igual. Resultado esperado: la página muestra los componentes reales de src/shared/components/ en sus estados y todas las parejas de contrastPairs.ts con su contraste en claro y en oscuro, y un test falla cuando un componente común no aparece en ella. No llega a producción.
+  ```
+
+## Prueba (propuesta): Un boceto en Figma
+
+- **Estado (2027-01-01)**: pendiente, para después de publicar la 1.5.0. No cambia la aplicación.
+- **Valor entregado**: se sabe si Figma ayuda a mover y comentar un boceto antes de programarlo.
+- **Alcance**: un solo boceto, con los colores, las letras y las piezas principales que necesite.
+- **Decisión**: el código sigue mandando. `/dev/design-system` no se sustituye por Figma, porque enseña
+  los componentes reales y sus tests pueden comprobarlo. La completa la iteración 24.
+- **Antes de empezar**: confirmar en la página oficial de Figma los límites del plan gratuito (archivos,
+  temas claro y oscuro, y uso del servidor MCP), que hasta ahora solo se han visto en blogs.
+- **Al terminar**: decidir si se sigue usando para los bocetos o se descarta.
+- **Dependencias**: ninguna.
 
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
@@ -1074,9 +1143,12 @@ completa:
 > - **Feature 065**: Iteración 7 hecha: entrar en el plano cuesta 3 lecturas (cultivos, plantas y relaciones) más sus páginas en paralelo.
 > - **Feature 066**: Iteración 6a hecha: retirar cultivos al terminar su ciclo con motivo y fecha.
 > - **Feature 088**: colocar varios cultivos sin sitio con un trazo de la Brocha (PR 182), en `develop`, sin publicar.
+> - **Feature 105**: el plano se bloquea mientras se guarda y conserva lo pendiente si falla la red, sin publicar.
 > - **Pendiente**: 6b (aviso de rotación al sembrar) y 6c (comparador de temporadas). Conviene esperar a que haya histórico de retiradas guardado.
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
-> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 10 (teclas, nombres de los modos y etiquetas del plano).
+> - **Features 106 a 109**: barra lateral, teclas, nombres de los modos, etiquetas, colores y selección de un solo bancal (10), sin publicar.
+> - **Feature 112**: mover y acercar el plano con el touchpad y la rueda (17), sin publicar.
+> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 18 (rediseño del plano en el móvil), para la 1.6.0.
 
 | It. | Título                                             | Estado    | Especificaciones / Evidencia                                                                                                                            |
 | --- | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1088,8 +1160,17 @@ completa:
 | 6   | Rotación de cultivos (6a, 6b y 6c)                 | Parcial   | 6a hecha en la spec 066 (`066-crop-cycle-end-removal`): retirada con motivo y fecha. Pendientes 6b (aviso al sembrar) y 6c (comparador de temporadas).  |
 | 7   | Plano con número fijo de peticiones                | Hecha     | Spec 065 (`065-layout-batched-requests`): 3 lecturas por lotes al entrar, caché por planta y `layoutRequestBudget.test.tsx` que vigila el presupuesto.  |
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
-| 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Sembrar.                                         |
-| 10  | Teclas, nombres de los modos y etiquetas del plano | Pendiente | Surge al probar la spec 088: hay acciones sin tecla, «Colocar» y «Sembrar» confunden, y las etiquetas de las plantas se leen mal.                       |
+| 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Cultivos.                                        |
+| 10  | Teclas, modos, barra lateral y etiquetas del plano | Hecha     | Specs 106, 107, 108 y 109, sin publicar, para la 1.5.0.                                                                                                 |
+| 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
+| 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
+| 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
+| 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
+| 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
+| 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
+| 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
+| 18  | Rediseño del plano en el móvil                     | Pendiente | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
+| 19  | Colocar bancales desde el móvil                    | Hecha     | Botón «Sin colocar (N)» con la lista; el bancal cae en un hueco libre. Corrige la barra estirada a pantalla completa. Para la 1.5.0.                    |
 
 ## Objetivo final
 
@@ -1521,10 +1602,11 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Estado (2026-12-24)**: pendiente. Surge en la spec 087, al mostrar las teclas en los botones.
 - **Valor entregado**: se puede sembrar con ratón en una ventana estrecha sin ensancharla.
 - **Situación de partida**: con ratón, cada botón con atajo muestra su tecla y las barras pasan a
-  varias líneas. En el modo Sembrar a 400×800 px, las barras y los controles flotantes tapan casi
+  varias líneas. En el modo Cultivos a 400×800 px, las barras y los controles flotantes tapan casi
   todo el plano. A 320×640 px no se puede abrir la ayuda. A 560 px o más el plano se ve. En táctil
   no se muestran teclas y no hay cambio. Con el móvil en horizontal (844×390) y la herramienta
-  Seleccionar, las barras tapan casi todos los botones de «Cultivos sin sitio».
+  Seleccionar, las barras tapan casi todos los botones de «Cultivos sin sitio». A 320×568 px, al colocar un
+  trasplante, las barras tapan parte del bancal de destino.
 - **Definition of Done**:
   - Entre 320 y 560 px con ratón, el plano se ve y se puede sembrar en los tres modos.
   - Todos los botones, también el de la ayuda, se pueden pulsar.
@@ -1532,36 +1614,224 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - El diseño táctil no cambia y CI está en verde.
 - **Dependencias**: spec 087.
 
-## Iteración 10: Teclas, nombres de los modos y etiquetas del plano
+## Iteración 10: Teclas, nombres de los modos, barra lateral y etiquetas del plano
 
-- **Estado (2026-12-25)**: pendiente. Surge al probar la spec 088.
+- **Estado (2027-01-01)**: hecha, sin publicar. La barra lateral y la herramienta inicial son la spec 106;
+  las teclas, los nombres y las etiquetas, la 107; los colores, la 108; la selección de un
+  solo bancal, la 109. El propietario la quiere en la 1.5.0.
 - **Valor entregado**: las acciones frecuentes del plano tienen tecla, el nombre de cada modo dice
   con qué se trabaja en él y las etiquetas se entienden de un vistazo.
-- **Teclas propuestas**, que se confirman en `/speckit.clarify`:
-  - En todos los modos: `+` y `−` para acercar y alejar, `L` para las capas y Mayús + F para la
-    pantalla completa.
-  - En el modo de los bancales: `G` para el imán a la rejilla, `M` para el imán a los bancales y `A`
-    para «Añadir». Se valora una tecla que quite los imanes solo mientras se mantiene pulsada.
-  - Por decidir: las pestañas Plano, Clima y Plagas y enfermedades, y «Exportar a PDF». Ctrl + P
-    le quitaría la impresión al navegador.
+- **Teclas** (hechas, spec 107):
+  - En todos los modos: `+` y `−` para acercar y alejar, `L` para las capas, Mayús + F para la
+    pantalla completa y `X` para «Exportar a PDF». Ctrl + P le quitaría la impresión al navegador.
+  - En Ver y en Bancales: `A` para «Añadir».
+  - En Bancales: `G` para el imán a la rejilla y `H` para «Alinear», el imán a los bancales.
+  - F encaja la vista solo sin Mayús.
   - Sin tecla a propósito: «Descartar cambios», para no perder el trabajo por error.
-- **Nombres de los modos**: Ver, Bancales (hoy «Colocar») y Cultivos (hoy «Sembrar»). El botón
-  «Bancales» del imán necesita otro nombre. Hay que decidir si «Guardar disposición» y «Guardar
-  cambios» se unifican.
-- **Etiquetas de las plantas**: al pasar el ratón sale el texto pensado para el lector de pantalla,
-  como «tomate, Cosechado (cultivo terminado), en 160, 11 centímetros».
-- **Etiqueta de la selección**: «N plantas seleccionadas» se mide en centímetros del plano. Crece
-  con el zoom y tapa el nombre de los bancales pequeños.
+  - Descartado por ahora: una tecla que quite los imanes mientras se mantiene pulsada, y las teclas de
+    las pestañas Plano, Clima y Plagas y enfermedades.
+  - Poder desactivar las teclas de una sola letra se decide con las del Diario, en
+    [su iteración de atajos](#iteración-7-propuesta-atajos-de-teclado-en-el-diario).
+- **Colores** (hechos, spec 108): el invernadero es azul celeste, con el nombre legible, y los bancales
+  tienen un tono de tierra, en los dos temas. El bancal seleccionado sigue en verde, más vivo en el oscuro.
+- **Selección de un solo bancal** (hecha, spec 109): las plantas seleccionadas son siempre del mismo bancal.
+  Con Mayús, un clic o un recuadro en otro bancal empieza allí una selección nueva.
+- **Plantas sueltas con el teclado** (pendiente, pequeño): reciben el foco, pero Intro y Espacio no las
+  seleccionan. En los golpes del semillero sí funcionan.
+- **Cultivos sin sitio en el móvil**: la lista tapa parte del bancal encuadrado. Plegarla al marcar se
+  descartó el 2027-01-01. Lo resuelve el rediseño del plano en el móvil (iteración 18), en la 1.6.0.
+- **Nombres** (hechos, spec 107): los modos son Ver, Bancales (antes «Colocar») y Cultivos (antes
+  «Sembrar»). El imán «Bancales» se llama «Alinear» y «Guardar disposición», «Guardar cambios».
+- **Encuadre al marcar** (hecho, spec 107): al empezar a marcar cultivos sin sitio, o al pasar a otro
+  bancal, el plano encuadra ese bancal. Marcar más cultivos del mismo no mueve la vista.
+- **Herramienta inicial** (hecha, spec 106): el modo de los cultivos empieza siempre en «Seleccionar»,
+  también al volver a él, y al elegir una planta del catálogo se pasa sola a la brocha. Tocar un bancal
+  con la brocha y sin planta da un aviso, no un error.
+- **Otros avisos del plano** (pendiente): el de dos plantas que chocan o el de una planta fuera del bancal
+  aún salen con el título «Error en la solicitud», y no son errores de ninguna solicitud.
+- **Tecla según el sistema** (hecha, spec 107): en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
+  «Ctrl + S». Las dos teclas ya funcionan en todos.
+- **Barra lateral de los cultivos** (hecha, spec 106): enseña solo lo que toca en cada momento, para no
+  cambiar el origen en la tarjeta equivocada. En el móvil la disposición no cambia.
+  - Sin planta elegida ni cultivos seleccionados: dos pestañas, «Catálogo» y «Sin sitio» con su número.
+  - Con una planta elegida: solo «Colocar ajo», con el día, el origen y un botón
+    «Cambiar planta».
+  - Con cultivos seleccionados: solo «Datos del cultivo».
+- **Etiquetas de las plantas** (hechas, spec 107): al señalar una planta sale un texto corto, en Ver y
+  en Cultivos con «Seleccionar». Antes salía el texto del lector de pantalla.
+- **Etiqueta de la selección** (hecha, spec 107): «N plantas seleccionadas» se quita del plano, en lugar
+  de mantener su tamaño. El número queda en la barra. El recuadro rodea solo las plantas
+  seleccionadas, en su bancal.
 - **Definition of Done**:
   - Cada tecla nueva se define una sola vez, junto a las demás, y sale en su botón y en la ayuda.
     Ninguna choca con otra del mismo modo ni con una del navegador que se use a menudo.
   - Los modos tienen los nombres nuevos en los botones, la ayuda y los avisos.
+  - La tarjeta de colocar y la de corregir nunca se ven a la vez, y al terminar se vuelve a la pestaña
+    en la que se estaba.
   - Al pasar el ratón sale un texto corto. Si el cultivo está terminado, avisa de que sigue
     ocupando sitio: «Tomate · Cosechado, sigue ocupando sitio». El lector de pantalla conserva la
     descripción completa, con la posición.
-  - La etiqueta de la selección mantiene su tamaño en pantalla con cualquier zoom.
+  - Ningún texto de la selección tapa el plano, con ningún zoom.
   - CI en verde.
 - **Dependencias**: spec 088.
+
+## Iteración 11 (propuesta): Números y leyenda de las plantas en el plano
+
+- **Estado (2026-12-30)**: pendiente, sin fecha. La pidió el propietario.
+- **Valor entregado**: se sabe qué hay plantado con solo mirar el plano, sin pasar el ratón por cada
+  círculo. En el móvil no hay ratón.
+- **Hoy**: el PDF numera las plantas y lleva una leyenda. En la aplicación todas son círculos iguales y su
+  nombre solo sale al señalarlas.
+- **Definition of Done**:
+  - Cada círculo lleva el número de su especie, y una leyenda dice qué planta es cada número y cuántas
+    hay.
+  - El mismo número significa la misma planta en todo el plano y en su PDF. Hoy el PDF empieza a contar en
+    cada bancal (`consolidateBedSpecies`): el 1 puede ser tomate en uno y lechuga en otro.
+  - Al elegir una planta en la leyenda se resaltan sus círculos.
+  - Los números se leen en los dos temas y no se confunden con la marca de cosechado, muerto o previsto.
+  - El lector de pantalla sigue diciendo el nombre, no el número.
+  - CI en verde.
+- **Por decidir en la especificación**:
+  - Qué se ve con el zoom alejado, cuando el número no cabe en el círculo.
+  - Dónde va la leyenda en el móvil, y si los números se pueden ocultar desde las capas.
+  - Si dos variedades de la misma planta comparten número.
+  - Qué pasa con los números al sembrar o quitar una especie: conviene que los demás no cambien.
+- **Descartado por ahora**: un dibujo por planta, porque el catálogo es muy grande.
+- **Dependencias**: la 10, que también cambia las etiquetas de las plantas.
+- **Prompt para /speckit.specify**:
+  ```
+  En el plano todas las plantas son círculos iguales y hay que señalarlas una a una para saber qué son; en el móvil, ni eso. Resultado esperado: cada círculo lleva el número de su especie y una leyenda lo explica, con los mismos números en la aplicación y en el PDF. Al elegir una planta en la leyenda se resaltan sus círculos.
+  ```
+
+## Iteración 12: Plano bloqueado mientras se guarda
+
+- **Estado (2027-01-01)**: hecha en la spec 105, sin publicar, para la 1.5.0.
+- **Valor entregado**: con mala cobertura no se pierde nada de lo que se hace en el plano.
+- **Antes**: si se colocaba una planta o se movía otra mientras el plano se guardaba, salía «Cambios
+  guardados» y esos cambios desaparecían, porque al terminar se vaciaba todo lo pendiente.
+- **Definition of Done**:
+  - Mientras se guarda no se puede colocar, mover, borrar ni cambiar nada, y se ve que está guardando.
+  - Se puede seguir mirando el plano: acercar, alejar y desplazarse.
+  - Si el guardado falla, el plano se desbloquea con todos los cambios pendientes.
+  - CI en verde.
+- **Añadido en la spec 105**:
+  - Si falla también la recarga, el plano sigue a la vista con «Reintentar».
+  - Lo que llegó al servidor sin que llegara su respuesta deja de estar pendiente y no se duplica.
+  - Si otra persona movió los bancales, se conservan los movimientos propios. Deshacer deja el bancal
+    donde lo puso la otra persona.
+  - Al salir durante el guardado, la app pregunta si se espera o se sale.
+- **Descartado**: dejar trabajar mientras se guarda y conservar lo nuevo. Es más cómodo, pero mucho más
+  código en la parte más delicada del plano.
+
+## Iteración 13: Trasplante más directo
+
+- **Estado (2026-12-31)**: hecha en la spec 103, para la 1.5.0. La pidió el propietario al trasplantar lechugas.
+- **Valor entregado**: trasplantar es elegir bancal, pulsar un botón y colocar, sin buscar el bancal en el
+  plano.
+- **Antes**: tras elegir el destino había que buscarlo en el plano. Siempre se colocaba en una hilera. «Cómo
+  trasplantar» quedaba al final del diálogo y no se veía.
+- **Definition of Done**:
+  - Al pulsar «Colocar en el plano», la vista va al bancal de destino y lo encaja en la pantalla.
+  - Al colocar se elige entre individual, hilera, doble hilera y tresbolillo, con las mismas teclas y el
+    mismo reparto que los cultivos sin sitio (`unplacedStrokeDistribution.ts`). En un semillero no se
+    ofrecen.
+  - El diálogo no pregunta «Cómo trasplantar». Tiene dos botones, siempre a la vista: «Colocar en el
+    plano» (principal) y «Dejar sin colocar». Hacia otra ubicación solo sale el segundo.
+  - El día ocupa una línea y el buscador va junto al título de la lista. En el móvil solo se desplaza la
+    lista.
+  - CI en verde.
+- **Añadido en la spec 103**:
+  - Si no caben todas las plantas, se confirman las colocadas. La app pregunta por las que faltan: dejarlas en
+    su bancal de origen, llevarlas sin colocar o seguir colocando.
+  - Los destinos de cada ubicación salen en tres grupos: «Bancales», «Semilleros» y «Macetas».
+  - La vista vuelve a donde estaba al cancelar, y también si se dejan plantas en su bancal.
+- **Pendiente, sin fecha**: si otra persona cambia una de las plantas mientras se colocan, el servidor
+  rechaza el trasplante. Lo colocado sigue en pantalla, pero hay que cancelar y empezar de nuevo.
+
+## Iteración 14: PDF completo y medidas del huerto
+
+- **Estado (2026-12-31)**: pendiente, para la 1.6.0, con la iteración 11, que comparte los números de las
+  plantas. La pidió el propietario con el PDF de su huerto.
+- **Valor entregado**: el PDF sirve para medir y trabajar en el terreno, y se sabe cuánta superficie ocupa
+  el huerto.
+- **Hoy**: el plano general no dibuja los invernaderos ni las cotas. La hoja de un bancal solo lleva
+  medidas y fecha. Los cultivos cosechados o muertos salen y se cuentan como los vivos. Los nombres de los
+  bancales pequeños se pisan.
+- **Definition of Done**:
+  - El plano general lleva los invernaderos, las cotas de cada bancal, las cotas de todo lo colocado y una
+    barra de escala. Los nombres y medidas que no caben van en una lista.
+  - La hoja de un bancal dice además la profundidad, el tipo, el entorno y la orientación.
+  - Los cultivos terminados se distinguen de los vivos y no se suman con ellos.
+  - Se puede incluir la agenda de la ubicación: hoy y mañana, o los próximos 7 días, por bancal y con una
+    casilla para tachar.
+  - Se ven dos superficies, en el PDF y en la app: la cultivada (suma de los bancales) y la ocupada (el
+    rectángulo que abarca todo lo colocado).
+  - «Medidas del huerto» es un interruptor más en las capas del plano.
+  - CI en verde.
+- **Fuera de alcance**: las medidas del terreno. La app solo conoce lo colocado en la cuadrícula, y al
+  propietario le basta.
+
+## Iteración 15 (propuesta): Configuraciones de exportación guardadas
+
+- **Estado (2026-12-31)**: propuesta, sin fecha. La pidió el propietario para más adelante.
+- **Valor entregado**: exportar lo de siempre con dos clics.
+- **Definition of Done**:
+  - Lo marcado al exportar se guarda con un nombre, por ejemplo «Completo» o «Solo agenda».
+  - Al exportar se elige una de la lista. Se pueden renombrar y borrar.
+  - Son de la persona y salen en todos sus dispositivos.
+- **Por decidir**: si se guarda también qué bancales van, porque cambian y son distintos en cada
+  ubicación.
+- **Dependencias**: la 14, y una petición a `agro-back` para guardar las configuraciones.
+
+## Iteración 16 (propuesta): Deshacer el giro y las flechas de un bancal
+
+- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
+- **Valor entregado**: todo lo que se hace con un bancal se puede deshacer.
+- **Hoy**: deshacer funciona al arrastrar un bancal, colocarlo o quitarlo del plano. Girar un bancal
+  suelto y moverlo con las flechas quedan pendientes de guardar, pero sin paso de deshacer.
+- **Definition of Done**:
+  - Girar un bancal y moverlo con las flechas se deshacen y se rehacen.
+  - CI en verde.
+- **Por decidir**: si varias flechas seguidas sobre el mismo bancal son un solo paso.
+
+## Iteración 17: Mover y acercar el plano con el touchpad y la rueda
+
+- **Estado (2027-01-01)**: hecha en la spec 112, sin publicar, para la 1.5.0. Surge en la spec 105 como
+  zoom con la rueda; el propietario pidió además mover el plano con dos dedos.
+- **Valor entregado**: mirar cualquier zona del plano, de cerca o de lejos, sin hacer clic ni ir a los
+  botones.
+- **Definition of Done**:
+  - Deslizar dos dedos en el touchpad mueve el plano. La rueda lo mueve arriba y abajo y, con Mayús, a los
+    lados.
+  - Pellizcar en el touchpad, o girar la rueda con Ctrl o ⌘, acerca y aleja hacia el puntero.
+  - Funciona en los tres modos, también mientras se guarda. A mitad de un arrastre no hace nada.
+  - CI en verde.
+- **Decidido**: la rueda sola mueve y no acerca, porque el navegador no distingue bien la rueda del
+  touchpad.
+
+## Iteración 18: Rediseño del plano en el móvil
+
+- **Estado (2027-01-01)**: pendiente, lo primero de la 1.6.0. La pidió el propietario en lugar de plegar
+  la lista «Cultivos sin sitio» al marcar.
+- **Valor entregado**: en el móvil se ve el bancal mientras se coloca, sin listas ni barras encima.
+- **Hoy**: la lista «Cultivos sin sitio» y las barras tapan más o menos la mitad del plano. Se elige y se
+  coloca en la misma pantalla.
+- **Definition of Done**:
+  - **Ver**: el plano tiene una barra arriba y otra abajo. «Sin sitio N» es un botón.
+  - **Elegir**: la lista sube desde abajo, con un botón que dice qué va a pasar: «Colocar 2 en B1».
+  - **Colocar**: solo se ven el bancal encuadrado, los patrones, deshacer y «Cancelar».
+  - **Terminar**: vuelven las dos barras. «Guardar» sale solo si hay cambios.
+  - El catálogo y el trasplante siguen los mismos pasos.
+  - En escritorio no cambia nada y CI está en verde.
+- **Por revisar**: el pellizco en la pantalla usa píxeles como si fueran unidades del plano, así que el
+  punto entre los dedos puede desplazarse al acercar. Visto en el código en la spec 112, sin comprobar en
+  un móvil.
+- **Por decidir en la especificación**: qué se ve a 320 px de ancho y con el móvil en horizontal.
+- **Dependencias**: la 10. La 9 trata las ventanas estrechas con ratón y va aparte.
+- **Prompt para /speckit.specify**:
+  ```
+  En el móvil, la lista «Cultivos sin sitio» y las barras tapan la mitad del plano, y se elige y se coloca en la misma pantalla. Resultado esperado: elegir y colocar son dos pasos separados. Al mirar hay una barra arriba y otra abajo, con «Sin sitio N» como botón. Al elegir, la lista sube desde abajo con un botón «Colocar 2 en B1». Al colocar solo se ven el bancal encuadrado, los patrones, deshacer y «Cancelar». Al terminar vuelven las barras, y «Guardar» sale solo si hay cambios. El catálogo y el trasplante funcionan igual.
+  ```
 
 ---
 
@@ -1728,7 +1998,7 @@ recalcular el riesgo en el cliente.
 - 1, 5 y 6 son independientes. Conviene cerrar la 1 pronto: los cultivos muertos salen de la
   perspectiva, «Mis cultivos» solo es fiable si el estado de cada cultivo está al día y
   `POST /reminders` rechaza con 409 un cultivo cosechado o muerto.
-- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (se recomienda tras la 7)
+- 3 → 2 · 4 → 2 (se recomienda tras la 1 y la 3) · 7 → 4 y 6 · 8 → 4 (va antes que la 7)
   · 9 → 4.
 
 ---
@@ -2059,7 +2329,7 @@ recalcular el riesgo en el cliente.
 
 ## Iteración 7: Del aviso a la acción: planificar tratamiento
 
-- **Estado (2026-12-02)**: pendiente.
+- **Estado (2026-12-28)**: pendiente y desbloqueada. Va justo después de la 8.
 - **Valor entregado**: desde una plaga o enfermedad que amenaza sus cultivos, el usuario planifica
   el tratamiento en un paso, con las notas sacadas de los remedios, y ve si ya tiene uno
   planificado (suyo o creado por la app).
@@ -2074,6 +2344,9 @@ recalcular el riesgo en el cliente.
     de las entradas que afectan a sus cultivos (máximo 200 por petición). Se cruza por anomalía y
     por bancal o cultivo, incluye los recordatorios del sistema y muestra la fecha con un enlace a
     la agenda.
+  - «Ya tratado»: la entrada dice también el día del último tratamiento anotado contra esa anomalía en ese
+    bancal o cultivo, para no repetirlo. En clarify se decide si se lee del cuaderno o de los
+    recordatorios completados, y cuántos días se muestra. No dice que el cultivo esté protegido.
   - Al crear o editar un recordatorio se invalidan las consultas de recordatorios para que la
     marca se actualice. No se vuelve a pedir la perspectiva.
   - Errores explicados: anomalía retirada (400), cultivo cosechado o muerto (409), bancal o
@@ -2122,7 +2395,7 @@ recalcular el riesgo en el cliente.
     petición al recuperar el foco y con concurrencia limitada.
   - Un error o la falta de conexión no muestra ningún aviso de error: simplemente no hay insignia.
   - Texto accesible (la insignia no es solo un número ni un color). CI en verde.
-- **Dependencias**: 4 (se recomienda tras la 7).
+- **Dependencias**: 4. Desde el 2026-12-28 va antes que la 7, porque lo primero es que el aviso llegue.
 - **Riesgos y decisión previa**:
   - No hay endpoint agregado: hay que pedir el panorama de cada ubicación del usuario, la lista
     de ubicaciones está paginada y la primera lectura de cada zona es lenta. Con muchas
@@ -2172,12 +2445,18 @@ recalcular el riesgo en el cliente.
 > endpoints están en `develop`, sin release todavía. No se publica antes que `agro-back` 2.2.0.
 > Responde a la petición de la spec 063: registrar cosechas repetidas con fecha y cantidad.
 
-| It. | Título                             | Estado              | Evidencia / estado actual                                                           |
-| --- | ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
-| 1   | Anotar, consultar y borrar labores | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
-| 2   | El cuaderno en el plano            | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
-| 3   | De la agenda al cuaderno           | Pendiente           | Desbloqueada: la spec 136 de `agro-back` está en su `develop`.                      |
-| 4   | Nombres antiguos en el cuaderno    | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
+| It. | Título                                        | Estado              | Evidencia / estado actual                                                           |
+| --- | --------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| 1   | Anotar, consultar y borrar labores            | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
+| 2   | El cuaderno en el plano                       | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
+| 3   | De la agenda al cuaderno                      | Pendiente           | Redefinida el 2026-12-28. Espera a las iteraciones 80b y 80c de `agro-back`.        |
+| 4   | Nombres antiguos en el cuaderno               | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
+| 5   | Kilos y totales de cosecha                    | Pendiente           | Espera a la iteración 72e de `agro-back`.                                           |
+| 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
+| 7   | Atajos de teclado en el Diario                | Propuesta           | Pedida el 2026-12-29, sin fecha.                                                    |
+| 8   | Las mismas opciones al anotar y al planificar | Hecha, sin publicar | Spec 099, en `develop`. Una labor puede llevar un cultivo entero.                   |
+| 9   | Más tipos de labor y de recordatorio          | Hecha, sin publicar | Spec 102, en tres partes. No se publica antes que `agro-back` 2.4.0.                |
+| 10  | Buscar labores por fechas                     | Hecha, sin publicar | Spec 098. Filtro por primer día, último día o ambos, reseteo de cursor y URL.       |
 
 ## Objetivo final
 
@@ -2189,17 +2468,19 @@ poco y el historial es fiable: cuenta lo que pasó y no cambia solo.
 
 - Una entrada no se edita. Para corregirla, se borra y se vuelve a anotar. El borrado es definitivo
   y no lleva `If-Match`.
-- Anotar o borrar una labor no cambia nada más: una cosecha no retira el cultivo ni cambia su
-  estado, un trasplante no lo mueve y un recordatorio sigue pendiente.
+- Una cosecha no retira el cultivo ni cambia su estado, y un trasplante anotado no lo mueve.
+- Anotar una labor puede completar su recordatorio y programar el siguiente riego. Lo hace el servidor,
+  unos segundos después.
 - Las cantidades son opcionales. Sin cantidad se muestra «sin cantidad», nunca 0, y un total de
   agua o de cosecha solo suma las entradas que la traen.
 - `date` es una fecha de calendario: se propone el día local con `todayCalendarDate` y nunca se
   parsea con `new Date('YYYY-MM-DD')`.
 
-**Fuera de alcance**: editar entradas, estadísticas de producción o de consumo de agua, fotos y
+**Fuera de alcance**: editar entradas, estadísticas de consumo de agua, fotos y
 el análisis de suelo (iteración 73 de `agro-back`).
 
-**Mapa de dependencias**: 2 → 1 · 3 → 1 y backend · 4 → 1 y backend 2.2.0.
+**Mapa de dependencias**: 2 → 1 · 3 → 8 y backend · 4 → 1 y backend 2.2.0 · 8 → backend ·
+9 → 8 y backend · 10 → 1 y backend.
 
 ---
 
@@ -2312,31 +2593,34 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2026-12-25)**: pendiente y desbloqueada. La iteración 80 de `agro-back` (spec
-  `136-log-driven-reminders`) está en su `develop`, sin publicar. No cambia la API.
-- **Valor entregado**: el usuario no apunta lo mismo dos veces. Al anotar una labor, el
-  recordatorio que le corresponde se completa solo.
-- **Definition of Done** (provisional, se cierra cuando el back mergee la spec 136):
-  - Desde un recordatorio pendiente se puede anotar la labor con el tipo, el bancal o el cultivo y
-    el día ya rellenos.
-  - Tras anotarla, la agenda se actualiza y explica el cierre con los `resolutionCode` que ya sabe
-    pintar (`actionLogged` y `anomalyRecovered`).
-  - El front no completa el recordatorio por su cuenta: lo hace el servidor.
+- **Estado (2026-12-28)**: pendiente. Redefinida ese día: antes solo se podía anotar una labor desde un recordatorio.
+- **Valor entregado**: se dice una sola vez que la labor está hecha.
+- **Definition of Done**:
+  - «Completar» significa «lo he hecho»: siempre anota la labor. «Descartar» no anota nada.
+  - Riego y poda se completan con un toque, con el día de hoy. Sale un aviso con «Deshacer» y «Añadir
+    detalles» (día, litros, notas). También en los atrasados.
+  - La cosecha pregunta los kilos, que son opcionales, y la especie si es de un bancal entero. Abonado y
+    tratamiento preguntan el producto.
+  - Un recordatorio de «trasplantar» lleva al plano, porque la labor la anota el propio trasplante.
+  - La labor nombra lo mismo que el recordatorio: «Riego · 14 espinacas» es una sola entrada.
+  - Reabrir borra la labor que se anotó sola y el siguiente recordatorio que creó. Si la labor tiene
+    notas o cantidades, se avisa antes.
+  - Al borrar una labor que completó un recordatorio, se pregunta si este vuelve a pendiente.
+  - La agenda y el cuaderno se vuelven a pedir después de cada cambio, también cuando el servidor tarda
+    unos segundos.
   - CI en verde.
-- **Dependencias**: 1 e iteración 80 de `agro-back`.
+- **Dependencias**: 8, y las iteraciones 80b y 80c de `agro-back`.
 - **Riesgos**:
-  - El cierre es asíncrono: el recordatorio puede seguir pendiente un tiempo después de anotar la
-    labor. La agenda guarda los datos 1 minuto y no se refresca al volver a la pestaña, así que hay
-    que volver a pedirla.
-  - Un recordatorio de varios cultivos no se completa anotando la labor en uno de ellos, ni sumando
-    entradas. Lo completa una labor del bancal entero en el que estaban todos.
-  - Un tratamiento que nombra una anomalía solo se completa con una labor que nombre la misma.
-  - Solo el riego planifica el siguiente recordatorio, y solo si completó uno y el catálogo da una
-    frecuencia con intervalo.
-  - Se cierran a mano los de `rotation`, los trasplantes de varios cultivos o de un bancal y la
-    cosecha de un bancal con varias especies.
+  - Anotar parte de un grupo sigue sin completar su recordatorio. Es la regla del back y se mantiene.
+  - Al anotar una labor a mano, el cierre es asíncrono: el recordatorio puede seguir pendiente unos
+    segundos.
+  - Un tratamiento que nombra una anomalía solo se completa solo con una labor que nombre la misma.
+  - Los recordatorios de `rotation` se cierran sin anotar nada, porque el cuaderno no tiene esa labor.
   - El texto de `anomalyRecovered` habla de un cultivo, pero la recuperación puede ser del bancal.
-- **Prompt para /speckit.specify**: se redacta al terminar la iteración 1.
+- **Prompt para /speckit.specify**:
+  ```
+  Al completar un recordatorio se anota siempre su labor en el cuaderno. Por qué: hoy hay que apuntar lo mismo dos veces, y completar un riego no programa el siguiente. Riego y poda, con un toque y opción de deshacer; cosecha pregunta kilos; abonado y tratamiento, el producto. Reabrir borra la labor que se anotó sola, y al borrar una labor se pregunta si su recordatorio vuelve a pendiente.
+  ```
 
 ## Iteración 4: Nombres antiguos en el cuaderno
 
@@ -2358,6 +2642,150 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ---
 
+## Iteración 5: Kilos y totales de cosecha
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: se sabe cuánto da cada planta, bancal, especie y variedad.
+- **Definition of Done**:
+  - La cosecha se escribe en kilos o en gramos, y se muestra en la unidad que se lea mejor. Se guarda en
+    gramos.
+  - Por defecto se anota por bancal y especie. Desde una planta del plano se anota a esa planta (con la
+    iteración 2).
+  - Al anotarla hay una casilla «Ya no da más: retirar del bancal», siempre sin marcar. La app no la
+    retira nunca sola: lechugas y espinacas se cortan varias veces.
+  - Al abrir una planta o un bancal se ve su total.
+  - Una pantalla de cosechas muestra los totales por año y especie, por variedad o sobre, y los kilos por
+    metro cuadrado, y permite comparar con el año anterior.
+  - Las cosechas sin peso se cuentan aparte, nunca como 0. Lo que no se sabe de qué variedad es se
+    muestra como «sin especificar».
+  - CI en verde.
+- **Dependencias**: 1, 2 y la iteración 72e de `agro-back`.
+- **Riesgos**:
+  - Anotar y retirar son dos peticiones. Si falla la segunda, la cosecha queda anotada y se explica.
+- **Prompt para /speckit.specify**:
+  ```
+  El cuaderno guarda los gramos de cada cosecha, pero no se ven totales y el campo es poco visible. Resultado esperado: anotar en kilos o gramos, por bancal y especie o por planta, y ver cuánto lleva cada planta, bancal, especie y variedad, por año y por metro cuadrado. La app nunca retira la planta por su cuenta.
+  ```
+
+## Iteración 6: Recordatorios que se repiten
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: abonar cada 15 días o podar cada año se planifica una vez.
+- **Definition of Done**:
+  - Al crear o editar un recordatorio se elige si se repite, cada cuántos días, semanas, meses o años.
+  - La app propone la repetición con los datos de la ficha en riego y poda. Se puede cambiar o quitar. En
+    abonado se elige a mano, porque el catálogo no tiene ese dato.
+  - La tarjeta dice que se repite y cuándo toca el siguiente. Se puede parar.
+  - CI en verde.
+- **Dependencias**: 3 y la iteración 80d de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Solo el riego programa el siguiente recordatorio. Resultado esperado: cualquier recordatorio se puede repetir cada cierto tiempo, con una propuesta de la app según la ficha de la planta en riego y poda, que se puede cambiar.
+  ```
+
+## Iteración 7 (propuesta): Atajos de teclado en el Diario
+
+- **Estado (2026-12-29)**: pendiente, sin fecha. La pidió el propietario al probar el Diario con teclado.
+- **Valor entregado**: anotar una labor o crear un recordatorio sin buscar el botón. Hoy se puede hacer
+  todo con `Tab` y las flechas, pero ninguna tecla lleva directa a una acción ni se ve en pantalla.
+- **Definition of Done**:
+  - `1` y `2` llevan al Cuaderno y a la Agenda: cambian de pestaña, o ponen el foco en su columna cuando
+    se ven las dos.
+  - `L` abre «Anotar labor» y `C` abre «Nuevo recordatorio», la misma tecla que en el plano.
+  - Con ratón, cada botón y cada pestaña muestran su tecla, como en el plano. En táctil no se muestran.
+  - No hacen nada mientras se escribe, con un selector enfocado ni con un diálogo abierto.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**:
+  - Una letra suelta puede chocar con el dictado por voz y con el lector de pantalla (WCAG 2.1.4). La
+    especificación decide si se pueden desactivar, también los del plano.
+- **Prompt para /speckit.specify**:
+  ```
+  El Diario se maneja con teclado, pero sin atajos, y nada en pantalla dice cómo cambiar de pestaña. Resultado esperado: una tecla para ir al Cuaderno, otra para la Agenda, otra para anotar una labor y otra para crear un recordatorio, visibles en sus botones como en el plano, y sin efecto mientras se escribe o hay un diálogo abierto.
+  ```
+
+## Iteración 8: Las mismas opciones al anotar y al planificar
+
+- **Estado (2026-12-30)**: hecha, en `develop`, sin publicar (spec 099). La pidió el propietario al comparar los dos
+  formularios.
+- **Valor entregado**: quitar los chupones de todos los tomates se anota una vez, y se elige igual que al
+  planificarlo.
+- **Situación de partida**: «Nuevo recordatorio» pregunta «¿Para qué es?» y ofrece todo el bancal, un
+  cultivo o una planta. «Anotar labor» pregunta «¿Dónde?» y ofrece todo el bancal o «Un cultivo», que en
+  realidad es una sola planta. Un cultivo entero solo se puede anotar en poda y cosecha, con «Todo el
+  bancal» y «Especie». En riego, abonado, tratamiento y recuperación hay que ir planta a planta.
+- **Definition of Done**:
+  - Los dos formularios hacen la misma pregunta, con las mismas tres opciones y el mismo significado:
+    todo el bancal, un cultivo (todas sus plantas en ese bancal) y una planta.
+  - Comparten el componente que elige bancal, cultivo y planta.
+  - Una labor de un cultivo entero es una sola tarjeta, «Poda · Tomate · 14 plantas», y sale al filtrar
+    por cualquiera de ellas.
+  - Las labores anotadas antes se leen igual que hoy.
+  - CI en verde.
+- **A decidir en clarify**: si «Especie» sigue en las labores de todo el bancal, según lo que decida el
+  back.
+- **Dependencias**: 1 y la iteración 72d de `agro-back`, que se publica antes.
+- **Prompt para /speckit.specify**:
+  ```
+  La agenda permite planificar para todo el bancal, un cultivo o una planta, pero el cuaderno solo anota todo el bancal o una planta, y a esta la llama «Un cultivo». Por qué: confunde, y tratar solo los tomates de un bancal obliga a anotarlos uno a uno. Resultado esperado: la misma pregunta y las mismas tres opciones en los dos formularios, y una sola labor para un cultivo entero.
+  ```
+
+## Iteración 9: Más tipos de labor y de recordatorio
+
+- **Estado (2026-12-31)**: hecha, sin publicar (spec 102), en tres partes. La 72f de `agro-back` está en `develop`.
+  - Parte 1, hecha: los tipos de labor nuevos en el Cuaderno y en la Agenda.
+  - Parte 2, hecha: la pregunta «¿De dónde viene?» al colocar un cultivo y en sus datos, y el aviso al borrar
+    un trasplante o un repicado de varias plantas.
+  - Parte 3, hecha: retirar con «Sobraba (aclareo)» y su día, el origen en las copias y los cultivos previstos
+    en el plano. El cosechado pasa a verde.
+  - Ampliación (2027-01-01): hecha, sin publicar (spec 110), para la 1.5.0. Necesita antes la 2.4.0 de
+    `agro-back`. Los plantones comprados salen en el cuaderno como «Trasplante desde vivero», con su vivero,
+    su filtro y su aviso de borrado. El vivero se escribe al colocar y en los datos del cultivo. «Ya lo he
+    plantado» anota los plantones previstos cuando llega su día y los puestos antes de esta versión. La
+    política de privacidad explica quién ve el vivero.
+- **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
+- **Definition of Done**:
+  - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice
+    cómo se hizo: cavar, pasar el rotovátor o airear con horca, para quien no labra.
+  - Aclareo, repicado y siembra se pueden planificar. En el cuaderno se anotan solos al quitar las plantas
+    sobrantes, al moverlas o al crear el cultivo, para no escribirlos dos veces.
+  - Cada tipo tiene su nombre, su icono y su filtro, los mismos en el Cuaderno y en la Agenda.
+  - «Recuperación» se explica en el formulario: la planta o el bancal ha superado una plaga o enfermedad,
+    y sus tratamientos pendientes se descartan.
+  - Un tipo que la app no conoce no rompe la lista.
+  - CI en verde.
+- **Añadido en la spec 102**:
+  - Al colocar un cultivo y en sus datos, una sola pregunta, «¿De dónde viene?», decide si se anota la siembra.
+  - «Retirar» admite «Sobraba (aclareo)» con su día.
+  - Los cultivos con día futuro se ven distintos en el plano. El estado «planificado» completo queda para la
+    iteración 5 de [Vida de cada cultivo](#roadmap-del-objetivo-vida-de-cada-cultivo).
+- **Más adelante**: proteger (manta térmica, malla) y revisar plagas.
+- **Dependencias**: 8 y la iteración 72f de `agro-back`, que se publica antes.
+- **Riesgos**: con tantos tipos, el desplegable se hace largo. La especificación decide si se agrupan.
+- **Prompt para /speckit.specify**:
+  ```
+  Faltan tareas habituales del huerto: deshierbe, aclareo, repicado, siembra, acolchado, entutorado y preparar la tierra. Resultado esperado: se pueden planificar y anotar con los mismos nombres e iconos en la agenda y en el cuaderno, y lo que la app ya sabe (una siembra, un aclareo, un repicado) se anota solo. «Recuperación» explica qué significa.
+  ```
+
+## Iteración 10: Buscar labores por fechas
+
+- **Estado (2026-12-29)**: hecha, sin publicar (spec 098). La pidió el propietario al usar el Diario.
+- **Valor entregado**: «¿qué hice la semana pasada?» se responde sin recorrer toda la lista.
+- **Definition of Done**:
+  - El Cuaderno tiene «Desde» y «Hasta», como la Agenda y con el mismo componente.
+  - Un atajo, «Últimos 7 días», rellena las dos fechas.
+  - Las fechas van en la dirección, se combinan con los demás filtros y se quitan con «Quitar filtros».
+  - Un rango al revés se explica y no se pide.
+  - CI en verde.
+- **Dependencias**: 1 y la iteración 72g de `agro-back`, que se publica antes. Filtrar solo en la app daría
+  resultados incompletos, porque la lista se carga por tramos.
+- **Prompt para /speckit.specify**:
+  ```
+  La agenda se filtra por fechas y el cuaderno no, así que para ver lo que se hizo la semana pasada hay que recorrer la lista. Resultado esperado: «Desde» y «Hasta» en el cuaderno, con un atajo para los últimos 7 días, combinables con los demás filtros.
+  ```
+
+---
+
 # Roadmap del objetivo: Vida de cada cultivo
 
 > **Estado a 2026-12-26**: iteración 1 hecha, sin publicar. El back lo tiene todo publicado desde la 2.1.0.
@@ -2365,16 +2793,17 @@ el análisis de suelo (iteración 73 de `agro-back`).
 | It. | Título                     | Estado              | Evidencia / estado actual                                                                                              |
 | --- | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 1   | Fechas y datos del cultivo | Hecha, sin publicar | Spec 090. Se elige el día al sembrar y se corrigen día, plantón de vivero, lote, variedad y notas (`CropDetailsCard`). |
-| 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Sin `germinatedAt` ni `germination-ratio`.                             |
+| 2   | Germinación                | Pendiente           | Solo existe el motivo de retirada «No germinó». Mejor con la 52c de `agro-back`.                                       |
 | 3   | Progreso por temperatura   | Pendiente           | Sin `include=thermalProgress`. El perfil térmico solo se ve y se edita en la ficha de planta.                          |
 | 4   | Historial de trasplantes   | Pendiente           | `transplants` está en el tipo, pero no se muestra.                                                                     |
+| 5   | Cultivos planificados      | Propuesta           | Pedida el 2026-12-30. Necesita una iteración nueva en `agro-back`.                                                     |
 
 ## Objetivo final
 
 Cada cultivo del plano cuenta su historia real: cuándo se sembró, de qué variedad es, cuándo brotó,
 por qué bancales ha pasado y cuánto le falta para cosecharse.
 
-**Mapa de dependencias**: 2 → 1 · 3 → 1 · 4 es independiente.
+**Mapa de dependencias**: 2 → 1 · 3 → 1 · 4 es independiente · 5 → iteración 9 del Cuaderno de cultivo.
 
 ---
 
@@ -2403,20 +2832,29 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
 
 ## Iteración 2: Germinación
 
-- **Estado (2026-12-25)**: pendiente.
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
 - **Valor entregado**: se sabe qué semillas brotaron y si un sobre merece la pena: «este lote germina
   al 80 %».
 - **Definition of Done**:
-  - En uno o varios cultivos sembrados se anota, corrige o borra el día en que brotaron
-    (`germinatedAt`), nunca anterior a la siembra.
-  - La página de semillas muestra el porcentaje de cada lote con
-    `GET /api/v1/seed-lots/{id}/germination-ratio`: sembradas, brotadas, no germinadas, pendientes y
-    el detalle por siembra. Con `include=holes`, también por hoyo.
-  - Sin `percentage` se dice que aún no hay datos, nunca 0 %.
+  - Al tocar un golpe o un alveolo se anota cuántas semillas han brotado y qué día. Se puede repetir:
+    dos el día 4 y otra el día 6.
+  - Con varios golpes elegidos se puede decir «han brotado todas» de una vez.
+  - El día se corrige o se borra, y nunca es anterior a la siembra.
+  - La página de semillas muestra el porcentaje de cada lote, y el semillero, el suyo: sembradas,
+    brotadas, no germinadas y pendientes.
+  - Las semillas que superan los días de germinación de su ficha se señalan para decidir. No se dan por
+    perdidas solas.
+  - Una ayuda corta explica el cálculo: brotadas entre brotadas y no germinadas. Sin datos se dice, nunca
+    se muestra 0 %.
+  - Ninguna cifra se calcula restando las otras.
   - CI en verde.
-- **Dependencias**: 1.
-- **Riesgos**: el porcentaje se pide lote a lote. Hay que decidir si va en la lista o solo al abrir
-  el lote.
+- **Dependencias**: 1 y la iteración 52c de `agro-back`, que cuenta como brotadas las trasplantadas.
+- **Riesgos**:
+  - El porcentaje se pide lote a lote. Hay que decidir si va en la lista o solo al abrir el lote.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no deja anotar que una semilla ha brotado ni muestra el porcentaje de germinación. Resultado esperado: anotar por golpe cuántas brotan, varias veces y en días distintos, ver el porcentaje de cada sobre y de cada semillero con una explicación sencilla, y recibir un aviso de las que se retrasan.
+  ```
 
 ## Iteración 3: Progreso por temperatura
 
@@ -2445,12 +2883,90 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   verde.
 - **Dependencias**: ninguna. Conviene hacerla con la 3, porque comparten pantalla.
 
+## Iteración 5: Cultivos planificados
+
+- **Estado (2026-12-30)**: propuesta del propietario, sin fecha. Es una función de los dos repositorios.
+- **Valor entregado**: la app distingue lo que se piensa sembrar de lo que ya está en la tierra.
+- **Situación de partida**: un cultivo con día futuro se guarda como cualquier otro. Desde la
+  iteración 9 del Cuaderno, el plano lo pinta en azul y dice «Prevista para el …», pero al llegar el día la app
+  lo da por hecho.
+- **Definition of Done**:
+  - Un cultivo se guarda como planificado y no cuenta como plantado hasta que alguien lo confirma.
+  - Hay una lista de cultivos previstos, con el día y el bancal.
+  - Al llegar el día, la app pregunta «¿Lo has hecho?». Se puede confirmar, cambiar el día o descartar.
+  - Confirmar una siembra la anota en el cuaderno con el día real.
+  - CI en verde.
+- **Propuesta (2027-01-01), sin fecha**: marcar en el plano los plantones por confirmar. Desde la spec 110, «Ya
+  lo he plantado» solo se ve al seleccionarlos.
+- **Dependencias**: la iteración 9 del Cuaderno de cultivo y una iteración nueva de `agro-back`, que guarda
+  el estado y se publica antes.
+- **Riesgos**: hay que decidir si un cultivo planificado ocupa sitio en el bancal y qué pasa con los
+  cultivos que ya tienen día futuro.
+- **Prompt para /speckit.specify**:
+  ```
+  Quien planea la temporada coloca en enero los guisantes de marzo, y la app los da por sembrados cuando llega el día aunque no se haya hecho. Resultado esperado: un cultivo planificado se distingue de uno real, hay una lista de previstos y, al llegar el día, la app pregunta «¿Lo has hecho?» para confirmar, cambiar el día o descartar. Al confirmar una siembra se anota en el cuaderno.
+  ```
+
+---
+
+# Roadmap del objetivo: Semilleros y siembra por golpes
+
+> **Estado a 2026-12-28**: pendiente. Requisitos acordados con el propietario ese día.
+
+## Objetivo final
+
+Sembrar en la app se parece a sembrar de verdad: por alveolos en una bandeja y por golpes en el bancal.
+
+**Fuera de alcance**: la siembra en línea o a voleo (propuesta 52d de `agro-back`).
+
+---
+
+## Iteración 1: Bandejas de alveolos
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: un semillero de alveolos se crea y se siembra por alveolos.
+- **Definition of Done**:
+  - Al crear un semillero se elige entre «Bandeja de alveolos» y «Semillero libre». Los que ya existen son
+    libres.
+  - La bandeja se crea con un modelo habitual o con filas y columnas a medida. Las medidas en centímetros
+    vienen propuestas y se pueden cambiar.
+  - Con la planta, las semillas por alveolo, el lote y el día elegidos, se siembra tocando alveolos,
+    una fila o una columna, arrastrando sobre varios o llenando los vacíos de toda la bandeja.
+  - Cada alveolo muestra si está vacío, qué planta tiene y cuántas semillas.
+  - La siembra se deshace como los demás cambios del plano.
+  - Todo se puede hacer con teclado, y en el móvil arrastrar no mueve el plano sin querer.
+  - CI en verde.
+- **Dependencias**: la iteración 74b de `agro-back`.
+- **Riesgos**:
+  - En el plano, los alveolos son muy pequeños para el dedo. Hay que decidir si la bandeja se abre en una
+    vista propia. Conviene enseñar el recorrido antes de implementar.
+- **Prompt para /speckit.specify**:
+  ```
+  El formulario de semillero promete una bandeja de alveolos, pero crea un rectángulo vacío donde hay que pinchar cada posición. Resultado esperado: crear bandejas por modelo o por filas y columnas, y sembrarlas por alveolo, fila, columna, arrastrando o enteras. El semillero libre actual se mantiene.
+  ```
+
+## Iteración 2: Golpes en siembra directa
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: en un bancal se siembran varias semillas juntas y se aclaran después.
+- **Definition of Done**:
+  - Al sembrar en un bancal se elige cuántas semillas lleva cada golpe, con la propuesta de la ficha.
+  - El golpe se ve como uno solo, con su número de semillas, y guarda la distancia con lo demás.
+  - Se aclara semilla a semilla, con los motivos que ya existen.
+  - El plano aplica la misma regla de distancias que el servidor.
+  - CI en verde.
+- **Dependencias**: la iteración 52b de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  En siembra directa se ponen varias semillas en un golpe y luego se aclara, pero el plano lo rechaza por la distancia entre plantas. Resultado esperado: sembrar por golpes en cualquier bancal. Las semillas de un golpe no chocan entre sí, y el golpe guarda la distancia normal con las demás plantas.
+  ```
+
 ---
 
 # Roadmap del objetivo: Compartir ubicaciones
 
-> **Estado a 2026-12-26**: nada hecho. El back lo publicó en la 2.2.0 (iteración 94). El texto para
-> lanzarla está en «Siguientes features, listas para lanzar».
+> **Estado a 2026-12-29**: implementada en `develop`, visible y sin publicar. El back lo publicó en la 2.2.0
+> (iteración 94). Falta lo que dice «Antes de publicar en producción».
 
 - **Valor entregado**: dos personas cuidan el mismo huerto, cada una con su cuenta.
 - **Definition of Done**:
@@ -2471,9 +2987,248 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   - Límites explicados: 10 editores por ubicación y 10 peticiones de invitación al día (429).
   - `deleted-account-holder` se traduce si se llega a mostrar quién creó o cambió algo.
   - La descripción de «Descargar mis datos» menciona las invitaciones y los accesos.
-- **Dependencias**: `agro-back` 2.2.0 publicado.
-- **Antes de abrirlo al público**:
-  - La política de privacidad debe decir que se guardan los correos invitados, también de personas sin
-    cuenta, durante 7 días o hasta que se retiren.
-  - El back pide no anunciarlo hasta sus iteraciones 94b (cuaderno, recordatorios y avisos
-    compartidos) y 94c (ceder bancales y plantas), que hoy son propuestas sin fecha.
+- **Trabajo en huertos compartidos** (feature 095, implementada): quien edita ve y anota labores, planifica
+  recordatorios y consulta las plagas de la ubicación compartida. El Diario marca lo compartido, dice quién
+  hizo cada cosa y filtra por huertos propios o compartidos.
+- **Después, como función propia**: [Avisos de atención en la app](#iteración-8-avisos-de-atención-en-la-app).
+  El aviso general de plagas no forma parte de esta entrega.
+- **Dependencias**: `agro-back` 2.2.0 publicado. El trabajo en huertos compartidos necesita su iteración 94b,
+  que ya está en su `develop` y sale con la 2.4.0.
+
+### Antes de publicar en producción
+
+`develop` pasa entero a producción en cada release. Retiene toda release de `develop`: ninguna release puede salir hasta que se cumplan todas:
+
+1. `agro-back` 2.4.0 está en producción. El back se publica primero: la app necesita sus datos, y la versión de la app que está hoy en producción funciona con la 2.4.0. Esa versión muestra las labores de entrega como «Labor no disponible».
+2. La política de privacidad deja de decir que quien edita no ve el cuaderno ni los recordatorios. Hecho.
+3. La política de privacidad explica qué pasa con las labores y los recordatorios hechos en huertos de otras personas. Hecho (2027-01-01).
+4. «Descargar mis datos» menciona las labores y los recordatorios hechos en huertos de otras personas. Hecho (2027-01-01).
+5. El usuario ha terminado la validación manual de esta entrega.
+
+**Anuncio (decidido el 2027-01-01)**: compartir se anuncia con la 2.4.0 de `agro-back` y la 1.5.0. Antes de publicar, la fecha de la política (1 de enero de 2027) se ajusta si la publicación pasa a otro día.
+
+**Propuesta para `agro-back`, sin fecha**: quien crea su cuenta después de que le inviten no ve esa invitación y hay que repetirla. Al activar la cuenta, debería ver las que sigan vigentes.
+
+### Después de la spec 095 (2026-12-30)
+
+- **Recordatorios que siguen a las plantas trasplantadas** (feature 100, implementada, sin publicar): un `403`
+  al completar, descartar, editar o reabrir un recordatorio tiene un texto propio, distinto del de borrar.
+- **Aceptar las entregas** (feature 100, implementada, sin publicar): el cuaderno muestra las anotaciones de tipo
+  `handover`, la ficha del cultivo dice cuándo llegó y el histórico admite el motivo de fin `handed_over`. Solo la
+  persona dueña del huerto puede borrar una anotación de entrega, aunque la hiciera quien edita.
+- **Pantallas para entregar bancales y plantas**: aparcadas. Compartir se puede anunciar sin ellas.
+
+### Ver al momento lo que hace la otra persona (propuesta, 2026-12-29)
+
+Hoy hay que recargar para ver lo que otra persona anota o cambia en el huerto compartido.
+
+1. **Al volver a la pestaña** (sin esperar al back): el diario vuelve a pedir la agenda y el cuaderno
+   visibles. Hoy `queryClient.ts` tiene `refetchOnWindowFocus: false` para toda la aplicación; se
+   activa solo en esas consultas.
+2. **Al momento** (espera a la iteración 94g de `agro-back`, sin fecha): el servidor avisa de qué
+   huerto ha cambiado y el front vuelve a pedir esos datos. Si se corta la conexión, reconecta y pide
+   todo una vez.
+   - En el plano con cambios sin guardar no se sustituye nada: se avisa de que hay una versión nueva.
+   - Un formulario abierto no pierde lo escrito.
+
+---
+
+# Roadmap del objetivo: Portada y visitantes
+
+> **Estado a 2026-12-28**: pendiente. Requisitos hablados con el propietario ese día. Las cuentas son
+> secundarias por ahora, y no se buscan usuarios hasta refinar la app.
+
+| It. | Título                                  | Estado    | Cuándo                               |
+| --- | --------------------------------------- | --------- | ------------------------------------ |
+| 1   | Portada con sesión                      | Pendiente | Después de los avisos en la app.     |
+| 2   | Vídeos tutoriales                       | Pendiente | Después de mejorar la interfaz.      |
+| 3   | Portada pública                         | Pendiente | Después de los vídeos y de lo legal. |
+| 4   | Páginas que se encuentran               | Pendiente | Después de la 3.                     |
+| 5   | Vista previa de los enlaces             | Pendiente | Para la 1.6.0.                       |
+| 6   | Compartir una ficha y contador de likes | Hecha     | Spec 104. Para la 1.5.0.             |
+
+## Objetivo final
+
+Quien ya cultiva ve al entrar qué pide hoy su huerto. Quien llega de fuera entiende en segundos qué hace
+MiBancal, empezando por su mejor función: avisar de plagas y enfermedades a tiempo de prevenirlas.
+
+**Situación de partida**: la portada es casi un aviso legal, igual con sesión que sin ella. En Search
+Console, el 2026-12-28, había 989 páginas indexadas y 411 sin indexar, con 610 impresiones, 2 clics y una
+posición media de 33,5 en los primeros días. Google lee las fichas aunque se pinten con JavaScript.
+
+**Mapa de dependencias**: 1 → Avisos de plagas 8 · 3 → 2 · 4 → 3. La 5 y la 6 no dependen de ninguna.
+
+**Cambio pequeño que puede ir ya**: el título de la portada solo dice «MiBancal», y Google la muestra al
+buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y plagas».
+
+---
+
+## Iteración 1: Portada con sesión
+
+- **Estado (2026-12-28)**: pendiente.
+- **Valor entregado**: al abrir la app se ve qué pide hoy el huerto.
+- **Definition of Done**:
+  - Muestra, en este orden, los avisos de plagas y enfermedades, los recordatorios de hoy y los atrasados,
+    y el acceso directo a los bancales.
+  - Desde ella se completa un recordatorio y se planifica un tratamiento sin buscar la pantalla.
+  - Sin avisos ni tareas, lo dice y no deja un hueco. Sin bancales, invita a crear el primero.
+  - Si una parte falla, las demás se ven.
+  - CI en verde.
+- **Dependencias**: iteraciones 7 y 8 de «Avisos de plagas».
+- **Prompt para /speckit.specify**:
+  ```
+  La portada es igual con sesión que sin ella y no dice nada del huerto. Resultado esperado: con sesión, la portada muestra los avisos de plagas y enfermedades, las tareas de hoy y atrasadas y el acceso a los bancales, y permite actuar desde ahí.
+  ```
+
+## Iteración 2: Vídeos tutoriales
+
+- **Estado (2026-12-28)**: pendiente. Los graba el propietario cuando la interfaz esté mejorada, porque cada
+  cambio de pantalla los deja viejos.
+- **Valor entregado**: se aprende a usar la app viendo cómo se hace.
+- **Definition of Done**:
+  - Vídeos cortos, uno por tarea: crear un bancal, sembrar una bandeja, entender un aviso y planificar el
+    tratamiento.
+  - Uno de menos de un minuto para la portada, del aviso de plaga al tratamiento.
+  - Cada uno se abre también desde la ayuda de su pantalla, tiene subtítulos y no carga nada del proveedor
+    hasta que se pulsa.
+  - CI en verde.
+- **Dependencias**: la mejora de la interfaz.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no explica cómo se usa. Resultado esperado: vídeos cortos por tarea, con subtítulos, en la ayuda de cada pantalla y en la portada, que no cargan nada del proveedor hasta que se pulsan.
+  ```
+
+## Iteración 3: Portada pública
+
+- **Estado (2026-12-28)**: pendiente.
+- **Valor entregado**: quien llega entiende qué hace MiBancal y lo prueba sin cuenta.
+- **Definition of Done**:
+  - Lo primero es la predicción de plagas y enfermedades, con el vídeo y un ejemplo marcado como tal. La
+    real necesita cuenta y ubicación.
+  - Buscador de plantas y acceso al catálogo sin cuenta, y lo que se siembra este mes.
+  - Crear una cuenta se ofrece, pero en segundo plano.
+  - Las notas actuales sobre imágenes, vídeos y descargo pasan al aviso legal.
+  - Mantiene las reglas de «Avisos de plagas»: todo es orientativo y no se promete un diagnóstico.
+  - CI en verde.
+- **Dependencias**: 2, los textos legales y el acuerdo de datos con Grafana Labs.
+- **Prompt para /speckit.specify**:
+  ```
+  La portada parece un aviso legal y no explica qué es MiBancal. Resultado esperado: una portada pública que enseña primero los avisos de plagas y enfermedades, con un vídeo y un ejemplo, y que deja buscar plantas y ver qué se siembra este mes sin cuenta.
+  ```
+
+## Iteración 4: Páginas que se encuentran
+
+- **Estado (2026-12-28)**: pendiente. Antes de especificarla se vuelve a mirar Search Console, también el
+  motivo de las páginas sin indexar.
+- **Valor entregado**: quien busca una duda del huerto encuentra la respuesta en MiBancal.
+- **Definition of Done**:
+  - Páginas públicas de qué sembrar cada mes y de qué plantar junto a cada cultivo, con los datos del
+    catálogo.
+  - Una ficha que no existe responde 404. Hoy responde 200.
+  - Datos estructurados donde ayuden, como las migas de pan.
+  - CI en verde.
+- **Dependencias**: 3.
+- **Riesgos**: los meses de siembra son del hemisferio norte, y la página tiene que decirlo.
+- **Prompt para /speckit.specify**:
+  ```
+  Las fichas están en Google, pero salen lejos y no responden a preguntas del huerto. Resultado esperado: páginas de qué sembrar cada mes y qué plantar junto a cada cultivo, y un 404 real para las fichas que no existen.
+  ```
+
+## Iteración 5: Vista previa de los enlaces
+
+- **Estado (2026-12-31)**: pendiente, para la 1.6.0. La pidió el propietario al compartir por WhatsApp.
+- **Valor entregado**: quien recibe el enlace ve qué ficha es antes de abrirlo.
+- **Situación de partida**: Caddy sirve el mismo `index.html` para todas las fichas, así que el mensaje
+  enseña el texto general de la app. El build ya lee el catálogo para el mapa del sitio
+  (`scripts/sitemap/`).
+- **Definition of Done**:
+  - Al compartir una planta, una familia, una plaga o un insumo se ven su nombre y su foto. Sin foto, se
+    ve la imagen general.
+  - CI en verde.
+- **Dependencias**: ninguna.
+- **Riesgos**: una foto o un nombre cambiados no se ven en la vista previa hasta el siguiente despliegue.
+- **Prompt para /speckit.specify**:
+  ```
+  Al compartir una ficha por WhatsApp se ve el texto general de MiBancal, porque el servidor envía el mismo index.html para todas. Resultado esperado: la vista previa del enlace muestra el nombre y la foto de esa planta, familia, plaga o insumo. El build ya lee el catálogo para el mapa del sitio.
+  ```
+
+## Iteración 6: Compartir una ficha y contador de likes
+
+- **Estado (2026-12-31)**: hecha en la spec 104, para la 1.5.0. La pidió el propietario al usar el catálogo.
+- **Valor entregado**: una ficha se manda con una pulsación, y el número de likes es el correcto sin recargar.
+- **Definition of Done**:
+  - «Compartir» está en las fichas de planta, familia, plaga e insumo, con sesión y sin ella. Abre el menú
+    del sistema. Si no existe, copia el enlace y lo avisa.
+  - En la ficha de planta va en la fila del like, y cada botón ocupa solo su contenido.
+  - Al dar o quitar like, el número cambia al momento en la ficha y en el catálogo.
+  - CI en verde.
+- **Dependencias**: ninguna.
+
+---
+
+# Roadmap del objetivo: Elaborados
+
+> **Estado a 2026-12-28**: pendiente. Requisitos acordados con el propietario ese día.
+
+## Objetivo final
+
+Quien cultiva encuentra qué hacer con lo que recoge: conservas, mermeladas, licores, oleatos,
+sazonadores o verdura seca.
+
+**Reglas de este bloque**:
+
+- No se mezclan con los insumos del huerto, que tienen dosis y forma de aplicación.
+- Un uso tradicional se cuenta solo como tal, con su fuente y un aviso. La app nunca dice que algo cura o
+  alivia.
+- Las precauciones y la toxicidad de las plantas se ven siempre, sin tener que desplegar nada.
+
+**Fuera de alcance**: recetas publicadas por los usuarios y el blog.
+
+---
+
+## Iteración 1: Catálogo de elaborados
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: se consultan recetas y se llega a ellas desde cada planta.
+- **Definition of Done**:
+  - Listado con búsqueda y filtros por tipo y por planta, y ficha con ingredientes, pasos, tiempos,
+    conservación, duración, precauciones y fuentes.
+  - Los ingredientes enlazan la planta y dicen qué parte se usa. La ficha de la planta muestra «Qué
+    puedes hacer con ella».
+  - Las fichas tienen título, descripción y dirección propias, y entran en el mapa del sitio.
+  - CI en verde.
+- **Dependencias**: la iteración 96 de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  La app no dice qué hacer con lo que se cosecha. Resultado esperado: un catálogo público de elaborados con su receta, conservación, precauciones y fuentes, enlazado en los dos sentidos con las plantas.
+  ```
+
+## Iteración 2: Editar elaborados
+
+- **Estado (2026-12-28)**: pendiente. Requisitos acordados con el propietario ese día.
+- **Valor entregado**: el catálogo lo mantiene quien sabe de recetas.
+- **Definition of Done**:
+  - Quien tiene el rol de editor de elaborados crea, edita, publica y borra recetas, y no ve la edición de
+    plantas ni de anomalías.
+  - Los borradores se distinguen y solo los ve quien edita. El propietario revisa así sus primeras
+    recetas.
+  - La página de administración concede y retira el rol.
+  - CI en verde.
+- **Dependencias**: 1 y las iteraciones 95 y 96b de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Las recetas necesitan su propio rol de edición, separado del de plantas y anomalías. Resultado esperado: formulario de elaborados con borradores y publicación, y gestión del rol en administración.
+  ```
+
+## Iteración 3 (propuesta): Mis tandas
+
+- **Estado (2026-12-28)**: propuesta sin fecha, para una segunda fase.
+- **Valor entregado**: se sabe qué botes hay, cuándo se hicieron y cuándo caducan.
+- **Definition of Done**:
+  - Se anota una tanda de un elaborado con su día, número de botes, notas y caducidad propuesta.
+  - CI en verde.
+- **Dependencias**: 1 y la iteración 97 de `agro-back`.
+- **Prompt para /speckit.specify**:
+  ```
+  Después de hacer conservas nadie recuerda cuántos botes quedan ni cuándo caducan. Resultado esperado: anotar tandas propias de un elaborado, con botes y caducidad.
+  ```

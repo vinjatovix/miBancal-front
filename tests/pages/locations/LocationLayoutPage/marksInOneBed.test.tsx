@@ -112,7 +112,7 @@ describe('LocationLayoutPage - marks in one bed at a time', () => {
     expect(markedCount(BED_NAMES.second)).toBe(1);
   });
 
-  it('keeps one bed marked when undoing selected crops of two beds', async () => {
+  it('keeps one bed marked when undoing the crops placed in two beds', async () => {
     const page = await openMarked({
       count: 1,
       pattern: PATTERN_NAMES.individual

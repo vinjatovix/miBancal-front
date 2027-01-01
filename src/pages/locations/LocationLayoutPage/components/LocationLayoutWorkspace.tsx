@@ -1,7 +1,10 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 
 import BedCompassHud from '../../../../components/beds/layout/BedCompassHud';
 import LayoutFloatingToolDock from '../../../../components/beds/layout/LayoutFloatingToolDock';
+import LayoutPlanNotice, {
+  type LayoutPlanNoticeContent
+} from '../../../../components/beds/layout/LayoutPlanNotice';
 import LayoutSaveBar from '../../../../components/beds/layout/LayoutSaveBar';
 import LayoutScaleBar from '../../../../components/beds/layout/LayoutScaleBar';
 import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -14,6 +17,7 @@ import LayoutWorkspaceCanvas, {
 export interface LocationLayoutWorkspaceProps extends LayoutWorkspaceCanvasProps {
   readonly dirty?: boolean;
   readonly saving?: boolean;
+  readonly isSaveBlocked?: boolean;
   readonly onSave?: () => void;
   readonly onDiscard?: () => void;
   readonly canUndo?: boolean;
@@ -24,11 +28,14 @@ export interface LocationLayoutWorkspaceProps extends LayoutWorkspaceCanvasProps
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
+  readonly layersTriggerRef?: RefObject<HTMLButtonElement | null>;
+  readonly planNotice?: LayoutPlanNoticeContent | null;
 }
 
 export default function LocationLayoutWorkspace({
   dirty = false,
   saving = false,
+  isSaveBlocked = false,
   onSave,
   onDiscard,
   canUndo = false,
@@ -39,6 +46,8 @@ export default function LocationLayoutWorkspace({
   isFullscreen,
   onToggleFullscreen,
   layersProps,
+  layersTriggerRef,
+  planNotice = null,
   ...canvasProps
 }: LocationLayoutWorkspaceProps): JSX.Element {
   const {
@@ -75,9 +84,11 @@ export default function LocationLayoutWorkspace({
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
           layersProps={layersProps}
+          layersTriggerRef={layersTriggerRef}
         />
         <LayoutWorkspaceCanvas {...canvasProps} />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
+        <LayoutPlanNotice content={planNotice} />
         <div className="location-layout-page__hud">
           <BedCompassHud
             locationName={layout.location.name}
@@ -99,6 +110,7 @@ export default function LocationLayoutWorkspace({
           <LayoutSaveBar
             dirty={dirty}
             saving={saving}
+            isSaveBlocked={isSaveBlocked}
             onSave={onSave ?? (() => undefined)}
             onDiscard={onDiscard ?? (() => undefined)}
           />

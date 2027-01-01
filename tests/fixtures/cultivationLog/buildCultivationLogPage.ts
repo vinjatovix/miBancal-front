@@ -1,3 +1,4 @@
+import { LOCATION_PERMISSIONS } from '../../../src/types/Location/Location';
 import type {
   CultivationLogEntry,
   CultivationLogPage
@@ -8,7 +9,10 @@ export function buildCultivationLogPage(
   nextCursor?: string
 ): CultivationLogPage {
   return {
-    data,
+    data: data.map((entry) => ({
+      permission: LOCATION_PERMISSIONS.owner,
+      ...entry
+    })),
     pagination: { limit: 25, ...(nextCursor ? { nextCursor } : {}) }
   };
 }

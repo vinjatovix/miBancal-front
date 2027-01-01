@@ -29,11 +29,13 @@ export function getSeedLotPage(
 }
 
 export function getAllSeedLotsByPlant(
-  plantId: string
+  plantId: string,
+  locationId?: string
 ): Promise<readonly SeedLot[]> {
   return readAllPages((page) =>
     getSeedLotPage({
       plantId,
+      locationId,
       page,
       limit: SEED_LOTS_ALL_LIMIT
     })

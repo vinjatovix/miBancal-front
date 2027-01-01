@@ -92,6 +92,24 @@ describe('serverCropDetails', () => {
     ).toMatchObject({ boughtSeedling: null, holeId: 'hole-1' });
   });
 
+  it('reads when a received crop arrived, and nothing for the rest', () => {
+    const arrival = { arrivedAt: '2026-05-12', sownAtEstimated: true } as const;
+
+    expect(serverCropDetails(buildPlantInstance({ arrival })).arrival).toEqual(
+      arrival
+    );
+    expect(serverCropDetails(buildPlantInstance()).arrival).toBeNull();
+  });
+
+  it.each([
+    ['confirmed', { sownHere: true }, true],
+    ['not confirmed', {}, false]
+  ] as const)('reads the sowing of a %s crop', (_, confirmation, sownHere) => {
+    expect(serverCropDetails(buildPlantInstance(confirmation)).sownHere).toBe(
+      sownHere
+    );
+  });
+
   it('has no seed lot, variety nor notes when the server sends none', () => {
     expect(
       serverCropDetails(
@@ -143,6 +161,30 @@ describe('detailedCropsOf', () => {
     });
   });
 
+  it.each([
+    ['drops the estimate', { sownAt: CORRECTED_SOWING_DAY }, undefined],
+    ['keeps the estimate', { variety: 'Raf' }, true]
+  ] as const)(
+    '%s of a received crop after correcting %o',
+    (_, changes, sownAtEstimated) => {
+      const arrival = {
+        arrivedAt: '2026-12-26',
+        sownAtEstimated: true
+      } as const;
+
+      const [{ details, saved }] = detailedCropsOf(
+        [buildCropPlacementItem({ id: 'crop-1' })],
+        NO_NEW_CROPS,
+        new Map([['crop-1', buildCropDetails({ arrival })]]),
+        new Map([['crop-1', buildCropCorrection({ changes })]])
+      );
+
+      expect(details.arrival?.arrivedAt).toBe(arrival.arrivedAt);
+      expect(details.arrival?.sownAtEstimated).toBe(sownAtEstimated);
+      expect(saved?.arrival).toEqual(arrival);
+    }
+  );
+
   it('takes the seed lot and the texts of a new crop from the draft', () => {
     const texts = { seedLotId: 'lot-1', variety: 'Raf', notes: 'Nota' };
     const full = buildNewCrop({ id: 'full', ...texts });
@@ -174,6 +216,20 @@ describe('detailedCropsOf', () => {
     });
   });
 
+  it('takes the confirmed sowing of a new crop from the draft', () => {
+    const crops = [
+      buildNewCrop({ id: 'confirmed', sownHere: true }),
+      buildNewCrop({ id: 'unconfirmed' })
+    ];
+
+    const detailed = detailedCropsOf(crops, crops, new Map(), new Map());
+
+    expect(detailed.map(({ details }) => details.sownHere)).toEqual([
+      true,
+      false
+    ]);
+  });
+
   it('takes the data of a new crop from the draft', () => {
     const crop = buildNewCrop({ id: 'new-1', sownAt: '2026-12-20' });
 
@@ -182,6 +238,7 @@ describe('detailedCropsOf', () => {
     expect(detailed.details).toMatchObject({
       sownAt: '2026-12-20',
       firstTransplantAt: null,
+      arrival: null,
       boughtSeedling: null
     });
   });

@@ -27,6 +27,10 @@ import {
   buildMarqueeGesture,
   buildStrokeGesture
 } from '../../../../../fixtures/interactionGestureFixtures';
+import {
+  restingBrush,
+  restingWork
+} from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/sowingWork';
 import { TRANSPLANT_STAGES } from '../../../../../fixtures/transplantStageFixtures';
 import { buildPlantListItem } from '../../../../../fixtures/plants/buildPlantListItem';
 
@@ -43,18 +47,21 @@ describe('identifying the task and the gesture', () => {
 
   it('finds the dragged plant and keeps the chosen one', () => {
     const dragged = buildPlantListItem({ id: 'plant-dragged' });
-    const state = buildCatalogDragState({ dragged, plant });
+    const state = buildCatalogDragState({
+      dragged,
+      resting: restingBrush(plant)
+    });
 
     expect(draggedPlantOf(state)).toBe(dragged);
     expect(chosenPlantOf(state)).toBe(plant);
     expect(draggedPlantOf(buildBrushState({ plant }))).toBeNull();
   });
 
-  it('finds the transplant stage and keeps the chosen plant', () => {
+  it('finds the transplant stage, which never has a chosen plant', () => {
     const stage = TRANSPLANT_STAGES.placing();
 
     expect(transplantStageOf(buildTransplantState({ stage }))).toBe(stage);
-    expect(chosenPlantOf(buildTransplantState({ plant }))).toBe(plant);
+    expect(chosenPlantOf(buildTransplantState())).toBeNull();
     expect(transplantStageOf(buildSelectState())).toBeNull();
   });
 
@@ -79,7 +86,9 @@ describe('identifying the task and the gesture', () => {
   it('keeps the tool to return to during each task', () => {
     const tool = PLANTING_TOOLS.select;
 
-    expect(sowingToolOf(buildCatalogDragState({ tool }))).toBe(tool);
+    expect(
+      sowingToolOf(buildCatalogDragState({ resting: restingWork(tool) }))
+    ).toBe(tool);
     expect(sowingToolOf(buildTransplantState())).toBe(tool);
   });
 });
@@ -102,8 +111,8 @@ describe('association lines during gestures and tasks', () => {
   it.each([
     ['dragging a bed', buildItemDragState()],
     ['rotating a bed', buildBedRotationState()],
-    ['drawing a marquee', buildMarqueeState({ plant })],
-    ['dragging a group', buildGroupDragState({ plant })],
+    ['drawing a marquee', buildMarqueeState()],
+    ['dragging a group', buildGroupDragState()],
     ['dragging a plant from the catalog', buildCatalogDragState()],
     ['choosing a transplant destination', buildTransplantState()],
     [

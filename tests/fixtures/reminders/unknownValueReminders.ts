@@ -53,7 +53,7 @@ export const UNKNOWN_RESOLUTION_CODE_REMINDER = invented({
 
 export const UNKNOWN_TYPE_REMINDER = invented({
   id: reminderId(905),
-  type: 'mulching'
+  type: 'pestCheck'
 });
 
 export const UNKNOWN_STATUS_REMINDER = invented({

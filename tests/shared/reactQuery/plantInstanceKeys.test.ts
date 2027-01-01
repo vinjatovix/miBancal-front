@@ -144,6 +144,19 @@ describe('invalidateBedCrops', () => {
     );
   });
 
+  it('invalidates the shared location beds with crops', async () => {
+    const queryClient = seededClient();
+    const sharedBedsKey = [
+      ...bedKeys.withCrops(USER_ID),
+      { locationId: 'loc-shared' }
+    ];
+    queryClient.setQueryData(sharedBedsKey, []);
+
+    await invalidateBedCrops(queryClient, USER_ID, ['b1']);
+
+    expect(isKeyInvalidated(queryClient, sharedBedsKey)).toBe(true);
+  });
+
   it('does not invalidate beds with crops of another user', async () => {
     const queryClient = seededClient();
 

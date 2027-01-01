@@ -7,7 +7,9 @@ import {
 } from '../../../../types/PlantInstance/brushSelectionTypes';
 import { duplicateBlockReason } from './cropDetails/duplicateBlockReason';
 import { isPatternLocked } from './interaction/interactionView';
+import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
+import { patternControlOf } from './patternControl';
 import type { useLayoutPlantPlacement } from './useLayoutPlantPlacement';
 import type { LayoutSelectionReminder } from './useLayoutSelectionReminder';
 import type { LayoutViewSurfaces } from './useLayoutViewSurfaces';
@@ -26,6 +28,7 @@ interface SelectionCommandSources {
 interface ToolCommandSources {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly interaction: LayoutInteraction;
+  readonly viewSurfaces: LayoutViewSurfaces;
   readonly cancelPendingPresses: () => void;
 }
 
@@ -68,7 +71,12 @@ export function selectionCommands(
 }
 
 export function toolCommands(
-  { placement, interaction, cancelPendingPresses }: ToolCommandSources,
+  {
+    placement,
+    interaction,
+    viewSurfaces,
+    cancelPendingPresses
+  }: ToolCommandSources,
   isPatternBarVisible: boolean,
   allowsPatterns: boolean,
   isLocked: boolean
@@ -76,9 +84,12 @@ export function toolCommands(
   const tool = (mode: PlantingToolMode) =>
     command(() => placement.setToolMode(mode), isLocked);
   const isPatternBlocked =
-    isLocked || isPatternLocked(interaction.state) || !isPatternBarVisible;
+    isPlanLocked(interaction.state) ||
+    isPatternLocked(interaction.state) ||
+    !isPatternBarVisible;
+  const { choose } = patternControlOf(placement, viewSurfaces.transplant);
   const pattern = (type: BrushPatternType) =>
-    command(() => placement.setBrushPattern(type), isPatternBlocked);
+    command(() => choose(type), isPatternBlocked);
   const chooseIndividualBrush = () => {
     cancelPendingPresses();
     placement.setToolMode(

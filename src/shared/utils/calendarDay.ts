@@ -65,6 +65,11 @@ export function formatCalendarDay(date: string, referenceDate: string): string {
   return format.format(time);
 }
 
+export function formatCalendarDayWithYear(date: string): string {
+  const time = toUtcTime(parseCalendarDay(date));
+  return Number.isNaN(time) ? date : DAY_MONTH_YEAR_FORMAT.format(time);
+}
+
 export function formatCalendarDayLong(
   date: string,
   referenceDate: string
@@ -107,4 +112,9 @@ export function latestDayOnEarth(instant: string): string | undefined {
   return Number.isNaN(time)
     ? undefined
     : new Date(time).toISOString().slice(0, 10);
+}
+
+export function hasDayStartedOnEarth(day: string): boolean {
+  const latestDay = latestDayOnEarth(new Date().toISOString());
+  return isCalendarDate(day) && latestDay !== undefined && day <= latestDay;
 }

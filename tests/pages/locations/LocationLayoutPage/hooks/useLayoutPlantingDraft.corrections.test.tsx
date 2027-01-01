@@ -43,7 +43,12 @@ const invalidateBeds = vi.fn().mockResolvedValue(undefined);
 function renderDraft(cropDetailsById?: CropDetailsById) {
   return renderHook(
     (props: { cropDetailsById?: CropDetailsById }) =>
-      useLayoutPlantingDraft({ cropsByBed: CROPS, invalidateBeds, ...props }),
+      useLayoutPlantingDraft({
+        cropsByBed: CROPS,
+        invalidateBeds,
+        today: '2026-12-25',
+        ...props
+      }),
     { initialProps: { cropDetailsById } }
   );
 }
@@ -142,7 +147,9 @@ describe('useLayoutPlantingDraft - corrections', () => {
     const { result } = renderDraft();
     let newId = '';
     act(() => {
-      newId = result.current.addCrop(buildLayoutCreateInput({ bedId: BED_ID }));
+      newId = result.current.addCrops([
+        buildLayoutCreateInput({ bedId: BED_ID })
+      ])[0];
     });
 
     correct(result, newId);

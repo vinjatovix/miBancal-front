@@ -11,9 +11,10 @@ import Button from '../../../shared/components/Button/Button';
 import Select, {
   type SelectOption
 } from '../../../shared/components/Select/Select';
+import { useIsControlLocked } from '../../../shared/hooks/controlLock';
 import {
-  orderSeedLotsForSowing,
-  seedLotOptionLabel
+  seedLotExpiryText,
+  seedLotOptions
 } from '../../../shared/utils/seedLot/seedLotPresentation';
 import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type { SeedLot } from '../../../types/SeedLot/SeedLot';
@@ -52,9 +53,11 @@ export default function SowingHoleBar({
   variant = SOWING_HOLE_BAR_VARIANTS.bar,
   dayField
 }: SowingHoleBarProps): JSX.Element {
+  const isLocked = useIsControlLocked();
   const inputId = useId();
   const errorId = useId();
   const lotSelectId = useId();
+  const lotExpiryId = useId();
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     onSeedsTextChange(e.target.value);
@@ -64,13 +67,12 @@ export default function SowingHoleBar({
 
   const lotOptions = useMemo<readonly SelectOption[]>(() => {
     if (!seedLots) return [];
-    const ordered = orderSeedLotsForSowing(seedLots, today);
-    const lotItems = ordered.map((lot) => ({
-      value: lot.id,
-      label: seedLotOptionLabel(lot, today)
-    }));
-    return [{ value: '', label: t('seeds.sowing.lot_none') }, ...lotItems];
+    return [
+      { value: '', label: t('seeds.sowing.lot_none') },
+      ...seedLotOptions(seedLots, today)
+    ];
   }, [seedLots, today]);
+  const lotExpiry = seedLotExpiryText(seedLots ?? [], seedLotId ?? '', today);
 
   const hasSeedLotControl = Boolean(
     seedLots || isSeedLotsLoading || isSeedLotsError
@@ -99,6 +101,8 @@ export default function SowingHoleBar({
           value={isLoading ? '' : seedsText}
           placeholder={isLoading ? t('seeds.sowing.calculating') : undefined}
           disabled={isLoading}
+          readOnly={isLocked}
+          aria-disabled={isLocked || undefined}
           onChange={handleChange}
           aria-invalid={!isValid && !isLoading}
           aria-describedby={!isValid && !isLoading ? errorId : undefined}
@@ -148,11 +152,18 @@ export default function SowingHoleBar({
               id={lotSelectId}
               selectSize="sm"
               value={seedLotId ?? ''}
-              onChange={(e) =>
-                onSeedLotChange?.(e.target.value ? e.target.value : null)
-              }
+              aria-disabled={isLocked || undefined}
+              onChange={(e) => {
+                if (!isLocked) onSeedLotChange?.(e.target.value || null);
+              }}
               options={lotOptions}
+              aria-describedby={lotExpiry ? lotExpiryId : undefined}
             />
+            {lotExpiry && (
+              <span id={lotExpiryId} className="sowing-hole-bar__lot-status">
+                {lotExpiry}
+              </span>
+            )}
           </div>
         )}
     </div>

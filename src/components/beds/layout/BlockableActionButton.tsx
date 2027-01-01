@@ -2,6 +2,7 @@ import { useId, type JSX, type Ref } from 'react';
 
 import Icon from '../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../shared/components/Icon/iconPaths';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import ShortcutKey from './shortcuts/ShortcutKey';
 import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
 import type { LayoutShortcutId } from './shortcuts/shortcutVocabulary';
@@ -29,9 +30,8 @@ export default function BlockableActionButton({
   const isBlocked = blockedReason !== undefined;
   return (
     <>
-      <button
+      <LockableButton
         ref={buttonRef}
-        type="button"
         className="layout-selection-action-bar__button"
         disabled={disabled}
         aria-disabled={isBlocked || undefined}
@@ -43,7 +43,7 @@ export default function BlockableActionButton({
         <Icon name={icon} decorative />
         <span>{label}</span>
         {shortcut && <ShortcutKey id={shortcut} />}
-      </button>
+      </LockableButton>
       {isBlocked && (
         <span id={descriptionId} className="sr-only">
           {blockedReason}

@@ -32,6 +32,7 @@ import {
   restorePointerCapture,
   stubPointerCapture
 } from '../../../test-utils/pointerCapture';
+import { showUnplacedCrops } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', () => ({
   getLocationLayout: vi.fn(),
@@ -251,6 +252,8 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
     hoverCanvas();
     expect(cursorLayer()).not.toBeNull();
 
+    await user.click(screen.getByRole('button', { name: 'Cambiar planta' }));
+    await showUnplacedCrops(user);
     await user.click(
       within(
         screen.getByRole('region', { name: 'Cultivos sin sitio' })
@@ -270,7 +273,7 @@ describe('LocationLayoutPage - hidden cursor preview', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(
       await within(dialog).findByRole('radio', {
-        name: 'Bancal grande · Elevado'
+        name: 'Bancal grande'
       })
     );
     await user.click(

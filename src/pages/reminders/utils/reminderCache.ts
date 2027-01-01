@@ -29,9 +29,16 @@ export function replaceReminderInPages(
     page.data.some((item) => item.id === reminder.id)
       ? {
           ...page,
-          data: page.data.map((item) =>
-            item.id === reminder.id ? reminder : item
-          )
+          data: page.data.map((item) => {
+            if (item.id !== reminder.id) return item;
+            const permission = reminder.permission ?? item.permission;
+            const locationId = reminder.locationId ?? item.locationId;
+            return {
+              ...reminder,
+              ...(permission !== undefined ? { permission } : {}),
+              ...(locationId !== undefined ? { locationId } : {})
+            };
+          })
         }
       : page
   );

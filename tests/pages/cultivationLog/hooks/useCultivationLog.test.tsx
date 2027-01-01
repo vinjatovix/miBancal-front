@@ -36,6 +36,9 @@ vi.mock('../../../../src/services/cultivationLog.service', () => ({
 vi.mock('../../../../src/services/beds.service', () => ({
   getBedList: vi.fn()
 }));
+vi.mock('../../../../src/services/locations.service', () => ({
+  getAllLocations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('../../../../src/services/cropHistory.service', () => ({
   getCropHistory: vi.fn()
 }));
@@ -201,5 +204,43 @@ describe('useCultivationLog', () => {
     expect(NAME_LOOKUPS.map((lookup) => lookup.mock.calls.length)).toEqual([
       1, 1, 1, 1, 1
     ]);
+  });
+
+  it('discards previous cursor and requests first page without cursor when date filters change', async () => {
+    mocks.getCultivationLogPage
+      .mockResolvedValueOnce(
+        buildCultivationLogPage(
+          [buildWateringEntry({ id: logEntryId(1) })],
+          'cursor-old'
+        )
+      )
+      .mockResolvedValueOnce(
+        buildCultivationLogPage([buildHarvestEntry({ id: logEntryId(2) })])
+      );
+
+    const { wrapper } = createLogHookHarness();
+    const { result, rerender } = renderHook(
+      (props) => useCultivationLog(props),
+      {
+        wrapper,
+        initialProps: { from: '2026-12-01', to: '2026-12-05' }
+      }
+    );
+
+    await waitFor(() => expect(result.current.views).toHaveLength(1));
+    expect(mocks.getCultivationLogPage).toHaveBeenCalledWith({
+      from: '2026-12-01',
+      to: '2026-12-05',
+      cursor: undefined
+    });
+
+    rerender({ from: '2026-12-06', to: '2026-12-10' });
+
+    await waitFor(() => expect(result.current.views).toHaveLength(1));
+    expect(mocks.getCultivationLogPage).toHaveBeenLastCalledWith({
+      from: '2026-12-06',
+      to: '2026-12-10',
+      cursor: undefined
+    });
   });
 });

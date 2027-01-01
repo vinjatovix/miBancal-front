@@ -19,6 +19,7 @@ import { isOnCropMark } from '../../../../shared/utils/sowingHole/holeMarks';
 import { groupsByHole } from '../../../../shared/utils/sowingHole/holeSelection';
 import {
   BRUSH_PATTERNS,
+  PLANTING_TOOLS,
   type BrushCandidatePosition,
   type BrushPatternType
 } from '../../../../types/PlantInstance/brushSelectionTypes';
@@ -45,7 +46,8 @@ import { announceStrokeResult } from './brushStrokeFeedback';
 import { evaluateStroke, strokeCreations } from './layoutBrushStroke';
 import { resolveActiveBed } from './sowingSurfaces';
 import { applySeedbedStroke } from './seedbedBrushStroke';
-import type { PlaceHole } from './useLayoutPalettePlacement';
+import { toPlacingPlant, type PlaceHole } from './useLayoutPalettePlacement';
+import type { StrokeOrigin } from './useNewCropOrigin';
 
 export interface UseLayoutBrushPlacementParams {
   readonly isEnabled: boolean;
@@ -61,6 +63,7 @@ export interface UseLayoutBrushPlacementParams {
   readonly placeHole?: PlaceHole;
   readonly interaction?: LayoutInteraction;
   readonly sowingDay: string | null;
+  readonly origin?: StrokeOrigin;
 }
 
 function strokeOf(state: LayoutInteractionState): StrokeGesture | null {
@@ -88,11 +91,15 @@ export function useLayoutBrushPlacement({
   addCrops,
   placeHole,
   interaction,
-  sowingDay
+  sowingDay,
+  origin
 }: UseLayoutBrushPlacementParams) {
   const { state, getState, dispatch } = useSharedInteraction(
     interaction,
-    restingState(LAYOUT_MODES.plants, { brushPattern: initialPattern })
+    restingState(LAYOUT_MODES.plants, {
+      sowingTool: PLANTING_TOOLS.brush,
+      brushPattern: initialPattern
+    })
   );
   const stroke = strokeOf(state);
   const isDrawing = stroke !== null;
@@ -141,6 +148,14 @@ export function useLayoutBrushPlacement({
       .candidates;
   }, [rawPositions, activePlant, strokeBed, cropsByBed]);
 
+  const refusalFor = useCallback(
+    ({ bedType }: ResolvedBed): string | undefined =>
+      sowingDay === null
+        ? t('cropDetails.sowingDay.required')
+        : origin?.blockReasonFor(bedType),
+    [sowingDay, origin]
+  );
+
   const handlePointerDown = useCallback(
     (global: Point) => {
       if (!isEnabled) return;
@@ -148,11 +163,12 @@ export function useLayoutBrushPlacement({
       if (!hitBed) return;
       if (activeBedId && hitBed.id !== activeBedId) return;
       if (!activePlant) {
-        onAnnounceError(t('bed.placement.brush_requires_plant'));
+        onAnnounceWarning(t('bed.placement.brush_requires_plant'));
         return;
       }
-      if (sowingDay === null) {
-        onAnnounceError(t('cropDetails.sowingDay.required'));
+      const refusal = refusalFor(hitBed);
+      if (refusal) {
+        onAnnounceError(refusal);
         return;
       }
       const local = globalToBedLocal(hitBed, global);
@@ -172,7 +188,8 @@ export function useLayoutBrushPlacement({
       activePlant,
       activeBedId,
       beds,
-      sowingDay,
+      refusalFor,
+      onAnnounceWarning,
       onAnnounceError,
       dispatch
     ]
@@ -195,10 +212,12 @@ export function useLayoutBrushPlacement({
     if (!strokeOf(getState())) return;
     dispatch({ type: INTERACTION_EVENTS.sowingGestureEnded });
     if (!strokeBed || !activePlant) return;
-    if (sowingDay === null) {
-      onAnnounceError(t('cropDetails.sowingDay.required'));
+    const refusal = refusalFor(strokeBed);
+    if (sowingDay === null || refusal) {
+      if (refusal) onAnnounceError(refusal);
       return;
     }
+    const strokeOrigin = origin?.originFor(strokeBed.bedType);
 
     const vitalRadius = calculateVitalRadius(activePlant.traits.spacingCm?.min);
 
@@ -207,7 +226,7 @@ export function useLayoutBrushPlacement({
       applySeedbedStroke(
         rawPositions.filter((position) => !isOnCropMark(position, crops)),
         strokeBed,
-        activePlant,
+        { ...toPlacingPlant(activePlant), origin: strokeOrigin },
         placeHole,
         onAnnounceSuccess,
         onAnnounceWarning
@@ -228,7 +247,9 @@ export function useLayoutBrushPlacement({
           bedId: strokeBed.id,
           plant: activePlant,
           vitalRadius,
-          sownAt: sowingDay
+          sownAt: sowingDay,
+          origin: strokeOrigin,
+          boughtSeedling: origin?.boughtSeedling
         })
       );
     }
@@ -247,6 +268,8 @@ export function useLayoutBrushPlacement({
     addCrops,
     placeHole,
     sowingDay,
+    origin,
+    refusalFor,
     onAnnounceSuccess,
     onAnnounceWarning,
     onAnnounceError

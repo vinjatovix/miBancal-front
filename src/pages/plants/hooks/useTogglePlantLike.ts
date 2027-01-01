@@ -1,115 +1,90 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey
+} from '@tanstack/react-query';
+import { t } from '../../../i18n/core/t';
 import { likePlant, unlikePlant } from '../../../services/plantLikes.service';
 import { plantKeys } from '../../../shared/reactQuery/plantKeys';
-import { usePlantRoleScope } from '../../../shared/reactQuery/usePlantRoleScope';
-import { reportRejection } from '../../../shared/observability/reportRejection';
-import type { Plant } from '../../../types/Plants/Plant';
+import {
+  rememberLikesTotal,
+  writeLikesTotal,
+  type LikesTotalChange
+} from '../../../shared/reactQuery/plantLikesTotal';
+import { useToastActions } from '../../../shared/toast/useToast';
+import type { CheckPlantLikeResponse } from '../../../types/Plants/PlantLike';
 
-export function useTogglePlantLike(plantId: string, userId?: string) {
+interface TogglePlantLikeOptions {
+  readonly plantId: string;
+  readonly userId?: string;
+  readonly likesCount: number;
+}
+
+interface TogglePlantLikeContext {
+  readonly plantId: string;
+  readonly likeStateKey: QueryKey;
+  readonly previousState?: CheckPlantLikeResponse;
+  readonly total?: LikesTotalChange;
+}
+
+export function useTogglePlantLike({
+  plantId,
+  userId,
+  likesCount
+}: TogglePlantLikeOptions) {
   const queryClient = useQueryClient();
-  const scope = usePlantRoleScope();
+  const { showErrorToast } = useToastActions();
+  const likeStateKey = plantKeys.likeState(plantId, userId);
 
-  const likeMutation = useMutation({
-    mutationFn: async (): Promise<void> => {
-      await likePlant(plantId);
+  return useMutation<void, unknown, boolean, TogglePlantLikeContext>({
+    mutationFn: async (liked) => {
+      await (liked ? likePlant(plantId) : unlikePlant(plantId));
     },
-    onMutate: async () => {
+    onMutate: async (liked) => {
+      await queryClient.cancelQueries({ queryKey: likeStateKey, exact: true });
+
+      const previousState =
+        queryClient.getQueryData<CheckPlantLikeResponse>(likeStateKey);
+      queryClient.setQueryData<CheckPlantLikeResponse>(likeStateKey, { liked });
+      if (!previousState) return { plantId, likeStateKey };
+
+      const next = Math.max(0, likesCount + (liked ? 1 : -1));
+      writeLikesTotal(queryClient, plantId, next);
+      return {
+        plantId,
+        likeStateKey,
+        previousState,
+        total: { previous: likesCount, next }
+      };
+    },
+    onSuccess: async (_data, liked, context) => {
+      const { plantId: likedPlantId, total } = context;
+      if (total) {
+        writeLikesTotal(queryClient, likedPlantId, total.next);
+        rememberLikesTotal(queryClient, likedPlantId, total);
+      }
       await queryClient.cancelQueries({
-        queryKey: plantKeys.likeState(plantId, userId)
+        queryKey: context.likeStateKey,
+        exact: true
       });
-      await queryClient.cancelQueries({
-        queryKey: plantKeys.detail(plantId, scope)
+      queryClient.setQueryData<CheckPlantLikeResponse>(context.likeStateKey, {
+        liked
       });
-
-      const previousLikeState = queryClient.getQueryData<{ liked: boolean }>(
-        plantKeys.likeState(plantId, userId)
-      );
-      const previousPlant = queryClient.getQueryData<Plant>(
-        plantKeys.detail(plantId, scope)
-      );
-
-      queryClient.setQueryData(plantKeys.likeState(plantId, userId), {
-        liked: true
-      });
-
-      if (previousPlant) {
-        queryClient.setQueryData(plantKeys.detail(plantId, scope), {
-          ...previousPlant,
-          likesCount: previousPlant.likesCount + 1
+    },
+    onError: (_error, _liked, context) => {
+      showErrorToast(t('plantLikeButton.error'));
+      if (!context) return;
+      if (context.total) {
+        writeLikesTotal(queryClient, context.plantId, context.total.previous);
+      }
+      if (context.previousState) {
+        queryClient.setQueryData(context.likeStateKey, context.previousState);
+      } else {
+        void queryClient.resetQueries({
+          queryKey: context.likeStateKey,
+          exact: true
         });
       }
-
-      return { previousLikeState, previousPlant };
-    },
-    onError: (_err, _variables, context) => {
-      queryClient.setQueryData(
-        plantKeys.likeState(plantId, userId),
-        context?.previousLikeState
-      );
-      queryClient.setQueryData(
-        plantKeys.detail(plantId, scope),
-        context?.previousPlant
-      );
-    },
-    onSettled: () => {
-      queryClient
-        .invalidateQueries({ queryKey: plantKeys.all })
-        .catch(reportRejection('plant-like'));
     }
   });
-
-  const unlikeMutation = useMutation({
-    mutationFn: async (): Promise<void> => {
-      await unlikePlant(plantId);
-    },
-    onMutate: async () => {
-      await queryClient.cancelQueries({
-        queryKey: plantKeys.likeState(plantId, userId)
-      });
-      await queryClient.cancelQueries({
-        queryKey: plantKeys.detail(plantId, scope)
-      });
-
-      const previousLikeState = queryClient.getQueryData<{ liked: boolean }>(
-        plantKeys.likeState(plantId, userId)
-      );
-      const previousPlant = queryClient.getQueryData<Plant>(
-        plantKeys.detail(plantId, scope)
-      );
-
-      queryClient.setQueryData(plantKeys.likeState(plantId, userId), {
-        liked: false
-      });
-
-      if (previousPlant) {
-        queryClient.setQueryData(plantKeys.detail(plantId, scope), {
-          ...previousPlant,
-          likesCount: Math.max(0, previousPlant.likesCount - 1)
-        });
-      }
-
-      return { previousLikeState, previousPlant };
-    },
-    onError: (_err, _variables, context) => {
-      queryClient.setQueryData(
-        plantKeys.likeState(plantId, userId),
-        context?.previousLikeState
-      );
-      queryClient.setQueryData(
-        plantKeys.detail(plantId, scope),
-        context?.previousPlant
-      );
-    },
-    onSettled: () => {
-      queryClient
-        .invalidateQueries({ queryKey: plantKeys.all })
-        .catch(reportRejection('plant-unlike'));
-    }
-  });
-
-  return {
-    like: likeMutation.mutate,
-    unlike: unlikeMutation.mutate,
-    isPending: likeMutation.isPending || unlikeMutation.isPending
-  };
 }

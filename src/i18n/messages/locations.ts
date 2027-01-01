@@ -12,6 +12,7 @@ export const locationsMessages = {
     page_size: 'Mostrar',
     open_edit: 'Editar {name}',
     open_delete: 'Eliminar {name}',
+    open_sharing: 'Invitar a {name}',
     unnamed: 'Ubicación sin nombre',
     sort: {
       label: 'Ordenar por',
@@ -27,7 +28,10 @@ export const locationsMessages = {
       longitude: 'Longitud',
       edit: 'Editar',
       delete: 'Eliminar',
-      view_layout: 'Ver disposición'
+      view_layout: 'Ver disposición',
+      share: 'Invitar',
+      shared: 'Compartida contigo',
+      shared_by: 'Compartida por {name}'
     },
     form: {
       title_create: 'Nueva ubicación',
@@ -72,7 +76,8 @@ export const locationsMessages = {
         longitude_required: 'La longitud es obligatoria.',
         longitude_invalid: 'La longitud debe ser un número entre -180 y 180.',
         save_error: 'Ha ocurrido un error al crear la ubicación.',
-        update_error: 'Ha ocurrido un error al guardar la ubicación.'
+        update_error: 'Ha ocurrido un error al guardar la ubicación.',
+        gone: 'Ya no encontramos esta ubicación. Puede que no exista o que hayas perdido el acceso.'
       }
     },
     delete: {
@@ -84,6 +89,9 @@ export const locationsMessages = {
       deleting: 'Eliminando...',
       success: 'Ubicación eliminada correctamente.',
       error: 'No se ha podido eliminar la ubicación.',
+      owner_only: 'Solo puede eliminarla la persona que la creó.',
+      concurrent:
+        'Alguien estaba cambiando quién puede entrar. Vuelve a intentarlo.',
       conflict_title: 'Conflicto al eliminar',
       conflict_message:
         'Esta ubicación se ha modificado en otro sitio. Hemos recargado los datos; vuelve a intentarlo.'

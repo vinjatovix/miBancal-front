@@ -98,7 +98,8 @@ describe('useLayoutMarqueeSelection', () => {
     const { result } = setup();
     expect(result.current.selectedCropIds.size).toBe(0);
     expect(result.current.selectedCropCount).toBe(0);
-    expect(result.current.boundingBox).toBeNull();
+    expect(result.current.selectionBox).toBeNull();
+    expect(result.current.selectionBedId).toBeNull();
     expect(result.current.marqueeBox).toBeNull();
     expect(result.current.groupMovePreview).toBeNull();
   });
@@ -140,8 +141,192 @@ describe('useLayoutMarqueeSelection', () => {
   it('computes a bounding box for the current selection', () => {
     const { result } = setup();
     act(() => result.current.selectSingleCrop('crop-a1'));
-    expect(result.current.boundingBox).not.toBeNull();
-    expect(result.current.boundingBoxBedId).toBe('bed-a');
+    expect(result.current.selectionBedId).toBe('bed-a');
+    expect(result.current.selectionBox).toEqual({
+      minX: 16,
+      minY: 16,
+      maxX: 44,
+      maxY: 44,
+      width: 28,
+      height: 28,
+      center: { x: 30, y: 30 }
+    });
+  });
+
+  describe('with crops of two beds', () => {
+    const near = buildCropPlacementItem({
+      id: 'near',
+      bedId: 'bed-a',
+      position: { x: 10, y: 10 },
+      vitalRadius: 5
+    });
+    const far = buildCropPlacementItem({
+      id: 'far',
+      bedId: 'bed-b',
+      position: { x: 80, y: 80 },
+      vitalRadius: 5
+    });
+
+    const beside = buildCropPlacementItem({
+      id: 'beside',
+      bedId: 'bed-a',
+      position: { x: 40, y: 10 },
+      vitalRadius: 5
+    });
+    const TWO_BEDS = new Map([
+      ['bed-a', [near, beside]],
+      ['bed-b', [far]]
+    ]);
+
+    function setupTwoBeds(overrides: Parameters<typeof setup>[0] = {}) {
+      const page = setup({ cropsByBed: TWO_BEDS, ...overrides });
+      const shiftClick = (id: string) =>
+        act(() =>
+          page.result.current.handleCropClick(
+            {
+              stopPropagation: vi.fn(),
+              shiftKey: true
+            } as unknown as React.MouseEvent,
+            id
+          )
+        );
+      const selectedIds = () => [...page.result.current.selectedCropIds];
+      return { ...page, shiftClick, selectedIds };
+    }
+
+    function setupMarqueeInOtherBed() {
+      const page = setupTwoBeds({ activeBedId: 'bed-b' });
+      act(() => page.result.current.selectSingleCrop('near'));
+      const drawTo = (x: number, y: number) =>
+        act(() => page.result.current.handlePointerMove({ x, y }, true));
+      act(() => page.result.current.handlePointerDown({ x: 260, y: 60 }, true));
+      return { ...page, drawTo };
+    }
+
+    it('moves the selection to the bed of the crop clicked with shift', () => {
+      const { shiftClick, selectedIds } = setupTwoBeds();
+
+      shiftClick('near');
+      shiftClick('far');
+      expect(selectedIds()).toEqual(['far']);
+
+      shiftClick('near');
+      expect(selectedIds()).toEqual(['near']);
+    });
+
+    it('moves the selection to the crops boxed with shift and keeps them when the box shrinks', () => {
+      const { drawTo, selectedIds } = setupMarqueeInOtherBed();
+
+      drawTo(290, 90);
+      expect(selectedIds()).toEqual(['far']);
+
+      drawTo(265, 65);
+      expect(selectedIds()).toEqual(['far']);
+    });
+
+    it('keeps the selection when the box drawn with shift touches no crop', () => {
+      const { result, drawTo, selectedIds } = setupMarqueeInOtherBed();
+
+      drawTo(270, 70);
+      act(() => result.current.handlePointerUp());
+
+      expect(selectedIds()).toEqual(['near']);
+    });
+
+    it('moves the selection to the whole hole of a seedbed', () => {
+      const seeds = ['seed-1', 'seed-2'].map((id) =>
+        buildCropPlacementItem({ id, bedId: 'bed-b', holeId: 'hole-1' })
+      );
+      const { shiftClick, selectedIds } = setupTwoBeds({
+        beds: [bedA, { ...bedB, bedType: 'seedbed' }],
+        cropsByBed: new Map([
+          ['bed-a', [near]],
+          ['bed-b', seeds]
+        ])
+      });
+
+      shiftClick('near');
+      shiftClick('seed-1');
+
+      expect(selectedIds()).toEqual(['seed-1', 'seed-2']);
+    });
+
+    it('selects every new crop after duplicating', () => {
+      const { result, shiftClick, selectedIds } = setupTwoBeds({
+        addCrops: () => ['new-1', 'new-2']
+      });
+      shiftClick('near');
+      shiftClick('beside');
+
+      act(() => result.current.duplicateSelectedCrops());
+
+      expect(selectedIds()).toEqual(['new-1', 'new-2']);
+    });
+
+    it('duplicates inside the bed of the selection', () => {
+      const distant = buildCropPlacementItem({
+        id: 'distant',
+        bedId: 'bed-b',
+        position: { x: 200, y: 50 },
+        vitalRadius: 5
+      });
+      const { result, addCrops, shiftClick } = setupTwoBeds({
+        beds: [bedA, { ...bedB, width: 300 }],
+        cropsByBed: new Map([
+          ['bed-a', [near]],
+          ['bed-b', [distant]]
+        ])
+      });
+      shiftClick('near');
+      shiftClick('distant');
+
+      act(() => result.current.duplicateSelectedCrops());
+
+      expect(addCrops).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({
+          bedId: 'bed-b',
+          position: { x: 211, y: 61 }
+        })
+      ]);
+    });
+
+    it('drags nothing when pressing outside the box of the bed', () => {
+      const { result, moveCrops, shiftClick } = setupTwoBeds();
+      shiftClick('near');
+      shiftClick('far');
+
+      act(() => result.current.handlePointerDown({ x: 80, y: 80 }));
+      act(() => result.current.handlePointerMove({ x: 75, y: 75 }));
+
+      expect(result.current.groupMovePreview).toBeNull();
+      act(() => result.current.handlePointerUp());
+      expect(moveCrops).not.toHaveBeenCalled();
+    });
+
+    it('boxes and drags the crop of the new bed', () => {
+      const { result, moveCrops, shiftClick } = setupTwoBeds();
+      shiftClick('near');
+      shiftClick('far');
+      expect(result.current.selectionBedId).toBe('bed-b');
+      expect(result.current.selectionBox).toMatchObject({
+        minX: 71,
+        minY: 71,
+        maxX: 89,
+        maxY: 89
+      });
+
+      act(() => result.current.handlePointerDown({ x: 285, y: 85 }));
+      act(() => result.current.handlePointerMove({ x: 275, y: 75 }));
+      expect(result.current.groupMovePreview).toMatchObject({
+        bedId: 'bed-b',
+        items: [{ id: 'far' }]
+      });
+      act(() => result.current.handlePointerUp());
+
+      expect(moveCrops.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ id: 'far', position: { x: 70, y: 70 } })
+      ]);
+    });
   });
 
   it('handleCropClick single-selects and shift-toggles, honoring isEnabled', () => {

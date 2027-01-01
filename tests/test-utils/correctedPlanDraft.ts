@@ -46,7 +46,8 @@ export function renderCorrectedPlan() {
   const invalidateBeds = vi.fn().mockResolvedValue(undefined);
   const initialProps: PlanProps = { cropsByBed: serverPlan() };
   const view = renderHook(
-    (props: PlanProps) => useLayoutPlantingDraft({ ...props, invalidateBeds }),
+    (props: PlanProps) =>
+      useLayoutPlantingDraft({ ...props, invalidateBeds, today: '2026-12-25' }),
     { initialProps }
   );
   return { ...view, invalidateBeds };

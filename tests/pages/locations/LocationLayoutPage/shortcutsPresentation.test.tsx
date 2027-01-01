@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   pepperCrop,
@@ -100,9 +100,9 @@ describe('LocationLayoutPage - keys shown and announced', () => {
   it('presents the key of every mode', async () => {
     await openInteractionPage();
     const modes: readonly Presentation[] = [
-      ['Ver', '1', '1'],
-      ['Colocar', '2', '2'],
-      ['Sembrar', '3', '3']
+      [MODE_NAMES.read, '1', '1'],
+      [MODE_NAMES.position, '2', '2'],
+      [MODE_NAMES.plants, '3', '3']
     ];
 
     expect(keysOf('radio', modes)).toEqual(modes);
@@ -180,6 +180,10 @@ describe('LocationLayoutPage - keys shown and announced', () => {
   it('presents the keys of the floating tools', async () => {
     await openInteractionPage();
     const tools: readonly Presentation[] = [
+      ['Acercar', '+', 'Plus'],
+      ['Alejar', '−', '-'],
+      ['Capas', 'L', 'L'],
+      ['Pantalla completa', 'Mayús + F', 'Shift+F'],
       ['Centrar y restablecer el zoom', 'F', 'F 0'],
       ['Deshacer', 'Ctrl + Z', 'Control+Z Meta+Z'],
       ['Rehacer', 'Ctrl + Mayús + Z', 'Control+Shift+Z Meta+Shift+Z']
@@ -188,15 +192,50 @@ describe('LocationLayoutPage - keys shown and announced', () => {
     expect(keysOf('button', tools)).toEqual(tools);
   });
 
-  it.each([
-    [MODE_NAMES.plants, 'Guardar cambios'],
-    [MODE_NAMES.position, 'Guardar disposición']
-  ])('presents the key that saves in %s', async (mode, name) => {
-    await openInteractionPage({ mode });
-    const save: readonly Presentation[] = [[name, 'Ctrl + S', SAVE_KEYS]];
+  it('presents the keys of the top bar in beds mode', async () => {
+    await openInteractionPage(POSITION);
+    const snaps: readonly Presentation[] = [
+      ['Ajustar a la rejilla', 'G', 'G'],
+      ['Alinear con los bancales vecinos', 'H', 'H']
+    ];
+    const actions: readonly Presentation[] = [
+      ['Añadir', 'A', 'A'],
+      ['Exportar a PDF', 'X', 'X']
+    ];
 
-    expect(keysOf('button', save)).toEqual(save);
+    expect(keysOf('switch', snaps)).toEqual(snaps);
+    expect(keysOf('button', actions)).toEqual(actions);
   });
+
+  it('presents the key that adds an element while reading', async () => {
+    await openInteractionPage({ mode: MODE_NAMES.read });
+    const add: readonly Presentation[] = [['Añadir', 'A', 'A']];
+
+    expect(keysOf('button', add)).toEqual(add);
+  });
+
+  it.each([MODE_NAMES.plants, MODE_NAMES.position])(
+    'gives no key to discarding the changes in %s',
+    async (mode) => {
+      await openInteractionPage({ mode });
+      const discard = namedButton('Descartar cambios');
+
+      expect(discard.querySelector('kbd')).toBeNull();
+      expect(discard).not.toHaveAttribute('aria-keyshortcuts');
+    }
+  );
+
+  it.each([MODE_NAMES.plants, MODE_NAMES.position])(
+    'presents the key that saves in %s',
+    async (mode) => {
+      await openInteractionPage({ mode });
+      const save: readonly Presentation[] = [
+        ['Guardar cambios', 'Ctrl + S', SAVE_KEYS]
+      ];
+
+      expect(keysOf('button', save)).toEqual(save);
+    }
+  );
 
   it('presents the key of the save button of a mobile', async () => {
     emulateTouch();

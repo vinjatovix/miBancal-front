@@ -19,12 +19,13 @@ export interface DetailedCrop {
 }
 
 type OptionalData =
-  'seedLotId' | 'variety' | 'notes' | 'boughtSeedling' | 'holeId';
+  'seedLotId' | 'variety' | 'notes' | 'sownHere' | 'boughtSeedling' | 'holeId';
 
 function optionalDataOf({
   seedLotId,
   variety,
   notes,
+  sownHere,
   boughtSeedling,
   holeId
 }: Pick<NewCrop, OptionalData>): Pick<CropDetails, OptionalData> {
@@ -32,6 +33,7 @@ function optionalDataOf({
     seedLotId: seedLotId ?? null,
     variety: variety ?? null,
     notes: notes ?? null,
+    sownHere: sownHere ?? false,
     boughtSeedling: boughtSeedling ?? null,
     holeId: holeId ?? null
   };
@@ -47,6 +49,7 @@ export function serverCropDetails(
       transplants?.[0]?.transplantedAt ?? transplantedAt ?? null,
     lastTransplantAt: transplantedAt ?? null,
     germinatedAt: instance.germinatedAt ?? null,
+    arrival: instance.arrival ?? null,
     version,
     ...optionalDataOf(instance)
   };
@@ -58,6 +61,7 @@ function newCropDetails(crop: NewCrop): CropDetails {
     firstTransplantAt: null,
     lastTransplantAt: null,
     germinatedAt: null,
+    arrival: null,
     version: NO_SERVER_VERSION,
     ...optionalDataOf(crop)
   };
@@ -67,7 +71,16 @@ function withCorrection(
   details: CropDetails,
   correction: CropCorrection | undefined
 ): CropDetails {
-  return correction ? { ...details, ...correction.changes } : details;
+  if (!correction) return details;
+  const { changes } = correction;
+  return {
+    ...details,
+    ...changes,
+    arrival:
+      details.arrival && changes.sownAt !== undefined
+        ? { arrivedAt: details.arrival.arrivedAt }
+        : details.arrival
+  };
 }
 
 export function detailedCropsOf(

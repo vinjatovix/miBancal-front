@@ -6,7 +6,6 @@ import {
   cropNode,
   loadedCardDay,
   openGardenWithCrops,
-  queryQuestion,
   SAVED_TOMATO,
   selectCrops,
   TOMATO_NAME
@@ -17,7 +16,6 @@ import {
   loadedCardField
 } from '../../../test-utils/cropTextsPage';
 import {
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -26,6 +24,7 @@ import {
 } from '../../../test-utils/layoutInteractionPage';
 import { PRESSED } from '../../../test-utils/placeManyPage';
 import { freezeToday } from '../../../test-utils/sowingDayPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -90,7 +89,6 @@ describe('LocationLayoutPage - keyboard inside the crop details', () => {
     ).toBeChecked();
     expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(queryQuestion()).not.toBeInTheDocument();
   });
 
   it.each([FIELD_LABELS.variety, FIELD_LABELS.notes])(
@@ -106,7 +104,7 @@ describe('LocationLayoutPage - keyboard inside the crop details', () => {
       expect(cardField(label)).toHaveFocus();
       expect(cropNode(TOMATO_NAME)).toBeInTheDocument();
       expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
-      expect(savePlantingButton()).toHaveAccessibleName('Guardar cambios');
+      expect(savePlantingButton()).toHaveTextContent('(1)');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     }
   );

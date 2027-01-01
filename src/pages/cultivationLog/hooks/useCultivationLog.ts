@@ -15,6 +15,7 @@ import type {
   CultivationLogPage
 } from '../../../types/CultivationLog/CultivationLogEntry';
 import { LOG_TYPES } from '../../../types/CultivationLog/cultivationLogValues';
+import { LOCATION_PERMISSIONS } from '../../../types/Location/Location';
 import {
   toCultivationLogListRequest,
   type CultivationLogFilters
@@ -26,7 +27,7 @@ import {
 } from '../utils/logDayGroups';
 import { toLogEntryView, type LogEntryView } from '../utils/logEntryView';
 import type { LogNames } from '../utils/logNames';
-import { recordedSpeciesId } from '../utils/logRecordedNames';
+import { recordedSpeciesIds } from '../utils/logRecordedNames';
 import { useLogCatalogs, type LogCatalogs } from './useLogCatalogs';
 import { useLogGarden, type LogGarden } from './useLogGarden';
 
@@ -68,15 +69,42 @@ function anomalySlugOf(entry: CultivationLogEntry): string | undefined {
   return undefined;
 }
 
+function isSharedEntry(entry: CultivationLogEntry): boolean {
+  return entry.permission === LOCATION_PERMISSIONS.editor;
+}
+
+function withFilteredCrop(
+  cropIds: readonly string[],
+  otherCropIds: readonly string[],
+  filteredCropId: string | undefined
+): readonly string[] {
+  const isElsewhere =
+    filteredCropId !== undefined && otherCropIds.includes(filteredCropId);
+  return isElsewhere ? cropIds : uniqueOf([...cropIds, filteredCropId]);
+}
+
+function cropIdsOfEntry(entry: CultivationLogEntry): readonly string[] {
+  if ('plantInstanceIds' in entry && entry.plantInstanceIds) {
+    return entry.plantInstanceIds;
+  }
+  if ('plantInstanceId' in entry && entry.plantInstanceId) {
+    return [entry.plantInstanceId];
+  }
+  return [];
+}
+
 function namedIn(entries: readonly CultivationLogEntry[]) {
+  const ownEntries = entries.filter((entry) => !isSharedEntry(entry));
+  const sharedEntries = entries.filter(isSharedEntry);
   return {
     speciesIds: uniqueOf(
       entries.flatMap((entry) => [
         'plantId' in entry ? entry.plantId : undefined,
-        recordedSpeciesId(entry)
+        ...recordedSpeciesIds(entry)
       ])
     ),
-    cropIds: uniqueOf(entries.map((entry) => entry.plantInstanceId)),
+    ownCropIds: uniqueOf(ownEntries.flatMap(cropIdsOfEntry)),
+    sharedCropIds: uniqueOf(sharedEntries.flatMap(cropIdsOfEntry)),
     namesInputs: entries.some((entry) => productSlugOf(entry) !== undefined),
     namesAnomalies: entries.some((entry) => anomalySlugOf(entry) !== undefined)
   };
@@ -92,6 +120,7 @@ export function toLogNames(garden: LogGarden, catalogs: LogCatalogs): LogNames {
     cropsById: garden.cropsById,
     plantsById: garden.plantsById,
     bedsStatus: garden.status,
+    areSharedBedsLoading: garden.isSharedLoading,
     areCropsLoading: garden.isHistoryLoading,
     arePlantsLoading: garden.arePlantsLoading,
     gardenInputs: catalogs.gardenInputs,
@@ -104,6 +133,7 @@ export function useCultivationLog(
 ): UseCultivationLogReturn {
   const { user } = useAuth();
   const userId = user?.id ?? '';
+  const username = user?.username;
 
   const query = useInfiniteQuery({
     queryKey: cultivationLogKeys.list(userId, filters ?? {}),
@@ -123,13 +153,28 @@ export function useCultivationLog(
     [pages]
   );
   const named = useMemo(() => namedIn(entries), [entries]);
-  const cropIds = useMemo(
-    () => uniqueOf([...named.cropIds, filters?.plantInstanceId]),
-    [named.cropIds, filters?.plantInstanceId]
+  const ownCropIds = useMemo(
+    () =>
+      withFilteredCrop(
+        named.ownCropIds,
+        named.sharedCropIds,
+        filters?.plantInstanceId
+      ),
+    [named, filters?.plantInstanceId]
+  );
+  const sharedCropIds = useMemo(
+    () =>
+      withFilteredCrop(
+        named.sharedCropIds,
+        named.ownCropIds,
+        filters?.plantInstanceId
+      ),
+    [named, filters?.plantInstanceId]
   );
   const garden = useLogGarden({
     speciesIds: named.speciesIds,
-    cropIds,
+    ownCropIds,
+    sharedCropIds,
     isAwaitingEntries: query.isPending
   });
   const catalogs = useLogCatalogs({
@@ -143,8 +188,14 @@ export function useCultivationLog(
     [garden, gardenInputs, anomalies]
   );
   const views = useMemo(
-    () => entries.map((entry) => toLogEntryView(entry, names)),
-    [entries, names]
+    () =>
+      entries.map((entry) =>
+        toLogEntryView(entry, names, {
+          locationsById: garden.locationsById,
+          currentUsername: username
+        })
+      ),
+    [entries, names, garden.locationsById, username]
   );
   const groups = useMemo(() => groupEntriesByDay(views), [views]);
 

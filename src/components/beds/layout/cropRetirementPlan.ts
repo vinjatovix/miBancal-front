@@ -1,4 +1,6 @@
+import { CROP_END_REASONS } from '../../../types/PlantInstance/PlantInstance';
 import type {
+  ConfirmedCropRemoval,
   CropRetirement,
   PlantingBed,
   UnplacedCrop
@@ -7,47 +9,65 @@ import { entersAfter, latestEntry } from '../../../shared/utils/cropEntryDay';
 import { isPlacedCrop } from '../../../shared/utils/placedCrop';
 import { groupsByHole } from '../../../shared/utils/sowingHole/holeSelection';
 
-export type CropRetirementReason = CropRetirement['reason'];
+export const CROP_REMOVAL_PLANS = {
+  endOfCycle: 'endOfCycle',
+  thinning: 'thinning'
+} as const;
 
-export interface CropRetirementPlan {
-  readonly kind: 'endOfCycle';
+export const REMOVAL_ERRORS = {
+  required: 'required',
+  outOfRange: 'outOfRange'
+} as const;
+
+export type CropRetirementReason = CropRetirement['reason'];
+export type ConfirmedRemovalReason = ConfirmedCropRemoval['reason'];
+
+export interface EndDayLimits {
+  readonly minEndDay: string | null;
+  readonly maxEndDay: string;
+}
+
+export interface CropRetirementPlan extends EndDayLimits {
+  readonly kind: typeof CROP_REMOVAL_PLANS.endOfCycle;
   readonly retirable: readonly UnplacedCrop[];
   readonly unsaved: readonly UnplacedCrop[];
   readonly futureEntry: readonly UnplacedCrop[];
   readonly canRetire: boolean;
-  readonly minEndDay: string | null;
-  readonly maxEndDay: string;
+  readonly canThin: boolean;
   readonly proposedReason: CropRetirementReason | null;
   readonly toRemove: readonly UnplacedCrop[];
   readonly keepSelected: ReadonlySet<string>;
 }
 
-export interface SeedThinningPlan {
-  readonly kind: 'thinning';
+export interface SeedThinningPlan extends EndDayLimits {
+  readonly kind: typeof CROP_REMOVAL_PLANS.thinning;
   readonly toRemove: readonly [UnplacedCrop];
+  readonly canThin: boolean;
   readonly keepSelected: ReadonlySet<string>;
 }
 
 export type CropRemovalPlan = CropRetirementPlan | SeedThinningPlan;
 
 export interface CropRetirementInput {
-  readonly reason: CropRetirementReason | null;
+  readonly reason: ConfirmedRemovalReason | null;
   readonly endedAt: string;
 }
 
 export interface CropRetirementErrors {
-  readonly reason?: 'required';
-  readonly endedAt?: 'outOfRange';
+  readonly reason?: typeof REMOVAL_ERRORS.required;
+  readonly endedAt?: typeof REMOVAL_ERRORS.outOfRange;
 }
 
 export type CropRetirementValidation =
-  | { readonly ok: true; readonly retirement: CropRetirement }
+  | { readonly ok: true; readonly retirement: ConfirmedCropRemoval }
   | { readonly ok: false; readonly errors: CropRetirementErrors };
 
 const RETIREMENT_REASONS: readonly CropRetirementReason[] = [
-  'harvested',
-  'dead'
+  CROP_END_REASONS.harvested,
+  CROP_END_REASONS.dead
 ];
+
+const NO_BEDS: ReadonlyMap<string, PlantingBed> = new Map();
 
 function isRetirable(crop: UnplacedCrop, today: string): boolean {
   return !crop.isNew && crop.enteredAt !== undefined && crop.enteredAt <= today;
@@ -64,13 +84,23 @@ function sharedReason(
   );
 }
 
+function isSeedOfHole(
+  crop: UnplacedCrop,
+  bedsById: ReadonlyMap<string, PlantingBed>
+): boolean {
+  return (
+    isPlacedCrop(crop) &&
+    crop.holeId !== undefined &&
+    groupsByHole(bedsById.get(crop.bedId))
+  );
+}
+
 function collectCropOrHole(
   crop: UnplacedCrop,
   allCrops: readonly UnplacedCrop[],
   bedsById: ReadonlyMap<string, PlantingBed>
 ): readonly UnplacedCrop[] {
-  const bed = bedsById.get(crop.bedId);
-  if (isPlacedCrop(crop) && groupsByHole(bed) && crop.holeId) {
+  if (isSeedOfHole(crop, bedsById)) {
     return allCrops.filter(
       (c) => c.bedId === crop.bedId && c.holeId === crop.holeId
     );
@@ -105,7 +135,7 @@ export function planCropRetirement(
   selected: readonly UnplacedCrop[],
   today: string,
   allCrops?: readonly UnplacedCrop[],
-  bedsById?: ReadonlyMap<string, PlantingBed>
+  bedsById: ReadonlyMap<string, PlantingBed> = NO_BEDS
 ): CropRetirementPlan {
   const effectiveSelected = expandHolesInSeedbeds(selected, allCrops, bedsById);
   const retirable = effectiveSelected.filter((crop) =>
@@ -116,11 +146,12 @@ export function planCropRetirement(
     entersAfter(crop, today)
   );
   return {
-    kind: 'endOfCycle',
+    kind: CROP_REMOVAL_PLANS.endOfCycle,
     retirable,
     unsaved,
     futureEntry,
     canRetire: retirable.length > 0,
+    canThin: !effectiveSelected.some((crop) => isSeedOfHole(crop, bedsById)),
     minEndDay: latestEntry(retirable),
     maxEndDay: today,
     proposedReason: sharedReason(effectiveSelected),
@@ -129,31 +160,49 @@ export function planCropRetirement(
   };
 }
 
-export function planSeedThinning(seed: UnplacedCrop): SeedThinningPlan {
-  return { kind: 'thinning', toRemove: [seed], keepSelected: new Set() };
+export function planSeedThinning(
+  seed: UnplacedCrop,
+  today: string
+): SeedThinningPlan {
+  return {
+    kind: CROP_REMOVAL_PLANS.thinning,
+    toRemove: [seed],
+    canThin: isRetirable(seed, today),
+    minEndDay: latestEntry([seed]),
+    maxEndDay: today,
+    keepSelected: new Set()
+  };
 }
 
-function isEndDayInRange(endedAt: string, plan: CropRetirementPlan): boolean {
-  return (
-    plan.minEndDay !== null &&
-    endedAt >= plan.minEndDay &&
-    endedAt <= plan.maxEndDay
-  );
+function isEndDayInRange(
+  endedAt: string,
+  { minEndDay, maxEndDay }: EndDayLimits
+): boolean {
+  return minEndDay !== null && endedAt >= minEndDay && endedAt <= maxEndDay;
+}
+
+function needsEndDay(
+  reason: ConfirmedRemovalReason
+): reason is CropRetirementReason {
+  return reason !== CROP_END_REASONS.notGerminated;
 }
 
 export function validateCropRetirement(
   { reason, endedAt }: CropRetirementInput,
-  plan: CropRetirementPlan
+  limits: EndDayLimits
 ): CropRetirementValidation {
-  const isDayValid = isEndDayInRange(endedAt, plan);
+  if (reason !== null && !needsEndDay(reason)) {
+    return { ok: true, retirement: { reason } };
+  }
+  const isDayValid = isEndDayInRange(endedAt, limits);
   if (reason !== null && isDayValid) {
     return { ok: true, retirement: { reason, endedAt } };
   }
   return {
     ok: false,
     errors: {
-      ...(reason === null && { reason: 'required' }),
-      ...(!isDayValid && { endedAt: 'outOfRange' })
+      ...(reason === null && { reason: REMOVAL_ERRORS.required }),
+      ...(!isDayValid && { endedAt: REMOVAL_ERRORS.outOfRange })
     }
   };
 }

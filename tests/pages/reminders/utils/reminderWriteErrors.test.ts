@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   mapReminderWriteError,
+  REMINDER_WRITE_FAILURES,
+  REMINDER_WRITES,
   type ReminderWriteFailure
 } from '../../../../src/pages/reminders/utils/reminderWriteErrors';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
@@ -14,9 +16,13 @@ describe('mapReminderWriteError on create', () => {
       'plantInstanceIds.2': 'must live in the reminder bed'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'cropInOtherBed' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.cropInOtherBed
+    });
   });
 
   it('maps 400 about the whole set to fieldErrors', () => {
@@ -24,10 +30,12 @@ describe('mapReminderWriteError on create', () => {
       plantInstanceIds: 'must not repeat a crop'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
     expect(result).toEqual<ReminderWriteFailure>({
-      kind: 'fieldErrors',
+      kind: REMINDER_WRITE_FAILURES.fieldErrors,
       errors: { plantInstanceIds: 'must not repeat a crop' }
     } as ReminderWriteFailure);
   });
@@ -37,10 +45,12 @@ describe('mapReminderWriteError on create', () => {
       notes: 'Notas demasiado largas'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
     expect(result).toEqual<ReminderWriteFailure>({
-      kind: 'fieldErrors',
+      kind: REMINDER_WRITE_FAILURES.fieldErrors,
       errors: { notes: 'Notas demasiado largas' }
     });
   });
@@ -50,9 +60,13 @@ describe('mapReminderWriteError on create', () => {
       'plantInstanceIds.0': 'not found'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'gardenMissing' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.gardenMissing
+    });
   });
 
   it('maps 409 naming crops that no longer grow to cropNotAlive', () => {
@@ -61,17 +75,25 @@ describe('mapReminderWriteError on create', () => {
       'plantInstanceIds.3': 'no longer grows: it is harvested or dead'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'cropNotAlive' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.cropNotAlive
+    });
   });
 
   it('maps 409 without refused crops to duplicateId', () => {
     const error = new ApiError('Conflict', 409);
 
-    const result = mapReminderWriteError(error, { kind: 'create' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.create
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'duplicateId' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.duplicateId
+    });
   });
 });
 
@@ -81,10 +103,12 @@ describe('mapReminderWriteError on update', () => {
       dismissedReason: 'Demasiado largo'
     });
 
-    const result = mapReminderWriteError(error, { kind: 'update' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
 
     expect(result).toEqual<ReminderWriteFailure>({
-      kind: 'fieldErrors',
+      kind: REMINDER_WRITE_FAILURES.fieldErrors,
       errors: { dismissedReason: 'Demasiado largo' }
     });
   });
@@ -92,26 +116,50 @@ describe('mapReminderWriteError on update', () => {
   it('maps 404 to notFound', () => {
     const error = new ApiError('Not Found', 404);
 
-    const result = mapReminderWriteError(error, { kind: 'update' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'notFound' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.notFound
+    });
+  });
+
+  it('maps 403 to forbidden', () => {
+    const error = new ApiError('Forbidden', 403);
+
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
+
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.forbidden
+    });
   });
 
   it('maps 409 to typeLocked', () => {
     const error = new ApiError('Conflict', 409);
 
-    const result = mapReminderWriteError(error, { kind: 'update' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'typeLocked' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.typeLocked
+    });
   });
 
   it.each([
     ['PreconditionFailedError', new PreconditionFailedError()],
     ['ApiError 412', new ApiError('Precondition Failed', 412)]
   ])('maps %s to conflictVersion', (_label, error) => {
-    const result = mapReminderWriteError(error, { kind: 'update' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'conflictVersion' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.conflictVersion
+    });
   });
 });
 
@@ -119,18 +167,26 @@ describe('mapReminderWriteError on delete', () => {
   it('maps 404 to notFound', () => {
     const error = new ApiError('Not Found', 404);
 
-    const result = mapReminderWriteError(error, { kind: 'delete' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.delete
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'notFound' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.notFound
+    });
   });
 
   it.each([
     ['PreconditionFailedError', new PreconditionFailedError()],
     ['ApiError 412', new ApiError('Precondition Failed', 412)]
   ])('maps %s to conflictVersion', (_label, error) => {
-    const result = mapReminderWriteError(error, { kind: 'delete' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.delete
+    });
 
-    expect(result).toEqual<ReminderWriteFailure>({ kind: 'conflictVersion' });
+    expect(result).toEqual<ReminderWriteFailure>({
+      kind: REMINDER_WRITE_FAILURES.conflictVersion
+    });
   });
 });
 
@@ -142,10 +198,12 @@ describe('mapReminderWriteError unexpected cases', () => {
     ['generic Error', new Error('Something broke')],
     ['string', 'unknown error']
   ])('maps %s to unexpected', (_label, error) => {
-    const result = mapReminderWriteError(error, { kind: 'update' });
+    const result = mapReminderWriteError(error, {
+      kind: REMINDER_WRITES.update
+    });
 
     expect(result).toEqual<ReminderWriteFailure>({
-      kind: 'unexpected',
+      kind: REMINDER_WRITE_FAILURES.unexpected,
       error
     });
   });

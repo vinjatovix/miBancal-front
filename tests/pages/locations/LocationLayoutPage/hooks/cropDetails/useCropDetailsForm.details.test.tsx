@@ -8,6 +8,7 @@ import {
   type CropDetailsForm
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useCropDetailsForm';
 import { useCropDetailsFormState } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/cropDetails/useCropDetailsFormState';
+import { CROP_ORIGINS } from '../../../../../../src/shared/utils/cropOrigin';
 import { buildCropDetails } from '../../../../../fixtures/plantInstances/buildCropDetails';
 import { buildCropPlacementItem } from '../../../../../fixtures/plantInstances/buildPlantInstance';
 
@@ -142,6 +143,38 @@ describe('useCropDetailsForm with the seed lot, the variety and the notes', () =
     apply(result);
 
     expect(appliedChanges()).toEqual({ seedLotId: 'lot-2' });
+  });
+
+  it('applies a chosen lot together with the seed origin chosen later', () => {
+    const result = renderForm(crop('a'));
+    write(result, 'seedLot', 'lot-2');
+    act(() => result.current.origin.onChange(CROP_ORIGINS.seed));
+
+    apply(result);
+
+    expect(appliedChanges()).toEqual({ sownHere: true, seedLotId: 'lot-2' });
+  });
+
+  it('applies only the chosen lot when the origin goes back to its value', () => {
+    const result = renderForm(crop('a'));
+    write(result, 'seedLot', 'lot-2');
+    act(() => result.current.origin.onChange(CROP_ORIGINS.seed));
+    act(() => result.current.origin.onChange(CROP_ORIGINS.other));
+
+    apply(result);
+
+    expect(appliedChanges()).toEqual({ seedLotId: 'lot-2' });
+  });
+
+  it('forgets a lot chosen before going back to the saved seedling', () => {
+    const result = renderForm(
+      crop('a', { boughtSeedling: { plantedAt: '2026-12-04' } })
+    );
+    act(() => result.current.origin.onChange(CROP_ORIGINS.other));
+    write(result, 'seedLot', 'lot-2');
+    act(() => result.current.origin.onChange(CROP_ORIGINS.boughtSeedling));
+
+    expect(result.current.hasUnapplied).toBe(false);
   });
 
   it.each([

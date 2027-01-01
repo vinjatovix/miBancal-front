@@ -20,6 +20,32 @@ describe('toCultivationLogListRequest', () => {
       )
     ).toEqual({ type: 'watering', bedId: LOG_BED_ID, cursor: 'cursor-2' });
   });
+
+  it('carries permission to the request', () => {
+    expect(
+      toCultivationLogListRequest(
+        { type: 'watering', permission: 'editor' },
+        'cursor-1'
+      )
+    ).toEqual({
+      type: 'watering',
+      permission: 'editor',
+      cursor: 'cursor-1'
+    });
+  });
+
+  it.each([
+    [
+      { from: '2026-01-01', to: '2026-01-31' },
+      { from: '2026-01-01', to: '2026-01-31', cursor: 'cursor-3' }
+    ],
+    [{ from: '2026-01-01' }, { from: '2026-01-01', cursor: 'cursor-3' }],
+    [{ to: '2026-01-31' }, { to: '2026-01-31', cursor: 'cursor-3' }]
+  ])('passes date filters %o to the request', (filters, expected) => {
+    const request = toCultivationLogListRequest(filters, 'cursor-3');
+
+    expect(request).toEqual(expected);
+  });
 });
 
 describe('changeBedFilter', () => {
@@ -62,5 +88,31 @@ describe('countLogFilters', () => {
     const filters = { type: 'harvest', bedId: LOG_BED_ID } as const;
 
     expect(countLogFilters(filters)).toBe(1);
+  });
+
+  it('never counts permission', () => {
+    const filters = { type: 'harvest', permission: 'editor' } as const;
+
+    expect(countLogFilters(filters)).toBe(1);
+  });
+
+  it.each([
+    [{ from: '2026-01-01' }, 1],
+    [{ to: '2026-01-31' }, 1],
+    [{ from: '2026-01-01', to: '2026-01-31' }, 2],
+    [{ type: 'harvest' as const, from: '2026-01-01', to: '2026-01-31' }, 3],
+    [
+      {
+        type: 'harvest' as const,
+        plantInstanceId: LOG_CROP_ID,
+        from: '2026-01-01',
+        to: '2026-01-31'
+      },
+      4
+    ]
+  ])('counts %o as %i active filter(s)', (filters, expectedCount) => {
+    const count = countLogFilters(filters);
+
+    expect(count).toBe(expectedCount);
   });
 });

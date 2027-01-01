@@ -92,13 +92,19 @@ describe('useCropDetailsForm', () => {
         cropName: 'Tomate',
         values: {
           sownAt: SAVED_DAY,
+          sownHere: false,
           boughtSeedling: null,
           seedLotId: null,
           variety: null,
           notes: null
         },
         changes: { sownAt: NEW_DAY },
-        dates: { sownAt: SAVED_DAY, plantedAt: null, lastTransplantAt: null },
+        dates: {
+          sownAt: SAVED_DAY,
+          plantedAt: null,
+          arrivedAt: null,
+          lastTransplantAt: null
+        },
         version: 2
       },
       expect.objectContaining({

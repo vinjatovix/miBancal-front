@@ -10,6 +10,11 @@ import {
   seedLotId
 } from '../../../../fixtures/seedLots/buildSeedLot';
 import { buildSeedLotControl } from '../../../../test-utils/cropDetailsCardProps';
+import type { CropFieldLock } from '../../../../../src/components/beds/layout/CropDetailsCard/cropFieldLock';
+import {
+  expectReadOnly,
+  SAVING_LOCK
+} from '../../../../test-utils/cropFieldLocks';
 
 const EXPIRED = buildSeedLot({
   id: seedLotId(1),
@@ -26,19 +31,13 @@ const UNAVAILABLE = 'Lote no disponible';
 
 function renderField(
   overrides: Partial<CropSeedLotControl> = {},
-  lockReason?: string
+  lock?: CropFieldLock
 ) {
   const seedLot = buildSeedLotControl({
     lots: [EXPIRED, CURRENT],
     ...overrides
   });
-  render(
-    <CropSeedLotField
-      seedLot={seedLot}
-      today="2026-12-25"
-      lockReason={lockReason}
-    />
-  );
+  render(<CropSeedLotField seedLot={seedLot} today="2026-12-25" lock={lock} />);
   return seedLot;
 }
 
@@ -68,6 +67,21 @@ describe('CropSeedLotField', () => {
 
     expect(seedLot.onChange).toHaveBeenNthCalledWith(1, EXPIRED.id);
     expect(seedLot.onChange).toHaveBeenNthCalledWith(2, '');
+  });
+
+  it.each([
+    [CURRENT.id, 'Caduca el 31 de diciembre de 2027'],
+    [EXPIRED.id, 'Caducó el 31 de diciembre de 2025']
+  ])('shows the expiry of the chosen lot %s below', (value, text) => {
+    renderField({ value });
+
+    expect(field()).toHaveAccessibleDescription(text);
+  });
+
+  it('shows no expiry with several lots', () => {
+    renderField({ value: CURRENT.id, isMixed: true });
+
+    expect(field()).not.toHaveAccessibleDescription();
   });
 
   it('waits blocked while the lots load, without saying that there is no lot', () => {
@@ -141,9 +155,20 @@ describe('CropSeedLotField', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('explains a lock of the whole card before its own block', () => {
-    renderField({ blockReason: 'Motivo' }, 'Espera');
+  it('ignores another lot while the plan is saved', async () => {
+    const seedLot = renderField({ value: CURRENT.id }, SAVING_LOCK);
 
-    expect(field()).toHaveAccessibleDescription('Espera');
+    await userEvent.selectOptions(field(), 'Sin lote');
+
+    expectReadOnly(field());
+    expect(field()).toHaveValue(CURRENT.id);
+    expect(seedLot.onChange).not.toHaveBeenCalled();
+  });
+
+  it('explains a lock of the whole card before its own block', () => {
+    renderField({ blockReason: 'Motivo' }, SAVING_LOCK);
+
+    expect(field()).toHaveAccessibleDescription(SAVING_LOCK.reason);
+    expect(field()).toBeDisabled();
   });
 });

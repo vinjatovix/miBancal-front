@@ -69,7 +69,7 @@ export function resolveTargetBed(
 export function evaluatePointerDownTarget({
   isEnabled,
   shiftKey,
-  baseBoundingBox,
+  selectionBox,
   selectionBed,
   beds,
   activeBedId,
@@ -77,16 +77,16 @@ export function evaluatePointerDownTarget({
 }: {
   readonly isEnabled: boolean;
   readonly shiftKey: boolean;
-  readonly baseBoundingBox: GroupBoundingBox | null;
+  readonly selectionBox: GroupBoundingBox | null;
   readonly selectionBed: ResolvedBed | null;
   readonly beds: readonly ResolvedBed[];
   readonly activeBedId: string | null;
   readonly global: Point;
 }): PressTarget | null {
   if (!isEnabled) return null;
-  if (!shiftKey && baseBoundingBox && selectionBed) {
+  if (!shiftKey && selectionBed) {
     const local = globalToBedLocal(selectionBed, global);
-    if (isPointInsideBoundingBox(local, baseBoundingBox)) {
+    if (isPointInsideBoundingBox(local, selectionBox)) {
       return { kind: PRESS_TARGETS.drag, bed: selectionBed, local };
     }
   }
@@ -109,26 +109,6 @@ export function isPointInsideBoundingBox(
     point.y >= box.minY &&
     point.y <= box.maxY
   );
-}
-
-export function offsetBoundingBox(
-  box: GroupBoundingBox | null,
-  displacement: Coordinates | null
-): GroupBoundingBox | null {
-  if (!box) return null;
-  if (!displacement) return box;
-  const { x: dx, y: dy } = displacement;
-  return {
-    ...box,
-    minX: box.minX + dx,
-    minY: box.minY + dy,
-    maxX: box.maxX + dx,
-    maxY: box.maxY + dy,
-    center: {
-      x: box.center.x + dx,
-      y: box.center.y + dy
-    }
-  };
 }
 
 export function buildGroupMovePreview({

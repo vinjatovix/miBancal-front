@@ -5,6 +5,7 @@ import SowingHoleBar from '../../../../src/components/beds/layout/SowingHoleBar'
 import { SOWING_HOLE_BAR_VARIANTS } from '../../../../src/components/beds/layout/sowingHoleBarVariants';
 import '../../../../src/i18n/messages/beds';
 import '../../../../src/i18n/messages/seeds';
+import { ControlLockContext } from '../../../../src/shared/hooks/controlLock';
 import { buildSeedLot } from '../../../fixtures/seedLots/buildSeedLot';
 
 const VARIANTS = Object.values(SOWING_HOLE_BAR_VARIANTS);
@@ -63,6 +64,24 @@ describe.each(VARIANTS)('SowingHoleBar as a %s', (variant) => {
     const input = screen.getByLabelText('Semillas por golpe');
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('can be read but not typed in while the plan is saved', () => {
+    render(
+      <ControlLockContext value>
+        <SowingHoleBar
+          variant={variant}
+          seedsText="4"
+          onSeedsTextChange={vi.fn()}
+          isValid={true}
+          isLoading={false}
+        />
+      </ControlLockContext>
+    );
+
+    const input = screen.getByLabelText('Semillas por golpe');
+    expect(input).toHaveAttribute('readonly');
+    expect(input).toBeEnabled();
+  });
 });
 
 describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
@@ -113,6 +132,27 @@ describe.each(VARIANTS)('SowingHoleBar seed lots as a %s', (variant) => {
     expect(
       screen.getByRole('option', { name: /^Roma.*\(Caducado\)/ })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['lot-1', 'Caduca el 31 de diciembre de 2099'],
+    [null, '']
+  ])('describes the chosen lot %s with its expiry', (seedLotId, text) => {
+    render(
+      <SowingHoleBar
+        variant={variant}
+        seedsText="3"
+        onSeedsTextChange={vi.fn()}
+        isValid
+        isLoading={false}
+        seedLots={[buildSeedLot({ id: 'lot-1', expiresAt: '2099-12-31' })]}
+        seedLotId={seedLotId}
+      />
+    );
+
+    expect(
+      screen.getByLabelText('Lote de semilla')
+    ).toHaveAccessibleDescription(text);
   });
 
   it('displays Sin lotes when list is empty and not loading', () => {

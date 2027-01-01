@@ -3,6 +3,11 @@ import { useCallback, useState } from 'react';
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
 import {
+  CROP_ORIGINS,
+  originValuesOf,
+  type CropOrigin
+} from '../../../../shared/utils/cropOrigin';
+import {
   evaluateHoleSowing,
   HOLE_SOWING_STATUSES,
   type HoleSowingStatus
@@ -37,6 +42,7 @@ export interface SowingPlantItem {
   readonly commonName: string;
   readonly scientificName?: string;
   readonly vitalRadius: number;
+  readonly origin?: CropOrigin;
 }
 
 export interface UseHoleSowingOptions {
@@ -92,7 +98,8 @@ export function useHoleSowing({
   const isValid = parsedCount !== null;
   const isLoading = Boolean(chosenPlantId) && plantQuery.isLoading;
 
-  const usesDraggedAmount = draggedPlantId !== null && customSeedsText === null;
+  const hasTypedAmount = chosenPlantId !== null && customSeedsText !== null;
+  const usesDraggedAmount = draggedPlantId !== null && !hasTypedAmount;
   const isDraggedPending = usesDraggedAmount && draggedQuery.isPending;
   const holeCount = usesDraggedAmount
     ? proposedSeedsOf(draggedQuery)
@@ -153,6 +160,7 @@ export function useHoleSowing({
         position: pos,
         sownAt: sowingDay,
         holeId,
+        ...originValuesOf(plant.origin ?? CROP_ORIGINS.other, null),
         ...(effectiveSeedLotId ? { seedLotId: effectiveSeedLotId } : {})
       }));
 

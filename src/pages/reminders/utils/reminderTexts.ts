@@ -6,11 +6,14 @@ import {
   formatCalendarDay,
   formatCalendarDayLong
 } from '../../../shared/utils/calendarDay';
-import type {
-  ReminderResolutionCode,
-  ReminderStatus,
-  ReminderType
+import {
+  REMINDER_SCOPES,
+  type ReminderResolutionCode,
+  type ReminderStatus,
+  type ReminderType
 } from '../../../types/Reminder/Reminder';
+import { isReminderType } from '../../../types/Reminder/reminderValues';
+import { taskTypeKey } from '../../journal/utils/taskTypes';
 import type { AgendaGroup } from './agendaGroups';
 import {
   cropGroupKey,
@@ -18,24 +21,15 @@ import {
   type CropGroup,
   type CropOption
 } from '../../../shared/utils/gardenLookup';
-import type { ReminderTargetChoice } from './reminderForm';
+import { formatSharedBedOption } from '../../../shared/utils/gardenSharing';
+import type { ReminderTargetChoice } from './reminderFormValues';
 import type {
   CauseView,
   DeferralView,
   Known,
   ReminderView
 } from './reminderView';
-
-const TYPE_KEYS: Record<Known<ReminderType>, I18nKey> = {
-  watering: 'reminder.type.watering',
-  fertilization: 'reminder.type.fertilization',
-  pruning: 'reminder.type.pruning',
-  treatment: 'reminder.type.treatment',
-  rotation: 'reminder.type.rotation',
-  harvest: 'reminder.type.harvest',
-  transplant: 'reminder.type.transplant',
-  unknown: 'reminder.type.unknown'
-};
+import { REMINDER_WRITES, type ReminderWrite } from './reminderWriteErrors';
 
 const STATUS_KEYS: Record<Known<ReminderStatus>, I18nKey> = {
   pending: 'reminder.status.pending',
@@ -53,7 +47,7 @@ const TARGET_KEYS: Record<ReminderTargetChoice, I18nKey> = {
 const MAX_LISTED_PLANTS = 3;
 
 export function reminderTypeKey(type: Known<ReminderType>): I18nKey {
-  return TYPE_KEYS[type];
+  return isReminderType(type) ? taskTypeKey(type) : 'reminder.type.unknown';
 }
 
 export function reminderStatusKey(status: Known<ReminderStatus>): I18nKey {
@@ -82,11 +76,7 @@ export function agendaGroupTitle(group: AgendaGroup, today: string): string {
 }
 
 export function bedOptionLabel(bed: BedOption): string {
-  if (!bed.locationName) return bed.name;
-  return t('reminder.filters.bedOption', {
-    bed: bed.name,
-    location: bed.locationName
-  });
+  return formatSharedBedOption(bed);
 }
 
 export function cropOptionLabel(crop: CropOption, today: string): string {
@@ -161,8 +151,8 @@ export function reminderTargetText(
   view: Pick<ReminderView, 'scope' | 'plantInstanceIds'>,
   crops: readonly CropOption[]
 ): string {
-  if (view.scope === 'bed') return t('reminder.target.bed');
-  if (view.scope !== 'crops') return t('reminder.target.unknown');
+  if (view.scope === REMINDER_SCOPES.bed) return t('reminder.target.bed');
+  if (view.scope !== REMINDER_SCOPES.crops) return t('reminder.target.unknown');
   if (view.plantInstanceIds.length === 1) return t('reminder.target.plant');
   const plants = new Set(crops.map(cropGroupKey));
   return plants.size === 1
@@ -180,9 +170,19 @@ export function resolveReminderCrops(
   });
 }
 
+type ReminderExistingWrite = Exclude<
+  ReminderWrite,
+  typeof REMINDER_WRITES.create
+>;
+
+const FORBIDDEN_KEYS: Record<ReminderExistingWrite, I18nKey> = {
+  [REMINDER_WRITES.update]: 'reminder.errors.updateForbidden',
+  [REMINDER_WRITES.delete]: 'reminder.errors.deleteForbidden'
+};
+
 export function reminderErrorText(
   error: unknown,
-  fallbackMessage = t('reminder.toast.actionError')
+  operation: ReminderExistingWrite
 ): string {
   if (
     error instanceof PreconditionFailedError ||
@@ -191,6 +191,7 @@ export function reminderErrorText(
     return t('reminder.errors.conflictVersion');
   }
   if (error instanceof ApiError) {
+    if (error.status === 403) return t(FORBIDDEN_KEYS[operation]);
     if (error.status === 404) return t('reminder.errors.notFound');
     if (error.status === 409) return t('reminder.errors.typeLocked');
     if (error.message) return error.message;
@@ -198,7 +199,7 @@ export function reminderErrorText(
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return fallbackMessage;
+  return t('reminder.toast.actionError');
 }
 
 export function pestLabel(anomalySlug?: string, anomalyName?: string): string {

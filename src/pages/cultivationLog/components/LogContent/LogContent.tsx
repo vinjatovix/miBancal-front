@@ -4,6 +4,8 @@ import { t } from '../../../../i18n/core/t';
 import Button from '../../../../shared/components/Button/Button';
 import { ErrorResponse } from '../../../../shared/components/ErrorResponse/ErrorResponse';
 import { Loader } from '../../../../shared/components/Loader/Loader';
+import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
+import Notice from '../../../../shared/components/Notice/Notice';
 import { useLoadMoreFocus } from '../../../../shared/hooks/useLoadMoreFocus';
 import type { UseCultivationLogReturn } from '../../hooks/useCultivationLog';
 import { addedEntriesText } from '../../utils/cultivationLogTexts';
@@ -16,42 +18,25 @@ import LogEmptyState, {
 } from '../LogEmptyState/LogEmptyState';
 import LogLoadMore from '../LogLoadMore/LogLoadMore';
 
-import './logContent.css';
-
 export interface LogContentProps {
   readonly log: UseCultivationLogReturn;
   readonly today: string;
   readonly hasActiveFilters: boolean;
   readonly isBedSelected: boolean;
+  readonly isGardenFiltered?: boolean;
   readonly onRecord?: () => void;
   readonly onClearFilters?: () => void;
+  readonly onSeeAllGardens?: () => void;
   readonly renderEntry: (view: LogEntryView) => ReactNode;
-}
-
-function NamesError({ log }: { readonly log: UseCultivationLogReturn }) {
-  if (!log.hasNameErrors) return null;
-  return (
-    <section className="log-content__notice log-content__notice--error">
-      <p className="log-content__notice-text">
-        {t('cultivationLog.loadErrors.names')}
-      </p>
-      <Button variant="secondary" size="sm" onClick={log.retryNames}>
-        {t('cultivationLog.loadErrors.retry')}
-      </Button>
-    </section>
-  );
 }
 
 function NoBedsNotice() {
   return (
-    <section className="log-content__notice">
-      <p className="log-content__notice-text">
-        {t('cultivationLog.empty.noBeds')}
-      </p>
+    <Notice text={t('cultivationLog.empty.noBeds')}>
       <Button to="/locations" variant="secondary" size="sm" icon="yard">
         {t('cultivationLog.empty.goToLocations')}
       </Button>
-    </section>
+    </Notice>
   );
 }
 
@@ -60,8 +45,10 @@ export default function LogContent({
   today,
   hasActiveFilters,
   isBedSelected,
+  isGardenFiltered,
   onRecord,
   onClearFilters,
+  onSeeAllGardens,
   renderEntry
 }: LogContentProps) {
   const { query, garden, views, groups } = log;
@@ -89,18 +76,35 @@ export default function LogContent({
     );
   }
 
-  const hasNoBeds = garden.status === 'success' && garden.beds.length === 0;
+  const hasNoBeds = garden.hasNoBeds;
   const hasEntries = views.length > 0;
 
   return (
-    <div className="log-content">
-      <NamesError log={log} />
+    <div className="journal-panel__content">
+      <LoadErrorNotice
+        density="default"
+        error={log.hasNameErrors}
+        text={t('cultivationLog.loadErrors.names')}
+        onRetry={log.retryNames}
+      />
+      <LoadErrorNotice
+        density="default"
+        error={garden.sharedError}
+        text={t('journal.sharing.loadError')}
+        onRetry={garden.retryShared}
+      />
       {hasNoBeds && hasEntries && <NoBedsNotice />}
       {!hasEntries && (
         <LogEmptyState
-          variant={emptyVariant(hasNoBeds, hasActiveFilters, isBedSelected)}
+          variant={emptyVariant(
+            hasNoBeds,
+            hasActiveFilters,
+            isBedSelected,
+            Boolean(isGardenFiltered)
+          )}
           onRecord={onRecord}
           onClearFilters={onClearFilters}
+          onSeeAllGardens={onSeeAllGardens}
         />
       )}
       {groups.map((group) => (
@@ -125,9 +129,12 @@ export default function LogContent({
 function emptyVariant(
   hasNoBeds: boolean,
   hasActiveFilters: boolean,
-  isBedSelected: boolean
+  isBedSelected: boolean,
+  isGardenFiltered: boolean
 ): LogEmptyVariant {
   if (hasActiveFilters) return 'filtered';
   if (hasNoBeds) return 'noBeds';
-  return isBedSelected ? 'bed' : 'general';
+  if (isBedSelected) return 'bed';
+  if (isGardenFiltered) return 'gardenFilter';
+  return 'general';
 }

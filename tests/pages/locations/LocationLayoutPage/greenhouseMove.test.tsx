@@ -14,6 +14,7 @@ import {
   buildLocationLayoutSummary,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -122,7 +123,9 @@ async function openPositionMode(layout: LocationLayoutResponse) {
     path: PATH,
     route: ROUTE
   });
-  await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.position })
+  );
   return { user, ...view };
 }
 
@@ -142,7 +145,7 @@ function dragWall(container: HTMLElement, dx: number, dy: number) {
 }
 
 function saveButton(): HTMLElement {
-  return screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!;
+  return screen.getAllByRole('button', { name: 'Guardar cambios' })[0]!;
 }
 
 beforeEach(() => {

@@ -7,10 +7,10 @@ import type { I18nKey } from '../../../../../src/i18n/core/types';
 import LayoutAddMenu from '../../../../../src/pages/locations/LocationLayoutPage/components/LayoutAddMenu';
 import type { AddOption } from '../../../../../src/pages/locations/LocationLayoutPage/components/layoutAddOptions';
 import Icon from '../../../../../src/shared/components/Icon/Icon';
+import { ControlLockContext } from '../../../../../src/shared/hooks/controlLock';
 import { toastStore } from '../../../../../src/shared/toast/toastStore';
 
 const DIRTY_REASON = 'Guarda o descarta los cambios del plano antes de añadir.';
-const SAVING_REASON = 'Espera a que termine el guardado del plano.';
 
 interface HarnessProps {
   readonly blockedReasonKey?: I18nKey | null;
@@ -35,6 +35,11 @@ function LayoutAddMenuHarness({
 describe('LayoutAddMenu', () => {
   beforeEach(() => {
     toastStore.clearToasts();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('renders a collapsed trigger that announces a menu popup', () => {
@@ -256,6 +261,23 @@ describe('LayoutAddMenu', () => {
     }
   );
 
+  it('keeps the whole menu on the screen when the trigger is near the left edge', async () => {
+    vi.stubGlobal('innerWidth', 360);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(230);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(150, 100, 34, 40)
+    );
+    const user = userEvent.setup();
+    const { container } = render(<LayoutAddMenuHarness />);
+
+    await user.click(screen.getByRole('button', { name: 'Añadir' }));
+
+    const dropdown = container.querySelector<HTMLElement>(
+      '.layout-add-menu__dropdown'
+    );
+    expect(dropdown?.style.getPropertyValue('--add-menu-right')).toBe('122px');
+  });
+
   it('calls onSelect and closes menu when selecting an enabled option', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
@@ -293,26 +315,22 @@ describe('LayoutAddMenu', () => {
       toastStore.clearToasts();
     });
 
-    it.each<[I18nKey, string]>([
-      ['bed.layout.add_menu.disabled_dirty', DIRTY_REASON],
-      ['bed.layout.add_menu.disabled_saving', SAVING_REASON]
-    ])(
-      'marks the four options as unavailable and describes them with the visible reason for %s',
-      async (blockedReasonKey, reason) => {
-        const user = userEvent.setup();
-        render(<LayoutAddMenuHarness blockedReasonKey={blockedReasonKey} />);
+    it('marks the four options as unavailable and describes them with the visible reason', async () => {
+      const user = userEvent.setup();
+      render(
+        <LayoutAddMenuHarness blockedReasonKey="bed.layout.add_menu.disabled_dirty" />
+      );
 
-        await user.click(screen.getByRole('button', { name: 'Añadir' }));
+      await user.click(screen.getByRole('button', { name: 'Añadir' }));
 
-        const options = screen.getAllByRole('menuitem');
-        expect(options).toHaveLength(4);
-        expect(screen.getByText(reason)).toBeVisible();
-        options.forEach((option) => {
-          expect(option).toHaveAttribute('aria-disabled', 'true');
-          expect(option).toHaveAccessibleDescription(reason);
-        });
-      }
-    );
+      const options = screen.getAllByRole('menuitem');
+      expect(options).toHaveLength(4);
+      expect(screen.getByText(DIRTY_REASON)).toBeVisible();
+      options.forEach((option) => {
+        expect(option).toHaveAttribute('aria-disabled', 'true');
+        expect(option).toHaveAccessibleDescription(DIRTY_REASON);
+      });
+    });
 
     it('closes the menu and shows the reason in a notice instead of selecting', async () => {
       const user = userEvent.setup();
@@ -339,7 +357,7 @@ describe('LayoutAddMenu', () => {
     it('lets the keyboard reach the options and close the menu with Escape', async () => {
       const user = userEvent.setup();
       render(
-        <LayoutAddMenuHarness blockedReasonKey="bed.layout.add_menu.disabled_saving" />
+        <LayoutAddMenuHarness blockedReasonKey="bed.layout.add_menu.disabled_dirty" />
       );
       const trigger = screen.getByRole('button', { name: 'Añadir' });
 
@@ -354,6 +372,41 @@ describe('LayoutAddMenu', () => {
         screen.queryByRole('menu', { name: 'Añadir al plano' })
       ).not.toBeInTheDocument();
       expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  describe('while the plan is saved', () => {
+    function renderMenu(isLocked: boolean): ReactElement {
+      return (
+        <ControlLockContext value={isLocked}>
+          <LayoutAddMenuHarness />
+        </ControlLockContext>
+      );
+    }
+
+    it('shows the trigger as inactive and does not open with a click or the keyboard', async () => {
+      const user = userEvent.setup();
+      render(renderMenu(true));
+      const trigger = screen.getByRole('button', { name: 'Añadir' });
+
+      await user.click(trigger);
+      await user.keyboard('{Enter}{ArrowDown}');
+
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      expect(trigger).toHaveFocus();
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('closes the open menu and returns the focus to the trigger', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(renderMenu(false));
+      const trigger = screen.getByRole('button', { name: 'Añadir' });
+      await user.click(trigger);
+
+      rerender(renderMenu(true));
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
     });
   });
 });

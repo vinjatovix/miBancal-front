@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { isCropInBedOnDate } from '../../../../src/pages/cultivationLog/utils/cropDateFilter';
 import type { LogCropGroup } from '../../../../src/pages/cultivationLog/utils/logGarden';
 import {
   LOG_BEAN_ID,
@@ -118,6 +119,37 @@ describe('buildLogGardenIndex', () => {
     expect(new Set(activeGroups.map((group) => group.key)).size).toBe(2);
   });
 
+  it('includes shared beds, crops, options and species in the index', () => {
+    const ownBed = buildLogBed({ id: 'own-bed', name: 'Mi bancal' });
+    const sharedBed = buildLogBed({
+      id: 'shared-bed',
+      name: 'Bancal Ajeno',
+      permission: 'editor' as const,
+      plantInstances: [
+        buildLogCropInstance({
+          id: 'shared-crop',
+          bedId: 'shared-bed',
+          plantId: LOG_BEAN_ID
+        })
+      ]
+    });
+
+    const index = buildLogIndex({
+      beds: [ownBed, sharedBed]
+    });
+
+    expect(index.bedsById.get('shared-bed')).toMatchObject({
+      id: 'shared-bed',
+      permission: 'editor'
+    });
+    expect(index.cropsById.get('shared-crop')).toMatchObject({
+      id: 'shared-crop',
+      bedId: 'shared-bed',
+      plantId: LOG_BEAN_ID
+    });
+    expect(index.speciesByBed.get('shared-bed')).toContain(LOG_BEAN_ID);
+  });
+
   it('leaves out removed crops and crops that came as plain ids', () => {
     const { activeGroups } = buildLogIndex({
       beds: [
@@ -152,6 +184,31 @@ describe('buildLogGardenIndex', () => {
       lastKnownDay: '2026-07-10'
     });
   });
+
+  it.each([
+    ['2026-05-10', true],
+    ['2026-05-12', true],
+    ['2026-05-13', false]
+  ])(
+    'places a crop handed over on 12 May in its bed on %s: %s',
+    (day, expected) => {
+      const { cropsById, retiredGroups } = buildLogIndex({
+        kept: [
+          buildCropHistoryEntry({
+            endedAt: '2026-05-12',
+            removedAt: '2026-05-12T18:00:00.000Z',
+            endReason: 'handed_over',
+            growthStatus: 'growing'
+          })
+        ]
+      });
+
+      expect(idsOf(retiredGroups)).toEqual([[LOG_RETIRED_CROP_ID]]);
+      expect(
+        isCropInBedOnDate(cropsById.get(LOG_RETIRED_CROP_ID), day, LOG_BED_ID)
+      ).toBe(expected);
+    }
+  );
 
   it('falls back to the latest day on Earth when the end day is missing', () => {
     const { cropsById } = buildLogIndex({

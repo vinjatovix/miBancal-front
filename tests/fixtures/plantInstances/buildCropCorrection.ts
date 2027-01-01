@@ -10,6 +10,7 @@ export const CORRECTED_SOWING_DAY = '2026-12-04';
 const SAVED_DATES = {
   sownAt: SAVED_SOWING_DAY,
   plantedAt: null,
+  arrivedAt: null,
   lastTransplantAt: null
 } as const;
 
@@ -51,6 +52,7 @@ export function buildCropToCorrect({
     cropName: 'Tomate',
     values: {
       sownAt: SAVED_SOWING_DAY,
+      sownHere: false,
       boughtSeedling: null,
       seedLotId: null,
       variety: null,

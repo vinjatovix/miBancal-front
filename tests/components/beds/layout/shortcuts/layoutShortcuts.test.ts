@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { t } from '../../../../../src/i18n/core/t';
 import {
   LAYOUT_SHORTCUTS,
   type KeyCombo
@@ -27,7 +28,20 @@ const ROWS: readonly Row[] = [
   [IDS.readMode, GROUPS.plan, [SCOPES.modes], [{ key: '1' }]],
   [IDS.positionMode, GROUPS.plan, [SCOPES.modes], [{ key: '2' }]],
   [IDS.plantsMode, GROUPS.plan, [SCOPES.modes], [{ key: '3' }]],
-  [IDS.fitToView, GROUPS.plan, [SCOPES.fit], [{ key: 'f' }, { key: '0' }]],
+  [IDS.zoomIn, GROUPS.plan, [SCOPES.viewport], [{ key: '+' }]],
+  [IDS.zoomOut, GROUPS.plan, [SCOPES.viewport], [{ key: '-' }]],
+  [
+    IDS.fitToView,
+    GROUPS.plan,
+    [SCOPES.viewport],
+    [{ key: 'f', shift: false }, { key: '0' }]
+  ],
+  [IDS.layers, GROUPS.plan, [SCOPES.panels], [{ key: 'l' }]],
+  [IDS.fullscreen, GROUPS.plan, [SCOPES.panels], [{ key: 'f', shift: true }]],
+  [IDS.addElement, GROUPS.plan, [SCOPES.addMenu], [{ key: 'a' }]],
+  [IDS.exportPdf, GROUPS.plan, [SCOPES.panels], [{ key: 'x' }]],
+  [IDS.gridSnap, GROUPS.position, [SCOPES.snaps], [{ key: 'g' }]],
+  [IDS.neighborSnap, GROUPS.position, [SCOPES.snaps], [{ key: 'h' }]],
   [IDS.save, GROUPS.plan, [SCOPES.save], [{ key: 's', mod: true }]],
   [
     IDS.undo,
@@ -142,5 +156,26 @@ describe('layout shortcuts table', () => {
       .map((combo) => combo.key);
 
     expect(keys).toEqual(['[', ']']);
+  });
+
+  it('ignores a held key only on the ones that open or switch something', () => {
+    const once = LAYOUT_SHORTCUTS.filter(({ firesOnce }) => firesOnce);
+
+    expect(new Set(once.map(({ id }) => id))).toEqual(
+      new Set([
+        IDS.layers,
+        IDS.fullscreen,
+        IDS.exportPdf,
+        IDS.addElement,
+        IDS.gridSnap,
+        IDS.neighborSnap
+      ])
+    );
+  });
+
+  it('gives no key to discarding the changes', () => {
+    expect(LAYOUT_SHORTCUTS.map(({ labelKey }) => t(labelKey))).not.toContain(
+      'Descartar cambios'
+    );
   });
 });

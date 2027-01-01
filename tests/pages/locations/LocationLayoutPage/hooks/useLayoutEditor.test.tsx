@@ -2,7 +2,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLayoutEditor } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
+import {
+  INTERACTION_EVENTS,
+  type LayoutInteractionEvent
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
+import { SAVE_PHASES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/savePhases';
+import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
+import {
+  useLayoutEditor,
+  type LayoutEditor
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutEditor';
 import {
   getLocationLayout,
   updateLocationLayout
@@ -18,6 +27,7 @@ import {
 } from '../../../../fixtures/locations/buildLocationLayout';
 import { buildGreenhouseSummary } from '../../../../fixtures/locations/buildGreenhouse';
 import { buildCircleShape } from '../../../../fixtures/beds/buildBedShape';
+import { buildPositionState } from '../../../../fixtures/layoutInteractionFixtures';
 import { createTestQueryClient } from '../../../../test-utils/createTestQueryClient';
 
 vi.mock('../../../../../src/services/locations.service', () => ({
@@ -38,9 +48,9 @@ const layout = buildLocationLayout({
   unplacedBeds: [buildUnplacedBed({ id: UNPLACED_ID })]
 });
 
-function renderEditor(etag = '"1"') {
+function renderEditor(etag = '"1"', shownLayout = layout) {
   const queryClient = createTestQueryClient();
-  return renderHook(() => useLayoutEditor('loc-1', etag, layout), {
+  return renderHook(() => useLayoutEditor('loc-1', etag, shownLayout), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
@@ -213,7 +223,7 @@ describe('useLayoutEditor', () => {
       expect(toasts).toHaveLength(1);
       expect(toasts[0]).toMatchObject({
         variant: 'success',
-        message: 'Disposición guardada.'
+        message: 'Cambios guardados.'
       });
     });
   });
@@ -230,12 +240,78 @@ describe('useLayoutEditor', () => {
       expect(toasts).toHaveLength(2);
       expect(toasts[0]).toMatchObject({
         variant: 'success',
-        message: 'Disposición guardada.'
+        message: 'Cambios guardados.'
       });
       expect(toasts[1]).toMatchObject({
         variant: 'info'
       });
     });
+  });
+});
+
+describe('useLayoutEditor aligning a bed with a turned neighbour', () => {
+  const MOVED_ID = '22222222-2222-4222-8222-222222222231';
+  const TURNED_ID = '22222222-2222-4222-8222-222222222232';
+  const SIDES = [
+    { side: 'left', start: { x: 180, y: 60 }, dx: 100, touching: 290 },
+    { side: 'right', start: { x: 1400, y: 60 }, dx: -100, touching: 1290 }
+  ];
+
+  function renderNeighbours(start: { x: number; y: number }, rotation: number) {
+    const neighbours = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({
+          id: MOVED_ID,
+          position: start,
+          width: 600,
+          height: 90,
+          rotation
+        }),
+        buildPlacedBed({
+          id: TURNED_ID,
+          position: { x: 1290, y: 0 },
+          width: 500,
+          height: 400,
+          rotation: 90
+        })
+      ],
+      unplacedBeds: []
+    });
+    return renderEditor('"1"', neighbours).result;
+  }
+
+  function dragAlong(
+    result: ReturnType<typeof renderNeighbours>,
+    dx: number
+  ): void {
+    act(() => result.current.toggleGridSnap());
+    act(() => result.current.toggleMode());
+    act(() => result.current.beginBedDrag(MOVED_ID));
+    act(() => result.current.moveBedDrag(dx, 0));
+  }
+
+  const movedBed = (result: ReturnType<typeof renderNeighbours>) =>
+    result.current.placedBeds.find((bed) => bed.id === MOVED_ID);
+
+  it.each(SIDES)(
+    'touches its $side side without turning',
+    ({ start, dx, touching }) => {
+      const result = renderNeighbours(start, 0);
+      dragAlong(result, dx);
+      act(() => result.current.endBedDrag());
+      expect(movedBed(result)).toMatchObject({
+        position: { x: touching, y: 60 },
+        rotation: 0
+      });
+    }
+  );
+
+  it('keeps the turn that the grower gave to the bed', () => {
+    const result = renderNeighbours({ x: 180, y: 60 }, 5);
+    dragAlong(result, 110);
+    const bed = movedBed(result);
+    expect(bed?.position.x).not.toBe(290);
+    expect(bed?.rotation).toBe(5);
   });
 });
 
@@ -564,5 +640,202 @@ describe('useLayoutEditor with greenhouses', () => {
 
     expect(result.current.selectedId).toBeNull();
     expect(result.current.selectedGreenhouseId).toBe(NORTH_ID);
+  });
+});
+
+const HOUSE_ID = 'house-1';
+const FREE_HOUSE_ID = 'house-2';
+const LOCK: LayoutInteractionEvent = { type: INTERACTION_EVENTS.savingStarted };
+const UNLOCK: LayoutInteractionEvent = {
+  type: INTERACTION_EVENTS.savePhaseChanged,
+  phase: SAVE_PHASES.idle
+};
+
+const lockableLayout = buildLocationLayout({
+  placedBeds: [
+    buildPlacedBed({ id: PLACED_ID, position: { x: 100, y: 100 }, rotation: 0 })
+  ],
+  unplacedBeds: [buildUnplacedBed({ id: UNPLACED_ID })],
+  greenhouses: [
+    buildGreenhouseSummary({ id: HOUSE_ID, position: { x: 1000, y: 0 } }),
+    buildGreenhouseSummary({ id: FREE_HOUSE_ID, position: null })
+  ]
+});
+
+function renderLockableEditor() {
+  const queryClient = createTestQueryClient();
+  return renderHook(
+    () => {
+      const interaction = useLayoutInteraction(buildPositionState());
+      const editor = useLayoutEditor(
+        'loc-1',
+        '"1"',
+        lockableLayout,
+        interaction
+      );
+      return { interaction, editor };
+    },
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </AuthProvider>
+        </QueryClientProvider>
+      )
+    }
+  );
+}
+
+function positionsOf({
+  placedBeds,
+  placedGreenhouses,
+  unplacedBeds,
+  unplacedGreenhouses
+}: LayoutEditor) {
+  return { placedBeds, placedGreenhouses, unplacedBeds, unplacedGreenhouses };
+}
+
+const selectPlacedBed = (editor: LayoutEditor) => editor.selectBed(PLACED_ID);
+const selectHouse = (editor: LayoutEditor) => editor.selectGreenhouse(HOUSE_ID);
+
+const LOCKED_OPERATIONS: readonly {
+  readonly name: string;
+  readonly prepare?: (editor: LayoutEditor) => void;
+  readonly operate: (editor: LayoutEditor) => void;
+}[] = [
+  { name: 'moves a bed', operate: (e) => e.moveBed(PLACED_ID, 10, 10) },
+  { name: 'rotates a bed', operate: (e) => e.rotateBedBy(PLACED_ID, 90) },
+  {
+    name: 'turns the selected bed',
+    prepare: selectPlacedBed,
+    operate: (e) => e.setSelectedRotation(90)
+  },
+  { name: 'places a bed', operate: (e) => e.placeBed(UNPLACED_ID) },
+  {
+    name: 'takes a bed off the plan',
+    prepare: selectPlacedBed,
+    operate: (e) => e.unplaceSelected()
+  },
+  {
+    name: 'places several beds',
+    operate: (e) =>
+      e.placeMany([
+        {
+          id: UNPLACED_ID,
+          placement: { position: { x: 500, y: 0 }, rotation: 0 }
+        }
+      ])
+  },
+  { name: 'undoes', operate: (e) => e.undo() },
+  { name: 'redoes', operate: (e) => e.redo() },
+  { name: 'discards', operate: (e) => e.discard() },
+  { name: 'confirms a discard', operate: (e) => e.confirmDiscard() },
+  { name: 'asks to discard', operate: (e) => e.promptDiscard() },
+  { name: 'leaves the position mode', operate: (e) => e.toggleMode() },
+  {
+    name: 'drags a bed',
+    operate: (e) => {
+      e.beginBedDrag(PLACED_ID);
+      e.moveBedDrag(30, 0);
+      e.endBedDrag();
+    }
+  },
+  {
+    name: 'drags a greenhouse',
+    operate: (e) => {
+      e.greenhouse.startDrag(HOUSE_ID);
+      e.greenhouse.dragTo(30, 0);
+      e.greenhouse.endDrag();
+    }
+  },
+  {
+    name: 'rotates a greenhouse',
+    operate: (e) => e.greenhouse.rotate(90, HOUSE_ID)
+  },
+  {
+    name: 'takes a greenhouse off the plan',
+    prepare: selectHouse,
+    operate: (e) => e.greenhouse.unplace()
+  },
+  {
+    name: 'places a greenhouse',
+    operate: (e) => e.greenhouse.place(FREE_HOUSE_ID)
+  }
+];
+
+describe('useLayoutEditor - locked plan', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    toastStore.clearToasts();
+  });
+
+  it.each(LOCKED_OPERATIONS)(
+    'changes nothing when it $name',
+    ({ prepare, operate }) => {
+      const { result } = renderLockableEditor();
+      act(() => result.current.editor.greenhouse.rotate(90, HOUSE_ID));
+      act(() => result.current.editor.greenhouse.rotate(90, HOUSE_ID));
+      act(() => result.current.editor.undo());
+      act(() => prepare?.(result.current.editor));
+      const before = positionsOf(result.current.editor);
+      const { state } = result.current.interaction;
+      act(() => result.current.interaction.dispatch(LOCK));
+
+      act(() => operate(result.current.editor));
+
+      const { editor, interaction } = result.current;
+      expect(positionsOf(editor)).toEqual(before);
+      expect(editor.canUndo).toBe(true);
+      expect(editor.canRedo).toBe(true);
+      expect(editor.discardOpen).toBe(false);
+      act(() => interaction.dispatch(UNLOCK));
+      expect(result.current.interaction.state).toEqual(state);
+    }
+  );
+
+  it('moves one step with the first arrow after the save', () => {
+    const { result } = renderLockableEditor();
+    act(() => result.current.editor.toggleGridSnap());
+    const moveRight = () =>
+      act(() => result.current.editor.moveBed(PLACED_ID, 10, 0));
+    act(() => result.current.interaction.dispatch(LOCK));
+    moveRight();
+    moveRight();
+    moveRight();
+    act(() => result.current.interaction.dispatch(UNLOCK));
+
+    moveRight();
+
+    expect(result.current.editor.placedBeds[0].position).toEqual({
+      x: 110,
+      y: 100
+    });
+  });
+
+  it('turns once with the first turn after the save', () => {
+    const { result } = renderLockableEditor();
+    const turn = () =>
+      act(() => result.current.editor.greenhouse.rotate(15, HOUSE_ID));
+    act(() => result.current.interaction.dispatch(LOCK));
+    turn();
+    turn();
+    turn();
+    act(() => result.current.interaction.dispatch(UNLOCK));
+
+    turn();
+
+    expect(result.current.editor.placedGreenhouses[0].rotation).toBe(15);
+    act(() => result.current.editor.undo());
+    expect(result.current.editor.dirty).toBe(false);
+  });
+
+  it('does not say that a greenhouse has no room during the save', () => {
+    const { result } = renderLockableEditor();
+    act(() => result.current.interaction.dispatch(LOCK));
+
+    act(() => result.current.editor.greenhouse.place(FREE_HOUSE_ID, '0 0 1 1'));
+
+    expect(toastStore.getSnapshot()).toHaveLength(0);
   });
 });

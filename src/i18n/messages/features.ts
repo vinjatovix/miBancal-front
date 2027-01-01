@@ -5,5 +5,6 @@ import './locations';
 import './beds';
 import './plant';
 import './plantRelations';
+import './shareRecord';
 import './glossary';
 import './weather';

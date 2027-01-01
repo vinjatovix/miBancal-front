@@ -1,6 +1,11 @@
 import { isCalendarDate } from '../../../shared/utils/calendarDay';
 import { parseQuantity } from '../../../shared/utils/parseQuantity';
 import {
+  LOG_SCOPES,
+  LOG_TYPES
+} from '../../../types/CultivationLog/cultivationLogValues';
+import { isCropInBedOnDate } from './cropDateFilter';
+import {
   visibleLogFields,
   type LogFormField,
   type LogFormValues
@@ -13,7 +18,11 @@ export type LogClientError =
   | 'invalidQuantity'
   | 'thousandsSeparator'
   | 'productNameTooLong'
-  | 'notesTooLong';
+  | 'notesTooLong'
+  | 'emptyCropSet'
+  | 'cropSetTooLarge'
+  | 'cropInactiveOnDate'
+  | 'harvestSpeciesMismatch';
 
 export type LogFieldError =
   | LogClientError
@@ -22,9 +31,19 @@ export type LogFieldError =
 
 export type LogFormErrors = Partial<Record<LogFormField, LogFieldError>>;
 
+export interface LogFormCropInfo {
+  readonly id: string;
+  readonly bedId: string;
+  readonly plantId: string;
+  readonly enteredAt: string;
+  readonly movedAwayAt?: string;
+  readonly lastKnownDay?: string;
+}
+
 export interface LogFormContext {
   readonly today: string;
   readonly lastKnownDay?: string;
+  readonly cropsById?: ReadonlyMap<string, LogFormCropInfo>;
 }
 
 type Rule = (
@@ -55,7 +74,9 @@ function cropGoneError(
   lastKnownDay: string | undefined
 ): LogFieldError | undefined {
   const isAfterCrop =
-    scope === 'instance' && lastKnownDay !== undefined && date > lastKnownDay;
+    scope === LOG_SCOPES.instance &&
+    lastKnownDay !== undefined &&
+    date > lastKnownDay;
   return isAfterCrop ? { cropGoneAfter: lastKnownDay } : undefined;
 }
 
@@ -72,13 +93,55 @@ function productError(values: LogFormValues): LogClientError | undefined {
   return values.gardenInputSlug === '' && name === '' ? 'required' : undefined;
 }
 
+function isPlantInactive(
+  crop: LogFormCropInfo | undefined,
+  bedId: string,
+  date: string
+): boolean {
+  return !isCropInBedOnDate(crop, date, bedId);
+}
+
+function hasMixedHarvestSpecies(
+  ids: readonly string[],
+  cropsById: ReadonlyMap<string, LogFormCropInfo>
+): boolean {
+  const species = new Set(
+    ids.map((id) => cropsById.get(id)?.plantId).filter(Boolean)
+  );
+  return species.size > 1;
+}
+
+function plantInstanceIdsError(
+  values: LogFormValues,
+  { cropsById }: LogFormContext
+): LogClientError | undefined {
+  if (values.plantInstanceIds.length === 0) {
+    return values.cropKey ? 'emptyCropSet' : 'required';
+  }
+  if (values.plantInstanceIds.length > 1000) return 'cropSetTooLarge';
+  if (!cropsById) return undefined;
+  const hasInactive = values.plantInstanceIds.some((id) =>
+    isPlantInactive(cropsById.get(id), values.bedId, values.date)
+  );
+  if (hasInactive) return 'cropInactiveOnDate';
+  if (
+    values.type === LOG_TYPES.harvest &&
+    hasMixedHarvestSpecies(values.plantInstanceIds, cropsById)
+  ) {
+    return 'harvestSpeciesMismatch';
+  }
+  return undefined;
+}
+
 const RULES: Readonly<Record<LogFormField, Rule>> = {
   bedId: (values) => required(values.bedId),
   plantInstanceId: (values) => required(values.plantInstanceId),
+  cropKey: (values) => required(values.cropKey),
+  plantInstanceIds: plantInstanceIdsError,
   type: (values) => required(values.type),
   date: dateError,
   plantId: (values) =>
-    values.type === 'harvest' ? required(values.plantId) : undefined,
+    values.type === LOG_TYPES.harvest ? required(values.plantId) : undefined,
   liters: (values) => quantity(values.liters),
   grams: (values) => quantity(values.grams),
   product: productError,
@@ -87,9 +150,13 @@ const RULES: Readonly<Record<LogFormField, Rule>> = {
   concentration: (values) => quantity(values.concentration),
   kind: () => undefined,
   intensity: () => undefined,
+  material: () => undefined,
+  soilMethod: () => undefined,
   target: (values) => required(values.target),
   anomalySlug: (values) =>
-    values.type === 'recovery' ? required(values.anomalySlug) : undefined,
+    values.type === LOG_TYPES.recovery
+      ? required(values.anomalySlug)
+      : undefined,
   notes: (values) =>
     values.notes.trim().length > NOTES_MAX ? 'notesTooLong' : undefined
 };

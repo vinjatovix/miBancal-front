@@ -1,5 +1,8 @@
 import { ApiError } from '../../../shared/errors/ApiError';
-import { parseSpatialConflict } from '../../../shared/errors/spatialConflict';
+import {
+  parseSpatialConflict,
+  SPATIAL_CONFLICT_CAUSES
+} from '../../../shared/errors/spatialConflict';
 import type { BedFormErrors, BedFormField } from './validateBedForm';
 import type { BedFormShapeKind } from './bedFormShape';
 
@@ -66,7 +69,8 @@ function isConcurrentModification(error: unknown): boolean {
   return (
     error instanceof ApiError &&
     error.status === CONFLICT_STATUS &&
-    parseSpatialConflict(error.errors).cause === 'concurrentModification'
+    parseSpatialConflict(error.errors).cause ===
+      SPATIAL_CONFLICT_CAUSES.concurrentModification
   );
 }
 
@@ -87,6 +91,12 @@ function conflictFieldErrors(
   { changesFootprint, changesLocation }: BedChanges
 ): BedFormErrors | null {
   const conflictType = error.errors?.conflictType;
+  if (
+    parseSpatialConflict(error.errors).cause ===
+    SPATIAL_CONFLICT_CAUSES.differentOwner
+  ) {
+    return { locationId: 'bed.form.errors.location_different_owner' };
+  }
   if (conflictType === 'immovableBedType') {
     return { locationId: 'bed.form.errors.location_immovable_bed' };
   }
@@ -100,7 +110,9 @@ function conflictFieldErrors(
   if (conflictType === 'structureBoundary') {
     return { shapeKind: 'bed.form.errors.shape_crosses_greenhouse' };
   }
-  if (parseSpatialConflict(error.errors).cause === 'bounds') {
+  if (
+    parseSpatialConflict(error.errors).cause === SPATIAL_CONFLICT_CAUSES.bounds
+  ) {
     return { shapeKind: 'bed.form.errors.crops_outside_shape' };
   }
   if (

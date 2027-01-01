@@ -9,6 +9,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restoreCanvasGeometry,
   stubIdentityCanvasGeometry
@@ -156,8 +157,9 @@ describe('LocationLayoutPage - association lines by state', () => {
     expect(await screen.findByRole('dialog', INSPECTION)).toBeInTheDocument();
   });
 
-  it('opens the inspection with a click without a plant', async () => {
-    await openLayoutPlanting([bed]);
+  it('opens the inspection with a click with the brush and no plant', async () => {
+    const user = await openLayoutPlanting([bed]);
+    await user.keyboard('b');
     const line = await findLine();
 
     fireEvent.click(line);
@@ -170,7 +172,7 @@ describe('LocationLayoutPage - association lines by state', () => {
 describe('LocationLayoutPage - creation form', () => {
   it('keeps the mode and the selection after closing the bed form', async () => {
     const user = await openLayoutPlanting([bed]);
-    await user.click(screen.getByRole('radio', { name: 'Colocar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.position }));
     tapCanvas({}, bedButton());
 
     await user.click(screen.getByRole('button', { name: 'Añadir' }));
@@ -179,7 +181,9 @@ describe('LocationLayoutPage - creation form', () => {
       await screen.findByRole('button', { name: 'Cerrar panel de creación' })
     );
 
-    expect(screen.getByRole('radio', { name: 'Colocar' })).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: MODE_NAMES.position })
+    ).toBeChecked();
     expect(bedButton()).toHaveAttribute('aria-pressed', 'true');
   });
 });

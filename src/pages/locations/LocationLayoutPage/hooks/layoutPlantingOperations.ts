@@ -26,10 +26,7 @@ import type {
   CropPlacementItem,
   PlantingBed
 } from '../../../../types/PlantInstance/plantPlacementTypes';
-import {
-  isCropRetirement,
-  type CropRemovalItem
-} from './layoutPlantingDraftRemovals';
+import { hasEndDay, type CropRemovalItem } from './layoutPlantingDraftRemovals';
 
 export interface BatchCreateCropItem {
   readonly id: string;
@@ -41,6 +38,7 @@ export interface BatchCreateCropItem {
   readonly seedLotId?: string;
   readonly variety?: string;
   readonly notes?: string;
+  readonly sownHere?: true;
   readonly boughtSeedling?: BoughtSeedling;
 }
 
@@ -53,6 +51,7 @@ export interface BatchCropUpdateInput {
   readonly seedLotId?: string | null;
   readonly variety?: string | null;
   readonly notes?: string | null;
+  readonly sownHere?: boolean;
   readonly boughtSeedling?: BoughtSeedlingChange | null;
 }
 
@@ -130,11 +129,9 @@ export function evaluateStoredPlacement(
 export async function batchCreateCrops(
   bedId: string,
   items: readonly BatchCreateCropItem[]
-): Promise<void> {
-  if (items.length === 0) {
-    return;
-  }
-  await batchPlacePlantInstances({
+): Promise<readonly PlantInstanceResponse[]> {
+  if (items.length === 0) return [];
+  const { data } = await batchPlacePlantInstances({
     bedId,
     items: items.map((item) => ({
       id: item.id,
@@ -146,9 +143,11 @@ export async function batchCreateCrops(
       ...(item.seedLotId && { seedLotId: item.seedLotId }),
       ...(item.variety && { variety: item.variety }),
       ...(item.notes && { notes: item.notes }),
+      ...(item.sownHere && { sownHere: item.sownHere }),
       ...(item.boughtSeedling && { boughtSeedling: item.boughtSeedling })
     }))
   });
+  return data;
 }
 
 export async function batchRemoveCrops(
@@ -162,7 +161,7 @@ export async function batchRemoveCrops(
       id: crop.id,
       version: crop.version,
       reason: removal.reason,
-      ...(isCropRetirement(removal) && { endedAt: removal.endedAt })
+      ...(hasEndDay(removal) && { endedAt: removal.endedAt })
     }))
   });
 }
@@ -181,6 +180,7 @@ export async function batchUpdateCrops(
       ...(update.seedLotId !== undefined && { seedLotId: update.seedLotId }),
       ...(update.variety !== undefined && { variety: update.variety }),
       ...(update.notes !== undefined && { notes: update.notes }),
+      ...(update.sownHere !== undefined && { sownHere: update.sownHere }),
       ...(update.boughtSeedling !== undefined && {
         boughtSeedling: update.boughtSeedling
       })

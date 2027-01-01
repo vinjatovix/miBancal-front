@@ -51,11 +51,7 @@ function withItemGesture(
   return {
     ...state,
     item,
-    activity: {
-      mode: LAYOUT_MODES.position,
-      sowingTool: activity.sowingTool,
-      gesture
-    }
+    activity: { mode: LAYOUT_MODES.position, gesture }
   };
 }
 

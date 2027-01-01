@@ -1,23 +1,23 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  answerQuestion,
-  ANSWERS,
   cardDay,
   changeCardDay,
   clickCrops,
   cropNode,
   openGardenWithCrops,
   queryDetailsCard,
-  queryQuestion,
+  SAVED_SEEDS,
+  SAVED_TOMATO,
   selectCrops,
+  stubTouchScreen,
   TOMATO_NAME,
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
+  chooseBrush,
   goToMode,
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -32,7 +32,9 @@ import {
   markUnplaced,
   PRESSED
 } from '../../../test-utils/placeManyPage';
+import { expectEditable } from '../../../test-utils/cropFieldLocks';
 import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');
@@ -69,13 +71,21 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 }));
 
 const { threeWeeksAgo } = SOWING_DAYS;
+const TOMATO_AND_SEEDS = [SAVED_TOMATO, ...SAVED_SEEDS];
 const EMPTY_POINT = { x: 100, y: 230 };
 
-async function openWithTouchedDay(day: string = threeWeeksAgo) {
-  const page = await openGardenWithCrops();
+async function openWithTouchedDay(
+  day: string = threeWeeksAgo,
+  crops: Parameters<typeof openGardenWithCrops>[0] = undefined
+) {
+  const page = await openGardenWithCrops(crops);
   await selectCrops(page, TOMATO_NAME);
   await changeCardDay(day);
   return page;
+}
+
+function seedbedHole(): HTMLElement {
+  return namedButton(/^Golpe de 2 semillas/);
 }
 
 function expectOnePendingChange(): void {
@@ -125,11 +135,6 @@ const SELECTION_CHANGES: readonly [
     'the brush',
     ({ user }) => user.click(namedButton(TOOL_NAMES.brush)),
     () => expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(PRESSED, 'true')
-  ],
-  [
-    'an unplaced crop',
-    (page) => markUnplaced(page, BED_NAMES.ground, 1),
-    () => expect(markedCount()).toBe(1)
   ]
 ];
 
@@ -145,13 +150,11 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
   });
 
   it.each(SELECTION_CHANGES)(
-    'asks once with %s and goes on after applying',
+    'goes on with %s and keeps the data in the plan',
     async (_way, change, expectChanged) => {
       const page = await openWithTouchedDay();
 
       await change(page);
-      expect(queryQuestion()).toBeInTheDocument();
-      await answerQuestion(page, ANSWERS.apply);
 
       expectChanged();
       expectOnePendingChange();
@@ -159,57 +162,99 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
   );
 
   it.each(SELECTION_CHANGES)(
-    'goes on with %s after discarding',
-    async (_way, change, expectChanged) => {
-      const page = await openWithTouchedDay();
-
-      await change(page);
-      await answerQuestion(page, ANSWERS.discard);
-
-      expectChanged();
-      expect(savePlantingButton()).toBeDisabled();
-    }
-  );
-
-  it.each(SELECTION_CHANGES)(
-    'keeps the crop and the data when the question after %s is closed',
+    'keeps the crop and the data that is not valid with %s',
     async (_way, change) => {
-      const page = await openWithTouchedDay();
+      const page = await openWithTouchedDay('');
 
       await change(page);
-      await answerQuestion(page, ANSWERS.close);
 
-      expect(cardDay()).toHaveValue(threeWeeksAgo);
-      expect(markedCount()).toBe(0);
+      expectSelected(TOMATO_NAME);
+      expect(cardDay()).toHaveFocus();
+      expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
     }
   );
+
+  it('goes on with a shift click on a hole of another bed and keeps the data in the plan', async () => {
+    await openWithTouchedDay(threeWeeksAgo, TOMATO_AND_SEEDS);
+
+    fireEvent.click(seedbedHole(), { shiftKey: true });
+
+    expect(seedbedHole()).toHaveAttribute(PRESSED, 'true');
+    expect(cropNode(TOMATO_NAME)).toHaveAttribute(PRESSED, 'false');
+    expectOnePendingChange();
+  });
+
+  it('keeps the crop and the data that is not valid with a shift click on a hole of another bed', async () => {
+    await openWithTouchedDay('', TOMATO_AND_SEEDS);
+
+    fireEvent.click(seedbedHole(), { shiftKey: true });
+
+    expectSelected(TOMATO_NAME);
+    expect(seedbedHole()).toHaveAttribute(PRESSED, 'false');
+    expect(cardDay()).toHaveFocus();
+    expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
+  });
 
   it('keeps the crop and shows the error when the day is not valid', async () => {
-    const page = await openWithTouchedDay('');
+    await openWithTouchedDay('');
 
     clickCrops('Pimiento');
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(cardDay()).toHaveValue('');
     expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
   });
 
-  it('asks before choosing a plant of the catalogue', async () => {
+  it('keeps the data when choosing a plant of the catalogue', async () => {
     const page = await openWithTouchedDay();
+    await chooseBrush(page.user);
     await showCatalog(page.user);
 
     await page.user.click(namedButton('Sembrar Albahaca'));
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expectOnePendingChange();
   });
 
-  it('applies and follows with the question about the unsaved plan', async () => {
+  it('keeps the data when marking an unplaced crop with the brush', async () => {
+    const page = await openWithTouchedDay();
+    await chooseBrush(page.user);
+
+    await markUnplaced(page, BED_NAMES.ground, 1);
+
+    expect(markedCount()).toBe(1);
+    expectOnePendingChange();
+  });
+
+  it.each([
+    { name: 'goes on', day: threeWeeksAgo, marks: 1, pending: /\(1\)/ },
+    {
+      name: 'stays with an empty day',
+      day: '',
+      marks: 0,
+      pending: /^Guardar cambiosCtrl \+ S$/
+    }
+  ])(
+    '$name when marking an unplaced crop beside the card on a touch screen',
+    async ({ day, marks, pending }) => {
+      stubTouchScreen({ landscape: true });
+      const page = await openGardenWithCrops();
+      await selectCrops(page, TOMATO_NAME);
+      await page.user.click(namedButton(/^1 cultivo/));
+      const dayField = screen.getByLabelText('Día de siembra');
+      await waitFor(() => expectEditable(dayField));
+      fireEvent.change(dayField, { target: { value: day } });
+
+      await page.user.click(namedButton('Seleccionar Albahaca'));
+
+      expect(markedCount()).toBe(marks);
+      expect(savePlantingButton()).toHaveTextContent(pending);
+    }
+  );
+
+  it('follows a change of mode with the question about the unsaved plan', async () => {
     const page = await openWithTouchedDay();
 
     await goToMode(page.user, MODE_NAMES.read);
-    await answerQuestion(page, ANSWERS.apply);
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect(
@@ -217,24 +262,13 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     ).toBeChecked();
   });
 
-  it('changes the mode after discarding the only data', async () => {
-    const page = await openWithTouchedDay();
-
-    await goToMode(page.user, MODE_NAMES.read);
-    await answerQuestion(page, ANSWERS.discard);
-
-    expect(screen.getByRole('radio', { name: MODE_NAMES.read })).toBeChecked();
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
-  it('does not ask for the same crop, the same tool nor the same mode', async () => {
+  it('keeps the data in the card with the same crop, tool or mode', async () => {
     const page = await openWithTouchedDay();
 
     clickCrops(TOMATO_NAME);
     await page.user.click(namedButton(TOOL_NAMES.select));
     await goToMode(page.user, MODE_NAMES.plants);
 
-    expect(queryQuestion()).not.toBeInTheDocument();
     expect(cardDay()).toHaveValue(threeWeeksAgo);
   });
 });

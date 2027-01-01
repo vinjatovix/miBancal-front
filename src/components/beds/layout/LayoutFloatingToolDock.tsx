@@ -1,6 +1,7 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 
 import { t } from '../../../i18n/core/t';
+import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import LayersPopoverButton, {
   type LayersPopoverButtonProps
 } from '../visualizer/LayersPopoverButton';
@@ -22,6 +23,7 @@ export interface LayoutFloatingToolDockProps {
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly layersProps: LayersPopoverButtonProps;
+  readonly layersTriggerRef?: RefObject<HTMLButtonElement | null>;
   readonly className?: string;
 }
 
@@ -36,6 +38,7 @@ export default function LayoutFloatingToolDock({
   isFullscreen,
   onToggleFullscreen,
   layersProps,
+  layersTriggerRef,
   className
 }: LayoutFloatingToolDockProps): JSX.Element {
   return (
@@ -52,19 +55,23 @@ export default function LayoutFloatingToolDock({
         type="button"
         className="layout-floating-tool-dock__button"
         aria-label={t('bed.layout.zoom_in')}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.zoomIn)}
         title={t('bed.layout.zoom_in')}
         onClick={onZoomIn}
       >
         <LayoutGlyph name="zoom-in" />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.zoomIn} />
       </button>
       <button
         type="button"
         className="layout-floating-tool-dock__button"
         aria-label={t('bed.layout.zoom_out')}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.zoomOut)}
         title={t('bed.layout.zoom_out')}
         onClick={onZoomOut}
       >
         <LayoutGlyph name="zoom-out" />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.zoomOut} />
       </button>
       <button
         type="button"
@@ -80,8 +87,7 @@ export default function LayoutFloatingToolDock({
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />
 
-      <button
-        type="button"
+      <LockableButton
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.undo')}
         aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.undo)}
@@ -91,9 +97,8 @@ export default function LayoutFloatingToolDock({
       >
         <LayoutGlyph name="undo" />
         <ShortcutKey id={LAYOUT_SHORTCUT_IDS.undo} />
-      </button>
-      <button
-        type="button"
+      </LockableButton>
+      <LockableButton
         className="layout-floating-tool-dock__button"
         aria-label={t('location.layout.touch.redo')}
         aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.redo)}
@@ -103,12 +108,16 @@ export default function LayoutFloatingToolDock({
       >
         <LayoutGlyph name="redo" />
         <ShortcutKey id={LAYOUT_SHORTCUT_IDS.redo} />
-      </button>
+      </LockableButton>
 
       <span className="layout-floating-tool-dock__divider" aria-hidden="true" />
 
       <span className="layout-floating-tool-dock__layers">
-        <LayersPopoverButton {...layersProps} isMobile />
+        <LayersPopoverButton
+          {...layersProps}
+          triggerRef={layersTriggerRef}
+          isMobile
+        />
       </span>
 
       <button
@@ -124,10 +133,12 @@ export default function LayoutFloatingToolDock({
             ? t('bed.visualizer.fullscreen_exit')
             : t('bed.visualizer.fullscreen_enter')
         }
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.fullscreen)}
         aria-pressed={isFullscreen}
         onClick={onToggleFullscreen}
       >
         <LayoutGlyph name={isFullscreen ? 'fullscreen-exit' : 'fullscreen'} />
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.fullscreen} />
       </button>
     </div>
   );

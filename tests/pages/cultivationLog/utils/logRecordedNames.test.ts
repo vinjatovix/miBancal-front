@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   recordedSpeciesId,
+  recordedSpeciesIds,
   recordedText
 } from '../../../../src/pages/cultivationLog/utils/logRecordedNames';
 import {
   buildBedHarvestEntry,
+  buildCropHandoverEntry,
+  buildHandoverEntry,
   buildHarvestEntry,
+  buildWateringEntry,
+  LOG_BEAN_ID,
   LOG_CROP_ID,
   LOG_RETIRED_CROP_ID,
   LOG_TOMATO_ID
@@ -38,6 +43,15 @@ describe('recordedSpeciesId', () => {
     expect(recordedSpeciesId(entry)).toBe(LOG_TOMATO_ID);
   });
 
+  it('finds the species of the first crop for a crop set', () => {
+    const entry = buildHarvestEntry({
+      scope: 'crops',
+      cropsSnapshot: RECORDED_CROPS
+    });
+
+    expect(recordedSpeciesId(entry)).toBe(LOG_TOMATO_ID);
+  });
+
   it.each([
     [
       'other crops only',
@@ -61,5 +75,30 @@ describe('recordedSpeciesId', () => {
     ]
   ])('gives none for an entry that recorded %s', (_label, entry) => {
     expect(recordedSpeciesId(entry)).toBeUndefined();
+  });
+});
+
+describe('recordedSpeciesIds', () => {
+  it('gives each species of a bed that was handed over once', () => {
+    const entry = buildHandoverEntry({
+      cropsSnapshot: [
+        ...RECORDED_CROPS,
+        { plantInstanceId: LOG_CROP_ID, plantId: LOG_TOMATO_ID }
+      ]
+    });
+
+    expect(recordedSpeciesIds(entry)).toEqual([LOG_TOMATO_ID, LOG_BEAN_ID]);
+  });
+
+  it('gives the species of a plant that was handed over', () => {
+    expect(recordedSpeciesIds(buildCropHandoverEntry())).toEqual([
+      LOG_TOMATO_ID
+    ]);
+  });
+
+  it('gives none for other work on a whole bed', () => {
+    const entry = buildWateringEntry({ cropsSnapshot: RECORDED_CROPS });
+
+    expect(recordedSpeciesIds(entry)).toEqual([]);
   });
 });
