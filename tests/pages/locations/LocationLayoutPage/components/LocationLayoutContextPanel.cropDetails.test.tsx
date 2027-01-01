@@ -58,7 +58,6 @@ vi.mock('../../../../../src/services/seedLots.service', () => ({
 }));
 
 const COLUMN_NAME = 'Panel de cultivos';
-const CATALOG_NAME = 'Catálogo';
 const COUNT = /^1 cultivo/;
 
 function renderOpenDetails(close: () => void) {
@@ -136,7 +135,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     await page.user.click(namedButton('Cerrar ventana'));
 
     expect(panelNames()).toEqual([]);
-    expect(namedButton(CATALOG_NAME)).toBeVisible();
+    expect(namedButton(COUNT)).toBeVisible();
   });
 
   it('closes once with Escape', async () => {

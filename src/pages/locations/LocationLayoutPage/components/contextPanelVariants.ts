@@ -4,6 +4,7 @@ export const CONTEXT_PANEL_VARIANTS = {
   tray: 'tray',
   unplacedCrops: 'unplacedCrops',
   layers: 'layers',
+  selectionActions: 'selectionActions',
   properties: 'properties',
   none: 'none'
 } as const;

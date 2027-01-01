@@ -24,7 +24,7 @@ import {
   showCatalog,
   stubLayoutPage,
   tapAt,
-  showUnplacedCrops,
+  SELECTION_BAR,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
 import {
@@ -230,7 +230,7 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     { name: 'goes on', day: threeWeeksAgo, lists: 1 },
     { name: 'stays with an empty day', day: '', lists: 0 }
   ])(
-    '$name when opening the unplaced crops beside the card on a touch screen',
+    '$name when opening more actions beside the card on a touch screen',
     async ({ day, lists }) => {
       stubTouchScreen({ landscape: true });
       const page = await openGardenWithCrops();
@@ -240,10 +240,10 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
       await waitFor(() => expectEditable(dayField));
       fireEvent.change(dayField, { target: { value: day } });
 
-      await showUnplacedCrops(page.user);
+      await page.user.click(namedButton('Más'));
 
       expect(
-        screen.queryAllByRole('dialog', { name: 'Cultivos sin sitio' })
+        screen.queryAllByRole('dialog', { name: SELECTION_BAR })
       ).toHaveLength(lists);
       expect(screen.queryAllByLabelText('Día de siembra')).toHaveLength(
         1 - lists
@@ -251,7 +251,7 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     }
   );
 
-  it('does not open the unplaced crops later, once the day is corrected', async () => {
+  it('does not open more actions later, once the day is corrected', async () => {
     stubTouchScreen({ landscape: true });
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
@@ -259,7 +259,7 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     const dayField = screen.getByLabelText('Día de siembra');
     await waitFor(() => expectEditable(dayField));
     fireEvent.change(dayField, { target: { value: '' } });
-    await showUnplacedCrops(page.user);
+    await page.user.click(namedButton('Más'));
 
     fireEvent.change(dayField, { target: { value: threeWeeksAgo } });
     await page.user.click(namedButton(/^1 cultivo/));

@@ -10,6 +10,13 @@ export const touchPlanMessages = {
       save: 'Guardar',
       save_count: 'Guardar {count}'
     },
+    selection: {
+      more: 'Más',
+      details: 'Ver datos',
+      rotate: 'Rotar',
+      edit: 'Editar',
+      retire: 'Retirar'
+    },
     more: {
       trigger: 'Más opciones del plano',
       label: 'Opciones del plano',

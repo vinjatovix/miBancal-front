@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, Ref } from 'react';
 
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
@@ -17,6 +17,7 @@ import type { useLayoutPlantPlacement } from '../hooks/useLayoutPlantPlacement';
 import TouchBottomBar from './TouchBottomBar';
 import TouchMoreMenu from './TouchMoreMenu';
 import TouchPlacingTools from './TouchPlacingTools';
+import TouchSelectionBar from './TouchSelectionBar';
 
 interface TouchFullscreen {
   readonly isFullscreen: boolean;
@@ -29,11 +30,12 @@ interface TouchChromeProps {
   readonly placement: ReturnType<typeof useLayoutPlantPlacement>;
   readonly actions: WorkspaceActionProps;
   readonly fullscreen: TouchFullscreen;
+  readonly barRef: Ref<HTMLDivElement>;
 }
 
 export interface TouchPlanMenuProps extends Omit<
   TouchChromeProps,
-  'placement'
+  'placement' | 'barRef'
 > {
   readonly viewport: Pick<BedViewportState, 'zoomIn' | 'zoomOut'>;
   readonly onFitToView: () => void;
@@ -89,7 +91,8 @@ export function TouchPlanBottom({
   editor,
   placement,
   actions,
-  fullscreen
+  fullscreen,
+  barRef
 }: TouchChromeProps): JSX.Element | null {
   const { surfaces, placing } = touch;
   const state = placement.interaction?.state;
@@ -120,13 +123,25 @@ export function TouchPlanBottom({
     );
   }
   if (surfaces.bottomBar === TOUCH_BARS.none) return null;
+  const pendingCount =
+    editor.mode === LAYOUT_MODES.plants ? placement.pendingCount : 0;
+  if (touch.selection && surfaces.bottomBar === TOUCH_BARS.selection) {
+    return (
+      <TouchSelectionBar
+        selection={touch.selection}
+        touch={touch}
+        workspaceActions={actions}
+        pendingCount={pendingCount}
+        barRef={barRef}
+      />
+    );
+  }
   return (
     <TouchBottomBar
       touch={touch}
       actions={actions}
-      pendingCount={
-        editor.mode === LAYOUT_MODES.plants ? placement.pendingCount : 0
-      }
+      pendingCount={pendingCount}
+      barRef={barRef}
       activePlant={
         placement.activePlantId
           ? {

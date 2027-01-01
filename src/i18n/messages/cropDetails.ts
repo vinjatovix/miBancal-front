@@ -5,7 +5,6 @@ export const cropDetailsMessages = {
     title: 'Datos del cultivo',
     count_one: '1 cultivo',
     count: '{count} cultivos',
-    open_hint: 'Ver y corregir sus datos',
     mixed: 'Varios valores',
     loading: 'Cargando los datos del cultivo…',
     saving: 'Espera a que se guarde el plano',

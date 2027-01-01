@@ -156,6 +156,13 @@ async function openTabIfShown(user: User, name: RegExp): Promise<void> {
   if (tab) await user.click(tab);
 }
 
+export const SELECTION_BAR = 'Acciones de selección';
+
+export async function openSelectionSheet(user: User): Promise<HTMLElement> {
+  await user.click(namedButton('Más'));
+  return screen.getByRole('dialog', { name: SELECTION_BAR });
+}
+
 export const MORE_MENU = 'Más opciones del plano';
 
 export async function openMoreMenu(user: User): Promise<void> {

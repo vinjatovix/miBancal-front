@@ -16,10 +16,6 @@
   color: var(--color-fg);
 }
 
-.layout-selection-action-bar__details {
-  min-height: var(--target-min);
-}
-
 .layout-selection-action-bar__hint {
   font-family: var(--font-ui);
   font-size: 0.875rem;
@@ -85,10 +81,4 @@
 .layout-selection-action-bar__button:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-@media (pointer: coarse), (pointer: none) {
-  .layout-selection-action-bar__actions:empty {
-    display: none;
-  }
 }

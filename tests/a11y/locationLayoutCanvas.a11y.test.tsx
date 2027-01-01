@@ -121,6 +121,7 @@ describe('LocationLayoutCanvas a11y', () => {
                   mode: LAYOUT_MODES.plants,
                   isPlacing: false,
                   isTransplantPlacing: false,
+                  hasSelection: false,
                   unplacedCropCount: 2,
                   unplacedItemCount: 0,
                   isDirty: true
@@ -141,6 +142,7 @@ describe('LocationLayoutCanvas a11y', () => {
               }}
               pendingCount={2}
               activePlant={null}
+              barRef={null}
             />
             <LocationLayoutCanvas
               beds={BEDS}
