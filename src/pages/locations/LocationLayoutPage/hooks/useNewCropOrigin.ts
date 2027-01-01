@@ -110,10 +110,16 @@ function logNotices(
   if (origin === CROP_ORIGINS.seed) {
     return { [origin]: [{ kind: ORIGIN_NOTICE_KINDS.logsSowing, text }] };
   }
-  return origin === CROP_ORIGINS.boughtSeedling &&
-    hasDayStartedOnEarth(plantedAt)
-    ? { [origin]: [{ kind: ORIGIN_NOTICE_KINDS.logsPlanting, text }] }
-    : {};
+  if (origin !== CROP_ORIGINS.boughtSeedling || !isCalendarDate(plantedAt)) {
+    return {};
+  }
+  const notice = hasDayStartedOnEarth(plantedAt)
+    ? { kind: ORIGIN_NOTICE_KINDS.logsPlanting, text }
+    : {
+        kind: ORIGIN_NOTICE_KINDS.waitsPlanting,
+        text: t('cropDetails.origin.waits_planting_notice')
+      };
+  return { [origin]: [notice] };
 }
 
 function optionBlocksFor(

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type JSX } from 'react';
+import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
@@ -11,6 +11,7 @@ import CropOriginFields, {
 } from '../CropOriginFields/CropOriginFields';
 import type { CropArrivalSummary } from './cropArrivalSummary';
 import CropArrivalText from './CropArrivalText';
+import CropDetailsAction from './CropDetailsAction';
 import { cropCountText } from './cropCountText';
 import {
   CROP_DETAILS_STATUSES,
@@ -41,6 +42,7 @@ export interface CropDetailsCardProps {
   readonly notes: CropTextControl;
   readonly today: string;
   readonly planLock?: CropFieldLock;
+  readonly action?: ReactNode;
   readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
@@ -124,6 +126,7 @@ export default function CropDetailsCard({
   status,
   error,
   onRetry,
+  action,
   onUndo,
   onClose,
   ...fields
@@ -189,6 +192,7 @@ export default function CropDetailsCard({
           />
         )}
       </header>
+      <CropDetailsAction titleRef={titleRef}>{action}</CropDetailsAction>
       {status === CROP_DETAILS_STATUSES.error ? (
         <>
           <p className="crop-details-card__error">{t('cropDetails.error')}</p>

@@ -241,19 +241,43 @@ describe('originFields with the planting of a seedling', () => {
     expect(fieldsOf([crop], { nursery: 'Vivero Sol' }).notices).toEqual({});
   });
 
-  it.each<[string, OriginEdit]>([
-    ['without a day', { origin: SEEDLING }],
-    ['planned for a day to come', { origin: SEEDLING, plantedAt: TOMORROW }]
-  ])('says nothing about the log for a new seedling %s', (_, edit) => {
+  it('says nothing about the log for a new seedling without a day', () => {
+    const edit = { origin: SEEDLING };
+
     expect(fieldsOf([savedCrop('a')], edit).notices).toEqual({});
   });
 
-  it.each<[string, OriginEdit, string]>([
-    ['its day is put off', { plantedAt: TOMORROW }, SEEDLING],
-    ['the other origin is chosen', OTHER, CROP_ORIGINS.other]
-  ])('tells that the planting leaves the log when %s', (_, edit, origin) => {
+  it.each<[string, Parameters<typeof savedCrop>[1], OriginEdit]>([
+    ['is new', {}, { origin: SEEDLING, plantedAt: TOMORROW }],
+    ['is put off again', PLANNED, { plantedAt: '2026-12-30' }],
+    ['gets its nursery', PLANNED, { nursery: 'Vivero Luna' }]
+  ])(
+    'tells that a planned seedling waits to be confirmed when it %s',
+    (_, saved, edit) => {
+      expect(fieldsOf([savedCrop('a', saved)], edit).notices).toEqual({
+        boughtSeedling: [ORIGIN_NOTICES.waitsPlanting]
+      });
+    }
+  );
+
+  it('says nothing about a planned seedling that nobody touches', () => {
+    expect(fieldsOf([savedCrop('a', PLANNED)]).notices).toEqual({});
+  });
+
+  it('tells that a planting put off leaves the log and waits to be confirmed', () => {
+    const edit = { plantedAt: TOMORROW };
+
     expect(fieldsOf([savedCrop('a', PLANTED)], edit).notices).toEqual({
-      [origin]: [ORIGIN_NOTICES.leavesPlantingLog]
+      boughtSeedling: [
+        ORIGIN_NOTICES.leavesPlantingLog,
+        ORIGIN_NOTICES.waitsPlanting
+      ]
+    });
+  });
+
+  it('tells that the planting leaves the log when the other origin is chosen', () => {
+    expect(fieldsOf([savedCrop('a', PLANTED)], OTHER).notices).toEqual({
+      other: [ORIGIN_NOTICES.leavesPlantingLog]
     });
   });
 
@@ -271,11 +295,8 @@ describe('originFields with the planting of a seedling', () => {
     expect(fieldsOf([crop], { plantedAt: '' }).notices).toEqual({});
   });
 
-  it.each<[string, OriginEdit]>([
-    ['is put off again', { plantedAt: '2026-12-30' }],
-    ['gets the other origin', OTHER]
-  ])('says nothing when a planned seedling %s', (_, edit) => {
-    expect(fieldsOf([savedCrop('a', PLANNED)], edit).notices).toEqual({});
+  it('says nothing when a planned seedling gets the other origin', () => {
+    expect(fieldsOf([savedCrop('a', PLANNED)], OTHER).notices).toEqual({});
   });
 
   it('warns about the sowing and the planting that leave the log together', () => {

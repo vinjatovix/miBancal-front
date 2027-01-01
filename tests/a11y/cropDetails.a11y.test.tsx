@@ -7,6 +7,7 @@ import CropDetailsCard, {
 } from '../../src/components/beds/layout/CropDetailsCard/CropDetailsCard';
 import { CROP_DETAILS_STATUSES } from '../../src/components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import type { CropOriginControl } from '../../src/components/beds/layout/CropOriginFields/CropOriginFields';
+import PlantingConfirmation from '../../src/pages/locations/LocationLayoutPage/components/PlantingConfirmation';
 import { CROP_ORIGINS } from '../../src/shared/utils/cropOrigin';
 import { buildSeedLot, SEED_LOT_ID } from '../fixtures/seedLots/buildSeedLot';
 import { expectNoAxeViolations } from '../test-utils/axe';
@@ -36,6 +37,10 @@ import {
   showUnplacedCrops,
   stubLayoutPage
 } from '../test-utils/layoutInteractionPage';
+import {
+  CONFIRM_PLANTING,
+  PLANTING_BLOCKED_BY_CHANGES
+} from '../test-utils/plantingConfirmationPage';
 
 vi.mock('../../src/services/locations.service', async () => {
   const mocks = await import('../test-utils/layoutServiceMocks');
@@ -121,6 +126,41 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
     );
     await expectNoAxeViolations(document.body, { theme });
   });
+
+  it.each([
+    ['free', false],
+    ['blocked', true]
+  ])(
+    'has no violations with the confirmation of a planting %s',
+    async (_, hasUnsavedChanges) => {
+      renderCard({
+        action: (
+          <PlantingConfirmation
+            plantings={[
+              {
+                id: 'crop-1',
+                bedId: 'bed-a',
+                version: 1,
+                plantedAt: '2026-12-10'
+              }
+            ]}
+            today="2026-12-25"
+            hasUnsavedChanges={hasUnsavedChanges}
+            isConfirming={false}
+            onConfirm={vi.fn()}
+          />
+        )
+      });
+
+      expect(
+        screen.getByRole('button', { name: CONFIRM_PLANTING })
+      ).toBeVisible();
+      expect(screen.queryAllByText(PLANTING_BLOCKED_BY_CHANGES)).toHaveLength(
+        hasUnsavedChanges ? 1 : 0
+      );
+      await expectNoAxeViolations(document.body, { theme });
+    }
+  );
 
   it('has no violations with an error in the field', async () => {
     renderCard({

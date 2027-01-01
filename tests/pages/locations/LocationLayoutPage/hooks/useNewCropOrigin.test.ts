@@ -321,12 +321,18 @@ describe('useNewCropOrigin with the log', () => {
     });
   });
 
-  it.each([
-    ['to come', TOMORROW],
-    ['that is empty', '']
-  ])('says nothing about the log with a planting day %s', (_, day) => {
+  it('tells that a planting planned for a day to come waits to be confirmed', () => {
     const { result } = renderSeedling();
-    plantOn(result, day);
+    plantOn(result, TOMORROW);
+
+    expect(result.current.control.notices).toEqual({
+      boughtSeedling: [ORIGIN_NOTICES.waitsPlanting]
+    });
+  });
+
+  it('says nothing about the log with a planting day that is empty', () => {
+    const { result } = renderSeedling();
+    plantOn(result, '');
 
     expect(result.current.control.notices).toEqual({});
   });

@@ -21,6 +21,12 @@ describe('buildCultivationLogListQuery', () => {
     expect(queryOf({})).toBe('sort[date]=desc&pagination[limit]=25');
   });
 
+  it('asks for the given number of entries', () => {
+    expect(queryOf({ limit: 100 })).toBe(
+      'sort[date]=desc&pagination[limit]=100'
+    );
+  });
+
   it('serializes the four filters and the cursor', () => {
     expect(
       queryOf({

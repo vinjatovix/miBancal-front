@@ -86,6 +86,7 @@ describe('contract: corrected data of a saved crop', () => {
 
   it.each([
     [{ boughtSeedling: { plantedAt: CORRECTED_DAY }, seedLotId: null }],
+    [{ boughtSeedling: { plantedAt: CORRECTED_DAY } }],
     [{ boughtSeedling: { sownAtEstimated: false } }],
     [{ boughtSeedling: { nursery: NURSERY } }],
     [{ boughtSeedling: { nursery: null } }],

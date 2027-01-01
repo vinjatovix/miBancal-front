@@ -4,21 +4,27 @@ import {
   deleteCultivationLogEntry,
   getCultivationLogEntry,
   getCultivationLogPage,
+  getEveryCultivationLogPage,
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
 import {
   buildHarvestEntry,
+  buildSeedlingPlantingEntry,
   logEntryId
 } from '../fixtures/cultivationLog/buildCultivationLogEntry';
 import { buildCultivationLogPage } from '../fixtures/cultivationLog/buildCultivationLogPage';
 import { buildHarvestRequest } from '../fixtures/cultivationLog/buildCultivationLogRequest';
 import {
   API_URL,
+  errorResponse,
   JSON_HEADERS,
   lastRequest,
+  okResponse,
+  requestUrls,
   stubFetchError,
-  stubFetchOk
+  stubFetchOk,
+  stubFetchSequence
 } from '../test-utils/stubFetch';
 
 const LOG_URL = `${API_URL}/api/v1/cultivation-log-entries`;
@@ -47,6 +53,41 @@ describe('cultivation log service', () => {
       init: { headers: JSON_HEADERS }
     });
     expect(result).toEqual(page);
+  });
+
+  it('follows the cursor until the last page', async () => {
+    const first = buildCultivationLogPage(
+      [buildSeedlingPlantingEntry()],
+      'cursor-2'
+    );
+    const last = buildCultivationLogPage([
+      buildSeedlingPlantingEntry({ id: logEntryId(2) })
+    ]);
+    const fetchMock = stubFetchSequence(okResponse(first), okResponse(last));
+
+    const pages = await getEveryCultivationLogPage({
+      type: 'seedlingPlanting',
+      limit: 100
+    });
+
+    const firstUrl = `${LOG_URL}?filter[type][eq]=seedlingPlanting&sort[date]=desc&pagination[limit]=100`;
+    expect(requestUrls(fetchMock)).toEqual([
+      firstUrl,
+      `${firstUrl}&pagination[cursor]=cursor-2`
+    ]);
+    expect(pages).toEqual([first, last]);
+  });
+
+  it('gives no page when one of them fails', async () => {
+    const fetchMock = stubFetchSequence(
+      okResponse(buildCultivationLogPage([buildHarvestEntry()], 'cursor-2')),
+      errorResponse(500, { message: 'Server error' })
+    );
+
+    const error = await caught(getEveryCultivationLogPage({}));
+
+    expect(error).toMatchObject({ status: 500 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('reads one entry without If-None-Match', async () => {

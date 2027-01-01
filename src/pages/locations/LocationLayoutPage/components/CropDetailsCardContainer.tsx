@@ -11,12 +11,18 @@ import { usePlantSeedLots } from '../../../../shared/hooks/useSeedLots';
 import { CROP_ORIGINS } from '../../../../shared/utils/cropOrigin';
 import type { SelectedCropDetails } from '../hooks/cropDetails/selectedCropDetails';
 import type { CropDetailsForm } from '../hooks/cropDetails/useCropDetailsForm';
+import type { NameOf } from '../hooks/layoutConflictMessages';
 import { useSharedLocationId } from '../hooks/sharedLocation';
+import { usePlantingConfirmation } from '../hooks/usePlantingConfirmation';
+import { usePlantingsToConfirm } from '../hooks/usePlantingsToConfirm';
+import PlantingConfirmation from './PlantingConfirmation';
 
 interface CropDetailsCardContainerProps {
   readonly details: SelectedCropDetails;
   readonly form: CropDetailsForm;
   readonly planLock: CropFieldLock | undefined;
+  readonly hasUnsavedChanges: boolean;
+  readonly nameOfBed: NameOf;
   readonly onUndo: () => void;
   readonly onClose?: () => void;
 }
@@ -25,6 +31,8 @@ export default function CropDetailsCardContainer({
   details,
   form,
   planLock,
+  hasUnsavedChanges,
+  nameOfBed,
   onUndo,
   onClose
 }: CropDetailsCardContainerProps): JSX.Element {
@@ -44,6 +52,8 @@ export default function CropDetailsCardContainer({
     hasEveryCrop && hasLotToName ? crops[0]?.crop.plantId : undefined,
     useSharedLocationId()
   );
+  const plantings = usePlantingsToConfirm(details, form.today);
+  const { confirm, isConfirming } = usePlantingConfirmation(nameOfBed);
   return (
     <CropDetailsCard
       cropCount={cropIds.size}
@@ -64,6 +74,18 @@ export default function CropDetailsCardContainer({
       notes={form.notes}
       today={form.today}
       planLock={planLock}
+      action={
+        plantings.length > 0 && (
+          <PlantingConfirmation
+            plantings={plantings}
+            today={form.today}
+            planLock={planLock}
+            hasUnsavedChanges={hasUnsavedChanges}
+            isConfirming={isConfirming}
+            onConfirm={(confirmed) => void confirm(confirmed)}
+          />
+        )
+      }
       onUndo={onUndo}
       onClose={onClose}
     />

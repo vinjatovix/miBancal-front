@@ -2737,8 +2737,11 @@ el análisis de suelo (iteración 73 de `agro-back`).
     un trasplante o un repicado de varias plantas.
   - Parte 3, hecha: retirar con «Sobraba (aclareo)» y su día, el origen en las copias y los cultivos previstos
     en el plano. El cosechado pasa a verde.
-  - Ampliación en curso (spec 110): los plantones comprados que anota la API salen como «Trasplante desde
-    vivero», con su vivero, su filtro y su aviso de borrado.
+  - Ampliación (2027-01-01): hecha, sin publicar (spec 110), para la 1.5.0. Necesita antes la 2.4.0 de
+    `agro-back`. Los plantones comprados salen en el cuaderno como «Trasplante desde vivero», con su vivero,
+    su filtro y su aviso de borrado. El vivero se escribe al colocar y en los datos del cultivo. «Ya lo he
+    plantado» anota los plantones previstos cuando llega su día y los puestos antes de esta versión. La
+    política de privacidad explica quién ve el vivero.
 - **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
 - **Definition of Done**:
   - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice
@@ -2892,6 +2895,8 @@ por qué bancales ha pasado y cuánto le falta para cosecharse.
   - Al llegar el día, la app pregunta «¿Lo has hecho?». Se puede confirmar, cambiar el día o descartar.
   - Confirmar una siembra la anota en el cuaderno con el día real.
   - CI en verde.
+- **Propuesta (2027-01-01), sin fecha**: marcar en el plano los plantones por confirmar. Desde la spec 110, «Ya
+  lo he plantado» solo se ve al seleccionarlos.
 - **Dependencias**: la iteración 9 del Cuaderno de cultivo y una iteración nueva de `agro-back`, que guarda
   el estado y se publica antes.
 - **Riesgos**: hay que decidir si un cultivo planificado ocupa sitio en el bancal y qué pasa con los

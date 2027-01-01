@@ -16,6 +16,7 @@ import type { legalChangeMessages } from '../messages/legalChange';
 import type { locationSharingMessages } from '../messages/locationSharing';
 import type { locationsMessages } from '../messages/locations';
 import type { plantMessages } from '../messages/plant';
+import type { plantingConfirmationMessages } from '../messages/plantingConfirmation';
 import type { plantRelationsMessages } from '../messages/plantRelations';
 import type { pwaMessages } from '../messages/pwa';
 import type { remindersMessages } from '../messages/reminders';
@@ -33,6 +34,7 @@ export type Dictionary = typeof coreMessages &
   typeof anomalyMessages &
   typeof gardenInputMessages &
   typeof plantMessages &
+  typeof plantingConfirmationMessages &
   typeof plantRelationsMessages &
   typeof pwaMessages &
   typeof themeMessages &

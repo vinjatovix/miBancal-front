@@ -72,6 +72,8 @@ export default function LocationLayoutContextPanel({
         details={placement.cropDetails}
         form={cropDetails.form}
         planLock={planFieldLock(placement.interaction?.state)}
+        hasUnsavedChanges={placement.hasChanges}
+        nameOfBed={editor.nameOf}
         onUndo={placement.undo}
         onClose={detailsPanel.close}
       />
@@ -84,6 +86,7 @@ export default function LocationLayoutContextPanel({
         placement={placement}
         viewSurfaces={viewSurfaces}
         cropDetails={cropDetails}
+        nameOfBed={editor.nameOf}
         isMobile={isMobile}
         onDismiss={() => setCatalogDismissed(true)}
       />
