@@ -98,7 +98,7 @@ describe('LocationSharingPage', () => {
 
     expect(
       await screen.findByText(
-        'Hemos guardado la invitación para amiga@example.com. Solo llega si ese correo tiene una cuenta activa.'
+        'Hemos guardado la invitación para amiga@example.com. Solo llega si ese correo tiene una cuenta activa. Si aún no la tiene, pídele que la cree y vuelve a invitarle.'
       )
     ).toBeVisible();
     expect(mockedInvite).toHaveBeenCalledWith('loc-1', {

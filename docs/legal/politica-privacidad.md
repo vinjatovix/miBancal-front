@@ -70,6 +70,10 @@ la ubicación.
 Tú ves el nombre de usuario de esas personas y ellas ven el tuyo. La persona que invitas ve tu
 nombre de usuario y el nombre de la ubicación antes de aceptar.
 
+Si editas la ubicación de otra persona, las labores y los recordatorios que creas allí pertenecen a
+su huerto. Esa persona los ve con tu nombre de usuario y puede borrarlos. También los ven las demás
+personas que la editan.
+
 Cuando alguien invita un email, lo guardamos aunque esa persona no tenga cuenta. Solo enviamos un
 correo de invitación si ese email tiene una cuenta activa.
 
@@ -246,8 +250,8 @@ semillas, o si retiras un cultivo, dejas de verlo, pero sigue guardado hasta que
 Los recordatorios, las entradas del cuaderno, los favoritos, los «me gusta», las invitaciones y los
 accesos compartidos sí se borran del todo.
 
-**Huertos de otras personas.** Si dejas de editar una ubicación, tu nombre de usuario sigue en los
-cambios que hiciste en ella hasta que se borra tu cuenta.
+**Huertos de otras personas.** Si dejas de editar una ubicación, tus cambios, labores y recordatorios
+siguen en ella con tu nombre de usuario. Si borras tu cuenta, lo que quede se conserva sin tu nombre.
 
 **Emails invitados.** Se borran antes de los 7 días si la persona acepta, si quien invitó retira la
 invitación, si se borra la ubicación o si quien invitó borra su cuenta. Pueden seguir hasta unos 30
@@ -310,7 +314,11 @@ después ya no podrás.
 
 **Para borrar tu cuenta y tus datos**, pulsa «Borrar mi cuenta».
 
-La copia que descargas lleva también los nombres de viveros:
+La copia que descargas lleva también las labores que anotaste y los recordatorios que creaste en
+huertos de otras personas, aunque ya no puedas abrirlos. No incluye el nombre del huerto ni del
+bancal, ni las notas de un recordatorio si otra persona las cambió.
+
+Además, lleva los nombres de viveros:
 
 - En tus huertos: el de los cultivos y el de las plantaciones del cuaderno, lo escribiera quien lo
   escribiera.

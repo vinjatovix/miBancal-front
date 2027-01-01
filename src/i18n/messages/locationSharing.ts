@@ -45,7 +45,7 @@ export const locationSharingMessages = {
       submit: 'Invitar',
       submitting: 'Invitando...',
       notice:
-        'Hemos guardado la invitación para {email}. Solo llega si ese correo tiene una cuenta activa.',
+        'Hemos guardado la invitación para {email}. Solo llega si ese correo tiene una cuenta activa. Si aún no la tiene, pídele que la cree y vuelve a invitarle.',
       email_required: 'Escribe un correo.',
       email_invalid: 'Escribe un correo válido.'
     },
