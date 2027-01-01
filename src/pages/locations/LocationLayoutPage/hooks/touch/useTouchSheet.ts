@@ -14,6 +14,7 @@ export interface TouchSheetControls {
   readonly open: (sheet: TouchSheet) => void;
   readonly close: () => void;
   readonly closeTowards: (sheet: TouchSheet) => void;
+  readonly closeAtOpener: (sheet: TouchSheet) => void;
 }
 
 export function useTouchSheet(): TouchSheetControls {
@@ -39,6 +40,10 @@ export function useTouchSheet(): TouchSheetControls {
     closeTowards: useCallback((sheet: TouchSheet) => {
       setCurrent(null);
       setFocusReturn({ sheet });
+    }, []),
+    closeAtOpener: useCallback((sheet: TouchSheet) => {
+      openersRef.current.get(sheet)?.focus();
+      setCurrent(null);
     }, [])
   };
 }

@@ -7,6 +7,7 @@ import { TOUCH_SHEETS, type TouchSheet } from './touchSheets';
 export const TOUCH_BARS = {
   none: 'none',
   rest: 'rest',
+  selection: 'selection',
   placing: 'placing'
 } as const;
 
@@ -16,6 +17,7 @@ export interface TouchSurfaceInput {
   readonly mode: LayoutMode;
   readonly isPlacing: boolean;
   readonly isTransplantPlacing: boolean;
+  readonly hasSelection: boolean;
   readonly unplacedCropCount: number;
   readonly unplacedItemCount: number;
   readonly isDirty: boolean;
@@ -54,6 +56,15 @@ export function touchSurfacesFor(input: TouchSurfaceInput): TouchSurfaces {
       bottomBar: TOUCH_BARS.none
     };
   }
+  if (input.hasSelection) {
+    return {
+      ...HIDDEN_ACTIONS,
+      topBar: TOUCH_BARS.rest,
+      bottomBar: TOUCH_BARS.selection,
+      offersSave: input.isDirty,
+      locksHistory: false
+    };
+  }
   const isPlanting = input.mode === LAYOUT_MODES.plants;
   const unplacedItemCount = isPlanting ? 0 : input.unplacedItemCount;
   const hasActions = isPlanting || unplacedItemCount > 0 || input.isDirty;
@@ -81,5 +92,7 @@ export function isSheetOffered(
       return surfaces.unplacedItemCount > 0;
     case TOUCH_SHEETS.layers:
       return surfaces.topBar === TOUCH_BARS.rest;
+    case TOUCH_SHEETS.selectionActions:
+      return surfaces.bottomBar === TOUCH_BARS.selection;
   }
 }

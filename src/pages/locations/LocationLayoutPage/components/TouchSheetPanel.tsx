@@ -22,6 +22,7 @@ import {
   type ContextPanelVariant
 } from './contextPanelVariants';
 import LayoutContextPanel from './LayoutContextPanel';
+import TouchSelectionSheet from './TouchSelectionSheet';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
 
 import './touchPlan.css';
@@ -39,7 +40,8 @@ const SHEET_VARIANTS: Record<TouchSheet, ContextPanelVariant> = {
   [TOUCH_SHEETS.catalog]: CONTEXT_PANEL_VARIANTS.palette,
   [TOUCH_SHEETS.unplacedCrops]: CONTEXT_PANEL_VARIANTS.unplacedCrops,
   [TOUCH_SHEETS.unplacedItems]: CONTEXT_PANEL_VARIANTS.tray,
-  [TOUCH_SHEETS.layers]: CONTEXT_PANEL_VARIANTS.layers
+  [TOUCH_SHEETS.layers]: CONTEXT_PANEL_VARIANTS.layers,
+  [TOUCH_SHEETS.selectionActions]: CONTEXT_PANEL_VARIANTS.selectionActions
 };
 
 function CatalogSheet({
@@ -140,7 +142,7 @@ function sheetContent(
     greenhouseDialogs,
     layersProps
   }: TouchSheetPanelProps
-): JSX.Element {
+): JSX.Element | null {
   switch (sheet) {
     case TOUCH_SHEETS.catalog:
       return <CatalogSheet touch={touch} placement={placement} />;
@@ -169,6 +171,15 @@ function sheetContent(
           </h2>
           <LayersSwitches {...layersProps} />
         </>
+      );
+    case TOUCH_SHEETS.selectionActions:
+      return (
+        touch.selection && (
+          <TouchSelectionSheet
+            selection={touch.selection}
+            onLeave={touch.leaveSelectionSheet}
+          />
+        )
       );
   }
 }

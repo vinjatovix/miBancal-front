@@ -11,7 +11,8 @@ import {
   pepperCrop,
   restoreLayoutPage,
   stubLayoutPage,
-  TOOL_NAMES
+  TOOL_NAMES,
+  openSelectionSheet
 } from '../../../test-utils/layoutInteractionPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
@@ -247,13 +248,14 @@ describe('LocationLayoutPage - keys shown and announced', () => {
     expect(keysOf('button', save)).toEqual(save);
   });
 
-  it('announces the keys of the icon bar without showing them', async () => {
+  it('announces the keys of the selected bed without showing them', async () => {
     emulateTouch();
-    await openInteractionPage(POSITION);
+    const { user } = await openInteractionPage(POSITION);
+    await openSelectionSheet(user);
     const actions: readonly Presentation[] = [
       ['Rotar bancal', null, 'R'],
-      ['Devolver a sin colocar', null, 'U'],
       ['Editar bancal', null, 'E'],
+      ['Devolver a sin colocar', null, 'U'],
       ['Duplicar bancal', null, 'D Control+D Meta+D'],
       ['Ver plagas y enfermedades de este bancal', null, 'P'],
       ['Eliminar bancal', null, 'Delete']

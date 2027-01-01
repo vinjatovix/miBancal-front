@@ -134,6 +134,9 @@ describe('placing from the unplaced list on a touch screen', () => {
         name: 'Colocar el invernadero Norte'
       })
     );
+    await user.click(
+      screen.getByRole('button', { name: 'Deseleccionar invernadero' })
+    );
 
     expect(trayButton(1)).toBeVisible();
     expect(

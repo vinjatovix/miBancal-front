@@ -15,6 +15,7 @@ import {
 } from './touchSurfaces';
 import { useFramePlacingBed } from './useFramePlacingBed';
 import { usePlacingBatch, type PlacingBatchControls } from './usePlacingBatch';
+import type { TouchSelection } from './useTouchSelection';
 import type { TouchSheetControls } from './useTouchSheet';
 import { useTouchTray, type TouchTray } from './useTouchTray';
 
@@ -28,6 +29,7 @@ export interface UseTouchPlanParams {
   readonly canvasRef: RefObject<HTMLElement | null>;
   readonly isFullscreen: boolean;
   readonly isDirty: boolean;
+  readonly selection: TouchSelection | null;
   readonly cropCard: Pick<CropDetailsView, 'panel' | 'closePanelThen'>;
   readonly changeMode: (mode: LayoutMode) => void;
   readonly placeGreenhouse: (id: string) => void;
@@ -37,10 +39,12 @@ export interface UseTouchPlanParams {
 export interface TouchPlan {
   readonly surfaces: TouchSurfaces;
   readonly sheet: TouchSheet | null;
+  readonly selection: TouchSelection | null;
   readonly openerOf: TouchSheetControls['openerOf'];
   readonly openSheet: (sheet: TouchSheet) => void;
   readonly closeSheet: () => void;
   readonly dismissSheet: () => void;
+  readonly leaveSelectionSheet: () => void;
   readonly placing: PlacingBatchControls;
   readonly tray: TouchTray;
 }
@@ -55,6 +59,7 @@ export function useTouchPlan({
   canvasRef,
   isFullscreen,
   isDirty,
+  selection,
   cropCard,
   changeMode,
   placeGreenhouse,
@@ -86,12 +91,14 @@ export function useTouchPlan({
   });
 
   const isPlacing = placing.view !== null;
+  const hasSelection = selection !== null;
   const surfaces = useMemo(
     () =>
       touchSurfacesFor({
         mode: editor.mode,
         isPlacing,
         isTransplantPlacing: viewSurfaces.transplant.isPlacing,
+        hasSelection,
         unplacedCropCount: unplacedTotal(viewSurfaces.unplacedGroups),
         unplacedItemCount:
           editor.unplacedBeds.length + editor.unplacedGreenhouses.length,
@@ -100,6 +107,7 @@ export function useTouchPlan({
     [
       editor.mode,
       isPlacing,
+      hasSelection,
       viewSurfaces.transplant.isPlacing,
       viewSurfaces.unplacedGroups,
       editor.unplacedBeds,
@@ -114,10 +122,14 @@ export function useTouchPlan({
     sheet.current && isSheetOffered(sheet.current, surfaces)
       ? sheet.current
       : null;
+  if (sheet.current === TOUCH_SHEETS.selectionActions && !current) {
+    sheet.close();
+  }
 
   return {
     surfaces,
     sheet: current,
+    selection,
     openerOf: sheet.openerOf,
     openSheet: (next) => {
       if (cropCard.panel.isOpen) {
@@ -131,6 +143,8 @@ export function useTouchPlan({
       }
       if (current) sheet.closeTowards(current);
     },
+    leaveSelectionSheet: () =>
+      sheet.closeAtOpener(TOUCH_SHEETS.selectionActions),
     placing,
     tray
   };

@@ -41,6 +41,7 @@ import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
 import { TOUCH_SHEETS } from './hooks/touch/touchSheets';
 import { useTouchPlan } from './hooks/touch/useTouchPlan';
+import { useTouchSelection } from './hooks/touch/useTouchSelection';
 import { useTouchSheet } from './hooks/touch/useTouchSheet';
 import { useTransplantView } from './hooks/useTransplantView';
 import { useWeatherViewState } from './hooks/useWeatherViewState';
@@ -197,6 +198,22 @@ export default function LocationLayoutView(
   });
 
   const canvasRef = useRef<HTMLDivElement>(null);
+  const touchSelection = useTouchSelection({
+    editor,
+    placement,
+    selectedBed,
+    bedActions,
+    bedActionSources: {
+      onViewAnomalies: handleViewAnomalies,
+      onDuplicateBed: bedDuplication.onDuplicate,
+      duplicateDisabledReason: bedDuplication.blockedReason
+    },
+    isDuplicating: bedDuplication.isRunning,
+    greenhouseDialogs: greenhouses,
+    viewSurfaces,
+    selectionReminder,
+    detailsPanel: cropDetails.panel
+  });
   const touch = useTouchPlan({
     isMobile,
     sheet: touchSheet,
@@ -207,6 +224,7 @@ export default function LocationLayoutView(
     canvasRef,
     isFullscreen: fullscreen.isFullscreen,
     isDirty: workspaceActions.dirty,
+    selection: touchSelection,
     cropCard: cropDetails,
     changeMode,
     placeGreenhouse: greenhouseCreation.place,
@@ -273,7 +291,6 @@ export default function LocationLayoutView(
           interaction={interaction}
           editor={editor}
           placement={placement}
-          bedActions={bedActions}
           selectedBed={selectedBed}
           isMobile={isMobile}
           onModeChange={changeMode}
@@ -282,14 +299,8 @@ export default function LocationLayoutView(
           addTriggerRef={addPanel.triggerRef}
           addBlockedReasonKey={addBlockedReasonKey}
           onSelectAddOption={addPanel.open}
-          onViewAnomalies={handleViewAnomalies}
-          onDuplicateBed={bedDuplication.onDuplicate}
-          duplicateDisabledReason={bedDuplication.blockedReason}
-          duplicating={bedDuplication.isRunning}
-          greenhouseDialogs={greenhouses}
           viewSurfaces={viewSurfaces}
           selectionReminder={selectionReminder}
-          detailsPanel={cropDetails.panel}
           isAskingToLeave={leaveGuard.isAsking}
           placing={touch?.placing}
           moreMenu={
@@ -331,7 +342,14 @@ export default function LocationLayoutView(
             canRedo={workspaceActions.canRedo}
             onRedo={workspaceActions.onRedo}
             canvasRef={canvasRef}
-            bottomBar={touchChrome && <TouchPlanBottom {...touchChrome} />}
+            bottomBar={
+              touchChrome && (
+                <TouchPlanBottom
+                  {...touchChrome}
+                  barRef={viewSurfaces.transplant.selectionBarRef}
+                />
+              )
+            }
             onFitToView={fitCurrentView}
             onGestureCancel={cancelGesture}
             isFullscreen={fullscreen.isFullscreen}

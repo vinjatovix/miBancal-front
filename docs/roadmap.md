@@ -308,6 +308,8 @@ las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hac
 
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
+- **Deshacer tras rotar un bancal**: rotarlo cuenta como cambio sin guardar, pero «Deshacer» sigue
+  apagado. Solo se puede girar otra vez o descartar todo. Visto en el móvil el 2027-01-01.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
 - **Test que mide milisegundos**: «finishes 20 copies among 200 beds in under 100 ms», en
   `tests/shared/utils/bedDuplication/findCopyPlacements.test.ts`, falla a veces en CI (101,6 ms el
@@ -1826,7 +1828,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - En escritorio no cambia nada y CI está en verde.
 - **Hecho (2027-01-01)**: el pellizco mantiene bajo los dedos el punto del plano y funciona también sobre
   los bancales. Falta probarlo en un móvil real. Las barras, las hojas, «⋯» y la pantalla de colocar
-  cultivos sin sitio. Quedan el catálogo y el trasplante, y las acciones de la selección abajo.
+  cultivos sin sitio. También van abajo las acciones de la selección. Quedan el catálogo y el trasplante.
 - **Decidido (2027-01-01)**: al colocar, «Cancelar» pasa a «Listo» tras el primero y conserva lo puesto; el
   día y el origen se dicen antes de colocar; las acciones de los cultivos plantados van abajo; «Descartar»
   va en «⋯»; en horizontal, las barras van a los lados.

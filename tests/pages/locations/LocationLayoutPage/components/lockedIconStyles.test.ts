@@ -10,8 +10,8 @@ const ICON_BUTTONS = [
     path: 'src/pages/locations/LocationLayoutPage/locationLayoutPage.css'
   },
   {
-    className: 'layout-selected-bed-action-bar__button',
-    path: 'src/components/beds/layout/layoutSelectedBedActionBar.css'
+    className: 'touch-plan-bar__button',
+    path: 'src/pages/locations/LocationLayoutPage/components/touchPlan.css'
   },
   {
     className: 'layout-selection-action-bar__button',

@@ -85,7 +85,7 @@ const TWO_BEDS = buildInteractionGarden({
 
 describe('LocationLayoutPage - number of selected crops', () => {
   it.each([
-    ['a desktop', () => undefined, /^3 plantas seleccionadas$/],
+    ['a desktop', () => undefined, /^3 plantas seleccionadas/],
     ['a touch screen', stubTouchScreen, /^3 cultivos/]
   ])(
     'counts in the bar only the crops of the last bed on %s',
@@ -99,7 +99,6 @@ describe('LocationLayoutPage - number of selected crops', () => {
 
       expect(
         screen.getByRole('toolbar', { name: 'Acciones de selección' })
-          .firstElementChild?.firstElementChild
       ).toHaveTextContent(count);
       expect(
         layoutCanvas().querySelectorAll('.bed-selection-bounding-box')

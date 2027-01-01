@@ -16,6 +16,7 @@ function surfacesOf(overrides: Partial<TouchSurfaceInput> = {}) {
     mode: LAYOUT_MODES.plants,
     isPlacing: false,
     isTransplantPlacing: false,
+    hasSelection: false,
     unplacedCropCount: 4,
     unplacedItemCount: 2,
     isDirty: false,
@@ -77,6 +78,23 @@ describe('touchSurfacesFor', () => {
     });
   });
 
+  it('shows the actions of the selection and keeps saving at hand', () => {
+    expect(surfacesOf({ hasSelection: true, isDirty: true })).toMatchObject({
+      topBar: TOUCH_BARS.rest,
+      bottomBar: TOUCH_BARS.selection,
+      offersCatalog: false,
+      unplacedCropCount: 0,
+      offersSave: true,
+      locksHistory: false
+    });
+  });
+
+  it('goes on placing even with a selection', () => {
+    expect(surfacesOf({ isPlacing: true, hasSelection: true }).bottomBar).toBe(
+      TOUCH_BARS.placing
+    );
+  });
+
   it('hides the bottom bar and locks the history while transplanting', () => {
     expect(
       surfacesOf({ isTransplantPlacing: true, isDirty: true })
@@ -104,6 +122,11 @@ describe('isSheetOffered', () => {
       situation: 'looking at the plan',
       input: { mode: LAYOUT_MODES.read },
       sheets: [TOUCH_SHEETS.unplacedItems, TOUCH_SHEETS.layers]
+    },
+    {
+      situation: 'something is selected',
+      input: { hasSelection: true },
+      sheets: [TOUCH_SHEETS.layers, TOUCH_SHEETS.selectionActions]
     },
     { situation: 'placing', input: { isPlacing: true }, sheets: [] }
   ])('limits the sheets when $situation', ({ input, sheets }) => {

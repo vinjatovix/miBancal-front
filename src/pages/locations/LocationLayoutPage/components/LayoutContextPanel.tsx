@@ -11,6 +11,7 @@ import {
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
 import '../../../../i18n/messages/transplant';
+import { focusableElements } from '../../../../shared/hooks/focusableElements';
 import { useEscapeLayer } from '../../../../shared/hooks/useEscapeLayer';
 import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import {
@@ -27,16 +28,11 @@ export interface LayoutContextPanelProps {
   readonly children?: ReactNode;
 }
 
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 function trapTabWithin(container: HTMLElement, event: KeyboardEvent): void {
-  const focusables =
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-  if (focusables.length === 0) return;
-
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
+  const focusables = focusableElements(container);
+  const first = focusables.at(0);
+  const last = focusables.at(-1);
+  if (!first || !last) return;
 
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
@@ -56,6 +52,8 @@ function getVariantTitle(variant: ContextPanelVariant): string {
     return t('transplant.unplaced.title');
   if (variant === CONTEXT_PANEL_VARIANTS.layers)
     return t('bed.layout.layers_popover_title');
+  if (variant === CONTEXT_PANEL_VARIANTS.selectionActions)
+    return t('bed.layout.floating_actions_label');
   if (variant === CONTEXT_PANEL_VARIANTS.tray)
     return t('bed.layout.tray_title');
   if (variant === CONTEXT_PANEL_VARIANTS.properties)
