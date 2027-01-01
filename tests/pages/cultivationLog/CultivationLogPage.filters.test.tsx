@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import {
   buildHarvestEntry,
+  buildSeedlingPlantingEntry,
+  buildTransplantSetEntry,
   buildWateringEntry,
   LOG_BED_ID,
   LOG_CROP_ID,
   logEntryId
 } from '../../fixtures/cultivationLog/buildCultivationLogEntry';
+import { LOG_TYPES } from '../../../src/types/CultivationLog/cultivationLogValues';
 import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
 import { buildCropHistoryEntry } from '../../fixtures/plantInstances/buildCropHistoryEntry';
 import { logPanel } from '../journal/journalPageHarness';
@@ -94,6 +97,42 @@ describe('CultivationLogPage filters', () => {
       })
     );
     expect(probe.search).toBe(`?logType=harvest&logCrop=${LOG_CROP_ID}`);
+  });
+
+  it('lists only the plantings of bought seedlings when asked for them', async () => {
+    const entries = [
+      buildTransplantSetEntry({ id: logEntryId(1) }),
+      buildSeedlingPlantingEntry({ id: logEntryId(2) })
+    ];
+    logPageMocks.getCultivationLogPage.mockImplementation(({ type }) =>
+      Promise.resolve(
+        buildCultivationLogPage(
+          entries.filter((entry) => !type || entry.type === type)
+        )
+      )
+    );
+    const { user } = renderCultivationLogPage();
+    await waitFor(() =>
+      expect(within(logPanel()).getAllByRole('article')).toHaveLength(2)
+    );
+
+    await user.selectOptions(
+      within(logPanel()).getByRole('combobox', { name: 'Tipo de labor' }),
+      'Trasplante desde vivero'
+    );
+
+    await waitFor(() =>
+      expect(lastRequest()).toEqual({
+        type: LOG_TYPES.seedlingPlanting,
+        cursor: undefined
+      })
+    );
+    await waitFor(() =>
+      expect(within(logPanel()).getAllByRole('article')).toHaveLength(1)
+    );
+    expect(within(logPanel()).getByRole('article')).toHaveAccessibleName(
+      /^Trasplante desde vivero, /
+    );
   });
 
   it('queries plant filter with filter[plantInstanceId][eq] without restricting scope', async () => {

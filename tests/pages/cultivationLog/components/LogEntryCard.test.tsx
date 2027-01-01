@@ -16,6 +16,7 @@ import {
   buildPrickingOutEntry,
   buildPruningEntry,
   buildRecoveryEntry,
+  buildSeedlingPlantingEntry,
   buildThinningEntry,
   buildTransplantEntry,
   buildTransplantSetEntry,
@@ -441,6 +442,24 @@ describe('LogEntryCard', () => {
     expect(within(card).getByText('Aclareo')).toBeVisible();
     expect(within(card).getByText('Rabanito · 4 plantas')).toBeVisible();
     expect(bedLineOf(card)).toBe('Bancal norte');
+  });
+
+  it('shows the species, the bed and the nursery of some bought seedlings', () => {
+    const card = renderCard(
+      buildLogEntryView(
+        buildSeedlingPlantingEntry({
+          ...setOfSpecies('strawberry', 6),
+          details: { nursery: 'Vivero del barrio' }
+        }),
+        namesWithPlant('strawberry', 'Fresa')
+      )
+    );
+
+    expect(within(card).getByText('Trasplante desde vivero')).toBeVisible();
+    expect(within(card).getByText('Fresa · 6 plantas')).toBeVisible();
+    expect(bedLineOf(card)).toBe('Bancal norte');
+    expect(within(card).getByRole('term')).toHaveTextContent('Vivero');
+    expect(detailsOf(card)).toEqual(['Vivero del barrio']);
   });
 
   it('allows deleting crop set entry when user has permission', async () => {

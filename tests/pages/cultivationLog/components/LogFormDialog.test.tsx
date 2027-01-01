@@ -398,13 +398,16 @@ describe('LogFormDialog', () => {
     );
   });
 
-  it.each(['Entrega', 'Siembra', 'Aclareo', 'Repicado'])(
-    'does not offer to record %s',
-    (typeName) => {
-      const { field } = renderLogForm();
+  it.each([
+    'Entrega',
+    'Siembra',
+    'Aclareo',
+    'Repicado',
+    'Trasplante desde vivero'
+  ])('does not offer to record %s', (typeName) => {
+    const { field } = renderLogForm();
 
-      expect(optionsOf(field('Labor'))).toContain('Riego');
-      expect(optionsOf(field('Labor'))).not.toContain(typeName);
-    }
-  );
+    expect(optionsOf(field('Labor'))).toContain('Riego');
+    expect(optionsOf(field('Labor'))).not.toContain(typeName);
+  });
 });

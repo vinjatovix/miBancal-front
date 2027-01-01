@@ -83,6 +83,10 @@ export interface HandoverDetails {
   readonly direction: HandoverDirection;
 }
 
+export interface SeedlingPlantingDetails {
+  readonly nursery?: string;
+}
+
 export interface WateringWork {
   readonly type: typeof LOG_TYPES.watering;
   readonly details?: WateringDetails;
@@ -212,6 +216,11 @@ export interface PrickingOutEntry extends CropSetEntry {
   readonly details: TransplantDetails;
 }
 
+export interface SeedlingPlantingEntry extends CropSetEntry {
+  readonly type: typeof LOG_TYPES.seedlingPlanting;
+  readonly details?: SeedlingPlantingDetails;
+}
+
 export type CultivationLogEntry =
   | (TargetedEntry & RecordableWork)
   | TransplantEntry
@@ -219,7 +228,8 @@ export type CultivationLogEntry =
   | HandoverEntry
   | SowingEntry
   | ThinningEntry
-  | PrickingOutEntry;
+  | PrickingOutEntry
+  | SeedlingPlantingEntry;
 
 export interface CultivationLogPageInfo {
   readonly limit: number;
