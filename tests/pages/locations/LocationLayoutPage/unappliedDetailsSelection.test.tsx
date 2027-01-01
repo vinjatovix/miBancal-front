@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,10 +9,12 @@ import {
   openGardenWithCrops,
   queryDetailsCard,
   selectCrops,
+  stubTouchScreen,
   TOMATO_NAME,
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
+  chooseBrush,
   goToMode,
   MODE_NAMES,
   namedButton,
@@ -29,6 +31,7 @@ import {
   markUnplaced,
   PRESSED
 } from '../../../test-utils/placeManyPage';
+import { expectEditable } from '../../../test-utils/cropFieldLocks';
 import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
 
 vi.mock('../../../../src/services/locations.service', async () => {
@@ -122,11 +125,6 @@ const SELECTION_CHANGES: readonly [
     'the brush',
     ({ user }) => user.click(namedButton(TOOL_NAMES.brush)),
     () => expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(PRESSED, 'true')
-  ],
-  [
-    'an unplaced crop',
-    (page) => markUnplaced(page, BED_NAMES.ground, 1),
-    () => expect(markedCount()).toBe(1)
   ]
 ];
 
@@ -163,7 +161,6 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
       expectSelected(TOMATO_NAME);
       expect(cardDay()).toHaveFocus();
       expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
-      expect(markedCount()).toBe(0);
     }
   );
 
@@ -178,6 +175,7 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
 
   it('keeps the data when choosing a plant of the catalogue', async () => {
     const page = await openWithTouchedDay();
+    await chooseBrush(page.user);
     await showCatalog(page.user);
 
     await page.user.click(namedButton('Sembrar Albahaca'));
@@ -185,6 +183,42 @@ describe('LocationLayoutPage - leaving a crop with unapplied details', () => {
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expectOnePendingChange();
   });
+
+  it('keeps the data when marking an unplaced crop with the brush', async () => {
+    const page = await openWithTouchedDay();
+    await chooseBrush(page.user);
+
+    await markUnplaced(page, BED_NAMES.ground, 1);
+
+    expect(markedCount()).toBe(1);
+    expectOnePendingChange();
+  });
+
+  it.each([
+    { name: 'goes on', day: threeWeeksAgo, marks: 1, pending: /\(1\)/ },
+    {
+      name: 'stays with an empty day',
+      day: '',
+      marks: 0,
+      pending: /^Guardar cambiosCtrl \+ S$/
+    }
+  ])(
+    '$name when marking an unplaced crop beside the card on a touch screen',
+    async ({ day, marks, pending }) => {
+      stubTouchScreen({ landscape: true });
+      const page = await openGardenWithCrops();
+      await selectCrops(page, TOMATO_NAME);
+      await page.user.click(namedButton(/^1 cultivo/));
+      const dayField = screen.getByLabelText('Día de siembra');
+      await waitFor(() => expectEditable(dayField));
+      fireEvent.change(dayField, { target: { value: day } });
+
+      await page.user.click(namedButton('Seleccionar Albahaca'));
+
+      expect(markedCount()).toBe(marks);
+      expect(savePlantingButton()).toHaveTextContent(pending);
+    }
+  );
 
   it('follows a change of mode with the question about the unsaved plan', async () => {
     const page = await openWithTouchedDay();

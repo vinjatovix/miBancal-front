@@ -6,22 +6,28 @@ import type { PlantListItem } from '../../../../../types/Plants/Plant';
 import { type SowingGesture } from './gestureTypes';
 import {
   SOWING_TASKS,
+  type BrushWork,
   type SowingWork,
   type ToolWork
 } from './layoutInteractionTypes';
 
 export const NO_SELECTED_CROPS: ReadonlySet<string> = new Set();
 
-export function restingWork(
-  tool: PlantingToolMode,
-  plant: PlantListItem | null
-): ToolWork {
+export function restingBrush(plant: PlantListItem | null): BrushWork {
+  return { kind: PLANTING_TOOLS.brush, plant, gesture: null };
+}
+
+export function restingWork(tool: PlantingToolMode): ToolWork {
   switch (tool) {
     case PLANTING_TOOLS.select:
-      return { kind: PLANTING_TOOLS.select, plant, gesture: null };
+      return { kind: PLANTING_TOOLS.select, plant: null, gesture: null };
     case PLANTING_TOOLS.brush:
-      return { kind: PLANTING_TOOLS.brush, plant, gesture: null };
+      return restingBrush(null);
   }
+}
+
+export function atRest(work: ToolWork): ToolWork {
+  return work.gesture === null ? work : { ...work, gesture: null };
 }
 
 export function isToolWork(work: SowingWork): work is ToolWork {
@@ -36,14 +42,16 @@ export function toolOf(work: SowingWork): PlantingToolMode {
     case PLANTING_TOOLS.brush:
       return work.kind;
     case SOWING_TASKS.catalogDrag:
-      return work.tool;
+      return work.resting.kind;
     case SOWING_TASKS.transplant:
       return PLANTING_TOOLS.select;
   }
 }
 
 export function plantOf(work: SowingWork): PlantListItem | null {
-  return work.plant;
+  return work.kind === SOWING_TASKS.catalogDrag
+    ? work.resting.plant
+    : work.plant;
 }
 
 export function gestureOf(work: SowingWork): SowingGesture | null {

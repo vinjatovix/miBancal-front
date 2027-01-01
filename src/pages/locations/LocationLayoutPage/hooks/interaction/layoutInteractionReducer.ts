@@ -35,7 +35,7 @@ export function sowingToolOf({
 }: LayoutInteractionState): PlantingToolMode {
   return activity.mode === LAYOUT_MODES.plants
     ? toolOf(activity.work)
-    : activity.sowingTool;
+    : PLANTING_TOOLS.select;
 }
 
 function restingActivity(
@@ -44,9 +44,9 @@ function restingActivity(
 ): LayoutInteractionState['activity'] {
   switch (mode) {
     case LAYOUT_MODES.read:
-      return { mode, sowingTool };
+      return { mode };
     case LAYOUT_MODES.position:
-      return { mode, sowingTool, gesture: null };
+      return { mode, gesture: null };
     case LAYOUT_MODES.plants:
       return restingSowing(sowingTool);
   }
@@ -55,7 +55,7 @@ function restingActivity(
 export function restingState(
   mode: LayoutMode,
   {
-    sowingTool = PLANTING_TOOLS.brush,
+    sowingTool = PLANTING_TOOLS.select,
     brushPattern = BRUSH_PATTERNS.individual
   }: RestingStateOptions = {}
 ): LayoutInteractionState {
@@ -69,7 +69,9 @@ export function restingState(
 
 export const INITIAL_INTERACTION_STATE = restingState(LAYOUT_MODES.read);
 
-export const RESTING_BRUSH_STATE = restingState(LAYOUT_MODES.plants);
+export const RESTING_BRUSH_STATE = restingState(LAYOUT_MODES.plants, {
+  sowingTool: PLANTING_TOOLS.brush
+});
 
 function isTransplanting({ activity }: LayoutInteractionState): boolean {
   return (
@@ -83,7 +85,7 @@ function withMode(
   mode: LayoutMode
 ): LayoutInteractionState {
   if (state.activity.mode === mode || isTransplanting(state)) return state;
-  return { ...state, activity: restingActivity(mode, sowingToolOf(state)) };
+  return { ...state, activity: restingActivity(mode, PLANTING_TOOLS.select) };
 }
 
 function withSavePhase(

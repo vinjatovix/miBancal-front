@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CropDetailsCard, {
   type CropDetailsCardProps
@@ -23,6 +23,50 @@ import {
   ORIGIN_TEXTS,
   originOption
 } from '../test-utils/cropOriginField';
+import {
+  loadedCardDay,
+  openGardenWithCrops,
+  SAVED_SEEDS
+} from '../test-utils/cropDetailsPage';
+import {
+  namedButton,
+  openInteractionPage,
+  restoreLayoutPage,
+  showCatalog,
+  showUnplacedCrops,
+  stubLayoutPage
+} from '../test-utils/layoutInteractionPage';
+
+vi.mock('../../src/services/locations.service', async () => {
+  const mocks = await import('../test-utils/layoutServiceMocks');
+  return mocks.buildLocationsServiceMock();
+});
+
+vi.mock('../../src/services/beds.service', async () => {
+  const mocks = await import('../test-utils/layoutServiceMocks');
+  return mocks.buildBedsServiceMock();
+});
+
+vi.mock('../../src/services/plants.service', async () => {
+  const mocks = await import('../test-utils/layoutServiceMocks');
+  return mocks.buildPlantsServiceMock();
+});
+
+vi.mock('../../src/services/plantInstances.service', async (importOriginal) => {
+  const mocks = await import('../test-utils/layoutServiceMocks');
+  return {
+    ...(await importOriginal<object>()),
+    ...mocks.buildPlantInstancesServiceMock()
+  };
+});
+
+vi.mock('../../src/services/plantRelations.service', () => ({
+  getPlantRelationsForPlants: vi.fn()
+}));
+
+vi.mock('../../src/services/seedLots.service', () => ({
+  getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
+}));
 
 const THEMES = ['light', 'dark'] as const;
 const DAY_LABEL = 'Día de siembra';
@@ -193,4 +237,51 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
       await expectNoAxeViolations(document.body, { theme });
     }
   );
+});
+
+describe.each(THEMES)('planting column accessibility (%s theme)', (theme) => {
+  beforeEach(stubLayoutPage);
+  afterEach(restoreLayoutPage);
+
+  function column(): HTMLElement {
+    return screen.getByRole('region', { name: 'Panel de cultivos' });
+  }
+
+  it('has no violations with the tab of the catalog', async () => {
+    const { user } = await openInteractionPage();
+    await showCatalog(user);
+
+    expect(screen.getByRole('tabpanel', { name: 'Catálogo' })).toBeVisible();
+    await expectNoAxeViolations(column(), { theme });
+  });
+
+  it('has no violations with the tab of the unplaced crops', async () => {
+    const { user } = await openInteractionPage();
+    await showUnplacedCrops(user);
+
+    expect(screen.getByRole('tabpanel', { name: 'Sin sitio 1' })).toBeVisible();
+    await expectNoAxeViolations(column(), { theme });
+  });
+
+  it('has no violations while a plant is placed', async () => {
+    const { user } = await openInteractionPage();
+    await showCatalog(user);
+    await user.click(namedButton('Sembrar Albahaca'));
+
+    expect(
+      screen.getByRole('group', { name: 'Colocar Albahaca' })
+    ).toBeVisible();
+    await expectNoAxeViolations(column(), { theme });
+  });
+
+  it('has no violations with a hole and the data of its seeds', async () => {
+    const { user } = await openGardenWithCrops(SAVED_SEEDS);
+    await user.click(namedButton(/^Golpe de/));
+    await loadedCardDay();
+
+    expect(
+      screen.getByRole('region', { name: 'Golpe de semillas' })
+    ).toBeVisible();
+    await expectNoAxeViolations(column(), { theme });
+  });
 });

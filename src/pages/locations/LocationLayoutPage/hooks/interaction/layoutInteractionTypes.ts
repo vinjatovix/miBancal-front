@@ -5,8 +5,7 @@ import type {
 } from '../../../../../components/beds/layout/utils/layoutTypes';
 import type {
   BrushPatternType,
-  PLANTING_TOOLS,
-  PlantingToolMode
+  PLANTING_TOOLS
 } from '../../../../../types/PlantInstance/brushSelectionTypes';
 import type { Coordinates } from '../../../../../types/PlantInstance/PlantInstance';
 import type { PlantListItem } from '../../../../../types/Plants/Plant';
@@ -66,18 +65,16 @@ export type ItemSelection =
 
 export interface ReadActivity {
   readonly mode: typeof LAYOUT_MODES.read;
-  readonly sowingTool: PlantingToolMode;
 }
 
 export interface PositionActivity {
   readonly mode: typeof LAYOUT_MODES.position;
-  readonly sowingTool: PlantingToolMode;
   readonly gesture: ItemGesture | null;
 }
 
 export interface SelectWork {
   readonly kind: typeof PLANTING_TOOLS.select;
-  readonly plant: PlantListItem | null;
+  readonly plant: null;
   readonly gesture: MarqueeGesture | GroupDragGesture | null;
 }
 
@@ -101,8 +98,7 @@ export type BrushWork =
 export interface CatalogDragWork {
   readonly kind: typeof SOWING_TASKS.catalogDrag;
   readonly dragged: PlantListItem;
-  readonly tool: PlantingToolMode;
-  readonly plant: PlantListItem | null;
+  readonly resting: ToolWork;
 }
 
 export type TransplantStage =
@@ -131,7 +127,7 @@ export type TransplantStage =
 
 export interface TransplantWork {
   readonly kind: typeof SOWING_TASKS.transplant;
-  readonly plant: PlantListItem | null;
+  readonly plant: null;
   readonly stage: TransplantStage;
 }
 

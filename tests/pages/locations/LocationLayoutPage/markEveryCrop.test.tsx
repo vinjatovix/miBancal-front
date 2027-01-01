@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  chooseBrush,
   namedButton,
   pepperCrop,
   restoreLayoutPage,
@@ -67,6 +68,7 @@ describe('LocationLayoutPage - marking every unplaced crop of a bed', () => {
     await user.click(pepperCrop());
     expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
 
+    await chooseBrush(user);
     await user.click(namedButton(ALL_OF_GROUND));
 
     expect(markedCount()).toBe(6);
@@ -84,20 +86,20 @@ describe('LocationLayoutPage - marking every unplaced crop of a bed', () => {
     expect(markedCount()).toBe(6);
   });
 
-  it('unmarks them when all are marked, without leaving the brush', async () => {
+  it('unmarks them when all are marked and goes back to the select tool', async () => {
     const { user } = await openMarked();
     expect(namedButton(ALL_OF_GROUND)).toHaveAttribute(PRESSED, 'true');
 
     await user.click(namedButton(ALL_OF_GROUND));
 
     expect(markedCount()).toBe(0);
-    expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
   });
 
   it('places the crops in the order of the list', async () => {
     const { user } = await openGarden();
-    await user.click(namedButton('Hilera simple'));
     await user.click(namedButton(ALL_OF_GROUND));
+    await user.click(namedButton('Hilera simple'));
 
     drawStroke(FULL_STROKE);
 

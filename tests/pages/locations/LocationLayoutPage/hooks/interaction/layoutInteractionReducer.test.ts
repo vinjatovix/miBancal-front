@@ -5,10 +5,7 @@ import {
   ITEM_KINDS,
   LAYOUT_MODES
 } from '../../../../../../src/components/beds/layout/utils/layoutTypes';
-import {
-  BRUSH_PATTERNS,
-  PLANTING_TOOLS
-} from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
+import { BRUSH_PATTERNS } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
 import {
   INITIAL_INTERACTION_STATE,
   reduceInteraction
@@ -47,12 +44,9 @@ function after(
 }
 
 describe('reduceInteraction - initial state', () => {
-  it('rests in read mode with the brush and the individual pattern', () => {
+  it('rests in read mode with the individual pattern', () => {
     expect(INITIAL_INTERACTION_STATE).toEqual(
-      buildReadState({
-        sowingTool: PLANTING_TOOLS.brush,
-        brushPattern: BRUSH_PATTERNS.individual
-      })
+      buildReadState({ brushPattern: BRUSH_PATTERNS.individual })
     );
   });
 });
@@ -73,22 +67,22 @@ describe('reduceInteraction - mode', () => {
     });
 
     expect(position).toEqual(buildPositionState({ item: BED }));
-    expect(plants).toEqual(buildBrushState({ item: BED }));
+    expect(plants).toEqual(buildSelectState({ item: BED }));
     expect(read).toEqual(buildReadState({ item: BED }));
   });
 
-  it('enters sowing with the brush the first time', () => {
+  it('enters sowing with the select tool the first time', () => {
     const state = after(INITIAL_INTERACTION_STATE, {
       type: INTERACTION_EVENTS.modeChanged,
       mode: LAYOUT_MODES.plants
     });
 
-    expect(state).toEqual(buildBrushState());
+    expect(state).toEqual(buildSelectState());
   });
 
-  it('returns to sowing with the select tool after using it', () => {
+  it('returns to sowing with the select tool after using the brush', () => {
     const state = after(
-      buildSelectState(),
+      buildBrushState(),
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.read },
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.position },
       { type: INTERACTION_EVENTS.modeChanged, mode: LAYOUT_MODES.plants }
@@ -109,7 +103,7 @@ describe('reduceInteraction - mode', () => {
     );
 
     expect(state).toEqual(
-      buildBrushState({ brushPattern: BRUSH_PATTERNS.doubleRow })
+      buildSelectState({ brushPattern: BRUSH_PATTERNS.doubleRow })
     );
   });
 
@@ -282,9 +276,10 @@ const LOCKED_PHASES: readonly SavePhase[] = [
 const FULL_CONTEXT = {
   item: BED,
   brushPattern: BRUSH_PATTERNS.doubleRow,
-  plant: buildPlantListItem(),
   selectedCropIds: new Set(['crop-1'])
 };
+
+const BRUSH_CONTEXT = { ...FULL_CONTEXT, plant: buildPlantListItem() };
 
 describe('reduceInteraction - saving', () => {
   it('has a row for every event that touches the plan', () => {
@@ -300,7 +295,7 @@ describe('reduceInteraction - saving', () => {
       const states = [
         buildPositionState({ item: BED, saving }),
         buildSelectState({ ...FULL_CONTEXT, saving }),
-        buildBrushState({ ...FULL_CONTEXT, saving })
+        buildBrushState({ ...BRUSH_CONTEXT, saving })
       ];
 
       for (const state of states)
@@ -311,7 +306,7 @@ describe('reduceInteraction - saving', () => {
   it.each([
     ['position', buildPositionState({ item: BED })],
     ['the select tool', buildSelectState(FULL_CONTEXT)],
-    ['the brush', buildBrushState(FULL_CONTEXT)]
+    ['the brush', buildBrushState(BRUSH_CONTEXT)]
   ])('keeps everything else of %s when it starts and ends', (_name, state) => {
     const saving = after(state, { type: INTERACTION_EVENTS.savingStarted });
     const reloading = after(saving, {

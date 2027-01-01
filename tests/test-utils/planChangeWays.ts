@@ -14,6 +14,7 @@ import {
   release,
   selectPepper,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   tapAt,
   TOOL_NAMES,
@@ -103,6 +104,7 @@ export const SOWING_WAYS: readonly ChangeWay[] = [
   },
   {
     name: 'drops a plant from the catalog',
+    prepare: chooseSelect,
     change: () => {
       startCatalogDrag(BASIL.name, BASIL.id);
       dropPlantAt(SECOND_HOLE, BASIL.id);
@@ -161,7 +163,10 @@ export const SOWING_WAYS: readonly ChangeWay[] = [
   },
   {
     name: 'places a crop without a spot',
-    prepare: chooseSelect,
+    prepare: async (user) => {
+      await chooseSelect(user);
+      await showUnplacedCrops(user);
+    },
     change: async (user) => {
       await user.click(namedButton(`Seleccionar ${BASIL.name}`));
       tapAt(SECOND_HOLE);

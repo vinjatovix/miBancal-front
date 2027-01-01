@@ -138,6 +138,7 @@ describe('LocationLayoutPage - sowing day', () => {
     setDay(SOWING_DAYS.threeWeeksAgo);
     tapAt(FIRST_POINT);
 
+    await user.click(namedButton('Cambiar planta'));
     await user.click(namedButton('Sembrar Pimiento'));
     expect(dayField()).toHaveValue(SOWING_DAYS.threeWeeksAgo);
     await savedSowingDays(user);
@@ -224,11 +225,10 @@ describe('LocationLayoutPage - sowing day', () => {
 
   it('hides the day while unplaced crops are marked', async () => {
     const page = await openGarden();
-    await page.user.click(namedButton('Mis favoritas'));
-    await page.user.click(
-      await screen.findByRole('button', { name: 'Sembrar Albahaca' })
-    );
+    await showCatalog(page.user);
+    await page.user.click(namedButton('Sembrar Albahaca'));
     expect(dayField()).toBeInTheDocument();
+    await page.user.click(namedButton('Cambiar planta'));
 
     await markUnplaced(page, BED_NAMES.ground, 1);
 
@@ -239,7 +239,7 @@ describe('LocationLayoutPage - sowing day', () => {
     const user = await openEmptyGarden();
     await user.click(namedButton('Sembrar Albahaca'));
 
-    const block = screen.getByRole('group', { name: 'Sembrando: Albahaca' });
+    const block = screen.getByRole('group', { name: 'Colocar Albahaca' });
     expect(within(block).getByLabelText(DAY_LABEL)).toBeInTheDocument();
     expect(block).toContainElement(originQuestion());
     expect(within(block).getAllByRole('radio')).toEqual(

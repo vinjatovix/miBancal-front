@@ -24,6 +24,7 @@ export interface UnplacedCropsPanelProps {
   readonly onToggle: (bedId: string, cropIds: readonly string[]) => void;
   readonly selectDisabled?: boolean;
   readonly showsHint?: boolean;
+  readonly isTitleHidden?: boolean;
 }
 
 function placeHint(bed: string, count: number): string {
@@ -76,7 +77,10 @@ function ToggleButton({
   );
 }
 
-interface BedGroupProps extends Omit<UnplacedCropsPanelProps, 'groups'> {
+interface BedGroupProps extends Omit<
+  UnplacedCropsPanelProps,
+  'groups' | 'isTitleHidden'
+> {
   readonly group: UnplacedCropsPanelGroup;
 }
 
@@ -135,6 +139,7 @@ function BedGroup({
 
 export default function UnplacedCropsPanel({
   groups,
+  isTitleHidden = false,
   ...marking
 }: UnplacedCropsPanelProps): JSX.Element | null {
   const titleId = useId();
@@ -143,7 +148,10 @@ export default function UnplacedCropsPanel({
 
   return (
     <section className="unplaced-crops-panel" aria-labelledby={titleId}>
-      <h2 id={titleId} className="unplaced-crops-panel__title">
+      <h2
+        id={titleId}
+        className={isTitleHidden ? 'sr-only' : 'unplaced-crops-panel__title'}
+      >
         {t('transplant.unplaced.title')}
       </h2>
       <div className="unplaced-crops-panel__groups">

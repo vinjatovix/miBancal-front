@@ -28,14 +28,14 @@ describe('starting a sowing gesture', () => {
     ['a crop drag', buildGroupDragGesture()],
     ['a group drag', buildGroupDragGesture({ cropIds: before })]
   ])('starts %s with the select tool', (_name, gesture) => {
-    const state = buildSelectState({ plant, selectedCropIds: before });
+    const state = buildSelectState({ selectedCropIds: before });
 
     expect(
       reduceInteraction(state, {
         type: INTERACTION_EVENTS.sowingGestureStarted,
         gesture
       })
-    ).toEqual(buildSelectState({ plant, selectedCropIds: before, gesture }));
+    ).toEqual(buildSelectState({ selectedCropIds: before, gesture }));
   });
 
   it('strokes with the plant of the event', () => {

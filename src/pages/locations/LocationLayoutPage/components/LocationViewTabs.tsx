@@ -1,9 +1,9 @@
-import { useRef, type JSX, type KeyboardEvent } from 'react';
+import type { JSX } from 'react';
 
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
-import Icon from '../../../../shared/components/Icon/Icon';
 import type { IconName } from '../../../../shared/components/Icon/iconPaths';
+import TabList from '../../../../shared/components/TabList/TabList';
 import {
   LOCATION_VIEW_TABS,
   type LocationViewTab
@@ -56,64 +56,31 @@ function TabLabel({ tab }: { readonly tab: TabDefinition }): JSX.Element {
   );
 }
 
+function tabId(tab: LocationViewTab): string {
+  return `location-view-tab-${tab}`;
+}
+
+function panelId(tab: LocationViewTab): string {
+  return `location-view-panel-${tab}`;
+}
+
 export default function LocationViewTabs({
   activeTab,
   onChange
 }: LocationViewTabsProps): JSX.Element {
-  const refs = useRef<Map<LocationViewTab, HTMLButtonElement>>(new Map());
-
-  const handleKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number
-  ): void => {
-    let nextIndex: number;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % TABS.length;
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + TABS.length) % TABS.length;
-    } else {
-      return;
-    }
-    event.preventDefault();
-    const next = TABS[nextIndex].key;
-    onChange(next);
-    refs.current.get(next)?.focus();
-  };
-
   return (
-    <div
+    <TabList
+      label={t('weather.tabs.group')}
+      tabs={TABS.map((tab) => ({
+        key: tab.key,
+        icon: tab.icon,
+        content: <TabLabel tab={tab} />
+      }))}
+      selected={activeTab}
+      onChange={onChange}
+      tabId={tabId}
+      panelId={panelId}
       className="location-view-tabs"
-      role="tablist"
-      aria-label={t('weather.tabs.group')}
-    >
-      {TABS.map((tab, index) => {
-        const isActive = tab.key === activeTab;
-        return (
-          <button
-            key={tab.key}
-            ref={(element) => {
-              if (element) refs.current.set(tab.key, element);
-              else refs.current.delete(tab.key);
-            }}
-            type="button"
-            role="tab"
-            id={`location-view-tab-${tab.key}`}
-            aria-selected={isActive}
-            aria-controls={`location-view-panel-${tab.key}`}
-            tabIndex={isActive ? 0 : -1}
-            className={
-              isActive
-                ? 'location-view-tabs__tab is-active'
-                : 'location-view-tabs__tab'
-            }
-            onClick={() => onChange(tab.key)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-          >
-            <Icon name={tab.icon} decorative />
-            <TabLabel tab={tab} />
-          </button>
-        );
-      })}
-    </div>
+    />
   );
 }

@@ -2,11 +2,8 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getPlantById } from '../../../../src/services/plants.service';
-import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildPlant } from '../../../fixtures/plants/buildPlant';
 import {
-  cardDay,
-  changeCardDay,
   cropNode,
   detailsCard,
   loadedCardDay,
@@ -16,11 +13,7 @@ import {
   SAVED_PEPPER,
   SAVED_SEEDS,
   SAVED_TOMATO,
-  saveSuccessfully,
-  selectCrops,
-  sentUpdates,
   stubTouchScreen,
-  TOMATO_NAME,
   type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
@@ -28,6 +21,8 @@ import {
   originOption
 } from '../../../test-utils/cropOriginField';
 import {
+  chooseBrush,
+  dragPlantOver,
   dropPlantAt,
   endCatalogDrag,
   namedButton,
@@ -74,7 +69,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-const { threeWeeksAgo, today } = SOWING_DAYS;
+const { today } = SOWING_DAYS;
 const FREE_POINT = { x: 20, y: 220 };
 const TAKEN_POINT = SAVED_TOMATO.position ?? FREE_POINT;
 const SEEDBED_POINT = { x: 250, y: 80 };
@@ -130,8 +125,8 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
   });
 
   it('selects the plant and shows its card with another origin', async () => {
-    await openWithCatalog();
-    expectActiveTool(TOOL_NAMES.brush);
+    const { user } = await openWithCatalog();
+    await chooseBrush(user);
 
     dropBasil();
 
@@ -140,16 +135,6 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
     expect(cropNode('Albahaca')).toHaveAttribute(PRESSED, 'true');
     expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
     expectActiveTool(TOOL_NAMES.select);
-  });
-
-  it('selects it too when a plant was chosen for the brush', async () => {
-    const page = await openWithCatalog();
-    await page.user.click(namedButton('Sembrar Pimiento'));
-
-    dropBasil();
-
-    expect(await loadedCardDay()).toBeVisible();
-    expect(cropNode('Albahaca')).toHaveAttribute(PRESSED, 'true');
   });
 
   it('takes the plant and its selection away in one step', async () => {
@@ -170,48 +155,38 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
     expect(namedButton(UNDO)).toBeDisabled();
   });
 
-  it('keeps the selection and the tool when the place is taken', async () => {
-    const page = await openWithCatalog();
+  it('keeps the catalog and the tool when the place is taken', async () => {
+    await openWithCatalog();
+
     dropBasil(TAKEN_POINT);
-    expectActiveTool(TOOL_NAMES.brush);
+
+    expectActiveTool(TOOL_NAMES.select);
     expect(queryDetailsCard()).not.toBeInTheDocument();
-
-    await selectCrops(page, TOMATO_NAME);
-    dropBasil(TAKEN_POINT);
-
-    expect(cropNode(TOMATO_NAME)).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton('Sembrar Albahaca')).toBeVisible();
     expect(savePlantingButton()).toBeDisabled();
   });
 
-  it('passes the data of the previous crop to the plan before', async () => {
-    const page = await openWithCatalog();
-    await selectCrops(page, TOMATO_NAME);
-    await changeCardDay(threeWeeksAgo);
+  it('keeps the card of the plant on the page during the drag', async () => {
+    await openWithCatalog();
+    const card = namedButton('Sembrar Albahaca');
 
-    dropBasil();
+    startCatalogDrag('Albahaca', 'plant-2');
+    dragPlantOver(FREE_POINT, 'plant-2');
 
-    await waitFor(() => expect(cardDay()).toHaveValue(today));
-    expect(savePlantingButton()).toHaveTextContent('(2)');
-    await page.user.click(namedButton(UNDO));
-    expect(savePlantingButton()).toHaveTextContent('(1)');
-    await saveSuccessfully(page);
-    expect(sentUpdates()).toEqual([
-      { id: GARDEN_IDS.tomato, version: 1, sownAt: threeWeeksAgo }
-    ]);
+    expect(card).toBeVisible();
   });
 
-  it('places nothing while the previous crop has an error', async () => {
-    const page = await openWithCatalog();
-    await selectCrops(page, TOMATO_NAME);
-    await changeCardDay('');
+  it('keeps the search when the plant is released outside the plan', async () => {
+    const { user } = await openGardenWithCrops(PLACED_CROPS);
+    await user.type(screen.getByRole('searchbox'), 'Albahaca');
+    await screen.findByRole('button', { name: 'Sembrar Albahaca' });
 
-    dropBasil();
+    startCatalogDrag('Albahaca', 'plant-2');
+    endCatalogDrag('Albahaca');
 
-    expect(cardDay()).toHaveFocus();
-    expect(cardDay()).toHaveAccessibleDescription('Elige el día de siembra');
-    expect(
-      screen.queryByRole('button', { name: /^Albahaca en/ })
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('Albahaca');
+    expect(namedButton('Sembrar Albahaca')).toBeVisible();
+    expect(savePlantingButton()).toBeDisabled();
   });
 
   it('selects every seed of the hole dropped on a seedbed', async () => {
@@ -224,23 +199,11 @@ describe('LocationLayoutPage - plant dropped from the catalogue', () => {
     expect(originOption(ORIGIN_NAMES.other)).toBeChecked();
   });
 
-  it('sows the whole hole when the drag ends before the previous data passes', async () => {
-    const page = await openWithCatalog(CROPS_AND_SEEDS);
-    await selectCrops(page, TOMATO_NAME);
-    await changeCardDay(threeWeeksAgo);
-
-    await dropBasilOnSeedbed(page);
-
-    await waitFor(() => expect(detailsCard()).toHaveTextContent('3 cultivos'));
-    expect(savePlantingButton()).toHaveTextContent('(4)');
-    await page.user.click(namedButton(UNDO));
-    expect(savePlantingButton()).toHaveTextContent('(1)');
-  });
-
   it('changes neither the selection nor the tool on a touch screen', async () => {
     stubTouchScreen();
     const page = await openGardenWithCrops(PLACED_CROPS);
     await showCatalog(page.user);
+    await chooseBrush(page.user);
 
     dropBasil();
 

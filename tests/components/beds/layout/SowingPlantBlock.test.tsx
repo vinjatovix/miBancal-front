@@ -1,16 +1,19 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import SowingPlantBlock from '../../../../src/components/beds/layout/SowingPlantBlock';
 import '../../../../src/i18n/messages/beds';
+import { ControlLockContext } from '../../../../src/shared/hooks/controlLock';
 
-const TITLE = 'Sembrando: Tomate';
+const TITLE = 'Colocar Tomate';
 
 describe('SowingPlantBlock', () => {
   it('groups the day under a heading with the plant name', () => {
     render(
       <SowingPlantBlock
         plantName="Tomate"
+        onChangePlant={vi.fn()}
         dayField={<input aria-label="Día de siembra" />}
       />
     );
@@ -24,6 +27,7 @@ describe('SowingPlantBlock', () => {
     render(
       <SowingPlantBlock
         plantName="Tomate"
+        onChangePlant={vi.fn()}
         dayField={<input aria-label="Día de siembra" />}
       >
         <input aria-label="Semillas por golpe" />
@@ -34,5 +38,27 @@ describe('SowingPlantBlock', () => {
     expect(
       block.getAllByRole('textbox').map((input) => input.ariaLabel)
     ).toEqual(['Día de siembra', 'Semillas por golpe']);
+  });
+
+  it.each([
+    { name: 'asks for another plant once', isLocked: false, calls: 1 },
+    { name: 'keeps the plant while it is locked', isLocked: true, calls: 0 }
+  ])('$name', async ({ isLocked, calls }) => {
+    const onChangePlant = vi.fn();
+    render(
+      <ControlLockContext value={isLocked}>
+        <SowingPlantBlock
+          plantName="Tomate"
+          onChangePlant={onChangePlant}
+          dayField={null}
+        />
+      </ControlLockContext>
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Cambiar planta' })
+    );
+
+    expect(onChangePlant).toHaveBeenCalledTimes(calls);
   });
 });

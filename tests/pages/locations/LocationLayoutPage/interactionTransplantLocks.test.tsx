@@ -2,6 +2,10 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  detailsCard,
+  queryDetailsCard
+} from '../../../test-utils/cropDetailsPage';
+import {
   placeTransplant,
   HOLE_TO_GROUND,
   submitTransplant,
@@ -11,9 +15,11 @@ import {
   dropPlantAt,
   namedButton,
   openInteractionPage,
+  pepperCrop,
   placementPreviews,
   restoreLayoutPage,
   showCatalog,
+  showUnplacedCrops,
   startCatalogDrag,
   stubLayoutPage,
   TOOL_NAMES
@@ -78,7 +84,7 @@ function emulateTouchDevice(): void {
   });
 }
 
-async function rememberPepper({ user }: Page): Promise<void> {
+async function choosePepper({ user }: Page): Promise<void> {
   await showCatalog(user);
   await user.click(namedButton('Sembrar Pimiento'));
 }
@@ -108,25 +114,42 @@ describe('LocationLayoutPage - locks while transplanting', () => {
   });
 
   it('blocks selecting unplaced crops', async () => {
-    await placeTransplant();
+    const { user } = await placeTransplant();
+    await showUnplacedCrops(user);
 
     expect(namedButton('Seleccionar Albahaca')).toBeDisabled();
   });
 
-  it('blocks releasing the plant from the collapsed catalog on mobile', async () => {
+  it('has no plant to release from the collapsed catalog on mobile', async () => {
     emulateTouchDevice();
-    await placeTransplant(rememberPepper);
+    await placeTransplant(choosePepper);
 
-    expect(namedButton('Cancelar siembra')).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar siembra' })
+    ).not.toBeInTheDocument();
   });
 
-  it('keeps the remembered plant when Escape leaves the placement', async () => {
-    const { user } = await placeTransplant(rememberPepper);
+  it('goes back to the select tool without a plant when Escape leaves the placement', async () => {
+    const { user } = await placeTransplant(choosePepper);
 
     await user.keyboard('{Escape}');
-    await user.click(namedButton(TOOL_NAMES.brush));
 
-    expect(namedButton('Sembrar Pimiento')).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
+    expect(
+      screen.queryByRole('group', { name: 'Colocar Pimiento' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the blocked catalog alone and then the crop again', async () => {
+    const { user } = await placeTransplant(({ user }) => showCatalog(user));
+    expect(screen.getByRole('searchbox')).toBeVisible();
+    expect(queryDetailsCard()).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    expect(detailsCard()).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
   it('stays open when Escape is pressed while submitting', async () => {
@@ -144,5 +167,18 @@ describe('LocationLayoutPage - locks while transplanting', () => {
     const buttons = within(card).getAllByRole('button');
     expect(buttons).toHaveLength(4);
     buttons.forEach((button) => expect(button).toBeDisabled());
+    expect(queryDetailsCard()).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
+
+  it('shows the details of the seeds again when the transplant is cancelled', async () => {
+    const { user } = await placeTransplant(undefined, HOLE_TO_GROUND);
+
+    await user.keyboard('{Escape}');
+
+    expect(
+      screen.getByRole('region', { name: 'Golpe de semillas' })
+    ).toBeVisible();
+    expect(detailsCard()).toHaveTextContent('2 cultivos');
   });
 });

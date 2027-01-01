@@ -62,7 +62,6 @@ describe('Escape held down on the plan', () => {
     ['a group drag', buildGroupDragState()],
     ['a stroke', buildStrokeState()],
     ['the chosen plant', buildBrushState({ plant })],
-    ['the remembered plant', buildSelectState({ plant })],
     ['the crops selected with the brush', buildBrushState({ selectedCropIds })],
     ['the selected crops', buildSelectState({ selectedCropIds })],
     ['the stroke of marked crops', buildUnplacedStrokeState()],

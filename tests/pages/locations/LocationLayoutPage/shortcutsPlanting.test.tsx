@@ -8,6 +8,7 @@ import {
 } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
+  chooseBrush,
   groundBed,
   moveTo,
   namedButton,
@@ -147,6 +148,7 @@ describe('LocationLayoutPage - selection shortcuts', () => {
 
   it('activates the individual brush on P', async () => {
     const { user } = await openInteractionPage();
+    await chooseBrush(user);
     await user.click(namedButton(PATTERNS.double));
     await selectPepper(user);
 
@@ -158,6 +160,7 @@ describe('LocationLayoutPage - selection shortcuts', () => {
 
   it('keeps the remembered pattern on P over a seedbed', async () => {
     const { user } = await openInteractionPage();
+    await chooseBrush(user);
     await user.click(namedButton(PATTERNS.double));
     await user.click(namedButton(TOOL_NAMES.select));
     tapAt({ x: 280, y: 90 });
@@ -172,7 +175,8 @@ describe('LocationLayoutPage - selection shortcuts', () => {
 
 describe('LocationLayoutPage - brush shortcuts', () => {
   it('changes the pattern while its bar is visible', async () => {
-    await openInteractionPage();
+    const { user } = await openInteractionPage();
+    await chooseBrush(user);
 
     for (const [key, pattern] of [
       ['h', PATTERNS.single],
@@ -186,7 +190,8 @@ describe('LocationLayoutPage - brush shortcuts', () => {
   });
 
   it('does not change the pattern on a seedbed', async () => {
-    await openInteractionPage(SEEDBED);
+    const { user } = await openInteractionPage(SEEDBED);
+    await chooseBrush(user);
 
     ['h', 'd', 't'].forEach((key) => expect(pressKey(key)).toBe(true));
     tapAt(FREE_POINT);
@@ -196,12 +201,37 @@ describe('LocationLayoutPage - brush shortcuts', () => {
 
   it('returns to the last pattern on B', async () => {
     const { user } = await openInteractionPage();
+    await chooseBrush(user);
     pressKey('t');
     await user.click(namedButton(TOOL_NAMES.select));
 
     pressKey('b');
 
     expect(namedButton(PATTERNS.staggered)).toHaveAttribute(PRESSED, 'true');
+  });
+
+  it('releases the chosen plant on V', async () => {
+    const { user } = await openInteractionPage();
+    await showCatalog(user);
+    await user.click(namedButton('Sembrar Albahaca'));
+    expect(namedButton(TOOL_NAMES.brush)).toHaveAttribute(PRESSED, 'true');
+
+    pressKey('v');
+
+    expect(namedButton(TOOL_NAMES.select)).toHaveAttribute(PRESSED, 'true');
+    expect(namedButton('Sembrar Albahaca')).toHaveAttribute(PRESSED, 'false');
+  });
+
+  it('ignores the actions of the selected crops', async () => {
+    const { user } = await openInteractionPage();
+    await selectPepper(user);
+    await chooseBrush(user);
+    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+
+    ['c', 'r', 'Delete'].forEach((key) => pressKey(key));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(pepperCropCount()).toBe(1);
   });
 
   it('changes the pattern on D and duplicates nothing with crops selected', async () => {
@@ -248,13 +278,7 @@ describe('LocationLayoutPage - planting history and saving', () => {
   });
 
   it('ignores action, pattern and history keys during a stroke', async () => {
-    const { user } = await openInteractionPage();
-    await sowBasil(user);
-    await selectPepper(user);
-    pressKey('b');
-    press({ x: 20, y: 100 });
-    moveTo({ x: 20, y: 190 });
-    expect(pepperCrop()).toHaveAttribute(PRESSED, 'true');
+    const { user } = await openStroke();
     const before = planMarkup();
 
     ['c', 'r', 'd', 't', 'h', 'p', 'Delete'].forEach((key) => pressKey(key));
@@ -266,7 +290,7 @@ describe('LocationLayoutPage - planting history and saving', () => {
     expect(namedButton('Guardar cambios (1)')).toBeEnabled();
 
     release({ x: 20, y: 190 });
-    pressKey('v');
+    await selectPepper(user);
     pressKey('Delete');
     expect(pepperCropCount()).toBe(0);
   });

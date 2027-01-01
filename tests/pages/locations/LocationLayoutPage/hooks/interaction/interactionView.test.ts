@@ -26,7 +26,6 @@ const STATES_WITH_REACHABLE_LINES = [
     buildPositionState({ item: GREENHOUSE })
   ],
   ['selecting crops', buildSelectState()],
-  ['selecting crops with a plant chosen', buildSelectState({ plant })],
   ['selecting with crops selected', buildSelectState({ selectedCropIds })],
   ['brushing without a plant', buildBrushState()],
   [

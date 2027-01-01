@@ -9,6 +9,7 @@ import {
 } from '../../../fixtures/locations/buildUnplacedGarden';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
+  chooseBrush,
   namedButton,
   restoreLayoutPage,
   stubLayoutPage,
@@ -112,6 +113,8 @@ async function openWithPeppersSelected() {
 describe('LocationLayoutPage - marking a crop with placed crops selected', () => {
   it('leaves only the marked crop selected and goes to the brush', async () => {
     const page = await openWithPeppersSelected();
+    await chooseBrush(page.user);
+    expect(selectedPeppers()).toHaveLength(3);
 
     await markUnplaced(page, BED_NAMES.ground, 1);
 
@@ -124,6 +127,8 @@ describe('LocationLayoutPage - marking a crop with placed crops selected', () =>
 
   it('adds up the marks of the same bed', async () => {
     const page = await openWithPeppersSelected();
+    await chooseBrush(page.user);
+    expect(selectedPeppers()).toHaveLength(3);
 
     await markUnplaced(page, BED_NAMES.ground, 2);
 

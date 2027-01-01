@@ -65,8 +65,8 @@ Si un paso espera al back, se adelanta el siguiente que no espere a nada.
 
 **Versiones (acordado el 2026-12-30).** La 1.5.0 se cierra con el paso 1 y, después, con más
 cambios del plano, en este orden: el plano bloqueado mientras se guarda (iteración 12), el trasplante
-(13), y la barra lateral, las teclas y los nombres de los modos (10). La 12 y la 13 están hechas, sin
-publicar; queda la 10. También incluye compartir las
+(13), y la barra lateral, las teclas y los nombres de los modos (10). La 12, la 13 y la barra lateral
+están hechas, sin publicar; queda el resto de la 10. También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
@@ -1073,6 +1073,18 @@ Specs de trabajo completadas en `specs/` (001 a 055): cubren el catálogo base, 
   La página de desarrollo /dev/design-system enseña muy pocos de los componentes comunes de la app, y algunos ejemplos son HTML copiado a mano. Por qué: sin un sitio donde verlos todos es fácil crear otro casi igual. Resultado esperado: la página muestra los componentes reales de src/shared/components/ en sus estados y todas las parejas de contrastPairs.ts con su contraste en claro y en oscuro, y un test falla cuando un componente común no aparece en ella. No llega a producción.
   ```
 
+## Prueba (propuesta): Un boceto en Figma
+
+- **Estado (2027-01-01)**: pendiente, para después de publicar la 1.5.0. No cambia la aplicación.
+- **Valor entregado**: se sabe si Figma ayuda a mover y comentar un boceto antes de programarlo.
+- **Alcance**: un solo boceto, con los colores, las letras y las piezas principales que necesite.
+- **Decisión**: el código sigue mandando. `/dev/design-system` no se sustituye por Figma, porque enseña
+  los componentes reales y sus tests pueden comprobarlo. La completa la iteración 24.
+- **Antes de empezar**: confirmar en la página oficial de Figma los límites del plan gratuito (archivos,
+  temas claro y oscuro, y uso del servidor MCP), que hasta ahora solo se han visto en blogs.
+- **Al terminar**: decidir si se sigue usando para los bocetos o se descarta.
+- **Dependencias**: ninguna.
+
 ## Futura Iteración (Bancales): Motor Espacial - Drag & Drop en el Bancal
 
 - **Estado**: subsumida y estructurada en el roadmap del diseñador de bancales.
@@ -1595,8 +1607,9 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 10: Teclas, nombres de los modos, barra lateral y etiquetas del plano
 
-- **Estado (2026-12-30)**: pendiente. Surge al probar la spec 088. El propietario la quiere en la
-  1.5.0, después de los tipos de labor.
+- **Estado (2027-01-01)**: parcial. La barra lateral y la herramienta inicial están hechas en la spec 106,
+  sin publicar. Quedan las teclas, los nombres de los modos y las etiquetas, en otra PR. El propietario
+  la quiere en la 1.5.0.
 - **Valor entregado**: las acciones frecuentes del plano tienen tecla, el nombre de cada modo dice
   con qué se trabaja en él y las etiquetas se entienden de un vistazo.
 - **Teclas propuestas**, que se confirman en `/speckit.clarify`:
@@ -1611,18 +1624,17 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 - **Nombres de los modos**: Ver, Bancales (hoy «Colocar») y Cultivos (hoy «Sembrar»). El botón
   «Bancales» del imán necesita otro nombre; se propone «Alinear». Hay que decidir si «Guardar disposición» y «Guardar
   cambios» se unifican.
-- **Herramienta inicial**: el modo de los cultivos empieza siempre en «Seleccionar», también al volver a
-  él. Hoy empieza en «Brocha», que sin una planta elegida no hace nada. Al elegir una planta del catálogo
-  se pasa sola a la brocha. Tocar un bancal con la brocha y sin planta avisa hoy con el título «Error en la
-  solicitud», y no es un error de ninguna solicitud: tiene que ser un aviso.
+- **Herramienta inicial** (hecha, spec 106): el modo de los cultivos empieza siempre en «Seleccionar»,
+  también al volver a él, y al elegir una planta del catálogo se pasa sola a la brocha. Tocar un bancal
+  con la brocha y sin planta da un aviso, no un error.
+- **Otros avisos del plano** (pendiente): el de dos plantas que chocan o el de una planta fuera del bancal
+  aún salen con el título «Error en la solicitud», y no son errores de ninguna solicitud.
 - **Tecla según el sistema**: en Mac los botones y la ayuda dicen «⌘ S»; en Windows y Linux,
   «Ctrl + S». Las dos teclas ya funcionan en todos.
-- **Barra lateral de los cultivos** (pedida el 2026-12-31, en su propia PR y con un boceto antes de
-  programar): hoy enseña a la vez la tarjeta para colocar plantas nuevas, los cultivos sin sitio, el
-  catálogo y los datos de los cultivos elegidos. Es fácil cambiar el origen en la tarjeta equivocada.
-  Pasa a enseñar solo lo que toca en cada momento:
-  - Sin planta elegida ni cultivos seleccionados: dos pestañas, «Catálogo» y «Sin sitio (3)».
-  - Con una planta elegida: solo «Colocar ajo» (hoy «Sembrando: ajo»), con el día, el origen y un botón
+- **Barra lateral de los cultivos** (hecha, spec 106): enseña solo lo que toca en cada momento, para no
+  cambiar el origen en la tarjeta equivocada. En el móvil la disposición no cambia.
+  - Sin planta elegida ni cultivos seleccionados: dos pestañas, «Catálogo» y «Sin sitio» con su número.
+  - Con una planta elegida: solo «Colocar ajo», con el día, el origen y un botón
     «Cambiar planta».
   - Con cultivos seleccionados: solo «Datos del cultivo».
 - **Etiquetas de las plantas**: al pasar el ratón sale el texto pensado para el lector de pantalla,

@@ -21,8 +21,8 @@ import {
   isToolWork,
   NO_SELECTED_CROPS,
   plantOf,
-  restingWork,
-  toolOf
+  restingBrush,
+  restingWork
 } from './sowingWork';
 
 type UnplacedCropsMarkedEvent = Extract<
@@ -34,7 +34,7 @@ export function restingSowing(tool: PlantingToolMode): PlantsActivity {
   return {
     mode: LAYOUT_MODES.plants,
     selectedCropIds: NO_SELECTED_CROPS,
-    work: restingWork(tool, null)
+    work: restingWork(tool)
   };
 }
 
@@ -55,15 +55,16 @@ function withPattern(
     : { ...state, brushPattern };
 }
 
-function withTool(
+function withSelectTool(
   state: LayoutInteractionState,
-  activity: PlantsActivity,
-  tool: PlantingToolMode
+  activity: PlantsActivity
 ): LayoutInteractionState {
   const { work } = activity;
   if (!isToolWork(work)) return state;
-  if (work.kind === tool && gestureOf(work) === null) return state;
-  return withWork(state, activity, restingWork(tool, work.plant));
+  if (work.kind === PLANTING_TOOLS.select && work.gesture === null) {
+    return state;
+  }
+  return withWork(state, activity, restingWork(PLANTING_TOOLS.select));
 }
 
 function withBrush(
@@ -71,8 +72,14 @@ function withBrush(
   activity: PlantsActivity,
   pattern: BrushPatternType = state.brushPattern
 ): LayoutInteractionState {
-  if (!isToolWork(activity.work)) return state;
-  return withPattern(withTool(state, activity, PLANTING_TOOLS.brush), pattern);
+  const { work } = activity;
+  if (!isToolWork(work)) return state;
+  const isBrushAtRest =
+    work.kind === PLANTING_TOOLS.brush && work.gesture === null;
+  return withPattern(
+    isBrushAtRest ? state : withWork(state, activity, restingBrush(work.plant)),
+    pattern
+  );
 }
 
 function withPlantToggled(
@@ -82,11 +89,11 @@ function withPlantToggled(
 ): LayoutInteractionState {
   const { work } = activity;
   if (work.kind === SOWING_TASKS.transplant) return state;
-  const plant = plantOf(work)?.id === chosen.id ? null : chosen;
+  const isReleased = plantOf(work)?.id === chosen.id;
   return withWork(
     state,
     { ...activity, selectedCropIds: NO_SELECTED_CROPS },
-    restingWork(toolOf(work), plant)
+    isReleased ? restingWork(PLANTING_TOOLS.select) : restingBrush(chosen)
   );
 }
 
@@ -98,7 +105,15 @@ function withoutPlant(
   if (work.kind === SOWING_TASKS.transplant || plantOf(work) === null) {
     return state;
   }
-  return withWork(state, activity, restingWork(toolOf(work), null));
+  return withWork(state, activity, restingWork(PLANTING_TOOLS.select));
+}
+
+function isBrushWithoutPlant(work: SowingWork): boolean {
+  return (
+    work.kind === PLANTING_TOOLS.brush &&
+    work.plant === null &&
+    work.gesture === null
+  );
 }
 
 function withSelection(
@@ -109,7 +124,13 @@ function withSelection(
   const staysEmpty =
     activity.selectedCropIds.size === 0 && selectedCropIds.size === 0;
   if (staysEmpty) return state;
-  return { ...state, activity: { ...activity, selectedCropIds } };
+  const losesItsMarks =
+    selectedCropIds.size === 0 && isBrushWithoutPlant(activity.work);
+  return withWork(
+    state,
+    { ...activity, selectedCropIds },
+    losesItsMarks ? restingWork(PLANTING_TOOLS.select) : activity.work
+  );
 }
 
 function withMarkedCrops(
@@ -128,7 +149,7 @@ function withMarkedCrops(
     activity: {
       ...activity,
       selectedCropIds: new Set([...markedCropIds, ...cropIds]),
-      work: restingWork(PLANTING_TOOLS.brush, null)
+      work: restingBrush(null)
     }
   };
 }
@@ -141,7 +162,7 @@ export function reduceSowing(
   if (activity.mode !== LAYOUT_MODES.plants) return state;
   switch (event.type) {
     case INTERACTION_EVENTS.selectToolChosen:
-      return withTool(state, activity, PLANTING_TOOLS.select);
+      return withSelectTool(state, activity);
     case INTERACTION_EVENTS.brushSelected:
       return withBrush(state, activity, event.pattern);
     case INTERACTION_EVENTS.patternChosen:

@@ -57,6 +57,7 @@ vi.mock('../../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
+const COLUMN_NAME = 'Panel de cultivos';
 const CATALOG_NAME = 'Catálogo botánico';
 const COUNT = /^1 cultivo/;
 
@@ -112,7 +113,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     stubTouchScreen({ landscape: true });
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
-    expect(panelNames()).toEqual([CATALOG_NAME]);
+    expect(panelNames()).toEqual([COLUMN_NAME]);
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expect(namedButton(COUNT)).not.toHaveAttribute('aria-haspopup');
 
@@ -121,7 +122,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await page.user.click(namedButton(COUNT));
-    expect(panelNames()).toEqual([CATALOG_NAME]);
+    expect(panelNames()).toEqual([COLUMN_NAME]);
   });
 
   it('shows nothing after closing the details with the catalogue closed', async () => {
@@ -149,15 +150,12 @@ describe('LocationLayoutContextPanel - crop details', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it('keeps the card above the catalogue with a fine pointer', async () => {
+  it('shows only the card with a fine pointer', async () => {
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
 
-    expect(panelNames()).toEqual([CATALOG_NAME]);
-    const card = queryDetailsCard();
-    const search = screen.getByRole('searchbox');
-    expect(card?.compareDocumentPosition(search)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(panelNames()).toEqual([COLUMN_NAME]);
+    expect(queryDetailsCard()).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 });

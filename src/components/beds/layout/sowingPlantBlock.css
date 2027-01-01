@@ -13,8 +13,27 @@
   box-sizing: border-box;
 }
 
+.sowing-plant-block__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
 .sowing-plant-block__heading {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font: var(--type-headline-sm);
   color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.sowing-plant-block__heading:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sowing-plant-block__change {
+  flex-shrink: 0;
 }

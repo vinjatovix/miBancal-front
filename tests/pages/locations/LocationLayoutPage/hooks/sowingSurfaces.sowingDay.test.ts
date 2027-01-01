@@ -7,6 +7,10 @@ import {
 } from '../../../../../src/components/beds/layout/utils/layoutTypes';
 import type { LayoutInteractionState } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
 import {
+  restingBrush,
+  restingWork
+} from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/sowingWork';
+import {
   offersSowingDay,
   sowingSurfacesFor
 } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sowingSurfaces';
@@ -64,12 +68,12 @@ const SHOWN: readonly [string, LayoutInteractionState][] = [
   ['a brush stroke in progress', buildStrokeState({ plant })],
   [
     'a catalog drag over the brush with a plant',
-    buildCatalogDragState({ tool: PLANTING_TOOLS.brush, plant })
+    buildCatalogDragState({ resting: restingBrush(plant) })
   ]
 ];
 
 const HIDDEN: readonly [string, LayoutInteractionState][] = [
-  ['the select tool with a plant', buildSelectState({ plant })],
+  ['the select tool', buildSelectState()],
   ['the brush without a plant', buildBrushState()],
   [
     'unplaced crops marked for the brush',
@@ -78,15 +82,15 @@ const HIDDEN: readonly [string, LayoutInteractionState][] = [
   ['a stroke of unplaced crops', buildUnplacedStrokeState()],
   [
     'a catalog drag over the select tool',
-    buildCatalogDragState({ tool: PLANTING_TOOLS.select, plant })
+    buildCatalogDragState({ resting: restingWork(PLANTING_TOOLS.select) })
   ],
   [
     'a catalog drag over the brush without a plant',
-    buildCatalogDragState({ tool: PLANTING_TOOLS.brush })
+    buildCatalogDragState({ resting: restingBrush(null) })
   ],
   [
     'a transplant being placed',
-    buildTransplantState({ stage: TRANSPLANT_STAGES.placing(), plant })
+    buildTransplantState({ stage: TRANSPLANT_STAGES.placing() })
   ],
   ['the read mode', buildReadState()],
   ['the position mode', buildPositionState()]

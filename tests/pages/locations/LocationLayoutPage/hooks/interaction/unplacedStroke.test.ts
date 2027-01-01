@@ -7,10 +7,7 @@ import {
   INTERACTION_EVENTS,
   type LayoutInteractionState
 } from '../../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/layoutInteractionTypes';
-import {
-  BRUSH_PATTERNS,
-  PLANTING_TOOLS
-} from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
+import { BRUSH_PATTERNS } from '../../../../../../src/types/PlantInstance/brushSelectionTypes';
 import { buildUnplacedStrokeGesture } from '../../../../../fixtures/interactionGestureFixtures';
 import {
   buildBrushState,
@@ -144,7 +141,7 @@ describe('other choices during the stroke of marked crops', () => {
         type: INTERACTION_EVENTS.modeChanged,
         mode: LAYOUT_MODES.read
       })
-    ).toEqual(buildReadState({ sowingTool: PLANTING_TOOLS.brush }));
+    ).toEqual(buildReadState());
   });
 
   it('goes on with a new pattern', () => {

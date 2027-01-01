@@ -10,10 +10,7 @@ import { INTERACTION_EVENTS } from '../../../../../src/pages/locations/LocationL
 import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
 import { useLayoutPlantPlacement } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutPlantPlacement';
 import { ToastProvider } from '../../../../../src/shared/toast/ToastContext';
-import {
-  buildBrushState,
-  buildSelectState
-} from '../../../../fixtures/layoutInteractionFixtures';
+import { buildBrushState } from '../../../../fixtures/layoutInteractionFixtures';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
 import { buildCropPlacementItem } from '../../../../fixtures/plantInstances/buildPlantInstance';
 import { buildPlantListItem } from '../../../../fixtures/plants/buildPlantListItem';
@@ -93,7 +90,7 @@ describe('useLayoutPlantPlacement with the state of the layout', () => {
     });
 
     expect(result.current.interaction.state).toEqual(
-      buildSelectState({
+      buildBrushState({
         brushPattern: BRUSH_PATTERNS.doubleRow,
         plant,
         selectedCropIds: new Set(['crop-a1'])
@@ -106,8 +103,8 @@ describe('useLayoutPlantPlacement with the state of the layout', () => {
 
     act(() => {
       const { dispatch } = result.current.interaction;
-      dispatch({ type: INTERACTION_EVENTS.plantChosen, plant });
       dispatch({ type: INTERACTION_EVENTS.selectToolChosen });
+      dispatch({ type: INTERACTION_EVENTS.plantChosen, plant });
       dispatch({
         type: INTERACTION_EVENTS.patternChosen,
         pattern: BRUSH_PATTERNS.doubleRow
@@ -119,7 +116,7 @@ describe('useLayoutPlantPlacement with the state of the layout', () => {
     });
 
     expect(result.current.placement).toMatchObject({
-      toolMode: PLANTING_TOOLS.select,
+      toolMode: PLANTING_TOOLS.brush,
       brushPattern: BRUSH_PATTERNS.doubleRow,
       activePlantId: 'plant-1',
       selectedCropId: 'crop-a1'

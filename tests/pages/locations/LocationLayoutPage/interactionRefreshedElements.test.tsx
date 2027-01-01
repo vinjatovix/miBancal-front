@@ -27,6 +27,7 @@ import {
   restoreLayoutPage,
   savePlantingButton,
   showCatalog,
+  showUnplacedCrops,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -187,6 +188,7 @@ describe('LocationLayoutPage - elements that change with a refresh', () => {
 
   it('stops waiting for a stroke when redoing places the marked crop', async () => {
     const { user } = await openInteractionPage();
+    await showUnplacedCrops(user);
     await user.click(namedButton('Seleccionar Albahaca'));
     tapAt(FREE_POINT);
     await user.click(namedButton('Deshacer'));

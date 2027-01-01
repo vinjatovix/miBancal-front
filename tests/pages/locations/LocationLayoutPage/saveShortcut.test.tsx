@@ -180,6 +180,7 @@ describe('LocationLayoutPage - save shortcut', () => {
 
   it('saves nothing while a plant of the catalogue is dragged', async () => {
     const page = await openWithTouchedDay();
+    await page.user.click(namedButton(/^Limpiar/));
     await showCatalog(page.user);
     startCatalogDrag('Albahaca', 'plant-2');
 

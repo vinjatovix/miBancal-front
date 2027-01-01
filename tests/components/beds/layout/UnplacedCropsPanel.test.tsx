@@ -49,6 +49,17 @@ describe('UnplacedCropsPanel', () => {
     expect(screen.getByRole('group', { name: 'Maceta' })).toBeInTheDocument();
   });
 
+  it('keeps the name of the list when its title is hidden', () => {
+    renderPanel({ isTitleHidden: true });
+
+    expect(
+      screen.getByRole('region', { name: 'Cultivos sin sitio' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Cultivos sin sitio' })
+    ).toHaveClass('sr-only');
+  });
+
   it('shows each crop once, as a button with its name', () => {
     renderPanel();
 

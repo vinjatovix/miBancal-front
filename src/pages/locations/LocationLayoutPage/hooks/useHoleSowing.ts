@@ -98,7 +98,8 @@ export function useHoleSowing({
   const isValid = parsedCount !== null;
   const isLoading = Boolean(chosenPlantId) && plantQuery.isLoading;
 
-  const usesDraggedAmount = draggedPlantId !== null && customSeedsText === null;
+  const hasTypedAmount = chosenPlantId !== null && customSeedsText !== null;
+  const usesDraggedAmount = draggedPlantId !== null && !hasTypedAmount;
   const isDraggedPending = usesDraggedAmount && draggedQuery.isPending;
   const holeCount = usesDraggedAmount
     ? proposedSeedsOf(draggedQuery)

@@ -646,7 +646,8 @@ describe('LocationLayoutPage - transplanting without placing', () => {
     expect(mockedTransplant.mock.calls[0][0].items).toEqual([
       { id: LETTUCE_ID, version: 3, bedId: TARGET_ID }
     ]);
-    const unplaced = await screen.findByRole('region', {
+    await user.click(await screen.findByRole('tab', { name: 'Sin sitio 1' }));
+    const unplaced = screen.getByRole('region', {
       name: 'Cultivos sin sitio'
     });
     expect(

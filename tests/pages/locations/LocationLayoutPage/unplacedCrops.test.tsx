@@ -17,6 +17,7 @@ import {
 } from '../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../fixtures/omitKeys';
 import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
+import { showUnplacedCrops } from '../../../test-utils/layoutInteractionPage';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -167,6 +168,7 @@ async function openPlanting(crops: readonly LayoutCrop[]) {
   const user = renderPage(crops);
   await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
   await screen.findByRole('button', { name: /^Tomate/ });
+  await showUnplacedCrops(user);
   return user;
 }
 

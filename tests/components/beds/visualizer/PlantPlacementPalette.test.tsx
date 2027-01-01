@@ -50,6 +50,19 @@ describe('PlantPlacementPalette', () => {
     expect(mockedGetPlantList).not.toHaveBeenCalled();
   });
 
+  it('keeps the name of the catalog when its title is hidden', () => {
+    renderWithProviders(
+      <PlantPlacementPalette isOpen isTitleHidden onSelectPlant={vi.fn()} />
+    );
+
+    expect(
+      screen.getByRole('region', { name: 'Catálogo botánico' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Catálogo botánico' }).parentElement
+    ).toHaveClass('sr-only');
+  });
+
   it('lists catalog plants once the user searches', async () => {
     const user = userEvent.setup();
     renderWithProviders(

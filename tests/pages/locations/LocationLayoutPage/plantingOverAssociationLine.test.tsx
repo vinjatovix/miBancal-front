@@ -210,7 +210,7 @@ describe('LocationLayoutPage - sowing over an association line', () => {
 
   it.each([
     [
-      'with the select tool and a plant chosen',
+      'with the select tool after releasing the plant',
       async (crops: readonly LayoutCrop[]) => {
         const user = await openSowing(crops);
         await user.keyboard('v');
