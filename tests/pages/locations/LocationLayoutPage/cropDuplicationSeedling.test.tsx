@@ -100,11 +100,15 @@ describe('LocationLayoutPage - duplicated seedlings', () => {
     restoreLayoutPage();
   });
 
-  it('does not copy the mark of a bought seedling', async () => {
+  it('does not copy the mark nor the nursery of a bought seedling', async () => {
     const page = await openGardenWithCrops([
       {
         ...TOMATO_WITH_TEXTS,
-        boughtSeedling: { plantedAt: SOWING_DAYS.today, sownAtEstimated: true }
+        boughtSeedling: {
+          plantedAt: SOWING_DAYS.today,
+          sownAtEstimated: true,
+          nursery: 'Vivero Sol'
+        }
       }
     ]);
     await selectCrops(page, TOMATO_NAME);

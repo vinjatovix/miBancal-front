@@ -18,6 +18,12 @@ export const PLANTED = { boughtSeedling: { plantedAt: DAY } };
 export const ESTIMATED = {
   boughtSeedling: { plantedAt: LATER, sownAtEstimated: true }
 } as const;
+export const FROM_SOL = {
+  boughtSeedling: { plantedAt: DAY, nursery: 'Vivero Sol' }
+} as const;
+export const FROM_LUNA = {
+  boughtSeedling: { plantedAt: DAY, nursery: 'Vivero Luna' }
+} as const;
 export const correctCrops = vi.fn();
 
 export function savedCrop(
@@ -65,6 +71,14 @@ export const sow = (form: Form, day: string) =>
   act(() => form.current.sowingDay.onChange(day));
 export const estimate = (form: Form, isChecked: boolean) =>
   act(() => form.current.origin.estimated.onChange(isChecked));
+export const writeNursery = (form: Form, name: string) =>
+  act(() => form.current.origin.nursery.onChange(name));
+
+export function toggleNurseryErasure(form: Form): void {
+  const { eraseAll } = form.current.origin.nursery;
+  if (!eraseAll) throw new Error('The nursery cannot be erased in every crop');
+  act(() => eraseAll.onToggle());
+}
 
 export function apply(form: Form): unknown {
   let isApplied = false;

@@ -15,6 +15,8 @@ import {
 } from '../../../../../fixtures/plantInstances/buildPlantInstance';
 import {
   DAY,
+  FROM_LUNA,
+  FROM_SOL,
   PLANTED,
   savedCrop,
   SOWN
@@ -25,11 +27,20 @@ const TOMORROW = '2026-12-26';
 const CONFIRMED = { sownHere: true };
 const SEED: TouchedFields = { origin: { origin: CROP_ORIGINS.seed } };
 
-function targetsOf(crops: readonly DetailedCrop[], touched: TouchedFields) {
+function targetsOf(
+  crops: readonly DetailedCrop[],
+  touched: TouchedFields,
+  cropsAtFirstTouch = crops
+) {
   const { origin, ...typed } = touched;
   const firstTouch = {
-    ...Object.fromEntries(Object.keys(typed).map((field) => [field, crops])),
-    ...(origin && { sownHere: crops, boughtSeedling: crops })
+    ...Object.fromEntries(
+      Object.keys(typed).map((field) => [field, cropsAtFirstTouch])
+    ),
+    ...(origin && {
+      sownHere: cropsAtFirstTouch,
+      boughtSeedling: cropsAtFirstTouch
+    })
   };
   return correctionTargets(crops, touched, firstTouch, TODAY).map(
     ({ changes, lostFields }) => ({ changes, lostFields })
@@ -127,5 +138,15 @@ describe('correctionTargets with the origin', () => {
     expect(targetsOf([crop], { origin: edit })).toEqual([
       { changes: {}, lostFields: ['sownHere', 'boughtSeedling'] }
     ]);
+  });
+
+  it('loses the seedling when another person changed its nursery meanwhile', () => {
+    const edit = { nursery: 'Vivero Estrella' };
+
+    expect(
+      targetsOf([savedCrop('a', FROM_LUNA)], { origin: edit }, [
+        savedCrop('a', FROM_SOL)
+      ])
+    ).toEqual([{ changes: {}, lostFields: ['boughtSeedling'] }]);
   });
 });

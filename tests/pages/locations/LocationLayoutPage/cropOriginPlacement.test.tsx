@@ -63,6 +63,7 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 
 const FIRST_POINT = { x: 20, y: 40 };
 const PLANTED_LABEL = 'Día en que se plantó';
+const NURSERY_LABEL = 'Vivero';
 
 type User = Awaited<ReturnType<typeof openEmptyGarden>>;
 
@@ -128,6 +129,22 @@ describe('LocationLayoutPage - origin of the crops being placed', () => {
 
     expect(item.boughtSeedling).toEqual({ plantedAt: SOWING_DAYS.yesterday });
     expect(item).not.toHaveProperty('sownHere');
+  });
+
+  it('saves the nursery of a bought seedling', async () => {
+    const user = await sowBasil();
+    await chooseOrigin(user, ORIGIN_NAMES.boughtSeedling);
+    fireEvent.change(screen.getByLabelText(PLANTED_LABEL), {
+      target: { value: SOWING_DAYS.today }
+    });
+    await user.type(screen.getByLabelText(NURSERY_LABEL), 'Vivero Sol');
+
+    const item = await placeAndSave(user);
+
+    expect(item.boughtSeedling).toEqual({
+      plantedAt: SOWING_DAYS.today,
+      nursery: 'Vivero Sol'
+    });
   });
 
   it('proposes a confirmed sowing in a seedbed', async () => {

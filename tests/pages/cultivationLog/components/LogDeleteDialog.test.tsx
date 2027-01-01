@@ -27,7 +27,7 @@ import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 const TODAY = '2026-12-09';
 
 const PLANTS_STAY_BOUGHT =
-  'Se borra la línea del cuaderno. Las plantas siguen marcadas como compradas. La línea volverá si corriges el día en que se plantaron.';
+  'Se borra la línea del cuaderno. Las plantas siguen marcadas como compradas. La línea volverá si corriges su día o su vivero.';
 
 function namesWithHistory(
   plantInstanceIds: readonly string[],

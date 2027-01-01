@@ -1,5 +1,5 @@
 import type { CorrectedField } from '../layoutPlantingDraftCorrections';
-import type { OriginEdit } from './originEdit';
+import type { OriginEdit } from './originEditTypes';
 
 export type TypedField = Exclude<CorrectedField, 'sownHere' | 'boughtSeedling'>;
 

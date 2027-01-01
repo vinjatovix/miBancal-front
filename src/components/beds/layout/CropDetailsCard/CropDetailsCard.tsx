@@ -136,9 +136,13 @@ export default function CropDetailsCard({
   }, [isInClosablePanel]);
 
   const { sowingDay, origin, variety, notes } = fields;
-  const invalidControl = [sowingDay, origin.plantedDay, variety, notes].find(
-    ({ error: fieldError }) => fieldError !== undefined
-  );
+  const invalidControl = [
+    sowingDay,
+    origin.plantedDay,
+    origin.nursery,
+    variety,
+    notes
+  ].find(({ error: fieldError }) => fieldError !== undefined);
   const { cardRef, buttonRef, undo } = useUndoFromError(
     invalidControl?.error,
     onUndo

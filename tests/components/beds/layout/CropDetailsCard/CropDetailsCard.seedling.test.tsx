@@ -180,4 +180,19 @@ describe('CropDetailsCard with a bought seedling', () => {
     expect(day).toHaveAccessibleDescription('Elige el día en que se plantó');
     expect(day).toHaveFocus();
   });
+
+  it('offers to undo next to the nursery with an error', () => {
+    renderCard({
+      ...MARKED,
+      nursery: buildFieldControl({
+        error: { message: 'Demasiado largo', takesFocus: false }
+      })
+    });
+
+    const undo = screen.getByRole('button', {
+      name: 'Deshacer los datos del cultivo'
+    });
+    const nursery = screen.getByRole('textbox', { name: 'Vivero' });
+    expect(nursery.closest('.crop-details-card__field')).toContainElement(undo);
+  });
 });

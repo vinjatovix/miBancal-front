@@ -17,6 +17,8 @@ export const ORIGIN_TEXTS = {
   logsInFirstBed:
     'Al guardar se anota en el cuaderno, en el bancal donde empezó.',
   leavesLog: 'Al guardar, su siembra saldrá del cuaderno.',
+  leavesPlantingLog:
+    'Si su plantación ya está en el cuaderno, saldrá de él al guardar.',
   removesLot: 'Al guardar se quitará el lote de semillas.',
   blockedFuture: 'No disponible: el día de siembra aún no ha llegado.',
   blockedHole: 'No disponible: se sembró en un golpe.',
@@ -36,6 +38,18 @@ export const ORIGIN_NOTICES = {
   leavesLog: {
     kind: ORIGIN_NOTICE_KINDS.leavesLog,
     text: ORIGIN_TEXTS.leavesLog
+  },
+  logsPlanting: {
+    kind: ORIGIN_NOTICE_KINDS.logsPlanting,
+    text: ORIGIN_TEXTS.logsSowing
+  },
+  logsPlantingInFirstBed: {
+    kind: ORIGIN_NOTICE_KINDS.logsPlanting,
+    text: ORIGIN_TEXTS.logsInFirstBed
+  },
+  leavesPlantingLog: {
+    kind: ORIGIN_NOTICE_KINDS.leavesPlantingLog,
+    text: ORIGIN_TEXTS.leavesPlantingLog
   },
   removesLot: {
     kind: ORIGIN_NOTICE_KINDS.removesLot,

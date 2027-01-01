@@ -206,6 +206,36 @@ describe.each(THEMES)('crop details accessibility (%s theme)', (theme) => {
     await expectNoAxeViolations(document.body, { theme });
   });
 
+  it.each([
+    [
+      'a nursery that is too long',
+      {
+        value: 'v'.repeat(101),
+        error: {
+          message: 'El vivero admite 100 caracteres como máximo',
+          takesFocus: true
+        }
+      }
+    ],
+    [
+      'several nurseries',
+      { isMixed: true, eraseAll: { isPending: false, onToggle: vi.fn() } }
+    ]
+  ])('has no violations with %s', async (_, nursery) => {
+    renderCard({
+      origin: buildOriginControl({
+        value: CROP_ORIGINS.boughtSeedling,
+        showsSeedling: true,
+        notices: { boughtSeedling: [ORIGIN_NOTICES.leavesPlantingLog] },
+        nursery: buildFieldControl(nursery)
+      })
+    });
+
+    expect(screen.getByRole('textbox', { name: 'Vivero' })).toBeEnabled();
+    expect(screen.getByText(ORIGIN_TEXTS.leavesPlantingLog)).toBeVisible();
+    await expectNoAxeViolations(document.body, { theme });
+  });
+
   it.each<[string, Partial<CropOriginControl>]>([
     [
       'with the fields of a seedling, a reason and a notice',

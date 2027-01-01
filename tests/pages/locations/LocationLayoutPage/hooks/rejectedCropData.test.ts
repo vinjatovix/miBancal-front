@@ -45,6 +45,7 @@ describe('findRejectedCropData', () => {
     ['boughtSeedling', 'origin'],
     ['boughtSeedling.sownAtEstimated', 'origin'],
     ['boughtSeedling.plantedAt', 'plantedAt'],
+    ['boughtSeedling.nursery', 'nursery'],
     ['holeId', 'origin']
   ])('takes the key %s as the data %s', (key, field) => {
     expect(

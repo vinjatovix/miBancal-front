@@ -55,6 +55,10 @@ export function initialStatusFor(
     : plantingRulesFor(bedType).initialGrowthStatus;
 }
 
+export function nurseryOf(written: string): string | undefined {
+  return written.trim() || undefined;
+}
+
 export function originValuesOf(
   origin: CropOrigin,
   boughtSeedling: BoughtSeedling | null

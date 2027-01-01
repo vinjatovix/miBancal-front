@@ -12,6 +12,26 @@ interface LegalChangeNoticeProps {
   readonly accountId: string;
 }
 
+const PRIVACY_LINK = <LegalLink documentId="privacyPolicy" openInNewTab />;
+const TERMS_LINK = <LegalLink documentId="termsOfUse" openInNewTab />;
+
+interface TermsChangeProps {
+  readonly isPolicyPending: boolean;
+}
+
+function TermsChange({ isPolicyPending }: TermsChangeProps): ReactNode {
+  return (
+    <>
+      <RichMessage
+        messageKey="legal_change.changed"
+        slots={{ privacy: PRIVACY_LINK, terms: TERMS_LINK }}
+      />{' '}
+      {t('legal_change.dates')}
+      {isPolicyPending && ` ${t('legal_change.policy')}`}
+    </>
+  );
+}
+
 function focusMainContent(): void {
   const main = document.querySelector('main');
   if (!main) return;
@@ -26,28 +46,28 @@ function focusMainContent(): void {
 export default function LegalChangeNotice({
   accountId
 }: LegalChangeNoticeProps): ReactNode {
-  const { isClosed, close } = useLegalChangeNotice(accountId);
+  const { pending, close } = useLegalChangeNotice(accountId);
 
   const closeAndKeepFocus = () => {
     close();
     focusMainContent();
   };
 
-  if (isClosed) {
+  if (!pending.terms && !pending.privacy) {
     return null;
   }
 
   return (
     <aside className="legal-change-notice" aria-label={t('legal_change.label')}>
       <p className="legal-change-notice__message">
-        <RichMessage
-          messageKey="legal_change.changed"
-          slots={{
-            privacy: <LegalLink documentId="privacyPolicy" openInNewTab />,
-            terms: <LegalLink documentId="termsOfUse" openInNewTab />
-          }}
-        />{' '}
-        {t('legal_change.dates')}
+        {pending.terms ? (
+          <TermsChange isPolicyPending={pending.privacy} />
+        ) : (
+          <RichMessage
+            messageKey="legal_change.policy_link"
+            slots={{ privacy: PRIVACY_LINK }}
+          />
+        )}
       </p>
       <Button variant="primary" onClick={closeAndKeepFocus}>
         {t('legal_change.close')}

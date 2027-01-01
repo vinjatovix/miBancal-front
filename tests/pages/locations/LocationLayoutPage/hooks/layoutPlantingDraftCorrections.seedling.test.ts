@@ -127,6 +127,25 @@ describe('corrections of a bought seedling', () => {
   });
 });
 
+describe('corrections of the nursery', () => {
+  const FROM_SOL = { ...PLANTED, nursery: 'Vivero Sol' };
+
+  it.each([
+    ['another name', { ...PLANTED, nursery: 'Vivero Luna' }],
+    ['no name', PLANTED]
+  ])('keeps a seedling that only changes to %s', (_, boughtSeedling) => {
+    const change = step({ boughtSeedling: FROM_SOL }, { boughtSeedling });
+    const corrected = applyCorrections(new Map(), change, AFTER);
+    expect(corrected.get(CROP_ID)?.changes).toEqual({ boughtSeedling });
+
+    const savedAgain = step(
+      { boughtSeedling },
+      { boughtSeedling: { ...FROM_SOL } }
+    );
+    expect(applyCorrections(corrected, savedAgain, AFTER).size).toBe(0);
+  });
+});
+
 describe('reconciliation of a bought seedling', () => {
   it('keeps the mark while the server has the starting data', () => {
     expect(

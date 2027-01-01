@@ -3,6 +3,8 @@ import type { CropOrigin } from '../../../../shared/utils/cropOrigin';
 export const ORIGIN_NOTICE_KINDS = {
   logsSowing: 'logsSowing',
   leavesLog: 'leavesLog',
+  logsPlanting: 'logsPlanting',
+  leavesPlantingLog: 'leavesPlantingLog',
   removesLot: 'removesLot'
 } as const;
 

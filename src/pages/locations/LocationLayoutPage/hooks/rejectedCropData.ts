@@ -5,6 +5,7 @@ const HOLE_FIELD = 'holeId';
 const REJECTED_FIELDS = {
   sownAt: 'sownAt',
   'boughtSeedling.plantedAt': 'plantedAt',
+  'boughtSeedling.nursery': 'nursery',
   sownHere: 'origin',
   'boughtSeedling.sownAtEstimated': 'origin',
   boughtSeedling: 'origin',

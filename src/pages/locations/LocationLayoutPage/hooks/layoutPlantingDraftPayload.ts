@@ -124,7 +124,8 @@ function seedlingChange(
     ...(next.plantedAt !== base.plantedAt && { plantedAt: next.plantedAt }),
     ...(isEstimated !== Boolean(base.sownAtEstimated) && {
       sownAtEstimated: isEstimated
-    })
+    }),
+    ...(next.nursery !== base.nursery && { nursery: next.nursery ?? null })
   };
 }
 

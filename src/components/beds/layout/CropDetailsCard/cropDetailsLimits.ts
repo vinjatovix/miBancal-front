@@ -1,5 +1,7 @@
 import type { CropDetails } from './cropDetailsTypes';
 
+export const NURSERY_MAX_LENGTH = 100;
+
 export const SOWING_LIMITS = {
   transplant: 'transplant',
   planted: 'planted',

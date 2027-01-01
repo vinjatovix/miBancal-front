@@ -1,8 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
+import {
+  batchPlacePlantInstances,
+  batchUpdatePlantInstances
+} from '../../../../src/services/plantInstances.service';
 import { getAllSeedLotsByPlant } from '../../../../src/services/seedLots.service';
+import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { seedLotOptions } from '../../../../src/shared/utils/seedLot/seedLotPresentation';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
@@ -17,10 +21,12 @@ import {
   openGardenWithCrops,
   SAVED_PEPPER,
   SAVED_TOMATO,
+  saveChanges,
   saveSuccessfully,
   selectCrops,
   sentUpdates,
-  TOMATO_NAME
+  TOMATO_NAME,
+  type GardenPage
 } from '../../../test-utils/cropDetailsPage';
 import {
   expectSeveralOrigins,
@@ -36,7 +42,11 @@ import {
   plantedField,
   queryPlantedField
 } from '../../../test-utils/cropSeedlingPage';
-import { cardField, FIELD_LABELS } from '../../../test-utils/cropTextsPage';
+import {
+  cardField,
+  changeCardField,
+  FIELD_LABELS
+} from '../../../test-utils/cropTextsPage';
 import {
   namedButton,
   restoreLayoutPage,
@@ -95,6 +105,16 @@ const SEEDLING = {
   sownAt: threeWeeksAgo,
   boughtSeedling: { plantedAt: yesterday, sownAtEstimated: true }
 } as const;
+const FROM_SOL = {
+  ...SEEDLING,
+  boughtSeedling: { plantedAt: yesterday, nursery: 'Vivero Sol' }
+} as const;
+
+async function correctNursery(page: GardenPage): Promise<void> {
+  await selectCrops(page, TOMATO_NAME);
+  await changeCardField(FIELD_LABELS.nursery, 'Vivero Luna');
+  await applyDetails(page);
+}
 
 describe('LocationLayoutPage - bought seedlings', () => {
   beforeEach(() => {
@@ -267,5 +287,52 @@ describe('LocationLayoutPage - bought seedlings', () => {
       expect(item).not.toHaveProperty('holeId');
     }
     expect(sentUpdates()).toEqual([]);
+  });
+
+  it('sends only the corrected nursery', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+
+    await saveSuccessfully(page);
+
+    expect(sentUpdates()).toEqual([
+      {
+        id: GARDEN_IDS.tomato,
+        version: 1,
+        boughtSeedling: { nursery: 'Vivero Luna' }
+      }
+    ]);
+    await waitFor(() => expect(markBox()).toBeEnabled());
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Luna');
+    expect(plantedField()).toHaveValue(yesterday);
+  });
+
+  it('gives the previous nursery back when it is undone', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+
+    await page.user.click(namedButton(/^Deshacer/));
+
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Sol');
+    expect(savePlantingButton()).toBeDisabled();
+  });
+
+  it('keeps the corrected nursery in the draft when the server rejects it', async () => {
+    const page = await openGardenWithCrops([FROM_SOL]);
+    await correctNursery(page);
+    vi.mocked(batchUpdatePlantInstances).mockRejectedValueOnce(
+      new ApiError('Validation failed', 400, {
+        'items.0.boughtSeedling.nursery': 'is not valid'
+      })
+    );
+
+    await saveChanges(page);
+
+    await screen.findByText(
+      `El servidor no acepta el vivero de ${TOMATO_NAME}. Corrígelo y vuelve a guardar.`
+    );
+    expect(savePlantingButton()).toHaveTextContent('(1)');
+    await waitFor(() => expect(markBox()).toBeEnabled());
+    expect(cardField(FIELD_LABELS.nursery)).toHaveValue('Vivero Luna');
   });
 });

@@ -19,6 +19,7 @@ import { validateRequest, validateSchema } from './openApiContract';
 const CROP_ID = '00000000-0000-4000-8000-000000000001';
 const BED_ID = '00000000-0000-4000-8000-000000000002';
 const CORRECTED_DAY = '2026-12-04';
+const NURSERY = 'Vivero del barrio';
 
 describe('contract: corrected data of a saved crop', () => {
   afterEach(() => {
@@ -86,6 +87,8 @@ describe('contract: corrected data of a saved crop', () => {
   it.each([
     [{ boughtSeedling: { plantedAt: CORRECTED_DAY }, seedLotId: null }],
     [{ boughtSeedling: { sownAtEstimated: false } }],
+    [{ boughtSeedling: { nursery: NURSERY } }],
+    [{ boughtSeedling: { nursery: null } }],
     [{ boughtSeedling: null }]
   ])('sends the data of a bought seedling: %o', async (changes) => {
     const fetchMock = stubFetchOk([]);
@@ -102,7 +105,8 @@ describe('contract: corrected data of a saved crop', () => {
   it('sends a new crop as a bought seedling', async () => {
     const boughtSeedling = {
       plantedAt: CORRECTED_DAY,
-      sownAtEstimated: true
+      sownAtEstimated: true,
+      nursery: NURSERY
     } as const;
     const fetchMock = stubFetchOk([]);
 
@@ -133,6 +137,37 @@ describe('contract: corrected data of a saved crop', () => {
         ]
       })
     ).not.toEqual([]);
+  });
+
+  it('refuses a nursery with more than 100 characters', () => {
+    const correctionWith = (nursery: string) => ({
+      items: [{ id: CROP_ID, version: 3, boughtSeedling: { nursery } }]
+    });
+
+    expect(
+      validateSchema(
+        'BatchUpdatePlantInstancesRequest',
+        correctionWith('x'.repeat(100))
+      )
+    ).toEqual([]);
+    expect(
+      validateSchema(
+        'BatchUpdatePlantInstancesRequest',
+        correctionWith('x'.repeat(101))
+      )
+    ).not.toEqual([]);
+  });
+
+  it('accepts a crop that came from a nursery', () => {
+    const instance = JSON.parse(
+      JSON.stringify(
+        buildPlantInstance({
+          boughtSeedling: { plantedAt: CORRECTED_DAY, nursery: NURSERY }
+        })
+      )
+    );
+
+    expect(validateSchema('PlantInstanceResponse', instance)).toEqual([]);
   });
 
   it('accepts a crop that has sprouted', () => {
