@@ -9,6 +9,7 @@ import {
   buildHandoverEntry,
   buildMulchingEntry,
   buildPrickingOutEntry,
+  buildSeedlingPlantingEntry,
   buildSoilPreparationEntry,
   buildSowingEntry,
   buildStakingEntry,
@@ -105,6 +106,14 @@ describe('detailRowsOf', () => {
       'Cavar'
     ],
     [
+      'the nursery of some bought seedlings',
+      buildSeedlingPlantingEntry({
+        details: { nursery: 'Vivero del barrio' }
+      }),
+      'Vivero',
+      'Vivero del barrio'
+    ],
+    [
       'an unknown material',
       UNKNOWN_MATERIAL_ENTRY,
       'Material',
@@ -144,7 +153,8 @@ describe('detailRowsOf', () => {
     ['a weeding', buildWeedingEntry()],
     ['a staking', buildStakingEntry()],
     ['a sowing', buildSowingEntry()],
-    ['a thinning', buildThinningEntry()]
+    ['a thinning', buildThinningEntry()],
+    ['bought seedlings without nursery', buildSeedlingPlantingEntry()]
   ])('has no rows for %s', (_label, entry) => {
     expect(detailRowsOf(entry, buildLogNames())).toEqual([]);
   });

@@ -18,7 +18,8 @@ const INVENTED_VALUES = [
   'snoozed',
   'pestCheck',
   'archived',
-  'location'
+  'location',
+  'seedlingPlanting'
 ];
 
 describe.each([

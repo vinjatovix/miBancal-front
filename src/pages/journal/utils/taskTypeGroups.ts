@@ -30,6 +30,7 @@ const TASK_TYPE_GROUPS: readonly TaskTypeGroup[] = [
       LOG_TYPES.thinning,
       LOG_TYPES.prickingOut,
       LOG_TYPES.transplant,
+      LOG_TYPES.seedlingPlanting,
       LOG_TYPES.staking,
       LOG_TYPES.pruning
     ]

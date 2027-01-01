@@ -39,7 +39,8 @@ describe('journal vocabulary', () => {
     ['soilPreparation', 'Preparar la tierra'],
     ['sowing', 'Siembra'],
     ['thinning', 'Aclareo'],
-    ['prickingOut', 'Repicado']
+    ['prickingOut', 'Repicado'],
+    ['seedlingPlanting', 'Trasplante desde vivero']
   ] as const)('names the %s work', (type, name) => {
     expect(t(taskTypeKey(type))).toBe(name);
   });

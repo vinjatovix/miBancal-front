@@ -25,6 +25,7 @@ describe('groupTaskTypes', () => {
           'thinning',
           'prickingOut',
           'transplant',
+          'seedlingPlanting',
           'staking',
           'pruning'
         ]

@@ -2,6 +2,7 @@ import type {
   CultivationLogEntry,
   HandoverEntry,
   PrickingOutEntry,
+  SeedlingPlantingEntry,
   SowingEntry,
   ThinningEntry,
   TransplantEntry,
@@ -292,6 +293,17 @@ export function buildPrickingOutEntry(
   };
 }
 
+export function buildSeedlingPlantingEntry(
+  overrides: Partial<SeedlingPlantingEntry> = {}
+): SeedlingPlantingEntry {
+  return {
+    ...RECORDED,
+    ...CROP_SET,
+    type: LOG_TYPES.seedlingPlanting,
+    ...overrides
+  };
+}
+
 export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
   return [
     buildWateringEntry({ id: logEntryId(11) }),
@@ -308,6 +320,7 @@ export function buildEntryOfEachType(): readonly CultivationLogEntry[] {
     buildSoilPreparationEntry({ id: logEntryId(22) }),
     buildSowingEntry({ id: logEntryId(23) }),
     buildThinningEntry({ id: logEntryId(24) }),
-    buildPrickingOutEntry({ id: logEntryId(25) })
+    buildPrickingOutEntry({ id: logEntryId(25) }),
+    buildSeedlingPlantingEntry({ id: logEntryId(26) })
   ];
 }

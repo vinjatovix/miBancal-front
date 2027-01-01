@@ -2727,6 +2727,8 @@ el análisis de suelo (iteración 73 de `agro-back`).
     un trasplante o un repicado de varias plantas.
   - Parte 3, hecha: retirar con «Sobraba (aclareo)» y su día, el origen en las copias y los cultivos previstos
     en el plano. El cosechado pasa a verde.
+  - Ampliación en curso (spec 110): los plantones comprados que anota la API salen como «Trasplante desde
+    vivero», con su vivero, su filtro y su aviso de borrado.
 - **Valor entregado**: se planifican y se anotan todas las tareas habituales del huerto.
 - **Definition of Done**:
   - Se pueden planificar y anotar deshierbe, acolchado, entutorado y preparar la tierra. Esta última dice

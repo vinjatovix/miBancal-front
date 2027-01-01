@@ -71,6 +71,7 @@ describe('LogFilters', () => {
       'Aclareo',
       'Repicado',
       'Trasplante',
+      'Trasplante desde vivero',
       'Entutorado',
       'Poda',
       'Tratamiento',

@@ -18,6 +18,7 @@ import {
   buildEntryOfEachType,
   buildHandoverEntry,
   buildPrickingOutEntry,
+  buildSeedlingPlantingEntry,
   buildSowingEntry,
   buildThinningEntry,
   buildTransplantEntry,
@@ -168,6 +169,15 @@ describe('CultivationLogEntry schema', () => {
   );
 
   it.each([
+    ['with its nursery', { nursery: 'Vivero del barrio' }],
+    ['without a nursery', undefined]
+  ])('accepts a planting of bought seedlings %s', (_label, details) => {
+    const entry = buildSeedlingPlantingEntry({ details });
+
+    expect(validateSchema('CultivationLogEntry', entry)).toEqual([]);
+  });
+
+  it.each([
     ['with a cursor for the next page', 'cursor-2'],
     ['without a cursor', undefined]
   ])('accepts a page %s', (_label, nextCursor) => {
@@ -216,6 +226,18 @@ describe('RecordCultivationLogEntryRequest schema', () => {
     );
   });
 
+  it('rejects a planting of bought seedlings', () => {
+    const recordable = buildWeedingRequest(LOG_SCOPES.crops);
+    const planting = { ...recordable, type: LOG_TYPES.seedlingPlanting };
+
+    expect(
+      validateSchema('RecordCultivationLogEntryRequest', recordable)
+    ).toEqual([]);
+    expect(
+      validateSchema('RecordCultivationLogEntryRequest', planting)
+    ).not.toEqual([]);
+  });
+
   it('rejects empty details', () => {
     const request = { ...buildWateringRequest(), details: {} };
 
@@ -258,6 +280,17 @@ describe('cultivation log service requests', () => {
       'filter[permission][eq]=editor'
     );
     expect(lastRequest(fetchMock).url).toContain('pagination[cursor]=cursor-2');
+    await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
+  });
+
+  it('lists only the plantings of bought seedlings', async () => {
+    const fetchMock = stubFetchOk(buildCultivationLogPage([]));
+
+    await getCultivationLogPage({ type: LOG_TYPES.seedlingPlanting });
+
+    expect(lastRequest(fetchMock).url).toContain(
+      'filter[type][eq]=seedlingPlanting'
+    );
     await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
   });
 

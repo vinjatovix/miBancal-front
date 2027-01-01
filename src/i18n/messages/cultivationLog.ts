@@ -97,7 +97,8 @@ export const cultivationLogMessages = {
         recovered: 'Anomalía superada',
         fromBed: 'Desde',
         toBed: 'Hasta',
-        plants: 'Plantas'
+        plants: 'Plantas',
+        nursery: 'Vivero'
       },
       delete: 'Borrar',
       deleteOnCrop: 'Borrar {type} de {subject} del {date} en {bed}',
@@ -286,6 +287,8 @@ export const cultivationLogMessages = {
         'Sus plantas siguen en el bancal, pero dejan de constar como sembradas aquí.',
       warningLineOnly:
         'Solo se borra la línea del cuaderno y no la podrás volver a anotar.',
+      warningSeedlingPlanting:
+        'Se borra la línea del cuaderno. Las plantas siguen marcadas como compradas. La línea volverá si corriges el día en que se plantaron.',
       forEveryCrop: 'Se borrará para las {count} plantas.',
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
