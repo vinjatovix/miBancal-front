@@ -48,9 +48,9 @@ const layout = buildLocationLayout({
   unplacedBeds: [buildUnplacedBed({ id: UNPLACED_ID })]
 });
 
-function renderEditor(etag = '"1"') {
+function renderEditor(etag = '"1"', shownLayout = layout) {
   const queryClient = createTestQueryClient();
-  return renderHook(() => useLayoutEditor('loc-1', etag, layout), {
+  return renderHook(() => useLayoutEditor('loc-1', etag, shownLayout), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
@@ -246,6 +246,72 @@ describe('useLayoutEditor', () => {
         variant: 'info'
       });
     });
+  });
+});
+
+describe('useLayoutEditor aligning a bed with a turned neighbour', () => {
+  const MOVED_ID = '22222222-2222-4222-8222-222222222231';
+  const TURNED_ID = '22222222-2222-4222-8222-222222222232';
+  const SIDES = [
+    { side: 'left', start: { x: 180, y: 60 }, dx: 100, touching: 290 },
+    { side: 'right', start: { x: 1400, y: 60 }, dx: -100, touching: 1290 }
+  ];
+
+  function renderNeighbours(start: { x: number; y: number }, rotation: number) {
+    const neighbours = buildLocationLayout({
+      placedBeds: [
+        buildPlacedBed({
+          id: MOVED_ID,
+          position: start,
+          width: 600,
+          height: 90,
+          rotation
+        }),
+        buildPlacedBed({
+          id: TURNED_ID,
+          position: { x: 1290, y: 0 },
+          width: 500,
+          height: 400,
+          rotation: 90
+        })
+      ],
+      unplacedBeds: []
+    });
+    return renderEditor('"1"', neighbours).result;
+  }
+
+  function dragAlong(
+    result: ReturnType<typeof renderNeighbours>,
+    dx: number
+  ): void {
+    act(() => result.current.toggleGridSnap());
+    act(() => result.current.toggleMode());
+    act(() => result.current.beginBedDrag(MOVED_ID));
+    act(() => result.current.moveBedDrag(dx, 0));
+  }
+
+  const movedBed = (result: ReturnType<typeof renderNeighbours>) =>
+    result.current.placedBeds.find((bed) => bed.id === MOVED_ID);
+
+  it.each(SIDES)(
+    'touches its $side side without turning',
+    ({ start, dx, touching }) => {
+      const result = renderNeighbours(start, 0);
+      dragAlong(result, dx);
+      act(() => result.current.endBedDrag());
+      expect(movedBed(result)).toMatchObject({
+        position: { x: touching, y: 60 },
+        rotation: 0
+      });
+    }
+  );
+
+  it('keeps the turn that the grower gave to the bed', () => {
+    const result = renderNeighbours({ x: 180, y: 60 }, 5);
+    dragAlong(result, 110);
+    const bed = movedBed(result);
+    expect(bed?.position.x).not.toBe(290);
+    expect(bed?.rotation).toBe(5);
   });
 });
 

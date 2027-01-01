@@ -11,8 +11,8 @@ import {
   type PointerKind
 } from '../../../../components/beds/layout/utils/pointerThreshold';
 import {
-  applySnap,
   GRID_SPACING_CM,
+  snappedPosition,
   snapThresholdFor
 } from '../../../../components/beds/layout/utils/snapConfig';
 import type { BedPosition } from '../../../../types/Location/LocationLayout';
@@ -78,7 +78,7 @@ export function useBedDrag({
       const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
       rawPositions.current.set(bedId, rawNext);
       const neighbors = placedBeds.filter((item) => item.id !== bedId);
-      const { position, rotation } = applySnap(
+      const position = snappedPosition(
         { ...bed, position: rawNext },
         neighbors,
         {
@@ -87,7 +87,7 @@ export function useBedDrag({
           gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
         }
       );
-      placeBed(bedId, { position, rotation });
+      placeBed(bedId, { position, rotation: bed.rotation });
     },
     [isLocked, placedBeds, neighborSnapEnabled, gridSnapEnabled, placeBed]
   );

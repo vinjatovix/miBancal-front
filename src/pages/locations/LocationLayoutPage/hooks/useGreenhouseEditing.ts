@@ -11,7 +11,7 @@ import {
 import type { Point } from '../../../../components/beds/layout/utils/layoutGeometry';
 import { findBedAtPoint } from '../../../../components/beds/layout/utils/plantPlacementGeometry';
 import {
-  applySnap,
+  snappedPosition,
   GRID_SPACING_CM
 } from '../../../../components/beds/layout/utils/snapConfig';
 import { t } from '../../../../i18n/core/t';
@@ -137,7 +137,7 @@ export function useGreenhouseEditing(
       if (!session || !itemDragOf(getState(), ITEM_KINDS.greenhouse)) return;
       const { greenhouse, carried } = session;
       session.raw = { x: session.raw.x + dx, y: session.raw.y + dy };
-      const { position } = applySnap(
+      const position = snappedPosition(
         greenhouseToPlacement({ ...greenhouse, position: session.raw }),
         [],
         {
