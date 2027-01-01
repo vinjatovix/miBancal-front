@@ -60,7 +60,8 @@ export function isSameValue(a: CorrectedValue, b: CorrectedValue): boolean {
   if (!isBoughtSeedling(a) || !isBoughtSeedling(b)) return a === b;
   return (
     a.plantedAt === b.plantedAt &&
-    Boolean(a.sownAtEstimated) === Boolean(b.sownAtEstimated)
+    Boolean(a.sownAtEstimated) === Boolean(b.sownAtEstimated) &&
+    a.nursery === b.nursery
   );
 }
 

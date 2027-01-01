@@ -50,6 +50,8 @@ export const cropDetailsMessages = {
       first_bed_notice:
         'Al guardar se anota en el cuaderno, en el bancal donde empezó.',
       leaves_log_notice: 'Al guardar, su siembra saldrá del cuaderno.',
+      leaves_planting_log_notice:
+        'Si su plantación ya está en el cuaderno, saldrá de él al guardar.',
       by_bed:
         'Si no eliges: «Semilla» en los semilleros y «Otro» en los demás bancales',
       blocked_future: 'No disponible: el día de siembra aún no ha llegado.',
@@ -74,6 +76,10 @@ export const cropDetailsMessages = {
       label: 'Día en que se plantó',
       planned: 'Plantación prevista para el {day}',
       required: 'Elige el día en que se plantó'
+    },
+    nursery: {
+      label: 'Vivero',
+      too_long: 'El vivero admite 100 caracteres como máximo'
     },
     variety: {
       label: 'Variedad',
@@ -122,6 +128,8 @@ export const cropDetailsMessages = {
         'El servidor no acepta el día en que se plantó {name}. Corrígelo y vuelve a guardar.',
       origin:
         'El servidor no acepta el origen de {name}. Corrígelo y vuelve a guardar.',
+      nursery:
+        'El servidor no acepta el vivero de {name}. Corrígelo y vuelve a guardar.',
       variety:
         'El servidor no acepta la variedad de {name}. Corrígela y vuelve a guardar.',
       notes:

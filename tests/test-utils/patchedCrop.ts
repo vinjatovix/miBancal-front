@@ -18,7 +18,12 @@ function patchedSeedling(
   const plantedAt = change.plantedAt ?? current?.plantedAt;
   if (!plantedAt) throw new Error('A new seedling needs its planting day');
   const isEstimated = change.sownAtEstimated ?? current?.sownAtEstimated;
-  return { plantedAt, ...(isEstimated && { sownAtEstimated: true }) };
+  const nursery = keep(change.nursery, current?.nursery);
+  return {
+    plantedAt,
+    ...(isEstimated && { sownAtEstimated: true }),
+    ...(nursery && { nursery })
+  };
 }
 
 function isSownHere(

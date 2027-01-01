@@ -57,6 +57,7 @@ export function buildOriginControl(
     showsSeedling: value === CROP_ORIGINS.boughtSeedling,
     plantedDay: buildFieldControl(),
     estimated: buildFlagControl(),
+    nursery: buildFieldControl(),
     ...overrides
   };
 }

@@ -9,6 +9,8 @@ import {
   DAY,
   ESTIMATED,
   estimate,
+  FROM_LUNA,
+  FROM_SOL,
   LATER,
   mark,
   notices,
@@ -16,6 +18,8 @@ import {
   PLANTED,
   renderForm,
   savedCrop,
+  toggleNurseryErasure,
+  writeNursery,
   type Form
 } from '../../../../../test-utils/seedlingForm';
 import { ORIGIN_NOTICES } from '../../../../../test-utils/cropOriginField';
@@ -57,7 +61,7 @@ describe('useCropDetailsForm marking a bought seedling', () => {
     mark(form, true);
     plant(form, DAY);
     expect(form.current.origin.notices).toEqual({
-      boughtSeedling: [ORIGIN_NOTICES.removesLot]
+      boughtSeedling: [ORIGIN_NOTICES.logsPlanting, ORIGIN_NOTICES.removesLot]
     });
 
     expect(apply(form)).toEqual({
@@ -207,7 +211,8 @@ describe('useCropDetailsForm with several seedlings', () => {
 
   it.each<[string, (form: Form) => void]>([
     ['day', (form) => plant(form, LATER)],
-    ['estimated date', (form) => estimate(form, true)]
+    ['estimated date', (form) => estimate(form, true)],
+    ['nursery', (form) => writeNursery(form, 'Vivero Luna')]
   ])(
     'shows the %s that was changed while only some crops are still seedlings',
     (_, change) => {
@@ -258,5 +263,102 @@ describe('useCropDetailsForm with several seedlings', () => {
     mark(form, false);
 
     expect(apply(form)).toEqual({ a: { boughtSeedling: null } });
+  });
+});
+
+describe('useCropDetailsForm with the nursery of a seedling', () => {
+  const SEEDLING = FROM_SOL.boughtSeedling;
+
+  it.each<[string, (form: Form) => void, object]>([
+    ['day', (form) => plant(form, LATER), { ...SEEDLING, plantedAt: LATER }],
+    [
+      'estimated date',
+      (form) => estimate(form, true),
+      { ...SEEDLING, sownAtEstimated: true }
+    ]
+  ])('keeps the nursery when the %s is corrected', (_, change, expected) => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    expect(form.current.origin.nursery).toMatchObject({
+      value: 'Vivero Sol',
+      isMixed: false
+    });
+    change(form);
+
+    expect(apply(form)).toEqual({ a: { boughtSeedling: expected } });
+  });
+
+  it('saves the written name without the spaces around it', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, '  Vivero Luna ');
+    expect(form.current.origin.nursery.value).toBe('  Vivero Luna ');
+
+    expect(apply(form)).toEqual({ a: FROM_LUNA });
+  });
+
+  it.each(['', '   '])('removes the nursery when "%s" is left', (blank) => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, blank);
+
+    const changes = apply(form);
+
+    expect(changes).toEqual({ a: PLANTED });
+    expect(changes).not.toHaveProperty('a.boughtSeedling.nursery');
+  });
+
+  it('has nothing to apply when the name goes back to the saved one', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, 'Vivero Luna');
+    expect(form.current.hasUnapplied).toBe(true);
+    writeNursery(form, 'Vivero Sol');
+
+    expect(form.current.hasUnapplied).toBe(false);
+  });
+
+  it('loses the nursery with the rest of the data when it has another origin', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, 'Vivero Luna');
+    mark(form, false);
+
+    expect(apply(form)).toEqual({ a: { boughtSeedling: null } });
+  });
+
+  it('does not touch several nurseries when a blank is written', () => {
+    const { form } = renderForm(
+      savedCrop('a', FROM_SOL),
+      savedCrop('b', FROM_LUNA)
+    );
+    writeNursery(form, '  ');
+
+    expect(form.current.origin.nursery).toMatchObject({
+      value: '',
+      isMixed: true,
+      eraseAll: { isPending: false }
+    });
+    expect(form.current.hasUnapplied).toBe(false);
+  });
+
+  it('erases several nurseries in every seedling', () => {
+    const { form } = renderForm(
+      savedCrop('a', FROM_SOL),
+      savedCrop('b', FROM_LUNA)
+    );
+    toggleNurseryErasure(form);
+    expect(form.current.origin.nursery).toMatchObject({
+      value: '',
+      isMixed: false,
+      eraseAll: { isPending: true }
+    });
+
+    expect(apply(form)).toEqual({ a: PLANTED, b: PLANTED });
+  });
+
+  it('changes only the seedling of a selection with a seed', () => {
+    const { form } = renderForm(
+      savedCrop('a', FROM_SOL),
+      savedCrop('b', { sownHere: true })
+    );
+    writeNursery(form, 'Vivero Luna');
+
+    expect(apply(form)).toEqual({ a: FROM_LUNA });
   });
 });

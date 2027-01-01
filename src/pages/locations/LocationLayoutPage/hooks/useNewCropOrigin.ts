@@ -1,20 +1,27 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import {
   originOptionBlocks,
   type CropOriginBlocks
 } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsBlocks';
+import { NURSERY_MAX_LENGTH } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsLimits';
+import type { CropFieldError } from '../../../../components/beds/layout/CropDetailsCard/cropDetailsTypes';
 import type { CropOriginControl } from '../../../../components/beds/layout/CropOriginFields/CropOriginFields';
-import { ORIGIN_NOTICE_KINDS } from '../../../../components/beds/layout/CropOriginFields/cropOriginNotices';
+import {
+  ORIGIN_NOTICE_KINDS,
+  type CropOriginNotices
+} from '../../../../components/beds/layout/CropOriginFields/cropOriginNotices';
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
 import {
   formatCalendarDay,
+  hasDayStartedOnEarth,
   isCalendarDate
 } from '../../../../shared/utils/calendarDay';
 import {
   CROP_ORIGINS,
   effectiveOrigin,
+  nurseryOf,
   proposedOrigin,
   type CropOrigin
 } from '../../../../shared/utils/cropOrigin';
@@ -72,6 +79,43 @@ function plantedDayMessage(
   });
 }
 
+function nurseryMessage(nursery: string): string | undefined {
+  const { length } = nurseryOf(nursery) ?? '';
+  return length > NURSERY_MAX_LENGTH
+    ? t('cropDetails.nursery.too_long')
+    : undefined;
+}
+
+function fieldError(message: string | undefined): CropFieldError | undefined {
+  return message ? { message, takesFocus: false } : undefined;
+}
+
+function boughtSeedlingOf(
+  { plantedAt, isEstimated }: OriginChoice,
+  writtenNursery: string
+): BoughtSeedling {
+  const nursery = nurseryOf(writtenNursery);
+  return {
+    plantedAt,
+    ...(isEstimated && { sownAtEstimated: true }),
+    ...(nursery && { nursery })
+  };
+}
+
+function logNotices(
+  origin: CropOrigin | null,
+  plantedAt: string
+): CropOriginNotices {
+  const text = t('cropDetails.origin.seed_notice');
+  if (origin === CROP_ORIGINS.seed) {
+    return { [origin]: [{ kind: ORIGIN_NOTICE_KINDS.logsSowing, text }] };
+  }
+  return origin === CROP_ORIGINS.boughtSeedling &&
+    hasDayStartedOnEarth(plantedAt)
+    ? { [origin]: [{ kind: ORIGIN_NOTICE_KINDS.logsPlanting, text }] }
+    : {};
+}
+
 function optionBlocksFor(
   bedType: BedType | undefined,
   { sowingDay, today }: OriginDays
@@ -90,10 +134,12 @@ function isSeedlingInHole(
 }
 
 function strokeOriginOf(
-  { origin, plantedAt, isEstimated }: OriginChoice,
+  choice: OriginChoice,
+  nursery: string,
   days: OriginDays,
-  plantedDayError: string | undefined
+  seedlingError: string | undefined
 ): StrokeOrigin {
+  const { origin } = choice;
   const originFor = (bedType?: BedType): CropOrigin =>
     effectiveOrigin(
       origin ?? proposedOrigin(bedType),
@@ -105,10 +151,10 @@ function strokeOriginOf(
     blockReasonFor: (bedType) =>
       isSeedlingInHole(bedType, originFor(bedType))
         ? t('cropDetails.origin.seedling_in_hole')
-        : plantedDayError,
+        : seedlingError,
     boughtSeedling:
       origin === CROP_ORIGINS.boughtSeedling
-        ? { plantedAt, ...(isEstimated && { sownAtEstimated: true }) }
+        ? boughtSeedlingOf(choice, nursery)
         : null
   };
 }
@@ -118,16 +164,26 @@ export function useNewCropOrigin({
   activeBed,
   day: { sowingDay, today }
 }: UseNewCropOriginParams): NewCropOrigin {
-  const [choice, setChoice, reset] = usePlantScopedState(NO_CHOICE, plant?.id);
+  const [choice, setChoice, resetChoice] = usePlantScopedState(
+    NO_CHOICE,
+    plant?.id
+  );
+  const [nursery, setNursery] = useState('');
+  const reset = useCallback(() => {
+    resetChoice();
+    setNursery('');
+  }, [resetChoice]);
 
   const days = useMemo(() => ({ sowingDay, today }), [sowingDay, today]);
   const isBoughtSeedling = choice.origin === CROP_ORIGINS.boughtSeedling;
   const plantedDayError = isBoughtSeedling
     ? plantedDayMessage(choice.plantedAt, days, plant?.name ?? '')
     : undefined;
+  const nurseryError = isBoughtSeedling ? nurseryMessage(nursery) : undefined;
+  const seedlingError = plantedDayError ?? nurseryError;
   const stroke = useMemo(
-    () => strokeOriginOf(choice, days, plantedDayError),
-    [choice, days, plantedDayError]
+    () => strokeOriginOf(choice, nursery, days, seedlingError),
+    [choice, nursery, days, seedlingError]
   );
 
   const isFutureDay = sowingDay > today;
@@ -144,30 +200,24 @@ export function useNewCropOrigin({
       hint: hasProposal ? undefined : t('cropDetails.origin.by_bed'),
       blockReason: undefined,
       optionBlocks: optionBlocksFor(activeBed?.bedType, days),
-      notices:
-        value === CROP_ORIGINS.seed
-          ? {
-              [CROP_ORIGINS.seed]: [
-                {
-                  kind: ORIGIN_NOTICE_KINDS.logsSowing,
-                  text: t('cropDetails.origin.seed_notice')
-                }
-              ]
-            }
-          : {},
+      notices: logNotices(value, choice.plantedAt),
       showsSeedling: isBoughtSeedling,
       plantedDay: {
         value: choice.plantedAt,
         isMixed: false,
-        error: plantedDayError
-          ? { message: plantedDayError, takesFocus: false }
-          : undefined,
+        error: fieldError(plantedDayError),
         onChange: (plantedAt) => setChoice({ ...choice, plantedAt })
       },
       estimated: {
         isChecked: choice.isEstimated,
         isMixed: false,
         onChange: (isEstimated) => setChoice({ ...choice, isEstimated })
+      },
+      nursery: {
+        value: nursery,
+        isMixed: false,
+        error: fieldError(nurseryError),
+        onChange: setNursery
       }
     },
     reset

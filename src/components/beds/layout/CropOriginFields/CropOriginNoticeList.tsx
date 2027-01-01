@@ -12,9 +12,13 @@ interface CropOriginNoticeListProps {
   readonly notices: readonly CropOriginNotice[];
 }
 
+const WARNING_ICON: IconName = 'warning';
+
 const NOTICE_ICONS: Partial<Record<OriginNoticeKind, IconName>> = {
   [ORIGIN_NOTICE_KINDS.logsSowing]: 'menu_book',
-  [ORIGIN_NOTICE_KINDS.leavesLog]: 'warning'
+  [ORIGIN_NOTICE_KINDS.logsPlanting]: 'menu_book',
+  [ORIGIN_NOTICE_KINDS.leavesLog]: WARNING_ICON,
+  [ORIGIN_NOTICE_KINDS.leavesPlantingLog]: WARNING_ICON
 };
 
 const NOTICE_CLASS = 'crop-origin-fields__notice';
@@ -30,7 +34,7 @@ export default function CropOriginNoticeList({
           <span
             key={kind}
             className={
-              kind === ORIGIN_NOTICE_KINDS.leavesLog
+              icon === WARNING_ICON
                 ? `${NOTICE_CLASS} ${NOTICE_CLASS}--warning`
                 : NOTICE_CLASS
             }

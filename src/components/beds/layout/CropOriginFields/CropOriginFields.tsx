@@ -15,6 +15,7 @@ import type { CropOriginBlocks } from '../CropDetailsCard/cropDetailsBlocks';
 import type {
   CropFieldControl,
   CropFlagControl,
+  CropTextControl,
   UndoFor
 } from '../CropDetailsCard/cropDetailsTypes';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../CropDetailsCard/cropFieldLock';
 import { useErrorFocus } from '../CropDetailsCard/useErrorFocus';
 import CropDayField from '../CropDayField/CropDayField';
+import CropNurseryField from './CropNurseryField';
 import CropOriginNoticeList from './CropOriginNoticeList';
 import type { CropOriginNotice, CropOriginNotices } from './cropOriginNotices';
 import './cropOriginFields.css';
@@ -37,6 +39,7 @@ export interface CropOriginControl {
   readonly showsSeedling: boolean;
   readonly plantedDay: CropFieldControl;
   readonly estimated: CropFlagControl;
+  readonly nursery: CropTextControl;
 }
 
 interface CropOriginFieldsProps {
@@ -91,7 +94,7 @@ export default function CropOriginFields({
   lock,
   undoFor
 }: CropOriginFieldsProps): JSX.Element {
-  const { plantedDay, estimated } = origin;
+  const { plantedDay, estimated, nursery } = origin;
   const dayRef = useErrorFocus<HTMLInputElement>(plantedDay.error);
   const { disabled, readOnly } = controlLockOf(lock);
 
@@ -134,6 +137,7 @@ export default function CropOriginFields({
             readOnly={readOnly}
             onChange={estimated.onChange}
           />
+          <CropNurseryField nursery={nursery} lock={lock} undoFor={undoFor} />
         </>
       )}
     </>

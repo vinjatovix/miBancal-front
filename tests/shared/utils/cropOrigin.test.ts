@@ -5,6 +5,7 @@ import {
   cropOriginOf,
   effectiveOrigin,
   initialStatusFor,
+  nurseryOf,
   originValuesOf,
   proposedOrigin
 } from '../../../src/shared/utils/cropOrigin';
@@ -65,6 +66,16 @@ describe('initialStatusFor', () => {
       expect(initialStatusFor(bedType, { sownHere })).toBe(status);
     }
   );
+});
+
+describe('nurseryOf', () => {
+  it.each([
+    ['  Vivero Sol ', 'Vivero Sol'],
+    ['   ', undefined],
+    ['', undefined]
+  ])('takes the name "%s" as %s', (written, nursery) => {
+    expect(nurseryOf(written)).toBe(nursery);
+  });
 });
 
 describe('originValuesOf', () => {

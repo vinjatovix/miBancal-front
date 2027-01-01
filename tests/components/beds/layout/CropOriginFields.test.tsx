@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import CropOriginFields, {
   type CropOriginControl
@@ -27,6 +27,9 @@ import {
 
 const PLANTED_LABEL = 'Día en que se plantó';
 const ESTIMATED_LABEL = 'La fecha de siembra es estimada';
+const NURSERY_LABEL = 'Vivero';
+
+const nurseryField = () => screen.getByRole('textbox', { name: NURSERY_LABEL });
 
 function renderOrigin(
   overrides: Partial<CropOriginControl> = {},
@@ -66,6 +69,7 @@ describe('CropOriginFields', () => {
 
       expect(screen.queryByLabelText(PLANTED_LABEL)).not.toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     }
   );
 
@@ -92,17 +96,25 @@ describe('CropOriginFields', () => {
   );
 
   it.each([
-    ['leavesLog', true],
-    ['removesLot', false]
-  ] as const)('gives %s a warning sign: %s', (notice, hasSign) => {
-    renderOrigin({
-      value: CROP_ORIGINS.boughtSeedling,
-      notices: { boughtSeedling: [ORIGIN_NOTICES[notice]] }
-    });
+    ['logsPlanting', true, false],
+    ['leavesLog', true, true],
+    ['leavesPlantingLog', true, true],
+    ['removesLot', false, false]
+  ] as const)(
+    'gives %s a sign: %s, and highlights it as a warning: %s',
+    (notice, hasSign, isWarning) => {
+      renderOrigin({
+        value: CROP_ORIGINS.boughtSeedling,
+        notices: { boughtSeedling: [ORIGIN_NOTICES[notice]] }
+      });
 
-    const line = screen.getByText(ORIGIN_TEXTS[notice]).parentElement;
-    expect(line?.querySelector('svg') !== null).toBe(hasSign);
-  });
+      const line = screen.getByText(ORIGIN_NOTICES[notice].text).parentElement;
+      expect(line?.querySelector('svg') !== null).toBe(hasSign);
+      expect(
+        line?.classList.contains('crop-origin-fields__notice--warning')
+      ).toBe(isWarning);
+    }
+  );
 
   it('keeps an edited planting day and its error with several origins', () => {
     renderOrigin({
@@ -123,6 +135,49 @@ describe('CropOriginFields', () => {
     expect(screen.getByLabelText(PLANTED_LABEL)).toHaveAccessibleDescription(
       'Es anterior a la siembra'
     );
+  });
+
+  it('reports the nursery of a bought seedling', async () => {
+    const { nursery } = renderOrigin({ value: CROP_ORIGINS.boughtSeedling });
+
+    await userEvent.type(nurseryField(), 'V');
+
+    expect(nursery.onChange).toHaveBeenCalledExactlyOnceWith('V');
+  });
+
+  it('explains several nurseries and offers to erase them all', async () => {
+    const eraseAll = { isPending: false, onToggle: vi.fn() };
+    renderOrigin({
+      value: CROP_ORIGINS.boughtSeedling,
+      nursery: buildFieldControl({ isMixed: true, eraseAll })
+    });
+    expect(nurseryField()).toHaveAccessibleDescription('Varios valores');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Borrar en todos: Vivero' })
+    );
+
+    expect(eraseAll.onToggle).toHaveBeenCalledOnce();
+  });
+
+  it('shows the error of the nursery and moves the focus to it', () => {
+    renderOrigin({
+      value: CROP_ORIGINS.boughtSeedling,
+      nursery: buildFieldControl({
+        error: { message: 'Demasiado largo', takesFocus: true }
+      })
+    });
+
+    expect(nurseryField()).toBeInvalid();
+    expect(nurseryField()).toHaveAccessibleDescription('Demasiado largo');
+    expect(nurseryField()).toHaveFocus();
+  });
+
+  it('locks the nursery and explains why', () => {
+    renderOrigin({ value: CROP_ORIGINS.boughtSeedling }, SAVING_LOCK);
+
+    expectReadOnly(nurseryField());
+    expect(nurseryField()).toHaveAccessibleDescription(SAVING_LOCK.reason);
   });
 
   it('disables only the blocked option, with its reason', () => {

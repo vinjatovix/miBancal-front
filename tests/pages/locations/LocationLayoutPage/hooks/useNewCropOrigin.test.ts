@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   useNewCropOrigin,
@@ -54,6 +54,16 @@ const choose = (result: Origin, origin: CropOrigin) =>
   act(() => result.current.control.onChange(origin));
 const plantOn = (result: Origin, day: string) =>
   act(() => result.current.control.plantedDay.onChange(day));
+
+const writeNursery = (result: Origin, name: string) =>
+  act(() => result.current.control.nursery.onChange(name));
+
+function renderSeedling() {
+  const view = renderOrigin({ activeBed: GROUND });
+  choose(view.result, CROP_ORIGINS.boughtSeedling);
+  plantOn(view.result, TODAY);
+  return view;
+}
 
 describe('useNewCropOrigin', () => {
   it.each([
@@ -222,5 +232,102 @@ describe('useNewCropOrigin', () => {
     act(() => result.current.reset());
 
     expect(result.current.control.value).toBe(CROP_ORIGINS.other);
+  });
+});
+
+describe('useNewCropOrigin with a nursery', () => {
+  const TOO_LONG = 'x'.repeat(101);
+
+  it('gives the written name without the spaces around it', () => {
+    const { result } = renderSeedling();
+    writeNursery(result, '  Vivero Sol ');
+
+    expect(result.current.control.nursery.value).toBe('  Vivero Sol ');
+    expect(result.current.stroke.boughtSeedling).toEqual({
+      plantedAt: TODAY,
+      nursery: 'Vivero Sol'
+    });
+  });
+
+  it('gives no nursery for a blank name', () => {
+    const { result } = renderSeedling();
+    writeNursery(result, '   ');
+
+    expect(result.current.stroke.boughtSeedling).toStrictEqual({
+      plantedAt: TODAY
+    });
+  });
+
+  it('keeps the name with another plant, which has its own origin', () => {
+    const { result, update } = renderSeedling();
+    writeNursery(result, 'Vivero Sol');
+
+    update({ plant: { id: 'plant-2', name: 'Pimiento' } });
+
+    expect(result.current.control).toMatchObject({
+      value: CROP_ORIGINS.other,
+      nursery: { value: 'Vivero Sol' }
+    });
+    expect(result.current.stroke.boughtSeedling).toBeNull();
+  });
+
+  it('forgets the name when it is reset', () => {
+    const { result } = renderSeedling();
+    writeNursery(result, 'Vivero Sol');
+
+    act(() => result.current.reset());
+
+    expect(result.current.control.nursery.value).toBe('');
+  });
+
+  it('blocks a name that is too long only for a bought seedling', () => {
+    const { result } = renderSeedling();
+    writeNursery(result, ` ${'x'.repeat(100)} `);
+    expect(result.current.blockReason).toBeUndefined();
+
+    writeNursery(result, TOO_LONG);
+    const reason = 'El vivero admite 100 caracteres como máximo';
+    expect(result.current.blockReason).toBe(reason);
+    expect(result.current.stroke.blockReasonFor('in_ground')).toBe(reason);
+    expect(result.current.control.nursery.error).toEqual({
+      message: reason,
+      takesFocus: false
+    });
+
+    choose(result, CROP_ORIGINS.other);
+
+    expect(result.current.blockReason).toBeUndefined();
+    expect(result.current.control.nursery.error).toBeUndefined();
+  });
+});
+
+describe('useNewCropOrigin with the log', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-12-25T09:30:00Z')
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('tells that a seedling planted on a day that has come is noted', () => {
+    const { result } = renderSeedling();
+
+    expect(result.current.control.notices).toEqual({
+      boughtSeedling: [ORIGIN_NOTICES.logsPlanting]
+    });
+  });
+
+  it.each([
+    ['to come', TOMORROW],
+    ['that is empty', '']
+  ])('says nothing about the log with a planting day %s', (_, day) => {
+    const { result } = renderSeedling();
+    plantOn(result, day);
+
+    expect(result.current.control.notices).toEqual({});
   });
 });
