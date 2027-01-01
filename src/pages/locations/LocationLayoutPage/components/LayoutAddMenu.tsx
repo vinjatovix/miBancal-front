@@ -17,6 +17,9 @@ import {
 } from '../../../../components/beds/layout/bedActionsMenuKeyboard';
 import { useCloseOnLock } from '../../../../components/beds/layout/hooks/useCloseOnLock';
 import { useCloseOnOutsidePress } from '../../../../components/beds/layout/hooks/useCloseOnOutsidePress';
+import ShortcutKey from '../../../../components/beds/layout/shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from '../../../../components/beds/layout/shortcuts/shortcutVocabulary';
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
 import LockableActionButton from '../../../../shared/components/LockableButton/LockableActionButton';
@@ -135,12 +138,18 @@ export default function LayoutAddMenu({
         icon="add"
         aria-label={iconOnly ? triggerLabel : undefined}
         aria-haspopup="menu"
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.addElement)}
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
       >
-        {iconOnly ? null : triggerLabel}
+        {iconOnly ? null : (
+          <>
+            {triggerLabel}
+            <ShortcutKey id={LAYOUT_SHORTCUT_IDS.addElement} />
+          </>
+        )}
       </LockableActionButton>
 
       {isOpen ? (

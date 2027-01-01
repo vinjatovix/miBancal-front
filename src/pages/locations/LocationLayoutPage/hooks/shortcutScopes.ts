@@ -28,15 +28,33 @@ type Scopes = readonly ShortcutScope[];
 
 export const GENERAL_SCOPES: Scopes = [
   SHORTCUT_SCOPES.modes,
-  SHORTCUT_SCOPES.fit,
+  SHORTCUT_SCOPES.viewport,
   SHORTCUT_SCOPES.save,
   SHORTCUT_SCOPES.escape
 ];
 export const TRANSPLANT_PLACING_SCOPES: Scopes = [
-  SHORTCUT_SCOPES.fit,
+  SHORTCUT_SCOPES.viewport,
   SHORTCUT_SCOPES.escape
 ];
-const AT_REST: Scopes = [...GENERAL_SCOPES, SHORTCUT_SCOPES.history];
+const AT_REST: Scopes = [
+  ...GENERAL_SCOPES,
+  SHORTCUT_SCOPES.history,
+  SHORTCUT_SCOPES.panels
+];
+const READING: Scopes = [
+  ...GENERAL_SCOPES,
+  SHORTCUT_SCOPES.panels,
+  SHORTCUT_SCOPES.addMenu
+];
+const POSITIONING: Scopes = [
+  ...AT_REST,
+  SHORTCUT_SCOPES.addMenu,
+  SHORTCUT_SCOPES.snaps
+];
+const PLAN_TRANSPLANT: Scopes = [
+  ...TRANSPLANT_PLACING_SCOPES,
+  SHORTCUT_SCOPES.panels
+];
 const SOWING: Scopes = [...AT_REST, SHORTCUT_SCOPES.tools];
 
 const POSITION_ITEM: Readonly<Record<ItemKind, Scopes>> = {
@@ -50,7 +68,7 @@ function when(isActive: boolean, scope: ShortcutScope): Scopes {
 }
 
 function positionScopes({ gesture }: PositionActivity, item: ItemKind): Scopes {
-  return gesture ? GENERAL_SCOPES : [...AT_REST, ...POSITION_ITEM[item]];
+  return gesture ? GENERAL_SCOPES : [...POSITIONING, ...POSITION_ITEM[item]];
 }
 
 function toolScopes(
@@ -84,14 +102,13 @@ function transplantScopes(
       return [];
     case TRANSPLANT_PHASES.placing:
       return [
-        ...TRANSPLANT_PLACING_SCOPES,
+        ...(stage.track ? TRANSPLANT_PLACING_SCOPES : PLAN_TRANSPLANT),
         ...when(isPatternBarVisible, SHORTCUT_SCOPES.brushPatterns)
       ];
     case TRANSPLANT_PHASES.submitting:
-      return [
-        SHORTCUT_SCOPES.escape,
-        ...when(stage.from === TRANSPLANT_PHASES.placing, SHORTCUT_SCOPES.fit)
-      ];
+      return stage.from === TRANSPLANT_PHASES.placing
+        ? PLAN_TRANSPLANT
+        : [SHORTCUT_SCOPES.escape];
   }
 }
 
@@ -118,7 +135,7 @@ export function scopesFor(
   switch (activity.mode) {
     case LAYOUT_MODES.read:
       return [
-        ...GENERAL_SCOPES,
+        ...READING,
         ...when(item.kind === ITEM_KINDS.bed, SHORTCUT_SCOPES.readBed)
       ];
     case LAYOUT_MODES.position:

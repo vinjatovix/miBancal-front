@@ -93,6 +93,14 @@ const ROWS: readonly Row[] = [
   [IDS.positionMode, SELECTION, {}, 'changeMode', [LAYOUT_MODES.position]],
   [IDS.plantsMode, BED_STATE, {}, 'changeMode', [LAYOUT_MODES.plants]],
   [IDS.fitToView, SELECTION, {}, 'fit', []],
+  [IDS.zoomIn, SELECTION, {}, 'zoomIn', []],
+  [IDS.zoomOut, SELECTION, {}, 'zoomOut', []],
+  [IDS.layers, SELECTION, {}, 'openLayers', []],
+  [IDS.fullscreen, SELECTION, {}, 'toggleFullscreen', []],
+  [IDS.exportPdf, SELECTION, WITH_BED, 'exportPdf', []],
+  [IDS.addElement, BED_STATE, {}, 'openAddMenu', []],
+  [IDS.gridSnap, BED_STATE, {}, 'toggleGridSnap', []],
+  [IDS.neighborSnap, BED_STATE, {}, 'toggleNeighborSnap', []],
   [IDS.save, SELECTION, {}, 'save', []],
   [IDS.undo, SELECTION, {}, 'undo', []],
   [IDS.redo, SELECTION, {}, 'redo', []],
@@ -144,6 +152,27 @@ describe('useLayoutCommands', () => {
     expect(
       blockedAmong(PATTERN_IDS, buildBrushState(), { bed: SEEDBED })
     ).toEqual(PATTERN_IDS);
+  });
+
+  it('blocks only the keys that change the plan while it is being saved', () => {
+    const ids = [
+      IDS.zoomIn,
+      IDS.zoomOut,
+      IDS.layers,
+      IDS.fullscreen,
+      IDS.exportPdf,
+      IDS.addElement,
+      IDS.gridSnap,
+      IDS.neighborSnap
+    ] as const;
+
+    expect(blockedAmong(ids, BED_STATE, { ...WITH_BED, saving: true })).toEqual(
+      [IDS.addElement, IDS.gridSnap, IDS.neighborSnap]
+    );
+  });
+
+  it('blocks the PDF without placed beds', () => {
+    expect(blockedAmong([IDS.exportPdf], BED_STATE)).toEqual([IDS.exportPdf]);
   });
 
   it('blocks the rotation of a round bed', () => {

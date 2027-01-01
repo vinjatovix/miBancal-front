@@ -15,7 +15,6 @@ import {
   SAVED_NOTICE
 } from '../../../test-utils/cropDetailsPage';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
@@ -40,6 +39,7 @@ import {
   planSnapshot
 } from '../../../test-utils/planSnapshot';
 import { freezeToday } from '../../../test-utils/sowingDayPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

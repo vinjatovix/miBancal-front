@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 import type { BedAction } from '../../../../components/beds/layout/bedActionItems';
 import {
   LAYOUT_SHORTCUT_IDS as IDS,
@@ -8,6 +10,7 @@ import {
   type LayoutMode,
   type ResolvedBed
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
 import { plantingRulesFor } from '../../../../shared/utils/bedPlantingRules';
 import { areToolsLocked } from './interaction/interactionView';
 import { canStartSaving, isPlanLocked } from './interaction/planSaving';
@@ -64,6 +67,11 @@ export interface UseLayoutCommandsParams {
   readonly onViewAnomalies?: () => void;
   readonly onModeChange: (mode: LayoutMode) => void;
   readonly onFitToView: () => void;
+  readonly viewport: Pick<BedViewportState, 'zoomIn' | 'zoomOut'>;
+  readonly onToggleFullscreen: () => void;
+  readonly onExportPdf: () => void;
+  readonly layersTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly addTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly cancelPendingPresses: () => void;
   readonly isSavingNorth: boolean;
 }
@@ -147,6 +155,29 @@ function planCommands({
   };
 }
 
+function buttonCommands(
+  {
+    editor,
+    viewport,
+    onToggleFullscreen,
+    onExportPdf,
+    layersTriggerRef,
+    addTriggerRef
+  }: UseLayoutCommandsParams,
+  isLocked: boolean
+) {
+  return {
+    [IDS.zoomIn]: command(viewport.zoomIn),
+    [IDS.zoomOut]: command(viewport.zoomOut),
+    [IDS.layers]: command(() => layersTriggerRef.current?.click()),
+    [IDS.fullscreen]: command(onToggleFullscreen),
+    [IDS.exportPdf]: command(onExportPdf, editor.placedBeds.length === 0),
+    [IDS.addElement]: command(() => addTriggerRef.current?.click(), isLocked),
+    [IDS.gridSnap]: command(editor.toggleGridSnap, isLocked),
+    [IDS.neighborSnap]: command(editor.toggleNeighborSnap, isLocked)
+  };
+}
+
 export function useLayoutCommands(
   params: UseLayoutCommandsParams
 ): LayoutCommands {
@@ -176,6 +207,7 @@ export function useLayoutCommands(
 
   return {
     ...planCommands(params),
+    ...buttonCommands(params, isLocked),
     ...itemCommands(params, greenhouseActions),
     ...selectionCommands(params, surfaces.selectionBar, areToolsBlocked),
     ...toolCommands(

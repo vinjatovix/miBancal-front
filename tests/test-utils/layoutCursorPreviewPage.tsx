@@ -7,6 +7,7 @@ import { getLocationLayout } from '../../src/services/locations.service';
 import type { PlacedBedSummary } from '../../src/types/Location/LocationLayout';
 import { VALID_TEST_TOKEN } from '../fixtures/auth/authFixtures';
 import { buildLocationLayout } from '../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../fixtures/layoutModeNames';
 import { renderWithProviders } from './renderWithProviders';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -25,7 +26,9 @@ export async function openLayoutPlanting(
     initialToken: VALID_TEST_TOKEN
   });
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   return user;
 }
 

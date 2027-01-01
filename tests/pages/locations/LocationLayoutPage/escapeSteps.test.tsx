@@ -5,9 +5,9 @@ import { POINTER_KINDS } from '../../../../src/components/beds/layout/utils/poin
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
 import { buildGreenhouseSummary } from '../../../fixtures/locations/buildGreenhouse';
 import { buildInteractionGarden } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,

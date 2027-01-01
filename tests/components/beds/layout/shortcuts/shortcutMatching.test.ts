@@ -99,6 +99,38 @@ describe('resolving the active shortcut', () => {
   });
 });
 
+describe('moving the view with the keyboard', () => {
+  const scopes = [SCOPES.viewport, SCOPES.panels];
+  const resolve = (key: string, init?: KeyboardEventInit) =>
+    resolveShortcut(press(key, init), scopes)?.id ?? null;
+
+  it.each<readonly [string, KeyboardEventInit, LayoutShortcutId | null]>([
+    ['+', {}, IDS.zoomIn],
+    ['+', { shiftKey: true }, IDS.zoomIn],
+    ['+', { code: 'NumpadAdd' }, IDS.zoomIn],
+    ['-', {}, IDS.zoomOut],
+    ['-', { code: 'NumpadSubtract' }, IDS.zoomOut],
+    ['=', {}, null],
+    ['=', { shiftKey: true }, null],
+    ['f', {}, IDS.fitToView],
+    ['F', {}, IDS.fitToView],
+    ['F', { shiftKey: true }, IDS.fullscreen],
+    ['f', { shiftKey: true }, IDS.fullscreen]
+  ])('resolves %s with %o to %s', (key, init, id) => {
+    expect(resolve(key, init)).toBe(id);
+  });
+
+  it.each(['+', '-', '0'])(
+    'leaves the zoom of the browser on %s with Ctrl or Command',
+    (key) => {
+      expect(resolve(key, { ctrlKey: true })).toBeNull();
+      expect(resolve(key, { metaKey: true })).toBeNull();
+      expect(resolve(key, { ctrlKey: true, shiftKey: true })).toBeNull();
+      expect(resolve(key, { metaKey: true, shiftKey: true })).toBeNull();
+    }
+  );
+});
+
 describe('reserving a key without an action', () => {
   it.each([{ ctrlKey: true }, { metaKey: true }])(
     'reserves D with %o while the brush has crops highlighted',
@@ -121,6 +153,9 @@ describe('naming a shortcut', () => {
     [IDS.rotateBed, 'R', 'R'],
     [IDS.deleteBed, 'Supr', 'Delete'],
     [IDS.escape, 'Esc', 'Escape'],
+    [IDS.zoomIn, '+', 'Plus'],
+    [IDS.zoomOut, '−', '-'],
+    [IDS.fullscreen, 'Mayús + F', 'Shift+F'],
     [IDS.save, 'Ctrl + S', 'Control+S Meta+S'],
     [IDS.duplicateBed, 'D', 'D Control+D Meta+D'],
     [IDS.redo, 'Ctrl + Mayús + Z', 'Control+Shift+Z Meta+Shift+Z']

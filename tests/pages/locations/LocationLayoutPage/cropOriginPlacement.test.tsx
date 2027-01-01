@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { batchPlacePlantInstances } from '../../../../src/services/plantInstances.service';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   chooseOrigin,
   ORIGIN_NAMES,
@@ -12,7 +13,6 @@ import {
 import { emulateMobile } from '../../../test-utils/emulateMobile';
 import {
   goToMode,
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   showCatalog,

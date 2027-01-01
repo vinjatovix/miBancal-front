@@ -3,6 +3,9 @@ import type { JSX } from 'react';
 import { t } from '../../../i18n/core/t';
 import LockableButton from '../../../shared/components/LockableButton/LockableButton';
 import LayoutGlyph, { type LayoutGlyphName } from './LayoutGlyph';
+import ShortcutKey from './shortcuts/ShortcutKey';
+import { ariaKeyShortcuts } from './shortcuts/shortcutMatching';
+import type { LayoutShortcutId } from './shortcuts/shortcutVocabulary';
 
 import './layoutControls.css';
 
@@ -14,6 +17,7 @@ export interface SnapToggleProps {
   readonly label?: string;
   readonly shortLabel?: string;
   readonly iconOnly?: boolean;
+  readonly shortcut?: LayoutShortcutId;
 }
 
 export default function SnapToggle({
@@ -23,7 +27,8 @@ export default function SnapToggle({
   secondaryGlyph,
   label,
   shortLabel,
-  iconOnly = false
+  iconOnly = false,
+  shortcut
 }: SnapToggleProps): JSX.Element {
   const resolvedLabel = label ?? t('bed.layout.snap_label');
 
@@ -37,6 +42,7 @@ export default function SnapToggle({
       role="switch"
       aria-checked={enabled}
       aria-label={resolvedLabel}
+      aria-keyshortcuts={shortcut && ariaKeyShortcuts(shortcut)}
       title={resolvedLabel}
       onClick={onToggle}
     >
@@ -47,6 +53,7 @@ export default function SnapToggle({
       {shortLabel && !iconOnly && (
         <span className="layout-snap-icon-toggle__label">{shortLabel}</span>
       )}
+      {shortcut && !iconOnly && <ShortcutKey id={shortcut} />}
     </LockableButton>
   );
 }

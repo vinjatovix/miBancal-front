@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LAYOUT_SHORTCUTS } from '../../../../../src/components/beds/layout/shortcuts/layoutShortcuts';
 import LayoutKeyboardHelp from '../../../../../src/pages/locations/LocationLayoutPage/components/LayoutKeyboardHelp';
 import * as sharedLocationModule from '../../../../../src/pages/locations/LocationLayoutPage/hooks/sharedLocation';
+import { stubUserAgent } from '../../../../test-utils/stubUserAgent';
 
 type HelpRow = readonly [action: string, keys: readonly string[]];
 
@@ -13,9 +14,15 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
     'Todo el plano',
     [
       ['Modo Ver', ['1']],
-      ['Modo Colocar', ['2']],
-      ['Modo Sembrar', ['3']],
+      ['Modo Bancales', ['2']],
+      ['Modo Cultivos', ['3']],
+      ['Acercar', ['+']],
+      ['Alejar', ['−']],
       ['Encajar en la vista', ['F', '0']],
+      ['Capas', ['L']],
+      ['Pantalla completa', ['Mayús + F']],
+      ['Añadir, en Ver y en Bancales', ['A']],
+      ['Exportar a PDF', ['X']],
       ['Guardar', ['Ctrl + S']],
       ['Deshacer', ['Ctrl + Z']],
       ['Rehacer', ['Ctrl + Mayús + Z']],
@@ -24,7 +31,14 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
   ],
   ['Ver', [['Ver plagas y enfermedades', ['P']]]],
   [
-    'Colocar con bancal',
+    'Bancales',
+    [
+      ['Ajustar a la rejilla', ['G']],
+      ['Alinear con los bancales vecinos', ['H']]
+    ]
+  ],
+  [
+    'Bancales, con un bancal seleccionado',
     [
       ['Rotar 90 grados', ['R']],
       ['Devolver a sin colocar', ['U']],
@@ -35,7 +49,7 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
     ]
   ],
   [
-    'Colocar con invernadero',
+    'Bancales, con un invernadero seleccionado',
     [
       ['Editar', ['E']],
       ['Girar 90 grados', ['R']],
@@ -44,7 +58,7 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
     ]
   ],
   [
-    'Colocar con el foco en un elemento',
+    'Bancales, con el foco en un elemento',
     [
       ['Mover el bancal', ['Flechas']],
       ['Girar 1 grado a la izquierda', ['[']],
@@ -53,7 +67,7 @@ const HELP: readonly (readonly [group: string, rows: readonly HelpRow[]])[] = [
     ]
   ],
   [
-    'Sembrar',
+    'Cultivos',
     [
       ['Seleccionar', ['V']],
       ['Brocha con el último patrón', ['B']]
@@ -99,6 +113,22 @@ async function openHelp() {
   return { user, dialog };
 }
 
+function saveKey(dialog: HTMLElement): HTMLElement {
+  const plan = within(dialog).getByRole('list', { name: 'Todo el plano' });
+  const row = within(plan).getByText('Guardar').closest('li')!;
+  return row.querySelector('kbd')!;
+}
+
+function textWithout(key: HTMLElement, hidden: string): string | null {
+  const copy = key.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll(hidden).forEach((element) => element.remove());
+  return copy.textContent;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('LayoutKeyboardHelp', () => {
   it('stays closed until its button is clicked', () => {
     render(<LayoutKeyboardHelp />);
@@ -132,6 +162,23 @@ describe('LayoutKeyboardHelp', () => {
 
     expect(dialog.querySelectorAll('kbd').length).toBeGreaterThan(0);
     expect(dialog.querySelectorAll('kbd[aria-hidden="true"]')).toHaveLength(0);
+  });
+
+  it('shows the command symbol of a Mac and reads its name', async () => {
+    stubUserAgent('mac');
+    const { dialog } = await openHelp();
+    const key = saveKey(dialog);
+
+    expect(textWithout(key, '.sr-only')).toBe('⌘ S');
+    expect(textWithout(key, '[aria-hidden="true"]')).toBe('Comando S');
+  });
+
+  it('adds no text to the keys on Windows', async () => {
+    stubUserAgent('windows');
+    const { dialog } = await openHelp();
+
+    expect(saveKey(dialog).textContent).toBe('Ctrl + S');
+    expect(dialog.querySelectorAll('kbd *')).toHaveLength(0);
   });
 
   it('closes dialog when clicking close button', async () => {

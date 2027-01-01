@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import LayoutModeSegmentedControl from '../../../../src/pages/locations/LocationLayoutPage/components/LayoutModeSegmentedControl';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 describe('LayoutModeSegmentedControl', () => {
   it('renders a radiogroup with accessible label and three radio options', () => {
@@ -15,17 +16,27 @@ describe('LayoutModeSegmentedControl', () => {
 
     expect(radiogroup).toBeInTheDocument();
     expect(radios).toHaveLength(3);
-    expect(screen.getByRole('radio', { name: /Ver/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Colocar/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Sembrar/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: MODE_NAMES.read })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: MODE_NAMES.position })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: MODE_NAMES.plants })
+    ).toBeInTheDocument();
   });
 
   it('marks active mode with aria-checked true and others with aria-checked false', () => {
     render(<LayoutModeSegmentedControl mode="position" onChange={vi.fn()} />);
 
-    const viewRadio = screen.getByRole('radio', { name: /Ver/i });
-    const positionRadio = screen.getByRole('radio', { name: /Colocar/i });
-    const plantingRadio = screen.getByRole('radio', { name: /Sembrar/i });
+    const viewRadio = screen.getByRole('radio', { name: MODE_NAMES.read });
+    const positionRadio = screen.getByRole('radio', {
+      name: MODE_NAMES.position
+    });
+    const plantingRadio = screen.getByRole('radio', {
+      name: MODE_NAMES.plants
+    });
 
     expect(positionRadio).toHaveAttribute('aria-checked', 'true');
     expect(viewRadio).toHaveAttribute('aria-checked', 'false');
@@ -38,7 +49,7 @@ describe('LayoutModeSegmentedControl', () => {
 
     render(<LayoutModeSegmentedControl mode="read" onChange={onChange} />);
 
-    await user.click(screen.getByRole('radio', { name: /Sembrar/i }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.plants }));
 
     expect(onChange).toHaveBeenCalledWith('plants');
   });
@@ -49,7 +60,7 @@ describe('LayoutModeSegmentedControl', () => {
 
     render(<LayoutModeSegmentedControl mode="read" onChange={onChange} />);
 
-    const viewRadio = screen.getByRole('radio', { name: /Ver/i });
+    const viewRadio = screen.getByRole('radio', { name: MODE_NAMES.read });
     viewRadio.focus();
     await user.keyboard('{ArrowRight}');
 
@@ -62,7 +73,7 @@ describe('LayoutModeSegmentedControl', () => {
 
     render(<LayoutModeSegmentedControl mode="plants" onChange={onChange} />);
 
-    const plantsRadio = screen.getByRole('radio', { name: /Sembrar/i });
+    const plantsRadio = screen.getByRole('radio', { name: MODE_NAMES.plants });
     plantsRadio.focus();
     await user.keyboard('{ArrowRight}');
 

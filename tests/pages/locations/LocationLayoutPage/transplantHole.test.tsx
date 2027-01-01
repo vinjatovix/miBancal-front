@@ -22,6 +22,7 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restoreCanvasGeometry,
   stubIdentityCanvasGeometry
@@ -197,7 +198,9 @@ async function openSelection(garden: Garden = {}): Promise<User> {
     initialToken: VALID_TEST_TOKEN
   });
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   await user.click(
     screen.getByRole('button', { name: /^Seleccionar y mover/ })
   );

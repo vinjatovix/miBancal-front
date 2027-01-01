@@ -23,6 +23,7 @@ export interface LayoutShortcut {
   readonly scopes: readonly ShortcutScope[];
   readonly labelKey: I18nKey;
   readonly group: ShortcutGroup;
+  readonly firesOnce?: boolean;
 }
 
 export interface ReservedKey {
@@ -62,16 +63,36 @@ function define(
   };
 }
 
+function firingOnce(shortcut: LayoutShortcut): LayoutShortcut {
+  return { ...shortcut, firesOnce: true };
+}
+
 export const LAYOUT_SHORTCUTS: readonly LayoutShortcut[] = [
   define(IDS.readMode, 'read_mode', GROUPS.plan, '1', SCOPES.modes),
   define(IDS.positionMode, 'position_mode', GROUPS.plan, '2', SCOPES.modes),
   define(IDS.plantsMode, 'plants_mode', GROUPS.plan, '3', SCOPES.modes),
+  define(IDS.zoomIn, 'zoom_in', GROUPS.plan, '+', SCOPES.viewport),
+  define(IDS.zoomOut, 'zoom_out', GROUPS.plan, '-', SCOPES.viewport),
   define(
     IDS.fitToView,
     'fit',
     GROUPS.plan,
-    [{ key: 'f' }, { key: '0' }],
-    SCOPES.fit
+    [{ key: 'f', shift: false }, { key: '0' }],
+    SCOPES.viewport
+  ),
+  firingOnce(define(IDS.layers, 'layers', GROUPS.plan, 'l', SCOPES.panels)),
+  firingOnce(
+    define(
+      IDS.fullscreen,
+      'fullscreen',
+      GROUPS.plan,
+      [{ key: 'f', shift: true }],
+      SCOPES.panels
+    )
+  ),
+  firingOnce(define(IDS.addElement, 'add', GROUPS.plan, 'a', SCOPES.addMenu)),
+  firingOnce(
+    define(IDS.exportPdf, 'export_pdf', GROUPS.plan, 'x', SCOPES.panels)
   ),
   define(IDS.save, 'save', GROUPS.plan, [{ key: 's', mod: true }], SCOPES.save),
   define(
@@ -90,6 +111,18 @@ export const LAYOUT_SHORTCUTS: readonly LayoutShortcut[] = [
   ),
   define(IDS.escape, 'escape', GROUPS.plan, 'Escape', SCOPES.escape),
   define(IDS.readAnomalies, 'anomalies', GROUPS.read, 'p', SCOPES.readBed),
+  firingOnce(
+    define(IDS.gridSnap, 'grid_snap', GROUPS.position, 'g', SCOPES.snaps)
+  ),
+  firingOnce(
+    define(
+      IDS.neighborSnap,
+      'neighbor_snap',
+      GROUPS.position,
+      'h',
+      SCOPES.snaps
+    )
+  ),
   define(IDS.rotateBed, 'rotate', GROUPS.positionBed, 'r', SCOPES.positionBed),
   define(
     IDS.unplaceBed,

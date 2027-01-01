@@ -20,6 +20,7 @@ import {
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildBatchPlantRelation } from '../../../fixtures/plantRelations/buildPlantRelation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { flushBatchedReads } from '../../../test-utils/flushBatchedReads';
 import {
   restorePointerCapture,
@@ -172,7 +173,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
       ).toBeInTheDocument();
     });
 
-    const plantingRadio = screen.getByRole('radio', { name: 'Sembrar' });
+    const plantingRadio = screen.getByRole('radio', {
+      name: MODE_NAMES.plants
+    });
     await user.click(plantingRadio);
 
     expect(
@@ -193,7 +196,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     const cropNode = await screen.findByRole('button', {
       name: /Tomate en 30, 30 centímetros/i
@@ -214,7 +219,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'
@@ -241,7 +248,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
       initialToken: VALID_TEST_TOKEN
     });
 
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
 
     const searchInput = screen.getByPlaceholderText(
       'Busca por nombre o especie'
@@ -278,7 +287,7 @@ describe('LocationLayoutPage - Planting Mode', () => {
     const transformGroup = svg.querySelector('g[transform]');
     const initialTransform = transformGroup?.getAttribute('transform');
 
-    await user.click(screen.getByRole('radio', { name: 'Sembrar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.plants }));
 
     expect(transformGroup?.getAttribute('transform')).toBe(initialTransform);
   });
@@ -299,9 +308,9 @@ describe('LocationLayoutPage - Planting Mode', () => {
     });
     const transformGroup = svg.querySelector('g[transform]');
     const initialTransform = transformGroup?.getAttribute('transform');
-    await user.click(screen.getByRole('radio', { name: 'Sembrar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.plants }));
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
 
     expect(transformGroup?.getAttribute('transform')).toBe(initialTransform);
   });
@@ -330,7 +339,9 @@ describe('LocationLayoutPage - Planting Mode requests', () => {
       route: ROUTE,
       initialToken: VALID_TEST_TOKEN
     });
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     await screen.findByRole('button', {
       name: /Tomate en 30, 30 centímetros/i
     });
@@ -493,7 +504,9 @@ describe('LocationLayoutPage - crop growth status', () => {
       route: ROUTE,
       initialToken: VALID_TEST_TOKEN
     });
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     await user.click(
       screen.getByRole('button', { name: /^Seleccionar y mover/ })
     );
@@ -642,7 +655,7 @@ describe('LocationLayoutPage - crop growth status', () => {
     await user.click(tomatoNode());
     await chooseTomatoStatus(user, 'growing');
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
 
     expect(
       screen.getByRole('alertdialog', { name: '¿Descartar cambios?' })
@@ -767,7 +780,9 @@ describe('LocationLayoutPage - Planting Mode by bed type', () => {
       route: ROUTE,
       initialToken: VALID_TEST_TOKEN
     });
-    await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.plants })
+    );
     await user.type(
       await screen.findByPlaceholderText('Busca por nombre o especie'),
       'Albahaca'

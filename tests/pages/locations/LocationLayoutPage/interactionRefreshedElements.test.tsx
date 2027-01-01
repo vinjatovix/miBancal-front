@@ -14,10 +14,10 @@ import {
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildUnplacedBed } from '../../../fixtures/locations/buildLocationLayout';
 import { omitKeys } from '../../../fixtures/omitKeys';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,

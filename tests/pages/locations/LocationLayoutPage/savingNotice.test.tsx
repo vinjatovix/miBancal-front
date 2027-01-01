@@ -10,7 +10,6 @@ import { createDeferred } from '../../../test-utils/createDeferred';
 import { openGardenWithCrops } from '../../../test-utils/cropDetailsPage';
 import { emulateMobile } from '../../../test-utils/emulateMobile';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
@@ -24,6 +23,7 @@ import {
   sowBasil
 } from '../../../test-utils/planChangeWays';
 import { pendingCount } from '../../../test-utils/planSnapshot';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

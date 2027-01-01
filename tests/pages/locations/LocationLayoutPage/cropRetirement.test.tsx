@@ -17,6 +17,7 @@ import {
   buildLocationLayout,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -128,7 +129,9 @@ async function openSelection(crops: readonly LayoutCrop[]) {
     route: ROUTE,
     initialToken: VALID_TEST_TOKEN
   });
-  await user.click(await screen.findByRole('radio', { name: 'Sembrar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.plants })
+  );
   await user.click(
     screen.getByRole('button', { name: /^Seleccionar y mover/ })
   );
@@ -458,7 +461,7 @@ describe('LocationLayoutPage - retiring crops at the end of their cycle', () => 
     await user.click(await screen.findByRole('button', { name: /^Tomate/ }));
     await retireAs(user, 'Cosechado (cultivo terminado)');
 
-    await user.click(screen.getByRole('radio', { name: 'Ver' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.read }));
 
     expect(
       screen.getByRole('alertdialog', { name: '¿Descartar cambios?' })

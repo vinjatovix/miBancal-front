@@ -16,7 +16,6 @@ import {
 import {
   chooseBrush,
   goToMode,
-  MODE_NAMES,
   namedButton,
   restoreLayoutPage,
   savePlantingButton,
@@ -33,6 +32,7 @@ import {
 } from '../../../test-utils/placeManyPage';
 import { expectEditable } from '../../../test-utils/cropFieldLocks';
 import { freezeToday, SOWING_DAYS } from '../../../test-utils/sowingDayPage';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

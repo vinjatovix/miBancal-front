@@ -13,11 +13,11 @@ import {
   GROUND_UNPLACED,
   PLACED_PEPPER
 } from '../../../fixtures/locations/buildUnplacedGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   chooseBrush,
   endCatalogDrag,
   goToMode,
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   pepperCrop,

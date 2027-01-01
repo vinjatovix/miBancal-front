@@ -7,7 +7,6 @@ import { createDeferred } from '../../../test-utils/createDeferred';
 import { mousePointer } from '../../../test-utils/layoutCursorPreviewPage';
 import {
   groundBed,
-  MODE_NAMES,
   moveTo,
   namedButton,
   openInteractionPage,
@@ -24,6 +23,7 @@ import {
   greenhouse,
   POSITION_GARDEN
 } from '../../../test-utils/planChangeWays';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 
 vi.mock('../../../../src/services/locations.service', async () => {
   const mocks = await import('../../../test-utils/layoutServiceMocks');

@@ -91,10 +91,14 @@ function selectionFrame(): Element | null {
   return layoutCanvas().querySelector('.bed-selection-bounding-box');
 }
 
-function selectedPeppers(): readonly HTMLElement[] {
+function selectedCrops(name: RegExp): readonly HTMLElement[] {
   return screen
-    .queryAllByRole('button', { name: /^Pimiento/ })
+    .queryAllByRole('button', { name })
     .filter((crop) => crop.getAttribute(PRESSED) === 'true');
+}
+
+function selectedPeppers(): readonly HTMLElement[] {
+  return selectedCrops(/^Pimiento/);
 }
 
 async function openWithPeppersSelected() {
@@ -141,6 +145,7 @@ describe('LocationLayoutPage - marking a crop with placed crops selected', () =>
     drawStroke(PARTIAL_STROKE);
     expect(markedCount()).toBe(2);
     expect(selectionFrame()).toBeInTheDocument();
+    expect(selectedCrops(/ en \d+, \d+ centímetros/)).toHaveLength(3);
 
     await user.click(namedButton(/^Seleccionar Tomate.*3 de 3/));
 

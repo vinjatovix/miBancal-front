@@ -103,7 +103,14 @@ function placedUnplacedCrops(
   return [...unplacedByBed.values()].flat().flatMap((crop) => {
     const position = overlay.moved.get(crop.id);
     if (!position || overlay.removals.has(crop.id)) return [];
-    return [{ ...overlayData(crop, overlay), position, hasMoved: true }];
+    return [
+      {
+        ...overlayData(crop, overlay),
+        position,
+        hasMoved: true,
+        isJustPlaced: true
+      }
+    ];
   });
 }
 

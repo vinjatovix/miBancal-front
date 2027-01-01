@@ -22,6 +22,7 @@ import {
   buildLocationLayoutSummary,
   buildPlacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -132,7 +133,9 @@ async function openPositionMode() {
     path: PATH,
     route: ROUTE
   });
-  await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+  await user.click(
+    await screen.findByRole('radio', { name: MODE_NAMES.position })
+  );
   return { user, ...view };
 }
 

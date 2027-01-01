@@ -16,6 +16,7 @@ import {
   GARDEN_IDS
 } from '../fixtures/locations/buildInteractionGarden';
 import { buildBatchPlantRelation } from '../fixtures/plantRelations/buildPlantRelation';
+import { MODE_NAMES, type ModeName } from '../fixtures/layoutModeNames';
 import {
   restoreCanvasGeometry,
   stubIdentityCanvasGeometry
@@ -23,14 +24,6 @@ import {
 import { layoutCanvas, mousePointer } from './layoutCursorPreviewPage';
 import { restorePointerCapture, stubPointerCapture } from './pointerCapture';
 import { renderWithProviders } from './renderWithProviders';
-
-export const MODE_NAMES = {
-  read: 'Ver',
-  position: 'Colocar',
-  plants: 'Sembrar'
-} as const;
-
-type ModeName = (typeof MODE_NAMES)[keyof typeof MODE_NAMES];
 
 export const TOOL_NAMES = {
   select: /^Seleccionar y mover en grupo/,

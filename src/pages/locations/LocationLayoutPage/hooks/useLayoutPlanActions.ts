@@ -29,6 +29,7 @@ interface UseLayoutPlanActionsParams extends Omit<
 > {
   readonly modeController: UseLayoutModeTransitionsParams['modeController'];
   readonly cancelGesture: () => void;
+  readonly frameBed: (bedId: string) => void;
   readonly isPlanVisible: boolean;
   readonly unapplied: UnappliedDetails;
 }
@@ -36,6 +37,7 @@ interface UseLayoutPlanActionsParams extends Omit<
 export function useLayoutPlanActions({
   modeController,
   cancelGesture,
+  frameBed,
   isPlanVisible,
   unapplied,
   ...sources
@@ -62,8 +64,10 @@ export function useLayoutPlanActions({
     sources.placement.cropDetails.cropIds.size > 0
   );
   const planCommands = buildPlanCommands({
+    interaction,
     placement: sources.placement,
     transplant: viewSurfaces.transplant,
+    frameBed,
     changeMode: transitions.handleModeChange,
     closeSheet: panel.close,
     notify: (message) =>

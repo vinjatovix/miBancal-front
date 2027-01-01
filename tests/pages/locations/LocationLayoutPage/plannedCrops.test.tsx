@@ -8,8 +8,8 @@ import {
   HOLE_SEEDS,
   PEPPER
 } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   pepperCrop,

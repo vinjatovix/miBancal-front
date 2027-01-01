@@ -223,7 +223,7 @@ describe('useLayoutEditor', () => {
       expect(toasts).toHaveLength(1);
       expect(toasts[0]).toMatchObject({
         variant: 'success',
-        message: 'Disposición guardada.'
+        message: 'Cambios guardados.'
       });
     });
   });
@@ -240,7 +240,7 @@ describe('useLayoutEditor', () => {
       expect(toasts).toHaveLength(2);
       expect(toasts[0]).toMatchObject({
         variant: 'success',
-        message: 'Disposición guardada.'
+        message: 'Cambios guardados.'
       });
       expect(toasts[1]).toMatchObject({
         variant: 'info'

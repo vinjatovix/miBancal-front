@@ -1,9 +1,24 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type MouseEvent,
+  type RefObject
+} from 'react';
 
 import LayoutGlyph from '../layout/LayoutGlyph';
+import ShortcutKey from '../layout/shortcuts/ShortcutKey';
+import {
+  ariaKeyShortcuts,
+  matchesShortcut
+} from '../layout/shortcuts/shortcutMatching';
+import { LAYOUT_SHORTCUT_IDS } from '../layout/shortcuts/shortcutVocabulary';
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
 import { useEscapeLayer } from '../../../shared/hooks/useEscapeLayer';
+import { isEditableElement } from '../../../shared/utils/isEditableElement';
 import { isModalDialogOpen } from '../../../shared/utils/modalDialog';
 import type { AssociationFilterMode } from '../associations/types/cropAssociationTypes';
 import {
@@ -35,6 +50,7 @@ export interface LayersPopoverButtonProps {
   ) => void;
   readonly disabled?: boolean;
   readonly isMobile?: boolean;
+  readonly triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export default function LayersPopoverButton({
@@ -55,11 +71,22 @@ export default function LayersPopoverButton({
   associationFilterMode = 'all',
   onSelectAssociationFilterMode,
   disabled = false,
-  isMobile = false
+  isMobile = false,
+  triggerRef: sharedTriggerRef
 }: LayersPopoverButtonProps): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDialogElement>(null);
+  const isOpenedByKeyboardRef = useRef(false);
+  const ownTriggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = sharedTriggerRef ?? ownTriggerRef;
+
+  const closeFromKeyboard = useCallback((): boolean => {
+    if (isModalDialogOpen(containerRef.current)) return false;
+    setIsOpen(false);
+    triggerRef.current?.focus();
+    return true;
+  }, [triggerRef]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -77,14 +104,28 @@ export default function LayersPopoverButton({
     return () => window.removeEventListener('pointerdown', handlePointerDown);
   }, [isOpen]);
 
-  useEscapeLayer(isOpen, () => {
-    if (isModalDialogOpen(containerRef.current)) return false;
-    setIsOpen(false);
-    triggerRef.current?.focus();
-    return true;
-  });
+  useEffect(() => {
+    if (!isOpen || !isOpenedByKeyboardRef.current) return;
+    popoverRef.current?.querySelector<HTMLElement>('[role="switch"]')?.focus();
+  }, [isOpen]);
 
-  const toggle = useCallback(() => {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.repeat || isEditableElement(event.target)) return;
+      if (!matchesShortcut(event, LAYOUT_SHORTCUT_IDS.layers)) return;
+      if (closeFromKeyboard()) event.preventDefault();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, closeFromKeyboard]);
+
+  useEscapeLayer(isOpen, closeFromKeyboard);
+
+  const toggle = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    isOpenedByKeyboardRef.current = event.detail === 0;
     setIsOpen((prev) => !prev);
   }, []);
 
@@ -97,15 +138,18 @@ export default function LayersPopoverButton({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={isMobile ? t('bed.layout.layers_button') : undefined}
+        aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.layers)}
         disabled={disabled}
         onClick={toggle}
       >
         <LayoutGlyph name="layers" />
         {!isMobile && <span>{t('bed.layout.layers_button')}</span>}
+        <ShortcutKey id={LAYOUT_SHORTCUT_IDS.layers} />
       </button>
 
       {isOpen && (
         <dialog
+          ref={popoverRef}
           className="layers-popover-button__popover"
           open
           aria-modal="true"

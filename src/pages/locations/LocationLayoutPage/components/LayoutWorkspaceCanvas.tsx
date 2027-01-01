@@ -39,7 +39,6 @@ export interface LayoutWorkspaceCanvasProps {
   readonly layout: LocationLayoutResponse;
   readonly cropsByBed:
     ReadonlyMap<string, readonly CropPlacementItem[]> | undefined;
-  readonly selectedBedId: string | null;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
   readonly showAssociations?: boolean;
@@ -63,7 +62,6 @@ export default function LayoutWorkspaceCanvas({
   bedActions,
   layout,
   cropsByBed,
-  selectedBedId,
   associationLinks = [],
   associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
@@ -141,8 +139,7 @@ export default function LayoutWorkspaceCanvas({
       brushCandidates={placement.brush.candidates}
       isBrushDrawing={placement.brush.isDrawing}
       brushBedId={placement.brush.strokeBedId}
-      boundingBox={placement.marquee.boundingBox}
-      boundingBoxBedId={placement.marquee.boundingBoxBedId ?? selectedBedId}
+      selectionBoxes={placement.marquee.selectionBoxes}
       marqueeBox={placement.marquee.marqueeBox}
       marqueeBedId={placement.marquee.marqueeBedId}
       groupMovePreview={placement.marquee.groupMovePreview}
@@ -154,7 +151,7 @@ export default function LayoutWorkspaceCanvas({
       onBedDragMove={editor.moveBedDrag}
       onBedDragEnd={editor.endBedDrag}
       onBedRotate={editor.rotateBedBy}
-      areBedKeysLocked={isGestureActive}
+      isGestureActive={isGestureActive}
       onPlacementDragOver={placement.updateDropPreview}
       onPlacementDragLeave={placement.clearPreview}
       onPlacementDrop={placement.dropPlant}

@@ -72,6 +72,14 @@ export const calls = {
   redo: vi.fn(),
   changeMode: vi.fn(),
   fit: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+  openLayers: vi.fn(),
+  toggleFullscreen: vi.fn(),
+  exportPdf: vi.fn(),
+  openAddMenu: vi.fn(),
+  toggleGridSnap: vi.fn(),
+  toggleNeighborSnap: vi.fn(),
   deselect: vi.fn(),
   placeMany: vi.fn(),
   cancelPresses: vi.fn(),
@@ -91,6 +99,12 @@ export interface CommandOptions {
   readonly transplantBlocked?: boolean;
   readonly bedDuplication?: Partial<UseLayoutCommandsParams['bedDuplication']>;
   readonly workspace?: Partial<UseLayoutCommandsParams['workspaceActions']>;
+}
+
+function triggerRefFor(onPress: () => void) {
+  const button = document.createElement('button');
+  button.addEventListener('click', () => onPress());
+  return { current: button };
 }
 
 function paramsFor(
@@ -113,7 +127,9 @@ function paramsFor(
       rotateBedBy: calls.rotateBed,
       unplaceSelected: calls.unplaceBed,
       deselectBed: calls.deselect,
-      placeMany: calls.placeMany
+      placeMany: calls.placeMany,
+      toggleGridSnap: calls.toggleGridSnap,
+      toggleNeighborSnap: calls.toggleNeighborSnap
     } as never,
     placement: {
       interaction,
@@ -186,6 +202,11 @@ function paramsFor(
     onViewAnomalies: calls.viewAnomalies,
     onModeChange: calls.changeMode,
     onFitToView: calls.fit,
+    viewport: { zoomIn: calls.zoomIn, zoomOut: calls.zoomOut },
+    onToggleFullscreen: calls.toggleFullscreen,
+    onExportPdf: calls.exportPdf,
+    layersTriggerRef: triggerRefFor(calls.openLayers),
+    addTriggerRef: triggerRefFor(calls.openAddMenu),
     cancelPendingPresses: calls.cancelPresses
   };
 }

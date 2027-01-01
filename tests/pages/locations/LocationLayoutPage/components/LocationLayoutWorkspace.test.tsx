@@ -108,8 +108,7 @@ function buildProps(
         handlePointerUp: vi.fn()
       },
       marquee: {
-        boundingBox: null,
-        boundingBoxBedId: null,
+        selectionBoxes: new Map(),
         marqueeBox: null,
         marqueeBedId: null,
         groupMovePreview: null,
@@ -141,7 +140,6 @@ function buildProps(
       beds: []
     } as unknown as LocationLayoutWorkspaceProps['layout'],
     cropsByBed: new Map(),
-    selectedBedId: null,
     isMobile: false,
     isFullscreen: false,
     onToggleFullscreen: vi.fn(),

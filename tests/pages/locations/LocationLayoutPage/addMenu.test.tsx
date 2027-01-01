@@ -15,6 +15,7 @@ import {
   buildUnplacedBed
 } from '../../../fixtures/locations/buildLocationLayout';
 import { buildWeatherForecast } from '../../../fixtures/weather/buildWeather';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   restorePointerCapture,
   stubPointerCapture
@@ -133,7 +134,9 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
   it('omits "Añadir" button in plants mode', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    const plantsRadio = await screen.findByRole('radio', { name: 'Sembrar' });
+    const plantsRadio = await screen.findByRole('radio', {
+      name: MODE_NAMES.plants
+    });
 
     await user.click(plantsRadio);
 
@@ -153,7 +156,9 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
   it('shows the dirty-layout notice and opens no dialog when choosing an option with unsaved changes', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    const positionRadio = await screen.findByRole('radio', { name: 'Colocar' });
+    const positionRadio = await screen.findByRole('radio', {
+      name: MODE_NAMES.position
+    });
     await user.click(positionRadio);
     const bed = screen.getByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
@@ -177,7 +182,9 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     vi.mocked(updateLocationLayout).mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     renderWithProviders(<LocationLayoutPage />, { path: PATH, route: ROUTE });
-    await user.click(await screen.findByRole('radio', { name: 'Colocar' }));
+    await user.click(
+      await screen.findByRole('radio', { name: MODE_NAMES.position })
+    );
     const bed = screen.getByRole('button', {
       name: /^Bancal Bancal Tomates 1,/
     });
@@ -185,7 +192,7 @@ describe('LocationLayoutPage unified add menu (US1)', () => {
     fireEvent.pointerUp(bed, { pointerId: 1, clientX: 0, clientY: 0 });
     await user.keyboard('r');
     await user.click(
-      screen.getAllByRole('button', { name: 'Guardar disposición' })[0]!
+      screen.getAllByRole('button', { name: 'Guardar cambios' })[0]!
     );
     const addButton = screen.getByRole('button', { name: 'Añadir' });
 

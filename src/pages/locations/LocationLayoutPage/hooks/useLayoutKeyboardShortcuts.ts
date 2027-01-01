@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { ignoresDeletion } from '../../../../components/beds/layout/CropDetailsCard/cardDeletionGuard';
+import type { LayoutShortcut } from '../../../../components/beds/layout/shortcuts/layoutShortcuts';
 import {
   isReservedKey,
   matchesShortcut,
@@ -16,6 +17,7 @@ import {
   LAYOUT_MODES,
   type LayoutMode
 } from '../../../../components/beds/layout/utils/layoutTypes';
+import { isEditableElement } from '../../../../shared/utils/isEditableElement';
 import { isRepeatedEscape } from '../../../../shared/utils/isRepeatedEscape';
 import { isModalDialogOpen } from '../../../../shared/utils/modalDialog';
 import {
@@ -60,15 +62,11 @@ const MODE_SCOPES: Readonly<Record<LayoutMode, readonly ShortcutScope[]>> = {
   ]
 };
 
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!target || !(target instanceof HTMLElement)) return false;
-  const tag = target.tagName.toLowerCase();
-  return (
-    tag === 'input' ||
-    tag === 'textarea' ||
-    tag === 'select' ||
-    target.isContentEditable
-  );
+function isIgnoredRepeat(
+  event: KeyboardEvent,
+  { firesOnce = false }: LayoutShortcut
+): boolean {
+  return isRepeatedEscape(event) || (firesOnce && event.repeat);
 }
 
 function isSaveKey(event: KeyboardEvent): boolean {
@@ -145,10 +143,11 @@ export function useLayoutKeyboardShortcuts(
       const scopes = scopesOf(configRef.current);
       if (isReservedKey(event, scopes)) event.preventDefault();
       const shortcut = resolveShortcut(event, scopes);
-      const active = shortcut && commandsOf(configRef.current)[shortcut.id];
+      if (!shortcut) return;
+      const active = commandsOf(configRef.current)[shortcut.id];
       if (!active) return;
       event.preventDefault();
-      if (!active.isBlocked && !isRepeatedEscape(event)) active.run();
+      if (!active.isBlocked && !isIgnoredRepeat(event, shortcut)) active.run();
     };
 
     window.addEventListener('keydown', handleCapture, { capture: true });

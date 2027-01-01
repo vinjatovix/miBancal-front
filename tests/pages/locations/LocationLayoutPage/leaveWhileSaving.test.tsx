@@ -34,6 +34,7 @@ import {
   buildSeedLot,
   seedLotId
 } from '../../../fixtures/seedLots/buildSeedLot';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { createDeferred } from '../../../test-utils/createDeferred';
 import {
   applyDetails,
@@ -49,7 +50,6 @@ import {
   TOMATO_WITH_TEXTS
 } from '../../../test-utils/cropTextsPage';
 import {
-  MODE_NAMES,
   openInteractionPage,
   restoreLayoutPage,
   stubLayoutPage
@@ -110,7 +110,7 @@ const LEAVE_QUESTION =
 const WAIT = 'Esperar';
 const LEAVE_NOW = 'Salir ahora';
 const SAVED_OUTDATED = 'Guardado, pero no hemos podido actualizar el plano';
-const POSITION_SAVED = 'Disposición guardada.';
+const POSITION_SAVED = 'Cambios guardados.';
 const PENDING_OUTDATED =
   'No hemos podido actualizar el plano. Tus cambios siguen aquí';
 const NO_NETWORK = new TypeError('Failed to fetch');

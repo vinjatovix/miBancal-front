@@ -17,10 +17,10 @@ import {
 } from '../../../../src/types/Location/Location';
 import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import { buildLocation } from '../../../fixtures/locations/buildLocation';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import {
   dropPlantAt,
   endCatalogDrag,
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,

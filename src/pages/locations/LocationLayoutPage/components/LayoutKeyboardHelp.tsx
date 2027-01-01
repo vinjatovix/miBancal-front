@@ -19,6 +19,20 @@ import Icon from '../../../../shared/components/Icon/Icon';
 
 import './layoutKeyboardHelp.css';
 
+function KeyLabel({ label }: { readonly label: string }): JSX.Element {
+  const symbol = t('layout_shortcuts.keys.command');
+  if (!label.startsWith(symbol)) return <>{label}</>;
+  return (
+    <>
+      <span aria-hidden="true">{symbol}</span>
+      <span className="sr-only">
+        {t('layout_shortcuts.keys.command_spoken')}
+      </span>
+      {label.slice(symbol.length)}
+    </>
+  );
+}
+
 function ShortcutGroupList({
   labelKey,
   shortcuts
@@ -36,7 +50,7 @@ function ShortcutGroupList({
             <span className="layout-keyboard-help__keys">
               {shortcutLabels(shortcut.id).map((label) => (
                 <kbd key={label} className="layout-keyboard-help__key">
-                  {label}
+                  <KeyLabel label={label} />
                 </kbd>
               ))}
             </span>

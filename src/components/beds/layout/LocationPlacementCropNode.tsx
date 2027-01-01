@@ -2,6 +2,7 @@ import type { JSX, MouseEvent, PointerEvent } from 'react';
 
 import type { CropPlacementItem } from '../../../types/PlantInstance/plantPlacementTypes';
 import { plannedDayOf } from '../../../shared/utils/plannedCrop';
+import type { CropNodeHover } from './hooks/useCropTooltip';
 import CropNodeCenterMark from './CropNodeCenterMark';
 import {
   buildCropNodeLabel,
@@ -29,6 +30,7 @@ export interface LocationPlacementCropNodeProps {
     bedId: string,
     event: PointerEvent<SVGGElement>
   ) => void;
+  readonly hover?: CropNodeHover;
 }
 
 const BLOCK = 'location-placement-layer';
@@ -68,7 +70,8 @@ export default function LocationPlacementCropNode({
   isLocked = false,
   onSelectCrop,
   onCropClick,
-  onCropPointerDown
+  onCropPointerDown,
+  hover
 }: LocationPlacementCropNodeProps): JSX.Element {
   const isPlanned = plannedDayOf(crop, today) !== null;
   const isSelected = isSingleSelected || isGroupMember;
@@ -86,6 +89,7 @@ export default function LocationPlacementCropNode({
       aria-label={buildCropNodeLabel(crop, today)}
       aria-pressed={isSelected}
       aria-disabled={isLocked || undefined}
+      {...hover}
       onClick={(event) => {
         event.stopPropagation();
         if (isLocked) return;

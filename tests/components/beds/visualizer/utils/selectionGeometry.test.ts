@@ -114,7 +114,6 @@ describe('selectionGeometry', () => {
       expect(box?.maxX).toBe(80 + 15 + padding);
       expect(box?.minY).toBe(40 - 10 - padding);
       expect(box?.maxY).toBe(60 + 15 + padding);
-      expect(box?.count).toBe(2);
       expect(box?.center.x).toBeCloseTo((16 + 99) / 2);
     });
   });

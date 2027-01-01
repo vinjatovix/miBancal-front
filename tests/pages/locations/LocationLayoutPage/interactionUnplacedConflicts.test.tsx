@@ -8,12 +8,12 @@ import {
   PEPPER,
   UNPLACED_BASIL
 } from '../../../fixtures/locations/buildInteractionGarden';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
   chooseBrush,
   endCatalogDrag,
   goToMode,
-  MODE_NAMES,
   namedButton,
   openInteractionPage,
   restoreLayoutPage,

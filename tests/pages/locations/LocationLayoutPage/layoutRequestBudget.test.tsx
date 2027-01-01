@@ -23,6 +23,7 @@ import {
   type BudgetLocation,
   type LayoutBudgetScenario
 } from '../../../fixtures/locations/buildLayoutBudgetScenario';
+import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
 import { flushBatchedReads } from '../../../test-utils/flushBatchedReads';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 import {
@@ -269,7 +270,7 @@ describe('Location layout request budget', () => {
     const user = userEvent.setup();
     renderLayout(BUDGET_LOCATION_ID, persistentQueryClient());
     await waitForLinesOf(scenario.first);
-    await user.click(screen.getByRole('radio', { name: 'Sembrar' }));
+    await user.click(screen.getByRole('radio', { name: MODE_NAMES.plants }));
     await user.click(
       screen.getByRole('button', { name: /Seleccionar y mover en grupo/ })
     );
