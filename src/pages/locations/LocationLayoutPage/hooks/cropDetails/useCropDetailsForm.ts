@@ -10,12 +10,9 @@ import {
 } from '../plantingHistoryRecords';
 import { correctionTargets, cropToCorrect } from './correctionTargets';
 import { findFieldErrors } from './cropDetailsErrors';
-import {
-  chosenOrigin,
-  originFields,
-  type OriginEdit,
-  type OriginFields
-} from './originEdit';
+import { cropTextControl } from './cropTextControl';
+import { chosenOrigin, originFields, type OriginFields } from './originEdit';
+import type { OriginEdit } from './originEditTypes';
 import type { SelectedCropDetails } from './selectedCropDetails';
 import type { TypedField } from './touchedFields';
 import {
@@ -100,7 +97,7 @@ export function useCropDetailsForm({
       cropsAtFirstTouch: edit
         ? { boughtSeedling: crops, sownHere: crops, ...firstTouch }
         : withoutFields(firstTouch, 'boughtSeedling', 'sownHere'),
-      errors: withoutFields(errors, 'plantedAt')
+      errors: withoutFields(errors, 'plantedAt', 'nursery')
     });
   };
 
@@ -119,23 +116,13 @@ export function useCropDetailsForm({
     };
   };
 
-  const textControlOf = (field: 'variety' | 'notes'): CropTextControl => {
-    const control = controlOf(field);
-    if (!savedTextOf(field).isMixed) return control;
-    const isPending = touched[field]?.trim() === '';
-    return {
-      ...control,
-      value: isPending ? '' : control.value,
-      onChange: (value) => {
-        if (value.trim()) touch(field, value);
-        else if (!isPending) touch(field, undefined);
-      },
-      eraseAll: {
-        isPending,
-        onToggle: () => touch(field, isPending ? undefined : '')
-      }
-    };
-  };
+  const textControlOf = (field: 'variety' | 'notes'): CropTextControl =>
+    cropTextControl({
+      saved: savedTextOf(field),
+      touched: touched[field],
+      error: errors[field],
+      onTouch: (value) => touch(field, value)
+    });
 
   const discard = () => setForm(EMPTY_FORM);
 
@@ -171,6 +158,7 @@ export function useCropDetailsForm({
       sowingDay: touched.sownAt,
       today,
       dayError: errors.plantedAt,
+      nurseryError: errors.nursery,
       onEdit: editOrigin
     }),
     seedLot: controlOf('seedLotId', { isEmptyAChoice: true }),

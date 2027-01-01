@@ -5,6 +5,7 @@ import { expectEditable } from './cropFieldLocks';
 
 export const FIELD_LABELS = {
   lot: 'Lote de semillas',
+  nursery: 'Vivero',
   variety: 'Variedad',
   notes: 'Notas'
 } as const;

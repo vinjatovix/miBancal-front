@@ -1,28 +1,37 @@
 import { useState } from 'react';
 
-import { TERMS_OF_USE_VERSION } from '../../../shared/legal/legalDocuments';
+import {
+  PRIVACY_POLICY_VERSION,
+  TERMS_OF_USE_VERSION
+} from '../../../shared/legal/legalDocuments';
 
-const STORAGE_KEY_PREFIX = `agro_legal_change_notice_${TERMS_OF_USE_VERSION}_`;
+const TERMS_KEY_PREFIX = `agro_legal_change_notice_${TERMS_OF_USE_VERSION}_`;
+const PRIVACY_KEY_PREFIX = `agro_privacy_change_notice_${PRIVACY_POLICY_VERSION}_`;
 const CLOSED_VALUE = 'closed';
 
+interface PendingChanges {
+  readonly terms: boolean;
+  readonly privacy: boolean;
+}
+
 interface LegalChangeNoticeState {
-  readonly isClosed: boolean;
+  readonly pending: PendingChanges;
   readonly close: () => void;
 }
 
-function wasClosedBy(accountId: string): boolean {
+const NOTHING_PENDING: PendingChanges = { terms: false, privacy: false };
+
+function wasClosed(key: string): boolean {
   try {
-    return (
-      localStorage.getItem(`${STORAGE_KEY_PREFIX}${accountId}`) === CLOSED_VALUE
-    );
+    return localStorage.getItem(key) === CLOSED_VALUE;
   } catch {
     return false;
   }
 }
 
-function rememberClosedBy(accountId: string): void {
+function rememberClosed(key: string): void {
   try {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}${accountId}`, CLOSED_VALUE);
+    localStorage.setItem(key, CLOSED_VALUE);
   } catch {
     return;
   }
@@ -31,12 +40,18 @@ function rememberClosedBy(accountId: string): void {
 export function useLegalChangeNotice(
   accountId: string
 ): LegalChangeNoticeState {
-  const [isClosed, setIsClosed] = useState(() => wasClosedBy(accountId));
+  const termsKey = `${TERMS_KEY_PREFIX}${accountId}`;
+  const privacyKey = `${PRIVACY_KEY_PREFIX}${accountId}`;
+  const [pending, setPending] = useState<PendingChanges>(() => ({
+    terms: !wasClosed(termsKey),
+    privacy: !wasClosed(privacyKey)
+  }));
 
   const close = () => {
-    rememberClosedBy(accountId);
-    setIsClosed(true);
+    rememberClosed(termsKey);
+    rememberClosed(privacyKey);
+    setPending(NOTHING_PENDING);
   };
 
-  return { isClosed, close };
+  return { pending, close };
 }

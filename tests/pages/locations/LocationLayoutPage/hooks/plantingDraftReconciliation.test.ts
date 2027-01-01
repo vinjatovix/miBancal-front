@@ -115,6 +115,22 @@ describe('reconcilePlantingDraft', () => {
     ]);
   });
 
+  it('tells the nursery changed after sending a new seedling', () => {
+    const plantedAt = '2026-12-04';
+    const sent = creationItemOf({
+      ...sentCrop,
+      boughtSeedling: { plantedAt, nursery: 'Vivero Sol' }
+    });
+
+    const { lost } = reconcileCreated(
+      { boughtSeedling: { plantedAt, nursery: 'Vivero Luna' } },
+      {},
+      new Map([[CROP, sent]])
+    );
+
+    expect(lost).toEqual([{ cropName: 'Tomate', fields: ['boughtSeedling'] }]);
+  });
+
   it('forgets the changes of a crop that no longer exists', () => {
     const { kept } = reconcilePlantingDraft(
       changesWith({

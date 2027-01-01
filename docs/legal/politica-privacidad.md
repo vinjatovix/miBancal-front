@@ -1,6 +1,6 @@
 # Política de Privacidad
 
-**Última actualización:** 28 de diciembre de 2026
+**Última actualización:** 1 de enero de 2027
 
 ## 1. Responsable del tratamiento
 
@@ -14,24 +14,24 @@ residente en España. No existe una sociedad ni entidad mercantil detrás del se
 
 ## 2. ¿Qué datos personales tratamos?
 
-| Dato                                                                                                                         | ¿Cuándo se recoge?                                                  | ¿Obligatorio?                      |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
-| Email                                                                                                                        | Al registrarte (con email y contraseña, o con Google o GitHub)      | Sí                                 |
-| Nombre de usuario                                                                                                            | Al registrarte (con Google o GitHub se crea a partir del email)     | Sí                                 |
-| Contraseña, cifrada de forma que no se puede leer                                                                            | Solo si te registras con email y contraseña                         | Solo en ese caso                   |
-| Identificador de tu cuenta de Google o GitHub                                                                                | Solo si entras con Google o GitHub                                  | Solo en ese caso                   |
-| Fechas de alta y de último cambio de tu cuenta, y sus permisos en la aplicación                                              | Al crear tu cuenta y al cambiarla                                   | Sí                                 |
-| Versión de los Términos de Uso que aceptaste y fecha en que lo hiciste                                                       | Al crear tu cuenta                                                  | Sí                                 |
-| Códigos para activar la cuenta o recuperar la contraseña. Guardamos una versión cifrada, que no permite leerlos              | Al activar la cuenta con un email o al pedir una contraseña nueva   | Solo en esos casos                 |
-| Sesiones: cuándo se abre cada una, cuándo caduca, cuándo se cerró y un número interno                                        | Cada vez que entras en tu cuenta                                    | Sí                                 |
-| Nombre y coordenadas (latitud y longitud) de tus ubicaciones                                                                 | Al crear o editar una ubicación                                     | Sí, para cada ubicación que crees  |
-| Tus bancales, invernaderos, cultivos, lotes de semillas, recordatorios y cuaderno de cultivo                                 | Mientras usas la aplicación                                         | No                                 |
-| Detalles y notas que escribes: por ejemplo, el proveedor y las fechas de un lote, o las notas de un recordatorio             | Mientras usas la aplicación                                         | No                                 |
-| Plantas que guardas como favoritas o marcas con «me gusta»                                                                   | Mientras usas la aplicación                                         | No                                 |
-| Accesos compartidos: quién puede editar cada ubicación, los emails que invitas y cuándo hiciste tus últimas 10 invitaciones  | Al compartir una ubicación                                          | No                                 |
-| Tu email, si otra persona te invita a su ubicación, aunque no tengas cuenta. Si la tienes, también si rechazas la invitación | Cuando esa persona te invita y cuando respondes                     | No                                 |
-| Dirección IP y datos técnicos de la conexión (navegador, fecha y hora)                                                       | En cada petición al servicio                                        | Sí, sin ellos no puedes conectarte |
-| Tu email y el contenido de los mensajes que nos envías                                                                       | Cuando nos escribes a [hola@mibancal.app](mailto:hola@mibancal.app) | No                                 |
+| Dato                                                                                                                                     | ¿Cuándo se recoge?                                                  | ¿Obligatorio?                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
+| Email                                                                                                                                    | Al registrarte (con email y contraseña, o con Google o GitHub)      | Sí                                 |
+| Nombre de usuario                                                                                                                        | Al registrarte (con Google o GitHub se crea a partir del email)     | Sí                                 |
+| Contraseña, cifrada de forma que no se puede leer                                                                                        | Solo si te registras con email y contraseña                         | Solo en ese caso                   |
+| Identificador de tu cuenta de Google o GitHub                                                                                            | Solo si entras con Google o GitHub                                  | Solo en ese caso                   |
+| Fechas de alta y de último cambio de tu cuenta, y sus permisos en la aplicación                                                          | Al crear tu cuenta y al cambiarla                                   | Sí                                 |
+| Versión de los Términos de Uso que aceptaste y fecha en que lo hiciste                                                                   | Al crear tu cuenta                                                  | Sí                                 |
+| Códigos para activar la cuenta o recuperar la contraseña. Guardamos una versión cifrada, que no permite leerlos                          | Al activar la cuenta con un email o al pedir una contraseña nueva   | Solo en esos casos                 |
+| Sesiones: cuándo se abre cada una, cuándo caduca, cuándo se cerró y un número interno                                                    | Cada vez que entras en tu cuenta                                    | Sí                                 |
+| Nombre y coordenadas (latitud y longitud) de tus ubicaciones                                                                             | Al crear o editar una ubicación                                     | Sí, para cada ubicación que crees  |
+| Tus bancales, invernaderos, cultivos, lotes de semillas, recordatorios y cuaderno de cultivo                                             | Mientras usas la aplicación                                         | No                                 |
+| Detalles y notas que escribes: por ejemplo, el proveedor y las fechas de un lote, el vivero de un plantón o las notas de un recordatorio | Mientras usas la aplicación                                         | No                                 |
+| Plantas que guardas como favoritas o marcas con «me gusta»                                                                               | Mientras usas la aplicación                                         | No                                 |
+| Accesos compartidos: quién puede editar cada ubicación, los emails que invitas y cuándo hiciste tus últimas 10 invitaciones              | Al compartir una ubicación                                          | No                                 |
+| Tu email, si otra persona te invita a su ubicación, aunque no tengas cuenta. Si la tienes, también si rechazas la invitación             | Cuando esa persona te invita y cuando respondes                     | No                                 |
+| Dirección IP y datos técnicos de la conexión (navegador, fecha y hora)                                                                   | En cada petición al servicio                                        | Sí, sin ellos no puedes conectarte |
+| Tu email y el contenido de los mensajes que nos envías                                                                                   | Cuando nos escribes a [hola@mibancal.app](mailto:hola@mibancal.app) | No                                 |
 
 Los datos marcados como obligatorios hacen falta para crear tu cuenta y darte el servicio. Si no
 nos los das, no podremos darte de alta.
@@ -58,11 +58,14 @@ Solo la toma cuando pulsas el botón y si das permiso a tu navegador.
 Si compartes una ubicación, las personas que la editan ven:
 
 - Su nombre y sus coordenadas.
-- Sus bancales, invernaderos y cultivos.
+- Sus bancales, invernaderos y cultivos, con el vivero de cada plantón si está escrito.
+- El cuaderno de cultivo y los recordatorios de esa ubicación.
 - Tus lotes de semillas.
 - Quién hizo cada cambio.
 
-No ven tu cuaderno de cultivo ni tus recordatorios.
+Esas personas pueden descargar una copia de sus propios datos. Esa copia lleva el vivero de las
+plantaciones del cuaderno anotadas a su nombre, aunque lo escribieras tú y aunque ya no puedan abrir
+la ubicación.
 
 Tú ves el nombre de usuario de esas personas y ellas ven el tuyo. La persona que invitas ve tu
 nombre de usuario y el nombre de la ubicación antes de aceptar.
@@ -306,6 +309,13 @@ Puedes ejercer dos de ellos tú mismo. En el menú de tu cuenta, abre «Configur
 después ya no podrás.
 
 **Para borrar tu cuenta y tus datos**, pulsa «Borrar mi cuenta».
+
+La copia que descargas lleva también los nombres de viveros:
+
+- En tus huertos: el de los cultivos y el de las plantaciones del cuaderno, lo escribiera quien lo
+  escribiera.
+- En huertos de otras personas: el de las plantaciones del cuaderno anotadas a tu nombre. Puede
+  haberlo escrito otra persona, y la plantación puede ser de una ubicación que ya no puedes abrir.
 
 La copia que descargas no incluye:
 

@@ -88,6 +88,10 @@ describe('notifyLayoutSaveResult', () => {
       'El servidor no acepta el origen de Tomate. Corrígelo y vuelve a guardar.'
     ],
     [
+      'nursery',
+      'El servidor no acepta el vivero de Tomate. Corrígelo y vuelve a guardar.'
+    ],
+    [
       'notes',
       'El servidor no acepta las notas de Tomate. Corrígelas y vuelve a guardar.'
     ]

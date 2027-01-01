@@ -12,6 +12,7 @@ import {
 const BED_ID = 'bed-1';
 const PLANTED = { plantedAt: '2026-12-04' };
 const ESTIMATED = { ...PLANTED, sownAtEstimated: true } as const;
+const FROM_SOL = { ...PLANTED, nursery: 'Vivero Sol' };
 
 function createdItem(crop: Partial<NewCrop>) {
   const payload = buildSavePayload(
@@ -40,7 +41,7 @@ function correctedItem(base: CorrectedValues, changes: CorrectedValues) {
 }
 
 describe('buildSavePayload with bought seedlings', () => {
-  it.each([PLANTED, ESTIMATED])(
+  it.each([PLANTED, ESTIMATED, FROM_SOL])(
     'creates a seedling without lot nor hole: %o',
     (boughtSeedling) => {
       const item = createdItem({
@@ -49,7 +50,7 @@ describe('buildSavePayload with bought seedlings', () => {
         holeId: 'hole-1'
       });
 
-      expect(item).toMatchObject({ boughtSeedling });
+      expect(item?.boughtSeedling).toStrictEqual(boughtSeedling);
       expect(item).not.toHaveProperty('seedLotId');
       expect(item).not.toHaveProperty('holeId');
     }
@@ -116,6 +117,30 @@ describe('buildSavePayload with bought seedlings', () => {
       { boughtSeedling: ESTIMATED },
       { boughtSeedling: PLANTED },
       { boughtSeedling: { sownAtEstimated: false } }
+    ],
+    [
+      'changes only the day of a seedling with its nursery',
+      { boughtSeedling: FROM_SOL },
+      { boughtSeedling: { ...FROM_SOL, plantedAt: '2026-12-10' } },
+      { boughtSeedling: { plantedAt: '2026-12-10' } }
+    ],
+    [
+      'changes only the nursery',
+      { boughtSeedling: FROM_SOL },
+      { boughtSeedling: { ...PLANTED, nursery: 'Vivero Luna' } },
+      { boughtSeedling: { nursery: 'Vivero Luna' } }
+    ],
+    [
+      'sends null for a nursery that was erased',
+      { boughtSeedling: FROM_SOL },
+      { boughtSeedling: PLANTED },
+      { boughtSeedling: { nursery: null } }
+    ],
+    [
+      'marks a seedling with its nursery',
+      { boughtSeedling: null },
+      { boughtSeedling: FROM_SOL },
+      { boughtSeedling: FROM_SOL }
     ],
     [
       'confirms the sowing of a former seedling',

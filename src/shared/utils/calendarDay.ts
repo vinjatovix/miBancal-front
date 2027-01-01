@@ -113,3 +113,8 @@ export function latestDayOnEarth(instant: string): string | undefined {
     ? undefined
     : new Date(time).toISOString().slice(0, 10);
 }
+
+export function hasDayStartedOnEarth(day: string): boolean {
+  const latestDay = latestDayOnEarth(new Date().toISOString());
+  return isCalendarDate(day) && latestDay !== undefined && day <= latestDay;
+}

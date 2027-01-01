@@ -11,6 +11,7 @@ import {
   DAY,
   ESTIMATED,
   estimate,
+  FROM_SOL,
   LATER,
   mark,
   notices,
@@ -20,6 +21,7 @@ import {
   savedCrop,
   sow,
   SOWN,
+  writeNursery,
   type Form
 } from '../../../../../test-utils/seedlingForm';
 
@@ -141,6 +143,35 @@ describe('useCropDetailsForm with the limits of a seedling', () => {
     expect(apply(form)).toEqual({
       a: { sownAt: LATER, boughtSeedling: null }
     });
+  });
+});
+
+describe('useCropDetailsForm with the length of the nursery', () => {
+  const LONGEST = 'x'.repeat(100);
+
+  it('accepts 100 characters with spaces around them', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, `  ${LONGEST}  `);
+
+    expect(apply(form)).toEqual({
+      a: { boughtSeedling: { plantedAt: DAY, nursery: LONGEST } }
+    });
+  });
+
+  it('refuses one more character until the name is edited', () => {
+    const { form } = renderForm(savedCrop('a', FROM_SOL));
+    writeNursery(form, `${LONGEST}x`);
+
+    expect(apply(form)).toBe('rejected');
+    expect(correctCrops).not.toHaveBeenCalled();
+    expect(form.current.origin.nursery.error).toEqual({
+      message: 'El vivero admite 100 caracteres como máximo',
+      takesFocus: true
+    });
+
+    writeNursery(form, LONGEST);
+
+    expect(form.current.origin.nursery.error).toBeUndefined();
   });
 });
 

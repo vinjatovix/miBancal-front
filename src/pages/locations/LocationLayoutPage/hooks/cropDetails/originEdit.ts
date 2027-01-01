@@ -11,28 +11,21 @@ import {
   sharedText
 } from '../../../../../components/beds/layout/CropDetailsCard/cropDetailsValues';
 import type { CropOriginControl } from '../../../../../components/beds/layout/CropOriginFields/CropOriginFields';
-import {
-  ORIGIN_NOTICE_KINDS,
-  type CropOriginNotice,
-  type CropOriginNotices
-} from '../../../../../components/beds/layout/CropOriginFields/cropOriginNotices';
 import { t } from '../../../../../i18n/core/t';
 import '../../../../../i18n/messages/cropDetails';
 import {
   CROP_ORIGINS,
   cropOriginOf,
   effectiveOrigin,
+  nurseryOf,
   type CropOrigin
 } from '../../../../../shared/utils/cropOrigin';
 import type { BoughtSeedling } from '../../../../../types/PlantInstance/PlantInstance';
 import type { CorrectedValues } from '../layoutPlantingDraftCorrections';
 import type { DetailedCrop } from './cropDetailsOf';
-
-export interface OriginEdit {
-  readonly origin?: CropOrigin;
-  readonly plantedAt?: string;
-  readonly sownAtEstimated?: boolean;
-}
+import { cropTextControl } from './cropTextControl';
+import type { CropWithOrigin, OriginEdit } from './originEditTypes';
+import { originNotices } from './originNotices';
 
 export type OriginFields = Omit<CropOriginControl, 'blockReason'>;
 
@@ -45,11 +38,8 @@ interface OriginContext {
 interface OriginFieldsParams extends OriginContext {
   readonly crops: readonly DetailedCrop[];
   readonly dayError: CropFieldError | undefined;
+  readonly nurseryError: CropFieldError | undefined;
   readonly onEdit: (edit: OriginEdit | undefined) => void;
-}
-
-interface CropWithOrigin extends DetailedCrop {
-  readonly origin: CropOrigin;
 }
 
 function originAfter(
@@ -67,13 +57,15 @@ function originAfter(
 
 function editedSeedling(
   current: BoughtSeedling | null,
-  { origin, plantedAt, sownAtEstimated }: OriginEdit
+  { origin, plantedAt, sownAtEstimated, nursery }: OriginEdit
 ): BoughtSeedling | undefined {
   if (!origin && !current) return undefined;
   const isEstimated = sownAtEstimated ?? current?.sownAtEstimated;
+  const nurseryName = nurseryOf(nursery ?? current?.nursery ?? '');
   return {
     plantedAt: plantedAt ?? current?.plantedAt ?? '',
-    ...(isEstimated && { sownAtEstimated: true })
+    ...(isEstimated && { sownAtEstimated: true }),
+    ...(nurseryName && { nursery: nurseryName })
   };
 }
 
@@ -101,6 +93,17 @@ export function originChanges(
   };
 }
 
+function seedlingAfter(
+  { details }: DetailedCrop,
+  edit: OriginEdit | undefined
+): BoughtSeedling | null {
+  const { boughtSeedling = details.boughtSeedling } = seedlingChange(
+    details,
+    edit
+  );
+  return boughtSeedling;
+}
+
 function sharedOrigin(origins: readonly CropOrigin[]): CropOrigin | null {
   const [first = null, ...others] = origins;
   return others.every((origin) => origin === first) ? first : null;
@@ -126,80 +129,6 @@ function sowingFactsOf(
       ({ details }) => (sowingDay ?? details.sownAt) > today
     )
   };
-}
-
-function sowingNotice(
-  crops: readonly CropWithOrigin[]
-): readonly CropOriginNotice[] {
-  const newlySown = crops.filter(
-    ({ origin, details, saved }) =>
-      origin === CROP_ORIGINS.seed && !details.sownHere && !saved?.sownHere
-  );
-  if (newlySown.length === 0) return [];
-  const isTransplanted = newlySown.some(
-    ({ details }) => details.firstTransplantAt !== null
-  );
-  return [
-    {
-      kind: ORIGIN_NOTICE_KINDS.logsSowing,
-      text: t(
-        isTransplanted
-          ? 'cropDetails.origin.first_bed_notice'
-          : 'cropDetails.origin.seed_notice'
-      )
-    }
-  ];
-}
-
-function leavesLogNotice(
-  crops: readonly CropWithOrigin[],
-  origin: CropOrigin
-): readonly CropOriginNotice[] {
-  const leavesLog =
-    origin !== CROP_ORIGINS.seed &&
-    crops.some((crop) => crop.saved?.sownHere && crop.origin === origin);
-  return leavesLog
-    ? [
-        {
-          kind: ORIGIN_NOTICE_KINDS.leavesLog,
-          text: t('cropDetails.origin.leaves_log_notice')
-        }
-      ]
-    : [];
-}
-
-function lotNotice(
-  crops: readonly CropWithOrigin[],
-  edit: OriginEdit | undefined
-): readonly CropOriginNotice[] {
-  const removesLot =
-    edit?.origin === CROP_ORIGINS.boughtSeedling &&
-    crops.some(({ details }) => details.seedLotId !== null);
-  return removesLot
-    ? [
-        {
-          kind: ORIGIN_NOTICE_KINDS.removesLot,
-          text: t('cropDetails.seedling.removes_lot')
-        }
-      ]
-    : [];
-}
-
-function originNotices(
-  crops: readonly CropWithOrigin[],
-  edit: OriginEdit | undefined
-): CropOriginNotices {
-  const noticesOf: Record<CropOrigin, readonly CropOriginNotice[]> = {
-    [CROP_ORIGINS.seed]: sowingNotice(crops),
-    [CROP_ORIGINS.boughtSeedling]: lotNotice(crops, edit),
-    [CROP_ORIGINS.other]: []
-  };
-  return Object.fromEntries(
-    Object.values(CROP_ORIGINS).flatMap((origin) => {
-      const notices = [...leavesLogNotice(crops, origin), ...noticesOf[origin]];
-      return notices.length > 0 ? [[origin, notices]] : [];
-    })
-  );
 }
 
 function withoutEmptyEdit(edit: OriginEdit): OriginEdit | undefined {
@@ -233,7 +162,9 @@ function showsSeedlingData(
 ): boolean {
   if (value !== null) return value === CROP_ORIGINS.boughtSeedling;
   const hasTouchedData =
-    edit.plantedAt !== undefined || edit.sownAtEstimated !== undefined;
+    edit.plantedAt !== undefined ||
+    edit.sownAtEstimated !== undefined ||
+    edit.nursery !== undefined;
   return (
     hasTouchedData &&
     crops.some(({ origin }) => origin === CROP_ORIGINS.boughtSeedling)
@@ -243,13 +174,15 @@ function showsSeedlingData(
 export function originFields({
   crops,
   dayError,
+  nurseryError,
   onEdit,
   ...context
 }: OriginFieldsParams): OriginFields {
   const { edit = {} } = context;
   const cropsAfter = crops.map((crop) => ({
     ...crop,
-    origin: originAfter(crop, context)
+    origin: originAfter(crop, context),
+    seedling: seedlingAfter(crop, context.edit)
   }));
   const value = sharedOrigin(cropsAfter.map(({ origin }) => origin));
   const isMixed = value === null && crops.length > 0;
@@ -282,6 +215,12 @@ export function originFields({
       edit.sownAtEstimated,
       (sownAtEstimated) =>
         onEdit(withoutEmptyEdit({ ...edit, sownAtEstimated }))
-    )
+    ),
+    nursery: cropTextControl({
+      saved: sharedText(seedlings.map((each) => each?.nursery ?? null)),
+      touched: edit.nursery,
+      error: nurseryError,
+      onTouch: (nursery) => onEdit(withoutEmptyEdit({ ...edit, nursery }))
+    })
   };
 }

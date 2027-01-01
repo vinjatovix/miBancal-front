@@ -44,6 +44,7 @@ export interface UpdatePlantInstance {
 export interface BoughtSeedling {
   readonly plantedAt: string;
   readonly sownAtEstimated?: true;
+  readonly nursery?: string;
 }
 
 export interface CropArrival {
@@ -54,9 +55,14 @@ export interface CropArrival {
 interface BoughtSeedlingPlacement {
   readonly plantedAt: string;
   readonly sownAtEstimated?: boolean;
+  readonly nursery?: string;
 }
 
-export type BoughtSeedlingChange = Partial<BoughtSeedlingPlacement>;
+export type BoughtSeedlingChange = Partial<
+  Omit<BoughtSeedlingPlacement, 'nursery'>
+> & {
+  readonly nursery?: string | null;
+};
 
 export interface PlantInstanceResponse {
   readonly id: string;
