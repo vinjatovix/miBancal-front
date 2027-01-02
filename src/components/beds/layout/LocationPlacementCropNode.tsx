@@ -10,6 +10,8 @@ import {
   PLANNED_NODE_CLASS
 } from './cropNodeStatus';
 
+import type { PlantNumberDrawing } from './utils/plantMarks';
+
 import './plannedCropNode.css';
 
 export interface LocationPlacementCropNodeProps {
@@ -18,6 +20,9 @@ export interface LocationPlacementCropNodeProps {
   readonly today: string;
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
+  readonly pxPerCm: number;
+  readonly plantNumber?: PlantNumberDrawing;
+  readonly emphasisClass?: string;
   readonly isLocked?: boolean;
   readonly onSelectCrop: (cropId: string) => void;
   readonly onCropClick?: (
@@ -46,7 +51,8 @@ function nodeClassName(
   crop: CropPlacementItem,
   isPlanned: boolean,
   isSingleSelected: boolean,
-  isGroupMember: boolean
+  isGroupMember: boolean,
+  emphasisClass: string
 ): string {
   return [
     `${BLOCK}__node`,
@@ -55,7 +61,8 @@ function nodeClassName(
     crop.saveConflict ? CONFLICT_CLASS_NAMES[crop.saveConflict] : '',
     crop.isTransplantSource ? `${BLOCK}__node--transplant-source` : '',
     cropNodeStatusModifier(BLOCK, crop.growthStatus),
-    isPlanned ? PLANNED_NODE_CLASS : ''
+    isPlanned ? PLANNED_NODE_CLASS : '',
+    emphasisClass
   ]
     .filter(Boolean)
     .join(' ');
@@ -67,6 +74,9 @@ export default function LocationPlacementCropNode({
   today,
   isSingleSelected,
   isGroupMember,
+  pxPerCm,
+  plantNumber,
+  emphasisClass = '',
   isLocked = false,
   onSelectCrop,
   onCropClick,
@@ -74,6 +84,7 @@ export default function LocationPlacementCropNode({
   hover
 }: LocationPlacementCropNodeProps): JSX.Element {
   const isPlanned = plannedDayOf(crop, today) !== null;
+  const radiusCm = Math.max(crop.vitalRadius, 1);
   const isSelected = isSingleSelected || isGroupMember;
   return (
     <g
@@ -81,7 +92,8 @@ export default function LocationPlacementCropNode({
         crop,
         isPlanned,
         isSingleSelected,
-        isGroupMember
+        isGroupMember,
+        emphasisClass
       )}
       transform={`translate(${crop.position.x} ${crop.position.y})`}
       role="button"
@@ -105,12 +117,15 @@ export default function LocationPlacementCropNode({
         className="location-placement-layer__radius"
         cx={0}
         cy={0}
-        r={Math.max(crop.vitalRadius, 1)}
+        r={radiusCm}
       />
       <CropNodeCenterMark
         block={BLOCK}
         status={crop.growthStatus}
         isPlanned={isPlanned}
+        plantNumber={plantNumber}
+        radiusCm={radiusCm}
+        pxPerCm={pxPerCm}
       />
     </g>
   );

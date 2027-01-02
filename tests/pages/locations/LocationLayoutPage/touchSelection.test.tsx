@@ -192,6 +192,35 @@ describe('LocationLayoutPage - selection on a touch screen', () => {
     await waitFor(() => expect(namedButton('Más')).toHaveFocus());
   });
 
+  it('shows the plants of the chosen bed in its bar and highlights one', async () => {
+    const { user } = await openInteractionPage({ mode: MODE_NAMES.read });
+    const plants = () =>
+      within(bar()).getAllByRole('button', { name: /^Resaltar / });
+    const plantName = /^Resaltar (.+): (.+)$/.exec(
+      plants()[0].getAttribute('aria-label') ?? ''
+    );
+
+    await user.click(plants()[0]);
+
+    expect(plants()[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(bar()).toHaveTextContent(`${plantName?.[1]}: ${plantName?.[2]}`);
+    expect(
+      screen.queryByRole('region', { name: /^Plantas de / })
+    ).not.toBeInTheDocument();
+
+    await user.click(plants()[0]);
+
+    expect(plants()[0]).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('leaves the plants out of the bar while moving beds', async () => {
+    await openWithBed();
+
+    expect(
+      within(bar()).queryByRole('button', { name: /^Resaltar / })
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps undoing and saving at hand with a moved bed', async () => {
     const { user } = await openWithBed();
 

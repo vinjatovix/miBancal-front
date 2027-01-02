@@ -18,6 +18,11 @@ import type { CropHoverHandlers } from './hooks/useCropTooltip';
 import { buildHoleMarkLabel } from './holeMarkLabel';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
+import {
+  plantEmphasisClass,
+  plantNumberDrawing,
+  type PlantMarks
+} from './utils/plantMarks';
 import HoleMarkGlyph from './HoleMarkGlyph';
 import { useBedHoleMarks } from './hooks/useBedHoleMarks';
 
@@ -28,12 +33,14 @@ const BLOCK = 'location-crops-layer';
 
 function cropNodeClassName(
   crop: CropPlacementItem,
-  isPlanned: boolean
+  isPlanned: boolean,
+  emphasisClass: string
 ): string {
   return [
     `${BLOCK}__node`,
     cropNodeStatusModifier(BLOCK, crop.growthStatus),
-    isPlanned ? PLANNED_NODE_CLASS : ''
+    isPlanned ? PLANNED_NODE_CLASS : '',
+    emphasisClass
   ]
     .filter(Boolean)
     .join(' ');
@@ -43,6 +50,7 @@ export interface LocationCropsLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly pxPerCm: number;
+  readonly plantMarks?: PlantMarks;
   readonly decorative?: boolean;
   readonly onInspectCrop?: (cropId: string) => void;
   readonly onSelectCrop?: (cropId: string) => void;
@@ -53,6 +61,7 @@ export default function LocationCropsLayer({
   beds,
   cropsByBed,
   pxPerCm,
+  plantMarks,
   decorative = false,
   onInspectCrop,
   onSelectCrop,
@@ -121,7 +130,11 @@ export default function LocationCropsLayer({
               return (
                 <g
                   key={crop.id}
-                  className={cropNodeClassName(crop, isPlanned)}
+                  className={cropNodeClassName(
+                    crop,
+                    isPlanned,
+                    plantEmphasisClass(plantMarks, bed.id, crop.plantId)
+                  )}
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >
@@ -141,6 +154,13 @@ export default function LocationCropsLayer({
                     block={BLOCK}
                     status={crop.growthStatus}
                     isPlanned={isPlanned}
+                    plantNumber={plantNumberDrawing(
+                      plantMarks,
+                      bed,
+                      crop.plantId
+                    )}
+                    radiusCm={Math.max(crop.vitalRadius, 1)}
+                    pxPerCm={pxPerCm}
                   />
                 </g>
               );
@@ -197,13 +217,18 @@ export default function LocationCropsLayer({
               return (
                 <g
                   key={mark.id}
-                  className={`${BLOCK}__node hole-mark-node${plannedClass}`}
+                  className={`${BLOCK}__node hole-mark-node${plannedClass} ${plantEmphasisClass(plantMarks, bed.id, mark.plantId)}`.trim()}
                   transform={`translate(${local.x} ${local.y})`}
                   {...interactiveProps}
                 >
                   <HoleMarkGlyph
                     count={mark.count}
                     pxPerCm={pxPerCm}
+                    plantNumber={plantNumberDrawing(
+                      plantMarks,
+                      bed,
+                      mark.plantId
+                    )}
                     hitPolygon={hitPolygons.get(mark.id) ?? []}
                   />
                 </g>

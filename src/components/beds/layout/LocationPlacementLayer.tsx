@@ -20,6 +20,11 @@ import PlacementPreviewMark from './PlacementPreviewMark';
 import type { ResolvedBed } from './utils/layoutTypes';
 import { plantingRulesFor } from '../../../shared/utils/bedPlantingRules';
 import { useBedHoleMarks } from './hooks/useBedHoleMarks';
+import {
+  plantEmphasisClass,
+  plantNumberDrawing,
+  type PlantMarks
+} from './utils/plantMarks';
 import { layoutBedTransform } from './utils/layoutBedPresentation';
 
 import './locationPlacementLayer.css';
@@ -37,6 +42,7 @@ export interface LocationPlacementLayerProps {
   readonly beds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly pxPerCm: number;
+  readonly plantMarks?: PlantMarks;
   readonly areCropsLocked?: boolean;
   readonly selectedCropId: string | null;
   readonly selectedCropIds?: ReadonlySet<string>;
@@ -85,6 +91,7 @@ export default function LocationPlacementLayer({
   beds,
   cropsByBed,
   pxPerCm,
+  plantMarks,
   areCropsLocked = false,
   selectedCropId,
   selectedCropIds = new Set<string>(),
@@ -144,6 +151,13 @@ export default function LocationPlacementLayer({
                 today={today}
                 isSingleSelected={crop.id === selectedCropId}
                 isGroupMember={selectedCropIds.has(crop.id)}
+                pxPerCm={pxPerCm}
+                plantNumber={plantNumberDrawing(plantMarks, bed, crop.plantId)}
+                emphasisClass={plantEmphasisClass(
+                  plantMarks,
+                  bed.id,
+                  crop.plantId
+                )}
                 isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}
                 onCropClick={onCropClick}
@@ -166,6 +180,12 @@ export default function LocationPlacementLayer({
                   selectedCropIds.has(c.id)
                 )}
                 pxPerCm={pxPerCm}
+                plantNumber={plantNumberDrawing(plantMarks, bed, mark.plantId)}
+                emphasisClass={plantEmphasisClass(
+                  plantMarks,
+                  bed.id,
+                  mark.plantId
+                )}
                 hitPolygon={hitPolygons.get(mark.id) ?? []}
                 isLocked={areCropsLocked}
                 onSelectCrop={onSelectCrop}

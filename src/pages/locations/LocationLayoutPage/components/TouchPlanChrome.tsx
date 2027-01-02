@@ -19,6 +19,7 @@ import TouchBottomBar from './TouchBottomBar';
 import TouchHelpButton from './TouchHelpButton';
 import TouchMoreMenu from './TouchMoreMenu';
 import TouchPlacingTools from './TouchPlacingTools';
+import type { TouchPlantRowProps } from './TouchPlantRow';
 import TouchSelectionBar from './TouchSelectionBar';
 
 interface TouchFullscreen {
@@ -89,6 +90,7 @@ export function TouchPlanMenu({
 
 export interface TouchPlanBottomProps extends TouchChromeProps {
   readonly transplant: LayoutTransplant;
+  readonly plants: TouchPlantRowProps | null;
 }
 
 export function TouchPlanBottom({
@@ -97,7 +99,8 @@ export function TouchPlanBottom({
   placement,
   actions,
   fullscreen,
-  transplant
+  transplant,
+  plants
 }: TouchPlanBottomProps): JSX.Element | null {
   const { surfaces, placing, sowing } = touch;
   if (touch.isPlacing) {
@@ -144,6 +147,7 @@ export function TouchPlanBottom({
         workspaceActions={actions}
         pendingCount={pendingCount}
         barRef={barRef}
+        plants={plants}
       />
     );
   }

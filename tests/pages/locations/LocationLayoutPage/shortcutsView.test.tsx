@@ -296,3 +296,40 @@ describe('LocationLayoutPage - view and panel keys', () => {
     expect(planTransform()).toBe(initial);
   });
 });
+
+describe('LocationLayoutPage - numbers of the plants in the layers', () => {
+  const numbersSwitch = () =>
+    screen.queryByRole('switch', { name: 'Números de las plantas' });
+  const legend = () => screen.queryByRole('region', { name: /^Plantas de / });
+  const plantNumbers = () =>
+    document.querySelectorAll('.plant-number-node__number');
+
+  it('hides and shows the numbers together with the legend', async () => {
+    const { user } = await openInteractionPage({ mode: MODE_NAMES.read });
+    const shown = plantNumbers().length;
+    expect(shown).toBeGreaterThan(0);
+    expect(legend()).toBeInTheDocument();
+    await user.click(namedButton('Capas'));
+
+    await user.click(screen.getByRole('switch', { name: /^Números/ }));
+
+    expect(numbersSwitch()).toHaveAttribute('aria-checked', 'false');
+    expect(plantNumbers()).toHaveLength(0);
+    expect(legend()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: /^Números/ }));
+
+    expect(plantNumbers()).toHaveLength(shown);
+    expect(legend()).toBeInTheDocument();
+  });
+
+  it('offers the numbers only while the plants are shown', async () => {
+    const { user } = await openInteractionPage({ mode: MODE_NAMES.read });
+    await user.click(namedButton('Capas'));
+    expect(numbersSwitch()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: 'Plantas sembradas' }));
+
+    expect(numbersSwitch()).not.toBeInTheDocument();
+  });
+});

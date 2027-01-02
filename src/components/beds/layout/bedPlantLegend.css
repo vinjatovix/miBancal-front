@@ -1,0 +1,92 @@
+.bed-plant-legend {
+  position: absolute;
+  bottom: calc(var(--space-sm) + 2rem);
+  left: var(--space-sm);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: min(20rem, calc(100% - var(--space-sm) * 2));
+  max-height: 40%;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--color-fg);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-decor);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1);
+}
+
+.bed-plant-legend__header,
+.bed-plant-legend__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 2rem;
+  padding: var(--space-2xs) var(--space-sm);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.bed-plant-legend__header {
+  flex: none;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.bed-plant-legend__title,
+.bed-plant-legend__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bed-plant-legend__list {
+  margin: 0;
+  padding: 0 0 var(--space-2xs);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.bed-plant-legend__row:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.bed-plant-legend__row[aria-pressed='true'] {
+  color: var(--color-on-primary-container);
+  background-color: var(--color-primary-container);
+}
+
+.bed-plant-legend__header:focus-visible,
+.bed-plant-legend__row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.bed-plant-legend__number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  box-sizing: border-box;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  border: 1.5px solid currentcolor;
+  border-radius: 999px;
+}
+
+.bed-plant-legend__name {
+  flex: 1 1 auto;
+}
+
+.bed-plant-legend__count {
+  flex: 0 1 auto;
+  font-size: 0.8125rem;
+  text-align: end;
+}

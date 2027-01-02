@@ -80,6 +80,8 @@ export function buildLayersProps(
     onToggleDimensions: visibility.handleToggleShowDimensions,
     showPlants: visibility.showPlants,
     onTogglePlants: visibility.handleToggleShowPlants,
+    showPlantNumbers: visibility.showPlantNumbers,
+    onTogglePlantNumbers: visibility.handleToggleShowPlantNumbers,
     showCardinalOrientation: visibility.showCardinalOrientation,
     onToggleCardinalOrientation: visibility.handleToggleShowCardinalOrientation,
     showGrids: visibility.showGrids,

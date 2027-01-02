@@ -1,6 +1,9 @@
 import type { JSX, ReactNode, RefObject } from 'react';
 
 import BedCompassHud from '../../../../components/beds/layout/BedCompassHud';
+import BedPlantLegend, {
+  type BedPlantLegendProps
+} from '../../../../components/beds/layout/BedPlantLegend';
 import LayoutFloatingToolDock from '../../../../components/beds/layout/LayoutFloatingToolDock';
 import LayoutPlanNotice, {
   type LayoutPlanNoticeContent
@@ -24,6 +27,7 @@ export interface LocationLayoutWorkspaceProps extends LayoutWorkspaceCanvasProps
   readonly layersProps: LayersPopoverButtonProps;
   readonly layersTriggerRef?: RefObject<HTMLButtonElement | null>;
   readonly planNotice?: LayoutPlanNoticeContent | null;
+  readonly plantLegend?: BedPlantLegendProps | null;
   readonly canvasRef?: RefObject<HTMLDivElement | null>;
   readonly bottomBar?: ReactNode;
 }
@@ -39,6 +43,7 @@ export default function LocationLayoutWorkspace({
   layersProps,
   layersTriggerRef,
   planNotice = null,
+  plantLegend = null,
   canvasRef,
   bottomBar,
   ...canvasProps
@@ -77,6 +82,7 @@ export default function LocationLayoutWorkspace({
         )}
         <LayoutWorkspaceCanvas {...canvasProps} />
         <LayoutScaleBar viewBox={editor.viewBox} zoom={viewport.zoom} />
+        {plantLegend && <BedPlantLegend {...plantLegend} />}
         <LayoutPlanNotice content={planNotice} />
         <div className="location-layout-page__hud">
           <BedCompassHud

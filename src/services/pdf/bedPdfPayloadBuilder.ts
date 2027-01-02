@@ -11,6 +11,7 @@ import type {
   LocationOverviewPdfData,
   PdfDocumentPayload
 } from '../../types/Export/BedPdfExport';
+import type { PlantNumbers } from '../../shared/utils/plantNumbers';
 import { consolidateBedSpecies } from './bedPdfSpeciesConsolidator';
 import { formatPdfFilename } from './bedPdfFilename';
 import { resolveOrientation } from './utils/pdfGeometry';
@@ -19,6 +20,7 @@ export interface ExportLocationPdfParams {
   readonly layout: LocationLayoutResponse;
   readonly placedBeds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly plantNumbers: PlantNumbers;
   readonly options: BedPdfExportOptions;
   readonly effectiveNorthAngle: number | null;
 }
@@ -79,10 +81,11 @@ function buildBedSheet(
   bed: ResolvedBed,
   layout: LocationLayoutResponse,
   cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
+  plantNumbers: PlantNumbers,
   effectiveNorthAngle: number | null
 ): BedPdfSheetData {
   const crops = cropsByBed.get(bed.id) ?? [];
-  const { summary, markers } = consolidateBedSpecies(crops);
+  const { summary, markers } = consolidateBedSpecies(crops, plantNumbers);
   return {
     bedId: bed.id,
     bedName: bed.name,
@@ -101,14 +104,22 @@ function buildBedSheet(
 function buildBedSheets(
   params: ExportLocationPdfParams
 ): readonly BedPdfSheetData[] {
-  const { options, placedBeds, layout, cropsByBed, effectiveNorthAngle } =
-    params;
+  const {
+    options,
+    placedBeds,
+    layout,
+    cropsByBed,
+    plantNumbers,
+    effectiveNorthAngle
+  } = params;
   const wantsSheets = options.includeBedSheets || options.includePlantList;
   if (!wantsSheets) return [];
   const selected = new Set(options.selectedBedIds);
   return placedBeds
     .filter((bed) => selected.has(bed.id))
-    .map((bed) => buildBedSheet(bed, layout, cropsByBed, effectiveNorthAngle));
+    .map((bed) =>
+      buildBedSheet(bed, layout, cropsByBed, plantNumbers, effectiveNorthAngle)
+    );
 }
 
 export function buildPdfPayload(
