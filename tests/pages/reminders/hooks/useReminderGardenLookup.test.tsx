@@ -150,6 +150,7 @@ describe('useReminderGardenLookup', () => {
       plantName: 'Tomate',
       variety: 'San Marzano',
       sownAt: '2026-10-01',
+      enteredAt: '2026-10-01',
       position: { x: 60, y: 40 },
       isLiving: true
     });

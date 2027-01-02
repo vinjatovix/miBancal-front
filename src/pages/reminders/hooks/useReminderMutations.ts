@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQueryClient,
-  type InfiniteData
-} from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import {
@@ -11,26 +7,16 @@ import {
   getReminder,
   updateReminder
 } from '../../../services/reminders.service';
-import { useAuth } from '../../../shared/auth/useAuth';
 import { ApiError } from '../../../shared/errors/ApiError';
 import { PreconditionFailedError } from '../../../shared/errors/PreconditionFailedError';
-import { bedKeys } from '../../../shared/reactQuery/bedKeys';
-import { locationKeys } from '../../../shared/reactQuery/locationKeys';
-import {
-  reminderKeys,
-  reminderMutationKeys
-} from '../../../shared/reactQuery/reminderKeys';
+import { reminderMutationKeys } from '../../../shared/reactQuery/reminderKeys';
 import type {
   CreateReminderRequest,
   Reminder,
-  ReminderListPage,
   UpdateReminderRequest
 } from '../../../types/Reminder/Reminder';
-import {
-  removeReminderFromPages,
-  replaceReminderInPages
-} from '../utils/reminderCache';
 import type { ReminderView } from '../utils/reminderView';
+import { useReminderCache } from './useReminderCache';
 
 interface UpdateVariables {
   readonly id: string;
@@ -53,35 +39,8 @@ export interface ReminderMutations {
 }
 
 export function useReminderMutations(): ReminderMutations {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const userId = user?.id ?? '';
-
-  const invalidateLists = useCallback(
-    () =>
-      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(userId) }),
-    [queryClient, userId]
-  );
-
-  const storeReminder = useCallback(
-    (reminder: Reminder) => {
-      queryClient.setQueriesData<InfiniteData<ReminderListPage>>(
-        { queryKey: reminderKeys.lists(userId) },
-        (data) => replaceReminderInPages(data, reminder)
-      );
-    },
-    [queryClient, userId]
-  );
-
-  const evictReminder = useCallback(
-    (reminderId: string) => {
-      queryClient.setQueriesData<InfiniteData<ReminderListPage>>(
-        { queryKey: reminderKeys.lists(userId) },
-        (data) => removeReminderFromPages(data, reminderId)
-      );
-    },
-    [queryClient, userId]
-  );
+  const { invalidateLists, storeReminder, evictReminder, forgetMissing } =
+    useReminderCache();
 
   const handleWriteError = useCallback(
     async (error: unknown, reminderId: string) => {
@@ -102,19 +61,10 @@ export function useReminderMutations(): ReminderMutations {
         return;
       }
       if (error instanceof ApiError && error.status === 404) {
-        evictReminder(reminderId);
-        await Promise.all([
-          invalidateLists(),
-          queryClient.invalidateQueries({
-            queryKey: locationKeys.lists(userId)
-          }),
-          queryClient.invalidateQueries({
-            queryKey: bedKeys.withCrops(userId)
-          })
-        ]);
+        await forgetMissing(reminderId);
       }
     },
-    [storeReminder, evictReminder, invalidateLists, queryClient, userId]
+    [storeReminder, forgetMissing, invalidateLists]
   );
 
   const createMutation = useMutation({

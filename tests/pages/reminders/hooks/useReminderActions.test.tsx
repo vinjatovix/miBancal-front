@@ -5,6 +5,10 @@ import '../../../../src/i18n/messages/reminders';
 import { useReminderActions } from '../../../../src/pages/reminders/hooks/useReminderActions';
 import { toReminderView } from '../../../../src/pages/reminders/utils/reminderView';
 import {
+  completeReminder,
+  getReminderCompletion
+} from '../../../../src/services/reminderCompletion.service';
+import {
   deleteReminder,
   updateReminder
 } from '../../../../src/services/reminders.service';
@@ -21,6 +25,12 @@ vi.mock('../../../../src/services/reminders.service', () => ({
   updateReminder: vi.fn(),
   deleteReminder: vi.fn(),
   getReminder: vi.fn()
+}));
+
+vi.mock('../../../../src/services/reminderCompletion.service', () => ({
+  completeReminder: vi.fn(),
+  getReminderCompletion: vi.fn(),
+  undoReminderCompletion: vi.fn()
 }));
 
 vi.mock('../../../../src/shared/toast/useToast', () => ({
@@ -73,9 +83,13 @@ describe('useReminderActions', () => {
   it.each(['complete', 'reopen'] as const)(
     'explains the refusal without talking about deleting when it cannot %s',
     async (action) => {
-      vi.mocked(updateReminder).mockRejectedValue(
-        new ApiError('Forbidden', 403)
-      );
+      const refusal = new ApiError('Forbidden', 403);
+      vi.mocked(updateReminder).mockRejectedValue(refusal);
+      vi.mocked(completeReminder).mockRejectedValue(refusal);
+      vi.mocked(getReminderCompletion).mockResolvedValue({
+        undo: 'notRecorded',
+        entries: []
+      });
       const { wrapper } = createLogHookHarness();
       const { result } = renderHook(() => useReminderActions(vi.fn()), {
         wrapper

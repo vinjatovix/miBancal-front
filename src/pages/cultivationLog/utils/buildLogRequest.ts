@@ -13,7 +13,10 @@ import {
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { asksForSpecies, type LogFormValues } from './logForm';
 
-type WorkBuilder = (values: LogFormValues) => RecordableWork;
+type WorkOf<T extends RecordableLogType> = Extract<
+  RecordableWork,
+  { readonly type: T }
+>;
 
 function numberOf(text: string): number | undefined {
   const parsed = parseQuantity(text);
@@ -67,7 +70,9 @@ function speciesOf(values: LogFormValues): { readonly plantId?: string } {
     : {};
 }
 
-const WORK_BUILDERS: Readonly<Record<RecordableLogType, WorkBuilder>> = {
+const WORK_BUILDERS: {
+  readonly [T in RecordableLogType]: (values: LogFormValues) => WorkOf<T>;
+} = {
   [LOG_TYPES.watering]: (values) => ({
     type: LOG_TYPES.watering,
     ...detailsOf({ amountLiters: numberOf(values.liters) })
@@ -116,6 +121,13 @@ const WORK_BUILDERS: Readonly<Record<RecordableLogType, WorkBuilder>> = {
   })
 };
 
+export function workOf<T extends RecordableLogType>(
+  type: T,
+  values: LogFormValues
+): WorkOf<T> {
+  return WORK_BUILDERS[type](values);
+}
+
 function targetOf(values: LogFormValues) {
   if (values.scope === LOG_SCOPES.crops) {
     return {
@@ -144,6 +156,6 @@ export function buildLogRequest(
     date: values.date,
     ...(notes ? { notes } : {}),
     ...targetOf(values),
-    ...WORK_BUILDERS[type](values)
+    ...workOf(type, values)
   };
 }

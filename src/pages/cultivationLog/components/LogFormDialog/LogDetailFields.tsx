@@ -8,7 +8,8 @@ import {
   LOG_PRUNING_KINDS,
   LOG_SOIL_METHODS,
   LOG_TREATMENT_TARGETS,
-  LOG_TYPES
+  LOG_TYPES,
+  type LogTreatmentTarget
 } from '../../../../types/CultivationLog/cultivationLogValues';
 import type { LogCatalogs } from '../../hooks/useLogCatalogs';
 import { logTypeText } from '../../utils/cultivationLogTexts';
@@ -25,7 +26,32 @@ export interface LogDetailFieldsProps {
   readonly values: LogFormValues;
   readonly errors: LogFormErrorTexts;
   readonly catalogs: LogCatalogs;
+  readonly treatmentTargets?: readonly LogTreatmentTarget[];
   readonly onChange: (patch: Partial<LogFormValues>) => void;
+}
+
+function TreatmentDetails(props: LogDetailFieldsProps) {
+  const { values, errors, treatmentTargets, onChange } = props;
+  const targets = treatmentTargets ?? LOG_TREATMENT_TARGETS;
+  return (
+    <>
+      {targets.length > 1 && (
+        <LogEnumField
+          label={t('cultivationLog.form.target')}
+          placeholder={t('cultivationLog.picker.choose')}
+          values={targets}
+          toKey={(target) => `cultivationLog.target.${target}`}
+          value={values.target}
+          error={errors.target}
+          onChange={(target) => onChange({ target })}
+        />
+      )}
+      <ProductDetails {...props} />
+      {!treatmentTargets && (
+        <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />
+      )}
+    </>
+  );
 }
 
 function ProductDetails(props: LogDetailFieldsProps) {
@@ -123,21 +149,7 @@ function TypeDetails(props: LogDetailFieldsProps) {
         </>
       );
     case LOG_TYPES.treatment:
-      return (
-        <>
-          <LogEnumField
-            label={t('cultivationLog.form.target')}
-            placeholder={choose}
-            values={LOG_TREATMENT_TARGETS}
-            toKey={(target) => `cultivationLog.target.${target}`}
-            value={values.target}
-            error={errors.target}
-            onChange={(target) => onChange({ target })}
-          />
-          <ProductDetails {...props} />
-          <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />
-        </>
-      );
+      return <TreatmentDetails {...props} />;
     case LOG_TYPES.recovery:
       return <LogAnomalyField {...props} catalog={props.catalogs.anomalies} />;
     case LOG_TYPES.mulching:

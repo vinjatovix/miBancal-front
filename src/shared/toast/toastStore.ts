@@ -7,6 +7,11 @@ export const TOAST_VARIANTS = {
 
 export type ToastVariant = (typeof TOAST_VARIANTS)[keyof typeof TOAST_VARIANTS];
 
+export interface ToastAction {
+  readonly label: string;
+  readonly onSelect: () => void;
+}
+
 export interface ToastItem {
   readonly id: string;
   readonly title?: string;
@@ -14,6 +19,7 @@ export interface ToastItem {
   readonly variant: ToastVariant;
   readonly duration: number;
   readonly isPinned?: boolean;
+  readonly actions?: readonly ToastAction[];
   readonly createdAt: number;
 }
 
@@ -24,6 +30,7 @@ export interface ToastInput {
   readonly variant?: ToastVariant;
   readonly duration?: number;
   readonly isPinned?: boolean;
+  readonly actions?: readonly ToastAction[];
 }
 
 export interface ToastStore {
@@ -37,6 +44,7 @@ export interface ToastStore {
 
 export const MAX_VISIBLE_TOASTS = 3;
 export const DEFAULT_SUCCESS_TOAST_DURATION = 5000;
+export const ACTION_TOAST_DURATION = 10000;
 
 class ReactiveToastStore implements ToastStore {
   private toasts: readonly ToastItem[] = [];
@@ -68,6 +76,7 @@ class ReactiveToastStore implements ToastStore {
       variant,
       duration,
       isPinned: input.isPinned,
+      actions: input.actions,
       createdAt
     };
 

@@ -297,6 +297,7 @@ describe('ReminderCard', () => {
     const buttons = within(group).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
       'Completar',
+      'Ya está anotado',
       'Descartar',
       'Editar',
       'Borrar'

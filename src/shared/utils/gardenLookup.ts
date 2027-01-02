@@ -1,3 +1,4 @@
+import { cropEnteredAt } from './cropEnteredAt';
 import {
   isLivingGrowthStatus,
   toCropGrowthStatusView
@@ -31,6 +32,7 @@ export interface CropOption {
   readonly plantName?: string;
   readonly variety?: string;
   readonly sownAt: string;
+  readonly enteredAt: string;
   readonly position?: Coordinates;
   readonly isLiving: boolean;
 }
@@ -83,6 +85,7 @@ export function toCropOption(
     plantName: plants.get(crop.plantId)?.identity.name.primary,
     variety: crop.variety?.trim() || undefined,
     sownAt: crop.sownAt,
+    enteredAt: cropEnteredAt(crop),
     position: crop.position,
     isLiving: isLivingGrowthStatus(toCropGrowthStatusView(crop.growthStatus))
   };

@@ -2,11 +2,13 @@ import { isCalendarDate } from '../../../shared/utils/calendarDay';
 import { parseQuantity } from '../../../shared/utils/parseQuantity';
 import {
   LOG_SCOPES,
-  LOG_TYPES
+  LOG_TYPES,
+  type RecordableLogType
 } from '../../../types/CultivationLog/cultivationLogValues';
 import { isCropInBedOnDate } from './cropDateFilter';
 import {
   visibleLogFields,
+  workFieldsOf,
   type LogFormField,
   type LogFormValues
 } from './logForm';
@@ -161,14 +163,30 @@ const RULES: Readonly<Record<LogFormField, Rule>> = {
     values.notes.trim().length > NOTES_MAX ? 'notesTooLong' : undefined
 };
 
-export function validateLogForm(
+function errorsOf(
+  fields: Iterable<LogFormField>,
   values: LogFormValues,
   context: LogFormContext
 ): LogFormErrors {
   const errors: LogFormErrors = {};
-  for (const field of visibleLogFields(values)) {
+  for (const field of fields) {
     const error = RULES[field](values, context);
     if (error !== undefined) errors[field] = error;
   }
   return errors;
+}
+
+export function validateLogForm(
+  values: LogFormValues,
+  context: LogFormContext
+): LogFormErrors {
+  return errorsOf(visibleLogFields(values), values, context);
+}
+
+export function validateWork(
+  type: RecordableLogType,
+  values: LogFormValues,
+  today: string
+): LogFormErrors {
+  return errorsOf(workFieldsOf(type), values, { today });
 }

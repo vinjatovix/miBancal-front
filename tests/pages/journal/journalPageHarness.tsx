@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
-import type { NavigationType } from 'react-router-dom';
+import type { NavigationType, RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 
 import '../../../src/i18n/messages/cultivationLog';
@@ -153,11 +153,12 @@ export function mockJournalWidth(layout: JournalLayout): JournalWidth {
 
 export interface RenderJournalOptions {
   readonly layout?: JournalLayout;
+  readonly exits?: readonly RouteObject[];
 }
 
 export function renderJournalPage(
   route = '/journal',
-  { layout = 'tabs' }: RenderJournalOptions = {}
+  { layout = 'tabs', exits }: RenderJournalOptions = {}
 ) {
   const width = mockJournalWidth(layout);
   const probe: JournalRouterProbe = { search: '', navigationType: undefined };
@@ -173,7 +174,7 @@ export function renderJournalPage(
         }}
       />
     </>,
-    { route, path: '/journal' }
+    { route, path: '/journal', exits }
   );
   const resize = (next: JournalLayout) => {
     act(() => {

@@ -306,7 +306,16 @@ describe('toReminderView', () => {
 
 describe('availableReminderActions', () => {
   it.each([
-    ['pending', buildReminder(), ['complete', 'dismiss', 'edit', 'delete']],
+    [
+      'pending',
+      buildReminder(),
+      ['complete', 'alreadyLogged', 'dismiss', 'edit', 'delete']
+    ],
+    [
+      'pending transplant',
+      buildReminder({ type: 'transplant' }),
+      ['complete', 'dismiss', 'edit', 'delete']
+    ],
     ['completed', buildCompletedReminder(), ['reopen', 'delete']],
     ['dismissed', buildDismissedReminder(), ['reopen', 'delete']],
     ['unknown', UNKNOWN_STATUS_REMINDER, ['delete']]
