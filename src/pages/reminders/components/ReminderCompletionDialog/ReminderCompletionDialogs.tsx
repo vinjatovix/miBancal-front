@@ -1,8 +1,7 @@
 import type { AnomalySummary } from '../../../../types/Anomaly/Anomaly';
+import type { CompletionGarden } from '../../hooks/useHarvestSpecies';
 import type { ReminderCompletionControls } from '../../hooks/useReminderCompletion';
-import ReminderCompletionDialog, {
-  type CompletionGarden
-} from './ReminderCompletionDialog';
+import ReminderCompletionDialog from './ReminderCompletionDialog';
 import ReminderPlanDialog from './ReminderPlanDialog';
 import ReminderUndoDialog from './ReminderUndoDialog';
 

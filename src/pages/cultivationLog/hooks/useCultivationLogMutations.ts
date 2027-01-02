@@ -8,7 +8,8 @@ import { useCallback } from 'react';
 import {
   deleteCultivationLogEntry,
   getCultivationLogEntry,
-  recordCultivationLogEntry
+  recordCultivationLogEntry,
+  type LogDeletionChoice
 } from '../../../services/cultivationLog.service';
 import { useAuth } from '../../../shared/auth/useAuth';
 import { ApiError } from '../../../shared/errors/ApiError';
@@ -16,6 +17,7 @@ import { bedKeys } from '../../../shared/reactQuery/bedKeys';
 import { cultivationLogKeys } from '../../../shared/reactQuery/cultivationLogKeys';
 import { locationKeys } from '../../../shared/reactQuery/locationKeys';
 import { plantInstanceKeys } from '../../../shared/reactQuery/plantInstanceKeys';
+import { reminderKeys } from '../../../shared/reactQuery/reminderKeys';
 import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../../../types/CultivationLog/CultivationLogRequest';
 import { LOG_TYPES } from '../../../types/CultivationLog/cultivationLogValues';
@@ -75,7 +77,8 @@ export const REMOVE_OUTCOMES = {
 export type RemoveOutcome =
   (typeof REMOVE_OUTCOMES)[keyof typeof REMOVE_OUTCOMES];
 
-export type RemovedLogEntry = Pick<LogEntryView, 'id' | 'type'>;
+export type RemovedLogEntry = Pick<LogEntryView, 'id' | 'type'> &
+  LogDeletionChoice;
 
 export interface CultivationLogMutations {
   readonly record: (
@@ -132,9 +135,12 @@ async function recordOrCheck(
   }
 }
 
-async function deleteOrForget({ id }: RemovedLogEntry): Promise<RemoveOutcome> {
+async function deleteOrForget({
+  id,
+  reopensReminders
+}: RemovedLogEntry): Promise<RemoveOutcome> {
   try {
-    await deleteCultivationLogEntry(id);
+    await deleteCultivationLogEntry(id, { reopensReminders });
     return REMOVE_OUTCOMES.deleted;
   } catch (error) {
     if (isNotFoundError(error)) return REMOVE_OUTCOMES.alreadyGone;
@@ -210,32 +216,46 @@ export function useCultivationLogMutations(): CultivationLogMutations {
     [refreshLists]
   );
 
+  const refreshReminders = useCallback(
+    () =>
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(userId) }),
+    [queryClient, userId]
+  );
+
   const forgetEntry = useCallback(
-    async ({ id, type }: RemovedLogEntry) => {
+    async (
+      outcome: RemoveOutcome,
+      { id, type, reopensReminders }: RemovedLogEntry
+    ) => {
+      const mayHaveReopened =
+        reopensReminders || outcome === REMOVE_OUTCOMES.alreadyGone;
       queryClient.setQueriesData<CachedCultivationLog>(
         { queryKey: cultivationLogKeys.lists(userId) },
         (cached) => withoutLogEntry(cached, id)
       );
       await Promise.all([
         refreshLists(),
-        type === LOG_TYPES.sowing && refreshSownCrops(queryClient, userId)
+        type === LOG_TYPES.sowing && refreshSownCrops(queryClient, userId),
+        mayHaveReopened && refreshReminders()
       ]);
     },
-    [queryClient, userId, refreshLists]
+    [queryClient, userId, refreshLists, refreshReminders]
   );
 
   const handleRemoveError = useCallback(
-    async (error: unknown) => {
-      if (error instanceof ApiError && error.status === 403) {
-        await refreshLists();
-      }
+    async (error: unknown, { reopensReminders }: RemovedLogEntry) => {
+      const isForbidden = error instanceof ApiError && error.status === 403;
+      await Promise.all([
+        (isForbidden || reopensReminders) && refreshLists(),
+        reopensReminders && refreshReminders()
+      ]);
     },
-    [refreshLists]
+    [refreshLists, refreshReminders]
   );
 
   const { mutateAsync: remove } = useMutation({
     mutationFn: deleteOrForget,
-    onSuccess: (_outcome, entry) => forgetEntry(entry),
+    onSuccess: forgetEntry,
     onError: handleRemoveError
   });
 

@@ -9,6 +9,7 @@ import {
 } from '../../src/services/reminders.service';
 import {
   completeReminder,
+  correctReminderCompletion,
   getReminderCompletion,
   undoReminderCompletion
 } from '../../src/services/reminderCompletion.service';
@@ -343,11 +344,20 @@ const COMPLETIONS: readonly CompleteReminderRequest[] = [
 
 describe('completion of a reminder', () => {
   it.each(COMPLETIONS)(
-    'completes a reminder of $type with its work',
+    'completes and corrects a reminder of $type with its work',
     async (request) => {
       const fetchMock = stubFetchOk({});
 
       await completeReminder(buildReminder({ type: request.type }), request);
+
+      await expect(
+        checkLastRequestAgainstContract(fetchMock)
+      ).resolves.toBeUndefined();
+
+      await correctReminderCompletion(
+        buildCompletedReminder({ type: request.type }),
+        request
+      );
 
       await expect(
         checkLastRequestAgainstContract(fetchMock)

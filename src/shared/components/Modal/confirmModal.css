@@ -42,6 +42,7 @@
 
 .confirm-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-md);
   justify-content: flex-end;
   width: 100%;

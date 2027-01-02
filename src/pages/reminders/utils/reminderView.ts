@@ -67,7 +67,13 @@ export interface ReminderView {
 }
 
 export type ReminderAction =
-  'complete' | 'alreadyLogged' | 'dismiss' | 'reopen' | 'edit' | 'delete';
+  | 'complete'
+  | 'alreadyLogged'
+  | 'dismiss'
+  | 'correct'
+  | 'reopen'
+  | 'edit'
+  | 'delete';
 
 const NO_CROP_IDS: readonly string[] = [];
 
@@ -155,7 +161,7 @@ const ACTIONS_BY_STATUS: Record<
   readonly ReminderAction[]
 > = {
   pending: ['complete', 'alreadyLogged', 'dismiss', 'edit', 'delete'],
-  completed: ['reopen', 'delete'],
+  completed: ['correct', 'reopen', 'delete'],
   dismissed: ['reopen', 'delete'],
   unknown: ['delete']
 };
@@ -165,6 +171,8 @@ export function availableReminderActions(
 ): readonly ReminderAction[] {
   return ACTIONS_BY_STATUS[view.status].filter((action) => {
     if (action === 'delete') return view.canDelete !== false;
+    if (action === 'correct')
+      return recordsWork(view.type) && view.resolutionCode === undefined;
     return action !== 'alreadyLogged' || recordsWork(view.type);
   });
 }

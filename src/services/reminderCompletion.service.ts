@@ -22,6 +22,17 @@ export function completeReminder(
   });
 }
 
+export function correctReminderCompletion(
+  reminder: Reminder,
+  request: CompleteReminderRequest
+): Promise<CompletedReminder> {
+  return apiFetch(completionPath(reminder.id), {
+    method: 'PUT',
+    headers: { 'If-Match': reminderEntityTag(reminder) },
+    body: JSON.stringify(request)
+  });
+}
+
 export function getReminderCompletion(id: string): Promise<ReminderCompletion> {
   return apiFetch(completionPath(id));
 }

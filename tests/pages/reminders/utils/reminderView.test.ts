@@ -316,7 +316,12 @@ describe('availableReminderActions', () => {
       buildReminder({ type: 'transplant' }),
       ['complete', 'dismiss', 'edit', 'delete']
     ],
-    ['completed', buildCompletedReminder(), ['reopen', 'delete']],
+    ['completed', buildCompletedReminder(), ['correct', 'reopen', 'delete']],
+    [
+      'completed by the app',
+      buildCompletedReminder({ resolutionCode: 'anomalyRecovered' }),
+      ['reopen', 'delete']
+    ],
     ['dismissed', buildDismissedReminder(), ['reopen', 'delete']],
     ['unknown', UNKNOWN_STATUS_REMINDER, ['delete']]
   ])('offers the actions of a %s reminder', (_status, reminder, expected) => {

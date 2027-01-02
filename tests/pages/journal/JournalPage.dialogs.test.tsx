@@ -25,7 +25,8 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   getCultivationLogPage: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
-  deleteCultivationLogEntry: vi.fn()
+  deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn()
 }));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
@@ -111,7 +112,9 @@ describe('JournalPage dialogs', () => {
     const dialog = screen.getByRole('alertdialog', {
       name: '¿Borrar esta labor?'
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Borrar' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
 
     expect(await screen.findByText('Labor borrada.')).toBeInTheDocument();
     await waitFor(() =>

@@ -64,6 +64,13 @@ const ACTION_BUTTONS: Readonly<
     textKey: 'reminder.actions.edit',
     labelKey: 'reminder.actions.editLabel'
   },
+  correct: {
+    variant: 'secondary',
+    icon: 'edit_note',
+    textKey: 'reminderCompletion.correct',
+    labelKey: 'reminderCompletion.correctLabel',
+    hintKey: 'reminderCompletion.correctHint'
+  },
   reopen: {
     variant: 'secondary',
     icon: 'restart_alt',
@@ -84,6 +91,7 @@ const ACTION_ORDER: readonly ReminderAction[] = [
   'alreadyLogged',
   'dismiss',
   'edit',
+  'correct',
   'reopen',
   'delete'
 ];

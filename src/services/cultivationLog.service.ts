@@ -1,6 +1,7 @@
 import type {
   CultivationLogEntry,
-  CultivationLogPage
+  CultivationLogPage,
+  LogDeletionPreview
 } from '../types/CultivationLog/CultivationLogEntry';
 import type { RecordCultivationLogEntryRequest } from '../types/CultivationLog/CultivationLogRequest';
 import { apiFetch } from './api';
@@ -8,6 +9,10 @@ import {
   buildCultivationLogListQuery,
   type CultivationLogListRequest
 } from './cultivationLogListQuery';
+
+export interface LogDeletionChoice {
+  readonly reopensReminders?: boolean;
+}
 
 const CULTIVATION_LOG_PATH = '/api/v1/cultivation-log-entries';
 
@@ -51,6 +56,14 @@ export function recordCultivationLogEntry(
   });
 }
 
-export async function deleteCultivationLogEntry(id: string): Promise<void> {
-  await apiFetch<void>(entryPath(id), { method: 'DELETE' });
+export function getLogDeletionPreview(id: string): Promise<LogDeletionPreview> {
+  return apiFetch(`${entryPath(id)}/deletion-preview`);
+}
+
+export async function deleteCultivationLogEntry(
+  id: string,
+  { reopensReminders = false }: LogDeletionChoice = {}
+): Promise<void> {
+  const query = reopensReminders ? '?reopenReminders=true' : '';
+  await apiFetch<void>(`${entryPath(id)}${query}`, { method: 'DELETE' });
 }

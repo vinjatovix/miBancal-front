@@ -251,6 +251,8 @@ export const cultivationLogMessages = {
     toast: {
       recorded: 'Labor anotada.',
       deleted: 'Labor borrada.',
+      deletedAndReopened:
+        'Labor borrada. Lo que cerró en la agenda vuelve a estar pendiente.',
       alreadyDeleted: 'Esa labor ya no existe.',
       deleteForbidden:
         'Solo puede borrar esta labor quien la anotó o la persona dueña del huerto.',
@@ -296,9 +298,20 @@ export const cultivationLogMessages = {
       summaryOnCrop: 'Vas a borrar: {type} de {subject} del {date} en {bed}.',
       summaryOnBed: 'Vas a borrar: {type} del {date} en {bed}.',
       summaryOnHandedBed: 'Vas a borrar: {type} de «{item}» del {date}.',
+      reopenOne:
+        'Al anotarla se cerró el recordatorio de {type} del {date}. Elige si vuelve a estar pendiente.',
+      reopenMany:
+        'Esta labor cerró {count} recordatorios. Elige si vuelven a estar pendientes.',
+      otherSpeciesStay:
+        'Si con él anotaste la cosecha de otras plantas, esas líneas se quedan en el cuaderno.',
+      checkFailed:
+        'No hemos podido comprobar si esta labor cerró algún recordatorio. Si la borras ahora, seguirán cerrados.',
+      checking: 'Comprobando…',
       deleting: 'Borrando…',
       cancel: 'Cancelar',
-      confirm: 'Borrar'
+      confirm: 'Borrar',
+      confirmOnly: 'Solo borrar',
+      confirmAndReopen: 'Borrar y volver a pendiente'
     }
   }
 } as const;

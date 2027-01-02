@@ -4,6 +4,7 @@ import {
   deleteCultivationLogEntry,
   getCultivationLogEntry,
   getCultivationLogPage,
+  getLogDeletionPreview,
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
 import {
@@ -314,6 +315,16 @@ describe('cultivation log service requests', () => {
     const { init } = lastRequest(fetchMock);
     expect(init?.method).toBe('DELETE');
     expect(new Headers(init?.headers).has('If-Match')).toBe(false);
+    await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
+  });
+
+  it('asks what a deletion can reopen and deletes reopening it', async () => {
+    const fetchMock = stubFetchOk(undefined);
+
+    await getLogDeletionPreview(logEntryId(1));
+    await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
+
+    await deleteCultivationLogEntry(logEntryId(1), { reopensReminders: true });
     await expect(checkLastRequest(fetchMock)).resolves.toBeUndefined();
   });
 });

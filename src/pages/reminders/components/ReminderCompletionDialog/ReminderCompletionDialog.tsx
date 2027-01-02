@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react';
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/reminderCompletion';
 import FormDialog from '../../../../shared/components/FormDialog/FormDialog';
-import LoadErrorNotice from '../../../../shared/components/Notice/LoadErrorNotice';
 import Notice from '../../../../shared/components/Notice/Notice';
 import TextArea from '../../../../shared/components/TextArea/TextArea';
 import TextField from '../../../../shared/components/TextField/TextField';
@@ -22,9 +21,9 @@ import {
 import { logFormErrorTexts } from '../../../cultivationLog/utils/logFormTexts';
 import type { CompletionFormTarget } from '../../hooks/useReminderCompletion';
 import {
-  GARDEN_LOOKUP_STATUSES,
-  type GardenLookup
-} from '../../hooks/useReminderGardenLookup';
+  useHarvestSpecies,
+  type CompletionGarden
+} from '../../hooks/useHarvestSpecies';
 import {
   completionErrors,
   completionRequest,
@@ -33,22 +32,11 @@ import {
   NO_COMPLETION_ERRORS,
   type CompletionFormErrors,
   type HarvestRow,
-  speciesOfReminder,
   type HarvestRows
 } from '../../utils/completionForm';
+import { recordedHarvest, recordedValues } from '../../utils/recordedWork';
 import { pestLabel, reminderTypeKey } from '../../utils/reminderTexts';
-import HarvestFields from './HarvestFields';
-
-export type CompletionGarden = Pick<
-  GardenLookup,
-  | 'cropsById'
-  | 'status'
-  | 'error'
-  | 'retry'
-  | 'isSharedLoading'
-  | 'sharedError'
-  | 'retryShared'
->;
+import HarvestSection from './HarvestSection';
 
 export interface ReminderCompletionDialogProps {
   readonly target: CompletionFormTarget;
@@ -80,7 +68,7 @@ export default function ReminderCompletionDialog({
   onSubmit,
   onClose
 }: ReminderCompletionDialogProps) {
-  const { view, type, refused, failure } = target;
+  const { view, type, recorded, refused, failure } = target;
   const { anomalySlug } = view;
   const catalogs = useLogCatalogs({
     gardenInputs:
@@ -90,10 +78,13 @@ export default function ReminderCompletionDialog({
   });
   const anomaliesBySlug = catalogs.anomalies.bySlug;
   const [values, setValues] = useState<LogFormValues>(() => ({
-    ...completionValues(today),
+    ...(recorded ? recordedValues(recorded, today) : completionValues(today)),
     type
   }));
-  const [rows, setRows] = useState<HarvestRows>({});
+  const [rows, setRows] = useState<HarvestRows>(() =>
+    recordedHarvest(recorded ?? [], garden.cropsById)
+  );
+  const [recordedIds] = useState(() => Object.keys(rows));
   const [errors, setErrors] = useState<CompletionFormErrors>(
     refused ?? NO_COMPLETION_ERRORS
   );
@@ -120,12 +111,14 @@ export default function ReminderCompletionDialog({
           treatmentTargets.length === 1 ? treatmentTargets[0] : values.target
       }
     : values;
-  const species = speciesOfReminder(view, garden.cropsById, values.date);
-  const isGardenLoading =
-    garden.status === GARDEN_LOOKUP_STATUSES.loading ||
-    (species.length === 0 && garden.isSharedLoading);
-  const gardenError =
-    garden.error ?? (species.length === 0 ? garden.sharedError : null);
+  const harvest = useHarvestSpecies({
+    view,
+    garden,
+    date: values.date,
+    today,
+    recordedIds
+  });
+  const { species } = harvest;
 
   const change = useCallback(
     (patch: Partial<LogFormValues>) => {
@@ -169,13 +162,24 @@ export default function ReminderCompletionDialog({
 
   return (
     <FormDialog
-      title={t('reminderCompletion.form.title', {
-        type: t(reminderTypeKey(type)).toLocaleLowerCase('es')
-      })}
-      submitText={t('reminderCompletion.form.submit')}
+      title={t(
+        recorded
+          ? 'reminderCompletion.form.correctTitle'
+          : 'reminderCompletion.form.title',
+        {
+          type: t(reminderTypeKey(type)).toLocaleLowerCase('es')
+        }
+      )}
+      submitText={t(
+        recorded
+          ? 'reminderCompletion.form.correctSubmit'
+          : 'reminderCompletion.form.submit'
+      )}
       cancelText={t('cultivationLog.form.cancel')}
       isSaving={isSending}
-      isSubmitDisabled={isHarvest && (species.length === 0 || isGardenLoading)}
+      isSubmitDisabled={
+        isHarvest && (species.length === 0 || harvest.isLoading)
+      }
       errorFocusRequest={focusRequest}
       onSubmit={submit}
       onClose={onClose}
@@ -197,33 +201,8 @@ export default function ReminderCompletionDialog({
         onChange={(date) => change({ date })}
       />
       {isHarvest && (
-        <LoadErrorNotice
-          error={gardenError}
-          text={t('reminderCompletion.form.speciesError')}
-          onRetry={() => {
-            garden.retry();
-            garden.retryShared();
-          }}
-        />
-      )}
-      {isHarvest && isGardenLoading && (
-        <output>{t('reminderCompletion.form.speciesLoading')}</output>
-      )}
-      {isHarvest &&
-        species.length === 0 &&
-        !isGardenLoading &&
-        !gardenError && (
-          <p>
-            {t(
-              speciesOfReminder(view, garden.cropsById, today).length > 0
-                ? 'reminderCompletion.form.noSpeciesThatDay'
-                : 'reminderCompletion.form.noSpecies'
-            )}
-          </p>
-        )}
-      {isHarvest && species.length > 0 && !isGardenLoading && (
-        <HarvestFields
-          species={species}
+        <HarvestSection
+          harvest={harvest}
           rows={rows}
           errors={errors}
           today={today}

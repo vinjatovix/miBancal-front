@@ -53,7 +53,7 @@ export const NO_COMPLETION_ERRORS: CompletionFormErrors = {
   noSpecies: false
 };
 
-const GRAMS_PER_KILO = 1000;
+export const GRAMS_PER_KILO = 1000;
 const UNPICKED: HarvestRow = { isPicked: false, kilos: '' };
 const SERVER_SPECIES_KEY = /^harvests\.(\d+)\.(plantId|yieldGrams)$/;
 
@@ -83,6 +83,20 @@ export function speciesOfReminder(
   return [...byPlant.values()].sort((left, right) =>
     (left.name ?? '').localeCompare(right.name ?? '', 'es')
   );
+}
+
+export function withRecordedSpecies(
+  species: readonly SpeciesChoice[],
+  recordedIds: readonly string[],
+  nameOf: (plantId: string) => string | undefined
+): readonly SpeciesChoice[] {
+  const offered = new Set(species.map(({ plantId }) => plantId));
+  return [
+    ...species,
+    ...recordedIds
+      .filter((plantId) => !offered.has(plantId))
+      .map((plantId) => ({ plantId, name: nameOf(plantId) }))
+  ];
 }
 
 export function harvestRowOf(

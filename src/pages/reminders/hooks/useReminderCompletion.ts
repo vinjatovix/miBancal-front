@@ -6,6 +6,7 @@ import { useAuth } from '../../../shared/auth/useAuth';
 import { useLocalToday } from '../../../shared/hooks/useLocalToday';
 import { ACTION_TOAST_DURATION } from '../../../shared/toast/toastStore';
 import { useToastActions } from '../../../shared/toast/useToast';
+import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import {
   REMINDER_STATUSES,
   type Reminder
@@ -22,7 +23,9 @@ import {
   type CompletionFormErrors
 } from '../utils/completionForm';
 import {
+  correctedText,
   failedCompletionText,
+  failedCorrectionText,
   failedUndoText,
   foundClosedText,
   recordedText
@@ -43,11 +46,12 @@ import { useReminderMutations } from './useReminderMutations';
 
 interface DialogTarget {
   readonly view: ReminderView;
-  readonly opener: HTMLElement;
+  readonly opener?: HTMLElement;
 }
 
 export interface CompletionFormTarget extends DialogTarget {
   readonly type: CompletedWork['type'];
+  readonly recorded?: readonly CultivationLogEntry[];
   readonly refused?: CompletionFormErrors;
   readonly failure?: string;
 }
@@ -59,6 +63,7 @@ type SendResult =
       readonly failure: string;
       readonly refused?: CompletionFormErrors;
       readonly current?: Reminder;
+      readonly recorded?: readonly CultivationLogEntry[];
     };
 
 const SETTLED: SendResult = { isSettled: true };
@@ -72,6 +77,7 @@ export interface ReminderCompletionControls {
   readonly submitForm: (request: CompleteReminderRequest) => Promise<void>;
   readonly closeWithoutRecord: (view: ReminderView) => Promise<void>;
   readonly confirmDoneOnPlan: () => Promise<void>;
+  readonly correct: (view: ReminderView, opener?: HTMLElement) => Promise<void>;
   readonly reopen: (view: ReminderView, opener: HTMLElement) => Promise<void>;
   readonly confirmUndo: () => Promise<void>;
   readonly closeDialog: () => void;
@@ -96,7 +102,7 @@ function losesWrittenData({ entries }: ReminderCompletion): boolean {
 
 function focusAfter({ view, opener }: DialogTarget): void {
   requestAnimationFrame(() => {
-    if (opener.isConnected) opener.focus();
+    if (opener?.isConnected) opener.focus();
     else if (!focusReminderCard(view.id)) {
       document.getElementById(AGENDA_TITLE_ID)?.focus();
     }
@@ -188,6 +194,34 @@ export function useReminderCompletion(): ReminderCompletionControls {
     [changeStatus, mutations, undo, showErrorToast]
   );
 
+  const correct = useCallback(
+    async (view: ReminderView, opener?: HTMLElement) => {
+      const { type } = view;
+      if (!recordsWork(type)) return;
+      let completion: ReminderCompletion;
+      try {
+        completion = await mutations.read(view);
+      } catch (error) {
+        showErrorToast(reminderErrorText(error, REMINDER_WRITES.update));
+        return;
+      }
+      switch (completion.undo) {
+        case COMPLETION_UNDO.undoable:
+          setFormTarget({ view, opener, type, recorded: completion.entries });
+          return;
+        case COMPLETION_UNDO.forbidden:
+          showErrorToast(t('reminderCompletion.errors.correctForbidden'));
+          return;
+        case COMPLETION_UNDO.notRecorded:
+          showToast({
+            message: t('reminderCompletion.toast.nothingToCorrect'),
+            variant: 'info'
+          });
+      }
+    },
+    [mutations, showToast, showErrorToast]
+  );
+
   const announceRecorded = useCallback(
     (reminder: Reminder, nextReminders: readonly Reminder[]) => {
       const completed = toReminderView(reminder);
@@ -196,6 +230,14 @@ export function useReminderCompletion(): ReminderCompletionControls {
         variant: 'success',
         duration: ACTION_TOAST_DURATION,
         actions: [
+          ...(isOneTap(completed.type)
+            ? [
+                {
+                  label: t('reminderCompletion.addDetails'),
+                  onSelect: () => void correct(completed)
+                }
+              ]
+            : []),
           {
             label: t('reminderCompletion.undo'),
             onSelect: () => void undo(completed)
@@ -203,7 +245,7 @@ export function useReminderCompletion(): ReminderCompletionControls {
         ]
       });
     },
-    [showToast, today, undo]
+    [showToast, today, undo, correct]
   );
 
   const send = useCallback(
@@ -243,6 +285,50 @@ export function useReminderCompletion(): ReminderCompletionControls {
       }
     },
     [mutations, announceRecorded, showToast, showErrorToast, username]
+  );
+
+  const sendCorrection = useCallback(
+    async (
+      view: ReminderView,
+      request: CompleteReminderRequest,
+      recorded: readonly CultivationLogEntry[]
+    ): Promise<SendResult> => {
+      const attempt = await mutations.correct(view, request, recorded);
+      switch (attempt.kind) {
+        case ATTEMPT_RESULTS.saved:
+          showSuccessToast(correctedText(attempt.nextReminders, today));
+          return SETTLED;
+        case ATTEMPT_RESULTS.replaced:
+          if (
+            attempt.wasAnswerLost &&
+            attempt.entries.length > 0 &&
+            attempt.entries.every(({ recordedBy }) => recordedBy === username)
+          ) {
+            showSuccessToast(correctedText([], today));
+            return SETTLED;
+          }
+          return {
+            isSettled: false,
+            failure: t('reminderCompletion.errors.replacedMeanwhile'),
+            current: attempt.reminder,
+            recorded: attempt.entries
+          };
+        case ATTEMPT_RESULTS.notCorrectable:
+          showErrorToast(t('reminderCompletion.errors.noLongerCorrectable'));
+          return SETTLED;
+        case ATTEMPT_RESULTS.missing:
+          showErrorToast(t('reminder.errors.notFound'));
+          return SETTLED;
+        case ATTEMPT_RESULTS.failed:
+          return {
+            isSettled: false,
+            failure: failedCorrectionText(attempt),
+            refused: refusedCompletionErrors(attempt.error, request),
+            current: attempt.current
+          };
+      }
+    },
+    [mutations, showSuccessToast, showErrorToast, today, username]
   );
 
   const complete = useCallback(
@@ -286,12 +372,15 @@ export function useReminderCompletion(): ReminderCompletionControls {
     (request: CompleteReminderRequest) =>
       whileSending(async () => {
         if (!formTarget) return;
-        const result = await send(formTarget.view, request);
+        const result = formTarget.recorded
+          ? await sendCorrection(formTarget.view, request, formTarget.recorded)
+          : await send(formTarget.view, request);
         if (result.isSettled) {
           closeDialog();
           return;
         }
         const { refused, failure, current } = result;
+        const recorded = result.recorded ?? formTarget.recorded;
         if (current && current.type !== formTarget.type) {
           showErrorToast(failure);
           closeDialog();
@@ -299,12 +388,20 @@ export function useReminderCompletion(): ReminderCompletionControls {
         }
         setFormTarget({
           ...formTarget,
+          recorded,
           refused,
           failure: refused ? undefined : failure,
           view: current ? toReminderView(current) : formTarget.view
         });
       }),
-    [whileSending, formTarget, send, showErrorToast, closeDialog]
+    [
+      whileSending,
+      formTarget,
+      send,
+      sendCorrection,
+      showErrorToast,
+      closeDialog
+    ]
   );
 
   const closeWithoutRecord = useCallback(
@@ -342,6 +439,7 @@ export function useReminderCompletion(): ReminderCompletionControls {
     submitForm,
     closeWithoutRecord,
     confirmDoneOnPlan,
+    correct,
     reopen,
     confirmUndo,
     closeDialog
