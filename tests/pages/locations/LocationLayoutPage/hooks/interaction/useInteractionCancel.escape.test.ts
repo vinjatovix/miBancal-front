@@ -187,6 +187,7 @@ describe('Escape during an item gesture', () => {
     expect(bed().rotation).toBe(0);
     expect(itemGestureOf(state())).toBeNull();
     expect(result.current.editor.dirty).toBe(false);
+    expect(result.current.editor.canUndo).toBe(false);
   });
 
   it('moves the bed from its restored position afterwards', () => {
@@ -202,19 +203,31 @@ describe('Escape during an item gesture', () => {
     expect(bed().position).toEqual({ x: 100, y: 110 });
   });
 
-  it('moves the bed from its position after undoing and redoing', () => {
+  it('moves the bed from its position after undoing', () => {
     const { result, bed } = setUp();
     act(() => result.current.editor.toggleGridSnap());
     act(() => result.current.editor.beginBedDrag(BED_ID));
     act(() => result.current.editor.moveBedDrag(200, 0));
     act(() => result.current.editor.endBedDrag());
-
     act(() => result.current.editor.undo());
-    act(() => result.current.editor.moveBed(BED_ID, 0, 10));
-    expect(bed().position).toEqual({ x: 100, y: 110 });
 
-    act(() => result.current.editor.redo());
     act(() => result.current.editor.moveBed(BED_ID, 0, 10));
+
+    expect(bed().position).toEqual({ x: 100, y: 110 });
+    expect(result.current.editor.canRedo).toBe(false);
+  });
+
+  it('moves the bed from its position after redoing', () => {
+    const { result, bed } = setUp();
+    act(() => result.current.editor.toggleGridSnap());
+    act(() => result.current.editor.beginBedDrag(BED_ID));
+    act(() => result.current.editor.moveBedDrag(200, 0));
+    act(() => result.current.editor.endBedDrag());
+    act(() => result.current.editor.undo());
+    act(() => result.current.editor.redo());
+
+    act(() => result.current.editor.moveBed(BED_ID, 0, 10));
+
     expect(bed().position).toEqual({ x: 300, y: 110 });
   });
 

@@ -49,7 +49,11 @@
     color var(--motion-fade) ease;
 }
 
-.layout-brush-pattern-bar__option:hover:not(:disabled, [aria-disabled='true']) {
+.layout-brush-pattern-bar__option:hover:not(
+    :disabled,
+    [aria-disabled='true'],
+    .is-active
+  ) {
   color: var(--color-fg);
   background-color: var(--color-bg-surface);
 }

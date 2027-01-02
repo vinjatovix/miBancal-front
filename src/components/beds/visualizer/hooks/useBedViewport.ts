@@ -11,6 +11,11 @@ const MIN_ZOOM = 0.25;
 const DEFAULT_ZOOM = 1.0;
 export const ZOOM_FACTOR = 1.25;
 
+export type ViewportPointer = Pick<
+  PointerEvent<SVGSVGElement>,
+  'pointerId' | 'clientX' | 'clientY' | 'isPrimary' | 'currentTarget'
+>;
+
 export interface BedViewportState {
   readonly zoom: number;
   readonly panX: number;
@@ -35,7 +40,7 @@ export interface BedViewportState {
     target: ViewportCoordinates,
     durationMs?: number
   ) => void;
-  readonly onPointerDown: (e: PointerEvent<SVGSVGElement>) => void;
+  readonly onPointerDown: (e: ViewportPointer) => void;
   readonly onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
   readonly onPointerUp: (e: PointerEvent<SVGSVGElement>) => void;
   readonly panByPixels: (svg: SVGSVGElement, dx: number, dy: number) => void;
@@ -82,6 +87,19 @@ function pixelsToPlanUnits(
 ): { readonly x: number; readonly y: number } {
   const ctm = svg.getScreenCTM?.();
   return { x: dx * unitsPerPixel(ctm?.a), y: dy * unitsPerPixel(ctm?.d) };
+}
+
+function focusInPlanUnits(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number
+): { readonly x: number; readonly y: number } {
+  const rect = svg.getBoundingClientRect();
+  return pixelsToPlanUnits(
+    svg,
+    clientX - (rect.left + rect.width / 2),
+    clientY - (rect.top + rect.height / 2)
+  );
 }
 
 export function useBedViewport(): BedViewportState {
@@ -201,12 +219,7 @@ export function useBedViewport(): BedViewportState {
   const zoomAtPoint = useCallback(
     (svg: SVGSVGElement, factor: number, clientX: number, clientY: number) => {
       cancelActiveAnimation();
-      const rect = svg.getBoundingClientRect();
-      const focus = pixelsToPlanUnits(
-        svg,
-        clientX - (rect.left + rect.width / 2),
-        clientY - (rect.top + rect.height / 2)
-      );
+      const focus = focusInPlanUnits(svg, clientX, clientY);
       setView((prev) => {
         const nextZoom = Math.min(
           maxZoom,
@@ -225,7 +238,7 @@ export function useBedViewport(): BedViewportState {
   }, []);
 
   const onPointerDown = useCallback(
-    (e: PointerEvent<SVGSVGElement>) => {
+    (e: ViewportPointer) => {
       cancelActiveAnimation();
       if (e.isPrimary) forgetStalePointers();
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -264,25 +277,31 @@ export function useBedViewport(): BedViewportState {
 
       const midX = (p1.x + p2.x) / 2;
       const midY = (p1.y + p2.y) / 2;
-      const prevMid = pinchMidpointRef.current;
-      const panDx = prevMid ? midX - prevMid.x : 0;
-      const panDy = prevMid ? midY - prevMid.y : 0;
+      const previousMidpoint = pinchMidpointRef.current ?? { x: midX, y: midY };
       pinchMidpointRef.current = { x: midX, y: midY };
 
-      const rect = e.currentTarget?.getBoundingClientRect?.();
-      const focusX = rect ? midX - (rect.left + rect.width / 2) : 0;
-      const focusY = rect ? midY - (rect.top + rect.height / 2) : 0;
+      const svg = e.currentTarget;
+      const pan = pixelsToPlanUnits(
+        svg,
+        midX - previousMidpoint.x,
+        midY - previousMidpoint.y
+      );
+      const focus = focusInPlanUnits(
+        svg,
+        previousMidpoint.x,
+        previousMidpoint.y
+      );
 
       setView((prev) => {
         const nextZoom = Math.min(
           maxZoom,
           Math.max(MIN_ZOOM, Number((prev.zoom * ratio).toFixed(4)))
         );
-        const zoomed = zoomAboutFocus(prev, nextZoom, focusX, focusY);
+        const zoomed = zoomAboutFocus(prev, nextZoom, focus.x, focus.y);
         return {
           zoom: zoomed.zoom,
-          panX: Number((zoomed.panX + panDx).toFixed(2)),
-          panY: Number((zoomed.panY + panDy).toFixed(2))
+          panX: Number((zoomed.panX + pan.x).toFixed(2)),
+          panY: Number((zoomed.panY + pan.y).toFixed(2))
         };
       });
       return true;

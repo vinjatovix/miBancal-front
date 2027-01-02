@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LocationLayoutPage from '../../../../src/pages/locations/LocationLayoutPage/LocationLayoutPage';
+import { openSelectionSheet } from '../../../test-utils/layoutInteractionPage';
 import {
   deleteGreenhouse,
   updateGreenhouse
@@ -607,13 +608,14 @@ describe('editing and deleting a greenhouse from the location layout', () => {
     const bar = await screen.findByRole('toolbar', {
       name: 'Acciones de selección'
     });
-    await user.click(within(bar).getByRole('button', { name: 'Borrar' }));
+    expect(
+      within(bar).getByRole('button', { name: 'Editar' })
+    ).toBeInTheDocument();
+    const sheet = await openSelectionSheet(user);
+    await user.click(within(sheet).getByRole('button', { name: 'Borrar' }));
 
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(
       '¿Borrar el invernadero «Norte»?'
     );
-    expect(
-      within(bar).getByRole('button', { name: 'Editar' })
-    ).toBeInTheDocument();
   });
 });

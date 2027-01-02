@@ -1,9 +1,9 @@
-import '../messages/core';
-import '../messages/pwa';
-import '../messages/seo';
-import '../messages/theme';
-import { getMessages } from './registry';
-import type { I18nKey } from './types';
+import '../messages/core.ts';
+import '../messages/pwa.ts';
+import '../messages/seo.ts';
+import '../messages/theme.ts';
+import { getMessages } from './registry.ts';
+import type { I18nKey } from './types.ts';
 
 export function lookup(path: string): string | undefined {
   let value: unknown = getMessages();

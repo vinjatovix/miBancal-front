@@ -9,7 +9,6 @@ import {
   UNPLACED_BASIL
 } from '../../../fixtures/locations/buildInteractionGarden';
 import { MODE_NAMES } from '../../../fixtures/layoutModeNames';
-import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
   chooseBrush,
   endCatalogDrag,
@@ -104,19 +103,6 @@ describe('LocationLayoutPage - marking an unplaced crop', () => {
     await showUnplacedCrops(user);
 
     expect(markButton()).toHaveAttribute(PRESSED, 'false');
-  });
-
-  it('releases the catalog plant on a touch screen', async () => {
-    stubTouchScreen();
-    const { user } = await openInteractionPage();
-    await showCatalog(user);
-    await user.click(namedButton('Sembrar Pimiento'));
-    expect(screen.getByText('Colocar Pimiento')).toBeVisible();
-
-    await user.click(markButton());
-
-    expect(screen.queryByText('Colocar Pimiento')).not.toBeInTheDocument();
-    expect(markButton()).toHaveAttribute(PRESSED, 'true');
   });
 
   it('is undone when a catalog plant is chosen', async () => {

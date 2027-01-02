@@ -71,8 +71,7 @@ export function resolveAddMenuBlockedKey(editor: LayoutEditor): I18nKey | null {
 
 export function buildLayersProps(
   visibility: ReturnType<typeof useLayoutVisibilityControls>,
-  associations: ReturnType<typeof useCropAssociationInspection>,
-  isMobile: boolean
+  associations: ReturnType<typeof useCropAssociationInspection>
 ): LayersPopoverButtonProps {
   return {
     showNames: visibility.showBedNames,
@@ -90,8 +89,7 @@ export function buildLayersProps(
     showAssociations: associations.showAssociations,
     onToggleAssociations: associations.toggleAssociations,
     associationFilterMode: associations.associationFilterMode,
-    onSelectAssociationFilterMode: associations.setAssociationFilterMode,
-    isMobile
+    onSelectAssociationFilterMode: associations.setAssociationFilterMode
   };
 }
 

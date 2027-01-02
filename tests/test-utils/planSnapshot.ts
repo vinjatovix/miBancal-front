@@ -56,7 +56,7 @@ export function planSnapshot() {
     tool: screen
       .queryAllByRole('button', { name: /^Brochas de siembra/, pressed: true })
       .map(nameOf),
-    mode: screen.getAllByRole('radio', { checked: true }).map(nameOf),
+    mode: screen.queryAllByRole('radio', { checked: true }).map(nameOf),
     statuses: screen
       .queryAllByRole<HTMLSelectElement>('combobox', { name: /^Estado de/ })
       .map(({ value }) => value),

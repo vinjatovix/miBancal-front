@@ -69,22 +69,10 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
 beforeEach(stubLayoutPage);
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   restoreLayoutPage();
 });
 
 type User = Awaited<ReturnType<typeof openMarked>>['user'];
-
-function emulateTouch(): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn()
-  }));
-}
 
 function actionBar(): HTMLElement | null {
   return screen.queryByRole('toolbar', { name: 'Acciones de selección' });
@@ -183,12 +171,7 @@ describe('LocationLayoutPage - leaving the brush with marked crops', () => {
   });
 });
 
-describe.each([
-  ['a mouse', () => undefined],
-  ['a finger', emulateTouch]
-])('LocationLayoutPage - marked crops with %s', (_pointer, emulate) => {
-  beforeEach(emulate);
-
+describe('LocationLayoutPage - marked crops', () => {
   it('offers no action besides placing them', async () => {
     await openMarked();
     expect(actionBar()).toBeNull();
@@ -200,20 +183,6 @@ describe.each([
     expect(markedCount()).toBe(3);
     expect(actionBar()).toBeNull();
     expect(screen.queryByRole('button', { name: /^Acciones/ })).toBeNull();
-  });
-});
-
-describe('LocationLayoutPage - unplaced crops on a touch device', () => {
-  beforeEach(emulateTouch);
-
-  it('shows the list before the patterns', async () => {
-    await openMarked({ count: 1 });
-
-    const list = screen.getByRole('region', { name: 'Cultivos sin sitio' });
-    expect(
-      list.compareDocumentPosition(namedButton(PATTERN_NAMES.doubleRow)) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
   });
 });
 

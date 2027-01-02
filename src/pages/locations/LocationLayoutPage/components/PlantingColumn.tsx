@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type JSX } from 'react';
 
 import SowingPlantBlock from '../../../../components/beds/layout/SowingPlantBlock';
-import { SOWING_HOLE_BAR_VARIANTS } from '../../../../components/beds/layout/sowingHoleBarVariants';
 import PlantPlacementPalette from '../../../../components/beds/visualizer/PlantPlacementPalette';
 import { t } from '../../../../i18n/core/t';
 import TabList from '../../../../shared/components/TabList/TabList';
@@ -25,6 +24,7 @@ import type { LayoutViewSurfaces } from '../hooks/useLayoutViewSurfaces';
 import { usePanelViewFocus } from '../hooks/usePanelViewFocus';
 import CropDetailsCardContainer from './CropDetailsCardContainer';
 import NewCropFields from './NewCropFields';
+import PendingCount from './PendingCount';
 import SowingHoleBarContainer from './SowingHoleBarContainer';
 import SowingHolePanelContainer from './SowingHolePanelContainer';
 import UnplacedCropsPanelContainer from './UnplacedCropsPanelContainer';
@@ -121,10 +121,7 @@ export default function PlantingColumn({
           dayField={<NewCropFields placement={placement} />}
         >
           {surfaces.sowingControls && (
-            <SowingHoleBarContainer
-              placement={placement}
-              variant={SOWING_HOLE_BAR_VARIANTS.column}
-            />
+            <SowingHoleBarContainer placement={placement} />
           )}
         </SowingPlantBlock>
       )}
@@ -166,9 +163,7 @@ export default function PlantingColumn({
                 content: (
                   <>
                     {t('bed.placement.tab_unplaced')}{' '}
-                    <span className="planting-column__count">
-                      {unplacedCount}
-                    </span>
+                    <PendingCount count={unplacedCount} />
                   </>
                 )
               }

@@ -1,9 +1,11 @@
-import { t } from '../../../i18n/core/t';
-import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter';
-import type { Plant } from '../../../types/Plants/Plant';
-import { formatMonthRanges } from './formatMonthRanges';
+import { t } from '../../../i18n/core/t.ts';
+import { capitalizeFirstLetter } from '../../../shared/utils/capitalizeFirstLetter.ts';
+import type { Plant } from '../../../types/Plants/Plant.ts';
+import { formatMonthRanges } from './formatMonthRanges.ts';
 
-export function plantMetadataName({ identity }: Plant): string {
+export function plantMetadataName({
+  identity
+}: Pick<Plant, 'identity'>): string {
   const name = capitalizeFirstLetter(identity.name.primary);
   const scientificName = capitalizeFirstLetter(identity.scientificName ?? '');
   const addsScientificName =
@@ -13,7 +15,9 @@ export function plantMetadataName({ identity }: Plant): string {
   return addsScientificName ? `${name} (${scientificName})` : name;
 }
 
-export function plantMetadataDescription(plant: Plant): string {
+export function plantMetadataDescription(
+  plant: Pick<Plant, 'identity'> & Partial<Pick<Plant, 'phenology'>>
+): string {
   const sowing = formatMonthRanges(plant.phenology?.sowing?.months ?? []);
   const harvest = formatMonthRanges(plant.phenology?.harvest?.months ?? []);
   const hasCalendar = sowing !== '' || harvest !== '';

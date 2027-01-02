@@ -20,7 +20,7 @@ import LocationPlacementLayer, {
 import LocationCursorPreviewLayer from './LocationCursorPreviewLayer';
 import { useCanvasPointerHover } from './hooks/useCanvasPointerHover';
 import { useCropTooltip, type CropTooltip } from './hooks/useCropTooltip';
-import { useViewOnlyGestures } from './hooks/useViewOnlyGestures';
+import { useNavigationGestures } from './hooks/useNavigationGestures';
 import { useWheelNavigation } from './hooks/useWheelNavigation';
 import { readDraggedPlantId } from '../visualizer/placementDnd';
 import { findBedAtPoint } from './utils/plantPlacementGeometry';
@@ -180,6 +180,7 @@ export interface LocationLayoutCanvasProps {
   readonly isMobile?: boolean;
   readonly itemDrag?: ItemKind;
   readonly isViewOnly?: boolean;
+  readonly onGestureCancel?: () => void;
 }
 
 const SURFACE_GESTURES = {
@@ -315,7 +316,8 @@ export default function LocationLayoutCanvas({
   bedActionsDisabled = false,
   isMobile = false,
   itemDrag,
-  isViewOnly = false
+  isViewOnly = false,
+  onGestureCancel
 }: LocationLayoutCanvasProps): JSX.Element {
   const interactive = mode === LAYOUT_MODES.position;
   const showBedActions =
@@ -426,10 +428,22 @@ export default function LocationLayoutCanvas({
     clientToGlobal,
     isPlanting ? onPointerHover : undefined
   );
-  const viewOnlyGestures = useViewOnlyGestures({
+  const abandonFirstFinger = (): void => {
+    const gesture = surfaceGestureRef.current;
+    surfaceGestureRef.current = null;
+    surfaceDownRef.current = null;
+    pressRef.current = null;
+    dragRef.current = null;
+    dragStartPointRef.current = null;
+    setIsDraggingBed(false);
+    if (gesture === SURFACE_GESTURES.brush) onBrushPointerCancel?.();
+    onGestureCancel?.();
+  };
+  const navigationGestures = useNavigationGestures({
     isViewOnly,
     viewport,
-    onPress: hover.leave
+    onPress: hover.leave,
+    onSecondFinger: abandonFirstFinger
   });
 
   const handlePlacementDragOver = (event: DragEvent<SVGSVGElement>): void => {
@@ -714,7 +728,7 @@ export default function LocationLayoutCanvas({
         aria-label={label}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
-        {...viewOnlyGestures}
+        {...navigationGestures}
         onPointerDown={handleSurfacePointerDown}
         onPointerMove={handleSurfacePointerMove}
         onPointerUp={handleSurfacePointerUp}

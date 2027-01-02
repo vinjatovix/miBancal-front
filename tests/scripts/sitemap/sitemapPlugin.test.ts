@@ -1,11 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { cp, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   sitemapPlugin,
   type SitemapPluginOptions
 } from '../../../scripts/sitemap/sitemapPlugin';
 import { PUBLISHED_SITEMAP } from '../../test-utils/publishedSitemap';
-import { stubCatalogSource } from '../../test-utils/stubCatalogSource';
+import {
+  catalogPage,
+  stubCatalogSource
+} from '../../test-utils/stubCatalogSource';
 
 function pluginOptions(options: Partial<SitemapPluginOptions> = {}) {
   return {
@@ -83,6 +90,50 @@ describe('sitemapPlugin', () => {
     await expect(buildWith({ fetch })).rejects.toThrow(
       '- plants: the catalog answered 403'
     );
+  });
+
+  describe('link previews', () => {
+    let dir: string;
+
+    beforeEach(async () => {
+      dir = await mkdtemp(join(tmpdir(), 'link-previews-'));
+      await cp('index.html', join(dir, 'index.html'));
+    });
+
+    afterEach(() => rm(dir, { recursive: true }));
+
+    async function writeWith(options: Partial<SitemapPluginOptions>) {
+      const request = pluginOptions(options);
+      const plugin = sitemapPlugin(request);
+      await plugin.generateBundle.call({ emitFile: vi.fn() });
+      await plugin.writeBundle({ dir });
+      return request;
+    }
+
+    const withNamedFamily = () =>
+      stubCatalogSource({
+        '/api/v1/families': () =>
+          catalogPage([
+            { id: 'family-1', slug: 'Liliáceas', name: 'liliáceas' }
+          ])
+      });
+
+    it('writes the page that the link of a record shows', async () => {
+      const { log } = await writeWith(withNamedFamily());
+
+      await expect(
+        readFile(join(dir, 'previews/families/Liliáceas.html'), 'utf8')
+      ).resolves.toContain('<title>Liliáceas · MiBancal</title>');
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('link previews: 1')
+      );
+    });
+
+    it('writes none outside production', async () => {
+      await writeWith({ ...withNamedFamily(), siteEnv: undefined });
+
+      await expect(readdir(dir)).resolves.toEqual(['index.html']);
+    });
   });
 
   it('only runs in the build', () => {

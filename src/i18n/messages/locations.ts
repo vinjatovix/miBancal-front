@@ -105,7 +105,6 @@ export const locationsMessages = {
         inspection_hint:
           'Pellizca para hacer zoom y arrastra para desplazar el plano.',
         undo: 'Deshacer',
-        undo_hint: 'Deshacer el último cambio',
         redo: 'Rehacer',
         redo_hint: 'Rehacer el último cambio deshecho',
         help_button: 'Ayuda de gestos',

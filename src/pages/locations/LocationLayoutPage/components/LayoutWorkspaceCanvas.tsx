@@ -51,6 +51,7 @@ export interface LayoutWorkspaceCanvasProps {
   readonly isMobile?: boolean;
   readonly greenhouseDialogs?: GreenhouseDialogOpeners;
   readonly viewSurfaces?: LayoutViewSurfaces;
+  readonly onGestureCancel?: () => void;
 }
 
 export default function LayoutWorkspaceCanvas({
@@ -73,7 +74,8 @@ export default function LayoutWorkspaceCanvas({
   duplicating = false,
   isMobile = false,
   greenhouseDialogs,
-  viewSurfaces
+  viewSurfaces,
+  onGestureCancel
 }: LayoutWorkspaceCanvasProps): JSX.Element {
   const isViewOnly = isPlanLocked(interaction?.state);
   const isPosition = editor.mode === LAYOUT_MODES.position;
@@ -176,6 +178,7 @@ export default function LayoutWorkspaceCanvas({
       cursorPreview={placement.cursor.preview}
       onPointerHover={placement.cursor.hoverAt}
       isViewOnly={isViewOnly}
+      onGestureCancel={onGestureCancel}
       {...gestureOverrides}
     />
   );

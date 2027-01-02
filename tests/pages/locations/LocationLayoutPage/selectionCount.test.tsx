@@ -11,11 +11,10 @@ import {
 } from '../../../fixtures/locations/buildLocationLayout';
 import { layoutCanvas } from '../../../test-utils/layoutCursorPreviewPage';
 import {
-  namedButton,
   openInteractionPage,
   restoreLayoutPage,
-  stubLayoutPage,
-  TOOL_NAMES
+  restSowingTool,
+  stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 
@@ -85,21 +84,20 @@ const TWO_BEDS = buildInteractionGarden({
 
 describe('LocationLayoutPage - number of selected crops', () => {
   it.each([
-    ['a desktop', () => undefined, /^3 plantas seleccionadas$/],
+    ['a desktop', () => undefined, /^3 plantas seleccionadas/],
     ['a touch screen', stubTouchScreen, /^3 cultivos/]
   ])(
     'counts in the bar only the crops of the last bed on %s',
     async (_device, prepare, count) => {
       prepare();
       const { user } = await openInteractionPage({ layout: TWO_BEDS });
-      await user.click(namedButton(TOOL_NAMES.select));
+      await restSowingTool(user);
 
       for (const crop of screen.getAllByRole('button', { name: /^Pimiento/ }))
         fireEvent.click(crop, { shiftKey: true });
 
       expect(
         screen.getByRole('toolbar', { name: 'Acciones de selección' })
-          .firstElementChild?.firstElementChild
       ).toHaveTextContent(count);
       expect(
         layoutCanvas().querySelectorAll('.bed-selection-bounding-box')

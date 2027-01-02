@@ -33,7 +33,7 @@ export function freezeToday(): void {
 }
 
 export async function openEmptyGarden(
-  bedId: string = GARDEN_IDS.ground
+  bedId: string | null = GARDEN_IDS.ground
 ): Promise<User> {
   const { user } = await openInteractionPage({
     layout: buildInteractionGarden({

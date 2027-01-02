@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router-dom';
@@ -156,14 +162,58 @@ async function openTabIfShown(user: User, name: RegExp): Promise<void> {
   if (tab) await user.click(tab);
 }
 
+export const SELECTION_BAR = 'Acciones de selección';
+
+export async function openSelectionSheet(user: User): Promise<HTMLElement> {
+  await user.click(namedButton('Más'));
+  return screen.getByRole('dialog', { name: SELECTION_BAR });
+}
+
+export const MORE_MENU = 'Más opciones del plano';
+
+export async function openMoreMenu(user: User): Promise<void> {
+  await user.click(namedButton(MORE_MENU));
+}
+
+export async function chooseInMoreMenu(
+  user: User,
+  name: string
+): Promise<void> {
+  await openMoreMenu(user);
+  await user.click(screen.getByRole('menuitem', { name }));
+}
+
+async function openSheetIfOffered(user: User, name: RegExp): Promise<void> {
+  const opener = screen.queryByRole('button', { name });
+  if (opener?.getAttribute('aria-haspopup') === 'dialog') {
+    await user.click(opener);
+  }
+}
+
 export async function showUnplacedCrops(user: User): Promise<void> {
+  await openSheetIfOffered(user, /^Sin sitio \d+$/);
   await openTabIfShown(user, /^Sin sitio/);
 }
 
 export async function showCatalog(user: User): Promise<void> {
+  await openSheetIfOffered(user, /^Catálogo$/);
   await openTabIfShown(user, /^Catálogo$/);
   await user.click(namedButton('Mis favoritas'));
   await screen.findByRole('button', { name: 'Sembrar Albahaca' });
+}
+
+export const NEW_CROP_SHEET = 'Datos de la siembra';
+export const PLACING_BAR = 'Colocar cultivos';
+
+export async function startPlacing(user: User): Promise<void> {
+  const sheet = screen.queryByRole('dialog', { name: NEW_CROP_SHEET });
+  if (!sheet) return;
+  await user.click(within(sheet).getByRole('button', { name: /^Colocar / }));
+}
+
+export async function finishPlacing(user: User): Promise<void> {
+  const bar = screen.queryByRole('region', { name: PLACING_BAR });
+  if (bar) await user.click(within(bar).getByRole('button'));
 }
 
 function dragEvent(type: string, { x, y }: CanvasPoint, plantId: string) {
@@ -201,7 +251,7 @@ export function dropPlantAt(point: CanvasPoint, plantId: string): void {
 }
 
 export function savePlantingButton(): HTMLElement {
-  return screen.getByRole('button', { name: /^Guardar cambios/ });
+  return screen.getByRole('button', { name: /^Guardar( cambios.*| \d+)?$/ });
 }
 
 export function isInactive(button: HTMLElement): boolean {
@@ -223,8 +273,13 @@ export function pepperCrop(): HTMLElement {
   return namedButton(/^Pimiento/);
 }
 
+export async function restSowingTool(user: User): Promise<void> {
+  const selectTool = screen.queryByRole('button', { name: TOOL_NAMES.select });
+  if (selectTool) await user.click(selectTool);
+}
+
 export async function selectPepper(user: User): Promise<void> {
-  await user.click(namedButton(TOOL_NAMES.select));
+  await restSowingTool(user);
   await user.click(pepperCrop());
   await waitFor(() => {
     const isLoading = namedButton(/^Duplicar/).hasAttribute('aria-disabled');

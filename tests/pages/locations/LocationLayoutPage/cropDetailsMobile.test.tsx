@@ -79,7 +79,6 @@ function pressBackdrop(): void {
 
 async function openWithTwoCrops(): Promise<GardenPage> {
   const page = await openGardenWithCrops();
-  await page.user.click(namedButton('Cerrar catálogo de plantas'));
   await selectCrops(page, TOMATO_NAME, 'Pimiento');
   return page;
 }

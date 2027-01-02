@@ -67,7 +67,8 @@ describe('resolveSitemap with the exception for this version', () => {
       await expect(result).resolves.toEqual({
         source: SITEMAP_SOURCES.published,
         xml: PUBLISHED_SITEMAP,
-        report: `sitemap.xml is not new. The published one is kept because the catalog failed:\n${problem}`
+        report: `sitemap.xml is not new. The published one is kept because the catalog failed:\n${problem}`,
+        previews: []
       });
     }
   );

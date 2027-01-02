@@ -159,6 +159,9 @@ export const cultivationLogMessages = {
       notes: 'Notas (opcional)',
       none: 'Sin indicar',
       noCrops: 'Este bancal no tiene cultivos para elegir.',
+      noCropsThatDay: 'Ese día no había cultivos en este bancal.',
+      onlyPlannedCrops:
+        'Los cultivos de este bancal están previstos para más adelante. Podrás elegirlos cuando llegue su día.',
       recordForBed: 'Anotar en todo el bancal',
       cancel: 'Cancelar',
       save: 'Guardar',

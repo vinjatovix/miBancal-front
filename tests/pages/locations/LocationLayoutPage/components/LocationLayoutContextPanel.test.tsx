@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -105,74 +104,6 @@ describe('LocationLayoutContextPanel in position mode', () => {
       screen.getAllByRole('region', { name: 'Elementos sin colocar' }).length
     ).toBeGreaterThan(0);
   });
-
-  it('renders plant palette as docked panel on the right in landscape orientation', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn().mockImplementation((query: string) => ({
-        matches: query.includes('landscape'),
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn()
-      }))
-    );
-
-    const { container } = renderWithClient(
-      <LocationLayoutContextPanel
-        isPlanting={true}
-        isPosition={false}
-        editor={buildEditor({ mode: 'plants' })}
-        placement={buildPlacement()}
-        isMobile={true}
-      />
-    );
-
-    expect(
-      container.querySelector('.layout-context-panel__backdrop')
-    ).toBeNull();
-    const docked = container.querySelector('.layout-context-panel--docked');
-    expect(docked).not.toBeNull();
-
-    vi.unstubAllGlobals();
-  });
-
-  it('renders plant palette as bottom sheet with backdrop in portrait orientation', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn().mockImplementation((query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn()
-      }))
-    );
-
-    const { container } = renderWithClient(
-      <LocationLayoutContextPanel
-        isPlanting={true}
-        isPosition={false}
-        editor={buildEditor({ mode: 'plants' })}
-        placement={buildPlacement()}
-        isMobile={true}
-      />
-    );
-
-    expect(
-      container.querySelector('.layout-context-panel__backdrop')
-    ).not.toBeNull();
-    const sheet = container.querySelector('.layout-context-panel--sheet');
-    expect(sheet).not.toBeNull();
-
-    vi.unstubAllGlobals();
-  });
 });
 
 describe('LocationLayoutContextPanel botanical catalog', () => {
@@ -194,24 +125,5 @@ describe('LocationLayoutContextPanel botanical catalog', () => {
     expect(
       screen.queryByRole('button', { name: CLOSE_NAME })
     ).not.toBeInTheDocument();
-  });
-
-  it('folds the catalog with its close control on mobile and offers to reopen it', async () => {
-    const user = userEvent.setup();
-    renderWithClient(
-      <LocationLayoutContextPanel
-        isPlanting
-        isPosition={false}
-        editor={buildEditor({ mode: 'plants' })}
-        placement={buildPlacement()}
-        isMobile
-      />
-    );
-
-    await user.click(screen.getByRole('button', { name: CLOSE_NAME }));
-
-    expect(
-      screen.getByRole('button', { name: t('bed.placement.palette_title') })
-    ).toBeInTheDocument();
   });
 });

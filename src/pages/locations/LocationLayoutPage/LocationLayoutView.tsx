@@ -12,6 +12,9 @@ import LocationLayoutPageShell from './components/LocationLayoutPageShell';
 import LocationLayoutTopStack from './components/LocationLayoutTopStack';
 import LocationLayoutViewDialogs from './components/LocationLayoutViewDialogs';
 import LocationLayoutWorkspace from './components/LocationLayoutWorkspace';
+import TouchHelpButton from './components/TouchHelpButton';
+import TouchPlacingHeader from './components/TouchPlacingHeader';
+import { TouchPlanBottom, TouchPlanMenu } from './components/TouchPlanChrome';
 import { isGestureInProgress } from './hooks/interaction/interactionView';
 import { useInteractionGuards } from './hooks/interaction/useInteractionGuards';
 import { useLayoutInteraction } from './hooks/interaction/useLayoutInteraction';
@@ -38,7 +41,10 @@ import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
 import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
-import { useTouchTray } from './hooks/useTouchTray';
+import { TOUCH_SHEETS } from './hooks/touch/touchSheets';
+import { useTouchPlan } from './hooks/touch/useTouchPlan';
+import { useTouchSelection } from './hooks/touch/useTouchSelection';
+import { useTouchSheet } from './hooks/touch/useTouchSheet';
 import { useTransplantView } from './hooks/useTransplantView';
 import { useWeatherViewState } from './hooks/useWeatherViewState';
 
@@ -89,6 +95,7 @@ export default function LocationLayoutView(
     selectedRotation: editor.selectedRotation,
     hasSelectedBed: selectedBed !== undefined,
     onRotationChange: editor.setSelectedRotation,
+    onRotationEnd: editor.endBedTurn,
     selectedBed,
     interaction
   });
@@ -141,6 +148,7 @@ export default function LocationLayoutView(
     );
   const addPanel = useLayoutAddPanel();
   const layersTriggerRef = useRef<HTMLButtonElement>(null);
+  const touchSheet = useTouchSheet();
   const openExport = () => setIsExportOpen(true);
   const { bedActions, greenhouseCreation, bedDuplication, greenhouses } =
     useLayoutElementActions({
@@ -168,7 +176,9 @@ export default function LocationLayoutView(
     placement: draftPlacement,
     modeController,
     cancelGesture,
-    frameBed: (bedId) => handleFitToView([bedId]),
+    frameBed: (bedId) => {
+      if (!isMobile) handleFitToView([bedId]);
+    },
     selectedBed,
     bedActions,
     bedDuplication,
@@ -181,18 +191,49 @@ export default function LocationLayoutView(
     viewport,
     onToggleFullscreen: fullscreen.toggleFullscreen,
     onExportPdf: openExport,
-    layersTriggerRef,
+    onOpenLayers: () => {
+      if (isMobile) touchSheet.open(TOUCH_SHEETS.layers);
+      else layersTriggerRef.current?.click();
+    },
     addTriggerRef: addPanel.triggerRef,
     cancelPendingPresses,
     isSavingNorth: visibility.isSavingNorth
   });
 
-  const touchTray = useTouchTray({
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const touchSelection = useTouchSelection({
     editor,
+    placement,
+    selectedBed,
+    bedActions,
+    bedActionSources: {
+      onViewAnomalies: handleViewAnomalies,
+      onDuplicateBed: bedDuplication.onDuplicate,
+      duplicateDisabledReason: bedDuplication.blockedReason
+    },
+    isDuplicating: bedDuplication.isRunning,
+    greenhouseDialogs: greenhouses,
+    viewSurfaces,
+    selectionReminder,
+    detailsPanel: cropDetails.panel
+  });
+  const touch = useTouchPlan({
+    isMobile,
+    sheet: touchSheet,
+    editor,
+    placement,
+    viewSurfaces,
+    viewport,
+    canvasRef,
+    isFullscreen: fullscreen.isFullscreen,
+    isDirty: workspaceActions.dirty,
+    selection: touchSelection,
+    cropCard: cropDetails,
     changeMode,
     placeGreenhouse: greenhouseCreation.place,
     onFitToView: handleFitToView
   });
+  const layersProps = layoutActions.buildLayersProps(visibility, associations);
 
   const planNotice = useLayoutPlanNotice({
     phase: interaction.state.saving,
@@ -207,11 +248,20 @@ export default function LocationLayoutView(
   });
   const addBlockedReasonKey = layoutActions.resolveAddMenuBlockedKey(editor);
 
+  const touchChrome = touch && {
+    touch,
+    editor,
+    placement,
+    actions: workspaceActions,
+    fullscreen
+  };
+
   return (
     <ControlLockContext value={isLocked}>
       <LocationLayoutPageShell
         pageRef={pageRef}
         isFullscreen={fullscreen.isFullscreen}
+        isPlacing={Boolean(touch?.isPlacing)}
         locationId={id}
         layout={layout}
         coordinates={coordinates}
@@ -244,7 +294,6 @@ export default function LocationLayoutView(
           interaction={interaction}
           editor={editor}
           placement={placement}
-          bedActions={bedActions}
           selectedBed={selectedBed}
           isMobile={isMobile}
           onModeChange={changeMode}
@@ -253,15 +302,29 @@ export default function LocationLayoutView(
           addTriggerRef={addPanel.triggerRef}
           addBlockedReasonKey={addBlockedReasonKey}
           onSelectAddOption={addPanel.open}
-          onViewAnomalies={handleViewAnomalies}
-          onDuplicateBed={bedDuplication.onDuplicate}
-          duplicateDisabledReason={bedDuplication.blockedReason}
-          duplicating={bedDuplication.isRunning}
-          greenhouseDialogs={greenhouses}
           viewSurfaces={viewSurfaces}
           selectionReminder={selectionReminder}
-          detailsPanel={cropDetails.panel}
           isAskingToLeave={leaveGuard.isAsking}
+          placingHeader={
+            touch?.isPlacing && (
+              <TouchPlacingHeader
+                touch={touch}
+                placement={placement}
+                transplant={viewSurfaces.transplant}
+              />
+            )
+          }
+          helpButton={touch && <TouchHelpButton touch={touch} />}
+          moreMenu={
+            touchChrome && (
+              <TouchPlanMenu
+                {...touchChrome}
+                viewport={viewport}
+                onFitToView={fitCurrentView}
+                onExportPdf={openExport}
+              />
+            )
+          }
         />
         <LayoutDataStatus
           {...buildLayoutDataStatusProps(bedCrops, associations.status)}
@@ -286,19 +349,28 @@ export default function LocationLayoutView(
             duplicateDisabledReason={bedDuplication.blockedReason}
             duplicating={bedDuplication.isRunning}
             isMobile={isMobile}
-            {...workspaceActions}
+            canUndo={workspaceActions.canUndo}
+            onUndo={workspaceActions.onUndo}
+            canRedo={workspaceActions.canRedo}
+            onRedo={workspaceActions.onRedo}
+            canvasRef={canvasRef}
+            bottomBar={
+              touchChrome && (
+                <TouchPlanBottom
+                  {...touchChrome}
+                  transplant={viewSurfaces.transplant}
+                />
+              )
+            }
             onFitToView={fitCurrentView}
+            onGestureCancel={cancelGesture}
             isFullscreen={fullscreen.isFullscreen}
             onToggleFullscreen={fullscreen.toggleFullscreen}
             greenhouseDialogs={greenhouses}
             viewSurfaces={viewSurfaces}
             planNotice={planNotice}
             layersTriggerRef={layersTriggerRef}
-            layersProps={layoutActions.buildLayersProps(
-              visibility,
-              associations,
-              isMobile
-            )}
+            layersProps={layersProps}
           />
 
           <LocationLayoutContextPanel
@@ -312,7 +384,8 @@ export default function LocationLayoutView(
             greenhouseDialogs={greenhouses}
             viewSurfaces={viewSurfaces}
             cropDetails={cropDetails}
-            touchTray={touchTray}
+            touch={touch}
+            layersProps={layersProps}
           />
         </div>
       </LocationLayoutPageShell>

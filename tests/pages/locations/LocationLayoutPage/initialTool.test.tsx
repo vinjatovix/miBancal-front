@@ -4,16 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubTouchScreen } from '../../../test-utils/cropDetailsPage';
 import {
   chooseBrush,
+  finishPlacing,
   goToMode,
+  isInactive,
   moveTo,
   namedButton,
   openInteractionPage,
   press,
   release,
   restoreLayoutPage,
-  savePlantingButton,
+  restSowingTool,
   showCatalog,
   showUnplacedCrops,
+  startPlacing,
   stubLayoutPage,
   TOOL_NAMES
 } from '../../../test-utils/layoutInteractionPage';
@@ -85,13 +88,38 @@ function drawStroke(): void {
   release(STROKE.to);
 }
 
+function offersSaving(): boolean {
+  return screen
+    .queryAllByRole('button', { name: /^Guardar/ })
+    .some((button) => !isInactive(button));
+}
+
 beforeEach(stubLayoutPage);
 
 afterEach(restoreLayoutPage);
 
-describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
+describe.each(SCREENS)('LocationLayoutPage - patterns on %s', (_name, stub) => {
   beforeEach(stub);
 
+  it('takes the brush with the last pattern when a plant is chosen', async () => {
+    const { user } = await openInteractionPage();
+    await chooseBasil(user);
+    await startPlacing(user);
+    await user.click(namedButton(PATTERN_NAMES.doubleRow));
+    await finishPlacing(user);
+    await restSowingTool(user);
+
+    await chooseBasil(user);
+    await startPlacing(user);
+
+    expect(namedButton(PATTERN_NAMES.doubleRow)).toHaveAttribute(
+      PRESSED,
+      'true'
+    );
+  });
+});
+
+describe('LocationLayoutPage - tool on a desktop screen', () => {
   it('starts with the select tool', async () => {
     await openInteractionPage();
 
@@ -109,32 +137,17 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
     expect(pressedTools()).toEqual([TOOLS.select]);
   });
 
-  it('takes the brush with the last pattern when a plant is chosen', async () => {
-    const { user } = await openInteractionPage();
-    await chooseBrush(user);
-    await user.click(namedButton(PATTERN_NAMES.doubleRow));
-    await user.click(namedButton(TOOL_NAMES.select));
-
-    await chooseBasil(user);
-
-    expect(pressedTools()).toEqual([TOOLS.brush]);
-    expect(namedButton(PATTERN_NAMES.doubleRow)).toHaveAttribute(
-      PRESSED,
-      'true'
-    );
-  });
-
   it('places nothing after the select tool releases the plant', async () => {
     const { user } = await openInteractionPage();
     await chooseBasil(user);
 
     await user.click(namedButton(TOOL_NAMES.select));
     drawStroke();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(offersSaving()).toBe(false);
 
     await chooseBrush(user);
     drawStroke();
-    expect(savePlantingButton()).toBeDisabled();
+    expect(offersSaving()).toBe(false);
   });
 
   it('goes back to the select tool when Escape releases the plant', async () => {
@@ -158,18 +171,32 @@ describe.each(SCREENS)('LocationLayoutPage - tool on %s', (_name, stub) => {
   });
 });
 
-describe('LocationLayoutPage - plant released from the collapsed catalog', () => {
-  it('goes back to the select tool', async () => {
-    stubTouchScreen();
+describe('LocationLayoutPage - touch screen', () => {
+  beforeEach(() => stubTouchScreen());
+
+  it('offers no tools, as choosing a plant is enough', async () => {
+    const { user } = await openInteractionPage();
+
+    expect(
+      screen.queryByRole('button', { name: TOOL_NAMES.select })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: TOOL_NAMES.brush })).toBeNull();
+
+    await chooseBasil(user);
+    await startPlacing(user);
+    drawStroke();
+
+    expect(namedButton('Deshacer')).toBeEnabled();
+  });
+
+  it('places nothing after the plant is released', async () => {
     const { user } = await openInteractionPage();
     await chooseBasil(user);
-    expect(pressedTools()).toEqual([TOOLS.brush]);
+    await startPlacing(user);
+    await finishPlacing(user);
 
-    await user.click(namedButton('Cancelar siembra'));
+    drawStroke();
 
-    expect(pressedTools()).toEqual([TOOLS.select]);
-    expect(
-      screen.queryByRole('button', { name: 'Cancelar siembra' })
-    ).not.toBeInTheDocument();
+    expect(offersSaving()).toBe(false);
   });
 });

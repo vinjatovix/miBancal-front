@@ -126,7 +126,9 @@ export function useLayoutPlanActions({
     panel: {
       ...panel,
       close: () => request({ kind: PLAN_ACTIONS.closeSheet })
-    }
+    },
+    closePanelThen: (onClosed) =>
+      request({ kind: PLAN_ACTIONS.closeSheet, onClosed })
   };
 
   return {

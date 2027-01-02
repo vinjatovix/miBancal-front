@@ -66,6 +66,11 @@ export function itemDragOf(
     : null;
 }
 
+export function bedTurnOf(state: MaybeState): PlacementEntry | null {
+  const gesture = itemGestureOf(state);
+  return gesture?.kind === ITEM_GESTURES.bedRotation ? gesture.from : null;
+}
+
 export function draggedPlantOf(state: MaybeState): PlantListItem | null {
   const work = workOf(state);
   return work?.kind === SOWING_TASKS.catalogDrag ? work.dragged : null;

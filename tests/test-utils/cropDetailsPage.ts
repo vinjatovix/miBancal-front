@@ -26,8 +26,8 @@ import { buildPlantInstance } from '../fixtures/plantInstances/buildPlantInstanc
 import {
   namedButton,
   openInteractionPage,
-  savePlantingButton,
-  TOOL_NAMES
+  restSowingTool,
+  savePlantingButton
 } from './layoutInteractionPage';
 import { expectEditable } from './cropFieldLocks';
 import { patchedCrop } from './patchedCrop';
@@ -156,7 +156,7 @@ export async function openGardenWithCrops(
 export type GardenPage = Awaited<ReturnType<typeof openGardenWithCrops>>;
 
 export async function chooseSelectTool({ user }: GardenPage): Promise<void> {
-  await user.click(namedButton(TOOL_NAMES.select));
+  await restSowingTool(user);
 }
 
 export function cropNode(name: string): HTMLElement {

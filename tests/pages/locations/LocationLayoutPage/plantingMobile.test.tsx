@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -12,7 +12,6 @@ import {
   namedButton,
   openInteractionPage,
   restoreLayoutPage,
-  showCatalog,
   stubLayoutPage
 } from '../../../test-utils/layoutInteractionPage';
 
@@ -50,27 +49,6 @@ vi.mock('../../../../src/services/seedLots.service', () => ({
   getAllSeedLotsByPlant: vi.fn().mockResolvedValue([])
 }));
 
-type User = Awaited<ReturnType<typeof openInteractionPage>>['user'];
-
-async function chooseBasil(user: User): Promise<void> {
-  await showCatalog(user);
-  await user.click(namedButton('Sembrar Albahaca'));
-}
-
-function topStack(): HTMLElement {
-  const stack = document.querySelector<HTMLElement>(
-    '.location-layout-page__top-stack'
-  );
-  if (!stack) throw new Error('The top stack is missing');
-  return stack;
-}
-
-function listInTopStack(): HTMLElement | null {
-  return within(topStack()).queryByRole('region', {
-    name: 'Cultivos sin sitio'
-  });
-}
-
 function columnTabs(): readonly HTMLElement[] {
   return screen.queryAllByRole('tab', { name: /^(Catálogo|Sin sitio)/ });
 }
@@ -83,26 +61,13 @@ beforeEach(() => {
 afterEach(restoreLayoutPage);
 
 describe('LocationLayoutPage - planting on a touch screen', () => {
-  it('keeps the unplaced crops over the plan, without tabs', async () => {
-    const { user } = await openInteractionPage();
-    expect(columnTabs()).toEqual([]);
-    expect(listInTopStack()).toBeVisible();
-
-    await chooseBasil(user);
+  it('starts with the plan free, without tabs or open lists', async () => {
+    await openInteractionPage();
 
     expect(columnTabs()).toEqual([]);
-    expect(listInTopStack()).toBeVisible();
-  });
-
-  it('closes the catalog and names the plant to place', async () => {
-    const { user } = await openInteractionPage();
-
-    await chooseBasil(user);
-
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Colocar Albahaca')).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Cambiar planta' })
+      screen.queryByRole('region', { name: 'Cultivos sin sitio' })
     ).not.toBeInTheDocument();
   });
 

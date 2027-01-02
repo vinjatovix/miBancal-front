@@ -58,7 +58,6 @@ vi.mock('../../../../../src/services/seedLots.service', () => ({
 }));
 
 const COLUMN_NAME = 'Panel de cultivos';
-const CATALOG_NAME = 'Catálogo botánico';
 const COUNT = /^1 cultivo/;
 
 function renderOpenDetails(close: () => void) {
@@ -109,11 +108,11 @@ describe('LocationLayoutContextPanel - crop details', () => {
   beforeEach(stubLayoutPage);
   afterEach(restoreLayoutPage);
 
-  it('swaps the docked catalogue for the details in landscape', async () => {
+  it('docks the details beside the plan in landscape', async () => {
     stubTouchScreen({ landscape: true });
     const page = await openGardenWithCrops();
     await selectCrops(page, TOMATO_NAME);
-    expect(panelNames()).toEqual([COLUMN_NAME]);
+    expect(panelNames()).toEqual([]);
     expect(queryDetailsCard()).not.toBeInTheDocument();
     expect(namedButton(COUNT)).not.toHaveAttribute('aria-haspopup');
 
@@ -122,13 +121,12 @@ describe('LocationLayoutContextPanel - crop details', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await page.user.click(namedButton(COUNT));
-    expect(panelNames()).toEqual([COLUMN_NAME]);
+    expect(panelNames()).toEqual([]);
   });
 
-  it('shows nothing after closing the details with the catalogue closed', async () => {
+  it('shows nothing after closing the details', async () => {
     stubTouchScreen();
     const page = await openGardenWithCrops();
-    await page.user.click(namedButton('Cerrar catálogo de plantas'));
     await selectCrops(page, TOMATO_NAME);
     expect(namedButton(COUNT)).toHaveAttribute('aria-haspopup', 'dialog');
 
@@ -137,7 +135,7 @@ describe('LocationLayoutContextPanel - crop details', () => {
     await page.user.click(namedButton('Cerrar ventana'));
 
     expect(panelNames()).toEqual([]);
-    expect(namedButton(CATALOG_NAME)).toBeVisible();
+    expect(namedButton(COUNT)).toBeVisible();
   });
 
   it('closes once with Escape', async () => {

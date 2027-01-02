@@ -69,7 +69,6 @@ function openGardenWithExit(): Promise<GardenPage> {
 async function openSheetWithTouchedDay(): Promise<GardenPage> {
   stubTouchScreen();
   const page = await openGardenWithExit();
-  await page.user.click(namedButton('Cerrar catálogo de plantas'));
   await selectCrops(page, TOMATO_NAME);
   await page.user.click(namedButton(/^1 cultivo/));
   await changeCardDay(threeWeeksAgo);
@@ -203,10 +202,8 @@ describe('LocationLayoutPage - leaving with unapplied crop details', () => {
 
   it('saves from the bar of the phone with one press', async () => {
     const page = await openSheetWithTouchedDay();
-    const saveButtons = screen.getAllByRole('button', { name: /^Guardar/ });
-    expect(saveButtons.length).toBeGreaterThan(1);
 
-    await page.user.click(saveButtons[saveButtons.length - 1]);
+    await page.user.click(namedButton('Guardar 1'));
 
     await waitFor(() => expect(sentUpdates()).toHaveLength(1));
   });

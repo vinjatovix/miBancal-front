@@ -29,6 +29,13 @@ export const EDIT_ACTIONS = {
   moveGroup: 'move-group'
 } as const;
 
+export const KEY_RUNS = {
+  move: 'move',
+  turn: 'turn'
+} as const;
+
+export type KeyRun = (typeof KEY_RUNS)[keyof typeof KEY_RUNS];
+
 export type EditAction =
   | {
       readonly type: typeof EDIT_ACTIONS.moveCrop;
@@ -72,6 +79,7 @@ export type EditAction =
       readonly bedId: string;
       readonly from: DraftPlacement;
       readonly to: DraftPlacement;
+      readonly keyRun?: KeyRun;
     }
   | {
       readonly type: typeof EDIT_ACTIONS.placeBed;
@@ -133,6 +141,19 @@ export interface LayoutEditHistory {
   readonly reset: () => void;
 }
 
+function joinedToKeyRun(
+  previous: EditAction | undefined,
+  action: EditAction
+): EditAction | null {
+  const isSameRun =
+    previous?.type === EDIT_ACTIONS.moveBed &&
+    action.type === EDIT_ACTIONS.moveBed &&
+    action.keyRun !== undefined &&
+    previous.keyRun === action.keyRun &&
+    previous.bedId === action.bedId;
+  return isSameRun ? { ...action, from: previous.from } : null;
+}
+
 function rebaseRedo(
   { action, reapply }: RedoEntry,
   rebase: HistoryRebase
@@ -182,7 +203,14 @@ export function useLayoutEditHistory({
   const push = useCallback(
     (action: EditAction): void => {
       if (isLocked()) return;
-      entriesRef.current = [...entriesRef.current, action];
+      const stack = entriesRef.current;
+      const joined =
+        redoStackRef.current.length === 0
+          ? joinedToKeyRun(stack.at(-1), action)
+          : null;
+      entriesRef.current = joined
+        ? [...stack.slice(0, -1), joined]
+        : [...stack, action];
       setEntries(entriesRef.current);
       clearRedo();
     },

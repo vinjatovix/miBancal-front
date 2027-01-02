@@ -14,7 +14,7 @@ const FOCUS_MOVES: Readonly<Record<string, FocusMove>> = {
 
 function menuItems(menu: HTMLElement | null): HTMLElement[] {
   if (!menu) return [];
-  return Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  return Array.from(menu.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
 }
 
 export function focusFirstMenuItem(menu: HTMLElement | null): void {

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import type { ResolvedBed } from '../../../../components/beds/layout/utils/layoutTypes';
+import { useIsDesktop } from '../../../../shared/hooks/useIsDesktop';
 import { TOAST_VARIANTS } from '../../../../shared/toast/toastStore';
 import { useToast } from '../../../../shared/toast/useToast';
 import {
@@ -20,7 +21,6 @@ import {
   type UseLayoutPalettePlacementParams
 } from './useLayoutPalettePlacement';
 import type { LayoutPlantingHistory } from './useLayoutPlantingHistory';
-import { useNewCropFold } from './useNewCropFold';
 import { useNewCropOrigin } from './useNewCropOrigin';
 import type { SowingDay } from './useSowingDay';
 
@@ -59,6 +59,7 @@ export function usePlantSowing({
 }: UsePlantSowingParams) {
   const { showSuccessToast, showToast } = useToast();
   const isLocked = usePlanLock(interaction);
+  const isDesktop = useIsDesktop();
 
   const chosenPlant = chosenPlantOf(interaction.state);
   const origin = useNewCropOrigin({
@@ -69,7 +70,6 @@ export function usePlantSowing({
     activeBed: resolveActiveBed(beds, activeBedId),
     day: sowingDay
   });
-  const fold = useNewCropFold(chosenPlant?.id);
   const newCropsDay = dayForNewCrops(
     sowingDay,
     offersSowingDay(interaction.state)
@@ -101,7 +101,9 @@ export function usePlantSowing({
     cropsByBed,
     activePlant: palette.activePlant,
     activeBedId,
-    onAnnounceSuccess: (msg) => showSuccessToast(msg),
+    onAnnounceSuccess: (msg) => {
+      if (isDesktop) showSuccessToast(msg);
+    },
     onAnnounceWarning: (msg) =>
       showToast({ message: msg, variant: TOAST_VARIANTS.warning }),
     onAnnounceError,
@@ -127,7 +129,6 @@ export function usePlantSowing({
     brush,
     holeSowing,
     origin,
-    fold,
     selectPalettePlant
   };
 }

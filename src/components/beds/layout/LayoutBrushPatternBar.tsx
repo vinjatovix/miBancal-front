@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
@@ -22,7 +22,6 @@ export interface LayoutBrushPatternBarProps {
   readonly onSelectPattern: (pattern: BrushPatternType) => void;
   readonly disabled?: boolean;
   readonly isMobile?: boolean;
-  readonly dayField?: ReactNode;
 }
 
 interface PatternOption {
@@ -63,8 +62,7 @@ export default function LayoutBrushPatternBar({
   activePattern,
   onSelectPattern,
   disabled = false,
-  isMobile = false,
-  dayField
+  isMobile = false
 }: LayoutBrushPatternBarProps): JSX.Element {
   return (
     <div
@@ -108,7 +106,6 @@ export default function LayoutBrushPatternBar({
           );
         })}
       </fieldset>
-      {dayField}
     </div>
   );
 }

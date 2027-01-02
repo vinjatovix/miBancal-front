@@ -2,6 +2,7 @@ import {
   RECORD_TYPES,
   type RecordType
 } from '../../src/shared/seo/recordPaths.ts';
+import type { PagePreview } from '../linkPreviews/recordPreview.ts';
 import { CATALOG_LISTINGS, type CatalogListing } from './catalogListings.ts';
 import {
   ListingReadError,
@@ -24,6 +25,7 @@ export type ListingResult =
       readonly outcome: typeof LISTING_OUTCOMES.complete;
       readonly type: RecordType;
       readonly paths: readonly string[];
+      readonly previews: readonly PagePreview[];
     }
   | {
       readonly outcome: typeof LISTING_OUTCOMES.failed;
@@ -83,6 +85,21 @@ async function readListing(
   );
 }
 
+function previewsOf(
+  listing: CatalogListing,
+  records: readonly ListedRecord[]
+): readonly PagePreview[] {
+  const previews = records.flatMap((record) => {
+    const preview = listing.previewOf(record);
+    return preview && record.slug
+      ? [{ ...preview, path: listing.addressOf(record.slug) }]
+      : [];
+  });
+  return [
+    ...new Map(previews.map((preview) => [preview.path, preview])).values()
+  ];
+}
+
 function toListingResult(
   type: RecordType,
   listing: CatalogListing,
@@ -104,7 +121,8 @@ function toListingResult(
     type,
     paths: [...new Set(paths)].sort((first, second) =>
       first.localeCompare(second, 'es')
-    )
+    ),
+    previews: previewsOf(listing, records)
   };
 }
 

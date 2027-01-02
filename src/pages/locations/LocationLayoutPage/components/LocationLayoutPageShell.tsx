@@ -13,6 +13,7 @@ import LocationWeatherTabPanel from './LocationWeatherTabPanel';
 interface LocationLayoutPageShellProps {
   readonly pageRef: RefObject<HTMLElement | null>;
   readonly isFullscreen: boolean;
+  readonly isPlacing?: boolean;
   readonly locationId: string;
   readonly layout: LocationLayoutResponse;
   readonly coordinates: WeatherCoordinates | null;
@@ -24,6 +25,7 @@ interface LocationLayoutPageShellProps {
 export default function LocationLayoutPageShell({
   pageRef,
   isFullscreen,
+  isPlacing = false,
   locationId,
   layout,
   coordinates,
@@ -34,11 +36,13 @@ export default function LocationLayoutPageShell({
   return (
     <main
       ref={pageRef}
-      className={
-        isFullscreen
-          ? 'location-layout-page location-layout-page--fullscreen'
-          : 'location-layout-page'
-      }
+      className={[
+        'location-layout-page',
+        isFullscreen && 'location-layout-page--fullscreen',
+        isPlacing && 'location-layout-page--placing'
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       {isFullscreen && <ToastContainer visualOnly />}
 

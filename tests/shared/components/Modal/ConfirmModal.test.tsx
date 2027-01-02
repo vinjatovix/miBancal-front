@@ -5,6 +5,25 @@ import { ConfirmModal } from '../../../../src/shared/components/Modal/ConfirmMod
 import type { ModalVariant } from '../../../../src/shared/components/Modal/Modal';
 
 describe('ConfirmModal', () => {
+  it.each<ModalVariant>(['default', 'danger', 'warning'])(
+    'moves the focus into the dialog with the %s variant',
+    (variant) => {
+      render(
+        <ConfirmModal
+          isOpen
+          variant={variant}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+          title="Confirm Operation"
+        />
+      );
+
+      expect(
+        screen.getByRole('button', { name: 'Cerrar ventana' })
+      ).toHaveFocus();
+    }
+  );
+
   it('renders modal dialog content when isOpen is true', () => {
     render(
       <ConfirmModal

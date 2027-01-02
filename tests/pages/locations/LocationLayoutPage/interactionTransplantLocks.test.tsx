@@ -120,13 +120,36 @@ describe('LocationLayoutPage - locks while transplanting', () => {
     expect(namedButton('Seleccionar Albahaca')).toBeDisabled();
   });
 
-  it('has no plant to release from the collapsed catalog on mobile', async () => {
+  it('leaves only the plan and the transplant tools on mobile', async () => {
     emulateTouchDevice();
-    await placeTransplant(choosePepper);
+    const { user } = await placeTransplant(undefined, HOLE_TO_GROUND);
 
     expect(
-      screen.queryByRole('button', { name: 'Cancelar siembra' })
-    ).not.toBeInTheDocument();
+      screen.getByRole('toolbar', { name: 'Colocar el trasplante en Suelo' })
+    ).toHaveFocus();
+    expect(
+      screen.getByRole('toolbar', { name: 'Brochas de siembra' })
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Catálogo' })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+
+    await user.click(namedButton('Cancelar'));
+
+    expect(
+      screen.queryByRole('toolbar', { name: 'Colocar el trasplante en Suelo' })
+    ).toBeNull();
+    expect(screen.getAllByRole('radio')).not.toHaveLength(0);
+  });
+
+  it('offers no patterns on mobile when the destination is a seedbed', async () => {
+    emulateTouchDevice();
+    await placeTransplant();
+
+    expect(transplantBar()).toBeVisible();
+    expect(
+      screen.queryByRole('toolbar', { name: 'Brochas de siembra' })
+    ).toBeNull();
   });
 
   it('goes back to the select tool without a plant when Escape leaves the placement', async () => {

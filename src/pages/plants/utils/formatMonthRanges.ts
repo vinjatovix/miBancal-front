@@ -1,4 +1,4 @@
-import { monthNames } from '../../../i18n/core/monthNames';
+import { monthNames } from '../../../i18n/core/monthNames.ts';
 
 const MONTHS_IN_YEAR = 12;
 const RANGE_LIST = new Intl.ListFormat('es', { type: 'conjunction' });

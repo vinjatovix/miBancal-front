@@ -1,4 +1,4 @@
-import type { JSX, RefObject } from 'react';
+import type { JSX, ReactNode, RefObject } from 'react';
 
 import ShortcutKey from '../../../../components/beds/layout/shortcuts/ShortcutKey';
 import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
@@ -43,6 +43,8 @@ export interface LocationLayoutTopBarProps {
   readonly addBlockedReasonKey: I18nKey | null;
   readonly onSelectAddOption: (option: AddOption) => void;
   readonly isMobile?: boolean;
+  readonly moreMenu?: ReactNode;
+  readonly helpButton?: ReactNode;
   readonly isTransplantPlacing?: boolean;
   readonly modesLocked?: boolean;
   readonly toolsLocked?: boolean;
@@ -86,6 +88,8 @@ export default function LocationLayoutTopBar({
   addBlockedReasonKey,
   onSelectAddOption,
   isMobile = false,
+  moreMenu,
+  helpButton,
   isTransplantPlacing = false,
   modesLocked = false,
   toolsLocked = false,
@@ -95,14 +99,17 @@ export default function LocationLayoutTopBar({
   return (
     <LayoutTopBar
       leftZone={
-        <LayoutModeSegmentedControl
-          mode={mode}
-          onChange={onModeChange}
-          disabled={isTransplantPlacing || modesLocked}
-        />
+        <>
+          {helpButton}
+          <LayoutModeSegmentedControl
+            mode={mode}
+            onChange={onModeChange}
+            disabled={isTransplantPlacing || modesLocked}
+          />
+        </>
       }
       centerZone={
-        isPlanting ? (
+        isPlanting && !isMobile ? (
           <PlantingToolSelector
             activeMode={toolMode}
             onSelectMode={onSelectToolMode}
@@ -112,7 +119,7 @@ export default function LocationLayoutTopBar({
       }
       rightZone={
         <>
-          {isPlanting && (
+          {!isMobile && isPlanting && (
             <div className="location-layout-page__save-actions">
               <LockableActionButton
                 variant="secondary"
@@ -139,7 +146,7 @@ export default function LocationLayoutTopBar({
               </LockableActionButton>
             </div>
           )}
-          {!isPlanting && (isPosition || hasPositionChanges) && (
+          {!isMobile && !isPlanting && (isPosition || hasPositionChanges) && (
             <div className="location-layout-page__save-actions">
               <LockableActionButton
                 variant="secondary"
@@ -165,7 +172,7 @@ export default function LocationLayoutTopBar({
               </LockableActionButton>
             </div>
           )}
-          {isPosition && (
+          {!isMobile && isPosition && (
             <fieldset
               className="layout-snap-toggle-group"
               aria-label={t('bed.layout.snap_group_label')}
@@ -178,7 +185,6 @@ export default function LocationLayoutTopBar({
                 label={t('bed.layout.grid_snap_label')}
                 shortLabel={t('bed.layout.grid_snap_short')}
                 shortcut={LAYOUT_SHORTCUT_IDS.gridSnap}
-                iconOnly={isMobile}
               />
               <SnapToggle
                 enabled={neighborSnapEnabled}
@@ -188,7 +194,6 @@ export default function LocationLayoutTopBar({
                 label={t('bed.layout.neighbor_snap_label')}
                 shortLabel={t('bed.layout.neighbor_snap_short')}
                 shortcut={LAYOUT_SHORTCUT_IDS.neighborSnap}
-                iconOnly={isMobile}
               />
             </fieldset>
           )}
@@ -200,22 +205,22 @@ export default function LocationLayoutTopBar({
               iconOnly={isMobile}
             />
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="description"
-            onClick={onExportPdf}
-            disabled={exportDisabled}
-            aria-label={isMobile ? t('bed.export.button_label') : undefined}
-            aria-keyshortcuts={ariaKeyShortcuts(LAYOUT_SHORTCUT_IDS.exportPdf)}
-          >
-            {isMobile ? null : (
-              <>
-                {t('bed.export.button_label')}
-                <ShortcutKey id={LAYOUT_SHORTCUT_IDS.exportPdf} />
-              </>
-            )}
-          </Button>
+          {!isMobile && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="description"
+              onClick={onExportPdf}
+              disabled={exportDisabled}
+              aria-keyshortcuts={ariaKeyShortcuts(
+                LAYOUT_SHORTCUT_IDS.exportPdf
+              )}
+            >
+              {t('bed.export.button_label')}
+              <ShortcutKey id={LAYOUT_SHORTCUT_IDS.exportPdf} />
+            </Button>
+          )}
+          {moreMenu}
           <LayoutKeyboardHelp />
         </>
       }

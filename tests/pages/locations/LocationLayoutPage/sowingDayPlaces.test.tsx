@@ -1,9 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GARDEN_IDS } from '../../../fixtures/locations/buildInteractionGarden';
 import {
-  chooseBrush,
   dropPlantAt,
   endCatalogDrag,
   namedButton,
@@ -14,11 +12,9 @@ import {
 } from '../../../test-utils/layoutInteractionPage';
 import {
   DAY_LABEL,
-  dayField,
   freezeToday,
   openEmptyGarden,
   savedSowingDays,
-  SEEDS_LABEL,
   setDay,
   SOWING_DAYS
 } from '../../../test-utils/sowingDayPage';
@@ -103,44 +99,13 @@ describe('LocationLayoutPage - sowing day of a dragged plant', () => {
 });
 
 describe('LocationLayoutPage - place of the sowing day with a coarse pointer', () => {
-  it('goes in the row of the brush patterns on a bed in the ground', async () => {
+  it('shows neither patterns nor a day until a plant is chosen', async () => {
     emulateCoarsePointer();
-    const user = await openEmptyGarden();
+    await openEmptyGarden();
 
-    await user.click(namedButton('Sembrar Albahaca'));
-
-    const patterns = screen.getByRole('toolbar', {
-      name: 'Brochas de siembra'
-    });
-    expect(within(patterns).getByLabelText(DAY_LABEL)).toBe(dayField());
-    expect(screen.queryByRole('group', { name: /^Colocar/ })).toBeNull();
-  });
-
-  it('shows the patterns without a day until a plant is chosen', async () => {
-    emulateCoarsePointer();
-    const user = await openEmptyGarden();
-    await chooseBrush(user);
-
-    expect(
-      screen.getByRole('toolbar', { name: 'Brochas de siembra' })
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
-  });
-
-  it('goes next to the seeds per hole on a seedbed', async () => {
-    emulateCoarsePointer();
-    const user = await openEmptyGarden(GARDEN_IDS.seedbed);
-
-    await user.click(namedButton('Sembrar Albahaca'));
-
-    await waitFor(() =>
-      expect(screen.getByLabelText(SEEDS_LABEL)).toBeEnabled()
-    );
-    const holeBar = dayField().closest<HTMLElement>('.sowing-hole-bar');
-    if (!holeBar) throw new Error('The day is outside the bar of the hole');
-    expect(within(holeBar).getByLabelText(SEEDS_LABEL)).toBeInTheDocument();
     expect(
       screen.queryByRole('toolbar', { name: 'Brochas de siembra' })
     ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(DAY_LABEL)).not.toBeInTheDocument();
   });
 });

@@ -227,7 +227,6 @@ describe('LocationLayoutPage - undo next to the error of the card', () => {
   it('lets the sheet be closed on touch', async () => {
     stubTouchScreen();
     const page = await openGardenWithCrops();
-    await page.user.click(namedButton('Cerrar catálogo de plantas'));
     await selectCrops(page, TOMATO_NAME);
     await page.user.click(namedButton(/^1 cultivo/));
     await changeCardDay('');

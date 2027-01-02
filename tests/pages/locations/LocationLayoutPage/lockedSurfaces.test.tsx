@@ -19,15 +19,20 @@ import {
 } from '../../../test-utils/cropDetailsPage';
 import { emulateMobile, ORIENTATIONS } from '../../../test-utils/emulateMobile';
 import {
+  chooseInMoreMenu,
+  finishPlacing,
   groundBed,
   isInactive,
+  MORE_MENU,
   moveTo,
   namedButton,
   openInteractionPage,
   press,
   release,
   restoreLayoutPage,
+  restSowingTool,
   showCatalog,
+  startPlacing,
   stubLayoutPage,
   tapAt,
   TOOL_NAMES
@@ -98,10 +103,12 @@ const ACTION_KEYS = ['e', 'd', 't', 'h', 'r', 'Delete'];
 const FREE_CONTROLS = new RegExp(
   `^(${[
     'Plano',
+    'Qué significa cada icono',
     'Clima',
     'Plagas y enfermedades.*',
     'Exportar a PDF',
     'Atajos de teclado',
+    MORE_MENU,
     'Acercar',
     'Alejar',
     'Centrar y restablecer el zoom',
@@ -146,7 +153,8 @@ const SITUATIONS: readonly Situation[] = [
     request: batchPlacePlantInstances,
     open: async () => {
       const user = await openSowing();
-      await user.click(namedButton(TOOL_NAMES.select));
+      await finishPlacing(user);
+      await restSowingTool(user);
       await user.click(namedButton(/^Pimiento/));
       return user;
     }
@@ -156,7 +164,8 @@ const SITUATIONS: readonly Situation[] = [
     request: batchPlacePlantInstances,
     open: async () => {
       const user = await openSowing(SAVED_SEEDS);
-      await user.click(namedButton(TOOL_NAMES.select));
+      await finishPlacing(user);
+      await restSowingTool(user);
       await user.click(namedButton(/^Golpe de/));
       return user;
     }
@@ -173,6 +182,7 @@ const SITUATIONS: readonly Situation[] = [
       await waitFor(() =>
         expect(screen.getByLabelText(SEEDS_LABEL)).toBeEnabled()
       );
+      await startPlacing(user);
       tapAt(SEEDBED_POINT);
       return user;
     }
@@ -194,12 +204,52 @@ const SITUATIONS: readonly Situation[] = [
   }
 ];
 
+type Look = (user: User) => Promise<void>;
+
+interface ViewControls {
+  readonly zoomIn: Look;
+  readonly fit: Look;
+  readonly openLayers: Look;
+  readonly enterFullscreen: Look;
+  readonly leaveFullscreen: Look;
+}
+
+const inDock =
+  (name: string): Look =>
+  (user) =>
+    user.click(namedButton(name));
+
+const inMenu =
+  (name: string): Look =>
+  (user) =>
+    chooseInMoreMenu(user, name);
+
+const DOCK: ViewControls = {
+  zoomIn: inDock('Acercar'),
+  fit: inDock('Centrar y restablecer el zoom'),
+  openLayers: inDock('Capas'),
+  enterFullscreen: inDock('Pantalla completa'),
+  leaveFullscreen: inDock('Salir de pantalla completa')
+};
+
+const MENU: ViewControls = {
+  zoomIn: async (user) => {
+    await chooseInMoreMenu(user, 'Acercar');
+    await user.keyboard('{Escape}');
+  },
+  fit: inMenu('Ver todo'),
+  openLayers: inMenu('Capas'),
+  enterFullscreen: inMenu('Pantalla completa'),
+  leaveFullscreen: inMenu('Salir de pantalla completa')
+};
+
 const SCREENS = [
-  { screenName: 'desktop', stubScreen: () => undefined },
-  { screenName: 'mobile', stubScreen: () => emulateMobile() },
+  { screenName: 'desktop', stubScreen: () => undefined, look: DOCK },
+  { screenName: 'mobile', stubScreen: () => emulateMobile(), look: MENU },
   {
     screenName: 'landscape mobile',
-    stubScreen: () => emulateMobile(ORIENTATIONS.landscape)
+    stubScreen: () => emulateMobile(ORIENTATIONS.landscape),
+    look: MENU
   }
 ];
 
@@ -263,7 +313,7 @@ async function startSaving(request: SaveRequest): Promise<() => Promise<void>> {
 
 describe.each(SCREENS)(
   'LocationLayoutPage - controls while the plan is saved on $screenName',
-  ({ stubScreen }) => {
+  ({ stubScreen, look }) => {
     beforeEach(() => {
       stubLayoutPage();
       freezeToday();
@@ -314,19 +364,20 @@ describe.each(SCREENS)(
       'keeps the view and the tabs working when $name',
       async ({ open, request }) => {
         const user = await open();
+        await finishPlacing(user);
         await startSaving(request);
         const transform = planTransform();
 
-        await user.click(namedButton('Acercar'));
+        await look.zoomIn(user);
         expect(planTransform()).not.toBe(transform);
-        await user.click(namedButton('Centrar y restablecer el zoom'));
-        await user.click(namedButton('Capas'));
+        await look.fit(user);
+        await look.openLayers(user);
         await user.click(
           screen.getByRole('switch', { name: 'Nombres de bancales' })
         );
         await user.keyboard('{Escape}');
-        await user.click(namedButton('Pantalla completa'));
-        await user.click(namedButton('Salir de pantalla completa'));
+        await look.enterFullscreen(user);
+        await look.leaveFullscreen(user);
         await user.click(screen.getByRole('tab', { name: 'Clima' }));
 
         expect(screen.getByRole('tab', { name: 'Clima' })).toHaveAttribute(

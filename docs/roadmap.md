@@ -72,11 +72,11 @@ También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
-completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 empieza con el rediseño del
-plano en el móvil (iteración 18 del plano). Sigue con el paso 2, junto con la 2.5.0 de `agro-back`:
+completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva el rediseño del
+plano en el móvil y deshacer los giros de un bancal (iteraciones 18 y 16 del plano), y la vista previa
+de los enlaces (iteración 5 de «Portada y visitantes»). La 1.7.0 lleva el paso 2, junto con la 2.5.0 de `agro-back`:
 hasta entonces, completar un riego en la agenda no anota nada ni programa el siguiente. Lleva también
-los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los
-enlaces (iteración 5 de «Portada y visitantes»).
+los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano).
 
 **Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
 vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
@@ -308,6 +308,8 @@ las tarjetas del Diario. Queda fuera de ella, sin fecha y sin cambiar lo que hac
 
 - **Trazo del catálogo soltado sobre el zoom o la brújula**: el trazo queda abierto y se coloca con
   el clic siguiente.
+- **Deshacer tras rotar un bancal**: rotarlo cuenta como cambio sin guardar, pero «Deshacer» sigue
+  apagado. Solo se puede girar otra vez o descartar todo. Visto en el móvil el 2027-01-01.
 - **Formulario de semillas**: a unos 490 px de ancho, la tercera fecha sale cortada.
 - **Test que mide milisegundos**: «finishes 20 copies among 200 beds in under 100 ms», en
   `tests/shared/utils/bedDuplication/findCopyPlacements.test.ts`, falla a veces en CI (101,6 ms el
@@ -1148,7 +1150,7 @@ completa:
 > - **Pendiente del backend**: 8 (alta múltiple de espacios de cultivo). Hay que pedir al back un alta atómica de varios espacios.
 > - **Features 106 a 109**: barra lateral, teclas, nombres de los modos, etiquetas, colores y selección de un solo bancal (10), sin publicar.
 > - **Feature 112**: mover y acercar el plano con el touchpad y la rueda (17), sin publicar.
-> - **Pendiente**: 9 (barras del plano en ventanas pequeñas) y 18 (rediseño del plano en el móvil), para la 1.6.0.
+> - **Pendiente**: 9 (barras del plano en ventanas pequeñas), para la 1.7.0, y 18 (rediseño del plano en el móvil), para la 1.6.0.
 
 | It. | Título                                             | Estado    | Especificaciones / Evidencia                                                                                                                            |
 | --- | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1165,11 +1167,11 @@ completa:
 | 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
 | 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
-| 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.6.0.                                              |
+| 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.7.0.                                              |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
-| 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
+| 16  | Deshacer el giro y las flechas de un bancal        | Hecha     | Girar un bancal y moverlo con las flechas se deshacen. Varias flechas seguidas son un paso. Para la 1.6.0.                                              |
 | 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
-| 18  | Rediseño del plano en el móvil                     | Pendiente | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
+| 18  | Rediseño del plano en el móvil                     | En curso  | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
 | 19  | Colocar bancales desde el móvil                    | Hecha     | Botón «Sin colocar (N)» con la lista; el bancal cae en un hueco libre. Corrige la barra estirada a pantalla completa. Para la 1.5.0.                    |
 
 ## Objetivo final
@@ -1750,7 +1752,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 14: PDF completo y medidas del huerto
 
-- **Estado (2026-12-31)**: pendiente, para la 1.6.0, con la iteración 11, que comparte los números de las
+- **Estado (2026-12-31)**: pendiente, para la 1.7.0, con la iteración 11, que comparte los números de las
   plantas. La pidió el propietario con el PDF de su huerto.
 - **Valor entregado**: el PDF sirve para medir y trabajar en el terreno, y se sabe cuánta superficie ocupa
   el huerto.
@@ -1783,16 +1785,14 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   ubicación.
 - **Dependencias**: la 14, y una petición a `agro-back` para guardar las configuraciones.
 
-## Iteración 16 (propuesta): Deshacer el giro y las flechas de un bancal
+## Iteración 16: Deshacer el giro y las flechas de un bancal
 
-- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
+- **Estado (2027-01-02)**: hecha, para la 1.6.0. Surgió en la spec 105.
 - **Valor entregado**: todo lo que se hace con un bancal se puede deshacer.
-- **Hoy**: deshacer funciona al arrastrar un bancal, colocarlo o quitarlo del plano. Girar un bancal
-  suelto y moverlo con las flechas quedan pendientes de guardar, pero sin paso de deshacer.
-- **Definition of Done**:
+- **Resultado**:
   - Girar un bancal y moverlo con las flechas se deshacen y se rehacen.
-  - CI en verde.
-- **Por decidir**: si varias flechas seguidas sobre el mismo bancal son un solo paso.
+  - Varias flechas seguidas sobre el mismo bancal son un solo paso. También lo es un giro entero del dial.
+  - Cada pulsación de «Girar» es un paso, como en los invernaderos.
 
 ## Iteración 17: Mover y acercar el plano con el touchpad y la rueda
 
@@ -1811,11 +1811,12 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 18: Rediseño del plano en el móvil
 
-- **Estado (2027-01-01)**: pendiente, lo primero de la 1.6.0. La pidió el propietario en lugar de plegar
+- **Estado (2027-01-01)**: en curso. La 1.6.0 lleva esta iteración y la 16; lo demás pasa a la 1.7.0.
+  La pidió el propietario en lugar de plegar
   la lista «Cultivos sin sitio» al marcar.
 - **Valor entregado**: en el móvil se ve el bancal mientras se coloca, sin listas ni barras encima.
-- **Hoy**: la lista «Cultivos sin sitio» y las barras tapan más o menos la mitad del plano. Se elige y se
-  coloca en la misma pantalla.
+- **Antes**: la lista «Cultivos sin sitio» y las barras tapaban más o menos la mitad del plano. Se elegía
+  y se colocaba en la misma pantalla.
 - **Definition of Done**:
   - **Ver**: el plano tiene una barra arriba y otra abajo. «Sin sitio N» es un botón.
   - **Elegir**: la lista sube desde abajo, con un botón que dice qué va a pasar: «Colocar 2 en B1».
@@ -1823,10 +1824,13 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - **Terminar**: vuelven las dos barras. «Guardar» sale solo si hay cambios.
   - El catálogo y el trasplante siguen los mismos pasos.
   - En escritorio no cambia nada y CI está en verde.
-- **Por revisar**: el pellizco en la pantalla usa píxeles como si fueran unidades del plano, así que el
-  punto entre los dedos puede desplazarse al acercar. Visto en el código en la spec 112, sin comprobar en
-  un móvil.
-- **Por decidir en la especificación**: qué se ve a 320 px de ancho y con el móvil en horizontal.
+- **Hecho (2027-01-01)**: el pellizco mantiene bajo los dedos el punto del plano y funciona también sobre
+  los bancales. Falta probarlo en un móvil real. Las barras, las hojas, «⋯» y la pantalla de colocar
+  cultivos sin sitio. También van abajo las acciones de la selección. El catálogo y el trasplante
+  siguen los mismos pasos. Una «i» explica los iconos de cada modo.
+- **Decidido (2027-01-01)**: al colocar, «Cancelar» pasa a «Listo» tras el primero y conserva lo puesto; el
+  día y el origen se dicen antes de colocar; las acciones de los cultivos plantados van abajo; «Descartar»
+  va en «⋯»; en horizontal, las barras van a los lados.
 - **Dependencias**: la 10. La 9 trata las ventanas estrechas con ratón y va aparte.
 - **Prompt para /speckit.specify**:
   ```
@@ -3044,7 +3048,7 @@ Hoy hay que recargar para ver lo que otra persona anota o cambia en el huerto co
 | 2   | Vídeos tutoriales                       | Pendiente | Después de mejorar la interfaz.      |
 | 3   | Portada pública                         | Pendiente | Después de los vídeos y de lo legal. |
 | 4   | Páginas que se encuentran               | Pendiente | Después de la 3.                     |
-| 5   | Vista previa de los enlaces             | Pendiente | Para la 1.6.0.                       |
+| 5   | Vista previa de los enlaces             | Hecha     | Para la 1.6.0.                       |
 | 6   | Compartir una ficha y contador de likes | Hecha     | Spec 104. Para la 1.5.0.             |
 
 ## Objetivo final
@@ -3136,21 +3140,14 @@ buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y pla
 
 ## Iteración 5: Vista previa de los enlaces
 
-- **Estado (2026-12-31)**: pendiente, para la 1.6.0. La pidió el propietario al compartir por WhatsApp.
+- **Estado (2027-01-02)**: hecha, para la 1.6.0. La pidió el propietario al compartir por WhatsApp.
 - **Valor entregado**: quien recibe el enlace ve qué ficha es antes de abrirlo.
-- **Situación de partida**: Caddy sirve el mismo `index.html` para todas las fichas, así que el mensaje
-  enseña el texto general de la app. El build ya lee el catálogo para el mapa del sitio
-  (`scripts/sitemap/`).
-- **Definition of Done**:
-  - Al compartir una planta, una familia, una plaga o un insumo se ven su nombre y su foto. Sin foto, se
-    ve la imagen general.
-  - CI en verde.
-- **Dependencias**: ninguna.
-- **Riesgos**: una foto o un nombre cambiados no se ven en la vista previa hasta el siguiente despliegue.
-- **Prompt para /speckit.specify**:
-  ```
-  Al compartir una ficha por WhatsApp se ve el texto general de MiBancal, porque el servidor envía el mismo index.html para todas. Resultado esperado: la vista previa del enlace muestra el nombre y la foto de esa planta, familia, plaga o insumo. El build ya lee el catálogo para el mapa del sitio.
-  ```
+- **Resultado**: al compartir una planta, una familia, una plaga o un insumo se ven su nombre, su texto y
+  su foto. Las familias y los insumos no tienen foto en el catálogo y muestran la imagen general.
+- **Por comprobar**: compartir una ficha por WhatsApp tras publicar. En desarrollo no se puede probar,
+  porque la web pide contraseña.
+- **Límite conocido**: una foto o un nombre cambiados no se ven en la vista previa hasta la siguiente
+  publicación.
 
 ## Iteración 6: Compartir una ficha y contador de likes
 

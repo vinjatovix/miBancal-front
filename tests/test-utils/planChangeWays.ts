@@ -9,16 +9,17 @@ import {
   groundBed,
   moveTo,
   namedButton,
+  type openInteractionPage,
   pepperCrop,
   press,
   release,
+  restSowingTool,
   selectPepper,
   showCatalog,
   showUnplacedCrops,
   startCatalogDrag,
-  tapAt,
-  TOOL_NAMES,
-  type openInteractionPage
+  startPlacing,
+  tapAt
 } from './layoutInteractionPage';
 import { pressKey } from './layoutOutcome';
 import { SOWING_DAYS } from './sowingDayPage';
@@ -72,12 +73,13 @@ function redo(): void {
 }
 
 async function chooseSelect(user: User): Promise<void> {
-  await user.click(namedButton(TOOL_NAMES.select));
+  await restSowingTool(user);
 }
 
 export async function sowBasil(user: User): Promise<void> {
   await showCatalog(user);
   await user.click(namedButton(`Sembrar ${BASIL.name}`));
+  await startPlacing(user);
   await user.click(namedButton('Individual'));
   tapAt(FIRST_HOLE);
 }
