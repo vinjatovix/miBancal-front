@@ -1,193 +1,161 @@
 import type { jsPDF } from 'jspdf';
 
 import { t } from '../../../i18n/core/t';
-import type { SpeciesSummaryItem } from '../../../types/Export/BedPdfExport';
-import type { ContentArea } from '../utils/pdfGeometry';
+import type { I18nKey } from '../../../i18n/core/types';
+import '../../../i18n/messages/beds';
+import '../../../i18n/messages/gardenPdf';
 import {
-  FONT_FAMILY,
+  CROP_PRESENCES,
+  type CropPresence
+} from '../../../shared/utils/cropPresence';
+import { formatDecimal } from '../../../shared/utils/formatDecimal';
+import type { SpeciesSummaryItem } from '../../../types/Export/BedPdfExport';
+import { TABLE_ROW_MM } from '../utils/bedSheetLayout';
+import type { ContentArea } from '../utils/pdfGeometry';
+import { applyTextStyle, truncateText } from '../utils/pdfText';
+import {
+  FONT_SIZE_HEADING_PT,
+  FONT_SIZE_LABEL_PT,
   FONT_SIZE_TABLE_BODY_PT,
-  FONT_SIZE_TABLE_HEADER_PT,
   LINE_WEIGHT_DIMENSION_MM,
-  PDF_INK,
-  PDF_INK_MUTED,
-  PDF_TABLE_HEADER_FILL
+  PDF_GRID,
+  PDF_INK_MUTED
 } from '../utils/pdfTheme';
 
-const DASH = '—';
-const HEADER_HEIGHT_MM = 7;
-const ROW_HEIGHT_MM = 6;
-const CELL_PADDING_MM = 1.5;
-const COLUMN_GAP_MM = 6;
+const DASH = '–';
+const SEPARATOR = ' · ';
+const TITLE_MM = 6;
+const HEADER_MM = 6;
+const TOTAL_MM = 6;
+const NUMBER_COLUMN_MM = 11;
+const FIGURE_COLUMN_MM = 26;
+const NAME_BASELINE_MM = 3.6;
+const TAXONOMY_BASELINE_MM = 7.3;
 
-type ColumnKey = 'key' | 'crop' | 'scientific' | 'family' | 'units';
-
-interface ColumnSpec {
-  readonly key: ColumnKey;
-  readonly weight: number;
-  readonly align: 'left' | 'center' | 'right';
-  readonly italic: boolean;
+interface FigureColumn {
+  readonly label: I18nKey;
+  readonly total: string;
   value(item: SpeciesSummaryItem): string;
 }
 
-interface Column extends ColumnSpec {
-  readonly label: string;
-  readonly xMm: number;
-  readonly widthMm: number;
+function countOf(
+  summary: readonly SpeciesSummaryItem[],
+  presence: CropPresence
+): number {
+  return summary.reduce((sum, { counts }) => sum + counts[presence], 0);
 }
 
-const COLUMN_SPECS: readonly ColumnSpec[] = [
-  {
-    key: 'key',
-    weight: 0.1,
-    align: 'center',
-    italic: false,
-    value: (item) => item.key
-  },
-  {
-    key: 'crop',
-    weight: 0.28,
-    align: 'left',
-    italic: false,
-    value: (item) => item.commonName
-  },
-  {
-    key: 'scientific',
-    weight: 0.29,
-    align: 'left',
-    italic: true,
-    value: (item) => item.scientificName ?? DASH
-  },
-  {
-    key: 'family',
-    weight: 0.23,
-    align: 'left',
-    italic: false,
-    value: (item) => item.familyName ?? DASH
-  },
-  {
-    key: 'units',
-    weight: 0.1,
-    align: 'right',
-    italic: false,
-    value: (item) => String(item.count)
+function figureColumns(
+  summary: readonly SpeciesSummaryItem[]
+): readonly FigureColumn[] {
+  const presences = Object.values(CROP_PRESENCES).filter(
+    (presence) => countOf(summary, presence) > 0
+  );
+  return [
+    {
+      label: 'gardenPdf.table.spacing',
+      total: '',
+      value: ({ spacingCm }) =>
+        t('bed.export.pdf_dimension_cm', { value: formatDecimal(spacingCm) })
+    },
+    ...presences.map((presence) => ({
+      label: `gardenPdf.table.${presence}` as const,
+      total: String(countOf(summary, presence)),
+      value: ({ counts }: SpeciesSummaryItem) =>
+        counts[presence] === 0 ? DASH : String(counts[presence])
+    }))
+  ];
+}
+
+function drawFigures(
+  doc: jsPDF,
+  columns: readonly FigureColumn[],
+  area: ContentArea,
+  baselineMm: number,
+  textOf: (column: FigureColumn) => string
+): void {
+  const right = area.xMm + area.widthMm;
+  for (const [index, column] of columns.entries()) {
+    const x = right - (columns.length - 1 - index) * FIGURE_COLUMN_MM;
+    doc.text(textOf(column), x, baselineMm, { align: 'right' });
   }
-];
-
-export interface SpeciesTableResult {
-  readonly endYMm: number;
-  readonly rowsPerColumn: number;
-  readonly overflow: readonly SpeciesSummaryItem[];
-}
-
-function buildColumns(xMm: number, widthMm: number): readonly Column[] {
-  let cursor = xMm;
-  return COLUMN_SPECS.map((spec) => {
-    const columnWidth = widthMm * spec.weight;
-    const column: Column = {
-      ...spec,
-      label: t(`bed.export.pdf_table_${spec.key}`),
-      xMm: cursor,
-      widthMm: columnWidth
-    };
-    cursor += columnWidth;
-    return column;
-  });
-}
-
-function truncate(doc: jsPDF, text: string, maxWidthMm: number): string {
-  if (doc.getTextWidth(text) <= maxWidthMm) return text;
-  let value = text;
-  while (value.length > 1 && doc.getTextWidth(`${value}…`) > maxWidthMm) {
-    value = value.slice(0, -1);
-  }
-  return `${value}…`;
-}
-
-function cellX(column: Column): number {
-  if (column.align === 'center') return column.xMm + column.widthMm / 2;
-  if (column.align === 'right') {
-    return column.xMm + column.widthMm - CELL_PADDING_MM;
-  }
-  return column.xMm + CELL_PADDING_MM;
 }
 
 function drawHeader(
   doc: jsPDF,
-  columns: readonly Column[],
-  xMm: number,
-  widthMm: number,
-  topMm: number
-): void {
-  doc.setFillColor(...PDF_TABLE_HEADER_FILL);
-  doc.rect(xMm, topMm, widthMm, HEADER_HEIGHT_MM, 'F');
-  doc.setTextColor(...PDF_INK);
-  doc.setFont(FONT_FAMILY, 'bold');
-  doc.setFontSize(FONT_SIZE_TABLE_HEADER_PT);
-  const baseline = topMm + HEADER_HEIGHT_MM / 2;
-  for (const column of columns) {
-    doc.text(column.label, cellX(column), baseline, {
-      align: column.align,
-      baseline: 'middle'
-    });
-  }
+  columns: readonly FigureColumn[],
+  area: ContentArea
+): number {
+  applyTextStyle(doc, { sizePt: FONT_SIZE_HEADING_PT, weight: 'bold' });
+  doc.text(t('gardenPdf.table.title'), area.xMm, area.yMm);
+  const baseline = area.yMm + TITLE_MM;
+  applyTextStyle(doc, { sizePt: FONT_SIZE_LABEL_PT, color: PDF_INK_MUTED });
+  doc.text(t('gardenPdf.table.number'), area.xMm, baseline);
+  doc.text(t('gardenPdf.table.plant'), area.xMm + NUMBER_COLUMN_MM, baseline);
+  drawFigures(doc, columns, area, baseline, ({ label }) => t(label));
+  return area.yMm + TITLE_MM + HEADER_MM - NAME_BASELINE_MM;
 }
 
 function drawRow(
   doc: jsPDF,
-  columns: readonly Column[],
   item: SpeciesSummaryItem,
+  columns: readonly FigureColumn[],
+  area: ContentArea,
   topMm: number
 ): void {
-  const baseline = topMm + ROW_HEIGHT_MM / 2;
-  doc.setTextColor(...PDF_INK);
-  doc.setFontSize(FONT_SIZE_TABLE_BODY_PT);
-  for (const column of columns) {
-    doc.setFont(FONT_FAMILY, column.italic ? 'italic' : 'normal');
-    const value = truncate(
-      doc,
-      column.value(item),
-      column.widthMm - CELL_PADDING_MM * 2
+  const baseline = topMm + NAME_BASELINE_MM;
+  const nameX = area.xMm + NUMBER_COLUMN_MM;
+  const nameWidth =
+    area.widthMm - NUMBER_COLUMN_MM - columns.length * FIGURE_COLUMN_MM;
+  applyTextStyle(doc, { sizePt: FONT_SIZE_TABLE_BODY_PT, weight: 'bold' });
+  doc.text(item.key, area.xMm, baseline);
+  drawFigures(doc, columns, area, baseline, (column) => column.value(item));
+  applyTextStyle(doc, { sizePt: FONT_SIZE_TABLE_BODY_PT });
+  doc.text(truncateText(doc, item.commonName, nameWidth), nameX, baseline);
+
+  const taxonomyBaseline = topMm + TAXONOMY_BASELINE_MM;
+  applyTextStyle(doc, {
+    sizePt: FONT_SIZE_LABEL_PT,
+    weight: 'italic',
+    color: PDF_INK_MUTED
+  });
+  const scientific = truncateText(doc, item.scientificName ?? '', nameWidth);
+  if (scientific) doc.text(scientific, nameX, taxonomyBaseline);
+  const scientificWidth = scientific ? doc.getTextWidth(scientific) : 0;
+  if (item.familyName) {
+    applyTextStyle(doc, { sizePt: FONT_SIZE_LABEL_PT, color: PDF_INK_MUTED });
+    const family = `${scientific ? SEPARATOR : ''}${item.familyName}`;
+    doc.text(
+      truncateText(doc, family, nameWidth - scientificWidth),
+      nameX + scientificWidth,
+      taxonomyBaseline
     );
-    doc.text(value, cellX(column), baseline, {
-      align: column.align,
-      baseline: 'middle'
-    });
   }
+
+  const ruleY = topMm + TABLE_ROW_MM - 0.9;
+  doc.setDrawColor(...PDF_GRID);
+  doc.setLineWidth(LINE_WEIGHT_DIMENSION_MM / 2);
+  doc.line(area.xMm, ruleY, area.xMm + area.widthMm, ruleY);
 }
 
-function renderBlock(
+function drawTotal(
   doc: jsPDF,
-  xMm: number,
-  widthMm: number,
-  topMm: number,
-  items: readonly SpeciesSummaryItem[]
-): number {
-  const columns = buildColumns(xMm, widthMm);
-  doc.setDrawColor(...PDF_INK_MUTED);
-  doc.setLineWidth(LINE_WEIGHT_DIMENSION_MM);
-  drawHeader(doc, columns, xMm, widthMm, topMm);
-  let y = topMm + HEADER_HEIGHT_MM;
-  for (const item of items) {
-    drawRow(doc, columns, item, y);
-    y += ROW_HEIGHT_MM;
-  }
-  doc.line(xMm, y, xMm + widthMm, y);
-  return y;
+  columns: readonly FigureColumn[],
+  area: ContentArea,
+  topMm: number
+): void {
+  const baseline = topMm + NAME_BASELINE_MM;
+  applyTextStyle(doc, { sizePt: FONT_SIZE_TABLE_BODY_PT, weight: 'bold' });
+  doc.text(t('gardenPdf.table.total'), area.xMm + NUMBER_COLUMN_MM, baseline);
+  drawFigures(doc, columns, area, baseline, ({ total }) => total);
 }
 
-function drawEmptyNotice(doc: jsPDF, area: ContentArea): number {
-  doc.setTextColor(...PDF_INK_MUTED);
-  doc.setFont(FONT_FAMILY, 'italic');
-  doc.setFontSize(FONT_SIZE_TABLE_BODY_PT);
-  const y = area.yMm + ROW_HEIGHT_MM;
-  doc.text(t('bed.export.pdf_empty_bed'), area.xMm, y);
-  return y;
-}
-
-function rowsPerColumnOf(area: ContentArea): number {
+function rowsThatFit(heightMm: number, pendingRows: number): number {
+  const room = heightMm - TITLE_MM - HEADER_MM;
+  if (pendingRows * TABLE_ROW_MM + TOTAL_MM <= room) return pendingRows;
   return Math.max(
-    1,
-    Math.floor((area.heightMm - HEADER_HEIGHT_MM) / ROW_HEIGHT_MM)
+    0,
+    Math.min(pendingRows - 1, Math.floor(room / TABLE_ROW_MM))
   );
 }
 
@@ -195,35 +163,29 @@ export function renderSpeciesTable(
   doc: jsPDF,
   area: ContentArea,
   summary: readonly SpeciesSummaryItem[],
-  isEmpty: boolean
-): SpeciesTableResult {
-  if (isEmpty || summary.length === 0) {
-    return {
-      endYMm: drawEmptyNotice(doc, area),
-      rowsPerColumn: 0,
-      overflow: []
-    };
+  fromRow = 0
+): number | null {
+  if (summary.length === 0) {
+    applyTextStyle(doc, {
+      sizePt: FONT_SIZE_TABLE_BODY_PT,
+      weight: 'italic',
+      color: PDF_INK_MUTED
+    });
+    doc.text(t('bed.export.pdf_empty_bed'), area.xMm, area.yMm);
+    return null;
   }
 
-  const rowsPerColumn = rowsPerColumnOf(area);
-  const useTwoColumns = summary.length > rowsPerColumn;
-  const blockCount = useTwoColumns ? 2 : 1;
-  const blockWidth =
-    (area.widthMm - COLUMN_GAP_MM * (blockCount - 1)) / blockCount;
-  const capacity = rowsPerColumn * blockCount;
-  const visible = summary.slice(0, capacity);
-  const overflow = summary.slice(capacity);
+  const pending = summary.slice(fromRow);
+  const shownCount = rowsThatFit(area.heightMm, pending.length);
+  if (shownCount === 0 && pending.length > 0 && fromRow === 0) return 0;
 
-  let endY = area.yMm;
-  for (let block = 0; block < blockCount; block += 1) {
-    const items = visible.slice(
-      block * rowsPerColumn,
-      (block + 1) * rowsPerColumn
-    );
-    if (items.length === 0) break;
-    const xMm = area.xMm + block * (blockWidth + COLUMN_GAP_MM);
-    endY = Math.max(endY, renderBlock(doc, xMm, blockWidth, area.yMm, items));
+  const columns = figureColumns(summary);
+  let y = drawHeader(doc, columns, area);
+  for (const item of pending.slice(0, shownCount)) {
+    drawRow(doc, item, columns, area, y);
+    y += TABLE_ROW_MM;
   }
-
-  return { endYMm: endY, rowsPerColumn, overflow };
+  if (shownCount < pending.length) return fromRow + shownCount;
+  drawTotal(doc, columns, area, y);
+  return null;
 }

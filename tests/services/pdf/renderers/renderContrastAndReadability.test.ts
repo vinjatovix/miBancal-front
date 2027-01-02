@@ -1,16 +1,17 @@
 import { renderBedSheet } from '../../../../src/services/pdf/renderers/renderBedSheet';
 import { renderSpeciesTable } from '../../../../src/services/pdf/renderers/renderSpeciesTable';
-import type {
-  BedPdfSheetData,
-  SpeciesSummaryItem
-} from '../../../../src/types/Export/BedPdfExport';
 import type { ContentArea } from '../../../../src/services/pdf/utils/pdfGeometry';
 import {
   LINE_WEIGHT_CONTOUR_MM,
   PDF_INK,
   PDF_PAPER
 } from '../../../../src/services/pdf/utils/pdfTheme';
-import { buildBedPdfExportOptions } from '../../../fixtures/pdf/buildBedPdfExport';
+import {
+  buildBedPdfExportOptions,
+  buildBedSheetData,
+  buildSpeciesSummary
+} from '../../../fixtures/pdf/buildBedPdfExport';
+import { buildCropPlacementItem } from '../../../fixtures/plantInstances/buildPlantInstance';
 import { createPdfDocMock } from '../pdfDocMock';
 import '../../../../src/i18n/messages/beds';
 
@@ -24,29 +25,11 @@ function buildOptions() {
   });
 }
 
-function buildSheet(): BedPdfSheetData {
-  return {
-    bedId: 'bed-1',
-    bedName: 'Bancal Sur',
-    locationName: 'Huerto Norte',
-    widthCm: 400,
-    heightCm: 200,
-    northAngle: 0,
-    bedAzimuth: null,
-    orientation: 'landscape',
-    markers: [
-      {
-        cropId: 'c1',
-        speciesKey: '1',
-        xCm: 50,
-        yCm: 50,
-        vitalRadiusCm: 25,
-        commonName: 'Tomate'
-      }
-    ],
-    speciesSummary: [],
-    isEmpty: false
-  };
+function buildSheet() {
+  return buildBedSheetData({
+    options: buildOptions(),
+    cropsByBed: new Map([['bed-1', [buildCropPlacementItem()]]])
+  });
 }
 
 function colorArgs(args: readonly unknown[]): readonly number[] {
@@ -91,18 +74,7 @@ describe('PDF contrast and readability', () => {
       widthMm: 186,
       heightMm: 120
     };
-    const summary: SpeciesSummaryItem[] = [
-      {
-        key: '1',
-        plantId: 'tomato',
-        commonName: 'Tomate',
-        scientificName: 'Solanum lycopersicum',
-        familyName: 'Solanáceas',
-        count: 3
-      }
-    ];
-
-    renderSpeciesTable(mock.doc, area, summary, false);
+    renderSpeciesTable(mock.doc, area, [buildSpeciesSummary()]);
 
     const fontSizes = mock
       .callsOf('setFontSize')

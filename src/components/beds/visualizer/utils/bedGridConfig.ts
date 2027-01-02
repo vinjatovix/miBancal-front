@@ -1,10 +1,12 @@
+import type { I18nKey } from '../../../../i18n/core/types';
+
 export type BedGridLayerKey = 'sfg' | 'intermediate' | 'decimeters' | 'fine';
 
 export interface BedGridLayerConfig {
   readonly key: BedGridLayerKey;
   readonly step: number;
   readonly defaultEnabled: boolean;
-  readonly labelKey: string;
+  readonly labelKey: I18nKey;
   readonly hintKey: string;
   readonly strokeColor: string;
   readonly strokeWidth: number;

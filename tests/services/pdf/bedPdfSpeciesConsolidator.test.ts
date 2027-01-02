@@ -1,12 +1,27 @@
 import { consolidateBedSpecies } from '../../../src/services/pdf/bedPdfSpeciesConsolidator';
 import type { PlantNumbers } from '../../../src/shared/utils/plantNumbers';
+import type { CropPlacementItem } from '../../../src/types/PlantInstance/plantPlacementTypes';
 import { buildCropPlacementItem } from '../../fixtures/plantInstances/buildPlantInstance';
 
 const NO_NUMBERS: PlantNumbers = new Map();
+const TODAY = '2027-01-02';
+
+function consolidate(
+  crops: readonly CropPlacementItem[],
+  plantNumbers: PlantNumbers,
+  sowsInHoles = false
+) {
+  return consolidateBedSpecies({
+    crops,
+    plantNumbers,
+    today: TODAY,
+    sowsInHoles
+  });
+}
 
 describe('consolidateBedSpecies', () => {
   it('returns empty summary and markers for an empty bed', () => {
-    const result = consolidateBedSpecies([], NO_NUMBERS);
+    const result = consolidate([], NO_NUMBERS);
 
     expect(result.summary).toEqual([]);
     expect(result.markers).toEqual([]);
@@ -31,7 +46,7 @@ describe('consolidateBedSpecies', () => {
       })
     ];
 
-    const result = consolidateBedSpecies(
+    const result = consolidate(
       crops,
       new Map([
         ['tomato', 1],
@@ -43,11 +58,12 @@ describe('consolidateBedSpecies', () => {
     expect(result.summary[0]).toMatchObject({
       plantId: 'tomato',
       commonName: 'Tomate',
-      count: 2
+      spacingCm: 50,
+      counts: { planted: 2, planned: 0, toRemove: 0 }
     });
     expect(result.summary[1]).toMatchObject({
       plantId: 'lettuce',
-      count: 1
+      counts: { planted: 1, planned: 0, toRemove: 0 }
     });
   });
 
@@ -62,32 +78,36 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ id: 'c', plantId: 'tomato' })
     ];
 
-    const result = consolidateBedSpecies(crops, NO_NUMBERS);
+    const result = consolidate(crops, NO_NUMBERS);
 
     expect(result.markers).toHaveLength(2);
     expect(result.markers[0]).toMatchObject({
-      cropId: 'a',
+      id: 'a',
       speciesKey: '1',
       xCm: 10,
       yCm: 20,
-      vitalRadiusCm: 25
+      spaceRadiusCm: 25,
+      presence: 'planted',
+      count: 1
     });
     expect(result.markers[1].speciesKey).toBe('1');
   });
 
-  it('carries scientific and family names when the crop provides them', () => {
+  it('writes the names of the plant starting with a capital letter', () => {
     const crops = [
       buildCropPlacementItem({
         plantId: 'tomato',
-        scientificName: 'Solanum lycopersicum',
-        familyName: 'Solanáceas'
+        commonName: 'tomate',
+        scientificName: 'solanum lycopersicum',
+        familyName: 'solanáceas'
       })
     ];
 
-    const result = consolidateBedSpecies(crops, NO_NUMBERS);
+    const result = consolidate(crops, NO_NUMBERS);
 
     expect(result.summary[0].scientificName).toBe('Solanum lycopersicum');
     expect(result.summary[0].familyName).toBe('Solanáceas');
+    expect(result.summary[0].commonName).toBe('Tomate');
   });
 
   it('normalizes a missing family name to null', () => {
@@ -95,7 +115,7 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ plantId: 'tomato', familyName: undefined })
     ];
 
-    const result = consolidateBedSpecies(crops, NO_NUMBERS);
+    const result = consolidate(crops, NO_NUMBERS);
 
     expect(result.summary[0].familyName).toBeNull();
   });
@@ -105,7 +125,7 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ plantId: 'tomato', scientificName: undefined })
     ];
 
-    const result = consolidateBedSpecies(crops, NO_NUMBERS);
+    const result = consolidate(crops, NO_NUMBERS);
 
     expect(result.summary[0].scientificName).toBeNull();
   });
@@ -116,7 +136,7 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ id: 'b', plantId: 'lettuce' })
     ];
 
-    const result = consolidateBedSpecies(
+    const result = consolidate(
       crops,
       new Map([
         ['tomato', 7],
@@ -132,5 +152,47 @@ describe('consolidateBedSpecies', () => {
       '7',
       '2'
     ]);
+  });
+
+  it('counts apart planted, planned and finished plants still in the bed', () => {
+    const crops = [
+      buildCropPlacementItem({ id: 'a', enteredAt: '2026-12-01' }),
+      buildCropPlacementItem({ id: 'b', enteredAt: '2027-03-01' }),
+      buildCropPlacementItem({ id: 'c', growthStatus: 'dead' }),
+      buildCropPlacementItem({ id: 'd', growthStatus: 'harvested' })
+    ];
+
+    const { summary, markers } = consolidate(crops, NO_NUMBERS);
+
+    expect(summary[0].counts).toEqual({ planted: 1, planned: 1, toRemove: 2 });
+    expect(markers.map(({ presence }) => presence)).toEqual([
+      'planted',
+      'planned',
+      'toRemove',
+      'toRemove'
+    ]);
+    expect(markers.every(({ spaceRadiusCm }) => spaceRadiusCm === 25)).toBe(
+      true
+    );
+  });
+
+  it('draws the seeds of a hole as one marker and counts each of them', () => {
+    const crops = [
+      buildCropPlacementItem({ id: 'a', holeId: 'h1' }),
+      buildCropPlacementItem({ id: 'b', holeId: 'h1' }),
+      buildCropPlacementItem({
+        id: 'c',
+        holeId: 'h2',
+        position: { x: 80, y: 40 }
+      })
+    ];
+
+    const { summary, markers } = consolidate(crops, NO_NUMBERS, true);
+
+    expect(markers.map(({ count }) => count)).toEqual([2, 1]);
+    expect(markers.every(({ spaceRadiusCm }) => spaceRadiusCm === null)).toBe(
+      true
+    );
+    expect(summary[0].counts.planted).toBe(3);
   });
 });

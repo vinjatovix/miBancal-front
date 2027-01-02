@@ -12,6 +12,8 @@ import { buildCropPlacementItem } from '../../fixtures/plantInstances/buildPlant
 const saveMock = vi.fn();
 const addPageMock = vi.fn();
 const constructorMock = vi.fn();
+const setPageMock = vi.fn();
+const textMock = vi.fn();
 
 vi.mock('jspdf', () => ({
   jsPDF: class {
@@ -32,7 +34,15 @@ vi.mock('jspdf', () => ({
     line = vi.fn();
     circle = vi.fn();
     triangle = vi.fn();
-    text = vi.fn();
+    clip = vi.fn();
+    discardPath = vi.fn();
+    saveGraphicsState = vi.fn();
+    restoreGraphicsState = vi.fn();
+    setPage = setPageMock;
+    internal = {
+      pageSize: { getWidth: () => 210, getHeight: () => 297 }
+    };
+    text = textMock;
     getTextWidth = vi.fn(() => 5);
   }
 }));
@@ -42,6 +52,8 @@ describe('exportLocationLayoutToPdf', () => {
     saveMock.mockClear();
     addPageMock.mockClear();
     constructorMock.mockClear();
+    setPageMock.mockClear();
+    textMock.mockClear();
   });
 
   it('creates a document, saves it and returns the result', async () => {
@@ -54,6 +66,15 @@ describe('exportLocationLayoutToPdf', () => {
     expect(saveMock).toHaveBeenCalledWith('huerto-norte-2026-11-09.pdf');
     expect(result.success).toBe(true);
     expect(result.pageCount).toBe(2);
+  });
+
+  it('writes the number and the total on every page', async () => {
+    await exportLocationLayoutToPdf(buildParams());
+
+    const texts = textMock.mock.calls.map(([text]) => String(text));
+    expect(setPageMock.mock.calls).toEqual([[1], [2]]);
+    expect(texts).toContain('1 / 2');
+    expect(texts).toContain('2 / 2');
   });
 
   it('adds one page per sheet beyond the first', async () => {

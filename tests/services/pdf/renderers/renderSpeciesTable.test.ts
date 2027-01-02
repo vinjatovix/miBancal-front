@@ -1,96 +1,138 @@
-import { renderSpeciesTable } from '../../../../src/services/pdf/renderers/renderSpeciesTable';
-import type { SpeciesSummaryItem } from '../../../../src/types/Export/BedPdfExport';
-import type { ContentArea } from '../../../../src/services/pdf/utils/pdfGeometry';
-import { createPdfDocMock, textStrings } from '../pdfDocMock';
 import '../../../../src/i18n/messages/beds';
+import { renderSpeciesTable } from '../../../../src/services/pdf/renderers/renderSpeciesTable';
+import type { ContentArea } from '../../../../src/services/pdf/utils/pdfGeometry';
+import { buildSpeciesSummary } from '../../../fixtures/pdf/buildBedPdfExport';
+import { createPdfDocMock, textStrings } from '../pdfDocMock';
 
-function buildArea(): ContentArea {
-  return { xMm: 12, yMm: 150, widthMm: 186, heightMm: 120 };
+function buildArea(heightMm = 120): ContentArea {
+  return { xMm: 12, yMm: 150, widthMm: 186, heightMm };
 }
 
-function buildSpecies(
-  overrides: Partial<SpeciesSummaryItem> = {}
-): SpeciesSummaryItem {
-  return {
-    key: '1',
-    plantId: 'tomato',
-    commonName: 'Tomate',
-    scientificName: 'Solanum lycopersicum',
-    familyName: null,
-    count: 4,
-    ...overrides
-  };
+function buildRows(count: number) {
+  return Array.from({ length: count }, (_, index) =>
+    buildSpeciesSummary({
+      key: String(index + 1),
+      plantId: `plant-${index}`,
+      commonName: `Cultivo ${index}`
+    })
+  );
 }
 
 describe('renderSpeciesTable', () => {
-  it('renders header labels and species rows', () => {
+  it('lists each plant with its spacing, counts and the total', () => {
     const mock = createPdfDocMock();
 
-    renderSpeciesTable(
-      mock.doc,
-      buildArea(),
-      [
-        buildSpecies(),
-        buildSpecies({ key: '2', commonName: 'Lechuga', count: 2 })
-      ],
-      false
-    );
+    renderSpeciesTable(mock.doc, buildArea(), [
+      buildSpeciesSummary({ counts: { planted: 4, planned: 3, toRemove: 0 } }),
+      buildSpeciesSummary({
+        key: '2',
+        plantId: 'lettuce',
+        commonName: 'Lechuga',
+        spacingCm: 25,
+        counts: { planted: 8, planned: 0, toRemove: 0 }
+      })
+    ]);
 
     const texts = textStrings(mock);
-    expect(texts).toContain('Clave');
-    expect(texts).toContain('Tomate');
-    expect(texts).toContain('Lechuga');
-    expect(texts).toContain('4');
+    expect(texts).toEqual(
+      expect.arrayContaining(['Tomate', 'Lechuga', '50 cm', '25 cm', '4', '8'])
+    );
+    expect(texts.slice(texts.indexOf('Total'))).toEqual([
+      'Total',
+      '',
+      '12',
+      '3'
+    ]);
   });
 
-  it('prints the botanical family name when the species provides it', () => {
+  it('shows only the columns that count some plant', () => {
     const mock = createPdfDocMock();
 
-    renderSpeciesTable(
-      mock.doc,
-      buildArea(),
-      [buildSpecies({ familyName: 'Solanáceas' })],
-      false
-    );
+    renderSpeciesTable(mock.doc, buildArea(), [
+      buildSpeciesSummary({ counts: { planted: 0, planned: 0, toRemove: 2 } })
+    ]);
+
+    const texts = textStrings(mock);
+    expect(texts).toContain('Por retirar');
+    expect(texts).not.toContain('Plantadas');
+    expect(texts).not.toContain('Previstas');
+  });
+
+  it('writes the scientific name and the family below the plant', () => {
+    const mock = createPdfDocMock();
+
+    renderSpeciesTable(mock.doc, buildArea(), [buildSpeciesSummary()]);
+
+    const texts = textStrings(mock);
+    expect(texts).toContain('Solanum lycopersicum');
+    expect(texts).toContain(' · Solanáceas');
+  });
+
+  it('writes the family alone when there is no scientific name', () => {
+    const mock = createPdfDocMock();
+
+    renderSpeciesTable(mock.doc, buildArea(), [
+      buildSpeciesSummary({ scientificName: null })
+    ]);
 
     expect(textStrings(mock)).toContain('Solanáceas');
   });
 
-  it('shows a dash when a taxonomic field is missing', () => {
+  it('shortens a name that does not fit its column', () => {
     const mock = createPdfDocMock();
 
-    renderSpeciesTable(
-      mock.doc,
-      buildArea(),
-      [buildSpecies({ scientificName: null, familyName: null })],
-      false
-    );
+    renderSpeciesTable(mock.doc, buildArea(), [
+      buildSpeciesSummary({ commonName: 'Tomate '.repeat(40) })
+    ]);
 
-    expect(textStrings(mock).filter((text) => text === '—').length).toBe(2);
+    expect(
+      textStrings(mock).some(
+        (text) => text.startsWith('Tomate Tomate') && text.endsWith('…')
+      )
+    ).toBe(true);
   });
 
-  it('renders the empty-bed notice without a header for empty beds', () => {
+  it('says that the bed is empty instead of drawing a table', () => {
     const mock = createPdfDocMock();
 
-    const result = renderSpeciesTable(mock.doc, buildArea(), [], true);
+    const rest = renderSpeciesTable(mock.doc, buildArea(), []);
 
-    expect(textStrings(mock)).toContain(
+    expect(textStrings(mock)).toEqual([
       'Sin cultivos sembrados (plantilla de campo en blanco)'
-    );
-    expect(textStrings(mock)).not.toContain('Clave');
-    expect(result.rowsPerColumn).toBe(0);
+    ]);
+    expect(rest).toBeNull();
   });
 
-  it('returns the vertical cursor after the last row', () => {
+  it('continues from the first row left out and totals only at the end', () => {
+    const rows = buildRows(8);
+    const first = createPdfDocMock();
+    const second = createPdfDocMock();
+
+    const rest = renderSpeciesTable(first.doc, buildArea(60), rows);
+    expect(rest).toBe(5);
+    const end = renderSpeciesTable(second.doc, buildArea(60), rows, 5);
+
+    expect(end).toBeNull();
+    expect(textStrings(first)).not.toContain('Total');
+    expect(textStrings(first)).toContain('Cultivo 4');
+    expect(textStrings(second)).not.toContain('Cultivo 4');
+    expect(textStrings(second)).toEqual(
+      expect.arrayContaining([
+        'Planta',
+        'Cultivo 5',
+        'Cultivo 7',
+        'Total',
+        '32'
+      ])
+    );
+  });
+
+  it('draws nothing and asks for another page when not even one row fits', () => {
     const mock = createPdfDocMock();
 
-    const result = renderSpeciesTable(
-      mock.doc,
-      buildArea(),
-      [buildSpecies()],
-      false
-    );
+    const rest = renderSpeciesTable(mock.doc, buildArea(15), buildRows(2));
 
-    expect(result.endYMm).toBeGreaterThan(150);
+    expect(rest).toBe(0);
+    expect(textStrings(mock)).toEqual([]);
   });
 });

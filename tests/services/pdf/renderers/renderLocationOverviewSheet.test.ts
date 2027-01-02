@@ -1,151 +1,186 @@
+import '../../../../src/i18n/messages/beds';
+import type { ExportLocationPdfParams } from '../../../../src/services/pdf/bedPdfPayloadBuilder';
 import { renderLocationOverviewSheet } from '../../../../src/services/pdf/renderers/renderLocationOverviewSheet';
-import type { LocationOverviewPdfData } from '../../../../src/types/Export/BedPdfExport';
-import { buildBedPdfExportOptions as buildOptions } from '../../../fixtures/pdf/buildBedPdfExport';
 import {
   buildCircleShape,
   buildUnknownShape
 } from '../../../fixtures/beds/buildBedShape';
+import {
+  buildBedPdfExportOptions as buildOptions,
+  buildOverviewData,
+  buildResolvedBed,
+  buildResolvedGreenhouse,
+  PDF_DAY
+} from '../../../fixtures/pdf/buildBedPdfExport';
 import { createPdfDocMock, textStrings } from '../pdfDocMock';
-import '../../../../src/i18n/messages/beds';
 
-function buildData(
-  overrides: Partial<LocationOverviewPdfData> = {}
-): LocationOverviewPdfData {
-  return {
-    locationId: 'loc-1',
-    locationName: 'Huerto Norte',
-    beds: [
-      {
-        id: 'bed-1',
-        name: 'Bancal Sur',
-        widthCm: 400,
-        heightCm: 200,
-        shape: { kind: 'rectangle' },
-        position: { x: 0, y: 0 },
-        rotation: 0
-      },
-      {
-        id: 'bed-2',
-        name: 'Bancal Este',
-        widthCm: 100,
-        heightCm: 100,
-        shape: { kind: 'rectangle' },
-        position: { x: 500, y: 100 },
-        rotation: 0
-      }
-    ],
-    northAngle: 0,
-    orientation: 'landscape',
-    bounds: { minX: 0, minY: 0, maxX: 600, maxY: 200 },
-    ...overrides
-  };
+const BARE = buildOptions({ showCompass: false, showDimensions: false });
+
+function renderOverview(
+  params: Partial<ExportLocationPdfParams> = {},
+  options = BARE
+) {
+  const mock = createPdfDocMock();
+  const data = buildOverviewData({ ...params, options });
+  renderLocationOverviewSheet(mock.doc, data, options, PDF_DAY);
+  return { mock, data, texts: textStrings(mock) };
+}
+
+function buildPots(count: number) {
+  return Array.from({ length: count }, (_, index) =>
+    buildResolvedBed({
+      id: `pot-${index}`,
+      name: `Maceta de la terraza ${index + 1}`,
+      width: 40,
+      height: 40,
+      position: { x: (index % 10) * 90, y: Math.floor(index / 10) * 90 }
+    })
+  );
 }
 
 describe('renderLocationOverviewSheet', () => {
-  it('draws the overview title and location metadata', () => {
-    const mock = createPdfDocMock();
+  it('heads the page with the garden, the kind of sheet and the day', () => {
+    const { texts } = renderOverview();
 
-    renderLocationOverviewSheet(mock.doc, buildData(), buildOptions());
-
-    const texts = textStrings(mock);
-    expect(texts).toContain('Plano general de la ubicación');
-    expect(texts).toContain('Ubicación: Huerto Norte');
+    expect(texts).toContain('Huerto Norte');
+    expect(texts).toContain('Plano general · 2 de enero de 2027');
   });
 
-  it('draws every placed bed with its name', () => {
-    const mock = createPdfDocMock();
+  it('writes the name and the size of each bed', () => {
+    const { texts } = renderOverview({
+      placedBeds: [
+        buildResolvedBed(),
+        buildResolvedBed({
+          id: 'bed-2',
+          name: 'Redondo',
+          width: 200,
+          height: 200,
+          shape: buildCircleShape(),
+          position: { x: 500, y: 0 }
+        })
+      ]
+    });
 
-    renderLocationOverviewSheet(mock.doc, buildData(), buildOptions());
-
-    const texts = textStrings(mock);
-    expect(texts).toContain('Bancal Sur');
-    expect(texts).toContain('Bancal Este');
-    expect(mock.callsOf('line').length).toBeGreaterThanOrEqual(8);
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        'Bancal Sur',
+        '400 × 200 cm',
+        'Redondo',
+        'Ø 200 cm'
+      ])
+    );
+    expect(texts).not.toContain('No caben en el dibujo');
   });
 
-  it('omits the compass when the option is disabled', () => {
-    const mock = createPdfDocMock();
+  it('turns the name of a narrow bed to keep it inside', () => {
+    const { mock, texts } = renderOverview({
+      placedBeds: [
+        buildResolvedBed({ width: 80, height: 300 }),
+        buildResolvedBed({
+          id: 'bed-2',
+          name: 'Este',
+          position: { x: 400, y: 0 },
+          width: 300,
+          height: 300
+        })
+      ]
+    });
 
-    renderLocationOverviewSheet(
-      mock.doc,
-      buildData(),
-      buildOptions({ showCompass: false })
-    );
-
-    expect(mock.callsOf('circle')).toHaveLength(0);
+    const name = mock
+      .callsOf('text')
+      .find(({ args }) => args[0] === 'Bancal Sur');
+    expect(name?.args[3]).toEqual({ angle: 90 });
+    expect(texts).not.toContain('No caben en el dibujo');
   });
 
-  it('draws a round bed as a circle centred on its square', () => {
-    const squareBed = {
-      id: 'bed-square',
-      name: 'Bancal Cuadrado',
-      widthCm: 60,
-      heightCm: 60,
-      shape: { kind: 'rectangle' },
-      position: { x: 100, y: 50 },
-      rotation: 0
-    };
-    const bounds = { minX: 100, minY: 50, maxX: 160, maxY: 110 };
-    const square = createPdfDocMock();
-    renderLocationOverviewSheet(
-      square.doc,
-      buildData({ beds: [squareBed], bounds }),
-      buildOptions({ showCompass: false })
-    );
-    const [left, top] = square.callsOf('line')[0].args as number[];
-    const [, , right, bottom] = square.callsOf('line')[1].args as number[];
+  it('draws the greenhouses dashed, with name and size', () => {
+    const { mock, texts } = renderOverview({
+      placedGreenhouses: [buildResolvedGreenhouse()]
+    });
 
-    const mock = createPdfDocMock();
-    renderLocationOverviewSheet(
-      mock.doc,
-      buildData({
-        beds: [
-          {
-            ...squareBed,
-            id: 'bed-round',
-            name: 'Bancal Redondo',
-            shape: buildCircleShape(),
-            rotation: 30
-          }
-        ],
-        bounds
-      }),
-      buildOptions({ showCompass: false })
+    expect(texts).toContain('Invernadero');
+    expect(texts).toContain('300 × 250 cm');
+    expect(mock.callsOf('setLineDashPattern')[0].args[0]).not.toEqual([]);
+    expect(mock.callsOf('line')).toHaveLength(8);
+  });
+
+  it('gives the overall size in metres and both areas', () => {
+    const { texts } = renderOverview(
+      { placedGreenhouses: [buildResolvedGreenhouse()] },
+      buildOptions()
     );
+
+    expect(texts).toEqual(
+      expect.arrayContaining(['8,00 m', '2,50 m', '8,00 m²', '20,00 m²'])
+    );
+  });
+
+  it('draws at a round scale with a bar of the stated length', () => {
+    const { mock, data, texts } = renderOverview();
+
+    const bar = mock.callsOf('rect')[0].args.map(Number);
+    expect(texts).toContain(
+      'Escala 1:20. Imprime al 100 % para medir con una regla.'
+    );
+    expect(texts).toContain('50 cm');
+    expect(bar[2]).toBeCloseTo(25, 6);
+    expect(data.orientation).toBe('landscape');
+  });
+
+  it('gives a letter to each bed whose name does not fit and lists them all', () => {
+    const pots = buildPots(30);
+    const { texts } = renderOverview({ placedBeds: pots });
+
+    expect(texts.filter((text) => text === 'A')).toHaveLength(2);
+    expect(texts.filter((text) => text === 'AD')).toHaveLength(2);
+    for (const { name } of pots) {
+      expect(texts.filter((text) => text === name)).toHaveLength(1);
+    }
+  });
+
+  it('continues the list on other pages without losing any bed', () => {
+    const pots = buildPots(120);
+    const { mock, texts } = renderOverview({ placedBeds: pots });
+
+    const listed = texts.filter((text) => text.startsWith('Maceta'));
+    const pages = 1 + mock.callsOf('addPage').length;
+    expect(listed).toHaveLength(120);
+    expect(pages).toBeGreaterThan(1);
+    expect(texts.filter((text) => text === 'Huerto Norte')).toHaveLength(pages);
+  });
+
+  it('shows the compass only on request', () => {
+    const without = renderOverview();
+    const withCompass = renderOverview(
+      { effectiveNorthAngle: 30 },
+      buildOptions({ showDimensions: false })
+    );
+
+    expect(without.mock.callsOf('circle')).toHaveLength(0);
+    expect(withCompass.texts).toContain('30°');
+  });
+
+  it('draws a round bed as a circle with the scaled radius', () => {
+    const { mock } = renderOverview({
+      placedBeds: [
+        buildResolvedBed({
+          width: 100,
+          height: 100,
+          shape: buildCircleShape(),
+          rotation: 30
+        })
+      ]
+    });
 
     expect(mock.callsOf('line')).toHaveLength(0);
     expect(mock.callsOf('circle')).toHaveLength(1);
-    const [cx, cy, radius] = mock.callsOf('circle')[0].args as number[];
-    expect(cx).toBeCloseTo((left + right) / 2, 9);
-    expect(cy).toBeCloseTo((top + bottom) / 2, 9);
-    expect(radius).toBeCloseTo((right - left) / 2, 9);
-    const label = mock
-      .callsOf('text')
-      .find((call) => call.args[0] === 'Bancal Redondo');
-    expect(label?.args[1]).toBeCloseTo(cx, 9);
-    expect(label?.args[2]).toBeCloseTo(cy, 9);
+    expect(mock.callsOf('circle')[0].args[2]).toBeCloseTo(50, 6);
   });
 
   it('draws an unknown shape with the four sides of its rectangle', () => {
-    const mock = createPdfDocMock();
-    const unknown = {
-      id: 'bed-unknown',
-      name: 'Bancal Raro',
-      widthCm: 100,
-      heightCm: 50,
-      shape: buildUnknownShape(),
-      position: { x: 0, y: 0 },
-      rotation: 0
-    };
-
-    renderLocationOverviewSheet(
-      mock.doc,
-      buildData({
-        beds: [unknown],
-        bounds: { minX: 0, minY: 0, maxX: 100, maxY: 50 }
-      }),
-      buildOptions({ showCompass: false })
-    );
+    const { mock } = renderOverview({
+      placedBeds: [buildResolvedBed({ shape: buildUnknownShape() })]
+    });
 
     expect(mock.callsOf('circle')).toHaveLength(0);
     expect(mock.callsOf('line')).toHaveLength(4);

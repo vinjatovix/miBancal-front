@@ -137,6 +137,7 @@ export default function LocationLayoutViewDialogs({
         onClose={onCloseExport}
         layout={layout}
         placedBeds={editor.placedBeds}
+        placedGreenhouses={editor.placedGreenhouses}
         cropsByBed={cropsByBed}
         plantNumbers={plantNumbers}
         effectiveNorthAngle={visibility.effectiveNorthAngle}
