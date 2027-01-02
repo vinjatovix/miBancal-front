@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0](https://github.com/vinjatovix/miBancal-front/compare/v1.6.0...v1.7.0) (2027-01-02)
+
+
+### Features
+
+* **layout:** number the plants in the plan and list those of a bed ([d24af95](https://github.com/vinjatovix/miBancal-front/commit/d24af95ff34d212e77a3bcb73dc8a5669cb206b7))
+* **reminders:** correct recorded work and reopen on deletion ([f80839f](https://github.com/vinjatovix/miBancal-front/commit/f80839f01f989d955efd6693757000154bd63373))
+* **reminders:** record the work when a reminder is completed ([c087d5d](https://github.com/vinjatovix/miBancal-front/commit/c087d5d8ae4a00f42cc19923e222ff38cf79df13))
+
 ## [1.6.0](https://github.com/vinjatovix/miBancal-front/compare/v1.5.0...v1.6.0) (2027-01-02)
 
 
