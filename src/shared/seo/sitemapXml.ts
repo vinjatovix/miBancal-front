@@ -9,7 +9,7 @@ const XML_ESCAPES: Readonly<Record<string, string>> = {
   "'": '&apos;'
 };
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
   return value.replaceAll(/[&<>"']/g, (character) => XML_ESCAPES[character]);
 }
 

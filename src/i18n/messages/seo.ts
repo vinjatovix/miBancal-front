@@ -1,4 +1,4 @@
-import { registerMessages } from '../core/registry';
+import { registerMessages } from '../core/registry.ts';
 
 export const seoMessages = {
   seo: {

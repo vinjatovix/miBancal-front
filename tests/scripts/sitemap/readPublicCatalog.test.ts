@@ -33,22 +33,26 @@ describe('readPublicCatalog', () => {
       {
         outcome: LISTING_OUTCOMES.complete,
         type: RECORD_TYPES.plant,
-        paths: ['/plants/Ajo%20negro', '/plants/tomate', '/plants/zanahoria']
+        paths: ['/plants/Ajo%20negro', '/plants/tomate', '/plants/zanahoria'],
+        previews: []
       },
       {
         outcome: LISTING_OUTCOMES.complete,
         type: RECORD_TYPES.family,
-        paths: ['/families/Solanaceae']
+        paths: ['/families/Solanaceae'],
+        previews: []
       },
       {
         outcome: LISTING_OUTCOMES.complete,
         type: RECORD_TYPES.anomaly,
-        paths: ['/anomalies/pulgon']
+        paths: ['/anomalies/pulgon'],
+        previews: []
       },
       {
         outcome: LISTING_OUTCOMES.complete,
         type: RECORD_TYPES.gardenInput,
-        paths: ['/garden-inputs/purin']
+        paths: ['/garden-inputs/purin'],
+        previews: []
       }
     ]);
     expect(source.requestsTo('/api/v1/plants')).toHaveLength(2);

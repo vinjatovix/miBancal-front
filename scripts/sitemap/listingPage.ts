@@ -1,3 +1,5 @@
+import type { Plant } from '../../src/types/Plants/Plant.ts';
+
 const PAGE_TIMEOUT_MS = 30_000;
 const RETRY_WAITS_MS = [2_000, 5_000];
 const TOO_MANY_REQUESTS = 429;
@@ -12,6 +14,16 @@ export interface CatalogSource {
 export interface ListedRecord {
   readonly id: string;
   readonly slug?: string | null;
+  readonly identity?: Plant['identity'];
+  readonly phenology?: Plant['phenology'];
+  readonly image?: { readonly url: string };
+  readonly name?: string;
+  readonly description?: string;
+  readonly shortDescription?: string;
+  readonly resources?: readonly {
+    readonly type: string;
+    readonly url: string;
+  }[];
 }
 
 export interface ListingPage {

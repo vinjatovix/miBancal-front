@@ -1,5 +1,6 @@
 import { ROUTE_CATALOG } from '../../src/shared/seo/routeCatalog.ts';
 import { renderSitemapXml } from '../../src/shared/seo/sitemapXml.ts';
+import type { PagePreview } from '../linkPreviews/recordPreview.ts';
 import { CATALOG_LISTINGS } from './catalogListings.ts';
 import { ListingReadError, type CatalogSource } from './listingPage.ts';
 import { readPublishedSitemap } from './publishedSitemap.ts';
@@ -20,6 +21,7 @@ export interface ResolvedSitemap {
   readonly source: (typeof SITEMAP_SOURCES)[keyof typeof SITEMAP_SOURCES];
   readonly xml: string;
   readonly report: string;
+  readonly previews: readonly PagePreview[];
 }
 
 export interface SitemapRequest extends Omit<CatalogSource, 'apiUrl'> {
@@ -82,7 +84,8 @@ async function keepPublishedSitemap(
       report: [
         'sitemap.xml is not new. The published one is kept because the catalog failed:',
         ...problems
-      ].join('\n')
+      ].join('\n'),
+      previews: []
     };
   } catch (error) {
     if (!(error instanceof ListingReadError)) throw error;
@@ -118,6 +121,7 @@ export async function resolveSitemap(
       ROUTE_CATALOG,
       listings.flatMap((listing) => listing.paths)
     ),
-    report: summaryOf(listings, fixedPages.length)
+    report: summaryOf(listings, fixedPages.length),
+    previews: listings.flatMap((listing) => listing.previews)
   };
 }

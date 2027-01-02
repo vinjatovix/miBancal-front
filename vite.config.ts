@@ -62,7 +62,8 @@ export default defineVitestConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: [
             '**/node_modules/**/*',
-            '**/bareDomainServiceWorker.js'
+            '**/bareDomainServiceWorker.js',
+            '**/previews/**'
           ],
           runtimeCaching: [
             {
