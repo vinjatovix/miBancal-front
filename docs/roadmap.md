@@ -72,8 +72,8 @@ También incluye compartir las
 fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4.0
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
-completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva solo el rediseño del
-plano en el móvil (iteración 18 del plano). La 1.7.0 lleva el paso 2, junto con la 2.5.0 de `agro-back`:
+completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva el rediseño del
+plano en el móvil y deshacer los giros de un bancal (iteraciones 18 y 16 del plano). La 1.7.0 lleva el paso 2, junto con la 2.5.0 de `agro-back`:
 hasta entonces, completar un riego en la agenda no anota nada ni programa el siguiente. Lleva también
 los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los
 enlaces (iteración 5 de «Portada y visitantes»).
@@ -1169,7 +1169,7 @@ completa:
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
 | 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.7.0.                                              |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
-| 16  | Deshacer el giro y las flechas de un bancal        | Propuesta | Girar un bancal suelto y moverlo con las flechas no se pueden deshacer. Pequeña, sin fecha.                                                             |
+| 16  | Deshacer el giro y las flechas de un bancal        | Hecha     | Girar un bancal y moverlo con las flechas se deshacen. Varias flechas seguidas son un paso. Para la 1.6.0.                                              |
 | 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
 | 18  | Rediseño del plano en el móvil                     | En curso  | Elegir y colocar son dos pasos separados, con el plano a la vista. Sustituye a plegar la lista «Cultivos sin sitio». 1.6.0.                             |
 | 19  | Colocar bancales desde el móvil                    | Hecha     | Botón «Sin colocar (N)» con la lista; el bancal cae en un hueco libre. Corrige la barra estirada a pantalla completa. Para la 1.5.0.                    |
@@ -1785,16 +1785,14 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   ubicación.
 - **Dependencias**: la 14, y una petición a `agro-back` para guardar las configuraciones.
 
-## Iteración 16 (propuesta): Deshacer el giro y las flechas de un bancal
+## Iteración 16: Deshacer el giro y las flechas de un bancal
 
-- **Estado (2027-01-01)**: propuesta pequeña, sin fecha. Surge en la spec 105.
+- **Estado (2027-01-02)**: hecha, para la 1.6.0. Surgió en la spec 105.
 - **Valor entregado**: todo lo que se hace con un bancal se puede deshacer.
-- **Hoy**: deshacer funciona al arrastrar un bancal, colocarlo o quitarlo del plano. Girar un bancal
-  suelto y moverlo con las flechas quedan pendientes de guardar, pero sin paso de deshacer.
-- **Definition of Done**:
+- **Resultado**:
   - Girar un bancal y moverlo con las flechas se deshacen y se rehacen.
-  - CI en verde.
-- **Por decidir**: si varias flechas seguidas sobre el mismo bancal son un solo paso.
+  - Varias flechas seguidas sobre el mismo bancal son un solo paso. También lo es un giro entero del dial.
+  - Cada pulsación de «Girar» es un paso, como en los invernaderos.
 
 ## Iteración 17: Mover y acercar el plano con el touchpad y la rueda
 
@@ -1813,7 +1811,7 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 18: Rediseño del plano en el móvil
 
-- **Estado (2027-01-01)**: en curso. La 1.6.0 lleva solo esta iteración; lo demás pasa a la 1.7.0.
+- **Estado (2027-01-01)**: en curso. La 1.6.0 lleva esta iteración y la 16; lo demás pasa a la 1.7.0.
   La pidió el propietario en lugar de plegar
   la lista «Cultivos sin sitio» al marcar.
 - **Valor entregado**: en el móvil se ve el bancal mientras se coloca, sin listas ni barras encima.

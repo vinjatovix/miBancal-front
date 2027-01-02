@@ -9,13 +9,13 @@ import {
   type ResolvedBed,
   type ResolvedGreenhouse
 } from '../../../../components/beds/layout/utils/layoutTypes';
-import { canRotateBed } from '../../../../components/beds/layout/utils/layoutBedPresentation';
 import { findFreeBedPosition } from '../../../../shared/utils/bedDuplication/findFreeBedPosition';
 import type {
   LocationLayoutResponse,
   UnplacedBedSummary
 } from '../../../../types/Location/LocationLayout';
 import { useBedDrag } from './useBedDrag';
+import { useBedTurn, type BedTurn } from './useBedTurn';
 import { useInteractionMode } from './interaction/useInteractionMode';
 import {
   useSharedInteraction,
@@ -47,7 +47,7 @@ import { useLayoutRebase } from './useLayoutRebase';
 import { useLayoutSelection } from './useLayoutSelection';
 import { useLayoutSnapToggles } from './useLayoutSnapToggles';
 
-export interface LayoutEditor {
+export interface LayoutEditor extends BedTurn {
   readonly mode: LayoutMode;
   readonly setMode: (mode: LayoutMode) => void;
   readonly gridSnapEnabled: boolean;
@@ -85,8 +85,6 @@ export interface LayoutEditor {
   readonly endBedDrag: () => void;
   readonly cancelBedPress: () => void;
   readonly draggingBedId: string | null;
-  readonly rotateBedBy: (id: string, delta: number) => void;
-  readonly setSelectedRotation: (value: number) => void;
   readonly placeBed: (id: string) => void;
   readonly placeMany: (entries: readonly PlacementEntry[]) => void;
   readonly unplaceSelected: () => void;
@@ -290,23 +288,14 @@ export function useLayoutEditor(
     history.redo();
   }, [isLocked, resetDragPositions, history]);
 
-  const rotateBedBy = useCallback(
-    (bedId: string, delta: number) => {
-      if (isLocked()) return;
-      const bed = placedBeds.find((item) => item.id === bedId);
-      if (canRotateBed(bed)) draft.rotateBed(bedId, bed.rotation + delta);
-    },
-    [isLocked, placedBeds, draft]
-  );
-
-  const setSelectedRotation = useCallback(
-    (value: number) => {
-      if (isLocked()) return;
-      const bed = placedBeds.find((item) => item.id === selectedId);
-      if (canRotateBed(bed)) draft.rotateBed(bed.id, value);
-    },
-    [isLocked, placedBeds, selectedId, draft]
-  );
+  const bedTurn = useBedTurn({
+    interaction,
+    placedBeds,
+    selectedId,
+    currentPlacement,
+    rotateBed: draft.rotateBed,
+    pushHistory: history.push
+  });
 
   const placeBed = useCallback(
     (bedId: string) => {
@@ -454,8 +443,7 @@ export function useLayoutEditor(
     endBedDrag: bedDrag.endBedDrag,
     cancelBedPress: bedDrag.cancelBedPress,
     draggingBedId: bedDrag.draggingBedId,
-    rotateBedBy,
-    setSelectedRotation,
+    ...bedTurn,
     placeBed,
     placeMany,
     unplaceSelected,

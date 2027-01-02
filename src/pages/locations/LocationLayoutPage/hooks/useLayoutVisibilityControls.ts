@@ -27,6 +27,7 @@ export interface UseLayoutVisibilityControlsParams {
   readonly selectedRotation: number;
   readonly hasSelectedBed: boolean;
   readonly onRotationChange: (rotation: number) => void;
+  readonly onRotationEnd: () => void;
   readonly selectedBed?: ResolvedBed;
   readonly interaction?: LayoutInteraction;
 }
@@ -38,6 +39,7 @@ export function useLayoutVisibilityControls({
   selectedRotation,
   hasSelectedBed,
   onRotationChange,
+  onRotationEnd,
   selectedBed,
   interaction
 }: UseLayoutVisibilityControlsParams) {
@@ -77,9 +79,6 @@ export function useLayoutVisibilityControls({
       }
     });
   };
-
-  const handleBedRotationEnd = (): void =>
-    interaction?.dispatch({ type: INTERACTION_EVENTS.itemGestureEnded });
 
   const handleToggleGridLayer = (key: BedGridLayerKey): void => {
     setActiveGridLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -132,7 +131,7 @@ export function useLayoutVisibilityControls({
     handleToggleShowPlants: () => setShowPlants((prev) => !prev),
     handleBedRotationChange,
     handleBedRotationStart,
-    handleBedRotationEnd,
+    handleBedRotationEnd: onRotationEnd,
     isBedRotating:
       interaction &&
       itemGestureOf(interaction.state)?.kind === ITEM_GESTURES.bedRotation,

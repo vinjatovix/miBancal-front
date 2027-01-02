@@ -8,6 +8,7 @@ import {
 import { ITEM_GESTURES } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/gestureTypes';
 import { itemGestureOf } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/interactionView';
 import { useLayoutInteraction } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/interaction/useLayoutInteraction';
+import { useBedTurn } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useBedTurn';
 import { useLayoutVisibilityControls } from '../../../../../src/pages/locations/LocationLayoutPage/hooks/useLayoutVisibilityControls';
 import { buildResolvedBed } from '../../../../fixtures/layoutTouchFixtures';
 import { buildPositionState } from '../../../../fixtures/layoutInteractionFixtures';
@@ -33,6 +34,14 @@ function setUp(selectedBed?: ResolvedBed) {
       const interaction = useLayoutInteraction(
         buildPositionState({ item: { kind: ITEM_KINDS.bed, id: BED.id } })
       );
+      const { endBedTurn } = useBedTurn({
+        interaction,
+        placedBeds: [BED],
+        selectedId: BED.id,
+        currentPlacement: () => BED,
+        rotateBed: vi.fn(),
+        pushHistory: vi.fn()
+      });
       const controls = useLayoutVisibilityControls({
         locationId: 'loc-1',
         etag: '"1"',
@@ -40,6 +49,7 @@ function setUp(selectedBed?: ResolvedBed) {
         selectedRotation: BED.rotation,
         hasSelectedBed: selectedBed !== undefined,
         onRotationChange: vi.fn(),
+        onRotationEnd: endBedTurn,
         selectedBed,
         interaction
       });

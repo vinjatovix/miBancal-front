@@ -19,13 +19,15 @@ export interface UseInteractionCancelParams {
   readonly cancelPendingPresses?: () => void;
   readonly endBedDrag?: () => void;
   readonly endGreenhouseDrag?: () => void;
+  readonly endBedTurn?: () => void;
 }
 
 export function useInteractionCancel({
   interaction,
   cancelPendingPresses,
   endBedDrag,
-  endGreenhouseDrag
+  endGreenhouseDrag,
+  endBedTurn
 }: UseInteractionCancelParams): () => void {
   const { getState, dispatch } = interaction;
 
@@ -43,8 +45,16 @@ export function useInteractionCancel({
       else endGreenhouseDrag?.();
       return;
     }
+    endBedTurn?.();
     dispatch({ type: INTERACTION_EVENTS.itemGestureEnded });
-  }, [getState, dispatch, cancelPendingPresses, endBedDrag, endGreenhouseDrag]);
+  }, [
+    getState,
+    dispatch,
+    cancelPendingPresses,
+    endBedDrag,
+    endGreenhouseDrag,
+    endBedTurn
+  ]);
 }
 
 export interface UseInteractionEscapeParams {
