@@ -71,7 +71,10 @@
 		expression {query} != ""
 	}
 	@trailingSlash path_regexp trailingSlash ^(.*[^/])/+$
-	@existingFile file
+	@existingFile {
+		file
+		not path /previews/*
+	}
 	@missingFile path_regexp missingFile \.[^/]+$
 	@appRoute path_regexp appRoute (?i)^(?:/|/plants|/families|/anomalies|/garden\-inputs|/plant\-relations|/legal|/privacidad|/terminos|/plants/[^/]+|/families/[^/]+|/anomalies/[^/]+|/garden\-inputs/[^/]+|/plants/new|/families/new|/anomalies/new|/garden\-inputs/new|/login|/register|/activate|/forgot\-password|/reset\-password|/auth/github/callback|/locations|/locations/[^/]+/layout|/locations/[^/]+/sharing|/invitations|/journal|/reminders|/cultivation\-log|/seeds|/settings|/settings/locations|/admin|/offline|/dev/design\-system)$
 
@@ -135,7 +138,7 @@
 		}
 		handle @appRoute {
 			header Cache-Control no-cache
-			rewrite * /index.html
+			try_files /previews{path}.html /index.html
 			file_server
 		}
 		handle {

@@ -73,10 +73,10 @@ fichas (iteración 6 de «Portada y visitantes»). Sale justo después de la 2.4
 de `agro-back`, que ya escribe esas labores. Antes del paso 1 se aligera el JavaScript inicial, que
 está casi en su límite, sacando los iconos que el arranque no usa. Recién publicada la 1.5.0 se
 completa el catálogo de componentes (iteración 24 del catálogo). La 1.6.0 lleva el rediseño del
-plano en el móvil y deshacer los giros de un bancal (iteraciones 18 y 16 del plano). La 1.7.0 lleva el paso 2, junto con la 2.5.0 de `agro-back`:
+plano en el móvil y deshacer los giros de un bancal (iteraciones 18 y 16 del plano), y la vista previa
+de los enlaces (iteración 5 de «Portada y visitantes»). La 1.7.0 lleva el paso 2, junto con la 2.5.0 de `agro-back`:
 hasta entonces, completar un riego en la agenda no anota nada ni programa el siguiente. Lleva también
-los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano) y la vista previa de los
-enlaces (iteración 5 de «Portada y visitantes»).
+los números de las plantas y el PDF completo (iteraciones 11 y 14 del plano).
 
 **Antes de buscar usuarios**, en este orden: mejorar la interfaz (sin definir todavía), grabar los
 vídeos, hacer la portada pública y el resto del SEO. También hacen falta los textos legales y el
@@ -3048,7 +3048,7 @@ Hoy hay que recargar para ver lo que otra persona anota o cambia en el huerto co
 | 2   | Vídeos tutoriales                       | Pendiente | Después de mejorar la interfaz.      |
 | 3   | Portada pública                         | Pendiente | Después de los vídeos y de lo legal. |
 | 4   | Páginas que se encuentran               | Pendiente | Después de la 3.                     |
-| 5   | Vista previa de los enlaces             | Pendiente | Para la 1.7.0.                       |
+| 5   | Vista previa de los enlaces             | Hecha     | Para la 1.6.0.                       |
 | 6   | Compartir una ficha y contador de likes | Hecha     | Spec 104. Para la 1.5.0.             |
 
 ## Objetivo final
@@ -3140,21 +3140,14 @@ buscar bancos. Debe decir qué es, por ejemplo «MiBancal: huerto, siembra y pla
 
 ## Iteración 5: Vista previa de los enlaces
 
-- **Estado (2026-12-31)**: pendiente, para la 1.7.0. La pidió el propietario al compartir por WhatsApp.
+- **Estado (2027-01-02)**: hecha, para la 1.6.0. La pidió el propietario al compartir por WhatsApp.
 - **Valor entregado**: quien recibe el enlace ve qué ficha es antes de abrirlo.
-- **Situación de partida**: Caddy sirve el mismo `index.html` para todas las fichas, así que el mensaje
-  enseña el texto general de la app. El build ya lee el catálogo para el mapa del sitio
-  (`scripts/sitemap/`).
-- **Definition of Done**:
-  - Al compartir una planta, una familia, una plaga o un insumo se ven su nombre y su foto. Sin foto, se
-    ve la imagen general.
-  - CI en verde.
-- **Dependencias**: ninguna.
-- **Riesgos**: una foto o un nombre cambiados no se ven en la vista previa hasta el siguiente despliegue.
-- **Prompt para /speckit.specify**:
-  ```
-  Al compartir una ficha por WhatsApp se ve el texto general de MiBancal, porque el servidor envía el mismo index.html para todas. Resultado esperado: la vista previa del enlace muestra el nombre y la foto de esa planta, familia, plaga o insumo. El build ya lee el catálogo para el mapa del sitio.
-  ```
+- **Resultado**: al compartir una planta, una familia, una plaga o un insumo se ven su nombre, su texto y
+  su foto. Las familias y los insumos no tienen foto en el catálogo y muestran la imagen general.
+- **Por comprobar**: compartir una ficha por WhatsApp tras publicar. En desarrollo no se puede probar,
+  porque la web pide contraseña.
+- **Límite conocido**: una foto o un nombre cambiados no se ven en la vista previa hasta la siguiente
+  publicación.
 
 ## Iteración 6: Compartir una ficha y contador de likes
 

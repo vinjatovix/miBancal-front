@@ -460,7 +460,8 @@ cambia el slug, la página navega a la dirección nueva con `replace`.
 
 **Mapa del sitio** (`scripts/sitemap/`): `sitemapPlugin` solo actúa si `SITE_ENV` es exactamente
 `production` durante el build. Lee sin sesión los cuatro listados públicos y emite `dist/sitemap.xml`
-con las 9 páginas fijas y la dirección principal de cada ficha. De cada ficha pide solo el slug. Las
+con las 9 páginas fijas y la dirección principal de cada ficha. De cada ficha pide el slug y los datos de
+su vista previa. Las
 plantas se leen sin `sort`, porque el contrato no admite ordenarlas por slug y ya garantiza el orden por
 identificador. Sin ese valor no hace peticiones ni crea el archivo, y `/sitemap.xml` responde 404. Cada
 página se intenta 3 veces (red, `429` y `5xx`), con 30 s de espera máxima. El build falla, e indica el
@@ -474,6 +475,21 @@ tipo y el motivo, en estos casos:
 
 Si el build falla, no hay despliegue nuevo: sigue activa la versión anterior con su mapa. Lo que
 cambia en el catálogo llega al mapa con la siguiente publicación.
+
+**Vista previa de los enlaces** (`scripts/linkPreviews/`): en ese mismo build, `writePreviews` escribe
+`dist/previews/<tipo>/<slug>.html`, una copia de `index.html` por ficha con su título, su descripción,
+su `og:url` y su foto. Así, un enlace compartido enseña la ficha y no el texto general.
+
+- La foto es la principal de la planta o la primera de la plaga o el insumo. Sin foto queda
+  `og-image.png`. Las familias no tienen foto en el contrato.
+- Caddy sirve esa copia en la dirección de la ficha (`try_files` en `@appRoute`). Sin copia, sirve
+  `index.html`. Pedir `/previews/...` directamente da 404.
+- El service worker no las guarda (`globIgnores`).
+- Un nombre o una foto nuevos se ven en la vista previa tras la siguiente publicación. WhatsApp guarda
+  además su propia copia un tiempo.
+- Solo existen en producción: en desarrollo, la contraseña impide a WhatsApp leer la página.
+- Si se conserva el mapa publicado, no hay vistas previas nuevas y los enlaces enseñan el texto general.
+- El registro del build dice cuántas hay («link previews: N»).
 
 **Publicar con el catálogo caído** (`SITEMAP_KEEP_PUBLISHED_FOR`): conserva el mapa que ya está en
 producción. Solo actúa si su valor es la `version` de `package.json` que se publica y si el catálogo

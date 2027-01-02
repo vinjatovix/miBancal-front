@@ -1,5 +1,5 @@
-import { MONTH_KEYS } from '../../shared/constants/months';
-import { t } from './t';
+import { MONTH_KEYS } from '../../shared/constants/months.ts';
+import { t } from './t.ts';
 
 export interface MonthName {
   readonly displayMonth: number;

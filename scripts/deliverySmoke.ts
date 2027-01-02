@@ -15,9 +15,11 @@ import {
   CATALOG_STUB_PATHS,
   contentPolicyDirectives,
   INDEXABLE_PATHS,
+  LINK_PREVIEWS,
   NOINDEX_PATHS,
   NON_PRODUCTION_ROBOTS_PATHS,
   PERMISSIONS_POLICY,
+  PREVIEW_FILE_PATHS,
   SITEMAP_PATHS,
   TECHNICAL_HOST
 } from './deliveryPaths.ts';
@@ -101,7 +103,7 @@ const appServiceWorker = (host: string): ResponseExpectation => ({
   status: 200,
   headers: NO_CACHE,
   bodyIncludes: [PRECACHE_CALL],
-  bodyExcludes: ['bareDomainServiceWorker']
+  bodyExcludes: ['bareDomainServiceWorker', 'previews/']
 });
 
 const bareDomainExpectations: ResponseExpectation[] = byEnv(
@@ -155,6 +157,8 @@ const indexingExpectations: ResponseExpectation[] = byEnv(
     ...NOINDEX_PATHS.map((path) => robotsTag(path, 'noindex')),
     ...INDEXABLE_PATHS.map((path) => robotsTag(path)),
     ...CATALOG_STUB_PATHS.map((path) => appShell(path, 200)),
+    ...LINK_PREVIEWS,
+    ...PREVIEW_FILE_PATHS.map(missingFile),
     {
       path: '/robots.txt',
       status: 200,
