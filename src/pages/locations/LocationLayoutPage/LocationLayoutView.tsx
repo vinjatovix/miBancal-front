@@ -95,6 +95,7 @@ export default function LocationLayoutView(
     selectedRotation: editor.selectedRotation,
     hasSelectedBed: selectedBed !== undefined,
     onRotationChange: editor.setSelectedRotation,
+    onRotationEnd: editor.endBedTurn,
     selectedBed,
     interaction
   });

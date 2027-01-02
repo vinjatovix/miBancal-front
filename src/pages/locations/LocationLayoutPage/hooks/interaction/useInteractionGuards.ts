@@ -33,7 +33,7 @@ export function useInteractionGuards(
 ): InteractionGuards {
   const { interaction, effectiveCropsByBed, effectiveUnplacedByBed } =
     placement;
-  const { cancelBedPress, endBedDrag, greenhouse } = editor;
+  const { cancelBedPress, endBedDrag, endBedTurn, greenhouse } = editor;
 
   const bedIdByCrop = useMemo(
     () => bedIdByCropOf(effectiveCropsByBed, effectiveUnplacedByBed),
@@ -62,7 +62,8 @@ export function useInteractionGuards(
     interaction,
     cancelPendingPresses: cancelBedPress,
     endBedDrag,
-    endGreenhouseDrag: greenhouse.endDrag
+    endGreenhouseDrag: greenhouse.endDrag,
+    endBedTurn
   });
 
   return { isLocked, cancelGesture, cancelPendingPresses: cancelBedPress };

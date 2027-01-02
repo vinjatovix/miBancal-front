@@ -31,6 +31,7 @@ function renderVisibilityControls(
         selectedRotation: 0,
         hasSelectedBed: false,
         onRotationChange,
+        onRotationEnd: vi.fn(),
         ...overrides
       }),
     {

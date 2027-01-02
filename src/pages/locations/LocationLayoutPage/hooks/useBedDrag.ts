@@ -23,7 +23,11 @@ import { isPlanLocked } from './interaction/planSaving';
 import type { LayoutInteraction } from './interaction/useLayoutInteraction';
 import { usePlanLock } from './interaction/usePlanLock';
 import { samePlacement } from './placementEquality';
-import { EDIT_ACTIONS, type EditAction } from './useLayoutEditHistory';
+import {
+  EDIT_ACTIONS,
+  KEY_RUNS,
+  type EditAction
+} from './useLayoutEditHistory';
 
 const BED_LONG_PRESS_MS = 300;
 
@@ -69,11 +73,11 @@ export function useBedDrag({
     if (isLockShown) cancelBedPress();
   }, [isLockShown, cancelBedPress]);
 
-  const moveBed = useCallback(
+  const shiftBed = useCallback(
     (bedId: string, dx: number, dy: number) => {
-      if (isLocked()) return;
+      if (isLocked()) return null;
       const bed = placedBeds.find((item) => item.id === bedId);
-      if (!bed) return;
+      if (!bed) return null;
       const rawBase = rawPositions.current.get(bedId) ?? bed.position;
       const rawNext = { x: rawBase.x + dx, y: rawBase.y + dy };
       rawPositions.current.set(bedId, rawNext);
@@ -87,9 +91,28 @@ export function useBedDrag({
           gridSpacing: gridSnapEnabled ? GRID_SPACING_CM : undefined
         }
       );
-      placeBed(bedId, { position, rotation: bed.rotation });
+      const { rotation } = bed;
+      placeBed(bedId, { position, rotation });
+      return {
+        from: { position: bed.position, rotation },
+        to: { position, rotation }
+      };
     },
     [isLocked, placedBeds, neighborSnapEnabled, gridSnapEnabled, placeBed]
+  );
+
+  const moveBed = useCallback(
+    (bedId: string, dx: number, dy: number) => {
+      const shift = shiftBed(bedId, dx, dy);
+      if (!shift || samePlacement(shift.from, shift.to)) return;
+      pushHistory({
+        type: EDIT_ACTIONS.moveBed,
+        bedId,
+        ...shift,
+        keyRun: KEY_RUNS.move
+      });
+    },
+    [shiftBed, pushHistory]
   );
 
   const beginBedDrag = useCallback(
@@ -120,9 +143,9 @@ export function useBedDrag({
   const moveBedDrag = useCallback(
     (dx: number, dy: number) => {
       const drag = itemDragOf(getState(), ITEM_KINDS.bed);
-      if (drag) moveBed(drag.id, dx, dy);
+      if (drag) shiftBed(drag.id, dx, dy);
     },
-    [getState, moveBed]
+    [getState, shiftBed]
   );
 
   const endBedDrag = useCallback(() => {
