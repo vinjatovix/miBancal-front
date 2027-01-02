@@ -12,6 +12,7 @@ import {
 import { exportLocationLayoutToPdf } from '../../../../../services/pdf/bedPdfExport.service';
 import type { ResolvedBed } from '../../../../../components/beds/layout/utils/layoutTypes';
 import type { ActiveGridLayers } from '../../../../../components/beds/visualizer/utils/bedGridConfig';
+import type { PlantNumbers } from '../../../../../shared/utils/plantNumbers';
 import type { LocationLayoutResponse } from '../../../../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../../types/PlantInstance/plantPlacementTypes';
 import BedSelectorList from './BedSelectorList';
@@ -36,6 +37,7 @@ export interface BedPdfExportModalProps {
   readonly layout: LocationLayoutResponse;
   readonly placedBeds: readonly ResolvedBed[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
+  readonly plantNumbers: PlantNumbers;
   readonly effectiveNorthAngle: number | null;
   readonly activeGridLayers: ActiveGridLayers;
 }
@@ -67,6 +69,7 @@ export default function BedPdfExportModal({
   layout,
   placedBeds,
   cropsByBed,
+  plantNumbers,
   effectiveNorthAngle,
   activeGridLayers
 }: BedPdfExportModalProps): JSX.Element {
@@ -88,6 +91,7 @@ export default function BedPdfExportModal({
             layout,
             placedBeds,
             cropsByBed,
+            plantNumbers,
             options,
             effectiveNorthAngle
           }),
@@ -98,7 +102,16 @@ export default function BedPdfExportModal({
           onSuccess: onClose
         }
       ),
-    [cropsByBed, effectiveNorthAngle, layout, onClose, options, placedBeds, run]
+    [
+      cropsByBed,
+      effectiveNorthAngle,
+      layout,
+      onClose,
+      options,
+      placedBeds,
+      plantNumbers,
+      run
+    ]
   );
 
   return (

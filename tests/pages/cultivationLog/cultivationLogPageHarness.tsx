@@ -8,6 +8,7 @@ import {
   deleteCultivationLogEntry,
   getCultivationLogEntry,
   getCultivationLogPage,
+  getLogDeletionPreview,
   recordCultivationLogEntry
 } from '../../../src/services/cultivationLog.service';
 import { getGardenInputCatalog } from '../../../src/services/gardenInputs.service';
@@ -41,6 +42,7 @@ export const logPageMocks = {
   getCultivationLogEntry: vi.mocked(getCultivationLogEntry),
   recordCultivationLogEntry: vi.mocked(recordCultivationLogEntry),
   deleteCultivationLogEntry: vi.mocked(deleteCultivationLogEntry),
+  getLogDeletionPreview: vi.mocked(getLogDeletionPreview),
   getBedList: vi.mocked(getBedList),
   getCropHistory: vi.mocked(getCropHistory),
   getPlantSummariesByIds: vi.mocked(getPlantSummariesByIds),
@@ -61,6 +63,9 @@ export function setUpCultivationLogPage(): void {
   logPageMocks.getCultivationLogPage.mockResolvedValue(
     buildCultivationLogPage([])
   );
+  logPageMocks.getLogDeletionPreview.mockResolvedValue({
+    reopenableReminders: []
+  });
   logPageMocks.getBedList.mockResolvedValue([
     buildLogBed(),
     buildOtherLogBed()

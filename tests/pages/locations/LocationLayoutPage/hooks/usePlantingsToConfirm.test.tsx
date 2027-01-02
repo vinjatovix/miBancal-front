@@ -31,6 +31,7 @@ import {
 
 vi.mock('../../../../../src/services/cultivationLog.service', () => ({
   deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   getEveryCultivationLogPage: vi.fn(),
   recordCultivationLogEntry: vi.fn()

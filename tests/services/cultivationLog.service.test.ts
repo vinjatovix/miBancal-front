@@ -5,6 +5,7 @@ import {
   getCultivationLogEntry,
   getCultivationLogPage,
   getEveryCultivationLogPage,
+  getLogDeletionPreview,
   recordCultivationLogEntry
 } from '../../src/services/cultivationLog.service';
 import { ApiError } from '../../src/shared/errors/ApiError';
@@ -130,6 +131,27 @@ describe('cultivation log service', () => {
     expect(init?.method).toBe('DELETE');
     expect(init?.body).toBeUndefined();
     expect(new Headers(init?.headers).has('If-Match')).toBe(false);
+  });
+
+  it('deletes an entry and reopens what it closed', async () => {
+    const fetchMock = stubFetchOk(undefined);
+
+    await deleteCultivationLogEntry(ENTRY_ID, { reopensReminders: true });
+
+    expect(lastRequest(fetchMock).url).toBe(
+      `${LOG_URL}/${ENTRY_ID}?reopenReminders=true`
+    );
+  });
+
+  it('asks which reminders a deletion can reopen', async () => {
+    const preview = { reopenableReminders: [] };
+    const fetchMock = stubFetchOk(preview);
+
+    await expect(getLogDeletionPreview(ENTRY_ID)).resolves.toEqual(preview);
+
+    expect(lastRequest(fetchMock).url).toBe(
+      `${LOG_URL}/${ENTRY_ID}/deletion-preview`
+    );
   });
 
   it.each([

@@ -1,0 +1,58 @@
+.plant-number-node__number {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  fill: var(--color-fg);
+  user-select: none;
+  pointer-events: none;
+}
+
+.plant-number-node__strike {
+  stroke: var(--color-fg);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.hole-mark-node--selected .plant-number-node__number {
+  fill: var(--color-bg-surface);
+}
+
+.plant-number-node--dimmed {
+  opacity: 0.3;
+}
+
+.plant-number-node--highlighted.plant-number-node--highlighted
+  :is(
+    .location-crops-layer__radius,
+    .location-placement-layer__radius,
+    .hole-mark-node__circle
+  ) {
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.plant-number-node--highlighted:not(
+    .planned-crop-node,
+    [class*='__node--harvested'],
+    [class*='__node--dead'],
+    [class*='__node--unknown']
+  )
+  :is(
+    .location-crops-layer__radius,
+    .location-placement-layer__radius,
+    .hole-mark-node__circle
+  ) {
+  stroke: var(--color-primary);
+  stroke-dasharray: none;
+}
+
+.location-placement-layer__node--selected.location-placement-layer__node--harvested
+  .location-placement-layer__radius {
+  stroke-dasharray: 6 3;
+}
+
+.location-placement-layer__node--selected.location-placement-layer__node--dead
+  .location-placement-layer__radius,
+.location-placement-layer__node--selected.planned-crop-node
+  .location-placement-layer__radius {
+  stroke-dasharray: 0.5 3;
+}

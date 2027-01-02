@@ -76,7 +76,7 @@ function isFormValueKey(key: string): key is keyof LogFormValues {
   return Object.hasOwn(ERROR_FIELD_OF_VALUE, key);
 }
 
-function withoutErrorsOf(
+export function withoutErrorsOf(
   errors: LogFormErrors,
   patch: Partial<LogFormValues>
 ): LogFormErrors {

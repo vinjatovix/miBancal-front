@@ -1164,7 +1164,7 @@ completa:
 | 8   | Alta múltiple de espacios de cultivo               | Pendiente | Bloqueada por el backend: falta un alta atómica de varios espacios. Petición al back sin enviar.                                                        |
 | 9   | Barras del plano en ventanas pequeñas              | Pendiente | Surge de la spec 087: con ratón y unos 400 px de ancho, las barras tapan casi todo el plano en el modo Cultivos.                                        |
 | 10  | Teclas, modos, barra lateral y etiquetas del plano | Hecha     | Specs 106, 107, 108 y 109, sin publicar, para la 1.5.0.                                                                                                 |
-| 11  | Números y leyenda de las plantas en el plano       | Propuesta | El PDF ya numera las especies; en el plano todas las plantas son círculos iguales.                                                                      |
+| 11  | Números y leyenda de las plantas en el plano       | Hecha     | Spec 126: un número por planta en todo el huerto y en el PDF, y la leyenda del bancal elegido. Sin publicar, para la 1.7.0.                             |
 | 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
 | 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.7.0.                                              |
@@ -1677,27 +1677,28 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
   - CI en verde.
 - **Dependencias**: spec 088.
 
-## Iteración 11 (propuesta): Números y leyenda de las plantas en el plano
+## Iteración 11: Números y leyenda de las plantas en el plano
 
-- **Estado (2026-12-30)**: pendiente, sin fecha. La pidió el propietario.
+- **Estado (2027-01-02)**: hecha en la spec 126, sin publicar, para la 1.7.0. La pidió el propietario.
 - **Valor entregado**: se sabe qué hay plantado con solo mirar el plano, sin pasar el ratón por cada
   círculo. En el móvil no hay ratón.
-- **Hoy**: el PDF numera las plantas y lleva una leyenda. En la aplicación todas son círculos iguales y su
+- **Antes**: el PDF numera las plantas y lleva una leyenda. En la aplicación todas son círculos iguales y su
   nombre solo sale al señalarlas.
 - **Definition of Done**:
   - Cada círculo lleva el número de su especie, y una leyenda dice qué planta es cada número y cuántas
     hay.
-  - El mismo número significa la misma planta en todo el plano y en su PDF. Hoy el PDF empieza a contar en
-    cada bancal (`consolidateBedSpecies`): el 1 puede ser tomate en uno y lechuga en otro.
+  - El mismo número significa la misma planta en todo el plano y en su PDF. Antes el PDF empezaba a contar en
+    cada bancal (`consolidateBedSpecies`): el 1 podía ser tomate en uno y lechuga en otro.
   - Al elegir una planta en la leyenda se resaltan sus círculos.
   - Los números se leen en los dos temas y no se confunden con la marca de cosechado, muerto o previsto.
   - El lector de pantalla sigue diciendo el nombre, no el número.
   - CI en verde.
-- **Por decidir en la especificación**:
-  - Qué se ve con el zoom alejado, cuando el número no cabe en el círculo.
-  - Dónde va la leyenda en el móvil, y si los números se pueden ocultar desde las capas.
-  - Si dos variedades de la misma planta comparten número.
-  - Qué pasa con los números al sembrar o quitar una especie: conviene que los demás no cambien.
+- **Decidido en la spec 126**:
+  - La leyenda es solo la del bancal elegido, en el modo Ver, para no saturar la vista. En el móvil
+    es una fila dentro de la barra del bancal, para no tapar el plano.
+  - Todos los números tienen el mismo tamaño. Si no caben, se ve la marca de siempre.
+  - Cada variedad del catálogo lleva su número, y los números se ocultan desde las capas.
+  - Una planta nueva recibe el siguiente número y las demás no cambian mientras el plano está abierto.
 - **Descartado por ahora**: un dibujo por planta, porque el catálogo es muy grande.
 - **Dependencias**: la 10, que también cambia las etiquetas de las plantas.
 - **Prompt para /speckit.specify**:
@@ -2453,7 +2454,7 @@ recalcular el riesgo en el cliente.
 | --- | --------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
 | 1   | Anotar, consultar y borrar labores            | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
 | 2   | El cuaderno en el plano                       | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
-| 3   | De la agenda al cuaderno                      | Pendiente           | Redefinida el 2026-12-28. Espera a las iteraciones 80b y 80c de `agro-back`.        |
+| 3   | De la agenda al cuaderno                      | Hecha, sin publicar | Spec 125, en dos partes. No se publica antes que `agro-back` 2.5.0.                 |
 | 4   | Nombres antiguos en el cuaderno               | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
 | 5   | Kilos y totales de cosecha                    | Pendiente           | Espera a la iteración 72e de `agro-back`.                                           |
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
@@ -2597,7 +2598,9 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2026-12-28)**: pendiente. Redefinida ese día: antes solo se podía anotar una labor desde un recordatorio.
+- **Estado (2027-01-02)**: hecha, sin publicar (spec 125), en dos partes. La primera completa, deshace y reabre. La
+  segunda añade detalles o corrige lo anotado, y pregunta al borrar una labor. No se publica antes que
+  `agro-back` 2.5.0.
 - **Valor entregado**: se dice una sola vez que la labor está hecha.
 - **Definition of Done**:
   - «Completar» significa «lo he hecho»: siempre anota la labor. «Descartar» no anota nada.

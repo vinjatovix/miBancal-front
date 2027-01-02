@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../src/shared/errors/ApiError';
 import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import { PreconditionFailedError } from '../../../src/shared/errors/PreconditionFailedError';
+import type { CompletedReminder } from '../../../src/types/Reminder/ReminderCompletion';
 import { buildAnomalySummary } from '../../fixtures/anomalies/buildAnomalySummary';
 import {
   buildCompletedReminder,
@@ -27,7 +28,8 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   getCultivationLogPage: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
-  deleteCultivationLogEntry: vi.fn()
+  deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn()
 }));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
@@ -35,6 +37,12 @@ vi.mock('../../../src/services/reminders.service', () => ({
   createReminder: vi.fn(),
   updateReminder: vi.fn(),
   deleteReminder: vi.fn()
+}));
+vi.mock('../../../src/services/reminderCompletion.service', () => ({
+  completeReminder: vi.fn(),
+  correctReminderCompletion: vi.fn(),
+  getReminderCompletion: vi.fn(),
+  undoReminderCompletion: vi.fn()
 }));
 vi.mock('../../../src/services/beds.service', () => ({ getBedList: vi.fn() }));
 vi.mock('../../../src/services/locations.service', () => ({
@@ -383,7 +391,7 @@ describe('RemindersPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('completes a reminder and shows completion toast', async () => {
+  it('completes a reminder with its work of today and says so', async () => {
     const reminder = buildReminder({
       id: reminderId(1),
       scheduledDate: '2026-12-09',
@@ -397,7 +405,11 @@ describe('RemindersPage', () => {
     pageMocks.getReminderPage.mockResolvedValueOnce(
       buildReminderPage([reminder])
     );
-    pageMocks.updateReminder.mockResolvedValueOnce(completed);
+    pageMocks.completeReminder.mockResolvedValueOnce({
+      reminder: completed,
+      entries: [],
+      nextReminders: []
+    });
 
     const { user } = renderRemindersPage();
 
@@ -408,15 +420,15 @@ describe('RemindersPage', () => {
     );
 
     expect(
-      await screen.findByText('Recordatorio completado.')
+      await screen.findByText('Hecho. Está anotado en el cuaderno.')
     ).toBeInTheDocument();
-    expect(pageMocks.updateReminder).toHaveBeenCalledWith(
+    expect(pageMocks.completeReminder).toHaveBeenCalledWith(
       expect.objectContaining({ id: reminderId(1) }),
-      { status: 'completed' }
+      { type: 'watering', date: '2026-12-09' }
     );
   });
 
-  it('reopens a completed reminder and shows reopen toast', async () => {
+  it('reopens as before a reminder that recorded nothing', async () => {
     const completed = buildCompletedReminder({
       id: reminderId(1),
       scheduledDate: '2026-12-10',
@@ -430,6 +442,10 @@ describe('RemindersPage', () => {
     pageMocks.getReminderPage.mockResolvedValueOnce(
       buildReminderPage([completed])
     );
+    pageMocks.getReminderCompletion.mockResolvedValueOnce({
+      undo: 'notRecorded',
+      entries: []
+    });
     pageMocks.updateReminder.mockResolvedValueOnce(pending);
 
     const { user } = renderRemindersPage(
@@ -542,10 +558,10 @@ describe('RemindersPage', () => {
     });
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([reminder]));
     let resolveMutation!: () => void;
-    const pendingPromise = new Promise<typeof reminder>((res) => {
-      resolveMutation = () => res(reminder);
+    const pendingPromise = new Promise<CompletedReminder>((res) => {
+      resolveMutation = () => res({ reminder, entries: [], nextReminders: [] });
     });
-    pageMocks.updateReminder.mockReturnValueOnce(pendingPromise);
+    pageMocks.completeReminder.mockReturnValueOnce(pendingPromise);
 
     const { user } = renderRemindersPage();
 
@@ -563,16 +579,17 @@ describe('RemindersPage', () => {
     await act(async () => resolveMutation());
   });
 
-  it('shows friendly error toast on 409 conflict', async () => {
+  it('asks to try again when another change happened at the same time', async () => {
     const reminder = buildReminder({
       id: reminderId(1),
       scheduledDate: '2026-12-09',
       type: 'watering'
     });
     pageMocks.getReminderPage.mockResolvedValue(buildReminderPage([reminder]));
-    pageMocks.updateReminder.mockRejectedValueOnce(
-      new ApiError('typeLocked', 409)
+    pageMocks.completeReminder.mockRejectedValueOnce(
+      new ApiError('conflict', 409)
     );
+    pageMocks.getReminder.mockResolvedValueOnce(reminder);
 
     const { user } = renderRemindersPage();
 
@@ -584,7 +601,7 @@ describe('RemindersPage', () => {
 
     expect(
       await screen.findByText(
-        'No puedes cambiar el tipo: lo creó la app o está enlazado a una plaga o enfermedad.'
+        'No se ha guardado porque hubo otro cambio a la vez. Vuelve a intentarlo.'
       )
     ).toBeInTheDocument();
   });
@@ -666,7 +683,7 @@ describe('RemindersPage', () => {
     pageMocks.getReminderPage.mockResolvedValueOnce(
       buildReminderPage([reminder])
     );
-    pageMocks.updateReminder.mockRejectedValueOnce(
+    pageMocks.completeReminder.mockRejectedValueOnce(
       new PreconditionFailedError()
     );
     pageMocks.getReminder.mockResolvedValueOnce(freshReminder);
@@ -685,7 +702,7 @@ describe('RemindersPage', () => {
       )
     ).toBeInTheDocument();
     expect(pageMocks.getReminder).toHaveBeenCalledWith(reminderId(1));
-    expect(pageMocks.updateReminder).toHaveBeenCalledTimes(1);
+    expect(pageMocks.completeReminder).toHaveBeenCalledTimes(1);
   });
 
   it('evicts reminder from page with error toast on complete 404', async () => {
@@ -696,9 +713,10 @@ describe('RemindersPage', () => {
     pageMocks.getReminderPage.mockResolvedValueOnce(
       buildReminderPage([reminder])
     );
-    pageMocks.updateReminder.mockRejectedValueOnce(
+    pageMocks.completeReminder.mockRejectedValueOnce(
       new ApiError('Not Found', 404)
     );
+    pageMocks.getReminder.mockRejectedValueOnce(new ApiError('Not Found', 404));
     pageMocks.getReminderPage.mockResolvedValueOnce(buildReminderPage([]));
 
     const { user } = renderRemindersPage();

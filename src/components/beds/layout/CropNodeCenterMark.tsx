@@ -1,6 +1,8 @@
 import type { JSX } from 'react';
 
 import type { CropGrowthStatusView } from '../../../types/PlantInstance/plantPlacementTypes';
+import PlantNumberText from './PlantNumberText';
+import { plantNumberFontCm, type PlantNumberDrawing } from './utils/plantMarks';
 
 const MARK_RADIUS = 2.5;
 const RING_RADIUS = 2.8;
@@ -9,13 +11,29 @@ export interface CropNodeCenterMarkProps {
   readonly block: string;
   readonly status: CropGrowthStatusView;
   readonly isPlanned: boolean;
+  readonly plantNumber?: PlantNumberDrawing;
+  readonly radiusCm: number;
+  readonly pxPerCm: number;
 }
 
 export default function CropNodeCenterMark({
   block,
   status,
-  isPlanned
+  isPlanned,
+  plantNumber,
+  radiusCm,
+  pxPerCm
 }: CropNodeCenterMarkProps): JSX.Element {
+  const fontSizeCm = plantNumber && plantNumberFontCm(radiusCm, pxPerCm);
+  if (plantNumber && fontSizeCm) {
+    return (
+      <PlantNumberText
+        {...plantNumber}
+        fontSizeCm={fontSizeCm}
+        isStruck={status === 'dead'}
+      />
+    );
+  }
   if (isPlanned) {
     return (
       <circle

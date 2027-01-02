@@ -5,7 +5,10 @@ import '../../../../src/i18n/messages/cultivationLog';
 import { useLogDeletion } from '../../../../src/pages/cultivationLog/hooks/useLogDeletion';
 import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
 import { NAME_STATUSES } from '../../../../src/pages/cultivationLog/utils/logGarden';
-import { deleteCultivationLogEntry } from '../../../../src/services/cultivationLog.service';
+import {
+  deleteCultivationLogEntry,
+  getLogDeletionPreview
+} from '../../../../src/services/cultivationLog.service';
 import { ApiError } from '../../../../src/shared/errors/ApiError';
 import { useToastActions } from '../../../../src/shared/toast/useToast';
 import { LOG_TYPES } from '../../../../src/types/CultivationLog/cultivationLogValues';
@@ -16,6 +19,7 @@ import {
 
 vi.mock('../../../../src/services/cultivationLog.service', () => ({
   deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
   getCultivationLogEntry: vi.fn()
 }));
@@ -31,6 +35,9 @@ const mockedShowSuccessToast = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   signInLogUser();
+  vi.mocked(getLogDeletionPreview).mockResolvedValue({
+    reopenableReminders: []
+  });
   vi.mocked(useToastActions).mockReturnValue({
     showToast: mockedShowToast,
     showSuccessToast: mockedShowSuccessToast,
@@ -65,7 +72,7 @@ describe('useLogDeletion', () => {
     expect(result.current.pending).toBe(ENTRY_VIEW);
 
     await act(async () => {
-      await result.current.confirm();
+      await result.current.confirm(false);
     });
 
     expect(result.current.pending).toBeNull();
@@ -88,7 +95,7 @@ describe('useLogDeletion', () => {
     expect(result.current.pending).toBe(ENTRY_VIEW);
 
     await act(async () => {
-      await result.current.confirm();
+      await result.current.confirm(false);
     });
 
     expect(result.current.pending).toBe(ENTRY_VIEW);
@@ -110,7 +117,7 @@ describe('useLogDeletion', () => {
     act(() => result.current.ask(sowing));
 
     await act(async () => {
-      await result.current.confirm();
+      await result.current.confirm(false);
     });
 
     expect(result.current.pending).toBe(sowing);
@@ -122,7 +129,7 @@ describe('useLogDeletion', () => {
     expect(onDeleted).not.toHaveBeenCalled();
 
     await act(async () => {
-      await result.current.confirm();
+      await result.current.confirm(false);
     });
 
     expect(mockedDelete).toHaveBeenCalledTimes(2);

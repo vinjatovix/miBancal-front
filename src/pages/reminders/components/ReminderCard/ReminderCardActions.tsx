@@ -1,5 +1,6 @@
 import { t } from '../../../../i18n/core/t';
 import type { I18nKey } from '../../../../i18n/core/types';
+import '../../../../i18n/messages/reminderCompletion';
 import Button, {
   type ButtonVariant
 } from '../../../../shared/components/Button/Button';
@@ -34,6 +35,7 @@ const ACTION_BUTTONS: Readonly<
       readonly icon: IconName;
       readonly textKey: I18nKey;
       readonly labelKey: I18nKey;
+      readonly hintKey?: I18nKey;
     }
   >
 > = {
@@ -42,6 +44,13 @@ const ACTION_BUTTONS: Readonly<
     icon: 'check',
     textKey: 'reminder.actions.complete',
     labelKey: 'reminder.actions.completeLabel'
+  },
+  alreadyLogged: {
+    variant: 'secondary',
+    icon: 'menu_book',
+    textKey: 'reminderCompletion.alreadyLogged',
+    labelKey: 'reminderCompletion.alreadyLoggedLabel',
+    hintKey: 'reminderCompletion.alreadyLoggedHint'
   },
   dismiss: {
     variant: 'secondary',
@@ -55,11 +64,19 @@ const ACTION_BUTTONS: Readonly<
     textKey: 'reminder.actions.edit',
     labelKey: 'reminder.actions.editLabel'
   },
+  correct: {
+    variant: 'secondary',
+    icon: 'edit_note',
+    textKey: 'reminderCompletion.correct',
+    labelKey: 'reminderCompletion.correctLabel',
+    hintKey: 'reminderCompletion.correctHint'
+  },
   reopen: {
     variant: 'secondary',
     icon: 'restart_alt',
     textKey: 'reminder.actions.reopen',
-    labelKey: 'reminder.actions.reopenLabel'
+    labelKey: 'reminder.actions.reopenLabel',
+    hintKey: 'reminder.card.reopenHint'
   },
   delete: {
     variant: 'secondary',
@@ -71,8 +88,10 @@ const ACTION_BUTTONS: Readonly<
 
 const ACTION_ORDER: readonly ReminderAction[] = [
   'complete',
+  'alreadyLogged',
   'dismiss',
   'edit',
+  'correct',
   'reopen',
   'delete'
 ];
@@ -93,7 +112,8 @@ export default function ReminderCardActions({
     >
       {ACTION_ORDER.filter((action) => available.includes(action)).map(
         (action) => {
-          const { variant, icon, textKey, labelKey } = ACTION_BUTTONS[action];
+          const { variant, icon, textKey, labelKey, hintKey } =
+            ACTION_BUTTONS[action];
           return (
             <Button
               key={action}
@@ -101,9 +121,7 @@ export default function ReminderCardActions({
               size="sm"
               icon={icon}
               disabled={isBusy}
-              title={
-                action === 'reopen' ? t('reminder.card.reopenHint') : undefined
-              }
+              title={hintKey && t(hintKey)}
               aria-label={t(labelKey, subject)}
               onClick={(event) => onAction(action, view, event.currentTarget)}
             >

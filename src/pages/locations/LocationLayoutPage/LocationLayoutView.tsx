@@ -40,6 +40,8 @@ import { useLayoutReloadWatch } from './hooks/useLayoutReloadWatch';
 import { useLayoutPlantPlacement } from './hooks/useLayoutPlantPlacement';
 import { useLayoutViewSurfaces } from './hooks/useLayoutViewSurfaces';
 import { useLayoutVisibilityControls } from './hooks/useLayoutVisibilityControls';
+import { usePlantLegend } from './hooks/usePlantLegend';
+import { usePlantNumbers } from './hooks/usePlantNumbers';
 import { useLocationBedCrops } from './hooks/useLocationBedCrops';
 import { TOUCH_SHEETS } from './hooks/touch/touchSheets';
 import { useTouchPlan } from './hooks/touch/useTouchPlan';
@@ -233,6 +235,18 @@ export default function LocationLayoutView(
     placeGreenhouse: greenhouseCreation.place,
     onFitToView: handleFitToView
   });
+  const plantNumbers = usePlantNumbers({
+    cropsByBed: bedCrops.cropsByBed,
+    unplacedByBed: bedCrops.unplacedByBed,
+    draftCropsByBed: placement.markedCropsByBed
+  });
+  const plantLegend = usePlantLegend({
+    numbers: plantNumbers,
+    bed: selectedBed,
+    cropsByBed: placement.markedCropsByBed,
+    mode: editor.mode,
+    isShown: visibility.showPlants && visibility.showPlantNumbers
+  });
   const layersProps = layoutActions.buildLayersProps(visibility, associations);
 
   const planNotice = useLayoutPlanNotice({
@@ -285,6 +299,7 @@ export default function LocationLayoutView(
             associations={associations}
             visibility={visibility}
             cropsByBed={bedCrops.cropsByBed}
+            plantNumbers={plantNumbers}
             isExportOpen={isExportOpen}
             onCloseExport={() => setIsExportOpen(false)}
           />
@@ -339,6 +354,8 @@ export default function LocationLayoutView(
             bedActions={bedActions}
             layout={layout}
             cropsByBed={placement.markedCropsByBed}
+            plantMarks={plantLegend.marks}
+            plantLegend={touch ? null : plantLegend.legend}
             associationLinks={associations.links}
             associationFilterMode={associations.associationFilterMode}
             showAssociations={associations.showAssociations}
@@ -358,6 +375,7 @@ export default function LocationLayoutView(
               touchChrome && (
                 <TouchPlanBottom
                   {...touchChrome}
+                  plants={plantLegend.legend}
                   transplant={viewSurfaces.transplant}
                 />
               )

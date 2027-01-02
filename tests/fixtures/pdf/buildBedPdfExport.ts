@@ -58,6 +58,7 @@ export function buildExportLocationPdfParams(
   return {
     layout: buildPdfLocationLayout(),
     placedBeds: [buildResolvedBed()],
+    plantNumbers: new Map(),
     cropsByBed: new Map(),
     options: buildBedPdfExportOptions(),
     effectiveNorthAngle: 0,

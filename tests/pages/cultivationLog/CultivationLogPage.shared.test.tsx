@@ -28,6 +28,7 @@ vi.mock('../../../src/services/cropHistory.service', () => ({
 }));
 vi.mock('../../../src/services/cultivationLog.service', () => ({
   deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   getCultivationLogPage: vi.fn(),
   recordCultivationLogEntry: vi.fn()

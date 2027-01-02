@@ -149,6 +149,23 @@ export const ToastItemView: React.FC<ToastItemViewProps> = ({
         {toast.message ? (
           <span className="toast-item__message">{toast.message}</span>
         ) : null}
+        {toast.actions ? (
+          <div className="toast-item__actions">
+            {toast.actions.map(({ label, onSelect }) => (
+              <button
+                key={label}
+                type="button"
+                className="toast-item__action"
+                onClick={() => {
+                  onDismiss(toast.id);
+                  onSelect();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       <button
         type="button"

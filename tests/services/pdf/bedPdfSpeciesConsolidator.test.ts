@@ -1,15 +1,18 @@
 import { consolidateBedSpecies } from '../../../src/services/pdf/bedPdfSpeciesConsolidator';
+import type { PlantNumbers } from '../../../src/shared/utils/plantNumbers';
 import { buildCropPlacementItem } from '../../fixtures/plantInstances/buildPlantInstance';
+
+const NO_NUMBERS: PlantNumbers = new Map();
 
 describe('consolidateBedSpecies', () => {
   it('returns empty summary and markers for an empty bed', () => {
-    const result = consolidateBedSpecies([]);
+    const result = consolidateBedSpecies([], NO_NUMBERS);
 
     expect(result.summary).toEqual([]);
     expect(result.markers).toEqual([]);
   });
 
-  it('groups crops by plantId assigning consecutive numeric keys', () => {
+  it('groups the crops of each plant under its number', () => {
     const crops = [
       buildCropPlacementItem({
         id: 'a',
@@ -28,7 +31,13 @@ describe('consolidateBedSpecies', () => {
       })
     ];
 
-    const result = consolidateBedSpecies(crops);
+    const result = consolidateBedSpecies(
+      crops,
+      new Map([
+        ['tomato', 1],
+        ['lettuce', 2]
+      ])
+    );
 
     expect(result.summary.map((item) => item.key)).toEqual(['1', '2']);
     expect(result.summary[0]).toMatchObject({
@@ -53,7 +62,7 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ id: 'c', plantId: 'tomato' })
     ];
 
-    const result = consolidateBedSpecies(crops);
+    const result = consolidateBedSpecies(crops, NO_NUMBERS);
 
     expect(result.markers).toHaveLength(2);
     expect(result.markers[0]).toMatchObject({
@@ -75,7 +84,7 @@ describe('consolidateBedSpecies', () => {
       })
     ];
 
-    const result = consolidateBedSpecies(crops);
+    const result = consolidateBedSpecies(crops, NO_NUMBERS);
 
     expect(result.summary[0].scientificName).toBe('Solanum lycopersicum');
     expect(result.summary[0].familyName).toBe('Solanáceas');
@@ -86,7 +95,7 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ plantId: 'tomato', familyName: undefined })
     ];
 
-    const result = consolidateBedSpecies(crops);
+    const result = consolidateBedSpecies(crops, NO_NUMBERS);
 
     expect(result.summary[0].familyName).toBeNull();
   });
@@ -96,8 +105,32 @@ describe('consolidateBedSpecies', () => {
       buildCropPlacementItem({ plantId: 'tomato', scientificName: undefined })
     ];
 
-    const result = consolidateBedSpecies(crops);
+    const result = consolidateBedSpecies(crops, NO_NUMBERS);
 
     expect(result.summary[0].scientificName).toBeNull();
+  });
+
+  it('uses the numbers of the plan and lists the plants by number', () => {
+    const crops = [
+      buildCropPlacementItem({ id: 'a', plantId: 'tomato' }),
+      buildCropPlacementItem({ id: 'b', plantId: 'lettuce' })
+    ];
+
+    const result = consolidateBedSpecies(
+      crops,
+      new Map([
+        ['tomato', 7],
+        ['lettuce', 2]
+      ])
+    );
+
+    expect(result.summary.map(({ key, plantId }) => [key, plantId])).toEqual([
+      ['2', 'lettuce'],
+      ['7', 'tomato']
+    ]);
+    expect(result.markers.map(({ speciesKey }) => speciesKey)).toEqual([
+      '7',
+      '2'
+    ]);
   });
 });

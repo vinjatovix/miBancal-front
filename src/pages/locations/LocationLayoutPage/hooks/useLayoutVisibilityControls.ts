@@ -51,6 +51,7 @@ export function useLayoutVisibilityControls({
   const [showDimensions, setShowDimensions] = useState(false);
   const [showCardinalOrientation, setShowCardinalOrientation] = useState(false);
   const [showPlants, setShowPlants] = useState(true);
+  const [showPlantNumbers, setShowPlantNumbers] = useState(true);
   const [calibratedNorth, setCalibratedNorth] = useState<number | null>(null);
   const isLocked = () => isPlanLocked(interaction?.getState());
 
@@ -119,6 +120,7 @@ export function useLayoutVisibilityControls({
     showDimensions,
     showCardinalOrientation,
     showPlants,
+    showPlantNumbers,
     effectiveNorthAngle,
     bedAzimuth,
     isSavingNorth: northAngleMutation.isPending,
@@ -129,6 +131,7 @@ export function useLayoutVisibilityControls({
     handleToggleShowCardinalOrientation: () =>
       setShowCardinalOrientation((prev) => !prev),
     handleToggleShowPlants: () => setShowPlants((prev) => !prev),
+    handleToggleShowPlantNumbers: () => setShowPlantNumbers((prev) => !prev),
     handleBedRotationChange,
     handleBedRotationStart,
     handleBedRotationEnd: onRotationEnd,

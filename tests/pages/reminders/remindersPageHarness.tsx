@@ -12,6 +12,12 @@ import {
   updateReminder
 } from '../../../src/services/reminders.service';
 import {
+  completeReminder,
+  correctReminderCompletion,
+  getReminderCompletion,
+  undoReminderCompletion
+} from '../../../src/services/reminderCompletion.service';
+import {
   clearStoredToken,
   setStoredToken
 } from '../../../src/shared/auth/session';
@@ -34,6 +40,10 @@ export const pageMocks = {
   createReminder: vi.mocked(createReminder),
   updateReminder: vi.mocked(updateReminder),
   deleteReminder: vi.mocked(deleteReminder),
+  completeReminder: vi.mocked(completeReminder),
+  correctReminderCompletion: vi.mocked(correctReminderCompletion),
+  getReminderCompletion: vi.mocked(getReminderCompletion),
+  undoReminderCompletion: vi.mocked(undoReminderCompletion),
   getBedList: vi.mocked(getBedList),
   getPlantsByIds: vi.mocked(getPlantsByIds),
   getAnomalySummariesBySlugs: vi.mocked(getAnomalySummariesBySlugs)

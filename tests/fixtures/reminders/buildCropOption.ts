@@ -16,6 +16,7 @@ export function buildCropOption(
     plantName: 'tomate',
     variety: 'San Marzano',
     sownAt: '2026-10-01',
+    enteredAt: '2026-10-01',
     isLiving: true,
     ...overrides
   };

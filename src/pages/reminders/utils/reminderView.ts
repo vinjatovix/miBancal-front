@@ -22,6 +22,7 @@ import {
   isReminderStatus,
   isReminderType
 } from '../../../types/Reminder/reminderValues';
+import { recordsWork } from './completionWays';
 import { reminderAuthors } from './reminderAuthors';
 
 export type Known<T> = T | 'unknown';
@@ -66,7 +67,13 @@ export interface ReminderView {
 }
 
 export type ReminderAction =
-  'complete' | 'dismiss' | 'reopen' | 'edit' | 'delete';
+  | 'complete'
+  | 'alreadyLogged'
+  | 'dismiss'
+  | 'correct'
+  | 'reopen'
+  | 'edit'
+  | 'delete';
 
 const NO_CROP_IDS: readonly string[] = [];
 
@@ -153,8 +160,8 @@ const ACTIONS_BY_STATUS: Record<
   Known<ReminderStatus>,
   readonly ReminderAction[]
 > = {
-  pending: ['complete', 'dismiss', 'edit', 'delete'],
-  completed: ['reopen', 'delete'],
+  pending: ['complete', 'alreadyLogged', 'dismiss', 'edit', 'delete'],
+  completed: ['correct', 'reopen', 'delete'],
   dismissed: ['reopen', 'delete'],
   unknown: ['delete']
 };
@@ -162,8 +169,10 @@ const ACTIONS_BY_STATUS: Record<
 export function availableReminderActions(
   view: ReminderView
 ): readonly ReminderAction[] {
-  const actions = ACTIONS_BY_STATUS[view.status];
-  return view.canDelete === false
-    ? actions.filter((action) => action !== 'delete')
-    : actions;
+  return ACTIONS_BY_STATUS[view.status].filter((action) => {
+    if (action === 'delete') return view.canDelete !== false;
+    if (action === 'correct')
+      return recordsWork(view.type) && view.resolutionCode === undefined;
+    return action !== 'alreadyLogged' || recordsWork(view.type);
+  });
 }

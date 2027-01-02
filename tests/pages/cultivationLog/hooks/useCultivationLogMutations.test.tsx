@@ -33,6 +33,7 @@ import {
 vi.mock('../../../../src/services/cultivationLog.service', () => ({
   recordCultivationLogEntry: vi.fn(),
   deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn(),
   getCultivationLogEntry: vi.fn()
 }));
 
@@ -130,7 +131,9 @@ describe('useCultivationLogMutations', () => {
       await result.current.remove(removed);
     });
 
-    expect(mockedDelete).toHaveBeenCalledWith(removed.id);
+    expect(mockedDelete).toHaveBeenCalledWith(removed.id, {
+      reopensReminders: undefined
+    });
     expect(queryClient.getQueryData(LIST_KEY)).toEqual(cached([kept]));
     expect(queryClient.getQueryData(filteredKey)).toEqual(cached([]));
     expect(

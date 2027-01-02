@@ -8,6 +8,7 @@ import {
 import LocationLayoutCanvas from '../../../../components/beds/layout/LocationLayoutCanvas';
 import { LAYOUT_MODES } from '../../../../components/beds/layout/utils/layoutTypes';
 import type { BedViewportState } from '../../../../components/beds/visualizer/hooks/useBedViewport';
+import type { PlantMarks } from '../../../../components/beds/layout/utils/plantMarks';
 import { t } from '../../../../i18n/core/t';
 import type { LocationLayoutResponse } from '../../../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../types/PlantInstance/plantPlacementTypes';
@@ -39,6 +40,7 @@ export interface LayoutWorkspaceCanvasProps {
   readonly layout: LocationLayoutResponse;
   readonly cropsByBed:
     ReadonlyMap<string, readonly CropPlacementItem[]> | undefined;
+  readonly plantMarks?: PlantMarks;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
   readonly showAssociations?: boolean;
@@ -63,6 +65,7 @@ export default function LayoutWorkspaceCanvas({
   bedActions,
   layout,
   cropsByBed,
+  plantMarks,
   associationLinks = [],
   associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
@@ -127,6 +130,7 @@ export default function LayoutWorkspaceCanvas({
       floorWidth={layout.location.width}
       floorHeight={layout.location.height}
       showPlants={visibility.showPlants}
+      plantMarks={plantMarks}
       associationLinks={associationLinks}
       associationFilterMode={associationFilterMode}
       showAssociations={showAssociations}

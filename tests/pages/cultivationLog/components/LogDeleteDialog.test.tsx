@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import '../../../../src/i18n/messages/cultivationLog';
 import LogDeleteDialog from '../../../../src/pages/cultivationLog/components/LogDeleteDialog/LogDeleteDialog';
+import {
+  DELETION_CHECKS,
+  type DeletionCheck
+} from '../../../../src/pages/cultivationLog/hooks/useLogDeletion';
 import type { LogEntryView } from '../../../../src/pages/cultivationLog/utils/logEntryView';
 import {
   buildBedHarvestEntry,
@@ -21,6 +25,7 @@ import {
 import { buildLogEntryView } from '../../../fixtures/cultivationLog/buildLogEntryView';
 import { buildLogIndex } from '../../../fixtures/cultivationLog/buildLogGarden';
 import { buildLogNames } from '../../../fixtures/cultivationLog/buildLogNames';
+import { buildCompletedReminder } from '../../../fixtures/reminders/buildReminder';
 import { buildCropHistoryEntry } from '../../../fixtures/plantInstances/buildCropHistoryEntry';
 import { renderWithProviders } from '../../../test-utils/renderWithProviders';
 
@@ -41,13 +46,23 @@ function namesWithHistory(
   });
 }
 
-function renderDialog(view: LogEntryView, isDeleting = false) {
+const NOTHING_TO_REOPEN: DeletionCheck = {
+  status: DELETION_CHECKS.ready,
+  reopenable: []
+};
+
+function renderDialog(
+  view: LogEntryView,
+  isDeleting = false,
+  check: DeletionCheck = NOTHING_TO_REOPEN
+) {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   renderWithProviders(
     <LogDeleteDialog
       view={view}
       today={TODAY}
+      check={check}
       isDeleting={isDeleting}
       onConfirm={onConfirm}
       onCancel={onCancel}
@@ -163,8 +178,70 @@ describe('LogDeleteDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await user.keyboard('{Escape}');
 
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(false);
     expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets choose between only deleting and going back to pending', async () => {
+    const { dialog, onConfirm, user } = renderDialog(
+      buildLogEntryView(buildWateringEntry()),
+      false,
+      {
+        status: DELETION_CHECKS.ready,
+        reopenable: [buildCompletedReminder({ scheduledDate: '2026-12-08' })]
+      }
+    );
+    expect(
+      within(dialog).getByText(
+        'Al anotarla se cerró el recordatorio de riego del 8 de diciembre. Elige si vuelve a estar pendiente.'
+      )
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Solo borrar' })
+    );
+    expect(onConfirm).toHaveBeenLastCalledWith(false);
+
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Borrar y volver a pendiente'
+      })
+    );
+    expect(onConfirm).toHaveBeenLastCalledWith(true);
+  });
+
+  it('waits for the check before deleting', () => {
+    const { dialog } = renderDialog(
+      buildLogEntryView(buildWateringEntry()),
+      false,
+      { status: DELETION_CHECKS.checking }
+    );
+
+    expect(
+      within(dialog).getByRole('button', { name: 'Borrar' })
+    ).toBeDisabled();
+    expect(within(dialog).getByText('Comprobando…')).toBeInTheDocument();
+  });
+
+  it('says what happens when the check failed and offers to repeat it', async () => {
+    const retry = vi.fn();
+    const { dialog, user } = renderDialog(
+      buildLogEntryView(buildWateringEntry()),
+      false,
+      { status: DELETION_CHECKS.failed, error: new Error('offline'), retry }
+    );
+    expect(
+      within(dialog).getByText(/^No hemos podido comprobar/)
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Solo borrar' })
+    ).toBeEnabled();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Reintentar' })
+    );
+
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it('blocks the dialog while deleting', async () => {

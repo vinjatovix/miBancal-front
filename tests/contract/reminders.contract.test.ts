@@ -8,9 +8,20 @@ import {
   updateReminder
 } from '../../src/services/reminders.service';
 import {
+  completeReminder,
+  correctReminderCompletion,
+  getReminderCompletion,
+  undoReminderCompletion
+} from '../../src/services/reminderCompletion.service';
+import {
   REMINDER_TYPES,
   type ReminderResolutionCode
 } from '../../src/types/Reminder/Reminder';
+import type { CompleteReminderRequest } from '../../src/types/Reminder/ReminderCompletion';
+import {
+  buildWateringEntry,
+  LOG_TOMATO_ID
+} from '../fixtures/cultivationLog/buildCultivationLogEntry';
 import {
   buildCreateCropReminderRequest,
   buildCreateReminderRequest
@@ -302,5 +313,78 @@ describe('reminders service requests', () => {
     await expect(
       checkLastRequestAgainstContract(fetchMock)
     ).resolves.toBeUndefined();
+  });
+});
+
+const COMPLETED_DAY = { date: '2026-12-09' } as const;
+
+const COMPLETIONS: readonly CompleteReminderRequest[] = [
+  { type: 'watering', ...COMPLETED_DAY, notes: 'Por la tarde' },
+  { type: 'pruning', ...COMPLETED_DAY },
+  { type: 'weeding', ...COMPLETED_DAY },
+  { type: 'staking', ...COMPLETED_DAY },
+  { type: 'mulching', ...COMPLETED_DAY, details: { material: 'straw' } },
+  { type: 'soilPreparation', ...COMPLETED_DAY },
+  {
+    type: 'fertilization',
+    ...COMPLETED_DAY,
+    details: { product: { name: 'Humus' }, method: 'soil' }
+  },
+  {
+    type: 'treatment',
+    ...COMPLETED_DAY,
+    details: { target: 'pest', product: { name: 'Jabón potásico' } }
+  },
+  {
+    type: 'harvest',
+    ...COMPLETED_DAY,
+    harvests: [{ plantId: LOG_TOMATO_ID, yieldGrams: 2000 }]
+  }
+];
+
+describe('completion of a reminder', () => {
+  it.each(COMPLETIONS)(
+    'completes and corrects a reminder of $type with its work',
+    async (request) => {
+      const fetchMock = stubFetchOk({});
+
+      await completeReminder(buildReminder({ type: request.type }), request);
+
+      await expect(
+        checkLastRequestAgainstContract(fetchMock)
+      ).resolves.toBeUndefined();
+
+      await correctReminderCompletion(
+        buildCompletedReminder({ type: request.type }),
+        request
+      );
+
+      await expect(
+        checkLastRequestAgainstContract(fetchMock)
+      ).resolves.toBeUndefined();
+    }
+  );
+
+  it('reads and undoes a completion', async () => {
+    const fetchMock = stubFetchOk({});
+
+    await getReminderCompletion(REMINDER_ID);
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+
+    await undoReminderCompletion(buildCompletedReminder());
+    await expect(
+      checkLastRequestAgainstContract(fetchMock)
+    ).resolves.toBeUndefined();
+  });
+
+  it('accepts the answers that the tests use', () => {
+    expect(
+      validateSchema(
+        'ReminderCompletion',
+        asJson({ undo: 'undoable', entries: [buildWateringEntry()] })
+      )
+    ).toEqual([]);
   });
 });

@@ -134,6 +134,10 @@ export function asksForSpecies(
   );
 }
 
+export function workFieldsOf(type: RecordableLogType): readonly LogFormField[] {
+  return ['date', ...FIELDS_BY_TYPE[type], 'notes'];
+}
+
 export function hasDetailFields(type: RecordableLogType): boolean {
   return FIELDS_BY_TYPE[type].length > 0;
 }

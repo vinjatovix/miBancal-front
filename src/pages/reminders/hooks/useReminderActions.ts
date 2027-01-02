@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 
 import { t } from '../../../i18n/core/t';
-import type { I18nKey } from '../../../i18n/core/types';
 import { useToastActions } from '../../../shared/toast/useToast';
 import type { ReminderActionHandler } from '../components/ReminderCard/ReminderCardActions';
 import { AGENDA_TITLE_ID, focusReminderCard } from '../utils/reminderFocus';
@@ -10,14 +9,11 @@ import { reminderErrorText } from '../utils/reminderTexts';
 import type { ReminderAction, ReminderView } from '../utils/reminderView';
 import { REMINDER_WRITES } from '../utils/reminderWriteErrors';
 import type { ReminderDialogControls } from './useReminderDialog';
+import {
+  useReminderCompletion,
+  type ReminderCompletionControls
+} from './useReminderCompletion';
 import { useReminderMutations } from './useReminderMutations';
-
-type StatusTransition = Extract<ReminderAction, 'complete' | 'reopen'>;
-
-const STATUS_TRANSITION_TOASTS = {
-  complete: 'reminder.toast.completed',
-  reopen: 'reminder.toast.reopened'
-} as const satisfies Record<StatusTransition, I18nKey>;
 
 export interface ActionTarget {
   readonly view: ReminderView;
@@ -26,6 +22,7 @@ export interface ActionTarget {
 
 export interface ReminderActions {
   readonly handleAction: ReminderActionHandler;
+  readonly completion: ReminderCompletionControls;
   readonly dismissTarget: ActionTarget | null;
   readonly deleteTarget: ActionTarget | null;
   readonly isSubmitting: boolean;
@@ -40,21 +37,11 @@ export function useReminderActions(
 ): ReminderActions {
   const { showSuccessToast, showErrorToast } = useToastActions();
   const { update, remove } = useReminderMutations();
+  const completion = useReminderCompletion();
+  const { complete, closeWithoutRecord, correct, reopen } = completion;
   const [dismissTarget, setDismissTarget] = useState<ActionTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ActionTarget | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const changeStatus = useCallback(
-    async (view: ReminderView, transition: StatusTransition) => {
-      try {
-        await update(view, toStatusRequest(transition));
-        showSuccessToast(t(STATUS_TRANSITION_TOASTS[transition]));
-      } catch (error) {
-        showErrorToast(reminderErrorText(error, REMINDER_WRITES.update));
-      }
-    },
-    [update, showSuccessToast, showErrorToast]
-  );
 
   const handleAction: ReminderActionHandler = useCallback(
     (action: ReminderAction, view: ReminderView, opener: HTMLElement) => {
@@ -62,8 +49,20 @@ export function useReminderActions(
         open({ kind: 'edit', view }, opener);
         return;
       }
-      if (action === 'complete' || action === 'reopen') {
-        void changeStatus(view, action);
+      if (action === 'complete') {
+        complete(view, opener);
+        return;
+      }
+      if (action === 'alreadyLogged') {
+        void closeWithoutRecord(view);
+        return;
+      }
+      if (action === 'correct') {
+        void correct(view, opener);
+        return;
+      }
+      if (action === 'reopen') {
+        void reopen(view, opener);
         return;
       }
       if (action === 'dismiss') {
@@ -74,7 +73,7 @@ export function useReminderActions(
         setDeleteTarget({ view, opener });
       }
     },
-    [open, changeStatus]
+    [open, complete, closeWithoutRecord, correct, reopen]
   );
 
   const handleConfirmDismiss = useCallback(
@@ -127,6 +126,7 @@ export function useReminderActions(
 
   return {
     handleAction,
+    completion,
     dismissTarget,
     deleteTarget,
     isSubmitting,

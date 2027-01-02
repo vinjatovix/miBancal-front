@@ -43,6 +43,9 @@ export interface LocationLayoutViewDialogsProps extends LocationLayoutPlantingDi
   readonly addPanel: ReturnType<typeof useLayoutAddPanel>;
   readonly visibility: ReturnType<typeof useLayoutVisibilityControls>;
   readonly cropsByBed: ComponentProps<typeof BedPdfExportModal>['cropsByBed'];
+  readonly plantNumbers: ComponentProps<
+    typeof BedPdfExportModal
+  >['plantNumbers'];
   readonly isExportOpen: boolean;
   readonly onCloseExport: () => void;
 }
@@ -90,6 +93,7 @@ export default function LocationLayoutViewDialogs({
   associations,
   visibility,
   cropsByBed,
+  plantNumbers,
   isExportOpen,
   onCloseExport
 }: LocationLayoutViewDialogsProps): JSX.Element {
@@ -134,6 +138,7 @@ export default function LocationLayoutViewDialogs({
         layout={layout}
         placedBeds={editor.placedBeds}
         cropsByBed={cropsByBed}
+        plantNumbers={plantNumbers}
         effectiveNorthAngle={visibility.effectiveNorthAngle}
         activeGridLayers={visibility.activeGridLayers}
       />
