@@ -19,6 +19,7 @@ import type { plantMessages } from '../messages/plant';
 import type { plantingConfirmationMessages } from '../messages/plantingConfirmation';
 import type { plantRelationsMessages } from '../messages/plantRelations';
 import type { pwaMessages } from '../messages/pwa';
+import type { reminderCompletionMessages } from '../messages/reminderCompletion';
 import type { remindersMessages } from '../messages/reminders';
 import type { seedsMessages } from '../messages/seeds';
 import type { seoMessages } from '../messages/seo';
@@ -48,6 +49,7 @@ export type Dictionary = typeof coreMessages &
   typeof weatherMessages &
   typeof anomalyOutlookMessages &
   typeof remindersMessages &
+  typeof reminderCompletionMessages &
   typeof seedsMessages &
   typeof cropDetailsMessages &
   typeof cultivationLogMessages &

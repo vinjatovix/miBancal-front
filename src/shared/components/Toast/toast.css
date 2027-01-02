@@ -159,6 +159,33 @@
   overflow-wrap: break-word;
 }
 
+.toast-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.toast-item__action {
+  min-height: var(--target-min);
+  padding: 0 var(--space-sm);
+  font: var(--type-label-md);
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.toast-item__action:hover {
+  background: var(--color-bg-hover);
+}
+
+.toast-item__action:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .toast-item__close {
   background: transparent;
   border: none;

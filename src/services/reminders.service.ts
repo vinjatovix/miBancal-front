@@ -12,7 +12,7 @@ import {
 
 const REMINDERS_PATH = '/api/v1/reminders';
 
-function reminderPath(id: string): string {
+export function reminderPath(id: string): string {
   return `${REMINDERS_PATH}/${id}`;
 }
 

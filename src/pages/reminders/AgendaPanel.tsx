@@ -10,6 +10,7 @@ import type { JournalRegionProps } from '../journal/utils/journalRegion';
 import AgendaContent from './components/AgendaContent/AgendaContent';
 import AgendaFilters from './components/AgendaFilters/AgendaFilters';
 import ReminderCard from './components/ReminderCard/ReminderCard';
+import ReminderCompletionDialogs from './components/ReminderCompletionDialog/ReminderCompletionDialogs';
 import ReminderDeleteDialog from './components/ReminderDeleteDialog/ReminderDeleteDialog';
 import ReminderDismissDialog from './components/ReminderDismissDialog/ReminderDismissDialog';
 import ReminderFormDialog from './components/ReminderFormDialog/ReminderFormDialog';
@@ -161,6 +162,12 @@ export default function AgendaPanel({
           onGardenChanged={() => void lookup.invalidateBedCrops()}
         />
       )}
+      <ReminderCompletionDialogs
+        completion={actions.completion}
+        garden={lookup}
+        anomaliesBySlug={anomaliesBySlug}
+        today={today}
+      />
       {dismissTarget && (
         <ReminderDismissDialog
           isOpen

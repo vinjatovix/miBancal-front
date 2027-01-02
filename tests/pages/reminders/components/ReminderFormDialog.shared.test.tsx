@@ -27,6 +27,7 @@ describe('ReminderFormDialog (shared beds)', () => {
       plantName: 'Tomate',
       variety: 'San Marzano',
       sownAt: '2026-05-01',
+      enteredAt: '2026-05-01',
       isLiving: true
     };
     const lookup = {

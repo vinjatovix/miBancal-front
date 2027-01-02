@@ -6,6 +6,7 @@ import { ToastContainer } from '../../../../src/shared/components/Toast/ToastCon
 import { ToastItemView } from '../../../../src/shared/components/Toast/ToastItemView';
 import {
   toastStore,
+  ACTION_TOAST_DURATION,
   DEFAULT_SUCCESS_TOAST_DURATION,
   type ToastItem
 } from '../../../../src/shared/toast/toastStore';
@@ -43,6 +44,30 @@ describe('ToastItemView', () => {
     render(<ToastItemView toast={toast} onDismiss={onDismiss} />);
 
     expect(screen.getByText('Solo mensaje')).toBeInTheDocument();
+  });
+
+  it('runs the action of a button once and closes the toast', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <ToastItemView
+        toast={{
+          id: 'with-action',
+          message: 'Hecho',
+          variant: 'success',
+          duration: ACTION_TOAST_DURATION,
+          actions: [{ label: 'Deshacer', onSelect }],
+          createdAt: Date.now()
+        }}
+        onDismiss={onDismiss}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith('with-action');
   });
 
   it('calls onDismiss with toast id when accessible close button is clicked', async () => {
