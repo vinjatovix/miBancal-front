@@ -7,10 +7,16 @@ import Modal, { type ModalVariant } from './Modal';
 
 import './confirmModal.css';
 
+export interface ConfirmAlternative {
+  readonly text: string;
+  readonly onConfirm: () => void;
+}
+
 export interface ConfirmModalProps {
   readonly isOpen: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
+  readonly alternative?: ConfirmAlternative;
   readonly title: ReactNode;
   readonly subtitle?: ReactNode;
   readonly prompt?: ReactNode;
@@ -20,6 +26,7 @@ export interface ConfirmModalProps {
   readonly variant?: ModalVariant;
   readonly icon?: IconName;
   readonly isLoading?: boolean;
+  readonly isConfirmDisabled?: boolean;
   readonly loadingText?: string;
   readonly warningText?: string;
   readonly describedByWarning?: boolean;
@@ -56,6 +63,7 @@ export function ConfirmModal({
   isOpen,
   onConfirm,
   onCancel,
+  alternative,
   title,
   subtitle,
   prompt,
@@ -65,6 +73,7 @@ export function ConfirmModal({
   variant = 'default',
   icon,
   isLoading = false,
+  isConfirmDisabled = false,
   loadingText,
   warningText,
   describedByWarning = false,
@@ -92,11 +101,21 @@ export function ConfirmModal({
       >
         {resolvedCancelText}
       </button>
+      {alternative && (
+        <button
+          type="button"
+          className={`modal-btn modal-btn--confirm modal-btn--${variant}`}
+          onClick={alternative.onConfirm}
+          disabled={isLoading}
+        >
+          {alternative.text}
+        </button>
+      )}
       <button
         type="button"
         className={`modal-btn modal-btn--confirm modal-btn--${variant}`}
         onClick={onConfirm}
-        disabled={isLoading}
+        disabled={isLoading || isConfirmDisabled}
       >
         {confirmIcon && <Icon name={confirmIcon} decorative />}
         <span>{resolvedConfirmText}</span>

@@ -20,6 +20,7 @@ import {
   deleteCultivationLogEntry,
   getCultivationLogEntry,
   getCultivationLogPage,
+  getLogDeletionPreview,
   recordCultivationLogEntry
 } from '../../../src/services/cultivationLog.service';
 import { getGardenInputCatalog } from '../../../src/services/gardenInputs.service';
@@ -85,6 +86,9 @@ export function setUpLogServices(): void {
   journalMocks.getCultivationLogPage.mockResolvedValue(
     buildCultivationLogPage([])
   );
+  vi.mocked(getLogDeletionPreview).mockResolvedValue({
+    reopenableReminders: []
+  });
   journalMocks.getCropHistory.mockResolvedValue([]);
   journalMocks.getPlantSummariesByIds.mockResolvedValue(new Map());
   journalMocks.searchPlants.mockResolvedValue({

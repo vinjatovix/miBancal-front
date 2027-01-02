@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getReminderPage } from '../../../src/services/reminders.service';
 import { ApiError } from '../../../src/shared/errors/ApiError';
+import { NetworkError } from '../../../src/shared/errors/NetworkError';
 import type { CultivationLogEntry } from '../../../src/types/CultivationLog/CultivationLogEntry';
 import {
   buildBedHarvestEntry,
@@ -14,6 +16,7 @@ import {
 import { buildCultivationLogPage } from '../../fixtures/cultivationLog/buildCultivationLogPage';
 import { RECORDED_BED } from '../../fixtures/cultivationLog/recordedNames';
 import { UNKNOWN_TYPE_ENTRY } from '../../fixtures/cultivationLog/unknownValueEntries';
+import { buildCompletedReminder } from '../../fixtures/reminders/buildReminder';
 import {
   logPageMocks,
   renderCultivationLogPage,
@@ -25,7 +28,8 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   getCultivationLogPage: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
-  deleteCultivationLogEntry: vi.fn()
+  deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn()
 }));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
@@ -61,6 +65,12 @@ beforeEach(() => {
 afterEach(() => {
   tearDownCultivationLogPage();
 });
+
+async function readyToDelete(dialog: HTMLElement): Promise<HTMLElement> {
+  const button = within(dialog).getByRole('button', { name: 'Borrar' });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
+}
 
 function serveEntries(entries: readonly CultivationLogEntry[]): void {
   logPageMocks.getCultivationLogPage.mockResolvedValue(
@@ -163,11 +173,14 @@ describe('CultivationLogPage deletion', () => {
     const dialog = screen.getByRole('alertdialog', {
       name: '¿Borrar esta labor?'
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await user.click(await readyToDelete(dialog));
 
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
     expect(logPageMocks.deleteCultivationLogEntry).toHaveBeenCalledWith(
-      lonely.id
+      lonely.id,
+      {
+        reopensReminders: false
+      }
     );
     expect(
       screen.queryByRole('heading', { name: 'viernes, 10 de julio' })
@@ -208,7 +221,7 @@ describe('CultivationLogPage deletion', () => {
 
     await user.click(await screen.findByRole('button', { name: /^Borrar / }));
     const dialog = screen.getByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await user.click(await readyToDelete(dialog));
 
     expect(
       await within(dialog).findByRole('button', { name: 'Borrando…' })
@@ -229,12 +242,84 @@ describe('CultivationLogPage deletion', () => {
 
     await user.click(await screen.findByRole('button', { name: /^Borrar / }));
     const dialog = screen.getByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await user.click(await readyToDelete(dialog));
 
     expect(
       (await screen.findAllByText('No hemos podido borrar la labor.')).length
     ).toBeGreaterThan(0);
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('article')).toBeInTheDocument();
+  });
+
+  it('sends its reminder back to pending and refreshes the agenda', async () => {
+    serveEntries([buildWateringEntry()]);
+    logPageMocks.getLogDeletionPreview.mockResolvedValue({
+      reopenableReminders: [buildCompletedReminder()]
+    });
+    logPageMocks.deleteCultivationLogEntry.mockResolvedValue(undefined);
+    const { user } = renderCultivationLogPage();
+    await user.click(await screen.findByRole('button', { name: /^Borrar / }));
+    const choice = await screen.findByRole('button', {
+      name: 'Borrar y volver a pendiente'
+    });
+    vi.mocked(getReminderPage).mockClear();
+
+    await user.click(choice);
+
+    expect(
+      await screen.findByText(
+        'Labor borrada. Lo que cerró en la agenda vuelve a estar pendiente.'
+      )
+    ).toBeInTheDocument();
+    expect(logPageMocks.deleteCultivationLogEntry).toHaveBeenCalledWith(
+      logEntryId(1),
+      { reopensReminders: true }
+    );
+    await waitFor(() => expect(getReminderPage).toHaveBeenCalled());
+  });
+
+  it('refreshes the agenda when the answer of the deletion was lost', async () => {
+    serveEntries([buildWateringEntry()]);
+    logPageMocks.getLogDeletionPreview
+      .mockResolvedValueOnce({
+        reopenableReminders: [buildCompletedReminder()]
+      })
+      .mockRejectedValue(new ApiError('gone', 404));
+    logPageMocks.deleteCultivationLogEntry
+      .mockRejectedValueOnce(new NetworkError(new Error('offline')))
+      .mockRejectedValue(new ApiError('gone', 404));
+    const { user } = renderCultivationLogPage();
+    await user.click(await screen.findByRole('button', { name: /^Borrar / }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Borrar y volver a pendiente' })
+    );
+    const again = await screen.findByRole('button', { name: 'Borrar' });
+    await waitFor(() => expect(again).toBeEnabled());
+    vi.mocked(getReminderPage).mockClear();
+
+    await user.click(again);
+
+    expect(
+      await screen.findByText('Esa labor ya no existe.')
+    ).toBeInTheDocument();
+    await waitFor(() => expect(getReminderPage).toHaveBeenCalled());
+  });
+
+  it('deletes as always when the entry is no longer there to check', async () => {
+    serveEntries([buildWateringEntry()]);
+    logPageMocks.getLogDeletionPreview.mockRejectedValue(
+      new ApiError('gone', 404)
+    );
+    logPageMocks.deleteCultivationLogEntry.mockRejectedValue(
+      new ApiError('gone', 404)
+    );
+    const { user } = renderCultivationLogPage();
+    await user.click(await screen.findByRole('button', { name: /^Borrar / }));
+
+    await user.click(await readyToDelete(screen.getByRole('alertdialog')));
+
+    expect(
+      await screen.findByText('Esa labor ya no existe.')
+    ).toBeInTheDocument();
   });
 });

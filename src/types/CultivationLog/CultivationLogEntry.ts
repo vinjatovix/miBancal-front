@@ -1,4 +1,5 @@
 import type { LocationPermission } from '../Location/Location';
+import type { Reminder } from '../Reminder/Reminder';
 import type {
   HandoverDirection,
   LOG_SCOPES,
@@ -239,4 +240,8 @@ export interface CultivationLogPageInfo {
 export interface CultivationLogPage {
   readonly data: readonly CultivationLogEntry[];
   readonly pagination: CultivationLogPageInfo;
+}
+
+export interface LogDeletionPreview {
+  readonly reopenableReminders: readonly Reminder[];
 }

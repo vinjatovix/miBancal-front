@@ -38,7 +38,7 @@ export function useReminderActions(
   const { showSuccessToast, showErrorToast } = useToastActions();
   const { update, remove } = useReminderMutations();
   const completion = useReminderCompletion();
-  const { complete, closeWithoutRecord, reopen } = completion;
+  const { complete, closeWithoutRecord, correct, reopen } = completion;
   const [dismissTarget, setDismissTarget] = useState<ActionTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ActionTarget | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,6 +57,10 @@ export function useReminderActions(
         void closeWithoutRecord(view);
         return;
       }
+      if (action === 'correct') {
+        void correct(view, opener);
+        return;
+      }
       if (action === 'reopen') {
         void reopen(view, opener);
         return;
@@ -69,7 +73,7 @@ export function useReminderActions(
         setDeleteTarget({ view, opener });
       }
     },
-    [open, complete, closeWithoutRecord, reopen]
+    [open, complete, closeWithoutRecord, correct, reopen]
   );
 
   const handleConfirmDismiss = useCallback(

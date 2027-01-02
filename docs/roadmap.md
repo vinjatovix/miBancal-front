@@ -2454,7 +2454,7 @@ recalcular el riesgo en el cliente.
 | --- | --------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
 | 1   | Anotar, consultar y borrar labores            | Hecha, sin publicar | Specs 083 y 084, en `develop`. Sale en la 1.3.0, después de publicar el back 2.2.0. |
 | 2   | El cuaderno en el plano                       | Propuesta           | Depende de la 1. No la pide el backend: es una propuesta del front.                 |
-| 3   | De la agenda al cuaderno                      | En curso            | Spec 125, en dos partes. No se publica antes que `agro-back` 2.5.0.                 |
+| 3   | De la agenda al cuaderno                      | Hecha, sin publicar | Spec 125, en dos partes. No se publica antes que `agro-back` 2.5.0.                 |
 | 4   | Nombres antiguos en el cuaderno               | Hecha, sin publicar | Spec 089. No se publica antes que `agro-back` 2.2.0.                                |
 | 5   | Kilos y totales de cosecha                    | Pendiente           | Espera a la iteración 72e de `agro-back`.                                           |
 | 6   | Recordatorios que se repiten                  | Pendiente           | Espera a la iteración 80d de `agro-back`.                                           |
@@ -2598,7 +2598,7 @@ el análisis de suelo (iteración 73 de `agro-back`).
 
 ## Iteración 3: De la agenda al cuaderno
 
-- **Estado (2027-01-02)**: en curso (spec 125), en dos partes. La primera completa, deshace y reabre. La
+- **Estado (2027-01-02)**: hecha, sin publicar (spec 125), en dos partes. La primera completa, deshace y reabre. La
   segunda añade detalles o corrige lo anotado, y pregunta al borrar una labor. No se publica antes que
   `agro-back` 2.5.0.
 - **Valor entregado**: se dice una sola vez que la labor está hecha.

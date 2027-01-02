@@ -6,10 +6,18 @@ export const reminderCompletionMessages = {
     alreadyLoggedLabel: 'Cerrar sin anotar {type} del {date}',
     alreadyLoggedHint: 'Cierra el recordatorio sin anotar nada en el cuaderno.',
     undo: 'Deshacer',
+    addDetails: 'Añadir detalles',
+    correct: 'Corregir',
+    correctLabel: 'Corregir {type} del {date}',
+    correctHint: 'Cambia lo que se anotó en el cuaderno al completarlo.',
     toast: {
       recorded: 'Hecho. Está anotado en el cuaderno.',
       recordedNext:
         'Hecho. Está anotado en el cuaderno. Próximo riego: {date}.',
+      corrected: 'Corregido en el cuaderno.',
+      correctedNext: 'Corregido en el cuaderno. Próximo riego: {date}.',
+      nothingToCorrect:
+        'Al completarlo no se anotó nada desde aquí, así que no hay nada que corregir.',
       closed: 'Recordatorio cerrado, sin anotar nada.',
       undone: 'Recordatorio reabierto. La labor ya no está en el cuaderno.',
       completedByOther: '{name} ya lo había completado.',
@@ -19,6 +27,14 @@ export const reminderCompletionMessages = {
     errors: {
       undoForbidden:
         'No puedes reabrirlo: solo pueden quien lo completó y el dueño del huerto.',
+      correctForbidden:
+        'No puedes corregirlo: solo pueden quien lo completó y el dueño del huerto.',
+      correctPlaceMissing:
+        'No se ha corregido: el bancal ya no existe o ese día alguna planta estaba en otro huerto.',
+      noLongerCorrectable:
+        'Ya no se puede corregir: el recordatorio se ha reabierto o lo ha cambiado otra persona.',
+      replacedMeanwhile:
+        'Esta labor ha cambiado mientras la corregías. Si guardas ahora, tus datos sustituyen a los nuevos.',
       placeMissing:
         'No se ha anotado: el bancal ya no existe o ese día alguna planta estaba en otro huerto. Puedes cerrarlo con «Ya está anotado».',
       changedMeanwhile:
@@ -30,6 +46,8 @@ export const reminderCompletionMessages = {
     form: {
       title: 'Completar: {type}',
       submit: 'Completar y anotar',
+      correctTitle: 'Corregir: {type}',
+      correctSubmit: 'Guardar cambios',
       against: 'Contra: {name}',
       species: '¿Qué has cosechado?',
       kilos: 'Kilos de {name} (opcional)',

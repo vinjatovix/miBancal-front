@@ -135,8 +135,11 @@ export default function CultivationLogPanel({
         <LogDeleteDialog
           view={deletion.pending}
           today={today}
+          check={deletion.check}
           isDeleting={deletion.isDeleting}
-          onConfirm={() => void deletion.confirm()}
+          onConfirm={(reopensReminders) =>
+            void deletion.confirm(reopensReminders)
+          }
           onCancel={deletion.cancel}
         />
       )}

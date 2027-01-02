@@ -37,7 +37,8 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   getCultivationLogPage: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
-  deleteCultivationLogEntry: vi.fn()
+  deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn()
 }));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock('../../../src/services/reminders.service', () => ({
 }));
 vi.mock('../../../src/services/reminderCompletion.service', () => ({
   completeReminder: vi.fn(),
+  correctReminderCompletion: vi.fn(),
   getReminderCompletion: vi.fn(),
   undoReminderCompletion: vi.fn()
 }));

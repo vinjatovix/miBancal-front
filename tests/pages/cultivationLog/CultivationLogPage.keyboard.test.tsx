@@ -17,7 +17,8 @@ vi.mock('../../../src/services/cultivationLog.service', () => ({
   getCultivationLogPage: vi.fn(),
   getCultivationLogEntry: vi.fn(),
   recordCultivationLogEntry: vi.fn(),
-  deleteCultivationLogEntry: vi.fn()
+  deleteCultivationLogEntry: vi.fn(),
+  getLogDeletionPreview: vi.fn()
 }));
 vi.mock('../../../src/services/reminders.service', () => ({
   getReminderPage: vi.fn(),
@@ -153,7 +154,8 @@ describe('CultivationLogPage with the keyboard', () => {
 
     await waitFor(() =>
       expect(logPageMocks.deleteCultivationLogEntry).toHaveBeenCalledWith(
-        entry.id
+        entry.id,
+        { reopensReminders: false }
       )
     );
     await waitFor(() =>

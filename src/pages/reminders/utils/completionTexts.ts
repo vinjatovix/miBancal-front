@@ -20,18 +20,34 @@ function statusOf(error: unknown): number | undefined {
   return error instanceof ApiError ? error.status : undefined;
 }
 
+function nextDayOf(
+  nextReminders: readonly Reminder[],
+  today: string
+): string | undefined {
+  const [next] = nextReminders
+    .map(({ scheduledDate }) => scheduledDate)
+    .sort((left, right) => left.localeCompare(right));
+  return next && formatCalendarDay(next, today);
+}
+
 export function recordedText(
   nextReminders: readonly Reminder[],
   today: string
 ): string {
-  const [next] = nextReminders
-    .map(({ scheduledDate }) => scheduledDate)
-    .sort((left, right) => left.localeCompare(right));
-  return next
-    ? t('reminderCompletion.toast.recordedNext', {
-        date: formatCalendarDay(next, today)
-      })
+  const date = nextDayOf(nextReminders, today);
+  return date
+    ? t('reminderCompletion.toast.recordedNext', { date })
     : t('reminderCompletion.toast.recorded');
+}
+
+export function correctedText(
+  nextReminders: readonly Reminder[],
+  today: string
+): string {
+  const date = nextDayOf(nextReminders, today);
+  return date
+    ? t('reminderCompletion.toast.correctedNext', { date })
+    : t('reminderCompletion.toast.corrected');
 }
 
 export function foundClosedText(
@@ -71,4 +87,19 @@ export function failedUndoText(attempt: FailedAttempt): string {
   return statusOf(attempt.error) === FORBIDDEN
     ? t('reminderCompletion.errors.undoForbidden')
     : failedAttemptText(attempt);
+}
+
+const PRECONDITION_FAILED = 412;
+
+export function failedCorrectionText(attempt: FailedAttempt): string {
+  switch (statusOf(attempt.error)) {
+    case FORBIDDEN:
+      return t('reminderCompletion.errors.correctForbidden');
+    case NOT_FOUND:
+      return t('reminderCompletion.errors.correctPlaceMissing');
+    case PRECONDITION_FAILED:
+      return t('reminderCompletion.errors.changedMeanwhile');
+    default:
+      return failedAttemptText(attempt);
+  }
 }

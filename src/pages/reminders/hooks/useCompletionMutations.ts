@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { getReminderCompletion } from '../../../services/reminderCompletion.service';
 import { reminderMutationKeys } from '../../../shared/reactQuery/reminderKeys';
+import type { CultivationLogEntry } from '../../../types/CultivationLog/CultivationLogEntry';
 import type {
   CompleteReminderRequest,
   ReminderCompletion
@@ -10,8 +11,10 @@ import type {
 import {
   ATTEMPT_RESULTS,
   attemptCompletion,
+  attemptCorrection,
   attemptUndo,
   type CompletionAttempt,
+  type CorrectionAttempt,
   type UndoAttempt
 } from '../utils/completionAttempts';
 import type { ReminderView } from '../utils/reminderView';
@@ -28,11 +31,20 @@ interface CompleteVariables extends ViewVariables {
   readonly request: CompleteReminderRequest;
 }
 
+interface CorrectVariables extends CompleteVariables {
+  readonly recorded: readonly CultivationLogEntry[];
+}
+
 export interface CompletionMutations {
   readonly complete: (
     view: ReminderView,
     request: CompleteReminderRequest
   ) => Promise<CompletionAttempt>;
+  readonly correct: (
+    view: ReminderView,
+    request: CompleteReminderRequest,
+    recorded: readonly CultivationLogEntry[]
+  ) => Promise<CorrectionAttempt>;
   readonly undo: (view: ReminderView) => Promise<UndoAttempt>;
   readonly read: (view: ReminderView) => Promise<ReminderCompletion>;
 }
@@ -42,7 +54,10 @@ export function useCompletionMutations(): CompletionMutations {
     useReminderCache();
 
   const settle = useCallback(
-    (attempt: CompletionAttempt | UndoAttempt, { id }: ViewVariables) => {
+    (
+      attempt: CompletionAttempt | CorrectionAttempt | UndoAttempt,
+      { id }: ViewVariables
+    ) => {
       if (attempt.kind === ATTEMPT_RESULTS.missing) {
         void forgetMissing(id);
         return;
@@ -65,6 +80,13 @@ export function useCompletionMutations(): CompletionMutations {
       attemptCompletion(view.source, request),
     onSuccess: settle
   });
+  const { mutateAsync: correctAsync } = useMutation({
+    mutationKey: reminderMutationKeys.all,
+    scope: ONE_AFTER_ANOTHER,
+    mutationFn: ({ view, request, recorded }: CorrectVariables) =>
+      attemptCorrection(view.source, request, recorded),
+    onSuccess: settle
+  });
   const { mutateAsync: undoAsync } = useMutation({
     mutationKey: reminderMutationKeys.all,
     scope: ONE_AFTER_ANOTHER,
@@ -81,6 +103,14 @@ export function useCompletionMutations(): CompletionMutations {
       completeAsync({ id: view.id, view, request }),
     [completeAsync]
   );
+  const correct = useCallback(
+    (
+      view: ReminderView,
+      request: CompleteReminderRequest,
+      recorded: readonly CultivationLogEntry[]
+    ) => correctAsync({ id: view.id, view, request, recorded }),
+    [correctAsync]
+  );
   const undo = useCallback(
     (view: ReminderView) => undoAsync({ id: view.id, view }),
     [undoAsync]
@@ -90,5 +120,5 @@ export function useCompletionMutations(): CompletionMutations {
     [readAsync]
   );
 
-  return { complete, undo, read };
+  return { complete, correct, undo, read };
 }

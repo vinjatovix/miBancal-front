@@ -29,6 +29,7 @@ vi.mock('../../../../src/services/reminders.service', () => ({
 
 vi.mock('../../../../src/services/reminderCompletion.service', () => ({
   completeReminder: vi.fn(),
+  correctReminderCompletion: vi.fn(),
   getReminderCompletion: vi.fn(),
   undoReminderCompletion: vi.fn()
 }));

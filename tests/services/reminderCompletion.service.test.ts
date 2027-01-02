@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   completeReminder,
+  correctReminderCompletion,
   getReminderCompletion,
   undoReminderCompletion
 } from '../../src/services/reminderCompletion.service';
@@ -29,6 +30,22 @@ describe('reminder completion service', () => {
     expect(url).toBe(COMPLETION_URL);
     expect(init?.method).toBe('POST');
     expect(init?.headers).toMatchObject({ 'If-Match': '"3"' });
+    expect(JSON.parse(init?.body as string)).toEqual(request);
+  });
+
+  it('corrects the whole work with the version of the reminder', async () => {
+    const fetchMock = stubFetchOk({});
+    const request = { type: 'watering', date: '2026-12-08' } as const;
+
+    await correctReminderCompletion(
+      buildCompletedReminder({ version: 5 }),
+      request
+    );
+
+    const { url, init } = lastRequest(fetchMock);
+    expect(url).toBe(COMPLETION_URL);
+    expect(init?.method).toBe('PUT');
+    expect(init?.headers).toMatchObject({ 'If-Match': '"5"' });
     expect(JSON.parse(init?.body as string)).toEqual(request);
   });
 

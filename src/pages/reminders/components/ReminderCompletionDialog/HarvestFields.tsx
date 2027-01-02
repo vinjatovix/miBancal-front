@@ -13,7 +13,7 @@ import {
 
 import './harvestFields.css';
 
-interface HarvestFieldsProps {
+export interface HarvestFieldsProps {
   readonly species: readonly SpeciesChoice[];
   readonly rows: HarvestRows;
   readonly errors: CompletionFormErrors;
