@@ -1167,7 +1167,7 @@ completa:
 | 11  | Números y leyenda de las plantas en el plano       | Hecha     | Spec 126: un número por planta en todo el huerto y en el PDF, y la leyenda del bancal elegido. Sin publicar, para la 1.7.0.                             |
 | 12  | Plano bloqueado mientras se guarda                 | Hecha     | Spec 105: el plano no cambia mientras se guarda, y un fallo de red conserva lo pendiente sin duplicarlo. Sin publicar, para la 1.5.0.                   |
 | 13  | Trasplante más directo                             | Hecha     | Spec 103: la vista va al destino, se elige el patrón y se puede confirmar con plantas pendientes. Para la 1.5.0.                                        |
-| 14  | PDF completo y medidas del huerto                  | Pendiente | Al PDF le faltan el invernadero, los datos de cada bancal, las cotas generales y la agenda. Para la 1.7.0.                                              |
+| 14  | PDF completo y medidas del huerto                  | En curso  | Spec 128, en dos partes. Hechos el plano general y las hojas de bancal; faltan la agenda y las medidas en la app. Para la 1.7.0.                        |
 | 15  | Configuraciones de exportación guardadas           | Propuesta | Guardar con nombre lo que se marca al exportar. Necesita al back. Sin fecha.                                                                            |
 | 16  | Deshacer el giro y las flechas de un bancal        | Hecha     | Girar un bancal y moverlo con las flechas se deshacen. Varias flechas seguidas son un paso. Para la 1.6.0.                                              |
 | 17  | Mover y acercar con el touchpad y la rueda         | Hecha     | Spec 112: la rueda sola mueve el plano; con Ctrl o ⌘, acerca hacia el puntero. Sin publicar, para la 1.5.0.                                             |
@@ -1753,13 +1753,14 @@ en el plano sin solaparse, como las copias al duplicar. El formulario de «Inver
 
 ## Iteración 14: PDF completo y medidas del huerto
 
-- **Estado (2026-12-31)**: pendiente, para la 1.7.0, con la iteración 11, que comparte los números de las
+- **Estado (2027-01-02)**: en curso (spec 128), para la 1.7.0. Hechos el plano general y las hojas de
+  bancal; faltan la agenda y las medidas en la app. Comparte con la iteración 11 los números de las
   plantas. La pidió el propietario con el PDF de su huerto.
 - **Valor entregado**: el PDF sirve para medir y trabajar en el terreno, y se sabe cuánta superficie ocupa
   el huerto.
-- **Hoy**: el plano general no dibuja los invernaderos ni las cotas. La hoja de un bancal solo lleva
-  medidas y fecha. Los cultivos cosechados o muertos salen y se cuentan como los vivos. Los nombres de los
-  bancales pequeños se pisan.
+- **Antes**: el plano general no dibujaba los invernaderos ni las cotas. La hoja de un bancal solo llevaba
+  medidas y fecha. Los cultivos cosechados o muertos se contaban como los vivos. Los nombres de los
+  bancales pequeños se pisaban.
 - **Definition of Done**:
   - El plano general lleva los invernaderos, las cotas de cada bancal, las cotas de todo lo colocado y una
     barra de escala. Los nombres y medidas que no caben van en una lista.

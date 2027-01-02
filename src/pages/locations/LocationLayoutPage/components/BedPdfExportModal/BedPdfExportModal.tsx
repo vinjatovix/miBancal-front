@@ -2,6 +2,7 @@ import { useCallback, type JSX } from 'react';
 
 import { t } from '../../../../../i18n/core/t';
 import type { I18nKey } from '../../../../../i18n/core/types';
+import '../../../../../i18n/messages/gardenPdf';
 import {
   PdfExportCheckbox,
   PdfExportModalShell,
@@ -10,11 +11,18 @@ import {
   type PdfExportModalLabels
 } from '../../../../../shared/components/PdfExport';
 import { exportLocationLayoutToPdf } from '../../../../../services/pdf/bedPdfExport.service';
-import type { ResolvedBed } from '../../../../../components/beds/layout/utils/layoutTypes';
-import type { ActiveGridLayers } from '../../../../../components/beds/visualizer/utils/bedGridConfig';
+import type {
+  ResolvedBed,
+  ResolvedGreenhouse
+} from '../../../../../components/beds/layout/utils/layoutTypes';
+import {
+  BED_GRID_LAYERS,
+  type ActiveGridLayers
+} from '../../../../../components/beds/visualizer/utils/bedGridConfig';
 import type { PlantNumbers } from '../../../../../shared/utils/plantNumbers';
 import type { LocationLayoutResponse } from '../../../../../types/Location/LocationLayout';
 import type { CropPlacementItem } from '../../../../../types/PlantInstance/plantPlacementTypes';
+import { useBedDepths } from '../../hooks/useBedDepths';
 import BedSelectorList from './BedSelectorList';
 import {
   useBedPdfExportOptions,
@@ -36,6 +44,7 @@ export interface BedPdfExportModalProps {
   readonly onClose: () => void;
   readonly layout: LocationLayoutResponse;
   readonly placedBeds: readonly ResolvedBed[];
+  readonly placedGreenhouses: readonly ResolvedGreenhouse[];
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly plantNumbers: PlantNumbers;
   readonly effectiveNorthAngle: number | null;
@@ -59,7 +68,6 @@ const LAYER_FLAGS: ReadonlyArray<{
   labelKey: I18nKey;
 }> = [
   { flag: 'showDimensions', labelKey: 'bed.export.layer_dimensions' },
-  { flag: 'showGrid', labelKey: 'bed.export.layer_grid' },
   { flag: 'showCompass', labelKey: 'bed.export.layer_compass' }
 ];
 
@@ -68,6 +76,7 @@ export default function BedPdfExportModal({
   onClose,
   layout,
   placedBeds,
+  placedGreenhouses,
   cropsByBed,
   plantNumbers,
   effectiveNorthAngle,
@@ -77,10 +86,15 @@ export default function BedPdfExportModal({
     options,
     canDownload,
     toggleFlag,
+    toggleGrid,
     toggleBed,
     selectAllBeds,
     deselectAllBeds
   } = useBedPdfExportOptions(placedBeds, isOpen, activeGridLayers);
+  const { depths: bedDepths, isPending: areDepthsPending } = useBedDepths(
+    layout.location.id,
+    isOpen
+  );
   const { isBusy, showSpinner, run } = usePdfExportRunner();
 
   const handleDownload = useCallback(
@@ -90,6 +104,8 @@ export default function BedPdfExportModal({
           exportLocationLayoutToPdf({
             layout,
             placedBeds,
+            placedGreenhouses,
+            bedDepths,
             cropsByBed,
             plantNumbers,
             options,
@@ -103,12 +119,14 @@ export default function BedPdfExportModal({
         }
       ),
     [
+      bedDepths,
       cropsByBed,
       effectiveNorthAngle,
       layout,
       onClose,
       options,
       placedBeds,
+      placedGreenhouses,
       plantNumbers,
       run
     ]
@@ -119,7 +137,7 @@ export default function BedPdfExportModal({
       isOpen={isOpen}
       onClose={onClose}
       labels={LABELS}
-      canDownload={canDownload}
+      canDownload={canDownload && !areDepthsPending}
       isBusy={isBusy}
       showSpinner={showSpinner}
       onDownload={() => void handleDownload()}
@@ -144,6 +162,18 @@ export default function BedPdfExportModal({
             checked={options[entry.flag]}
             disabled={isBusy}
             onChange={() => toggleFlag(entry.flag)}
+          />
+        ))}
+      </PdfExportSection>
+
+      <PdfExportSection titleKey="gardenPdf.grids_section" divided>
+        {BED_GRID_LAYERS.map((layer) => (
+          <PdfExportCheckbox
+            key={layer.key}
+            labelKey={layer.labelKey}
+            checked={options.gridLayers.some(({ key }) => key === layer.key)}
+            disabled={isBusy}
+            onChange={() => toggleGrid(layer.key)}
           />
         ))}
       </PdfExportSection>

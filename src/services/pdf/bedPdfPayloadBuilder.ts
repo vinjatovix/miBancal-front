@@ -1,100 +1,136 @@
-import type { ResolvedBed } from '../../components/beds/layout/utils/layoutTypes';
-import { bedsAabb } from '../../shared/utils/bedShape/footprintOverlap';
 import { calculateNetAzimuth } from '../../components/beds/layout/utils/cardinalGeometry';
-import type { LocationLayoutResponse } from '../../types/Location/LocationLayout';
-import type { CropPlacementItem } from '../../types/PlantInstance/plantPlacementTypes';
+import type {
+  ResolvedBed,
+  ResolvedGreenhouse
+} from '../../components/beds/layout/utils/layoutTypes';
+import { bedFootprint } from '../../shared/utils/bedShape/bedShapeGeometry';
+import { footprintContains } from '../../shared/utils/bedShape/footprintContainment';
+import { bedArea, measureGarden } from '../../shared/utils/gardenMeasures';
+import {
+  greenhouseFootprint,
+  greenhouseToPlacement
+} from '../../shared/utils/greenhouse/greenhousePlacement';
+import type { PlantNumbers } from '../../shared/utils/plantNumbers';
+import { groupsByHole } from '../../shared/utils/sowingHole/holeSelection';
+import { todayCalendarDate } from '../../shared/utils/todayCalendarDate';
+import type { BedEnvironment } from '../../types/Bed/Bed';
 import type {
   BedPdfExportOptions,
   BedPdfSheetData,
-  LocationOverviewBedItem,
-  LocationOverviewBounds,
+  LocationOverviewItem,
   LocationOverviewPdfData,
   PdfDocumentPayload
 } from '../../types/Export/BedPdfExport';
-import type { PlantNumbers } from '../../shared/utils/plantNumbers';
-import { consolidateBedSpecies } from './bedPdfSpeciesConsolidator';
+import type { LocationLayoutResponse } from '../../types/Location/LocationLayout';
+import type { CropPlacementItem } from '../../types/PlantInstance/plantPlacementTypes';
 import { formatPdfFilename } from './bedPdfFilename';
-import { resolveOrientation } from './utils/pdfGeometry';
+import { consolidateBedSpecies } from './bedPdfSpeciesConsolidator';
+import { bedSheetOrientation } from './utils/bedSheetLayout';
+import { overviewOrientation } from './utils/overviewLayout';
 
 export interface ExportLocationPdfParams {
   readonly layout: LocationLayoutResponse;
   readonly placedBeds: readonly ResolvedBed[];
+  readonly placedGreenhouses: readonly ResolvedGreenhouse[];
+  readonly bedDepths: ReadonlyMap<string, number>;
   readonly cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>;
   readonly plantNumbers: PlantNumbers;
   readonly options: BedPdfExportOptions;
   readonly effectiveNorthAngle: number | null;
 }
 
-function unionBounds(beds: readonly ResolvedBed[]): LocationOverviewBounds {
-  return bedsAabb(beds);
-}
-
-function toOverviewBed(bed: ResolvedBed): LocationOverviewBedItem {
+function toOverviewBed(bed: ResolvedBed): LocationOverviewItem {
   return {
     id: bed.id,
     name: bed.name,
-    widthCm: bed.width,
-    heightCm: bed.height,
+    width: bed.width,
+    height: bed.height,
     shape: bed.shape,
     position: bed.position,
     rotation: bed.rotation
   };
 }
 
-function buildOverview(
-  layout: LocationLayoutResponse,
-  placedBeds: readonly ResolvedBed[],
-  effectiveNorthAngle: number | null
-): LocationOverviewPdfData | null {
-  if (placedBeds.length === 0) return null;
-  const bounds = unionBounds(placedBeds);
+function toOverviewGreenhouse(
+  greenhouse: ResolvedGreenhouse
+): LocationOverviewItem {
+  return {
+    ...greenhouseToPlacement(greenhouse),
+    id: greenhouse.id,
+    name: greenhouse.name
+  };
+}
+
+function buildOverview({
+  layout,
+  placedBeds,
+  placedGreenhouses,
+  options,
+  effectiveNorthAngle
+}: ExportLocationPdfParams): LocationOverviewPdfData | null {
+  const measures = measureGarden(placedBeds, placedGreenhouses);
+  if (!options.includeLocationLayout || measures === null) return null;
   return {
     locationId: layout.location.id,
     locationName: layout.location.name,
     beds: placedBeds.map(toOverviewBed),
+    greenhouses: placedGreenhouses.map(toOverviewGreenhouse),
     northAngle: effectiveNorthAngle,
-    orientation: resolveOrientation(
-      bounds.maxX - bounds.minX,
-      bounds.maxY - bounds.minY
-    ),
-    bounds
+    orientation: overviewOrientation(measures, options),
+    measures
   };
 }
 
-function resolveBedNorthAngle(
-  effectiveNorthAngle: number | null,
-  rotation: number
-): number | null {
-  if (effectiveNorthAngle === null) return null;
-  return effectiveNorthAngle - rotation;
-}
-
-function resolveBedAzimuth(
-  effectiveNorthAngle: number | null,
-  rotation: number
-): number | null {
-  if (effectiveNorthAngle === null) return null;
-  return calculateNetAzimuth(effectiveNorthAngle, rotation);
+function environmentOf(
+  bed: ResolvedBed,
+  { layout, placedGreenhouses }: ExportLocationPdfParams
+): BedEnvironment | null {
+  const footprint = bedFootprint(bed);
+  const isCovered = placedGreenhouses.some((greenhouse) =>
+    footprintContains(greenhouseFootprint(greenhouse), footprint)
+  );
+  if (isCovered) return 'greenhouse';
+  const stored = [...layout.placedBeds, ...layout.unplacedBeds].find(
+    ({ id }) => id === bed.id
+  );
+  return stored?.environment ?? null;
 }
 
 function buildBedSheet(
   bed: ResolvedBed,
-  layout: LocationLayoutResponse,
-  cropsByBed: ReadonlyMap<string, readonly CropPlacementItem[]>,
-  plantNumbers: PlantNumbers,
-  effectiveNorthAngle: number | null
+  params: ExportLocationPdfParams,
+  today: string
 ): BedPdfSheetData {
+  const { layout, cropsByBed, plantNumbers, effectiveNorthAngle, options } =
+    params;
   const crops = cropsByBed.get(bed.id) ?? [];
-  const { summary, markers } = consolidateBedSpecies(crops, plantNumbers);
+  const { summary, markers } = consolidateBedSpecies({
+    crops,
+    plantNumbers,
+    today,
+    sowsInHoles: groupsByHole(bed)
+  });
   return {
     bedId: bed.id,
     bedName: bed.name,
     locationName: layout.location.name,
     widthCm: bed.width,
     heightCm: bed.height,
-    northAngle: resolveBedNorthAngle(effectiveNorthAngle, bed.rotation),
-    bedAzimuth: resolveBedAzimuth(effectiveNorthAngle, bed.rotation),
-    orientation: resolveOrientation(bed.width, bed.height),
+    shape: bed.shape,
+    areaCm2: bedArea(bed),
+    depthCm: params.bedDepths.get(bed.id) ?? null,
+    bedType: bed.bedType ?? null,
+    environment: environmentOf(bed, params),
+    northAngle:
+      effectiveNorthAngle === null ? null : effectiveNorthAngle - bed.rotation,
+    bedAzimuth:
+      effectiveNorthAngle === null
+        ? null
+        : calculateNetAzimuth(effectiveNorthAngle, bed.rotation),
+    orientation: bedSheetOrientation(bed.width, bed.height, {
+      options,
+      speciesCount: summary.length
+    }),
     markers,
     speciesSummary: summary,
     isEmpty: crops.length === 0
@@ -102,39 +138,28 @@ function buildBedSheet(
 }
 
 function buildBedSheets(
-  params: ExportLocationPdfParams
+  params: ExportLocationPdfParams,
+  today: string
 ): readonly BedPdfSheetData[] {
-  const {
-    options,
-    placedBeds,
-    layout,
-    cropsByBed,
-    plantNumbers,
-    effectiveNorthAngle
-  } = params;
-  const wantsSheets = options.includeBedSheets || options.includePlantList;
-  if (!wantsSheets) return [];
+  const { options, placedBeds } = params;
+  if (!options.includeBedSheets && !options.includePlantList) return [];
   const selected = new Set(options.selectedBedIds);
   return placedBeds
     .filter((bed) => selected.has(bed.id))
-    .map((bed) =>
-      buildBedSheet(bed, layout, cropsByBed, plantNumbers, effectiveNorthAngle)
-    );
+    .map((bed) => buildBedSheet(bed, params, today));
 }
 
 export function buildPdfPayload(
   params: ExportLocationPdfParams,
   generationDate: Date = new Date()
 ): PdfDocumentPayload {
-  const { layout, placedBeds, options, effectiveNorthAngle } = params;
+  const { layout, options } = params;
   return {
     filename: formatPdfFilename(layout.location.name, generationDate),
     generationDate,
     locationName: layout.location.name,
     options,
-    locationOverview: options.includeLocationLayout
-      ? buildOverview(layout, placedBeds, effectiveNorthAngle)
-      : null,
-    bedSheets: buildBedSheets(params)
+    locationOverview: buildOverview(params),
+    bedSheets: buildBedSheets(params, todayCalendarDate(generationDate))
   };
 }

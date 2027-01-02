@@ -17,7 +17,9 @@ const HEIGHT_LABEL_CLEARANCE_MM = 6;
 export const DIMENSION_GUTTER_LEFT_MM = OFFSET_MM + HEIGHT_LABEL_CLEARANCE_MM;
 export const DIMENSION_GUTTER_BOTTOM_MM = OFFSET_MM + TICK_MM + 1;
 
-function dimensionLabel(valueCm: number): string {
+type DimensionLabel = (valueCm: number) => string;
+
+function centimetersLabel(valueCm: number): string {
   return t('bed.export.pdf_dimension_cm', { value: Math.round(valueCm) });
 }
 
@@ -25,11 +27,7 @@ function tick(doc: jsPDF, x: number, y: number): void {
   doc.line(x - TICK_MM, y - TICK_MM, x + TICK_MM, y + TICK_MM);
 }
 
-function renderWidthDimension(
-  doc: jsPDF,
-  box: ScaledBox,
-  widthCm: number
-): void {
+function renderWidthDimension(doc: jsPDF, box: ScaledBox, text: string): void {
   const left = box.offsetXMm;
   const right = box.offsetXMm + box.widthMm;
   const bedBottom = box.offsetYMm + box.heightMm;
@@ -41,15 +39,10 @@ function renderWidthDimension(
   tick(doc, left, lineY);
   tick(doc, right, lineY);
 
-  const label = dimensionLabel(widthCm);
-  doc.text(label, (left + right) / 2, lineY - 1.5, { align: 'center' });
+  doc.text(text, (left + right) / 2, lineY - 1.5, { align: 'center' });
 }
 
-function renderHeightDimension(
-  doc: jsPDF,
-  box: ScaledBox,
-  heightCm: number
-): void {
+function renderHeightDimension(doc: jsPDF, box: ScaledBox, text: string): void {
   const top = box.offsetYMm;
   const bottom = box.offsetYMm + box.heightMm;
   const bedLeft = box.offsetXMm;
@@ -61,8 +54,7 @@ function renderHeightDimension(
   tick(doc, lineX, top);
   tick(doc, lineX, bottom);
 
-  const label = dimensionLabel(heightCm);
-  doc.text(label, lineX - 2, (top + bottom) / 2, {
+  doc.text(text, lineX - 2, (top + bottom) / 2, {
     angle: 90,
     align: 'center'
   });
@@ -72,7 +64,8 @@ export function renderBedDimensions(
   doc: jsPDF,
   box: ScaledBox,
   widthCm: number,
-  heightCm: number
+  heightCm: number,
+  labelOf: DimensionLabel = centimetersLabel
 ): void {
   doc.setDrawColor(...PDF_INK_SOFT);
   doc.setTextColor(...PDF_INK_SOFT);
@@ -80,6 +73,6 @@ export function renderBedDimensions(
   doc.setFontSize(FONT_SIZE_DIMENSION_PT);
   doc.setFont(FONT_FAMILY, 'normal');
 
-  renderWidthDimension(doc, box, widthCm);
-  renderHeightDimension(doc, box, heightCm);
+  renderWidthDimension(doc, box, labelOf(widthCm));
+  renderHeightDimension(doc, box, labelOf(heightCm));
 }

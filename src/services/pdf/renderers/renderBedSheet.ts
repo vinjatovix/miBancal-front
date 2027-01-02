@@ -1,212 +1,208 @@
 import type { jsPDF } from 'jspdf';
 
 import { t } from '../../../i18n/core/t';
+import '../../../i18n/messages/gardenPdf';
+import { geometryForShape } from '../../../shared/utils/bedShape/bedShapeGeometry';
+import { formatCalendarDayWithYear } from '../../../shared/utils/calendarDay';
+import { formatDecimal } from '../../../shared/utils/formatDecimal';
+import { todayCalendarDate } from '../../../shared/utils/todayCalendarDate';
 import type {
   BedPdfExportOptions,
-  BedPdfSheetData,
-  CropPlanMarker
+  BedPdfSheetData
 } from '../../../types/Export/BedPdfExport';
+import { bedPlanArea } from '../utils/bedSheetLayout';
+import { getContentArea, type ContentArea } from '../utils/pdfGeometry';
+import { fitRoundScale, type RoundScaledBox } from '../utils/pdfScale';
+import { applyTextStyle } from '../utils/pdfText';
 import {
-  fitBox,
-  getContentArea,
-  type ContentArea,
-  type ScaledBox
-} from '../utils/pdfGeometry';
-import {
-  FONT_FAMILY,
   FONT_SIZE_LABEL_PT,
-  FONT_SIZE_TITLE_PT,
   LINE_WEIGHT_CONTOUR_MM,
-  LINE_WEIGHT_MARKER_MM,
   PDF_BED_FILL,
-  PDF_INK,
-  PDF_INK_MUTED,
-  PDF_PAPER
+  PDF_INK
 } from '../utils/pdfTheme';
-import { renderBedCompass } from './renderBedCompass';
+import { renderBedDimensions } from './renderBedDimensions';
+import { renderBedFacts } from './renderBedFacts';
+import { gridLegendText, renderBedGrid } from './renderBedGrid';
 import {
-  DIMENSION_GUTTER_BOTTOM_MM,
-  DIMENSION_GUTTER_LEFT_MM,
-  renderBedDimensions
-} from './renderBedDimensions';
-import { renderBedGrid } from './renderBedGrid';
+  hidesSeedCounts,
+  renderCropMarkers,
+  renderPresenceLegend
+} from './renderCropMarkers';
+import {
+  COMPASS_WIDTH_MM,
+  renderSheetCompass,
+  renderSheetTitle,
+  SHEET_TITLE_MM
+} from './renderSheetTitle';
 import { renderSpeciesTable } from './renderSpeciesTable';
 
-const HEADER_MM = 16;
-const PLAN_FRACTION = 0.6;
-const COMPASS_RADIUS_MM = 7;
-const COMPASS_GAP_MM = 4;
-const BADGE_RADIUS_MM = 2.4;
+const FACTS_BASELINE_MM = 19;
+const HEADER_GAP_MM = 5;
+const LEGEND_ROW_MM = 5.5;
+const DIMENSIONS_MM = 10;
+const TABLE_GAP_MM = 4;
 
-function formatDate(date: Date): string {
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  return `${day}/${month}/${date.getFullYear()}`;
+function drawTitle(
+  doc: jsPDF,
+  sheet: BedPdfSheetData,
+  content: ContentArea,
+  generationDate: Date
+): void {
+  renderSheetTitle(
+    doc,
+    {
+      title: sheet.bedName,
+      subtitle: t('gardenPdf.subtitle', {
+        name: sheet.locationName,
+        date: formatCalendarDayWithYear(todayCalendarDate(generationDate))
+      })
+    },
+    content
+  );
 }
 
 function drawHeader(
   doc: jsPDF,
   sheet: BedPdfSheetData,
-  area: ContentArea,
-  generationDate: Date | null
-): void {
-  doc.setTextColor(...PDF_INK);
-  doc.setFont(FONT_FAMILY, 'bold');
-  doc.setFontSize(FONT_SIZE_TITLE_PT);
-  doc.text(
-    t('bed.export.pdf_sheet_bed', { name: sheet.bedName }),
-    area.xMm,
-    area.yMm + 5
-  );
-
-  doc.setFont(FONT_FAMILY, 'normal');
-  doc.setFontSize(FONT_SIZE_LABEL_PT);
-  doc.setTextColor(...PDF_INK_MUTED);
-  const dimensions = t('bed.export.pdf_sheet_dimensions', {
-    width: Math.round(sheet.widthCm),
-    height: Math.round(sheet.heightCm)
-  });
-  const meta = generationDate
-    ? `${dimensions}    ${t('bed.export.pdf_sheet_date', {
-        date: formatDate(generationDate)
-      })}`
-    : dimensions;
-  doc.text(meta, area.xMm, area.yMm + 11);
-}
-
-function drawMarker(doc: jsPDF, marker: CropPlanMarker, box: ScaledBox): void {
-  const cx = box.offsetXMm + marker.xCm * box.scale;
-  const cy = box.offsetYMm + marker.yCm * box.scale;
-  const vitalRadiusMm = marker.vitalRadiusCm * box.scale;
-
-  doc.setDrawColor(...PDF_INK_MUTED);
-  doc.setLineWidth(LINE_WEIGHT_MARKER_MM);
-  doc.setLineDashPattern([0.5, 0.5], 0);
-  if (vitalRadiusMm > BADGE_RADIUS_MM) {
-    doc.circle(cx, cy, vitalRadiusMm, 'S');
+  options: BedPdfExportOptions,
+  content: ContentArea,
+  generationDate: Date
+): number {
+  drawTitle(doc, sheet, content, generationDate);
+  if (options.showCompass) {
+    renderSheetCompass(doc, content, sheet.northAngle, sheet.bedAzimuth);
   }
-  doc.setLineDashPattern([], 0);
-
-  doc.setDrawColor(...PDF_INK);
-  doc.setFillColor(...PDF_PAPER);
-  doc.setLineWidth(LINE_WEIGHT_MARKER_MM);
-  doc.circle(cx, cy, BADGE_RADIUS_MM, 'FD');
-  doc.setTextColor(...PDF_INK);
-  doc.setFont(FONT_FAMILY, 'bold');
-  doc.setFontSize(FONT_SIZE_LABEL_PT);
-  doc.text(marker.speciesKey, cx, cy, {
-    align: 'center',
-    baseline: 'middle'
-  });
+  const factsBottom = renderBedFacts(
+    doc,
+    sheet,
+    { ...content, yMm: content.yMm + FACTS_BASELINE_MM },
+    content.widthMm - COMPASS_WIDTH_MM
+  );
+  return factsBottom + HEADER_GAP_MM - content.yMm;
 }
 
-function bedDrawingArea(
-  area: ContentArea,
-  options: BedPdfExportOptions
-): ContentArea {
-  const left = options.showDimensions ? DIMENSION_GUTTER_LEFT_MM : 0;
-  const bottom = options.showDimensions ? DIMENSION_GUTTER_BOTTOM_MM : 0;
-  const right = options.showCompass
-    ? COMPASS_RADIUS_MM * 2 + COMPASS_GAP_MM
-    : 0;
-  return {
-    xMm: area.xMm + left,
-    yMm: area.yMm,
-    widthMm: area.widthMm - left - right,
-    heightMm: area.heightMm - bottom
-  };
+function drawContour(
+  doc: jsPDF,
+  sheet: BedPdfSheetData,
+  box: RoundScaledBox,
+  style: 'F' | 'S'
+): void {
+  const outline = geometryForShape(sheet.shape).outline({
+    width: sheet.widthCm,
+    height: sheet.heightCm
+  });
+  doc.setFillColor(...PDF_BED_FILL);
+  doc.setDrawColor(...PDF_INK);
+  doc.setLineWidth(LINE_WEIGHT_CONTOUR_MM);
+  doc.setLineDashPattern([], 0);
+  if (outline.type === 'circle') {
+    doc.circle(
+      box.offsetXMm + outline.cx * box.scale,
+      box.offsetYMm + outline.cy * box.scale,
+      outline.r * box.scale,
+      style
+    );
+    return;
+  }
+  doc.rect(box.offsetXMm, box.offsetYMm, box.widthMm, box.heightMm, style);
+}
+
+function drawLegend(
+  doc: jsPDF,
+  sheet: BedPdfSheetData,
+  options: BedPdfExportOptions,
+  box: RoundScaledBox,
+  origin: { readonly x: number; readonly y: number }
+): number {
+  let { y } = origin;
+  if (sheet.markers.length > 0) {
+    renderPresenceLegend(doc, sheet.markers, { x: origin.x, y });
+    y += LEGEND_ROW_MM + 1.5;
+  }
+  const scale = t('gardenPdf.scale', {
+    denominator: formatDecimal(box.denominator)
+  });
+  applyTextStyle(doc, { sizePt: FONT_SIZE_LABEL_PT });
+  const seeds = hidesSeedCounts(sheet.markers, box.scale)
+    ? t('gardenPdf.seeds_hint')
+    : '';
+  const grids = gridLegendText(options.gridLayers, box.scale);
+  for (const line of [seeds, grids, scale]) {
+    if (!line) continue;
+    doc.text(line, origin.x, y);
+    y += LEGEND_ROW_MM - 1;
+  }
+  return y;
 }
 
 function drawPlan(
   doc: jsPDF,
   sheet: BedPdfSheetData,
   options: BedPdfExportOptions,
-  area: ContentArea
-): void {
-  const box = fitBox(
-    sheet.widthCm,
-    sheet.heightCm,
-    bedDrawingArea(area, options)
+  content: ContentArea,
+  headerMm: number
+): number {
+  const bed = {
+    shape: sheet.shape,
+    width: sheet.widthCm,
+    height: sheet.heightCm
+  };
+  const box = fitRoundScale(
+    bed.width,
+    bed.height,
+    bedPlanArea(
+      content,
+      { options, speciesCount: sheet.speciesSummary.length },
+      headerMm
+    )
   );
 
-  doc.setFillColor(...PDF_BED_FILL);
-  doc.setDrawColor(...PDF_INK);
-  doc.setLineWidth(LINE_WEIGHT_CONTOUR_MM);
-  doc.setLineDashPattern([], 0);
-  doc.rect(box.offsetXMm, box.offsetYMm, box.widthMm, box.heightMm, 'FD');
-
-  if (options.showGrid) {
-    renderBedGrid(doc, box, sheet.widthCm, sheet.heightCm, options.gridLayers);
-  }
+  drawContour(doc, sheet, box, 'F');
+  renderBedGrid(doc, box, bed, options.gridLayers);
+  drawContour(doc, sheet, box, 'S');
   if (options.showDimensions) {
-    renderBedDimensions(doc, box, sheet.widthCm, sheet.heightCm);
+    renderBedDimensions(doc, box, bed.width, bed.height);
   }
-  for (const marker of sheet.markers) {
-    drawMarker(doc, marker, box);
-  }
-  if (options.showCompass) {
-    renderBedCompass(
-      doc,
-      {
-        xMm: area.xMm + area.widthMm - COMPASS_RADIUS_MM,
-        yMm: area.yMm + COMPASS_RADIUS_MM
-      },
-      COMPASS_RADIUS_MM,
-      sheet.northAngle,
-      sheet.bedAzimuth
-    );
-  }
+  renderCropMarkers(doc, sheet.markers, box, bed);
+
+  const planBottom =
+    box.offsetYMm + box.heightMm + (options.showDimensions ? DIMENSIONS_MM : 0);
+  const legendBottom = drawLegend(doc, sheet, options, box, {
+    x: content.xMm,
+    y: planBottom + LEGEND_ROW_MM
+  });
+  return legendBottom + TABLE_GAP_MM;
 }
 
-function splitAreas(
-  content: ContentArea,
-  options: BedPdfExportOptions
-): { plan: ContentArea | null; table: ContentArea | null } {
-  const top = content.yMm + HEADER_MM;
-  const height = content.heightMm - HEADER_MM;
-  const base = { xMm: content.xMm, widthMm: content.widthMm };
-  const wantsPlan = options.includeBedSheets;
-  const wantsTable = options.includePlantList;
-
-  if (wantsPlan && wantsTable) {
-    const planHeight = height * PLAN_FRACTION;
-    return {
-      plan: { ...base, yMm: top, heightMm: planHeight },
-      table: { ...base, yMm: top + planHeight, heightMm: height - planHeight }
-    };
-  }
-  if (wantsPlan) {
-    return { plan: { ...base, yMm: top, heightMm: height }, table: null };
-  }
-  return { plan: null, table: { ...base, yMm: top, heightMm: height } };
+function below(content: ContentArea, topMm: number): ContentArea {
+  return {
+    ...content,
+    yMm: topMm,
+    heightMm: content.yMm + content.heightMm - topMm
+  };
 }
 
-function renderTableWithOverflow(
+function drawTable(
   doc: jsPDF,
-  area: ContentArea,
   sheet: BedPdfSheetData,
-  generationDate: Date | null
+  content: ContentArea,
+  topMm: number,
+  generationDate: Date
 ): void {
-  let overflow = renderSpeciesTable(
+  let rest = renderSpeciesTable(
     doc,
-    area,
-    sheet.speciesSummary,
-    sheet.isEmpty
-  ).overflow;
-  while (overflow.length > 0) {
+    below(content, topMm),
+    sheet.speciesSummary
+  );
+  while (rest !== null) {
     doc.addPage('a4', sheet.orientation);
-    const content = getContentArea(sheet.orientation);
-    drawHeader(doc, sheet, content, generationDate);
-    overflow = renderSpeciesTable(
+    drawTitle(doc, sheet, content, generationDate);
+    rest = renderSpeciesTable(
       doc,
-      {
-        ...content,
-        yMm: content.yMm + HEADER_MM,
-        heightMm: content.heightMm - HEADER_MM
-      },
-      overflow,
-      false
-    ).overflow;
+      below(content, content.yMm + SHEET_TITLE_MM),
+      sheet.speciesSummary,
+      rest
+    );
   }
 }
 
@@ -214,16 +210,14 @@ export function renderBedSheet(
   doc: jsPDF,
   sheet: BedPdfSheetData,
   options: BedPdfExportOptions,
-  generationDate: Date | null = null
+  generationDate: Date = new Date()
 ): void {
   const content = getContentArea(sheet.orientation);
-  drawHeader(doc, sheet, content, generationDate);
-
-  const { plan, table } = splitAreas(content, options);
-  if (plan) {
-    drawPlan(doc, sheet, options, plan);
-  }
-  if (table) {
-    renderTableWithOverflow(doc, table, sheet, generationDate);
+  const headerMm = drawHeader(doc, sheet, options, content, generationDate);
+  const planBottom = options.includeBedSheets
+    ? drawPlan(doc, sheet, options, content, headerMm)
+    : content.yMm + headerMm + TABLE_GAP_MM;
+  if (options.includePlantList || sheet.isEmpty) {
+    drawTable(doc, sheet, content, planBottom, generationDate);
   }
 }

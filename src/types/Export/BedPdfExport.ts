@@ -1,3 +1,6 @@
+import type { CropPresence } from '../../shared/utils/cropPresence';
+import type { GardenMeasures } from '../../shared/utils/gardenMeasures';
+import type { BedEnvironment, BedType } from '../Bed/Bed';
 import type { BedShape } from '../Bed/BedShape';
 
 export interface PdfGridLayer {
@@ -10,11 +13,12 @@ export interface BedPdfExportOptions {
   readonly includeBedSheets: boolean;
   readonly includePlantList: boolean;
   readonly showDimensions: boolean;
-  readonly showGrid: boolean;
   readonly showCompass: boolean;
   readonly gridLayers: readonly PdfGridLayer[];
   readonly selectedBedIds: readonly string[];
 }
+
+export type PresenceCounts = Readonly<Record<CropPresence, number>>;
 
 export interface SpeciesSummaryItem {
   readonly key: string;
@@ -22,16 +26,18 @@ export interface SpeciesSummaryItem {
   readonly commonName: string;
   readonly scientificName: string | null;
   readonly familyName: string | null;
-  readonly count: number;
+  readonly spacingCm: number;
+  readonly counts: PresenceCounts;
 }
 
 export interface CropPlanMarker {
-  readonly cropId: string;
+  readonly id: string;
   readonly speciesKey: string;
   readonly xCm: number;
   readonly yCm: number;
-  readonly vitalRadiusCm: number;
-  readonly commonName: string;
+  readonly spaceRadiusCm: number | null;
+  readonly presence: CropPresence;
+  readonly count: number;
 }
 
 export type SheetOrientation = 'landscape' | 'portrait';
@@ -42,6 +48,11 @@ export interface BedPdfSheetData {
   readonly locationName: string;
   readonly widthCm: number;
   readonly heightCm: number;
+  readonly shape: BedShape;
+  readonly areaCm2: number;
+  readonly depthCm: number | null;
+  readonly bedType: BedType | null;
+  readonly environment: BedEnvironment | null;
   readonly northAngle: number | null;
   readonly bedAzimuth: number | null;
   readonly orientation: SheetOrientation;
@@ -50,30 +61,24 @@ export interface BedPdfSheetData {
   readonly isEmpty: boolean;
 }
 
-export interface LocationOverviewBedItem {
+export interface LocationOverviewItem {
   readonly id: string;
   readonly name: string;
-  readonly widthCm: number;
-  readonly heightCm: number;
+  readonly width: number;
+  readonly height: number;
   readonly shape: BedShape;
   readonly position: { readonly x: number; readonly y: number };
   readonly rotation: number;
 }
 
-export interface LocationOverviewBounds {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-}
-
 export interface LocationOverviewPdfData {
   readonly locationId: string;
   readonly locationName: string;
-  readonly beds: readonly LocationOverviewBedItem[];
+  readonly beds: readonly LocationOverviewItem[];
+  readonly greenhouses: readonly LocationOverviewItem[];
   readonly northAngle: number | null;
   readonly orientation: SheetOrientation;
-  readonly bounds: LocationOverviewBounds;
+  readonly measures: GardenMeasures;
 }
 
 export interface PdfDocumentPayload {

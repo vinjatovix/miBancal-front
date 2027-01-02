@@ -26,6 +26,7 @@ import type { seoMessages } from '../messages/seo';
 import type { settingsMessages } from '../messages/settings';
 import type { shareRecordMessages } from '../messages/shareRecord';
 import type { themeMessages } from '../messages/theme';
+import type { gardenPdfMessages } from '../messages/gardenPdf';
 import type { plantLegendMessages } from '../messages/plantLegend';
 import type { touchPlanMessages } from '../messages/touchPlan';
 import type { transplantMessages } from '../messages/transplant';
@@ -54,6 +55,7 @@ export type Dictionary = typeof coreMessages &
   typeof cropDetailsMessages &
   typeof cultivationLogMessages &
   typeof journalMessages &
+  typeof gardenPdfMessages &
   typeof plantLegendMessages &
   typeof touchPlanMessages &
   typeof transplantMessages &

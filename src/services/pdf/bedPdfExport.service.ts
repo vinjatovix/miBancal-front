@@ -11,6 +11,7 @@ import {
 } from './bedPdfPayloadBuilder';
 import { renderBedSheet } from './renderers/renderBedSheet';
 import { renderLocationOverviewSheet } from './renderers/renderLocationOverviewSheet';
+import { renderPageNumbers } from './renderers/renderPageNumbers';
 
 export interface ExportLocationPdfResult {
   readonly success: boolean;
@@ -32,7 +33,13 @@ function collectPages(
   if (overview) {
     pages.push({
       orientation: overview.orientation,
-      render: (doc) => renderLocationOverviewSheet(doc, overview, options)
+      render: (doc) =>
+        renderLocationOverviewSheet(
+          doc,
+          overview,
+          options,
+          payload.generationDate
+        )
     });
   }
   for (const sheet of payload.bedSheets) {
@@ -70,6 +77,7 @@ export async function exportLocationLayoutToPdf(
     format: 'a4'
   });
   renderPages(doc, pages);
+  renderPageNumbers(doc);
   doc.save(payload.filename);
 
   return {

@@ -3,7 +3,8 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ResolvedBed } from '../../../../../components/beds/layout/utils/layoutTypes';
 import {
   BED_GRID_LAYERS,
-  type ActiveGridLayers
+  type ActiveGridLayers,
+  type BedGridLayerKey
 } from '../../../../../components/beds/visualizer/utils/bedGridConfig';
 import type {
   BedPdfExportOptions,
@@ -15,18 +16,26 @@ export type BedPdfExportFlag = Exclude<
   'selectedBedIds' | 'gridLayers'
 >;
 
+function toPdfGridLayers(
+  isShown: (layer: (typeof BED_GRID_LAYERS)[number]) => boolean
+): readonly PdfGridLayer[] {
+  return BED_GRID_LAYERS.filter(isShown).map((layer) => ({
+    key: layer.key,
+    stepCm: layer.step
+  }));
+}
+
 export function resolvePdfGridLayers(
   activeLayers: ActiveGridLayers
 ): readonly PdfGridLayer[] {
-  return BED_GRID_LAYERS.filter((layer) => activeLayers[layer.key]).map(
-    (layer) => ({ key: layer.key, stepCm: layer.step })
-  );
+  return toPdfGridLayers((layer) => activeLayers[layer.key]);
 }
 
 export interface UseBedPdfExportOptionsResult {
   readonly options: BedPdfExportOptions;
   readonly canDownload: boolean;
   toggleFlag(flag: BedPdfExportFlag): void;
+  toggleGrid(key: BedGridLayerKey): void;
   toggleBed(bedId: string): void;
   selectAllBeds(): void;
   deselectAllBeds(): void;
@@ -36,15 +45,13 @@ function buildDefaults(
   placedBeds: readonly ResolvedBed[],
   activeGridLayers: ActiveGridLayers
 ): BedPdfExportOptions {
-  const gridLayers = resolvePdfGridLayers(activeGridLayers);
   return {
     includeLocationLayout: true,
     includeBedSheets: true,
     includePlantList: true,
     showDimensions: true,
-    showGrid: gridLayers.length > 0,
     showCompass: true,
-    gridLayers,
+    gridLayers: resolvePdfGridLayers(activeGridLayers),
     selectedBedIds: placedBeds.map((bed) => bed.id)
   };
 }
@@ -80,6 +87,17 @@ export function useBedPdfExportOptions(
     setOptions((prev) => ({ ...prev, [flag]: !prev[flag] }));
   }, []);
 
+  const toggleGrid = useCallback((key: BedGridLayerKey) => {
+    setOptions((prev) => {
+      const shown = new Set(prev.gridLayers.map((layer) => layer.key));
+      if (!shown.delete(key)) shown.add(key);
+      return {
+        ...prev,
+        gridLayers: toPdfGridLayers((layer) => shown.has(layer.key))
+      };
+    });
+  }, []);
+
   const toggleBed = useCallback((bedId: string) => {
     setOptions((prev) => {
       const selected = new Set(prev.selectedBedIds);
@@ -112,6 +130,7 @@ export function useBedPdfExportOptions(
     options,
     canDownload,
     toggleFlag,
+    toggleGrid,
     toggleBed,
     selectAllBeds,
     deselectAllBeds
