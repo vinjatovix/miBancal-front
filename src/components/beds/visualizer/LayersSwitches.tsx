@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import { t } from '../../../i18n/core/t';
 import type { I18nKey } from '../../../i18n/core/types';
+import '../../../i18n/messages/plantLegend';
 import type { AssociationFilterMode } from '../associations/types/cropAssociationTypes';
 import {
   BED_GRID_LAYERS,
@@ -18,6 +19,8 @@ export interface LayersSwitchesProps {
   readonly onToggleDimensions: () => void;
   readonly showPlants: boolean;
   readonly onTogglePlants: () => void;
+  readonly showPlantNumbers?: boolean;
+  readonly onTogglePlantNumbers?: () => void;
   readonly showCardinalOrientation: boolean;
   readonly onToggleCardinalOrientation: () => void;
   readonly showGrids: boolean;
@@ -39,6 +42,8 @@ export default function LayersSwitches({
   onToggleDimensions,
   showPlants,
   onTogglePlants,
+  showPlantNumbers = true,
+  onTogglePlantNumbers,
   showCardinalOrientation,
   onToggleCardinalOrientation,
   showGrids,
@@ -96,6 +101,24 @@ export default function LayersSwitches({
           <span className="layers-popover-button__thumb" aria-hidden="true" />
         </button>
       </label>
+
+      {showPlants && onTogglePlantNumbers && (
+        <label className="layers-popover-button__row layers-popover-button__row--sub">
+          <span className="layers-popover-button__sublabel">
+            {t('plantLegend.layer')}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showPlantNumbers}
+            aria-label={t('plantLegend.layer')}
+            className="layers-popover-button__switch"
+            onClick={onTogglePlantNumbers}
+          >
+            <span className="layers-popover-button__thumb" aria-hidden="true" />
+          </button>
+        </label>
+      )}
 
       {onToggleAssociations && (
         <>

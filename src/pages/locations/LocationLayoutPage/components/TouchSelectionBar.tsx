@@ -1,8 +1,10 @@
 import type { JSX, Ref } from 'react';
 
 import { ariaKeyShortcuts } from '../../../../components/beds/layout/shortcuts/shortcutMatching';
+import { plantCountText } from '../../../../components/beds/layout/utils/plantCountText';
 import { t } from '../../../../i18n/core/t';
 import '../../../../i18n/messages/cropDetails';
+import '../../../../i18n/messages/plantLegend';
 import '../../../../i18n/messages/touchPlan';
 import Icon from '../../../../shared/components/Icon/Icon';
 import LockableButton from '../../../../shared/components/LockableButton/LockableButton';
@@ -12,6 +14,7 @@ import { TOUCH_SHEETS } from '../hooks/touch/touchSheets';
 import type { TouchPlan } from '../hooks/touch/useTouchPlan';
 import type { TouchSelection } from '../hooks/touch/useTouchSelection';
 import TouchHistoryActions from './TouchHistoryActions';
+import TouchPlantRow, { type TouchPlantRowProps } from './TouchPlantRow';
 
 import './touchPlan.css';
 
@@ -21,6 +24,7 @@ export interface TouchSelectionBarProps {
   readonly workspaceActions: WorkspaceActionProps;
   readonly pendingCount: number;
   readonly barRef: Ref<HTMLDivElement>;
+  readonly plants: TouchPlantRowProps | null;
 }
 
 function DetailsButton({
@@ -51,9 +55,13 @@ export default function TouchSelectionBar({
   touch,
   workspaceActions,
   pendingCount,
-  barRef
+  barRef,
+  plants
 }: TouchSelectionBarProps): JSX.Element {
   const { main, more } = selection.actions;
+  const chosen = plants?.rows.find(
+    ({ plantId }) => plantId === plants.highlightedPlantId
+  );
   const hasMore = more.length > 0 || selection.status !== undefined;
   return (
     <div className="touch-plan-bottom">
@@ -69,6 +77,14 @@ export default function TouchSelectionBar({
         ) : (
           <span className="touch-selection__title" title={selection.title}>
             {selection.title}
+            {chosen && (
+              <span className="touch-selection__plant">
+                {t('plantLegend.chosen', {
+                  name: chosen.name,
+                  count: plantCountText(chosen)
+                })}
+              </span>
+            )}
           </span>
         )}
         <div className="touch-selection__tools">
@@ -87,6 +103,7 @@ export default function TouchSelectionBar({
             <Icon name="close" decorative />
           </LockableButton>
         </div>
+        {plants && <TouchPlantRow {...plants} />}
         <div className="touch-selection__actions">
           {main.map((action) => (
             <LockableButton

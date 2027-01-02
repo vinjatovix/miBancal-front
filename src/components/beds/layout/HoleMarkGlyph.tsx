@@ -7,19 +7,25 @@ import {
 } from '../../../shared/utils/sowingHole/holeMarks';
 import type { Coordinates } from '../../../types/PlantInstance/PlantInstance';
 
+import PlantNumberText from './PlantNumberText';
+import { holeNumberSizes, type PlantNumberDrawing } from './utils/plantMarks';
+
 import './holeMarkNode.css';
 
 export interface HoleMarkGlyphProps {
   readonly count: number;
   readonly pxPerCm: number;
+  readonly plantNumber?: PlantNumberDrawing;
   readonly hitPolygon: readonly Coordinates[];
 }
 
 export default function HoleMarkGlyph({
   count,
   pxPerCm,
+  plantNumber,
   hitPolygon
 }: HoleMarkGlyphProps): JSX.Element {
+  const sizes = holeNumberSizes(HOLE_MARK_RADIUS_CM, pxPerCm);
   return (
     <>
       <polygon
@@ -32,7 +38,28 @@ export default function HoleMarkGlyph({
         cy={0}
         r={HOLE_MARK_RADIUS_CM}
       />
-      {isHoleCountVisible(pxPerCm) && (
+      {plantNumber && sizes && (
+        <g transform={`rotate(${plantNumber.uprightRotation})`}>
+          <g transform={`translate(0 ${sizes.numberOffsetCm})`}>
+            <PlantNumberText
+              value={plantNumber.value}
+              uprightRotation={0}
+              fontSizeCm={sizes.numberFontCm}
+            />
+          </g>
+          <text
+            className="hole-mark-node__count"
+            x={0}
+            y={sizes.seedsOffsetCm}
+            fontSize={sizes.seedsFontCm}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            {`×${count}`}
+          </text>
+        </g>
+      )}
+      {!plantNumber && isHoleCountVisible(pxPerCm) && (
         <text
           className="hole-mark-node__count"
           x={0}

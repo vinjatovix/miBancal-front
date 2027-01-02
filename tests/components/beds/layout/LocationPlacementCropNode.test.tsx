@@ -35,6 +35,7 @@ function renderNode(
         today={TODAY}
         isSingleSelected={isSingleSelected}
         isGroupMember={false}
+        pxPerCm={1}
         onSelectCrop={onSelectCrop}
         onCropPointerDown={vi.fn()}
       />

@@ -31,6 +31,7 @@ function buildModal(
       layout={buildPdfLocationLayout()}
       placedBeds={placedBeds}
       cropsByBed={new Map<string, readonly CropPlacementItem[]>()}
+      plantNumbers={new Map()}
       effectiveNorthAngle={0}
       activeGridLayers={DEFAULT_ACTIVE_GRID_LAYERS}
     />

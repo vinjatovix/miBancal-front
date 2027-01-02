@@ -7,6 +7,7 @@ import { cropNodeStatusModifier, PLANNED_NODE_CLASS } from './cropNodeStatus';
 import type { CropNodeHover } from './hooks/useCropTooltip';
 import HoleMarkGlyph from './HoleMarkGlyph';
 import { buildHoleMarkLabel } from './holeMarkLabel';
+import type { PlantNumberDrawing } from './utils/plantMarks';
 
 import './plannedCropNode.css';
 
@@ -17,6 +18,8 @@ export interface HoleMarkNodeProps {
   readonly isSingleSelected: boolean;
   readonly isGroupMember: boolean;
   readonly pxPerCm: number;
+  readonly plantNumber?: PlantNumberDrawing;
+  readonly emphasisClass?: string;
   readonly hitPolygon: readonly Coordinates[];
   readonly isLocked?: boolean;
   readonly onSelectCrop: (cropId: string) => void;
@@ -42,6 +45,8 @@ export default function HoleMarkNode({
   isSingleSelected,
   isGroupMember,
   pxPerCm,
+  plantNumber,
+  emphasisClass = '',
   hitPolygon,
   isLocked = false,
   onSelectCrop,
@@ -71,7 +76,8 @@ export default function HoleMarkNode({
     isGroupMember && !isSingleSelected ? `${BLOCK}__node--group` : '',
     conflictClass,
     cropNodeStatusModifier(BLOCK, firstCrop.growthStatus),
-    plannedHoleDayOf(mark.crops, today) === null ? '' : PLANNED_NODE_CLASS
+    plannedHoleDayOf(mark.crops, today) === null ? '' : PLANNED_NODE_CLASS,
+    emphasisClass
   ]
     .filter(Boolean)
     .join(' ');
@@ -108,6 +114,7 @@ export default function HoleMarkNode({
       <HoleMarkGlyph
         count={mark.count}
         pxPerCm={pxPerCm}
+        plantNumber={plantNumber}
         hitPolygon={hitPolygon}
       />
     </g>

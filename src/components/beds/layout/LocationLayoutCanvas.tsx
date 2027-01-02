@@ -59,6 +59,7 @@ import {
   type BoundingBox,
   type Point
 } from './utils/layoutGeometry';
+import type { PlantMarks } from './utils/plantMarks';
 import { floorBounds, viewBoxCenter } from './utils/viewBoxBounds';
 import { GRID_SPACING_CM } from './utils/snapConfig';
 import {
@@ -120,6 +121,7 @@ export interface LocationLayoutCanvasProps {
   readonly unplacedCountByBed?: ReadonlyMap<string, number>;
   readonly transplantPlacement?: TransplantPlacementLayerProps | null;
   readonly showPlants?: boolean;
+  readonly plantMarks?: PlantMarks;
   readonly associationLinks?: readonly ActiveAssociationLink[];
   readonly associationFilterMode?: AssociationFilterMode;
   readonly showAssociations?: boolean;
@@ -265,6 +267,7 @@ export default function LocationLayoutCanvas({
   unplacedCountByBed,
   transplantPlacement,
   showPlants = false,
+  plantMarks,
   associationLinks = [],
   associationFilterMode = ASSOCIATION_FILTER_MODES.all,
   showAssociations = true,
@@ -895,6 +898,7 @@ export default function LocationLayoutCanvas({
               beds={beds}
               cropsByBed={cropsByBed}
               pxPerCm={pxPerCm}
+              plantMarks={plantMarks}
               onInspectCrop={onInspectCrop}
               onSelectCrop={(cropId) => onCropSelect?.(cropId)}
               hoverHandlers={hoverHandlers}
@@ -905,6 +909,7 @@ export default function LocationLayoutCanvas({
               beds={beds}
               cropsByBed={cropsByBed}
               pxPerCm={pxPerCm}
+              plantMarks={plantMarks}
               areCropsLocked={isBrushing}
               selectedCropId={selectedCropId}
               selectedCropIds={selectedCropIds}
