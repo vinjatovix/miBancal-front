@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.6.0](https://github.com/vinjatovix/miBancal-front/compare/v1.5.0...v1.6.0) (2027-01-02)
+
+
+### Features
+
+* **layout:** explain the plan icons on phones ([c7f7bfd](https://github.com/vinjatovix/miBancal-front/commit/c7f7bfdb3d754cfa30ba7379942a3cc5591b9da8))
+* **layout:** free the plan on phones and place crops in two steps ([3ab01c9](https://github.com/vinjatovix/miBancal-front/commit/3ab01c9829a611d0439377207530cc190cd41900))
+* **layout:** place catalog plants and transplants on a clear plan ([3264df0](https://github.com/vinjatovix/miBancal-front/commit/3264df0cf33a54304d4598a29451b95b1754ef55))
+* **layout:** show the actions of the selection at the bottom on phones ([1f1ea52](https://github.com/vinjatovix/miBancal-front/commit/1f1ea5221a0f71ec44fb62129ba7499c2cf91276))
+* **layout:** undo bed turns and arrow moves ([1352655](https://github.com/vinjatovix/miBancal-front/commit/1352655efdae0160bbf69ae08d53f6ca06a8fe5e))
+* **seo:** show the name and photo of a record in shared links ([0b3be6b](https://github.com/vinjatovix/miBancal-front/commit/0b3be6b075b519a87de11c191071b13cffdc71a9))
+
+
+### Bug Fixes
+
+* **cultivation-log:** leave planned crops out when recording work ([3b3f261](https://github.com/vinjatovix/miBancal-front/commit/3b3f261f5e66a94d02067b3288b750baa52686b2))
+* **layout:** zoom the plan with two fingers over the beds ([d305e97](https://github.com/vinjatovix/miBancal-front/commit/d305e976edc461f604313e1650e758b00529e78c))
+* **modal:** move the focus into dialogs that show an icon ([58d53f5](https://github.com/vinjatovix/miBancal-front/commit/58d53f55630f044da226a1d9b6e6a391ce53bcd7))
+
 ## [1.5.0](https://github.com/vinjatovix/miBancal-front/compare/v1.4.0...v1.5.0) (2027-01-01)
 
 
